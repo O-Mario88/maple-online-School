@@ -22,7 +22,7 @@ function Frame({ visible, title, onClose, children, wide = false }: { visible: b
               <Icon name="close" size={22} color={NAVY} />
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
         </View>

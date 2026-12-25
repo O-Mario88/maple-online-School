@@ -11,6 +11,60 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const exerciseOutcomeBests = `-- name: ExerciseOutcomeBests :many
+SELECT p.exercise_id::bigint AS exercise_id, l.id::bigint AS learner_id, p.outcome_id::bigint AS outcome_id,
+       COALESCE((SELECT max(round(o.marks * 100.0 / o.max_marks)) FROM exercise_attempts x
+                 JOIN exercise_attempt_outcomes o ON o.attempt_id = x.id AND o.outcome_id = p.outcome_id
+                 WHERE x.exercise_id = p.exercise_id AND x.learner_id = l.id AND x.checked), -1)::int AS best
+FROM (SELECT DISTINCT q.exercise_id, COALESCE(q.outcome_id, e.outcome_id) AS outcome_id
+      FROM exercise_questions q JOIN exercises e ON e.id = q.exercise_id
+      WHERE e.id = ANY($1::bigint[])
+        AND EXISTS (SELECT 1 FROM exercise_questions own WHERE own.exercise_id = e.id AND own.outcome_id IS NOT NULL)) p
+CROSS JOIN unnest($2::bigint[]) AS l(id)
+WHERE p.outcome_id IS NOT NULL
+ORDER BY 1, 2, 3
+`
+
+type ExerciseOutcomeBestsParams struct {
+	ExerciseIds []int64
+	LearnerIds  []int64
+}
+
+type ExerciseOutcomeBestsRow struct {
+	ExerciseID int64
+	LearnerID  int64
+	OutcomeID  int64
+	Best       int32
+}
+
+// For exercises whose questions practise outcomes of their own: each outcome they practise, and a learner's best checked
+// try on its questions as a percentage (-1 until one is checked). A learner who never tried one has one row for each
+// outcome all the same; an exercise on a single outcome has none, and reads by its own.
+func (q *Queries) ExerciseOutcomeBests(ctx context.Context, arg ExerciseOutcomeBestsParams) ([]ExerciseOutcomeBestsRow, error) {
+	rows, err := q.db.Query(ctx, exerciseOutcomeBests, arg.ExerciseIds, arg.LearnerIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExerciseOutcomeBestsRow{}
+	for rows.Next() {
+		var i ExerciseOutcomeBestsRow
+		if err := rows.Scan(
+			&i.ExerciseID,
+			&i.LearnerID,
+			&i.OutcomeID,
+			&i.Best,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const progressActivities = `-- name: ProgressActivities :many
 SELECT a.id, a.kind, a.title, a.class_level_id, a.subject_id, a.due_at,
        COALESCE((SELECT array_agg(t.topic_id ORDER BY t.topic_id) FROM learning_activity_topics t WHERE t.activity_id = a.id), '{}')::bigint[] AS topic_ids,
@@ -151,12 +205,14 @@ func (q *Queries) ProgressAssessments(ctx context.Context, attemptIds []int64) (
 const progressEvidence = `-- name: ProgressEvidence :many
 SELECT ev.id, ev.competency_id, tc.topic_id, COALESCE(tc.code, '')::text AS code, tc.description, ev.level,
        ev.source_kind, ev.recorded_at, COALESCE(u.full_name, '')::text AS assessor,
-       COALESCE(a.id, 0)::bigint AS activity_id, COALESCE(a.title, '')::text AS activity_title
+       COALESCE(a.id, w.id, 0)::bigint AS activity_id, COALESCE(a.title, w.title, '')::text AS activity_title
 FROM competency_evidence ev
 JOIN curriculum_topiccompetency tc ON tc.id = ev.competency_id
-LEFT JOIN activity_assessments x ON x.id = ev.source_id
+LEFT JOIN activity_assessments x ON x.id = ev.source_id AND ev.source_kind <> 'assignment'
 LEFT JOIN activity_attempts at ON at.id = x.attempt_id
 LEFT JOIN learning_activities a ON a.id = at.activity_id
+LEFT JOIN assessments_submission sub ON sub.id = ev.source_id AND ev.source_kind = 'assignment'
+LEFT JOIN assessments_assessment w ON w.id = sub.assessment_id
 LEFT JOIN accounts_user u ON u.id = ev.verified_by
 WHERE ev.learner_id = $1 AND ev.superseded_at IS NULL
 ORDER BY ev.recorded_at DESC, ev.id DESC
@@ -177,7 +233,8 @@ type ProgressEvidenceRow struct {
 }
 
 // The learner's competency evidence, newest first: the outcome and its topic, the level a teacher assessed, the
-// activity it came from (through the assessment it was recorded with) and who assessed it.
+// activity it came from (through the assessment it was recorded with), or the assignment (through the hand-in), and who
+// assessed it.
 func (q *Queries) ProgressEvidence(ctx context.Context, learnerID int64) ([]ProgressEvidenceRow, error) {
 	rows, err := q.db.Query(ctx, progressEvidence, learnerID)
 	if err != nil {
@@ -499,6 +556,73 @@ func (q *Queries) ProgressTeams(ctx context.Context, learnerID int64) ([]Progres
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const progressTopicsToCome = `-- name: ProgressTopicsToCome :many
+SELECT tp.id
+FROM curriculum_topic tp
+JOIN curriculum_classlevel cl ON cl.id = tp.class_level_id
+WHERE tp.class_level_id = $1 AND tp.subject_id = $2
+  AND tp.term > (SELECT ct.number FROM curriculum_terms ct
+                 JOIN curriculum_educationlevel el ON el.id = cl.level_id AND el.track_id = ct.track_id
+                 WHERE (ct.level_id IS NULL OR ct.level_id = cl.level_id) AND ct.starts_on <= $3::date
+                 ORDER BY ct.starts_on DESC, ct.level_id NULLS LAST LIMIT 1)
+ORDER BY tp.id
+`
+
+type ProgressTopicsToComeParams struct {
+	ClassLevelID int64
+	SubjectID    int64
+	Today        pgtype.Date
+}
+
+// The subject's topics that belong to a term of the curriculum's year which has not begun, by the ministry's calendar.
+// A topic the curriculum gives no term is never one: it is due all year.
+func (q *Queries) ProgressTopicsToCome(ctx context.Context, arg ProgressTopicsToComeParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, progressTopicsToCome, arg.ClassLevelID, arg.SubjectID, arg.Today)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const progressTransferred = `-- name: ProgressTransferred :many
+SELECT competency_id FROM learner_independence_outcomes
+WHERE learner_id = $1 AND COALESCE((measures #>> '{transfer,numerator}')::int, 0) > 0
+`
+
+// The outcomes the learner has shown on their own in an unfamiliar follow-up task, as the analytics last worked them
+// out from the assessed work.
+func (q *Queries) ProgressTransferred(ctx context.Context, learnerID int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, progressTransferred, learnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var competency_id int64
+		if err := rows.Scan(&competency_id); err != nil {
+			return nil, err
+		}
+		items = append(items, competency_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

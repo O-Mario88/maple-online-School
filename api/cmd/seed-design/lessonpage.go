@@ -128,12 +128,16 @@ func seedLessonPage(ctx context.Context, pool *pgxpool.Pool, raw json.RawMessage
 		if err != nil {
 			return err
 		}
-		topic, err := videoTopic(ctx, tx, class, l.Topic)
+		topic, err := sampleTopic(ctx, tx, class.level, class.subject, l.Topic)
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE curriculum_topic SET strand = $2 WHERE id = $1`, topic, l.Strand); err != nil {
+		var strand string
+		if err := tx.QueryRow(ctx, `SELECT strand FROM curriculum_topic WHERE id = $1`, topic).Scan(&strand); err != nil {
 			return fmt.Errorf("the strand of %s: %w", l.Topic, err)
+		}
+		if strand != l.Strand {
+			return fmt.Errorf("the sample lesson's strand is %q but the syllabus has %s under %q: align the sample", l.Strand, l.Topic, strand)
 		}
 		lesson, err := storeSampleLesson(ctx, tx, learner, class.id, topic, l)
 		if err != nil {

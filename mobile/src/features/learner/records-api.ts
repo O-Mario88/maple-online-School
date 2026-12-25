@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { Linking } from 'react-native';
 
 import { iconArt, type Picture } from '@/components/picture';
 import type { Page } from '@/features/learner/projects/useProjects';
-import type { Room, SquadLive } from '@/features/learner/squad/useSquad';
+import { pickFiles, postFile } from '@/features/learner/exams/apply/documentFiles';
+import type { DayMark, Notices, Room, SquadLive } from '@/features/learner/squad/useSquad';
 import { API_URL, session } from '@/lib/api/client';
+import { setReminder } from '@/lib/classes-hub/queries';
 
 async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {
@@ -122,6 +125,7 @@ export function adaptProjectsPage(raw: ApiLearnerProjectsResponse): Page {
   return {
     projects: raw.projects.map((p) => ({
       ...p,
+      level: '',
       status: p.status as Page['projects'][number]['status'],
       skills: p.skills as Page['projects'][number]['skills'],
       thumb: pic(p.thumb) as unknown as number,
@@ -205,19 +209,26 @@ export interface ApiLearnerSquadsResponse {
     tagline: string;
     members: string[];
     goal: { label: string; done: number; target: number; daysLeft: number; mine: number };
-    streak: { days: number; week: ('done' | 'today' | 'next')[] };
+    streak: { days: number; week: DayMark[] };
     scores: Record<string, { week: number; month: number }>;
     /** Mates who switched the squad leaderboard off: no points, not on the board. */
     offBoard?: string[];
     activity: { questions: number; sessions: number; resources: number; messages: number };
-    chat: { id: string; who: string; time: string; sent?: string; text: string; image?: string; voice?: number; reactions: Record<string, number> }[];
-    sessions: { id: string; when: string; title: string; going: string[]; count: number; live: boolean; icon: string }[];
+    chat: { id: string; who: string; time: string; sent?: string; text: string; image?: string; voice?: number; reactions: Record<string, number>; reacted?: string[] }[];
+    sessions: { id: string; when: string; title: string; going: string[]; count: number; live: boolean; icon: string; call?: boolean; reminder?: string; reminded?: boolean }[];
     resources: { id: string; title: string; meta: string; by: string; kind: 'pdf' | 'video' | 'link' | 'sheet' }[];
-    tasks: { db_id?: number; id: string; title: string; who: string; due: string; done: boolean }[];
+    tasks: { db_id?: number; id: string; title: string; who: string; due: string; done: boolean; link?: string }[];
+    /** How many the squad holds, whether it takes files, its class's subject workspace and the learner's notices. */
+    max?: number;
+    files?: boolean;
+    subject_key?: string;
+    notices?: Notices;
   }[];
   /** The squads of the classes the learner is in, their own among them: each one's size, never who is in it. */
   discover?: { id: string; name: string; level: string; subject: string; icon: string; members: number; max: number; mine: boolean }[];
 }
+
+const SESSION_FACES = 4;
 
 export function adaptSquadRoom(raw: ApiLearnerSquadsResponse): { room: Room; avatar: Picture } {
   const people: Room['people'] = {};
@@ -237,6 +248,8 @@ export function adaptSquadRoom(raw: ApiLearnerSquadsResponse): { room: Room; ava
       })),
       sessions: sq.sessions.map((s) => ({
         ...s,
+        // The design draws the first few faces; the count beside them is everyone who is going.
+        going: s.going.slice(0, SESSION_FACES),
         icon: iconArt('calendar', 'blue') as unknown as number,
       })),
     })),
@@ -277,27 +290,54 @@ export function useLearnerSquads() {
   });
 }
 
-type ApiSquadMessage = ApiLearnerSquadsResponse['squads'][number]['chat'][number];
+type ApiSquad = ApiLearnerSquadsResponse['squads'][number];
+type ApiSquadMessage = ApiSquad['chat'][number];
 
 /** What a report from the squad's menu says: the menu has no box to write in. */
 const MENU_REPORT = "Reported from the squad's menu, with no message chosen.";
 
+/** The files the squad takes: a photograph of working, or a PDF. */
+const WORKING_TYPES = ['image/jpeg', 'image/png', 'application/pdf'];
+
 /**
- * The squad page's calls to the API: send a message, tick a task, report a problem. A sent message joins the
- * squad's chat as the server stored it; a refusal rejects with the server's reason.
+ * The squad page's calls to the API: messages and files, reactions, tasks, reports, a session's call, reminders and
+ * notices. A sent message joins the squad's chat as the server stored it; a refusal rejects with the server's reason.
  */
 export function useSquadLive(slug: string, tasks: readonly { id: string; db_id?: number }[]): SquadLive {
   const qc = useQueryClient();
+  // The same words sent again after a lost answer carry the same name, so the squad reads them once.
+  const [unanswered] = useState(() => new Map<string, string>());
   return useMemo<SquadLive>(() => {
     const base = `/api/v1/learner/squads/${encodeURIComponent(slug)}`;
+    const change = (to: (q: ApiSquad) => ApiSquad) =>
+      qc.setQueryData<ApiLearnerSquadsResponse>(['learner', 'squads'], (old) => (old ? { ...old, squads: old.squads.map((q) => (q.id === slug ? to(q) : q)) } : old));
+    const keyOf = (text: string) => {
+      const key = unanswered.get(text) ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+      unanswered.set(text, key);
+      return key;
+    };
     return {
       send: async (text) => {
-        const { held, ...stored } = await apiJson<Omit<ApiSquadMessage, 'reactions'> & { held?: boolean }>(`${base}/messages/`, { method: 'POST', body: JSON.stringify({ body: text }) });
+        const { held, ...stored } = await apiJson<Omit<ApiSquadMessage, 'reactions'> & { held?: boolean }>(`${base}/messages/`, { method: 'POST', body: JSON.stringify({ body: text, client_key: keyOf(text) }) });
+        unanswered.delete(text);
         if (held) return { held: true };
-        qc.setQueryData<ApiLearnerSquadsResponse>(['learner', 'squads'], (old) =>
-          old ? { ...old, squads: old.squads.map((q) => (q.id === slug ? { ...q, chat: [...q.chat, { ...stored, reactions: {} }] } : q)) } : old,
-        );
+        change((q) => ({ ...q, chat: [...q.chat.filter((m) => m.id !== stored.id), { ...stored, reactions: {} }] }));
         return { held: false };
+      },
+      sendFile: async (text) => {
+        const [file] = await pickFiles(false, WORKING_TYPES);
+        if (!file) return false;
+        await postFile(`${base}/messages/`, { message: JSON.stringify({ body: text, client_key: keyOf(text) }) }, file);
+        unanswered.delete(text);
+        return true;
+      },
+      react: async (message, emoji, on) => {
+        const now = await apiJson<Pick<ApiSquadMessage, 'reactions' | 'reacted'>>(`${base}/messages/${message}/reactions/`, { method: 'PUT', body: JSON.stringify({ emoji, on }) });
+        change((q) => ({ ...q, chat: q.chat.map((m) => (m.id === message ? { ...m, ...now } : m)) }));
+      },
+      setNotice: async (notice, on) => {
+        const notices = await apiJson<Notices>(`${base}/notices/`, { method: 'PUT', body: JSON.stringify({ [notice]: on }) });
+        change((q) => ({ ...q, notices }));
       },
       setTask: async (id, done) => {
         const record = tasks.find((t) => t.id === id)?.db_id;
@@ -308,6 +348,15 @@ export function useSquadLive(slug: string, tasks: readonly { id: string; db_id?:
         const out = await apiJson<{ id: number; notified: boolean }>(`${base}/reports/`, { method: 'POST', body: JSON.stringify({ reason: MENU_REPORT }) });
         return { notified: out.notified };
       },
+      join: async (session) => {
+        const { link } = await apiJson<{ link: string }>(`${base}/sessions/${session}/join/`, { method: 'POST' });
+        await Linking.openURL(link);
+        await qc.invalidateQueries({ queryKey: ['learner', 'squads'] });
+      },
+      remind: async (item, on) => {
+        await setReminder({ item, on });
+        await Promise.all([['learner', 'squads'], ['reminders']].map((queryKey) => qc.invalidateQueries({ queryKey })));
+      },
     };
-  }, [qc, slug, tasks]);
+  }, [qc, slug, tasks, unanswered]);
 }

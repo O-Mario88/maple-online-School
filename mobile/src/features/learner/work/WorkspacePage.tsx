@@ -6,11 +6,14 @@ import { useWindowDimensions } from '@/lib/window-size';
 
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Maple, Space } from '@/constants/maple';
+import type { DeviceCopy } from '@/lib/work/device-copy';
 
 import { InstructionsCard, ResourcesCard } from './BriefCards';
 import { EditorCard } from './EditorCard';
 import { ChecklistCard, DetailsCard, FilesCard } from './SideCards';
 import { SubmitReview } from './SubmitReview';
+import { ThinkFirst } from './ThinkFirst';
+import type { UnsentDraft } from './useAutosave';
 import { useWorkspace } from './useWorkspace';
 import { card } from './work-style';
 import { WorkButton } from './WorkButton';
@@ -34,8 +37,9 @@ function FeedbackWaiting({ handedIn }: { handedIn: boolean }) {
   );
 }
 
-export function WorkspacePage({ work, actions }: { work: WorkPage; actions: WorkActions }) {
-  const s = useWorkspace(work, actions);
+/** `copy` is the device's own copy of words Maple does not have yet; none in a preview. */
+export function WorkspacePage({ work, actions, copy }: { work: WorkPage; actions: WorkActions; copy?: DeviceCopy<UnsentDraft> }) {
+  const s = useWorkspace(work, actions, copy);
   const { width } = useWindowDimensions();
   const [tab, setTab] = useState<PageTab>('work');
   const [workTab, setWorkTab] = useState<WorkTab>('text');
@@ -59,7 +63,12 @@ export function WorkspacePage({ work, actions }: { work: WorkPage; actions: Work
     </>
   );
   const centre =
-    tab === 'submit' ? <SubmitReview s={s} onWork={onWork} /> : tab === 'feedback' ? <FeedbackWaiting handedIn={work.status === 'submitted'} /> : <EditorCard s={s} tab={workTab} onTab={setWorkTab} phone={phone} />;
+    tab === 'submit' ? <SubmitReview s={s} onWork={onWork} /> : tab === 'feedback' ? <FeedbackWaiting handedIn={work.status === 'submitted'} /> : (
+      <>
+        <ThinkFirst s={s} phone={phone} />
+        <EditorCard s={s} tab={workTab} onTab={setWorkTab} phone={phone} />
+      </>
+    );
   const rest = (
     <>
       <ChecklistCard {...side} tab={tab} />

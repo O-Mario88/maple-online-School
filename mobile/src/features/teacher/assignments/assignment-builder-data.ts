@@ -5,6 +5,8 @@
 import { Maple } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 
+import { type Guidance, guidanceOf, NO_STEPS, type StepsChoice } from './learning-steps';
+
 export type AssessmentFormatKey =
   | 'homework'
   | 'quiz'
@@ -114,6 +116,8 @@ export interface AssignmentBuilderConfig {
   readonly attachments: readonly AssignmentAttachment[];
   readonly rubric: readonly RubricRow[];
   readonly curriculum?: CurriculumAlignmentRef;
+  /** The learning steps; left out when the work asks for none. */
+  readonly guidance?: Guidance;
 }
 
 export function curriculumAlignmentLabel(c?: CurriculumAlignmentRef | null): string | null {
@@ -367,6 +371,7 @@ export function buildAssignmentPayload(input: {
   attachments: readonly AssignmentAttachment[];
   rubric: readonly RubricRow[];
   curriculum?: CurriculumAlignmentRef;
+  steps?: StepsChoice;
 }): { payload?: CreateAssignmentPayload; error?: string } {
   const title = input.title.trim();
   const instructions = input.instructions.trim();
@@ -386,6 +391,7 @@ export function buildAssignmentPayload(input: {
     return { error: 'Nobody has joined these classes yet. Share the join code, choose another class, or save this as a draft.' };
   }
 
+  const guidance = guidanceOf(input.steps ?? NO_STEPS);
   return {
     payload: {
       title,
@@ -408,6 +414,7 @@ export function buildAssignmentPayload(input: {
         attachments: [...input.attachments],
         rubric: [...input.rubric],
         ...(input.curriculum ? { curriculum: input.curriculum } : {}),
+        ...(guidance ? { guidance } : {}),
       },
     },
   };

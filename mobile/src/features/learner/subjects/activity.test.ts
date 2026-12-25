@@ -24,6 +24,7 @@ const criterion = (id: number, competency_id: number | null, max_marks: number |
   max_marks,
   second_part: false,
   part: '' as const,
+  aspect: '' as const,
 });
 
 const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
@@ -37,7 +38,7 @@ const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
   hero_picture: '',
   learning_goals: [],
   discussion: 'after_hand_in',
-  guidance_draft: null, settings: null, teacher_guide: null, form: null, format: '', follow_up_rule: null, task_details: [],
+  guidance_draft: null, settings: null, teacher_guide: null, form: null, format: '', follow_up_rule: null, reading: null, task_details: [],
   follow_up_only: false,
   project: null,
   practical: null,
@@ -95,6 +96,7 @@ const attempt = (over: Partial<ActivityAttempt> = {}): ActivityAttempt => ({
   second_handed_in_at: null,
   work: null,
   second_answers: [],
+  files: [],
   ...over,
 });
 

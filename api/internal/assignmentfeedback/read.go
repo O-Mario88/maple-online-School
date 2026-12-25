@@ -10,6 +10,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
+	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
 )
 
 // independentSchool is where a teacher who isn't staff at the class's school teaches from.
@@ -43,6 +46,8 @@ type (
 		NextSteps    string      `json:"next_steps"`
 		Practice     *Practice   `json:"practice"`
 		ThreadID     *int64      `json:"thread_id"`
+		// Thinking is the learner's own plan and look back; null for work that asks for no steps.
+		Thinking *assignmentwork.Thinking `json:"thinking"`
 	}
 	// Skill is something the teacher saw the learner do.
 	Skill struct {
@@ -108,7 +113,7 @@ type (
 
 // mark is a teacher's mark on a learner's work with everything sent with it.
 type mark struct {
-	grade, assessment, teacher             int64
+	brief, grade, assessment, teacher      int64
 	ref, title, subject, track             string
 	submittedAt                            *time.Time
 	markedAt                               time.Time
@@ -126,6 +131,7 @@ type mark struct {
 	transcript                             []Line
 	practice                               []Question
 	thread                                 *int64
+	own                                    []workrubric.Line // the rubric the teacher wrote for the work
 }
 
 // The mark on the learner's latest hand-in. The teacher is the one who set the work: only they can mark it.
@@ -163,7 +169,7 @@ const readMarkSQL = `
 	WHERE b.id = $1`
 
 func readMark(ctx context.Context, pool *pgxpool.Pool, brief int64) (mark, error) {
-	var m mark
+	m := mark{brief: brief}
 	var scores, notes, skills, chapters, transcript, practice []byte
 	if err := pool.QueryRow(ctx, readMarkSQL, brief).Scan(&m.grade, &m.assessment, &m.ref, &m.title, &m.subject, &m.track, &m.submittedAt, &m.markedAt,
 		&m.score, &m.maxScore, &m.comment, &scores,
@@ -181,7 +187,9 @@ func readMark(ctx context.Context, pool *pgxpool.Pool, brief int64) (mark, error
 			return m, fmt.Errorf("read what the teacher sent: %w", err)
 		}
 	}
-	return m, nil
+	var err error
+	m.own, err = workrubric.Of(ctx, pool, m.assessment)
+	return m, err
 }
 
 // frameworks are how each curriculum that reports by expectation names itself; others have no such level.
@@ -192,7 +200,7 @@ func (m mark) feedback() Feedback {
 	if m.maxScore > 0 {
 		percent = int(math.Round(100 * m.score / m.maxScore))
 	}
-	rubric, criteria := criteriaOf(m.scores, m.notes, m.maxScore)
+	rubric, criteria := criteriaOf(m.scores, m.notes, m.maxScore, m.own)
 	level, verdict := verdictOf(percent)
 	framework := frameworks[m.track]
 	if framework == "" {
@@ -275,4 +283,17 @@ func readPractice(ctx context.Context, pool *pgxpool.Pool, grade int64, question
 		return nil, fmt.Errorf("the last practice: %w", err)
 	}
 	return &r, nil
+}
+
+// outcomesOf are the learning outcomes the work is on.
+func outcomesOf(ctx context.Context, pool *pgxpool.Pool, assessment int64) ([]int64, error) {
+	rows, err := pool.Query(ctx, `SELECT competency_id FROM assessment_outcomes WHERE assessment_id = $1`, assessment)
+	if err != nil {
+		return nil, fmt.Errorf("the work's outcomes: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return nil, fmt.Errorf("the work's outcomes: %w", err)
+	}
+	return out, nil
 }

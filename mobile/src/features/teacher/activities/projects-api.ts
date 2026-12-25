@@ -86,6 +86,19 @@ export function useTeamReview(team: number) {
   return { proposal, milestone, giveBack };
 }
 
+/** Keeping what a member said when they defended the project aloud, or why they gave no defence. */
+export function useHearDefence(team: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ learner, text, given }: { learner: number; text: string; given: boolean }): Promise<StaffTeam> => {
+      const { data, error } = await api.POST('/api/v1/activities/projects/{team}/members/{learner}/defence/', { params: { path: { team, learner } }, body: { text, given } });
+      if (error || !data) fail(error, 'Could not keep the defence.');
+      return data;
+    },
+    onSuccess: (t) => client.setQueryData(teamKey(team), t),
+  });
+}
+
 /** Assessing one member of a team against the project's rubric. */
 export function useAssessMember(team: number) {
   const client = useQueryClient();

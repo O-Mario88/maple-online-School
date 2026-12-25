@@ -8,7 +8,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { api, API_URL } from '@/lib/api/client';
+import { useMe } from '@/lib/auth/auth-context';
 import { useLibrary } from '@/lib/library/queries';
+import { isLearnerAccount } from '@/lib/navigation';
 
 import { liveBookFrom, type LiveBook } from './live-book';
 
@@ -18,7 +20,10 @@ const NOT_FOUND = 404;
 /** The item doesn't exist, or the learner can't see it. */
 export class BookNotFound extends Error {}
 
+/** The book, with a learner's progress on it. Maple keeps none for anyone else, so it isn't asked for. */
 export function useLiveBook(id: string): { pending: boolean; error: Error | null; missing: boolean; book: LiveBook | null; retry: () => void } {
+  const me = useMe().data;
+  const learner = me ? isLearnerAccount(me) : true;
   const item = useQuery({
     queryKey: ['library', 'item', id],
     retry: (failures, error) => !(error instanceof BookNotFound) && failures < 2,
@@ -31,7 +36,7 @@ export function useLiveBook(id: string): { pending: boolean; error: Error | null
   });
   const progress = useQuery({
     queryKey: ['library', 'progress', id],
-    enabled: !(item.error instanceof BookNotFound),
+    enabled: learner && !(item.error instanceof BookNotFound),
     queryFn: async () => {
       const { data, error } = await api.GET('/api/v1/library/items/{id}/progress/', { params: { path: { id } } });
       if (error || !data) throw new Error(problem(error, 'Could not load your reading progress.'));
@@ -48,18 +53,19 @@ export function useLiveBook(id: string): { pending: boolean; error: Error | null
     },
   });
   const library = useLibrary('');
+  const read = learner ? progress.data : null;
   const book = useMemo(
-    () => (item.data && progress.data ? liveBookFrom({ item: item.data, progress: progress.data, library: library.data ?? [], related: related.data, apiBase: API_URL }) : null),
-    [item.data, progress.data, library.data, related.data],
+    () => (item.data && read !== undefined ? liveBookFrom({ item: item.data, progress: read, library: library.data ?? [], related: related.data, apiBase: API_URL }) : null),
+    [item.data, read, library.data, related.data],
   );
   return {
-    pending: item.isPending || progress.isPending,
+    pending: item.isPending || (learner && progress.isPending),
     missing: item.error instanceof BookNotFound,
-    error: item.error ?? progress.error ?? null,
+    error: item.error ?? (learner ? progress.error : null),
     book,
     retry: () => {
       void item.refetch();
-      void progress.refetch();
+      if (learner) void progress.refetch();
     },
   };
 }

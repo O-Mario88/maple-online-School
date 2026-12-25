@@ -5,6 +5,7 @@
  * each learner's work stands and names the lines of the working; the app works neither out.
  */
 import type { Picture } from '@/components/picture';
+import { sizeText } from '@/features/learner/work/workspace';
 import type { components } from '@/lib/api/schema';
 import { schoolDay } from '@/lib/format/dates';
 
@@ -33,6 +34,7 @@ import {
   type SubmissionView,
   type WorkingLine,
 } from './marking-page';
+import { seenAt, suggestionUse } from './suggestion';
 
 export type ApiQueue = components['schemas']['ActivityClassQueue'];
 export type ApiAttempt = components['schemas']['StaffActivityAttempt'];
@@ -53,7 +55,7 @@ type ApiMeasure = components['schemas']['IndependenceMeasure'];
 
 const KINDS: Readonly<Record<string, string>> = { integration: 'Activity of Integration', project: 'Project', practical: 'Practical' };
 
-const STANDINGS: readonly MarkingStatus[] = ['not_handed_in', 'missing', 'awaiting', 'resubmitted', 'returned', 'assessed', 'follow_up'];
+const STANDINGS: readonly MarkingStatus[] = ['not_handed_in', 'missing', 'awaiting', 'resubmitted', 'ai_ready', 'returned', 'assessed', 'follow_up'];
 
 /** The design's reasons for a correction, in its order, as the kinds the API names. */
 const CORRECTION_KINDS: readonly CorrectionKind[] = ['marking_error', 'total_miscalculated', 'valid_alternative', 'rubric_interpretation', 'missing_evidence', 'moderation', 'competency_level', 'other'];
@@ -125,6 +127,17 @@ function partTwoOf(attempt: ApiAttempt): SubmissionView['partTwo'] {
   };
 }
 
+/** "task:2" as the marking page names it, "Task 2". */
+function boxName(place: string): string {
+  const [box, number] = place.split(':');
+  if (box === 'task') return `Task ${number}`;
+  return box === 'part2' ? `Part 2, question ${number}` : 'What information matters';
+}
+
+function evidenceOf(f: ApiAttempt['files'][number]): SubmissionView['evidence'][number] {
+  return { id: String(f.id), kind: f.content_type.startsWith('image/') ? 'image' : 'doc', title: f.name, meta: `${boxName(f.place)} · ${sizeText(f.size_bytes)}`, path: f.path };
+}
+
 function submissionOf(attempt: ApiAttempt): SubmissionView {
   const work = attempt.work;
   return {
@@ -135,8 +148,7 @@ function submissionOf(attempt: ApiAttempt): SubmissionView {
     working: { table: null, lines: linesOf(attempt), notebook: '' },
     reflection: { prompt: '', answer: work?.reflect.sense ?? '', assumptions: work?.reflect.assumptions ?? '' },
     partTwo: partTwoOf(attempt),
-    // Files on the work are not kept yet.
-    evidence: [],
+    evidence: attempt.files.map(evidenceOf),
   };
 }
 
@@ -149,13 +161,38 @@ function submissionOf(attempt: ApiAttempt): SubmissionView {
  */
 const RECALCULATED: readonly string[] = ['Competency evidence', 'Python learning analytics', 'Existing follow-up activities', 'Learner progress report', 'Parent progress report'];
 
+/** The suggestion ready for the work, by the rubric's criteria in order; null where there is none to show. */
+function suggestedOf(attempt: ApiAttempt): { readonly marks: readonly (number | null)[]; readonly observations: NonNullable<AssessmentView['observations']> } | null {
+  const s = attempt.suggestion?.suggestion;
+  if (!s) return null;
+  return {
+    marks: attempt.activity.rubric.criteria.map((_, i) => s.criteria.find((c) => c.key === `c${i + 1}`)?.marks ?? null),
+    observations: { strengths: s.strengths.map(seenAt), difficulties: s.difficulties.map(seenAt), interventions: s.interventions, checks: s.checks },
+  };
+}
+
+/** Work still to mark with a suggestion ready: the suggestion stands beside empty boxes, and nothing is marked. */
+function suggestedView(attempt: ApiAttempt): AssessmentView | null {
+  const s = suggestedOf(attempt);
+  if (attempt.status !== 'submitted' || !s) return null;
+  return {
+    version: 0,
+    released: false,
+    aiReviewed: false,
+    criteria: attempt.activity.rubric.criteria.map((c, i) => ({ name: c.name, max: c.max_marks ?? 0, marks: null, suggested: s.marks[i], level: null, outcome: c.competency })),
+    feedback: '',
+    assessedBy: '',
+    observations: s.observations,
+  };
+}
+
 function assessmentOf(attempt: ApiAttempt): AssessmentView | null {
   const a = attempt.assessment;
-  if (attempt.status !== 'assessed' || !a || a.outcome !== 'assessed') return null;
+  if (attempt.status !== 'assessed' || !a || a.outcome !== 'assessed') return suggestedView(attempt);
   return {
     version: Math.max(1, attempt.assessments.filter((x) => x.outcome === 'assessed').length),
     released: true,
-    aiReviewed: false,
+    aiReviewed: ['accepted', 'amended'].includes(attempt.suggestion?.decision ?? ''),
     criteria: attempt.activity.rubric.criteria.map((c) => {
       const given = a.criteria.find((r) => r.criterion_id === c.id);
       return { name: c.name, max: c.max_marks ?? 0, marks: given?.marks ?? null, suggested: null, level: given?.level ?? null, outcome: c.competency };
@@ -305,7 +342,7 @@ export function improvementFollowUp(attempt: ApiAttempt): ApiFollowUp | null {
   return [...attempt.follow_ups].reverse().find((f) => f.status !== 'cancelled' && f.comparison !== null) ?? null;
 }
 
-const DONE_WITH: Readonly<Record<string, string>> = { guided: 'with guidance', independent: 'independently', exam: 'under exam conditions', unknown: 'with support that was not recorded' };
+const DONE_WITH: Readonly<Record<string, string>> = { guided: 'with guidance', independent: 'independently', exam: 'under exam conditions', unknown: 'with support that was not recorded', group: 'in a group' };
 
 /**
  * The follow-up beside the first work: each criterion both rubrics name, and overall. The support each was done
@@ -332,6 +369,7 @@ const scored = (words: string, e: ApiEvent): string => (e.score === null || e.ma
 const EVENTS: Readonly<Record<string, (e: ApiEvent) => string>> = {
   submitted: () => 'Assignment submitted',
   resubmitted: () => 'Assignment resubmitted',
+  suggested: () => 'AI marking suggestion generated',
   second_part: () => 'Part 2 submitted',
   returned: () => 'Returned for improvement',
   assessed: (e) => scored('Assessment confirmed', e),
@@ -351,7 +389,7 @@ const EVENTS: Readonly<Record<string, (e: ApiEvent) => string>> = {
 function historyOf(attempt: ApiAttempt): HistoryEvent[] {
   return attempt.history.flatMap((e) => {
     const words = EVENTS[e.kind];
-    return words ? [{ date: schoolDay(e.at), event: words(e), by: e.by }] : [];
+    return words ? [{ date: schoolDay(e.at), event: words(e), by: e.by || 'Maple' }] : [];
   });
 }
 
@@ -442,7 +480,7 @@ export function workOf(row: QueueRow, attempt: ApiAttempt | null, plan: ApiPlanV
     skills: [],
     independence: independenceOf(independence, attempt),
     followUps: followUpsOf(attempt),
-    plan: plan && assessment ? planOf(plan) : null,
+    plan: plan && assessment?.released ? planOf(plan) : null,
     improvement: improvementOf(attempt),
     decision: decisionLabel(improvementFollowUp(attempt)?.decision ?? ''),
     history: historyOf(attempt),
@@ -480,6 +518,7 @@ export function assessmentBody(attempt: ApiAttempt, input: AssessInput): Assessm
     outcome: input.outcome,
     feedback: input.feedback,
     criteria: attempt.activity.rubric.criteria.map((c, i) => ({ criterion_id: c.id, level: input.levels[i], marks: input.outcome === 'assessed' ? input.marks[i] : null, comment: '' })),
+    suggestion: suggestionUse(attempt.suggestion, input.rejected),
   };
 }
 

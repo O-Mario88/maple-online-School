@@ -259,3 +259,29 @@ func TestASquadsProgressCountsHowEachLearnerTookPart(t *testing.T) {
 		t.Errorf("how each took part: Amina %q, Joel %q", got[k.learner], got[k.mate])
 	}
 }
+
+// Audit S03: one learner in two squads that are both given the same project. They work in one team; the second squad is
+// refused as a whole, by name, so the teacher settles it, and nothing is left half made.
+func TestALearnerInTwoSquadsHasOneTeamOnAProject(t *testing.T) {
+	k := newTaskWorld(t)
+	if code, body := k.publish(k.garden("group", true)); code != http.StatusOK {
+		t.Fatalf("publish = %d %v", code, body)
+	}
+	if code, body := k.give(k.teacher2); code != http.StatusOK {
+		t.Fatalf("give the first squad the project = %d %v", code, body)
+	}
+	other := k.scalar(`INSERT INTO study_squads (slug, name, class_id, created_by) VALUES ('second-' || $1::bigint, 'Second squad', $1::bigint, $2) RETURNING id`, k.class, k.teacher2)
+	t.Cleanup(func() { k.exec(`DELETE FROM study_squads WHERE id = $1`, other) })
+	k.exec(`INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name) VALUES ($1, $2, 'u1', 'Amina N.'), ($1, $3, 'u2', 'Ruth A.')`, other, k.learner, k.classmate(t))
+	code, body := k.squads(k.teacher2, http.MethodPost, fmt.Sprintf("%d/tasks/", other), map[string]any{"activity_id": k.project})
+	if code != http.StatusBadRequest && code != http.StatusConflict {
+		t.Errorf("the same learner in two teams = %d %v, want it refused", code, body)
+	}
+	if n := k.scalar(`SELECT count(*) FROM project_team_members WHERE learner_id = $1`, k.learner); n != 1 {
+		t.Errorf("the learner is in %d teams", n)
+	}
+	if n := k.scalar(`SELECT count(*) FROM study_squad_projects WHERE squad_id = $1`, other); n != 0 {
+		t.Errorf("the refused squad keeps %d projects", n)
+	}
+	t.Log(detailOf(body))
+}

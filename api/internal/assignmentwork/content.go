@@ -11,6 +11,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 	"github.com/O-Mario88/maple-online-School/api/internal/solutiontext"
+	"github.com/O-Mario88/maple-online-School/api/internal/workfiles"
 )
 
 const (
@@ -55,8 +56,9 @@ type File struct {
 type content struct {
 	Title, Solution, FinalAnswer, Code, CodeLanguage, Graph string
 
-	uploads []Upload
-	figure  []byte // the assignment's picture, when the solution shows it
+	thinking *Thinking
+	uploads  []Upload
+	figure   []byte // the assignment's picture, when the solution shows it
 }
 
 // current is the work as it stands now.
@@ -67,7 +69,7 @@ func (h *Handler) current(ctx context.Context, q db, b brief) (content, error) {
 		return content{}, fmt.Errorf("read the uploads: %w", err)
 	}
 	w := b.work
-	return h.fill(ctx, q, content{Title: w.Title, Solution: w.Solution, FinalAnswer: w.FinalAnswer, Code: w.Code, CodeLanguage: w.CodeLanguage, Graph: b.graph}, rows)
+	return h.fill(ctx, q, content{Title: w.Title, Solution: w.Solution, FinalAnswer: w.FinalAnswer, Code: w.Code, CodeLanguage: w.CodeLanguage, Graph: b.graph, thinking: w.Thinking}, rows)
 }
 
 // past is the work as it was handed in.
@@ -150,7 +152,7 @@ func (c content) files(base string) ([]File, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, File{Key: keySolution, Name: fileName("Solution – "+c.Title) + ".docx", Kind: "text", ContentType: docxType, SizeBytes: int64(len(doc))})
+		out = append(out, File{Key: keySolution, Name: workfiles.SafeName("Solution – "+c.Title) + ".docx", Kind: "text", ContentType: docxType, SizeBytes: int64(len(doc))})
 	}
 	if scans := c.scans(); len(scans) > 0 {
 		f := File{Key: keyScans, Name: scansName, Kind: "image", ContentType: "application/pdf", Pages: len(scans)}
@@ -169,6 +171,9 @@ func (c content) files(base string) ([]File, error) {
 	}
 	return out, nil
 }
+
+// OfTypedWords reports whether the file is the document made of what the learner typed, and no file they sent.
+func (f File) OfTypedWords() bool { return f.Key == keySolution }
 
 // SubmittedFiles is a hand-in's files with where the teacher who set the work opens each.
 func SubmittedFiles(submission int64, files []File) []File {

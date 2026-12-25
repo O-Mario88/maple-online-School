@@ -689,7 +689,7 @@ export function TeacherLibraryDesk({
 
 export function TeacherLibraryPhone({ lib, me, live }: { lib: TeacherLibrary; me: TeacherMe; live?: TeacherLibraryLive }) {
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: Maple.canvas }}>
+    <ScrollView automaticallyAdjustKeyboardInsets style={{ flex: 1, backgroundColor: Maple.canvas }}>
       <TeacherLibraryDesk lib={lib} me={me} phone live={live} />
     </ScrollView>
   );

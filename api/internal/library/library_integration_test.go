@@ -207,12 +207,12 @@ func TestProgressAndContinue(t *testing.T) {
 	save := func(body map[string]any) (int, map[string]any) {
 		return s.w.Call(s.student, http.MethodPost, progressURL, body)
 	}
-	if code, res := save(map[string]any{"item": item, "completion": 40, "position": 120, "active_seconds": 60, "new_visit": true}); code != http.StatusOK || res["status"] != "in_progress" {
+	if code, res := save(map[string]any{"item": item, "completion": 40, "position": 120, "new_visit": true}); code != http.StatusOK || res["status"] != "in_progress" {
 		t.Fatalf("first progress: %d %v", code, res)
 	}
-	code, res := save(map[string]any{"item": item, "completion": 30, "position": 90, "active_seconds": 30})
-	if code != http.StatusOK || res["completion_percentage"] != "40.00" || res["view_count"] != float64(1) || res["active_time_seconds"] != float64(90) {
-		t.Errorf("progress never goes backwards and time adds up: %d %v", code, res)
+	code, res := save(map[string]any{"item": item, "completion": 30, "position": 90})
+	if code != http.StatusOK || res["completion_percentage"] != "40.00" || res["view_count"] != float64(1) {
+		t.Errorf("progress never goes backwards: %d %v", code, res)
 	}
 	_, cont := s.w.Call(s.student, http.MethodGet, continueURL, nil)
 	if results, _ := cont["results"].([]any); len(results) != 1 {
@@ -278,11 +278,18 @@ func TestClassReadingLists(t *testing.T) {
 		}
 	}
 
-	s.w.Call(s.student, http.MethodPost, progressURL, map[string]any{"item": item, "completion": 100, "new_visit": true})
+	finished := map[string]any{"item": item, "completion": 100, "finished": true}
+	if code, res := s.w.Call(s.student, http.MethodPost, progressURL, finished); code != http.StatusConflict || res["code"] != "not_opened" {
+		t.Errorf("finishing reading never opened: %d %v", code, res)
+	}
+	s.w.Call(s.student, http.MethodPost, progressURL, map[string]any{"item": item, "completion": 0, "new_visit": true})
+	if code, res := s.w.Call(s.student, http.MethodPost, progressURL, finished); code != http.StatusOK || res["completion_basis"] != "said" {
+		t.Errorf("a web page the learner says they finished: %d %v", code, res)
+	}
 	_, list := s.w.Call(s.teacher, http.MethodGet, "/api/v1/library/classes/"+itoa(class)+"/reading-list/", nil)
 	rows, _ := list["results"].([]any)
-	if len(rows) != 1 || rows[0].(map[string]any)["completed"] != float64(1) || rows[0].(map[string]any)["assigned"] != float64(2) {
-		t.Errorf("the teacher sees 1 of 2 finished: %v", list)
+	if len(rows) != 1 || rows[0].(map[string]any)["completed"] != float64(1) || rows[0].(map[string]any)["assigned"] != float64(2) || rows[0].(map[string]any)["said"] != float64(1) {
+		t.Errorf("the teacher sees 1 of 2 finished, on their word: %v", list)
 	}
 	if code, _ := s.w.Call(s.student, http.MethodGet, "/api/v1/library/classes/"+itoa(class)+"/reading-list/", nil); code != http.StatusForbidden {
 		t.Errorf("class completion is for staff: %d", code)

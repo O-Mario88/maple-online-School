@@ -458,6 +458,71 @@ func (q *Queries) ListTeacherClassSpaces(ctx context.Context, arg ListTeacherCla
 	return items, nil
 }
 
+const listTeacherSchoolClasses = `-- name: ListTeacherSchoolClasses :many
+SELECT c.id, c.title::text AS title, v.name::text AS grade_level, COALESCE(s.name, '')::text AS subject, i.name::text AS school,
+       (SELECT count(DISTINCT e.student_id) FROM classes_classenrollment e WHERE e.enrolled_class_id = c.id AND e.status = 'active')::int AS students_count,
+       COALESCE(t.name, '')::text AS term_title, t.start_date AS term_starts, t.end_date AS term_ends
+FROM classes_class c
+JOIN institutions_institution i ON i.id = c.institution_id
+JOIN curriculum_classlevel v ON v.id = c.class_level_id
+LEFT JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
+LEFT JOIN curriculum_subject s ON s.id = o.subject_id
+LEFT JOIN LATERAL (SELECT a.name, a.start_date, a.end_date FROM scheduling_academicterm a
+                   WHERE a.institution_id = i.id AND a.is_active ORDER BY a.start_date DESC LIMIT 1) t ON true
+WHERE c.teacher_id = $1
+  AND ($2::bigint = 0 OR c.institution_id = $2::bigint)
+  AND NOT EXISTS (SELECT 1 FROM teacher_class_spaces x WHERE x.class_id = c.id AND x.teacher_id = c.teacher_id)
+ORDER BY v.internal_canonical_grade, c.title, c.id
+`
+
+type ListTeacherSchoolClassesParams struct {
+	TeacherID       int64
+	WorkspaceSchool int64
+}
+
+type ListTeacherSchoolClassesRow struct {
+	ID            int64
+	Title         string
+	GradeLevel    string
+	Subject       string
+	School        string
+	StudentsCount int32
+	TermTitle     string
+	TermStarts    pgtype.Date
+	TermEnds      pgtype.Date
+}
+
+// The classes the teacher's schools gave them in this workspace, but for those one of their class spaces stands for.
+func (q *Queries) ListTeacherSchoolClasses(ctx context.Context, arg ListTeacherSchoolClassesParams) ([]ListTeacherSchoolClassesRow, error) {
+	rows, err := q.db.Query(ctx, listTeacherSchoolClasses, arg.TeacherID, arg.WorkspaceSchool)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTeacherSchoolClassesRow{}
+	for rows.Next() {
+		var i ListTeacherSchoolClassesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.GradeLevel,
+			&i.Subject,
+			&i.School,
+			&i.StudentsCount,
+			&i.TermTitle,
+			&i.TermStarts,
+			&i.TermEnds,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockClassSpace = `-- name: LockClassSpace :one
 SELECT id FROM teacher_class_spaces WHERE id = $1 FOR UPDATE
 `

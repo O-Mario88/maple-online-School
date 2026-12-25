@@ -480,8 +480,8 @@ API now carries what its first two tabs show (migration 00377, `api/internal/act
   - **Criteria and outcomes.** Calculations and Justification are tied to the topic's two outcomes (profit with
     every expense; profit as a percentage), so the work is competency evidence and a follow-up can be set; the
     other criteria are Maple's own. The activity is marked on its criteria, not on NCDC's score grid.
-- **Not built yet.** Attachments on an attempt and on a message ("Attach working", the paperclip and the camera),
-  a source for the worked correction, the teacher's follow-up guidance and extra resources, who is online, the
+- **Not built yet.** Attachments on a squad's message (those on the work are built, see "Files on a
+  learner's work"), a source for the worked correction, the teacher's follow-up guidance and extra resources, who is online, the
   live session beside the discussion, and the teacher's controls to write the table, the questions and the
   discussion's policy and to pin and reply, which need a design. The confidence a
   learner states is not stored: the design's rule is that it never sets a level.
@@ -724,6 +724,155 @@ database has Senior One Mathematics as the syllabus has it and Maize or beans? a
   to keep its totals, for the six new people.
 - **Not done.** The pilot is not in `maple_design`; it arrives the next time that database is rebuilt. Screens
   for the new controls still wait for a design.
+
+### The steps in assignments (25 December 2026)
+
+Edwin, 24 December: the steps "should be woven into the learning activities", assignments included.
+
+- **What a teacher sets.** `builder_config.guidance` on an assignment: a support level and a prompt for any step, by
+  the same rules as an activity's (`activities.CheckGuidance`). Left out, the work asks for no steps, so a short quiz
+  never asks for a plan.
+- **What a learner keeps.** Their understanding and plan stand beside the solution (migration 00393) and go in with it;
+  the teacher reads them above the solution, with the support the learner had. Neither is needed to hand in, and a plan
+  alone is not work. Work begun keeps the support it began with.
+- **Looking back.** Reflect opens once the work is marked, at PUT `/api/v1/learner/assignments/{ref}/reflection/`. It is
+  kept apart from what was handed in and marked.
+- **On the pages.** "Before you start" above My work, "Look back" on the marked page, and "Learning steps" in Create
+  Assignment, drawn in the design build at `?steps=guided`. The teacher's control waits for Edwin's approval, so no
+  assignment in a real build asks for the steps yet.
+
+### Thinking again in exercises (25 December 2026)
+
+The brief keeps quick practice short: "Occasionally ask for a justification or error correction after an independent
+attempt." So an exercise asks for no plan. After a learner's first try, and then every third, `activities.AskAfter`
+picks one question (migration 00394): the wrong answer worth the most marks, to say what went wrong, or with none wrong
+the right answer worth the most, to say why it is right. Exercises under three questions never ask, and a written
+answer is compared with its model answer instead. The learner may leave it, and it never changes the score. The card,
+"Think again", is drawn in builds with the design's data and waits for Edwin's approval.
+
+### Practice and a timed mock of a past paper (25 December 2026)
+
+The brief asks past papers to "Separate practice and timed mock", keep the paper's content and timing, release the
+review only under policy and preserve unfinished attempts. Until now every sitting showed a clock and opened each
+solution as it was answered. A sitting is now one or the other (migration 00395, `practice_attempts.mode`):
+
+- **Practice** is unchanged: an answer is checked and final, and its solution opens.
+- **A timed mock** (`POST /api/v1/learner/practice-papers/{id}/mock/`) runs the paper's own minutes on the server's
+  clock (`ends_at`), so leaving gives no time back. Answers may be changed and no mark or solution is sent, by the
+  paper, the record or the Skill Tree's evidence, until it is submitted. When time is up, what was kept in time is
+  marked; a sheet sent on the bell has 30 seconds to arrive.
+- Practice left part-way is never overwritten: it has to be submitted before a mock starts. A page left open cannot
+  write to a sitting of the other kind.
+
+Maple keeps no record of extra exam time for a learner, so a mock gives everyone the paper's own minutes. Approved
+extra time needs that record first. The choice between the two is drawn at `/learn/paper?sit` in builds with the
+design's data and waits for Edwin's approval; real builds open every paper as practice.
+
+### The final defence of a project (25 December 2026)
+
+The brief asks projects to "Use brief, plan, investigation and final defence milestones. Record team and individual
+evidence separately. Never infer individual mastery from a group upload alone." The brief, the proposal, the milestones
+and each member's own contribution and assessment were there; nothing asked a member to answer for the work before they
+were assessed on a report the team wrote together. A teacher may now end a project with one question (migration 00396,
+`project_briefs.defence_question`):
+
+- **Each member answers for themselves**, once the final report is in and until they are assessed, at POST
+  `/api/v1/learner/subjects/{key}/projects/{activity}/defence/`. The question is told from the start. An answer is
+  handed in once, and only the learner and their teachers read it, so nobody answers from another member's words.
+- **Aloud counts the same.** The teacher writes down what the learner said, at POST
+  `/api/v1/activities/projects/{team}/members/{learner}/defence/`. With `given` false they say instead why there is
+  none, so one learner who is away does not hold up the group; it is recorded as no defence, never as a failed one, and
+  the learner may still answer until they are assessed.
+- **Nobody is assessed before one or the other stands** for the final report as last handed in. A report sent back is
+  defended again, and the earlier defence stays for the teacher to read (`project_defences`, one for each hand-in).
+
+A project that asks no question works as before. The question's box in the project form is drawn in builds with the
+design's data, on real data at `/teach/assignments/new?type=project&form=defence`, and waits for Edwin's approval, so no
+project in a real build asks for a defence yet; the learner's and the teacher's parts show only where one does.
+
+### Questions in a lesson's video (25 December 2026)
+
+A teacher may put up to six short questions at moments of a class's recording (migration 00397,
+`lesson_video_prompts` and `lesson_video_replies`). A question asks what comes next, gives a moment to work something
+out, sets the learner's answer beside the teacher's, or asks what they take away.
+
+- **They belong to one recording.** A new recording starts with none, and the earlier recording's questions are offered
+  back to be placed again. Each question keeps the transcript line said at its moment, and the teacher is told when the
+  transcript there has changed since.
+- **The video never stops by itself.** A question opens under the player when the video reaches it, with the words said
+  there. The video pauses only when the learner starts to write. They may leave a question and answer it later.
+- **A first answer stands**, and the teacher's note reaches the learner only with it. Only the learner, the class's
+  teacher and the school's leaders read it. It is not marked and says nothing about mastery.
+- **An answered question keeps its words, kind and moment.** Its note may be corrected, and taking it off keeps the
+  answers. A recording with answers can't be deleted.
+
+The teacher writes them at `/teach/attendance/{session}`, in the Recording & Chapters card. That button waits for
+Edwin's approval: it is drawn only in builds with the design's data (`?questions=on` on real data). The learner's card
+shows only where a teacher has set questions, so lessons in real builds stay as they are.
+
+### Questions in a live class (25 December 2026)
+
+A teacher may put up to twelve questions to a live class through Maple, whatever room the class meets in (migration
+00398, `live_class_questions` and `live_class_answers`): a vote, a problem whose solutions the class compares, or a
+short end task. Learners answer on their lesson page, `/learn/lesson?id=…`. The calls carry a few hundred bytes of
+text, so a learner on a slow line, or one who can't join the room, still takes part.
+
+- **Each learner answers first.** While a vote is open its teacher sees only how many have answered, and learners see
+  nothing of the class. Totals and the right answer come once it closes, and totals only with three votes or more, so
+  nobody learns what one classmate chose. A learner may change an answer until then.
+- **Solutions are compared without names.** Once a problem has closed, its teacher picks up to four to show. The API
+  sends learners the words alone.
+- **The end task is between a learner and the teacher.** It stays open for a day, so a dropped connection doesn't cost
+  an answer, and it can still be given after the class has ended.
+- **One at a time.** Opening a vote or a problem closes the one before it. A timed vote takes answers for ten seconds
+  past its time, for slow connections. A question that has closed is not opened again, and one learners have answered
+  can't be removed.
+- None of it is marked, and it says nothing about mastery.
+
+The teacher writes and launches them from the host console's Pulse Quiz card (`/teach/host`). That waits for Edwin's
+approval: it is drawn only in builds with the design's data (`?questions=on` on real data), and in real builds the card
+still says it is not connected. The learner's cards show only where a teacher has asked something. The card's
+neighbours (comprehension, breakout rooms and chat) still wait for TM5 in `docs/live-classes-teams.md`.
+
+### Questions in a book (25 December 2026)
+
+A teacher may ask a class of theirs up to forty questions about the pages of a library book Maple holds (migration
+00399, `library_questions` and `library_question_answers`). They are written and answered in the book itself,
+`/learn/library/[id]`, on one card under its pages.
+
+- **A question opens at the last of its pages**, when the learner reaches it or reads past it. Someone who jumps ahead is
+  not stopped; the question waits in the card's list. It never blocks reading, and may be left and answered later.
+- **It points back to the text.** Each names its pages, with a few words from the page if the teacher adds them, and
+  Look Back turns to them. What the learner has written stays while they look.
+- **It belongs to one edition**, the file's fingerprint. When the file is replaced its pages may have moved, so learners
+  aren't asked again until the teacher has checked each question against the new file.
+- **A first answer stands**, and the teacher's note comes only with it. Only the learner, the class's teacher and the
+  school's leaders read an answer. None of it is marked, and it says nothing about mastery.
+- An item that is only a web address, or a teacher's guide, takes no questions, and neither does a book the class
+  can't open.
+
+The card waits for Edwin's approval, so it is drawn only in builds with the design's data.
+
+### Files on a learner's work (25 December 2026)
+
+A learner may put photographed pages and documents with the boxes of an Activity of Integration: what information
+matters, each task, and each question of the second part (migration 00400, `activity_attempt_files` and
+`activity_submission_files`; `api/internal/activities/files.go`). The page's paperclip and camera add them.
+
+- **The teacher's "Allow notebook photos" opens a box.** Understand opens the information box, and Solve the answers of
+  both parts. Without guidance every box takes files.
+- **JPEG, PNG, PDF, Office and text files, up to 15 MB**, told by what the file holds. A photo is redrawn upright, so
+  what its camera wrote into it, such as where it was taken, is dropped. Up to 6 files with a box and 20 with the work.
+  There is no virus scanner: only the learner and a teacher who may assess the work can open a file, and only a
+  picture or a PDF opens in the browser; anything else is downloaded.
+- **A task shown on an attached page counts as answered** at hand-in, so work done on paper needs no typing.
+- **A hand-in keeps its own list of files.** One taken out later leaves the draft and stays with what was handed in; one
+  never handed in is deleted. The teacher reads the latest hand-in's files, and the second part's once that is in.
+- **Adding a file leaves the work's revision alone**, so it never overwrites what another device wrote. Handing in waits
+  for a file still on its way.
+- The teacher opens them on the marking workspace's Evidence tab.
+
+Not built: voice and video, files on a squad's message, and files on projects and practicals.
 
 ## 4. Order of work after this
 

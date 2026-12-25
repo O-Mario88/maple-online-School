@@ -5,6 +5,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { assignmentThinking } from '@/mock/assignment-thinking';
 import { assignmentFeedback as f } from '@/mock/assignment-feedback';
 
 import type { MarkedActions, MarkedPageData } from './marked';
@@ -25,6 +26,7 @@ jest.mock('@/features/learner/lesson/RecordingVideo', () => ({
 const work: MarkedPageData = {
   ...f,
   assessment_id: 1,
+  thinking: null,
   submitted_at: '2026-12-07T10:00:00+03:00',
   marked_at: '2026-12-09T10:00:00+03:00',
   criteria: [...f.criteria],
@@ -42,6 +44,7 @@ const actionsWith = (over: Partial<MarkedActions> = {}): MarkedActions => ({
   practise: jest.fn(async (picks: number[]) => ({ picks, correct: 5, total: 5, completed_at: '' })),
   message: jest.fn(async () => 9),
   download: jest.fn(async () => undefined),
+  reflect: jest.fn(async () => undefined),
   ...over,
 });
 
@@ -114,4 +117,16 @@ it('starts a conversation with the teacher, and opens the one there is', async (
   await show({ thread_id: 12 });
   await fireEvent.press(screen.getByText('Open chat'));
   expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/messages/[id]', params: { id: '12' } });
+});
+
+it('asks the learner to look back only on work with the learning steps, and keeps what they write', async () => {
+  const actions = await show();
+  expect(screen.queryByText('Look back')).toBeNull();
+  await screen.unmount();
+  await show({ thinking: assignmentThinking.forces }, actions);
+  expect(screen.getByText('Your plan')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Save reflection' })).toBeDisabled();
+  await fireEvent.changeText(screen.getByLabelText('Reflect. What will you do differently next time?'), ' Check the units first. ');
+  await fireEvent.press(screen.getByRole('button', { name: 'Save reflection' }));
+  expect(actions.reflect).toHaveBeenCalledWith('Check the units first.');
 });

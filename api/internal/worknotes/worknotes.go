@@ -16,6 +16,9 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
+// AssignmentEvidence is the source of a level a teacher set while marking an assignment; its id is the submission's.
+const AssignmentEvidence = "assignment"
+
 const (
 	markKind     = "grade"
 	handedInKind = "submission"

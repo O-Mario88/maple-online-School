@@ -111,7 +111,7 @@ func TestTheRegisterWorksOutEachLearnersStatusFromTheRoom(t *testing.T) {
 		t.Fatalf("register: %d %v", code, body)
 	}
 	session, _ := body["session"].(map[string]any)
-	if session == nil || int64(session["id"].(float64)) != w.session || session["topic"] != "Quadratic Equations" || session["status"] != "completed" ||
+	if session == nil || int64(session["id"].(float64)) != w.session || int64(session["lesson"].(float64)) != w.lesson || session["topic"] != "Quadratic Equations" || session["status"] != "completed" ||
 		session["course"] != "O-Level Mathematics" {
 		t.Fatalf("without ?session the teacher's latest class opens: %v", session)
 	}
@@ -149,6 +149,32 @@ func TestTheRegisterWorksOutEachLearnersStatusFromTheRoom(t *testing.T) {
 	if reasons, _ := body["reason_codes"].([]any); len(reasons) != len(ReasonCodes) {
 		t.Errorf("reason codes: %v", body["reason_codes"])
 	}
+}
+
+// A parent's "Excuse an absence" says the class teacher sees it before the register, so the register starts from it.
+func TestAnAbsenceAParentExplainedStartsAsExcused(t *testing.T) {
+	w := newWorld(t)
+	parent := w.w.Person("parent", "", 0)
+	for _, child := range []int64{w.absentee, w.engaged} {
+		w.exec(t, `INSERT INTO family_absence_excuses (parent_user_id, child_user_id, reason, note, excuse_date)
+			VALUES ($1, $2, 'Sick', 'Fever', ($3::timestamptz AT TIME ZONE 'Africa/Kampala')::date)`, parent, child, w.start)
+	}
+	_, body := w.w.Call(w.teacher, http.MethodGet, w.registerFor(), nil)
+	row := rowOf(t, body, w.absentee)
+	if row["status"] != "excused" || row["auto_status"] != "absent" || row["reason_code"] != guardianNote || row["notes"] != "Sick: Fever" || row["set_by"] != "" {
+		t.Errorf("excused with what the parent said, and set by nobody yet: %v", row)
+	}
+	if came := rowOf(t, body, w.engaged); came["status"] != "present_engaged" || came["notes"] != "" {
+		t.Errorf("a learner who came is present whatever was said: %v", came)
+	}
+	code, body := w.w.Call(w.teacher, http.MethodPut, w.sessionURL(), map[string]any{"changes": []map[string]any{{"student": w.absentee, "status": "absent", "reason_code": "", "notes": ""}}})
+	if code != http.StatusOK || rowOf(t, body, w.absentee)["status"] != "absent" {
+		t.Errorf("the teacher decides: %d %v", code, body)
+	}
+}
+
+func (w world) registerFor() string {
+	return registerURL + "?session=" + strconv.FormatInt(w.session, 10)
 }
 
 func TestOnlyTheClassTeacherAndTheSchoolsLeadersSeeTheRegister(t *testing.T) {
@@ -194,8 +220,8 @@ func TestATeacherOverridesAStatusWithAReasonAndMapleKeepsIt(t *testing.T) {
 		  OR (student_id = $4 AND from_status = 'present_engaged' AND to_status = 'present_passive'))`, w.session, w.teacher, w.absentee, w.engaged).Scan(&changes); err != nil || changes != 2 {
 		t.Errorf("the changes kept: %d %v", changes, err)
 	}
-	// The rest of Maple reads lessons_lessonattendance: an excused learner was absent, a passive one present.
-	for student, want := range map[int64]string{w.absentee: "absent", w.engaged: "present"} {
+	// The rest of Maple reads lessons_lessonattendance: an excused learner stays excused, a passive one was present.
+	for student, want := range map[int64]string{w.absentee: "excused", w.engaged: "present"} {
 		var status string
 		var minutes int
 		if err := w.w.Pool.QueryRow(t.Context(), `SELECT status, duration_minutes FROM lessons_lessonattendance WHERE lesson_id = $1 AND student_id = $2`,
@@ -343,5 +369,23 @@ func TestTheRegisterStaysInTheChosenSchool(t *testing.T) {
 	}
 	if code, _ := w.w.CallWithHeaders(w.teacher, http.MethodGet, path+"report/", nil, in(schoolA)); code != http.StatusNotFound {
 		t.Errorf("school B's report from A: %d, want 404", code)
+	}
+}
+
+// A class its teacher ended early is measured to when it ended: whoever stayed until then stayed for all of it.
+func TestAClassEndedEarlyIsMeasuredToItsEnd(t *testing.T) {
+	w := newWorld(t)
+	w.exec(t, `UPDATE live_sessions_livesession SET ended_at = $2, status = 'scheduled' WHERE id = $1`, w.session, w.start.Add(30*time.Minute))
+	w.exec(t, `UPDATE live_class_register SET left_at = NULL WHERE session_id = $1`, w.session)
+	_, body := w.w.Call(w.teacher, http.MethodGet, w.registerFor(), nil)
+	if row := rowOf(t, body, w.engaged); row["minutes"] != 31.0 || row["status"] != "present_engaged" {
+		t.Errorf("there throughout: %v", row)
+	}
+	if row := rowOf(t, body, w.partial); row["minutes"] != 8.0 || row["status"] != "partial" {
+		t.Errorf("in for the last eight minutes: %v", row)
+	}
+	session, _ := body["session"].(map[string]any)
+	if ends, err := time.Parse(time.RFC3339, session["ends_at"].(string)); err != nil || !ends.Equal(w.start.Add(30*time.Minute)) {
+		t.Errorf("the class ended at %v", session["ends_at"])
 	}
 }

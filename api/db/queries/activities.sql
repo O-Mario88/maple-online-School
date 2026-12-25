@@ -25,11 +25,12 @@ FROM curriculum_classlevel cl WHERE cl.id = sqlc.arg(class_level_id);
 
 -- name: CountActivityTopicsFit :one
 SELECT count(*)::bigint FROM curriculum_topic
-WHERE id = ANY(sqlc.arg(ids)::bigint[]) AND class_level_id = sqlc.arg(class_level_id) AND subject_id = sqlc.arg(subject_id);
+WHERE id = ANY(sqlc.arg(ids)::bigint[]) AND class_level_id = sqlc.arg(class_level_id) AND subject_id = sqlc.arg(subject_id)
+  AND curriculum_topic_in_use(id);
 
 -- name: CountActivityCompetenciesFit :one
 SELECT count(*)::bigint FROM curriculum_topiccompetency
-WHERE id = ANY(sqlc.arg(ids)::bigint[]) AND topic_id = ANY(sqlc.arg(topic_ids)::bigint[]);
+WHERE id = ANY(sqlc.arg(ids)::bigint[]) AND topic_id = ANY(sqlc.arg(topic_ids)::bigint[]) AND curriculum_outcome_in_use(id);
 
 -- name: CountActivityElementsFit :one
 -- Generic skills and cross-cutting issues of the version; values are never assessed.
@@ -65,13 +66,13 @@ DELETE FROM assessment_rubric_criteria WHERE rubric_id = $1;
 
 -- name: AddRubricCriterion :exec
 INSERT INTO assessment_rubric_criteria (rubric_id, position, name, competency_id, evidence, descriptor_further_practice,
-    descriptor_developing, descriptor_demonstrating, max_marks, second_part, part)
+    descriptor_developing, descriptor_demonstrating, max_marks, second_part, part, aspect)
 VALUES (sqlc.arg(rubric_id), sqlc.arg(position), sqlc.arg(name), sqlc.narg(competency_id), sqlc.arg(evidence),
-    sqlc.arg(further_practice), sqlc.arg(developing), sqlc.arg(demonstrating), sqlc.narg(max_marks), sqlc.arg(second_part), sqlc.arg(part));
+    sqlc.arg(further_practice), sqlc.arg(developing), sqlc.arg(demonstrating), sqlc.narg(max_marks), sqlc.arg(second_part), sqlc.arg(part), sqlc.arg(aspect));
 
 -- name: RubricCriteria :many
 SELECT c.id, c.position, c.name, c.competency_id, coalesce(tc.description, '')::text AS competency, c.evidence,
-       c.descriptor_further_practice, c.descriptor_developing, c.descriptor_demonstrating, c.max_marks, c.second_part, c.part
+       c.descriptor_further_practice, c.descriptor_developing, c.descriptor_demonstrating, c.max_marks, c.second_part, c.part, c.aspect
 FROM assessment_rubric_criteria c LEFT JOIN curriculum_topiccompetency tc ON tc.id = c.competency_id
 WHERE c.rubric_id = $1 ORDER BY c.position;
 
@@ -537,7 +538,10 @@ SELECT DISTINCT ON (u.id) u.id AS learner_id, COALESCE(NULLIF(u.full_name, ''), 
                  WHERE at.status = 'assessed' AND x.outcome = 'assessed'
                    AND x.id = (SELECT max(y.id) FROM activity_assessments y WHERE y.attempt_id = at.id AND y.superseded_at IS NULL)), -1)::int AS score,
        EXISTS (SELECT 1 FROM activity_follow_ups f
-               WHERE f.source_attempt_id = at.id AND f.status = 'scheduled' AND f.opens_at <= now())::boolean AS follow_up_owed
+               WHERE f.source_attempt_id = at.id AND f.status = 'scheduled' AND f.opens_at <= now())::boolean AS follow_up_owed,
+       -- A suggestion is ready for the work as it stands (assistVersion in Go writes the same version).
+       EXISTS (SELECT 1 FROM marking_assists m WHERE m.attempt_id = at.id AND m.status = 'ready'
+               AND m.work_version = at.submissions::text || CASE WHEN at.second_submitted_at IS NULL THEN '' ELSE '+2' END)::boolean AS suggested
 FROM classes_class c
 JOIN institutions_institutionsubject offered ON offered.id = c.institution_subject_id
 JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.status = 'active'

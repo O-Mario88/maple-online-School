@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 // Attempt states (5a): handed in, returned to the learner, or assessed.
@@ -33,7 +34,8 @@ func overviewOf(ctx Context, in progressInput) ProgressPage {
 	}
 	page.ToDo = toDoOf(views, in)
 	page.Feedback = feedbackOf(in)
-	page.Recommendations = recommendationsOf(views)
+	recs := recommendationsOf(views, in.study)
+	page.Recommendations = recs[:min(len(recs), maxRecommendations)]
 	page.Skills = skillsOf(in)
 	return page
 }
@@ -129,8 +131,9 @@ func feedbackEntry(in progressInput, a dbgen.ProgressActivitiesRow, stage, text,
 		Feedback: text, By: by, At: at}
 }
 
-// recommendationsOf points at the outcomes to work on: further practice first, then developing, then practice gaps.
-func recommendationsOf(views []view) []Recommendation {
+// recommendationsOf points at the outcomes to work on: what a teacher set study for first, then further practice, then
+// developing, then practice gaps.
+func recommendationsOf(views []view, study map[int64]studyrecs.Set) []Recommendation {
 	out := []Recommendation{}
 	for _, v := range views {
 		names := map[int64]string{}
@@ -139,17 +142,36 @@ func recommendationsOf(views []view) []Recommendation {
 		}
 		for _, o := range v.s.outcomes {
 			reason := v.reason(o.ID)
+			var set *studyrecs.Set
+			if found, ok := study[o.ID]; ok {
+				reason, set = reasonStudySet, &found
+			}
 			if reason == "" {
 				continue
 			}
 			out = append(out, Recommendation{SubjectKey: v.s.Key, SubjectName: v.s.Name, TopicID: o.TopicID, TopicName: names[o.TopicID],
-				Outcome: OutcomeRef{ID: o.ID, Code: o.Code, Description: o.Description}, Reason: reason,
+				Outcome: &OutcomeRef{ID: o.ID, Code: o.Code, Description: o.Description}, Reason: reason, Study: set,
 				Exercise: v.nextExercise(o.ID), Activity: v.nextActivity(o.TopicID)})
 		}
+		out = append(out, v.topicGaps(names)...)
 	}
-	rank := map[string]int{levelFurtherPractice: 0, levelDeveloping: 1, reasonPracticeGap: 2}
+	rank := map[string]int{reasonStudySet: 0, levelFurtherPractice: 1, levelDeveloping: 2, reasonPracticeGap: 3}
 	slices.SortStableFunc(out, func(a, b Recommendation) int { return rank[a.Reason] - rank[b.Reason] })
-	return out[:min(len(out), maxRecommendations)]
+	return out
+}
+
+// topicGaps are the topics whose practice reads Gap on an exercise tied to no outcome, once each.
+func (v view) topicGaps(names map[int64]string) []Recommendation {
+	out := []Recommendation{}
+	for _, e := range v.exercises {
+		if e.OutcomeID.Valid || exerciseReading(e) != readingGap ||
+			slices.ContainsFunc(out, func(r Recommendation) bool { return r.TopicID == e.TopicID }) {
+			continue
+		}
+		out = append(out, Recommendation{SubjectKey: v.s.Key, SubjectName: v.s.Name, TopicID: e.TopicID, TopicName: names[e.TopicID],
+			Reason: reasonPracticeGap, Exercise: &Ref{ID: e.ID, Title: e.Title}, Activity: v.nextActivity(e.TopicID)})
+	}
+	return out
 }
 
 // reason is why an outcome is recommended: its assessed level below Demonstrating, else a practice gap; "" if neither.
@@ -160,8 +182,8 @@ func (v view) reason(outcome int64) string {
 	case levelDemonstrating:
 		return ""
 	}
-	for _, e := range v.exercises {
-		if e.OutcomeID.Valid && e.OutcomeID.Int64 == outcome && exerciseReading(e) == readingGap {
+	for _, e := range v.exercisesOn(outcome) {
+		if exerciseReading(e) == readingGap {
 			return reasonPracticeGap
 		}
 	}
@@ -170,8 +192,8 @@ func (v view) reason(outcome int64) string {
 
 // nextExercise is the first exercise on the outcome the learner's practice does not yet read secure.
 func (v view) nextExercise(outcome int64) *Ref {
-	for _, e := range v.exercises {
-		if e.OutcomeID.Valid && e.OutcomeID.Int64 == outcome && exerciseReading(e) != readingSecure {
+	for _, e := range v.exercisesOn(outcome) {
+		if exerciseReading(e) != readingSecure {
 			return &Ref{ID: e.ID, Title: e.Title}
 		}
 	}

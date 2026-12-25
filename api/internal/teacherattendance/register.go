@@ -45,6 +45,7 @@ type Register struct {
 // ("O-Level Mathematics" for an S3 class), or the class's name when it has no subject.
 type Session struct {
 	ID        int64      `json:"id"`
+	Lesson    int64      `json:"lesson"`
 	Course    string     `json:"course"`
 	Topic     string     `json:"topic"`
 	CoverURL  string     `json:"cover_url"`
@@ -105,16 +106,17 @@ type sessionMeta struct {
 	start, end                         time.Time
 }
 
+// loadMeta reads the class and when it ran: until its teacher ended it, else for as long as it was planned.
 func loadMeta(ctx context.Context, q db, sessionID int64) (sessionMeta, error) {
 	m := sessionMeta{id: sessionID}
-	var minutes int
 	err := q.QueryRow(ctx, `
 		SELECT s.lesson_id, c.id, c.teacher_id, c.institution_id,
 		       CASE WHEN isub.id IS NULL THEN c.title ELSE
 		         CASE el.name WHEN 'Lower Secondary' THEN 'O-Level ' WHEN 'Advanced Secondary' THEN 'A-Level ' ELSE '' END
 		         || COALESCE(NULLIF(isub.custom_name, ''), cs.name) END::text,
 		       c.title, l.title, s.status,
-		       COALESCE(s.scheduled_start, l.scheduled_at), s.duration_minutes
+		       COALESCE(s.scheduled_start, l.scheduled_at),
+		       COALESCE(s.ended_at, COALESCE(s.scheduled_start, l.scheduled_at) + make_interval(mins => s.duration_minutes))
 		FROM live_sessions_livesession s
 		JOIN lessons_lesson l ON l.id = s.lesson_id
 		JOIN classes_class c ON c.id = l.parent_class_id
@@ -123,14 +125,13 @@ func loadMeta(ctx context.Context, q db, sessionID int64) (sessionMeta, error) {
 		LEFT JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
 		LEFT JOIN curriculum_educationlevel el ON el.id = cl.level_id
 		WHERE s.id = $1`, sessionID).
-		Scan(&m.lesson, &m.class, &m.teacher, &m.school, &m.course, &m.cohort, &m.topic, &m.status, &m.start, &minutes)
+		Scan(&m.lesson, &m.class, &m.teacher, &m.school, &m.course, &m.cohort, &m.topic, &m.status, &m.start, &m.end)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return m, errNotFound
 	}
 	if err != nil {
 		return m, fmt.Errorf("load live class %d: %w", sessionID, err)
 	}
-	m.end = m.start.Add(time.Duration(minutes) * time.Minute)
 	return m, nil
 }
 
@@ -160,7 +161,7 @@ func (h *Handler) load(ctx context.Context, q db, m sessionMeta) (Register, erro
 	if err != nil {
 		return Register{}, err
 	}
-	session := Session{ID: m.id, Course: m.course, Topic: m.topic, StartsAt: m.start, EndsAt: m.end, Status: m.status}
+	session := Session{ID: m.id, Lesson: m.lesson, Course: m.course, Topic: m.topic, StartsAt: m.start, EndsAt: m.end, Status: m.status}
 	var cover string
 	if err := q.QueryRow(ctx, `SELECT image_key FROM class_covers WHERE class_id = $1`, m.class).Scan(&cover); err == nil {
 		session.CoverURL = siteImages + cover
@@ -183,12 +184,15 @@ func (h *Handler) rows(ctx context.Context, q db, m sessionMeta) ([]Row, error) 
 		  WHERE r.session_id = $1 AND NOT EXISTS (
 		    SELECT 1 FROM classes_classenrollment e WHERE e.enrolled_class_id = $2 AND e.status = 'active' AND e.student_id = r.student_id))
 		SELECT u.id, u.full_name, r.joined_at, r.left_at, r.engagement_pct::int, r.status, COALESCE(r.reason_code, ''),
-		       COALESCE(r.notes, ''), COALESCE(b.full_name, ''), r.set_at
+		       COALESCE(r.notes, ''), COALESCE(b.full_name, ''), r.set_at, COALESCE(x2.said, '')
 		FROM roster x
 		JOIN accounts_user u ON u.id = x.student_id
 		LEFT JOIN live_class_register r ON r.session_id = $1 AND r.student_id = u.id
 		LEFT JOIN accounts_user b ON b.id = r.set_by
-		ORDER BY x.since NULLS LAST, u.id`, m.id, m.class)
+		LEFT JOIN LATERAL (SELECT f.reason || CASE WHEN f.note = '' THEN '' ELSE ': ' || f.note END AS said FROM family_absence_excuses f
+		                   WHERE f.child_user_id = u.id AND f.excuse_date = ($3::timestamptz AT TIME ZONE 'Africa/Kampala')::date
+		                   ORDER BY f.id DESC LIMIT 1) x2 ON true
+		ORDER BY x.since NULLS LAST, u.id`, m.id, m.class, m.start)
 	if err != nil {
 		return nil, fmt.Errorf("load the register's learners: %w", err)
 	}
@@ -199,8 +203,9 @@ func (h *Handler) rows(ctx context.Context, q db, m sessionMeta) ([]Row, error) 
 	for res.Next() {
 		var row Row
 		var set *string
+		var said string
 		if err := res.Scan(&row.ID, &row.Name, &row.JoinedAt, &row.LeftAt, &row.Engagement, &set, &row.ReasonCode,
-			&row.Notes, &row.SetBy, &row.SetAt); err != nil {
+			&row.Notes, &row.SetBy, &row.SetAt, &said); err != nil {
 			return nil, fmt.Errorf("read a register row: %w", err)
 		}
 		row.Cohort = m.cohort
@@ -208,6 +213,9 @@ func (h *Handler) rows(ctx context.Context, q db, m sessionMeta) ([]Row, error) 
 		row.Status = row.AutoStatus
 		if set != nil {
 			row.Status = *set
+		} else if row.AutoStatus == absent && said != "" {
+			// A parent told the school before the register: it starts as excused, with what they said, and the teacher decides.
+			row.Status, row.ReasonCode, row.Notes = excused, guardianNote, said
 		}
 		if row.JoinedAt != nil && row.LeftAt == nil {
 			row.LeftAt = leftBy(m.end, now)

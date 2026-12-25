@@ -480,19 +480,8 @@ func seedLearnerSuite(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 					}
 				}
 
-				if sess, ok := sq["sessions"].([]any); ok {
-					for si, sr := range sess {
-						sm, _ := sr.(map[string]any)
-						_, _ = pool.Exec(ctx, `
-							INSERT INTO study_squad_sessions (squad_id, ref_key, when_label, title, going_keys, attendee_count, is_live, icon_asset, sort_order)
-							VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-							ON CONFLICT (squad_id, ref_key) DO UPDATE SET
-								when_label = EXCLUDED.when_label, title = EXCLUDED.title, going_keys = EXCLUDED.going_keys,
-								attendee_count = EXCLUDED.attendee_count, is_live = EXCLUDED.is_live, icon_asset = EXCLUDED.icon_asset`,
-							squadID, asString(sm["id"]), asString(sm["when"]), asString(sm["title"]),
-							asStrings(sm["going"]), asInt(sm["count"]), asBool(sm["live"]),
-							extractAssetURL(sm["icon"], "learner", assets), si+1)
-					}
+				if err := seedSquadSessions(ctx, pool, squadID, sq["sessions"], signedInLast(asStrings(sq["members"]), meKey), memberUserIDs); err != nil {
+					return 0, 0, err
 				}
 
 				if resList, ok := sq["resources"].([]any); ok {

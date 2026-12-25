@@ -7,6 +7,7 @@ import { Icon } from '@/components/icon';
 import { Button, ErrorText } from '@/components/ui';
 import { DomainChip } from '@/features/learner/cbc/CbcParts';
 import { formatClock } from '@/lib/exam';
+import { dayMonthYear } from '@/lib/format/dates';
 import type { IconName } from '@/lib/icons';
 
 import type { Exam, ExamState, Question } from './useExam';
@@ -110,6 +111,7 @@ type Tone = 'picked' | 'chosen' | 'right' | 'wrong' | null;
 function toneOf(q: Question, i: number, s: ExamState): Tone {
   const chosen = s.sheet.answers[q.n];
   if (chosen == null) return s.picked === i ? 'picked' : null;
+  if (!s.marked) return chosen === i ? 'picked' : null;
   const mine = chosen === i;
   const right = i === q.answer;
   return mine && right ? 'chosen' : right ? 'right' : mine ? 'wrong' : null;
@@ -146,6 +148,7 @@ function Option({ q, i, s, phone }: { q: Question; i: number; s: ExamState; phon
 
 /** Submits the picked option for marking; gone once the question is checked or the paper is over. */
 export function CheckAnswer({ s }: { s: ExamState }) {
+  if (s.mock) return s.markFailed && !s.done ? <ErrorText message="Your answer could not be kept. Check your connection and choose it again." /> : null;
   if (s.checked || s.done) return null;
   return (
     <>
@@ -171,14 +174,22 @@ export function QuestionBody({ s, phone = false }: { s: ExamState; phone?: boole
   );
 }
 
+/** What the answer box says while there is no mark to show. */
+function idleNote(s: ExamState, chosen: boolean): string {
+  if (s.done && s.held) return `${chosen ? 'Handed in' : 'Not answered'}. The solution opens on ${dayMonthYear(s.held.opensOn)}.`;
+  if (s.done) return chosen ? 'Handed in. The marks are on their way.' : 'Not answered.';
+  if (!s.mock) return 'Choose an answer, then Check Answer to see it marked.';
+  return chosen ? 'Answer kept. You can change it until you submit.' : 'Choose an answer. You can change it until you submit.';
+}
+
 /** The auto-marked result for the open question. */
 export function AnswerBox({ s, phone = false }: { s: ExamState; phone?: boolean }) {
   const q = s.q;
   const chosen = s.sheet.answers[q.n];
-  if (chosen == null) {
+  if (chosen == null || !s.marked) {
     return (
       <View style={[styles.answer, styles.answerIdle, phone && styles.answerP]}>
-        <Text style={styles.answerSub}>{s.done ? 'Not answered.' : 'Choose an answer, then Check Answer to see it marked.'}</Text>
+        <Text style={styles.answerSub}>{idleNote(s, chosen != null)}</Text>
       </View>
     );
   }

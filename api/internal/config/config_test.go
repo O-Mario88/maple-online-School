@@ -248,3 +248,21 @@ func TestTeamsSettings(t *testing.T) {
 		t.Errorf("all teams settings: %v", err)
 	}
 }
+
+// Learners' work is never marked by a stand-in that understands none of it, and a name Maple doesn't know is a mistake.
+func TestTheMarkingAssistantIsOffUntilNamed(t *testing.T) {
+	t.Setenv("JWT_SIGNING_KEY", key)
+	t.Setenv("DATABASE_URL", "postgres://localhost/maple")
+	for _, c := range []struct {
+		name, env string
+		starts    bool
+	}{{"", "", true}, {"stand-in", "", true}, {"stand-in", "production", false}, {"somebody", "", false}} {
+		t.Setenv("AI_MARKING", c.name)
+		t.Setenv("APP_ENV", c.env)
+		cfg, err := Load()
+		refused := err != nil && strings.Contains(err.Error(), "AI_MARKING")
+		if refused == c.starts || c.starts && cfg.MarkingAssistant != c.name {
+			t.Errorf("AI_MARKING=%q in %q: %v", c.name, c.env, err)
+		}
+	}
+}

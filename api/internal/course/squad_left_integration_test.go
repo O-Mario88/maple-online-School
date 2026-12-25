@@ -129,3 +129,34 @@ func TestALearnerCannotJoinASquadThatIsFull(t *testing.T) {
 		t.Errorf("a member of the full squad joins again = %d %v, want 200", code, body)
 	}
 }
+
+// Two learners asking for the last place at once: one gets it (audit S03). One who left by themselves may come back.
+func TestTheLastPlaceInTheClassSquadGoesToOneLearner(t *testing.T) {
+	c := newCourseWorld(t)
+	mate := c.w.Person("student", "student", 0)
+	c.w.Enrol(c.class, mate)
+	c.exec(`INSERT INTO study_squads (slug, name, class_id, max_members) VALUES ($1, 'Pair', $2, 2)`, fmt.Sprintf("pair-%d", c.class), c.class)
+	t.Cleanup(func() {
+		_, _ = c.w.Pool.Exec(context.Background(), `DELETE FROM study_squads WHERE class_id = $1`, c.class)
+	})
+	first := c.w.Person("student", "student", 0)
+	c.w.Enrol(c.class, first)
+	join := fmt.Sprintf("/api/v1/learner/course/squad/?class=%d", c.class)
+	if code, _ := c.w.Call(first, http.MethodPost, join, nil); code != http.StatusOK {
+		t.Fatalf("the first learner = %d", code)
+	}
+	codes := make(chan int, 2)
+	for _, who := range []int64{c.learner, mate} {
+		go func() {
+			code, _ := c.w.Call(who, http.MethodPost, join, nil)
+			codes <- code
+		}()
+	}
+	if a, b := <-codes, <-codes; a+b != http.StatusOK+http.StatusConflict {
+		t.Errorf("two learners taking one place = %d and %d, want one in and one refused", a, b)
+	}
+	c.exec(`UPDATE study_squad_members SET removed_at = now(), removed_by = user_id, removed_reason = 'Left the squad' WHERE user_id = $1`, first)
+	if code, _ := c.w.Call(first, http.MethodPost, join, nil); code != http.StatusOK {
+		t.Errorf("coming back after leaving = %d", code)
+	}
+}

@@ -159,7 +159,7 @@ export function SubjectResourcesHub({
       </View>
 
       {/* Compact Resource Category Tiles (Reference Image 2) */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.catRow}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel="Kinds of resource" contentContainerStyle={st.catRow}>
         {RESOURCE_CATEGORIES.map((cat) => {
           const active = category === cat.key;
           const count = counts[cat.key];
@@ -349,7 +349,7 @@ export function SubjectResourcesHub({
                 <View style={st.sectionHead}>
                   <View style={st.sectionTitleRow}>
                     <Icon name={sec.icon} size={IconSize.inline} color={Maple.blue} />
-                    <Type role="cardTitle">{`${sec.title} (${group.length})`}</Type>
+                    <Type role="cardTitle" style={st.sectionTitle}>{`${sec.title} (${group.length})`}</Type>
                   </View>
                   <Tap
                     role="button"
@@ -603,7 +603,9 @@ const st = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Space.sm,
   },
-  sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  // A long name wraps beside "View all", which stays on the page.
+  sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, flexShrink: 1 },
+  sectionTitle: { flexShrink: 1 },
   viewAllLink: {
     flexDirection: 'row',
     alignItems: 'center',

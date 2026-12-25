@@ -48,7 +48,7 @@ export function AdminDesk({ me, search, active, sub, place, children }: { me: Ad
 export function AdminPhone({ children, footer }: { me: AdminMe; children: ReactNode; footer?: ReactNode }) {
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView contentContainerStyle={styles.phoneScroll} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
       {footer}

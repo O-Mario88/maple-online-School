@@ -8,6 +8,7 @@
  *   Collapsible Left Curriculum Structure Tree, and Collapsible Context-Aware Right Panel
  * - Responsive mobile sheets for Curriculum Structure and Contextual Learning Tools
  */
+import Head from 'expo-router/head';
 import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -391,6 +392,10 @@ export function SubjectWorkspace({ page, curriculum }: SubjectWorkspaceProps) {
 
   return (
     <Screen width="wide">
+      {/* The address names the subject by number, which says nothing read aloud. */}
+      <Head>
+        <title>{`${page.subject.name} · Maple`}</title>
+      </Head>
       <SubjectWorkspaceHeader
         subject={page.subject}
         curriculum={curriculum}
@@ -965,7 +970,7 @@ function AssignmentsTabView({
       <Type role="bodySecondary">
         All authorized assignments for this subject and class, synchronized with your global Assignments hub.
       </Type>
-      <View style={st.filterPills}>
+      <View style={st.filterPills} accessibilityRole="tablist" accessibilityLabel="Which assignments to show">
         {filters.map((f) => {
           const on = filter === f.key;
           return (
@@ -1122,7 +1127,7 @@ function ProjectsAndIntegrationView({
       <Type role="bodySecondary">
         Dedicated competency-based learning workspaces: extended Project Work, real-life Activities of Integration and Practical Investigations.
       </Type>
-      <View style={st.filterPills}>
+      <View style={st.filterPills} accessibilityRole="tablist" accessibilityLabel="Kinds of project">
         {subTabs.map((t) => {
           const on = subTab === t.key;
           return (

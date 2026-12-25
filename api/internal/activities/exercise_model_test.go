@@ -162,3 +162,39 @@ func TestCheckQuestionKeepsFoundationAndAppliedQuestions(t *testing.T) {
 		t.Error("an unknown style is refused")
 	}
 }
+
+func TestAnExerciseAsksForOneThoughtOnlyNowAndThen(t *testing.T) {
+	marked := func(wrong ...int64) []Result {
+		out := []Result{}
+		for _, q := range fractionQuestions() {
+			r := Result{Question: q.ID, Max: q.Marks}
+			if q.ID != 5 {
+				r.Correct = ptr(true)
+				for _, id := range wrong {
+					if id == q.ID {
+						r.Correct = ptr(false)
+					}
+				}
+			}
+			out = append(out, r)
+		}
+		return out
+	}
+	for name, c := range map[string]struct {
+		results []Result
+		attempt int64
+		want    ExerciseAsk
+	}{
+		"the wrong answer worth most is the one to correct": {marked(1, 3), 1, ExerciseAsk{Question: 3, Kind: AskCorrect}},
+		"all right, so explain the one worth most":          {marked(), 1, ExerciseAsk{Question: 3, Kind: AskExplain}},
+		"the next two tries ask nothing":                    {marked(1), 2, ExerciseAsk{}},
+		"and the third":                                     {marked(1), 3, ExerciseAsk{}},
+		"then it asks again":                                {marked(1), 4, ExerciseAsk{Question: 1, Kind: AskCorrect}},
+		"a very short exercise never asks":                  {marked(1)[:2], 1, ExerciseAsk{}},
+		"written answers are compared, not asked about":     {[]Result{{Question: 5}, {Question: 6}, {Question: 7}}, 1, ExerciseAsk{}},
+	} {
+		if got := AskAfter(c.results, c.attempt); got != c.want {
+			t.Errorf("%s: got %+v, want %+v", name, got, c.want)
+		}
+	}
+}

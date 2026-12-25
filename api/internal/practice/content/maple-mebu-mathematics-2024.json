@@ -10,6 +10,8 @@
  "sub": "Maple practice questions based on the MEBU Examinations Consult 2024 Mathematics seminar paper (456/1). Not a UNEB paper.",
  "minutes": 45,
  "label": "maple_practice",
+ "source": "Questions written by Maple, based on the MEBU Examinations Consult 2024 Mathematics seminar paper (456/1).",
+ "permitted_use": "maple_original",
  "questions": [
   {
    "n": 1,
@@ -52,6 +54,10 @@
    "topic": {
     "title": "Simultaneous equations",
     "meta": "Mathematics · Patterns and Algebra"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Simultaneous Equations"
    }
   },
   {
@@ -90,6 +96,10 @@
    "topic": {
     "title": "Percentages",
     "meta": "Mathematics · Numbers"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Fractions, Percentages and Decimals"
    }
   },
   {
@@ -124,6 +134,10 @@
    "topic": {
     "title": "Linear inequalities",
     "meta": "Mathematics · Patterns and Algebra"
+   },
+   "curriculum_topic": {
+    "class": "S4",
+    "name": "Linear Programming"
    }
   },
   {
@@ -158,6 +172,10 @@
    "topic": {
     "title": "Linear inequalities",
     "meta": "Mathematics · Patterns and Algebra"
+   },
+   "curriculum_topic": {
+    "class": "S4",
+    "name": "Linear Programming"
    }
   },
   {
@@ -196,6 +214,10 @@
    "topic": {
     "title": "Linear programming",
     "meta": "Mathematics · Patterns and Algebra"
+   },
+   "curriculum_topic": {
+    "class": "S4",
+    "name": "Linear Programming"
    }
   },
   {
@@ -230,6 +252,10 @@
    "topic": {
     "title": "Measures of central tendency",
     "meta": "Mathematics · Data and Probability"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Data Collection and Display"
    }
   },
   {
@@ -260,6 +286,10 @@
    "topic": {
     "title": "Grouped data",
     "meta": "Mathematics · Data and Probability"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Data Collection and Display"
    }
   },
   {
@@ -302,6 +332,10 @@
    "topic": {
     "title": "Sets and Venn diagrams",
     "meta": "Mathematics · Data and Probability"
+   },
+   "curriculum_topic": {
+    "class": "S2",
+    "name": "Set Theory"
    }
   },
   {
@@ -336,6 +370,10 @@
    "topic": {
     "title": "Sets and Venn diagrams",
     "meta": "Mathematics · Data and Probability"
+   },
+   "curriculum_topic": {
+    "class": "S2",
+    "name": "Set Theory"
    }
   },
   {
@@ -370,6 +408,10 @@
    "topic": {
     "title": "Probability",
     "meta": "Mathematics · Data and Probability"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Probability"
    }
   },
   {
@@ -408,6 +450,10 @@
    "topic": {
     "title": "Matrices",
     "meta": "Mathematics · Data and Probability"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Matrices"
    }
   },
   {
@@ -446,6 +492,10 @@
    "topic": {
     "title": "Volume of solids",
     "meta": "Mathematics · Geometry and Measures"
+   },
+   "curriculum_topic": {
+    "class": "S2",
+    "name": "Nets, Areas and Volumes of Solids"
    }
   },
   {
@@ -484,6 +534,10 @@
    "topic": {
     "title": "Volume of solids",
     "meta": "Mathematics · Geometry and Measures"
+   },
+   "curriculum_topic": {
+    "class": "S2",
+    "name": "Nets, Areas and Volumes of Solids"
    }
   },
   {
@@ -522,6 +576,10 @@
    "topic": {
     "title": "Similarity and enlargement",
     "meta": "Mathematics · Geometry and Measures"
+   },
+   "curriculum_topic": {
+    "class": "S2",
+    "name": "Similarities and Enlargement"
    }
   }
  ]

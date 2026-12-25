@@ -744,7 +744,7 @@ const styles = StyleSheet.create({
     gap: Space.sm,
   },
   headerLeft: { flex: 1, minWidth: 220, gap: 2 },
-  headerActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
+  headerActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs, maxWidth: '100%' },
 
   tabPanel: { paddingVertical: 0, paddingHorizontal: Space.sm },
   tabList: { gap: Space.md },
@@ -845,7 +845,7 @@ const styles = StyleSheet.create({
     borderTopColor: Maple.canvas,
   },
   metaLine: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
-  cardActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Space.xs },
+  cardActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Space.xs },
 
   /* /teach/earnings typography standard */
   pageTitleBold: { color: Maple.navy, fontWeight: '800' },

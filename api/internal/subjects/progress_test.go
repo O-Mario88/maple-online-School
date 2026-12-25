@@ -1,12 +1,14 @@
 package subjects
 
 import (
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 func TestExerciseReadingKeepsUntriedAndUncheckedApart(t *testing.T) {
@@ -46,6 +48,46 @@ func TestMeasuresCountWhatTheyNameAndNothingElse(t *testing.T) {
 	}
 }
 
+// The audit's golden fixture (docs/audits/academic-workflow-2026-12-24, F-41): six outcomes are due, four are assessed,
+// three demonstrated and two shown again on unfamiliar work. A seventh belongs to a term that has not begun.
+func TestDueOutcomesAreCountedAgainstWhatIsDueAndWhatWasAssessed(t *testing.T) {
+	const begun, toCome = int64(10), int64(11)
+	s := subjectInput{Subject: Subject{Key: "class-1", Name: "Maths"}, topics: []Topic{{ID: begun}, {ID: toCome}}, toCome: map[int64]bool{toCome: true}}
+	for id := int64(1); id <= 6; id++ {
+		s.outcomes = append(s.outcomes, dbgen.CoverageOutcomesRow{ID: id, TopicID: begun})
+	}
+	s.outcomes = append(s.outcomes, dbgen.CoverageOutcomesRow{ID: 7, TopicID: toCome})
+	measured := func(topic int64, transferred map[int64]bool, evidence ...dbgen.ProgressEvidenceRow) Achievement {
+		in := progressInput{transferred: transferred}
+		return viewOf(in, s, evidenceByOutcome(evidence)).measures(topic).Outcomes
+	}
+	twice := map[int64]bool{1: true, 2: true}
+	four := []dbgen.ProgressEvidenceRow{evidenceAt(1, "demonstrating"), evidenceAt(2, "demonstrating"), evidenceAt(3, "demonstrating"), evidenceAt(4, "developing")}
+
+	got := measured(0, twice, four...)
+	if got.Of != 7 || got.Due != (Due{Of: 6, Assessed: 4, Demonstrating: 3, TransferVerified: 2}) {
+		t.Errorf("before the correction = %+v", got)
+	}
+	// The fourth is corrected to demonstrating, which is not transfer; its replaced level stays older than it.
+	corrected := append([]dbgen.ProgressEvidenceRow{evidenceAt(4, "demonstrating")}, four...)
+	if got := measured(0, twice, corrected...).Due; got != (Due{Of: 6, Assessed: 4, Demonstrating: 4, TransferVerified: 2}) {
+		t.Errorf("after the correction = %+v", got)
+	}
+	// An outcome shown again before and since found wanting is not verified.
+	fell := append([]dbgen.ProgressEvidenceRow{evidenceAt(1, "developing")}, four...)
+	if got := measured(0, twice, fell...).Due; got != (Due{Of: 6, Assessed: 4, Demonstrating: 2, TransferVerified: 1}) {
+		t.Errorf("after a later piece of work fell short = %+v", got)
+	}
+	// Work on a topic not yet due is told, and never counted among what is due.
+	early := append([]dbgen.ProgressEvidenceRow{evidenceAt(7, "demonstrating")}, four...)
+	if got := measured(0, twice, early...); got.Demonstrating != 4 || got.Due.Demonstrating != 3 {
+		t.Errorf("with work ahead of its term = %+v", got)
+	}
+	if got := measured(toCome, nil).Due; got != (Due{}) {
+		t.Errorf("a topic to come = %+v, want nothing due", got)
+	}
+}
+
 func evidenceAt(outcome int64, level string) dbgen.ProgressEvidenceRow {
 	return dbgen.ProgressEvidenceRow{CompetencyID: outcome, Level: level}
 }
@@ -68,9 +110,9 @@ func TestRecommendationsPutFurtherPracticeFirstAndPointAtWhatHelps(t *testing.T)
 	}
 	v.activities = []dbgen.ProgressActivitiesRow{{ID: 200, Title: "Water", Kind: "integration", TopicIds: []int64{topic}}}
 
-	recs := recommendationsOf([]view{v})
-	if len(recs) != maxRecommendations {
-		t.Fatalf("recommendations = %d, want the first %d", len(recs), maxRecommendations)
+	recs := recommendationsOf([]view{v}, nil)
+	if len(recs) != 7 {
+		t.Fatalf("recommendations = %d, want one for each of the seven outcomes that need work", len(recs))
 	}
 	if recs[0].Outcome.ID != 2 || recs[0].Reason != "further_practice" {
 		t.Errorf("the latest level should lead: %+v", recs[0])
@@ -82,12 +124,47 @@ func TestRecommendationsPutFurtherPracticeFirstAndPointAtWhatHelps(t *testing.T)
 		t.Errorf("an activity on the topic not handed in should be offered: %+v", recs[1])
 	}
 	for _, r := range recs {
-		if r.Outcome.ID == 3 || r.Outcome.ID == 9 {
+		if r.Outcome != nil && (r.Outcome.ID == 3 || r.Outcome.ID == 9) {
 			t.Errorf("demonstrating or unassessed without a gap was recommended: %+v", r)
 		}
 	}
 	if got := v.reason(4); got != "practice_gap" {
 		t.Errorf("a practice gap reads %q", got)
+	}
+}
+
+// A teacher's own study for an outcome leads, whatever its level, and stands in place of Maple's suggestion for it. An
+// exercise tied to no outcome speaks for its topic.
+func TestATeachersStudyLeadsTheNextStepsAndAGapWithNoOutcomeNamesItsTopic(t *testing.T) {
+	maths := int64(7)
+	s := subjectInput{Subject: Subject{Key: "class-1", Name: "Maths", Subject: &maths}, topics: []Topic{{ID: 10, Name: "Fractions"}, {ID: 11, Name: "Ratio"}},
+		outcomes: []dbgen.CoverageOutcomesRow{{ID: 1, TopicID: 10, Description: "Add fractions."}, {ID: 2, TopicID: 10, Description: "Order fractions."}}}
+	v := view{s: s, teams: map[int64]dbgen.ProgressTeamsRow{}, evidence: evidenceByOutcome([]dbgen.ProgressEvidenceRow{evidenceAt(1, "further_practice"), evidenceAt(2, "demonstrating")}),
+		exercises: []dbgen.ProgressExercisesRow{{ID: 100, Title: "Ratio practice", TopicID: 11, Attempts: 1, Best: 20}}}
+	study := studyrecs.Set{ID: 5, Title: "Order them", Link: "/learn/library/a?page=4", Teacher: "Ms Achieng", Minutes: 20, Why: "Ms Achieng set this."}
+	recs := recommendationsOf([]view{v}, map[int64]studyrecs.Set{2: study})
+	if len(recs) != 3 {
+		t.Fatalf("recommendations = %+v", recs)
+	}
+	if recs[0].Outcome.ID != 2 || recs[0].Reason != "study_set" || recs[0].Study == nil || recs[0].Study.Teacher != "Ms Achieng" {
+		t.Errorf("the teacher's study leads: %+v", recs[0])
+	}
+	if last := recs[2]; last.Outcome != nil || last.TopicName != "Ratio" || last.Exercise == nil || last.Exercise.ID != 100 {
+		t.Errorf("a gap in an exercise tied to no outcome names its topic: %+v", last)
+	}
+	twice := append(slices.Clone(recs), recs[1])
+	if got := stepsOf([]view{v}, twice); len(got) != 3 {
+		t.Errorf("two outcomes that open the same page are one step: %+v", got)
+	}
+	steps := stepsOf([]view{v}, recs)
+	if steps[0].Link != study.Link || !steps[0].Set || steps[0].Minutes != 20 {
+		t.Errorf("the study's step: %+v", steps[0])
+	}
+	if got := steps[1]; got.Set || got.Title != "Revisit Fractions" || got.Link != "/learn/subjects/class-1?tab=topics&topic=10" {
+		t.Errorf("a need with nothing to open yet goes to its topic: %+v", got)
+	}
+	if got := steps[2]; got.Title != "Practise: Ratio practice" || got.Link != "/learn/subjects/class-1?tab=exercises&exercise=100" || got.ID() != "need-topic-11" {
+		t.Errorf("the exercise's step: %+v", got)
 	}
 }
 

@@ -49,6 +49,9 @@ const progress = (over: Partial<Progress> = {}): Progress => ({
   is_completed: false,
   status: 'in_progress',
   last_accessed: '2026-12-02T08:00:00Z',
+  completion_basis: '',
+  pages_read: 0,
+  pages: 0,
   ...over,
 });
 

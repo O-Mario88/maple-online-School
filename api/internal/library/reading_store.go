@@ -33,7 +33,9 @@ type ReadingRow struct {
 	Required    bool       `json:"required"`
 	Assigned    int64      `json:"assigned"`
 	Completed   int64      `json:"completed"`
-	hasFile     bool
+	// Said is how many of the completed ones rest on the learner's own word.
+	Said    int64 `json:"said"`
+	hasFile bool
 }
 
 // Assigned is reading assigned to one learner, with their progress.
@@ -137,7 +139,7 @@ func (s *PostgresStore) ReadingList(ctx context.Context, classID int64) ([]Readi
 	for _, r := range rows {
 		out = append(out, ReadingRow{
 			Item: uuidString(r.ID), Title: r.Title, ContentType: r.ContentType, ExternalURL: r.ExternalUrl,
-			hasFile: r.HasFile, DueDate: optTime(r.DueDate), Required: r.Required, Assigned: r.Assigned, Completed: r.Completed,
+			hasFile: r.HasFile, DueDate: optTime(r.DueDate), Required: r.Required, Assigned: r.Assigned, Completed: r.Completed, Said: r.Said,
 		})
 	}
 	return out, nil

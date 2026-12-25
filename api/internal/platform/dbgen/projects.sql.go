@@ -11,6 +11,42 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addDefence = `-- name: AddDefence :execrows
+INSERT INTO project_defences (team_id, learner_id, submission, question, mode, answer, recorded_by)
+VALUES ($1, $2, $3, $4, $5, $6,
+    $7)
+ON CONFLICT (team_id, learner_id, submission) DO UPDATE SET question = EXCLUDED.question, mode = EXCLUDED.mode,
+    answer = EXCLUDED.answer, recorded_by = EXCLUDED.recorded_by, created_at = now()
+WHERE project_defences.mode = 'not_given'
+`
+
+type AddDefenceParams struct {
+	TeamID     int64
+	LearnerID  int64
+	Submission int32
+	Question   string
+	Mode       string
+	Answer     string
+	RecordedBy pgtype.Int8
+}
+
+// Keeps a member's defence of a hand-in; one that is in stands, and only a record that none was given gives way.
+func (q *Queries) AddDefence(ctx context.Context, arg AddDefenceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addDefence,
+		arg.TeamID,
+		arg.LearnerID,
+		arg.Submission,
+		arg.Question,
+		arg.Mode,
+		arg.Answer,
+		arg.RecordedBy,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const addJournalEntry = `-- name: AddJournalEntry :exec
 INSERT INTO project_journal_entries (team_id, learner_id, body) VALUES ($1, $2, $3)
 `
@@ -120,10 +156,18 @@ func (q *Queries) AddTeamMember(ctx context.Context, arg AddTeamMemberParams) er
 
 const allMembersAssessed = `-- name: AllMembersAssessed :one
 SELECT (NOT EXISTS (
-    SELECT 1 FROM project_team_members m JOIN activity_attempts at ON at.id = m.attempt_id
-    WHERE m.team_id = $1 AND at.status <> 'assessed'))::bool
+    SELECT 1 FROM project_team_members m
+    JOIN activity_attempts at ON at.id = m.attempt_id
+    JOIN project_teams t ON t.id = m.team_id
+    JOIN project_briefs b ON b.activity_id = t.activity_id
+    WHERE m.team_id = $1 AND at.status <> 'assessed'
+      AND NOT (b.grouping = 'group' AND m.contribution = '' AND at.reflection = ''
+               AND EXISTS (SELECT 1 FROM project_defences d WHERE d.team_id = t.id AND d.learner_id = m.learner_id
+                             AND d.submission = t.final_submissions AND d.mode = 'not_given'))))::bool
 `
 
+// Whether nobody in the team is left to assess. A member of a group who gave nothing of their own, and whose teacher
+// recorded why, is not waited for: there is nothing to assess them on.
 func (q *Queries) AllMembersAssessed(ctx context.Context, teamID int64) (bool, error) {
 	row := q.db.QueryRow(ctx, allMembersAssessed, teamID)
 	var column_1 bool
@@ -215,6 +259,105 @@ func (q *Queries) CreateTeam(ctx context.Context, arg CreateTeamParams) (int64, 
 	return id, err
 }
 
+const defencesOf = `-- name: DefencesOf :many
+SELECT d.submission, d.question, d.mode, d.answer, d.created_at, COALESCE(u.full_name, '')::text AS recorded_by_name
+FROM project_defences d
+LEFT JOIN accounts_user u ON u.id = d.recorded_by
+WHERE d.team_id = $1 AND d.learner_id = $2
+ORDER BY d.submission DESC
+`
+
+type DefencesOfParams struct {
+	TeamID    int64
+	LearnerID int64
+}
+
+type DefencesOfRow struct {
+	Submission     int32
+	Question       string
+	Mode           string
+	Answer         string
+	CreatedAt      pgtype.Timestamptz
+	RecordedByName string
+}
+
+// A member's defences, the latest hand-in's first, with who heard a spoken one.
+func (q *Queries) DefencesOf(ctx context.Context, arg DefencesOfParams) ([]DefencesOfRow, error) {
+	rows, err := q.db.Query(ctx, defencesOf, arg.TeamID, arg.LearnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DefencesOfRow{}
+	for rows.Next() {
+		var i DefencesOfRow
+		if err := rows.Scan(
+			&i.Submission,
+			&i.Question,
+			&i.Mode,
+			&i.Answer,
+			&i.CreatedAt,
+			&i.RecordedByName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const firstAnswersOf = `-- name: FirstAnswersOf :many
+SELECT learner_id, body, given_at FROM project_first_answers WHERE team_id = $1
+`
+
+type FirstAnswersOfRow struct {
+	LearnerID int64
+	Body      string
+	GivenAt   pgtype.Timestamptz
+}
+
+func (q *Queries) FirstAnswersOf(ctx context.Context, teamID int64) ([]FirstAnswersOfRow, error) {
+	rows, err := q.db.Query(ctx, firstAnswersOf, teamID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FirstAnswersOfRow{}
+	for rows.Next() {
+		var i FirstAnswersOfRow
+		if err := rows.Scan(&i.LearnerID, &i.Body, &i.GivenAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const giveFirstAnswer = `-- name: GiveFirstAnswer :execrows
+INSERT INTO project_first_answers (team_id, learner_id, body) VALUES ($1, $2, $3)
+ON CONFLICT (team_id, learner_id) DO NOTHING
+`
+
+type GiveFirstAnswerParams struct {
+	TeamID    int64
+	LearnerID int64
+	Body      string
+}
+
+func (q *Queries) GiveFirstAnswer(ctx context.Context, arg GiveFirstAnswerParams) (int64, error) {
+	result, err := q.db.Exec(ctx, giveFirstAnswer, arg.TeamID, arg.LearnerID, arg.Body)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const groupCandidates = `-- name: GroupCandidates :many
 SELECT DISTINCT u.id, u.full_name::text AS name,
        coalesce((SELECT m.team_id FROM project_team_members m JOIN project_teams t ON t.id = m.team_id
@@ -300,6 +443,48 @@ func (q *Queries) JournalOf(ctx context.Context, teamID int64) ([]JournalOfRow, 
 		return nil, err
 	}
 	return items, nil
+}
+
+const keepFinalVersion = `-- name: KeepFinalVersion :exec
+INSERT INTO project_work_versions (team_id, version, body, handed_in_by)
+SELECT t.id, t.final_submissions, t.final_report, $1::bigint FROM project_teams t WHERE t.id = $2
+`
+
+type KeepFinalVersionParams struct {
+	HandedInBy int64
+	TeamID     int64
+}
+
+// The final report as the team has just handed it in.
+func (q *Queries) KeepFinalVersion(ctx context.Context, arg KeepFinalVersionParams) error {
+	_, err := q.db.Exec(ctx, keepFinalVersion, arg.HandedInBy, arg.TeamID)
+	return err
+}
+
+const keepMilestoneVersion = `-- name: KeepMilestoneVersion :exec
+INSERT INTO project_work_versions (team_id, milestone_id, version, body, handed_in_by)
+SELECT $1::bigint, $2::bigint,
+       1 + (SELECT count(*) FROM project_reviews r WHERE r.team_id = $1::bigint
+              AND r.milestone_id = $2::bigint AND r.decision = 'needs_work'),
+       $3::text, $4::bigint
+`
+
+type KeepMilestoneVersionParams struct {
+	TeamID      int64
+	MilestoneID int64
+	Body        string
+	HandedInBy  int64
+}
+
+// The milestone as the team hands it in. It is handed in again only after its teacher asked for more.
+func (q *Queries) KeepMilestoneVersion(ctx context.Context, arg KeepMilestoneVersionParams) error {
+	_, err := q.db.Exec(ctx, keepMilestoneVersion,
+		arg.TeamID,
+		arg.MilestoneID,
+		arg.Body,
+		arg.HandedInBy,
+	)
+	return err
 }
 
 const learnerProjects = `-- name: LearnerProjects :many
@@ -403,7 +588,7 @@ func (q *Queries) LearnerTeamID(ctx context.Context, arg LearnerTeamIDParams) (i
 }
 
 const lockMilestoneWork = `-- name: LockMilestoneWork :one
-SELECT status FROM project_milestone_work WHERE team_id = $1 AND milestone_id = $2 FOR UPDATE
+SELECT status, evidence FROM project_milestone_work WHERE team_id = $1 AND milestone_id = $2 FOR UPDATE
 `
 
 type LockMilestoneWorkParams struct {
@@ -411,11 +596,16 @@ type LockMilestoneWorkParams struct {
 	MilestoneID int64
 }
 
-func (q *Queries) LockMilestoneWork(ctx context.Context, arg LockMilestoneWorkParams) (string, error) {
+type LockMilestoneWorkRow struct {
+	Status   string
+	Evidence string
+}
+
+func (q *Queries) LockMilestoneWork(ctx context.Context, arg LockMilestoneWorkParams) (LockMilestoneWorkRow, error) {
 	row := q.db.QueryRow(ctx, lockMilestoneWork, arg.TeamID, arg.MilestoneID)
-	var status string
-	err := row.Scan(&status)
-	return status, err
+	var i LockMilestoneWorkRow
+	err := row.Scan(&i.Status, &i.Evidence)
+	return i, err
 }
 
 const lockTeam = `-- name: LockTeam :one
@@ -543,7 +733,7 @@ func (q *Queries) MilestoneWorkOf(ctx context.Context, teamID int64) ([]Mileston
 }
 
 const projectBriefOf = `-- name: ProjectBriefOf :one
-SELECT activity_id, project_type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required, driving_question FROM project_briefs WHERE activity_id = $1
+SELECT activity_id, project_type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required, driving_question, defence_question, first_question FROM project_briefs WHERE activity_id = $1
 `
 
 func (q *Queries) ProjectBriefOf(ctx context.Context, activityID int64) (ProjectBrief, error) {
@@ -560,6 +750,8 @@ func (q *Queries) ProjectBriefOf(ctx context.Context, activityID int64) (Project
 		&i.ReflectionPrompt,
 		&i.ProposalRequired,
 		&i.DrivingQuestion,
+		&i.DefenceQuestion,
+		&i.FirstQuestion,
 	)
 	return i, err
 }
@@ -626,6 +818,16 @@ func (q *Queries) RenameTeam(ctx context.Context, arg RenameTeamParams) error {
 	return err
 }
 
+const reopenTeam = `-- name: ReopenTeam :exec
+UPDATE project_teams SET status = 'final_submitted', updated_at = now() WHERE id = $1 AND status = 'completed'
+`
+
+// A finished team waits for its teacher again when a member who had given nothing of their own does so late.
+func (q *Queries) ReopenTeam(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, reopenTeam, id)
+	return err
+}
+
 const reviewsOf = `-- name: ReviewsOf :many
 SELECT r.stage, r.milestone_id, r.decision, r.feedback, r.reviewed_at, coalesce(u.full_name, '')::text AS reviewer
 FROM project_reviews r LEFT JOIN accounts_user u ON u.id = r.reviewer_id
@@ -657,6 +859,51 @@ func (q *Queries) ReviewsOf(ctx context.Context, teamID int64) ([]ReviewsOfRow, 
 			&i.Feedback,
 			&i.ReviewedAt,
 			&i.Reviewer,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const roleChangesOf = `-- name: RoleChangesOf :many
+SELECT c.learner_id, u.full_name::text AS name, c.was, c.became, c.changed_at, COALESCE(b.full_name, '')::text AS changed_by_name
+FROM project_role_changes c
+JOIN accounts_user u ON u.id = c.learner_id
+LEFT JOIN accounts_user b ON b.id = c.changed_by
+WHERE c.team_id = $1
+ORDER BY c.id
+`
+
+type RoleChangesOfRow struct {
+	LearnerID     int64
+	Name          string
+	Was           string
+	Became        string
+	ChangedAt     pgtype.Timestamptz
+	ChangedByName string
+}
+
+func (q *Queries) RoleChangesOf(ctx context.Context, teamID int64) ([]RoleChangesOfRow, error) {
+	rows, err := q.db.Query(ctx, roleChangesOf, teamID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RoleChangesOfRow{}
+	for rows.Next() {
+		var i RoleChangesOfRow
+		if err := rows.Scan(
+			&i.LearnerID,
+			&i.Name,
+			&i.Was,
+			&i.Became,
+			&i.ChangedAt,
+			&i.ChangedByName,
 		); err != nil {
 			return nil, err
 		}
@@ -746,20 +993,37 @@ func (q *Queries) SaveProposal(ctx context.Context, arg SaveProposalParams) erro
 	return err
 }
 
-const setMemberResponsibility = `-- name: SetMemberResponsibility :exec
-UPDATE project_team_members SET responsibility = $1
-WHERE team_id = $2 AND learner_id = $3
+const setMemberResponsibility = `-- name: SetMemberResponsibility :execrows
+WITH was AS (
+    SELECT m.team_id, m.learner_id, m.responsibility FROM project_team_members m
+    WHERE m.team_id = $3 AND m.learner_id = $4 AND m.responsibility <> $1
+), changed AS (
+    UPDATE project_team_members m SET responsibility = $1 FROM was
+    WHERE m.team_id = was.team_id AND m.learner_id = was.learner_id
+)
+INSERT INTO project_role_changes (team_id, learner_id, was, became, changed_by)
+SELECT was.team_id, was.learner_id, was.responsibility, $1, $2::bigint FROM was
 `
 
 type SetMemberResponsibilityParams struct {
 	Responsibility string
+	ChangedBy      int64
 	TeamID         int64
 	LearnerID      int64
 }
 
-func (q *Queries) SetMemberResponsibility(ctx context.Context, arg SetMemberResponsibilityParams) error {
-	_, err := q.db.Exec(ctx, setMemberResponsibility, arg.Responsibility, arg.TeamID, arg.LearnerID)
-	return err
+// Changes a member's part and records what it was; one that is already so is left alone. The caller holds the team.
+func (q *Queries) SetMemberResponsibility(ctx context.Context, arg SetMemberResponsibilityParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setMemberResponsibility,
+		arg.Responsibility,
+		arg.ChangedBy,
+		arg.TeamID,
+		arg.LearnerID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setMilestoneWorkStatus = `-- name: SetMilestoneWorkStatus :exec
@@ -1133,13 +1397,15 @@ func (q *Queries) TeamsWaiting(ctx context.Context, arg TeamsWaitingParams) ([]T
 const upsertProjectBrief = `-- name: UpsertProjectBrief :exec
 
 INSERT INTO project_briefs (activity_id, project_type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required,
-    driving_question)
+    driving_question, defence_question, first_question)
 VALUES ($1, $2, $3, $4, $5,
-    $6, $7, $8, $9, $10)
+    $6, $7, $8, $9, $10,
+    $11, $12)
 ON CONFLICT (activity_id) DO UPDATE SET project_type = EXCLUDED.project_type, grouping = EXCLUDED.grouping,
     group_size = EXCLUDED.group_size, objectives = EXCLUDED.objectives, weeks = EXCLUDED.weeks, safety = EXCLUDED.safety,
     reflection_prompt = EXCLUDED.reflection_prompt, proposal_required = EXCLUDED.proposal_required,
-    driving_question = EXCLUDED.driving_question
+    driving_question = EXCLUDED.driving_question, defence_question = EXCLUDED.defence_question,
+    first_question = EXCLUDED.first_question
 `
 
 type UpsertProjectBriefParams struct {
@@ -1153,6 +1419,8 @@ type UpsertProjectBriefParams struct {
 	ReflectionPrompt string
 	ProposalRequired bool
 	DrivingQuestion  string
+	DefenceQuestion  string
+	FirstQuestion    string
 }
 
 // Project Work (docs/curriculum-cbc.md, phase 5b): a project's brief and milestones, the teams carrying it out, their
@@ -1169,6 +1437,49 @@ func (q *Queries) UpsertProjectBrief(ctx context.Context, arg UpsertProjectBrief
 		arg.ReflectionPrompt,
 		arg.ProposalRequired,
 		arg.DrivingQuestion,
+		arg.DefenceQuestion,
+		arg.FirstQuestion,
 	)
 	return err
+}
+
+const workVersionsOf = `-- name: WorkVersionsOf :many
+SELECT v.milestone_id, v.version, v.body, v.handed_in_at, COALESCE(u.full_name, '')::text AS handed_in_by_name
+FROM project_work_versions v LEFT JOIN accounts_user u ON u.id = v.handed_in_by
+WHERE v.team_id = $1
+ORDER BY v.milestone_id, v.version
+`
+
+type WorkVersionsOfRow struct {
+	MilestoneID    pgtype.Int8
+	Version        int32
+	Body           string
+	HandedInAt     pgtype.Timestamptz
+	HandedInByName string
+}
+
+func (q *Queries) WorkVersionsOf(ctx context.Context, teamID int64) ([]WorkVersionsOfRow, error) {
+	rows, err := q.db.Query(ctx, workVersionsOf, teamID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []WorkVersionsOfRow{}
+	for rows.Next() {
+		var i WorkVersionsOfRow
+		if err := rows.Scan(
+			&i.MilestoneID,
+			&i.Version,
+			&i.Body,
+			&i.HandedInAt,
+			&i.HandedInByName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

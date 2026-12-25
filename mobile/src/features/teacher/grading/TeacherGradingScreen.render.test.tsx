@@ -47,8 +47,13 @@ const page = fromApi({
       graded_at: null,
       rubric_scores: {},
       quick_comments: [],
+      version: 0,
+      levels: {},
+      draft: null,
+      suggestion: null,
     },
   ],
+  assistant: false,
 });
 
 const draw = async (onSaveGrade = jest.fn(async () => undefined)) => {

@@ -4,6 +4,8 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, Vi
 import { Icon } from '@/components/icon';
 import { useShell, usePageTitle } from '@/components/ui';
 import { MAIN_ID } from '@/components/shell/skip-target';
+import { apiLink } from '@/lib/api/api-url';
+import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { lessonWhen, upcomingLessons } from '@/lib/lessons/lessons';
 import { groupSessions, type LiveSession } from '@/lib/lessons/live';
@@ -94,7 +96,7 @@ function SessionRow({ s, replay, staff = false }: { s: LiveSession; replay?: str
         <Text style={styles.muted}>{[when(s), s.hostName, provider(s)].filter(Boolean).join(' · ')}</Text>
       </View>
       {replay ? (
-        <Pressable style={styles.outline} onPress={() => openLink(replay)} accessibilityRole="button" accessibilityLabel={`Watch replay: ${s.title}`}>
+        <Pressable style={styles.outline} onPress={() => openLink(apiLink(replay, API_URL))} accessibilityRole="button" accessibilityLabel={`Watch replay: ${s.title}`}>
           <Text style={styles.outlineText}>Watch replay</Text>
         </Pressable>
       ) : staff && s.provider !== 'microsoft_teams' ? (
@@ -129,7 +131,7 @@ export function TeachLive() {
   const nothing = !pending && !error && !bookings.isPending && tutoring.requests.length + tutoring.sessions.length + g.live.length + g.upcoming.length + planned.length + replays.length === 0;
 
   return (
-    <ScrollView style={styles.bg} contentContainerStyle={[styles.page, wide && styles.pageWide]} role="main" nativeID={MAIN_ID}>
+    <ScrollView automaticallyAdjustKeyboardInsets style={styles.bg} contentContainerStyle={[styles.page, wide && styles.pageWide]} role="main" nativeID={MAIN_ID}>
       <View style={styles.hero}>
         <Text style={[styles.h1, titleType]} {...PAGE_TITLE}>
           Teach live

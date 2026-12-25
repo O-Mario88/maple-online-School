@@ -11,20 +11,23 @@ import type { ActivityDetail, LearnerActivity } from '@/features/learner/subject
 import { useActivityDiscussion, useActivityDiscussionActions, useActivityFollowUps, useActivityWork, useLearnerActivity } from '@/features/learner/subjects/subjects-api';
 import { API_URL } from '@/lib/api/client';
 import { reportStudyProblem, useStudyOpened } from '@/lib/learner-plan/queries';
+import { ChangedElsewhereError } from '@/lib/work/changed-elsewhere';
 
 import { attemptBody, pageFits, secondPartBody, teacherHref, viewFromApi } from './activity-live';
 import { messageBody, waitingFor } from './activity-live-discussion';
 import type { ActivityActions, ActivityView } from './activity-page';
+import { useWorkFiles, type WorkCamera } from './useWorkFiles';
 
 export type LiveActivity =
   | { readonly state: 'loading' }
   | { readonly state: 'failed'; readonly message: string; readonly retry: () => void }
   /** Not an activity this page draws: a project, a practical, or an Activity of Integration with no tasks. */
   | { readonly state: 'elsewhere'; readonly kind: ActivityDetail['kind'] }
-  | { readonly state: 'ready'; readonly view: ActivityView; readonly actions: ActivityActions };
+  | { readonly state: 'ready'; readonly view: ActivityView; readonly actions: ActivityActions; readonly camera: WorkCamera | null };
 
 /** What a message is refused with where the learner has no squad to discuss the activity with. */
 const NO_DISCUSSION = 'This activity has no discussion.';
+const CHANGED_ELSEWHERE = 'You also wrote in this activity on another device. The words from both are here now. Check them, then save again.';
 
 export function useLiveActivity(key: string, activity: number): LiveActivity {
   const read = useLearnerActivity(key, activity);
@@ -51,6 +54,7 @@ export function useLiveActivity(key: string, activity: number): LiveActivity {
   const saveReflection = reflect.mutateAsync;
   const saveAnswers = saveSecond.mutateAsync;
   const submitAnswers = submitSecond.mutateAsync;
+  const { attach, removeFile, openFile, camera } = useWorkFiles(key, activity, startWork);
   const tellOpened = useStudyOpened();
   const planItems = read.data?.follow_up_plan?.items;
   const studies = useMemo(() => (planItems ?? []).filter((i) => i.study !== null), [planItems]);
@@ -67,7 +71,17 @@ export function useLiveActivity(key: string, activity: number): LiveActivity {
     }, [client, key, activity]),
   );
 
+  const readAgain = read.refetch;
   const actions = useMemo<ActivityActions>(() => {
+    /** Work saved on another device first is read here and joined with this one's (useUnsentWork) for the learner to check. */
+    const joined = async (saving: Promise<unknown>): Promise<void> => {
+      try {
+        await saving;
+      } catch (e) {
+        if (!(e instanceof ChangedElsewhereError) || (await readAgain()).isError) throw e;
+        throw new Error(CHANGED_ELSEWHERE);
+      }
+    };
     /** The work as the server last answered it: every action reads it fresh, so one never sends another's stale copy. */
     const latest = (): LearnerActivity => {
       const now = client.getQueryData<LearnerActivity>(['learner', 'subjects', key, 'activities', activity]);
@@ -76,10 +90,10 @@ export function useLiveActivity(key: string, activity: number): LiveActivity {
     };
     const keep: ActivityActions['save'] = async (draft) => {
       const now = latest().attempt ? latest() : await startWork();
-      await saveWork(attemptBody(now, draft));
+      await joined(saveWork(attemptBody(now, draft)));
     };
     const keepAnswers: ActivityActions['savePartTwo'] = async (answers) => {
-      await saveAnswers(secondPartBody(latest(), answers));
+      await joined(saveAnswers(secondPartBody(latest(), answers)));
     };
     return {
       save: keep,
@@ -100,8 +114,9 @@ export function useLiveActivity(key: string, activity: number): LiveActivity {
         if (!talking) throw new Error(closedWhy || NO_DISCUSSION);
         await sayIt(messageBody(text, replyTo));
       },
-      attach: null,
-      removeFile: async () => undefined,
+      attach,
+      removeFile,
+      openFile,
       reportProblem: talking && squadSlug ? async (reason) => reportIt({ slug: squadSlug, reason: reason.trim() }) : null,
       reportResource: studies.length
         ? async (title, why) => {
@@ -114,7 +129,7 @@ export function useLiveActivity(key: string, activity: number): LiveActivity {
       },
       teacherHref: askTeacher,
     };
-  }, [client, key, activity, askTeacher, startWork, saveWork, submitWork, saveReflection, saveAnswers, submitAnswers, sayIt, reportIt, talking, closedWhy, squadSlug, studies, tellOpened]);
+  }, [client, key, activity, askTeacher, readAgain, startWork, saveWork, submitWork, saveReflection, saveAnswers, submitAnswers, sayIt, reportIt, talking, closedWhy, squadSlug, studies, tellOpened, attach, removeFile, openFile]);
 
   // An open discussion not read yet, or one that could not be read, is said in the discussion itself: the work stays
   // on the page (a learner who has just handed in is not sent back to a loading page). A later read that fails keeps
@@ -136,5 +151,5 @@ export function useLiveActivity(key: string, activity: number): LiveActivity {
   if (assessed && follow.isPending) return { state: 'loading' };
   if (assessed && follow.isError) return { state: 'failed', message: follow.error.message, retry: () => void follow.refetch() };
   if (!view) return { state: 'elsewhere', kind: read.data.activity.kind };
-  return { state: 'ready', view, actions };
+  return { state: 'ready', view, actions, camera };
 }

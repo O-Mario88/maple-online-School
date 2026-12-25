@@ -15,7 +15,6 @@ const api = (over: Partial<Api> = {}): Api => ({
     phases: [{ title: 'Foundations', from: 1, to: 12, about: 'Core topics.' }],
     goal_note: 'Master every outcome.',
     schedule: [{ day: 'Mon', items: ['Maths · 40 min'] }],
-    tips: [{ id: 't1', title: 'Watch Physics', sub: 'Daily.', subject: 'Physics', action: 'lesson', href: '/learn/lesson?id=vl-p1' }],
     recommended: ['vl-p1'],
     picks: { 'vl-p1': 'Lessons' },
     addable: ['ICT'],
@@ -128,6 +127,10 @@ const item = (id: string, over: Partial<StudyItem> = {}): StudyItem => ({
   state: 'assigned',
   why: 'Ms Achieng set this for Equations with brackets. Done when: 4 of 6 fresh questions correct.',
   teachers: [{ id: 7, name: 'Ms Achieng', note: '' }],
+  outcome: 'Solves equations with brackets.',
+  answers: 'Week 4 test',
+  check: null,
+  source: 'teacher',
   ...over,
 });
 const study = (over: Partial<Study> = {}): Study => ({
@@ -143,9 +146,23 @@ const study = (over: Partial<Study> = {}): Study => ({
 });
 
 describe('teachers’ study tasks in the plan', () => {
-  it('puts the ranked study first in What to Do Next, once each, ahead of Maple’s own suggestions', () => {
+  it('says what to do instead when the resource no longer opens, and sends the learner nowhere that fails', () => {
+    const gone = item('rec-5', { fallback: 'Use pages 40–42 of your class textbook.', resource: { kind: 'library_item', title: 'Algebra in Context', pages: '18-19', available: false } });
+    const p = withStudy(planFromApi(api(), ctx), study({ next_action: gone, alternatives: [], week: [gone] }));
+    expect(p.tips[0].sub).toBe('This isn’t open to you now. Instead: Use pages 40–42 of your class textbook. About 15 min, due 2026-12-23.');
+    expect(p.tips[0].href).toBe('/learn/plan');
+    const untold = withStudy(planFromApi(api(), ctx), study({ next_action: { ...gone, fallback: '' } }));
+    expect(untold.tips[0].sub).toContain('This isn’t open to you now. Ask Ms Achieng what to use instead.');
+  });
+
+  it('treats a recording or a class lesson as a lesson to watch', () => {
+    const watch = item('rec-5', { resource: { kind: 'recording', title: 'Profit and loss', link: '/learn/lesson?id=9&t=540' } });
+    expect(withStudy(planFromApi(api(), ctx), study({ next_action: watch })).tips[0]).toMatchObject({ action: 'lesson', href: '/learn/lesson?id=9&t=540' });
+  });
+
+  it('lists the ranked steps in What to Do Next, once each, and nothing else', () => {
     const p = withStudy(planFromApi(api(), ctx), study());
-    expect(p.tips.map((t) => t.id)).toEqual(['rec-5', 'rec-9', 't1']);
+    expect(p.tips.map((t) => t.id)).toEqual(['rec-5', 'rec-9']);
     expect(p.tips[0]).toMatchObject({
       title: 'Algebra in Context, pages 18-19',
       subject: 'Mathematics',

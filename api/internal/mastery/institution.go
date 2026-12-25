@@ -106,6 +106,7 @@ func (h *Handler) cohortRecords(ctx context.Context, school int64) ([]cohortReco
 		  (SELECT (100.0 * count(*) FILTER (WHERE a.status IN ('present', 'late')) / count(*))::float8
 		   FROM lessons_lessonattendance a JOIN lessons_lesson l ON l.id = a.lesson_id
 		   WHERE a.student_id = t.student_id AND l.parent_class_id = ANY(t.classes) AND a.recorded_at >= (SELECT day FROM since)
+		     AND a.status <> 'excused'
 		   HAVING count(*) > 0),
 		  (SELECT count(*) FROM learning_interventions v
 		   WHERE v.institution_id = $1 AND v.learner_id = t.student_id

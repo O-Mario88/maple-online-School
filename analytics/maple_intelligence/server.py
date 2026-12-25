@@ -206,6 +206,8 @@ def handle_evaluate_payload(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
             linked_assignment_id=r.get("linked_assignment_id"),
             assessed_at=r.get("assessed_at"),
             feedback=str(r.get("feedback", "")),
+            outcome_id=str(r.get("outcome_id", "")),
+            level=str(r.get("level", "")),
         )
         for r in body.get("practicals", [])
     ]
@@ -473,6 +475,7 @@ def make_handler(processor: MasteryEventProcessor):
                     exercises_fully_passed=int(body.get("exercises_fully_passed", 0)),
                     practical_required=bool(body.get("practical_required", False)),
                     practical_verified=bool(body.get("practical_verified", True)),
+                    outcomes_to_revisit=int(body.get("outcomes_to_revisit", 0)),
                 )
                 self._send(HTTPStatus.OK, to_dict(prof))
                 return

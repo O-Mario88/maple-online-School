@@ -161,6 +161,13 @@ export function draftOf(activity: Kinds, attempt: ActivityAttempt | null): Activ
   };
 }
 
+/** A draft's words as boxes with a name each, for the device's copy; its views are ticks, not words. */
+export const boxesOf = (d: ActivityDraft): Readonly<Record<string, string>> => ({ ...d.evidence, plan: d.plan, response: d.response });
+
+export function draftFrom({ plan = '', response = '', ...evidence }: Readonly<Record<string, string>>, views: ActivityDraft['views']): ActivityDraft {
+  return { plan, response, evidence, views };
+}
+
 /** The expected kinds of evidence the draft has no words for yet. */
 export function missingEvidence(activity: Kinds, draft: ActivityDraft): EvidenceKind[] {
   return activity.evidence_kinds.filter((k) => !(draft.evidence[k] ?? '').trim());

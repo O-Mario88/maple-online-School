@@ -45,7 +45,6 @@ type exportedPlan struct {
 	Schedule    []learnerplan.Day       `json:"schedule"`
 	Milestones  []learnerplan.Milestone `json:"milestones"`
 	Sessions    []learnerplan.Session   `json:"sessions"`
-	Tips        []learnerplan.Tip       `json:"tips"`
 	Picks       map[string]string       `json:"picks"`
 	Addable     []string                `json:"addable"`
 }
@@ -68,7 +67,7 @@ func planFromExport(raw json.RawMessage) (planSeed, error) {
 	out := planSeed{
 		template: learnerplan.Template{
 			Goals: e.Goals, Targets: e.Targets, Lengths: e.Lengths, Weeks: e.Weeks, Styles: e.Styles, Phases: e.Phases,
-			GoalNote: e.GoalNote, Schedule: e.Schedule, Tips: e.Tips, Recommended: e.Recommended, Picks: e.Picks, Addable: e.Addable,
+			GoalNote: e.GoalNote, Schedule: e.Schedule, Recommended: e.Recommended, Picks: e.Picks, Addable: e.Addable,
 		},
 		mine: learnerplan.Mine{
 			Goal: e.Goal, Target: e.Target, Weeks: e.Weeks, Style: e.Style,

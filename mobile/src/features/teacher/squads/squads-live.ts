@@ -5,7 +5,7 @@
  */
 import type { Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
-import { designClock, schoolDay } from '@/lib/format/dates';
+import { designClock, schoolDay, designWhen } from '@/lib/format/dates';
 import { timeAgo } from '@/lib/inbox/inbox';
 
 import type { GroupMethod, NewSquad, ProposedGroup, Roster } from './squad-forms';
@@ -300,7 +300,18 @@ interface LiveParts {
   readonly now: Date;
 }
 
-/** The page for one class and subject. A live session needs Microsoft Teams, which is not connected, so there is none. */
+/** The squad whose study session comes first, or is running now. */
+export function nextOf(squads: readonly ApiSquad[]): { readonly squad: number; readonly next: NonNullable<ApiSquad['next_session']> } | null {
+  const planned = squads.flatMap((q) => (q.next_session ? [{ squad: q.id, next: q.next_session }] : []));
+  return planned.toSorted((a, b) => a.next.starts_at.localeCompare(b.next.starts_at))[0] ?? null;
+}
+
+const upcomingOf = (squads: readonly ApiSquad[], now: Date): SquadsView['upcoming'] => {
+  const first = nextOf(squads);
+  return first && { title: first.next.title, squad: String(first.squad), when: `${designWhen(first.next.starts_at, now)} EAT` };
+};
+
+/** The page for one class and subject. The call itself runs in Microsoft Teams, so no session is drawn as live here. */
 export function squadsViewOf(p: LiveParts): SquadsView {
   const at = p.choice?.id;
   const squads = p.squads.filter((q) => q.class_id === at);
@@ -312,7 +323,7 @@ export function squadsViewOf(p: LiveParts): SquadsView {
     subjects: unique(p.choices.filter((c) => c.name === p.choice?.name).map((c) => c.subject)),
     subject: p.choice?.subject ?? '',
     squads: squadsOf(squads, p.base),
-    upcoming: null,
+    upcoming: upcomingOf(squads, p.now),
     cases: casesOf(p.cases.filter((c) => c.class_id === at), p.base, p.now),
     tasks: tasksOf(p.tasks.filter((t) => squads.some((q) => q.id === t.squad_id)), p.base),
     live: null,

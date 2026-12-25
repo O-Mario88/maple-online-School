@@ -45,7 +45,7 @@ export function ProjectWorkspace({ subjectKey, project }: ProjectWorkspaceProps)
       <Heading icon="target" title={a.title} action={back} />
       <Brief activity={a} brief={brief} team={team} />
       <Rubric activity={a} />
-      <ProjectWork key={`${team?.id ?? 0}-${team?.status ?? ''}-${attempt?.status ?? ''}`} subjectKey={subjectKey} activity={a} brief={brief} team={team} attempt={attempt} me={view.data.learner_id} />
+      <ProjectWork key={`${team?.id ?? 0}-${team?.status ?? ''}-${attempt?.status ?? ''}`} subjectKey={subjectKey} activity={a} brief={brief} team={team} attempt={attempt} defence={view.data.defence} me={view.data.learner_id} />
     </View>
   );
 }

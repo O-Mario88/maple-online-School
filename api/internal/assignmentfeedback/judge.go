@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/knec"
+	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
 )
 
 // Criterion is one line of the rubric the teacher marked with.
@@ -36,8 +37,15 @@ const (
 )
 
 // criteriaOf is the rubric the scores were given under, and each criterion with its share of the marks. Marks given
-// without a rubric, or under one Maple doesn't know, have none.
-func criteriaOf(scores map[string]float64, notes map[string]string, maxScore float64) (string, []Criterion) {
+// without a rubric, or under one Maple doesn't know, have none. own is the rubric the teacher wrote for the work.
+func criteriaOf(scores map[string]float64, notes map[string]string, maxScore float64, own []workrubric.Line) (string, []Criterion) {
+	if workrubric.Given(scores) && len(own) > 0 {
+		out := make([]Criterion, len(own))
+		for i, l := range own {
+			out[i] = Criterion{Key: l.Key, Label: l.Name, Score: scores[l.Key], Max: float64(l.MaxMarks), Note: notes[l.Key]}
+		}
+		return rubricGeneral, out
+	}
 	total := math.Max(1, math.Round(maxScore))
 	name, lines, shares := "", []rubricLine(nil), []float64(nil)
 	switch {

@@ -11,13 +11,15 @@ import { toast } from '@/lib/toast';
 import type { AttendanceStatusKey, EngagementLevelKey } from '@/mock/teacher-attendance';
 import { initialsOf } from '@/features/command/kit/CommandFrame';
 import type { Picture } from '@/components/picture';
-import type { RegisterRowView, RegisterView } from './attendance-data';
+import { type RegisterRowView, type RegisterView, sessionLabel } from './attendance-data';
 import { ATTENDANCE_REF_WIDTH, s, s as deskS } from './AttendanceViews.styles';
 import { phoneS } from './AttendanceViews.phoneStyles';
 import { PhoneScroll } from '@/features/teacher/frame/PhoneScroll';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { useTitleType } from '@/lib/page-scale';
+
+import { VideoQuestions } from './VideoQuestions';
 
 export { ATTENDANCE_REF_WIDTH };
 
@@ -29,6 +31,8 @@ export interface RegisterLive {
   download: () => Promise<string | undefined>;
   /** Opens the class's recording at a point, in seconds. */
   play: (startsAt: number) => void;
+  /** The lesson the class taught, whose recording can hold questions. */
+  lesson?: number;
 }
 
 const PAGE_SIZE = 10;
@@ -215,7 +219,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
               {r.dateLabel}   •   {r.timeLabel}   •   {r.course}
             </Text>
             <View style={s.completedPill}>
-              <Text style={s.completedPillText}>{live && !r.completed ? 'Session In Progress' : 'Session Completed'}</Text>
+              <Text style={s.completedPillText}>{live ? sessionLabel(r) : 'Session Completed'}</Text>
             </View>
           </View>
         </View>
@@ -541,6 +545,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
                 </Pressable>
               ))}
             </View>
+            {live?.lesson ? <VideoQuestions lesson={live.lesson} /> : null}
           </Panel>
 
           {/* Bottom Card: Audited Manual Override */}
@@ -627,7 +632,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
 
 export function AttendancePhone({ r, me, live }: { r: RegisterView; me: TeacherMe; live?: RegisterLive }) {
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: Maple.canvas }}>
+    <ScrollView automaticallyAdjustKeyboardInsets style={{ flex: 1, backgroundColor: Maple.canvas }}>
       <AttendanceDesk r={r} me={me} phone live={live} />
     </ScrollView>
   );

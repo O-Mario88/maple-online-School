@@ -79,7 +79,15 @@ func TestFamilyApprovalsAndAttendanceLifecycle(t *testing.T) {
 		t.Fatalf("POST book office hour = %d: %v", code, body)
 	}
 
-	// 4. POST excuse absence for linked child + GET attendance
+	// 4. POST excuse absence for linked child + GET attendance. In no class, there is no teacher to tell, so nothing is kept.
+	if code, body = w.Call(parentID, http.MethodPost, attendancePrefix+"excuse/", map[string]any{"child_user_id": childID, "reason": "Sick"}); code != http.StatusConflict {
+		t.Fatalf("an excuse nobody would hear = %d: %v", code, body)
+	}
+	school := w.School("Excuse School")
+	w.Enrol(w.Class(school, w.Person("teacher", "class_teacher", school)), childID)
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM school_attendance_notices WHERE school_id = $1`, school)
+	})
 	code, body = w.Call(parentID, http.MethodPost, attendancePrefix+"excuse/", map[string]any{
 		"child_user_id": childID,
 		"reason":        "Sick",
@@ -99,8 +107,12 @@ func TestFamilyApprovalsAndAttendanceLifecycle(t *testing.T) {
 	if excuses, ok := body["excuses"].([]any); !ok || len(excuses) != 1 {
 		t.Fatalf("expected 1 excuse, got %v", body)
 	}
-	if feed, ok := body["feed"].([]any); !ok || len(feed) < 2 {
-		t.Fatalf("expected >= 2 attendance rows, got %v", body)
+	feed, _ := body["feed"].([]any)
+	if len(feed) != 1 {
+		t.Fatalf("today is the one day anything is known about, never the stored sample: %v", feed)
+	}
+	if day := feed[0].(map[string]any); day["status"] != "excused" || day["detail"] != "Sick · excused by you" {
+		t.Fatalf("today reads as excused: %v", day)
 	}
 
 	// 5. Isolation: parent cannot view or excuse an unlinked child, and a parent with no linked children sees empty state.

@@ -215,7 +215,10 @@ SELECT DISTINCT ON (u.id) u.id AS learner_id, COALESCE(NULLIF(u.full_name, ''), 
                  WHERE at.status = 'assessed' AND x.outcome = 'assessed'
                    AND x.id = (SELECT max(y.id) FROM activity_assessments y WHERE y.attempt_id = at.id AND y.superseded_at IS NULL)), -1)::int AS score,
        EXISTS (SELECT 1 FROM activity_follow_ups f
-               WHERE f.source_attempt_id = at.id AND f.status = 'scheduled' AND f.opens_at <= now())::boolean AS follow_up_owed
+               WHERE f.source_attempt_id = at.id AND f.status = 'scheduled' AND f.opens_at <= now())::boolean AS follow_up_owed,
+       -- A suggestion is ready for the work as it stands (assistVersion in Go writes the same version).
+       EXISTS (SELECT 1 FROM marking_assists m WHERE m.attempt_id = at.id AND m.status = 'ready'
+               AND m.work_version = at.submissions::text || CASE WHEN at.second_submitted_at IS NULL THEN '' ELSE '+2' END)::boolean AS suggested
 FROM classes_class c
 JOIN institutions_institutionsubject offered ON offered.id = c.institution_subject_id
 JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.status = 'active'
@@ -248,6 +251,7 @@ type ActivityClassQueueRow struct {
 	SubmittedAt   pgtype.Timestamptz
 	Score         int32
 	FollowUpOwed  bool
+	Suggested     bool
 }
 
 // Every learner the activity is given to with a place today in a class of its level and subject, at the schools given, with the
@@ -282,6 +286,7 @@ func (q *Queries) ActivityClassQueue(ctx context.Context, arg ActivityClassQueue
 			&i.SubmittedAt,
 			&i.Score,
 			&i.FollowUpOwed,
+			&i.Suggested,
 		); err != nil {
 			return nil, err
 		}
@@ -762,9 +767,9 @@ func (q *Queries) AddGuidance(ctx context.Context, arg AddGuidanceParams) (int64
 
 const addRubricCriterion = `-- name: AddRubricCriterion :exec
 INSERT INTO assessment_rubric_criteria (rubric_id, position, name, competency_id, evidence, descriptor_further_practice,
-    descriptor_developing, descriptor_demonstrating, max_marks, second_part, part)
+    descriptor_developing, descriptor_demonstrating, max_marks, second_part, part, aspect)
 VALUES ($1, $2, $3, $4, $5,
-    $6, $7, $8, $9, $10, $11)
+    $6, $7, $8, $9, $10, $11, $12)
 `
 
 type AddRubricCriterionParams struct {
@@ -779,6 +784,7 @@ type AddRubricCriterionParams struct {
 	MaxMarks        pgtype.Int2
 	SecondPart      bool
 	Part            string
+	Aspect          string
 }
 
 func (q *Queries) AddRubricCriterion(ctx context.Context, arg AddRubricCriterionParams) error {
@@ -794,6 +800,7 @@ func (q *Queries) AddRubricCriterion(ctx context.Context, arg AddRubricCriterion
 		arg.MaxMarks,
 		arg.SecondPart,
 		arg.Part,
+		arg.Aspect,
 	)
 	return err
 }
@@ -1112,7 +1119,7 @@ func (q *Queries) ClearActivityTopics(ctx context.Context, activityID int64) err
 
 const countActivityCompetenciesFit = `-- name: CountActivityCompetenciesFit :one
 SELECT count(*)::bigint FROM curriculum_topiccompetency
-WHERE id = ANY($1::bigint[]) AND topic_id = ANY($2::bigint[])
+WHERE id = ANY($1::bigint[]) AND topic_id = ANY($2::bigint[]) AND curriculum_outcome_in_use(id)
 `
 
 type CountActivityCompetenciesFitParams struct {
@@ -1148,6 +1155,7 @@ func (q *Queries) CountActivityElementsFit(ctx context.Context, arg CountActivit
 const countActivityTopicsFit = `-- name: CountActivityTopicsFit :one
 SELECT count(*)::bigint FROM curriculum_topic
 WHERE id = ANY($1::bigint[]) AND class_level_id = $2 AND subject_id = $3
+  AND curriculum_topic_in_use(id)
 `
 
 type CountActivityTopicsFitParams struct {
@@ -1839,7 +1847,7 @@ func (q *Queries) RecordScores(ctx context.Context, arg RecordScoresParams) ([]R
 
 const rubricCriteria = `-- name: RubricCriteria :many
 SELECT c.id, c.position, c.name, c.competency_id, coalesce(tc.description, '')::text AS competency, c.evidence,
-       c.descriptor_further_practice, c.descriptor_developing, c.descriptor_demonstrating, c.max_marks, c.second_part, c.part
+       c.descriptor_further_practice, c.descriptor_developing, c.descriptor_demonstrating, c.max_marks, c.second_part, c.part, c.aspect
 FROM assessment_rubric_criteria c LEFT JOIN curriculum_topiccompetency tc ON tc.id = c.competency_id
 WHERE c.rubric_id = $1 ORDER BY c.position
 `
@@ -1857,6 +1865,7 @@ type RubricCriteriaRow struct {
 	MaxMarks                  pgtype.Int2
 	SecondPart                bool
 	Part                      string
+	Aspect                    string
 }
 
 func (q *Queries) RubricCriteria(ctx context.Context, rubricID int64) ([]RubricCriteriaRow, error) {
@@ -1881,6 +1890,7 @@ func (q *Queries) RubricCriteria(ctx context.Context, rubricID int64) ([]RubricC
 			&i.MaxMarks,
 			&i.SecondPart,
 			&i.Part,
+			&i.Aspect,
 		); err != nil {
 			return nil, err
 		}

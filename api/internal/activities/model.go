@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 )
 
 // Maple's formative levels (§36). They are Maple's labels, not an NCDC scale; "not yet assessed" is no assessment.
@@ -89,6 +91,8 @@ type CriterionInput struct {
 	SecondPart bool `json:"second_part"`
 	// Part is the step of the work it marks (understand, plan, solve or reflect), or "" for the whole.
 	Part string `json:"part"`
+	// Aspect is what the criterion scores in a book report (reading.go) or a group project (project_marks.go), or "".
+	Aspect string `json:"aspect"`
 }
 
 // RubricInput is an activity's rubric as a teacher writes it.
@@ -158,6 +162,8 @@ type ActivityInput struct {
 	// Format is what an Activity of Integration is set as (formats in form.go); "" is an Activity of Integration by
 	// name. Left out, an edit keeps what is stored.
 	Format *string `json:"format"`
+	// Reading is what a book report is on (reading.go). Left out, an edit keeps what is stored.
+	Reading *ReadingInput `json:"reading"`
 	// FollowUpRule is what should follow the activity once it is marked (follow_up_rule.go).
 	FollowUpRule *FollowUpRule `json:"follow_up_rule"`
 	Publish      bool          `json:"publish"`
@@ -174,6 +180,9 @@ func CheckActivity(in ActivityInput) (ActivityInput, error) {
 		return in, err
 	}
 	in.Kind = kind
+	if in, err = checkReading(in); err != nil {
+		return in, err
+	}
 	if kind == KindIntegration {
 		in.Project = nil
 	}
@@ -207,6 +216,9 @@ func CheckActivity(in ActivityInput) (ActivityInput, error) {
 		return in, bad("Only an Activity of Integration assesses a construct.")
 	}
 	in.Rubric = rubric
+	if err := checkTeamLines(in); err != nil {
+		return in, err
+	}
 	if in, err = checkSecondPart(in, kind); err != nil {
 		return in, err
 	}
@@ -334,6 +346,10 @@ func checkCriterion(c CriterionInput, outcomes []int64) (CriterionInput, error) 
 		return c, bad("Marks for a criterion run from 1 to %d.", maxCriterionMks)
 	case c.Part != "" && (c.SecondPart || !slices.Contains(stepKeys, c.Part)):
 		return c, bad("A criterion marks one step, the second part, or the whole of the work.")
+	case !slices.Contains(aspects, c.Aspect):
+		return c, bad("A criterion scores understanding, evidence, reasoning, application, writing, the team's work or a contribution to it.")
+	case c.Aspect == aspectWriting && c.CompetencyID == nil:
+		return c, bad("Score the writing only where it is one of the activity's learning outcomes.")
 	case c.CompetencyID != nil && !slices.Contains(outcomes, *c.CompetencyID):
 		return c, bad("A criterion can assess only one of the activity's learning outcomes.")
 	}
@@ -462,6 +478,8 @@ type AssessmentInput struct {
 	Scores *GridScores `json:"scores"`
 	// BasisScores is a score from 1 to 4 for each basis of assessment, in order, for an activity that has bases.
 	BasisScores []int16 `json:"basis_scores"`
+	// Suggestion says which marking suggestion the teacher had before them and whether they set it aside; null for none.
+	Suggestion *markassist.Use `json:"suggestion"`
 }
 
 // CheckAssessment needs a level for every criterion of the rubric, marks only where the criterion has them, words for
@@ -483,32 +501,41 @@ func CheckAssessment(in AssessmentInput, rubric []RubricCriterion, allowRevision
 	if err := checkScores(in.Scores, grid, in.Outcome); err != nil {
 		return in, err
 	}
+	results, err := CheckResults(in.Criteria, rubric)
+	if err != nil {
+		return in, err
+	}
+	in.Criteria = results
+	return in, nil
+}
+
+// CheckResults cleans the level, marks and comment given on some of a rubric's lines, each once.
+func CheckResults(given []CriterionResult, rubric []RubricCriterion) ([]CriterionResult, error) {
 	byID := make(map[int64]RubricCriterion, len(rubric))
 	for _, c := range rubric {
 		byID[c.ID] = c
 	}
-	results := make([]CriterionResult, 0, len(in.Criteria))
-	seen := make(map[int64]bool, len(in.Criteria))
-	for _, r := range in.Criteria {
+	results := make([]CriterionResult, 0, len(given))
+	seen := make(map[int64]bool, len(given))
+	for _, r := range given {
 		c, ok := byID[r.CriterionID]
 		r.Comment = strings.TrimSpace(r.Comment)
 		switch {
 		case !ok || seen[r.CriterionID]:
-			return in, bad("Choose a level for every criterion, once each.")
+			return nil, bad("Choose a level for every criterion, once each.")
 		case !slices.Contains(levels, r.Level):
-			return in, bad("Choose Further practice recommended, Developing or Demonstrating competency.")
+			return nil, bad("Choose Further practice recommended, Developing or Demonstrating competency.")
 		case r.Marks != nil && c.MaxMarks == nil:
-			return in, bad("That criterion has no marks.")
+			return nil, bad("That criterion has no marks.")
 		case r.Marks != nil && (*r.Marks < 0 || *r.Marks > *c.MaxMarks):
-			return in, bad("Marks for that criterion run from 0 to %d.", *c.MaxMarks)
+			return nil, bad("Marks for that criterion run from 0 to %d.", *c.MaxMarks)
 		case len(r.Comment) > maxComment:
-			return in, bad("Keep each comment under %d characters.", maxComment)
+			return nil, bad("Keep each comment under %d characters.", maxComment)
 		}
 		seen[r.CriterionID] = true
 		results = append(results, r)
 	}
-	in.Criteria = results
-	return in, nil
+	return results, nil
 }
 
 func nonBlank(in []string) []string {

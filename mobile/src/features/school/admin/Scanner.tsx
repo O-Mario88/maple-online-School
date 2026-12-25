@@ -194,7 +194,7 @@ export function ScannerScreen({ a, live }: { a: ScannerData; live?: ScannerLive 
   const pending = live ? live.pending : s.log.filter((x) => !x.synced).length;
   const toggleNet = live ? live.toggleOffline : () => (s.offline ? s.sync() : s.goOffline());
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.screenBody, { paddingTop: insets.top + 8 }]}>
+    <ScrollView automaticallyAdjustKeyboardInsets style={styles.screen} contentContainerStyle={[styles.screenBody, { paddingTop: insets.top + 8 }]}>
       <View style={styles.screenHead}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/admin/attendance' as never))} accessibilityRole="button" accessibilityLabel="Close scanner" hitSlop={10}>
           <Icon name="close" size={26} color={WHITE} />

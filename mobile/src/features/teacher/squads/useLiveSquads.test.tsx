@@ -5,6 +5,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { Linking } from 'react-native';
 
 const mockApi = { GET: jest.fn(), POST: jest.fn(), PUT: jest.fn(), PATCH: jest.fn(), DELETE: jest.fn() };
 // Read when a call is made, not when the module is mocked: the mock is hoisted above mockApi.
@@ -66,6 +67,23 @@ describe('the Study Squads page on the Go API', () => {
   it('opens on the first class, and on the class of the squad its address names', async () => {
     expect((await ready())().view.className).toBe('Senior 1 East');
     expect((await ready(8))().view.className).toBe('Senior 2');
+  });
+
+  it('shows the class’s next study session and opens its call, or says there is none', async () => {
+    const session = (id: number, starts_at: string) => ({ id, title: `Session ${id}`, starts_at, way: 'call' });
+    const planned = squads.map((q) => ({ ...q, next_session: q.id === 8 ? session(1, '2026-12-26T12:00:00Z') : session(2, '2026-12-27T12:00:00Z') }));
+    mockApi.GET.mockImplementation(async (path: string) => ({ data: path === ROOT ? { squads: planned, classes } : ANSWERS[path] }));
+    const page = await ready();
+    expect(page().view.upcoming).toEqual({ title: 'Session 2', squad: '7', when: expect.stringMatching(/3:00 PM EAT$/) });
+
+    mockApi.POST.mockResolvedValue({ data: { link: 'https://teams.microsoft.com/l/x' } });
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await act(async () => page().actions.startSession());
+    expect(mockApi.POST).toHaveBeenCalledWith(`${ROOT}{squad}/sessions/{session}/join/`, { params: { path: { squad: 7, session: 2 } } });
+    expect(open).toHaveBeenCalledWith('https://teams.microsoft.com/l/x');
+
+    mockApi.GET.mockImplementation(async (path: string) => ({ data: ANSWERS[path] }));
+    await expect((await ready())().actions.startSession()).rejects.toThrow('No study session is planned for this class.');
   });
 
   it('asks for the roster only of a class the caller teaches', async () => {

@@ -35,7 +35,7 @@ var KeptRecords = []Kept{
 	{"Assessment records", []string{"competency_evidence", "activity_assessments", "grading_graderecord",
 		"grading_subjectgrade", "grading_reportcard", "assessments_nationalexamresult"}},
 	{"Learning progress", []string{"intelligence_learningprogress", "lessons_lessonattendance", "activity_attempts",
-		"exercise_attempts"}},
+		"exercise_attempts", "exercise_attempt_outcomes"}},
 	{"Subscriptions and payments", []string{"access_subscriptions", "institutions_studentpaymenttransaction",
 		"fin_invoices", "fin_payments"}},
 	{"Teacher pay", []string{"marketplace_wallet", "wallet_entries", "marketplace_payoutrequest",

@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MAIN_ID } from '@/components/shell/skip-target';
 import { Button, EmptyState, useShell } from '@/components/ui';
+import { PageEdges } from '@/components/ui/PageEdges';
 import { Maple, Radii, Space } from '@/constants/maple';
 import { ConversationPane } from '@/features/messages/ConversationPane';
 import { useMe } from '@/lib/auth/auth-context';
@@ -19,7 +19,7 @@ export default function ConversationScreen() {
   const valid = Number.isInteger(threadId) && threadId > 0;
 
   return (
-    <SafeAreaView
+    <PageEdges
       style={styles.safe}
       edges={inShell ? (wide ? ['top', 'right'] : ['top', 'left', 'right']) : ['top', 'left', 'right', 'bottom']}>
       <View style={[styles.wrap, wide && styles.wrapWide]} role="main" nativeID={MAIN_ID}>
@@ -38,7 +38,7 @@ export default function ConversationScreen() {
           )}
         </View>
       </View>
-    </SafeAreaView>
+    </PageEdges>
   );
 }
 

@@ -146,6 +146,23 @@ FROM (
 ) x
 ORDER BY cardinality(x.learner_ids) = 0, x.kind = 'school_class', x.updated_at DESC, x.id DESC;
 
+-- name: ListTeacherSchoolClasses :many
+-- The classes the teacher's schools gave them in this workspace, but for those one of their class spaces stands for.
+SELECT c.id, c.title::text AS title, v.name::text AS grade_level, COALESCE(s.name, '')::text AS subject, i.name::text AS school,
+       (SELECT count(DISTINCT e.student_id) FROM classes_classenrollment e WHERE e.enrolled_class_id = c.id AND e.status = 'active')::int AS students_count,
+       COALESCE(t.name, '')::text AS term_title, t.start_date AS term_starts, t.end_date AS term_ends
+FROM classes_class c
+JOIN institutions_institution i ON i.id = c.institution_id
+JOIN curriculum_classlevel v ON v.id = c.class_level_id
+LEFT JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
+LEFT JOIN curriculum_subject s ON s.id = o.subject_id
+LEFT JOIN LATERAL (SELECT a.name, a.start_date, a.end_date FROM scheduling_academicterm a
+                   WHERE a.institution_id = i.id AND a.is_active ORDER BY a.start_date DESC LIMIT 1) t ON true
+WHERE c.teacher_id = sqlc.arg(teacher_id)
+  AND (sqlc.arg(workspace_school)::bigint = 0 OR c.institution_id = sqlc.arg(workspace_school)::bigint)
+  AND NOT EXISTS (SELECT 1 FROM teacher_class_spaces x WHERE x.class_id = c.id AND x.teacher_id = c.teacher_id)
+ORDER BY v.internal_canonical_grade, c.title, c.id;
+
 -- name: JoinableClassSpace :one
 -- The active class space a join code opens, as one learner sees it.
 SELECT s.id, s.title, s.grade_level, s.subject, s.term_title, s.capacity, u.full_name::text AS teacher,

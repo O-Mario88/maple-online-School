@@ -73,7 +73,7 @@ export function QaPhoneFrame({ person, title, tabs, sections, active, children }
           <Text style={s.meName}>{person.name}</Text>
         </Tap>
       </View>
-      <ScrollView style={s.flex} contentContainerStyle={s.page}>
+      <ScrollView automaticallyAdjustKeyboardInsets style={s.flex} contentContainerStyle={s.page}>
         {children}
       </ScrollView>
       <View style={[s.bar, { height: 64 + insets.bottom, paddingBottom: insets.bottom }]} accessibilityRole="tablist">

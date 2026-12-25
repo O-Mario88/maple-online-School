@@ -35,7 +35,10 @@ const (
 )
 
 // ReasonCodes are the reasons a teacher may give for setting a learner's status by hand.
-var ReasonCodes = []string{"Technical Issue", "Power Outage", "Medical Excuse", "School Event", "Guardian Note"}
+var ReasonCodes = []string{"Technical Issue", "Power Outage", "Medical Excuse", "School Event", guardianNote}
+
+// guardianNote is the reason of an absence a parent explained on their Attendance page.
+const guardianNote = "Guardian Note"
 
 // Photos signs links to people's profile photos (media.PhotoLinks).
 type Photos interface {

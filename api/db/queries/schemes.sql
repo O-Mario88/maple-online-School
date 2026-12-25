@@ -15,8 +15,31 @@ SELECT id, institution_id, name, start_date, end_date FROM scheduling_academicte
 WHERE institution_id = ANY(sqlc.arg(school_ids)::bigint[])
 ORDER BY start_date DESC, id DESC;
 
--- name: SchemeTermSchool :one
-SELECT institution_id FROM scheduling_academicterm WHERE id = $1;
+-- name: SchemeTerm :one
+SELECT institution_id, name, start_date, end_date FROM scheduling_academicterm WHERE id = $1;
+
+-- name: SchemeTermNumber :one
+-- The term of the class's curriculum that a school's own term mostly falls in, by the ministry's calendar; a term set
+-- for the class's level stands before the curriculum's own.
+SELECT ct.number::int FROM curriculum_terms ct
+JOIN curriculum_educationlevel el ON el.track_id = ct.track_id
+JOIN curriculum_classlevel cl ON cl.level_id = el.id AND cl.id = sqlc.arg(class_level_id)
+WHERE (ct.level_id IS NULL OR ct.level_id = cl.level_id)
+  AND ct.starts_on <= sqlc.arg(term_end)::date AND ct.ends_on >= sqlc.arg(term_start)::date
+ORDER BY LEAST(ct.ends_on, sqlc.arg(term_end)::date) - GREATEST(ct.starts_on, sqlc.arg(term_start)::date) DESC, ct.level_id NULLS LAST, ct.id
+LIMIT 1;
+
+-- name: SchemeTaughtClasses :many
+-- What the user teaches at each school: a class level with the class's subject, or every subject (0) of a class kept
+-- without one. A stream's class teacher teaches all of its subjects only in a primary school.
+SELECT DISTINCT c.institution_id, c.class_level_id, COALESCE(o.subject_id, 0)::bigint AS subject_id
+FROM classes_class c
+JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
+JOIN curriculum_educationlevel el ON el.id = cl.level_id
+LEFT JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
+WHERE c.teacher_id = sqlc.arg(user_id) AND c.institution_id = ANY(sqlc.arg(school_ids)::bigint[])
+  AND (NOT c.is_stream OR el.name ILIKE '%primary%')
+  AND (c.ends_on IS NULL OR c.ends_on >= (now() AT TIME ZONE 'Africa/Kampala')::date);
 
 -- name: CreateScheme :one
 INSERT INTO schemes_of_work (institution_id, term_id, class_level_id, subject_id, author_id, curriculum_version_id)
@@ -86,7 +109,8 @@ ORDER BY p.entry_id, p.created_at, p.id;
 -- (migration 00076).
 -- The end-of-cycle assessment constructs the topic counts towards (migration 00080), or, when its subject's assessment
 -- guidelines are not held, how many constructs Table 1 gives the subject.
-SELECT t.id, t.name, COALESCE(t.choice_group, '')::text AS choice_group, COALESCE(t.choice_name, '')::text AS choice_name,
+SELECT t.id, t.name, COALESCE(t.term, 0)::int AS term, COALESCE(t.periods, 0)::int AS periods, t.competency,
+       COALESCE(t.choice_group, '')::text AS choice_group, COALESCE(t.choice_name, '')::text AS choice_name,
        COALESCE(t.choice_pick, 0)::int AS choice_pick,
        COALESCE((SELECT array_agg(s.name::text ORDER BY s.position, s.id) FROM curriculum_subtopic s
                  WHERE s.topic_id = t.id AND s.optional), '{}')::text[] AS optional_subtopics,

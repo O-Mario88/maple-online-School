@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/account"
+	"github.com/O-Mario88/maple-online-School/api/internal/reminders"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -30,6 +31,7 @@ func newSquadWorld(t *testing.T) squadWorld {
 	r := chi.NewRouter()
 	NewHandler(w.Pool, w.Auth.RequireUser).WithSquadChat(true).Mount(r)
 	account.NewHandler(w.Pool, w.Auth.RequireUser).WithSquadChat(true).Mount(r)
+	reminders.NewHandler(reminders.NewPostgresStore(w.Pool), w.Auth.RequireUser).Mount(r)
 	w.Router = r
 	ctx := context.Background()
 

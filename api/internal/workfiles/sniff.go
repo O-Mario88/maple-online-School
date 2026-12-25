@@ -1,4 +1,4 @@
-package assignmentwork
+package workfiles
 
 import (
 	"bytes"
@@ -32,9 +32,9 @@ var known = map[string]string{
 
 var oleMark = []byte("\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1")
 
-// sniff is the kind of file data is, told by what it holds and never by what the sender says; "" when it isn't one a
+// TypeOf is the kind of file data is, told by what it holds and never by what the sender says; "" when it isn't one a
 // learner can hand in.
-func sniff(data []byte, name string) string {
+func TypeOf(data []byte, name string) string {
 	ext := strings.ToLower(filepath.Ext(name))
 	if written[ext] && utf8.Valid(data) && bytes.IndexByte(data, 0) < 0 {
 		return plainText

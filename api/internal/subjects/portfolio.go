@@ -138,8 +138,19 @@ func exerciseEntry(in progressInput, e dbgen.ProgressExercisesRow, outcomes map[
 	s, _ := subjectOf(in, e.ClassLevelID, e.SubjectID)
 	entry := PortfolioEntry{Kind: kindExercise, ID: e.ID, Title: e.Title, SubjectKey: s.Key, SubjectName: s.Name,
 		Status: exerciseReading(e), HandedInAt: tsPtr(e.TriedAt), Outcomes: []PortfolioOutcome{}}
-	if o, ok := outcomes[e.OutcomeID.Int64]; ok && e.OutcomeID.Valid {
-		entry.Outcomes = append(entry.Outcomes, PortfolioOutcome{Code: o.Code, Description: o.Description})
+	practised := []int64{}
+	for _, b := range in.byOutcome {
+		if b.ExerciseID == e.ID {
+			practised = append(practised, b.OutcomeID)
+		}
+	}
+	if len(practised) == 0 && e.OutcomeID.Valid {
+		practised = append(practised, e.OutcomeID.Int64)
+	}
+	for _, id := range practised {
+		if o, ok := outcomes[id]; ok {
+			entry.Outcomes = append(entry.Outcomes, PortfolioOutcome{Code: o.Code, Description: o.Description})
+		}
 	}
 	if e.Best >= 0 {
 		best := int(e.Best)

@@ -198,7 +198,7 @@ WITH now_avg AS (
 ), then_avg AS (
     SELECT round(avg(h.total_score)) AS avg FROM grading_subjectgrade g
     JOIN LATERAL (SELECT total_score FROM grading_subjectgrade_history
-                  WHERE subjectgrade_id = g.id AND recorded_at <= $2::timestamptz
+                  WHERE subjectgrade_id = g.id AND corrected_at IS NULL AND recorded_at <= $2::timestamptz
                   ORDER BY recorded_at DESC, id DESC LIMIT 1) h ON true
     WHERE g.student_id = $1
 )

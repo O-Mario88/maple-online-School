@@ -33,9 +33,17 @@ export function overallProgress(progress: readonly number[]): number {
   return progress.length ? Math.round((progress.reduce((n, p) => n + p, 0) / progress.length) * 100) : 0;
 }
 
-/** On track while overall progress keeps up with the share of weeks gone. */
+/** On track while overall progress keeps up with the share of weeks gone: none has gone in the first. */
 export const planStatus = (overallPct: number, week: number, weeks: number): 'On track' | 'Behind' =>
-  overallPct >= Math.round((week / weeks) * 100) ? 'On track' : 'Behind';
+  overallPct >= Math.round(((week - 1) / weeks) * 100) ? 'On track' : 'Behind';
+
+/** The words on the plan's progress card. Praise is for a plan that is on track with something shown. */
+export function planCheer(overallPct: number, status: ReturnType<typeof planStatus>): { title: string; body: string } {
+  if (status === 'On track' && overallPct > 0) {
+    return { title: 'You’re Doing Great!', body: `Keep your momentum. You’re ${overallPct}% closer to your goal.` };
+  }
+  return { title: 'Your Next Step Counts', body: `You’re ${overallPct}% of the way to your goal. Start with This Week’s Focus.` };
+}
 
 /** The phases for a plan of another length: each ends at the same share of the plan, starting the week after the last. */
 export function scalePhases<T extends PlanPhase>(phases: readonly T[], weeks: number, length: number): readonly T[] {

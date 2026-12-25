@@ -29,7 +29,7 @@ func TestTheRubricReadsAsTheTeacherMarkedIt(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			rubric, got := criteriaOf(tt.scores, notes, tt.max)
+			rubric, got := criteriaOf(tt.scores, notes, tt.max, nil)
 			if rubric != tt.rubric || len(got) != len(tt.want) {
 				t.Fatalf("criteria = %q %+v", rubric, got)
 			}

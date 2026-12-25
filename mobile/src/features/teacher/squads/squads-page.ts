@@ -354,11 +354,11 @@ export function pagerOf(page: number, pages: number, shown = 3): readonly number
 }
 
 /**
- * The log as a file: what happened, when, in which squad and which teacher did it. A learner is never named in it, and
- * neither a reason nor what was said leaves the page: the log's names and private notes stay with the moderators.
+ * The log as a file: what happened, when, in which squad and who did it, learners by name (Edwin, 25 Dec 2026). Neither a
+ * reason nor what was said leaves the page: private notes stay with the moderators.
  */
 export function logRows(events: readonly LogEvent[], squads: readonly Squad[]): readonly (readonly string[])[] {
-  return [['When', 'Activity', 'Squad', 'By'], ...events.map((e) => [eventWhen(e), LOG_LABEL[e.kind], squadNameOf(squads, e), e.by.learner ? 'A learner' : e.by.name])];
+  return [['When', 'Activity', 'Squad', 'By'], ...events.map((e) => [eventWhen(e), LOG_LABEL[e.kind], squadNameOf(squads, e), e.by.name])];
 }
 
 /** The name of the squad a case or an event belongs to. */

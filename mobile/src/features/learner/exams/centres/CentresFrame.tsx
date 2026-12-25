@@ -15,7 +15,7 @@ export function Frame({ phone, children }: { phone?: boolean; children: ReactNod
       </LightFrame>
     );
   return (
-    <ScrollView style={s.root} contentContainerStyle={[s.page, s.phone]}>
+    <ScrollView automaticallyAdjustKeyboardInsets style={s.root} contentContainerStyle={[s.page, s.phone]}>
       {children}
     </ScrollView>
   );

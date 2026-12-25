@@ -6,6 +6,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -13,11 +14,11 @@ import (
 // each hand-in, each assessment and correction, and what followed. The page writes the words.
 type HistoryEvent struct {
 	At time.Time `json:"at"`
-	// Kind is submitted, resubmitted, second_part, returned, assessed, corrected, plan_scheduled, plan_cancelled,
+	// Kind is submitted, resubmitted, second_part, suggested (Maple's marking suggestion), returned, assessed, corrected, plan_scheduled, plan_cancelled,
 	// follow_up_scheduled, follow_up_cancelled, study_cancelled, study_done, follow_up_completed,
 	// follow_up_assessed or follow_up_decided.
 	Kind string `json:"kind"`
-	// By is who did it: the learner or the teacher.
+	// By is who did it: the learner or the teacher; "" for Maple.
 	By string `json:"by"`
 	// Title is what it was about: the task or resource, the reason a correction or a cancelled plan gave, or the
 	// decision made.
@@ -28,7 +29,7 @@ type HistoryEvent struct {
 }
 
 // workHistory is the history of a piece of work, the first event first.
-func workHistory(ctx context.Context, q *dbgen.Queries, work Attempt, learnerName string, record []AssessmentRecord) ([]HistoryEvent, error) {
+func workHistory(ctx context.Context, q *dbgen.Queries, work Attempt, learnerName string, record []AssessmentRecord, suggestion *markassist.View) ([]HistoryEvent, error) {
 	out := []HistoryEvent{}
 	for i, h := range work.HandedIn {
 		kind := "submitted"
@@ -46,6 +47,9 @@ func workHistory(ctx context.Context, q *dbgen.Queries, work Attempt, learnerNam
 			e.Kind, e.Title = "corrected", a.CorrectionReason
 		}
 		out = append(out, e)
+	}
+	if suggestion != nil && suggestion.Status == markassist.Ready {
+		out = append(out, HistoryEvent{At: *suggestion.FinishedAt, Kind: "suggested"})
 	}
 	after, err := q.WorkFollowUpEvents(ctx, work.ID)
 	if err != nil {

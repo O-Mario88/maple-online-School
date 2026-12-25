@@ -4,6 +4,7 @@
  */
 import { hashKey, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { Linking } from 'react-native';
 
 import { API_URL } from '@/lib/api/client';
 import { csv } from '@/lib/files/csv';
@@ -11,7 +12,7 @@ import { saveCsv } from '@/lib/files/save-csv';
 
 import type { RoleTo } from './squads-api';
 import { roomQuery, rosterQuery, SQUADS_KEY, squadWrites, useSquadCases, useSquadList, useSquadLog, useSquadRoom, useSquadRoster, useSquadTasks } from './squads-api';
-import { type ApiRoster, type Choice, choiceFor, groupsBody, newSquadBody, roomOf, settingsBody, suggestBody, squadsViewOf } from './squads-live';
+import { type ApiRoster, type Choice, choiceFor, groupsBody, newSquadBody, nextOf, roomOf, settingsBody, suggestBody, squadsViewOf } from './squads-live';
 import { MUTE_DAYS, ROLES, type RoomActions } from './squad-room';
 import { logRows, type SquadsActions, type SquadsView } from './squads-page';
 
@@ -22,7 +23,8 @@ export type LiveSquads =
 
 /** What the log keeps when a learner is taken out on the Members tab, which asks for no reason. */
 const TAKEN_OUT = 'Removed on the squad’s Members tab.';
-const NO_SESSION = 'Live sessions need Microsoft Teams, which is not connected to Maple yet.';
+const NO_SESSION = 'The session runs in Microsoft Teams, so this is done there.';
+const NONE_PLANNED = 'No study session is planned for this class.';
 const noSession = async (): Promise<never> => {
   throw new Error(NO_SESSION);
 };
@@ -118,7 +120,12 @@ export function useLiveSquads(startSquad: number | null = null): LiveSquads {
         const [squad, activity] = task.split(':').map(Number);
         await stored(squadWrites.remind(squad, activity, Number(learner)));
       },
-      startSession: noSession,
+      startSession: async () => {
+        const first = nextOf(squads.filter((q) => q.class_id === choice?.id));
+        if (!first) throw new Error(NONE_PLANNED);
+        const { link } = await squadWrites.openCall(first.squad, first.next.id);
+        await Linking.openURL(link);
+      },
       endSession: noSession,
       acknowledge: noSession,
       say: noSession,
@@ -131,7 +138,7 @@ export function useLiveSquads(startSquad: number | null = null): LiveSquads {
       // Every event carries its squad's name, one that has ended too.
       exportLog: async (events) => saveCsv('study-squads-activity.csv', csv(logRows(events, []))),
     };
-  }, [client, choices, choice, open, rosterNow]);
+  }, [client, choices, choice, open, rosterNow, squads]);
 
   const view = useMemo(() => {
     if (!list.data || !cases.data || !tasks.data || !log.data) return null;

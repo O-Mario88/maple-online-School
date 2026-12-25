@@ -38,6 +38,8 @@ type Walkthrough struct {
 
 // Resume is a sitting left part-way: the open question, the checked answers, the flags and the time left.
 type Resume struct {
+	// Mode is practice or mock; in a mock no solution is open and the clock is the server's.
+	Mode        string         `json:"mode"`
 	Current     int            `json:"current"`
 	Answers     map[string]int `json:"answers"`
 	Flagged     []int          `json:"flagged"`
@@ -123,18 +125,20 @@ func (h *Handler) walkthroughs(ctx context.Context, p *Paper) error {
 
 // resume is the learner's unfinished attempt at the paper, as a sitting to pick up.
 func (h *Handler) resume(ctx context.Context, p *Paper, user int64) (*Resume, error) {
+	var mode string
 	var raw []byte
 	var current, left pgtype.Int4
 	var flagged []int32
-	err := h.pool.QueryRow(ctx, `SELECT answers, current, flagged, seconds_left FROM practice_attempts
-		WHERE user_id = $1 AND paper_id = $2 AND NOT completed`, user, p.ID).Scan(&raw, &current, &flagged, &left)
+	err := h.pool.QueryRow(ctx, `SELECT mode, answers, current, flagged,
+		  CASE WHEN mode = 'mock' THEN greatest(0, ceil(extract(epoch FROM ends_at - now())))::int ELSE seconds_left END FROM practice_attempts
+		WHERE user_id = $1 AND paper_id = $2 AND NOT completed AND NOT set_aside`, user, p.ID).Scan(&mode, &raw, &current, &flagged, &left)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read the sitting at practice paper %d: %w", p.ID, err)
 	}
-	out := Resume{Current: 1, Answers: map[string]int{}, Flagged: []int{}, SecondsLeft: p.Minutes * 60}
+	out := Resume{Mode: mode, Current: 1, Answers: map[string]int{}, Flagged: []int{}, SecondsLeft: p.Minutes * 60}
 	if err := json.Unmarshal(raw, &out.Answers); err != nil {
 		return nil, fmt.Errorf("the sitting's answers are not valid: %w", err)
 	}

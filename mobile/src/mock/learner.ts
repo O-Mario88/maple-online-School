@@ -175,8 +175,8 @@ export const pastPaperRecord = {
   saved: 3,
   sessions: 8,
   attempts: [
-    { id: 2, paper_id: 1, title: 'UCE Mathematics 2023 – P1', answered: 100, correct: 76, total: 100, percent: 76, completed: true, at: '2026-03-24T10:24:00' },
-    { id: 1, paper_id: 2, title: 'UCE Physics 2022 – P1', answered: 42, correct: 42, total: 100, percent: 42, completed: false, at: '2026-03-23T16:15:00' },
+    { id: 2, paper_id: 1, mode: 'practice' as const, title: 'UCE Mathematics 2023 – P1', answered: 100, correct: 76, total: 100, percent: 76, completed: true, at: '2026-03-24T10:24:00' },
+    { id: 1, paper_id: 2, mode: 'practice' as const, title: 'UCE Physics 2022 – P1', answered: 42, correct: 42, total: 100, percent: 42, completed: false, at: '2026-03-23T16:15:00' },
   ],
   progress: { papers: 5, percent: 68 },
 };
@@ -260,8 +260,8 @@ export const topicChecks = [
 
 /** The activities and exercises in Daniel's subjects, on the topic each class is on now. */
 export const subjectPractice = [
-  { key: 'mathematics', name: 'Mathematics', level: 'S3', topics: 14, topic: 'Quadratic equations', activities: 42, exercises: 18 },
-  { key: 'biology', name: 'Biology', level: 'S3', topics: 13, topic: 'Cell division', activities: 36, exercises: 20 },
+  { key: 'mathematics', name: 'Mathematics', level: 'S3', topics: 13, topic: 'Quadratic Equations', activities: 42, exercises: 18 },
+  { key: 'biology', name: 'Biology', level: 'S3', topics: 9, topic: 'Growth in Plants and Animals', activities: 36, exercises: 20 },
   { key: 'english', name: 'English', level: 'S3', topics: 12, topic: 'Argument and persuasion', activities: 28, exercises: 14 },
   { key: 'geography', name: 'Geography', level: 'S3', topics: 11, topic: 'Weather and climate', activities: 30, exercises: 16 },
 ];
@@ -408,6 +408,7 @@ export { communityFeed, learnerFeed } from './network-feeds';
 export { schoolFeed, teacherFeed } from './network-feeds-staff';
 export { schoolSpace, teacherSpace } from './network-spaces';
 export { riversideProfile } from './network-profile';
+export { assignmentThinking } from './assignment-thinking';
 export { assignmentWork } from './assignment-work';
 export { activityPage } from './learner-activity';
 export { assignmentFeedback };

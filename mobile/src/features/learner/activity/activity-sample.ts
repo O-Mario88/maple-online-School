@@ -55,7 +55,7 @@ function viewOf(sample: Sample, kept: Kept): ActivityView {
     outcomes: sample.outcomes,
     criteria: sample.criteria,
     steps: sample.steps,
-    support: FULL_SUPPORT,
+    support: { ...FULL_SUPPORT, files: ['information', 'answers', 'discussion'] },
     tasks: sample.tasks,
     taskResources: [],
     draft: kept.draft,
@@ -110,8 +110,9 @@ export function useSampleActivity(sample: Sample, stage: SampleStage): { view: A
           const mine: Message = { id: Date.now(), author: 'You', face: null, teacher: false, time: 'Just now', text: replyTo === null ? text : `↩ ${text}`, file: null, replies: [] };
           return { ...k, posted: [...k.posted, mine] };
         }),
-      attach: async (where, from) => setKept((k) => ({ ...k, files: [...k.files, { id: Date.now(), where, name: from === 'camera' ? 'Photo of my working.jpg' : 'My working.pdf' }] })),
+      attach: async (where, from) => setKept((k) => ({ ...k, files: [...k.files, { id: Date.now(), where, name: from === 'camera' ? 'Photo of my working.jpg' : 'My working.pdf', path: '' }] })),
       removeFile: async (id) => setKept((k) => ({ ...k, files: k.files.filter((f) => f.id !== id) })),
+      openFile: null,
       reportProblem: async () => undefined,
       reportResource: async () => undefined,
       openedStudy: () => undefined,

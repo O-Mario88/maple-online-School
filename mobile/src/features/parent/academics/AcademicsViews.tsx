@@ -222,7 +222,7 @@ export function AcademicsPhone({ p, live }: { p: ParentAcademicsPortalData; live
   const show = (t: Tab) => tab === 'Overview' || tab === t;
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView contentContainerStyle={styles.phoneScroll}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
         <Text style={styles.phoneTitle} accessibilityRole="header">
           Academics
         </Text>

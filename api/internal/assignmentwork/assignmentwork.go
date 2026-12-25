@@ -39,6 +39,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathAssignments+"{ref}/work/", h.getWork)
 		r.Put(pathAssignments+"{ref}/work/", h.saveWork)
 		r.Post(pathAssignments+"{ref}/submit/", h.submit)
+		r.Put(pathAssignments+"{ref}/reflection/", h.reflect)
 		r.Post(pathAssignments+"{ref}/uploads/", h.upload)
 		r.Get(pathAssignments+"{ref}/uploads/{upload}/", h.openUpload)
 		r.Delete(pathAssignments+"{ref}/uploads/{upload}/", h.removeUpload)

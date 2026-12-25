@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/yearend"
 )
 
 type termJSON struct {
@@ -48,6 +49,8 @@ type learnerJSON struct {
 	Moderated bool     `json:"moderated"`
 	// Published is whether the learner's card for the term is published, which locks their marks.
 	Published bool `json:"published"`
+	// Proposed is the mark the term's own marked work gives, for the teacher to confirm or change; nil with no work.
+	Proposed *yearend.Proposal `json:"proposed"`
 }
 
 type countsJSON struct {
@@ -145,8 +148,15 @@ func (v viewer) fill(ctx context.Context, tx pgx.Tx, out *pageJSON, termID, clas
 	if out.Learners, err = learners(ctx, tx, out.Class.ID, out.Term.ID, out.Subject.ID, graded); err != nil {
 		return err
 	}
+	proposed, err := yearend.TermProposals(ctx, tx, yearend.TermScope{School: v.school, Class: out.Class.ID, Term: out.Term.ID, Subject: out.Subject.ID})
+	if err != nil {
+		return err
+	}
 	out.Counts.Learners = len(out.Learners)
-	for _, l := range out.Learners {
+	for i, l := range out.Learners {
+		if p, ok := proposed[l.ID]; ok {
+			out.Learners[i].Proposed = &p
+		}
 		switch l.Status {
 		case statusSubmitted:
 			out.Counts.Submitted++
@@ -301,7 +311,8 @@ func pickSubject(ctx context.Context, tx pgx.Tx, all []subjectJSON, id, class, t
 	return &all[0], nil
 }
 
-// subjects are those taught to the class this term on its timetable, or already marked, each under the name the
+// subjects are those taught to the class this term on its timetable, already marked, or the class's own where it is a
+// subject's class (so a school that keeps no timetable can still enter its marks), each under the name the
 // timetable gives it (Integrated Science is Science where the school calls it that).
 func subjects(ctx context.Context, tx pgx.Tx, class, term int64) ([]subjectJSON, error) {
 	rows, err := tx.Query(ctx, `SELECT s.id, coalesce((SELECT t.label FROM scheduling_timetableslot t
@@ -310,6 +321,7 @@ func subjects(ctx context.Context, tx pgx.Tx, class, term int64) ([]subjectJSON,
 		FROM curriculum_subject s
 		WHERE s.id IN (SELECT subject_id FROM scheduling_timetableslot WHERE assigned_class_id = $1 AND term_id = $2 AND is_active)
 		   OR s.id IN (SELECT subject_id FROM grading_subjectgrade WHERE assigned_class_id = $1 AND term_id = $2)
+		   OR s.id = (SELECT i.subject_id FROM classes_class c JOIN institutions_institutionsubject i ON i.id = c.institution_subject_id WHERE c.id = $1)
 		ORDER BY 2, 1`, class, term)
 	if err != nil {
 		return nil, fmt.Errorf("the class's subjects: %w", err)

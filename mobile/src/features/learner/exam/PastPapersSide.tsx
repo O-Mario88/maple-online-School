@@ -110,7 +110,7 @@ function AttemptRow({ a, rows, onOpen }: { a: Attempt; rows: readonly PastPaperR
         openPaper(a.paper_id);
       }}
       role="link"
-      label={`${title}, ${state}, ${a.percent}%`}
+      label={`${title}, ${state}, ${a.percent === null ? 'timed mock' : `${a.percent}%`}`}
       style={styles.attempt}
       hoverStyle={styles.hover}>
       <View style={styles.tile}>
@@ -122,7 +122,7 @@ function AttemptRow({ a, rows, onOpen }: { a: Attempt; rows: readonly PastPaperR
         </Text>
         <Text style={[styles.meta, a.completed ? styles.done : styles.going]}>{when ? `${state} • ${when}` : state}</Text>
       </View>
-      <Badge label={`${a.percent}%`} tone={a.percent >= PASS_PERCENT ? 'good' : 'warning'} />
+      {a.percent === null ? <Badge label="Mock" tone="neutral" /> : <Badge label={`${a.percent}%`} tone={a.percent >= PASS_PERCENT ? 'good' : 'warning'} />}
     </Tap>
   );
 }

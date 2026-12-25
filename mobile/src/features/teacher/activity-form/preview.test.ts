@@ -26,6 +26,9 @@ it('offers the strategies, checks and task prompts the teacher chose, and holds 
   const { support } = view();
   expect(support).toMatchObject({ folded: false, strategies: ['table', 'parts', 'compare', 'own'], explainStrategy: true, required: ['understand', 'plan', 'solve'] });
   expect(support.taskPrompts).toHaveLength(5);
+  expect(support.files).toEqual(['information', 'answers']);
+  const written = { ...sample.guidance.steps, solve: { ...sample.guidance.steps.solve, photos: false } };
+  expect(view({ ...sample, guidance: { ...sample.guidance, steps: written } }).support.files).toEqual(['information']);
   const light = view({ ...sample, guidance: { ...sample.guidance, mode: 'light' } }).support;
   expect(light.folded).toBe(true);
   expect(view({ ...sample, guidance: { ...sample.guidance, mode: 'exam' } }).support.taskPrompts).toEqual([]);

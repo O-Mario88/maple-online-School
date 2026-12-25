@@ -62,7 +62,7 @@ export function ShortCommentsSheet({ id, title, visible, onClose, onPosted, leav
       <Text style={styles.about} numberOfLines={1}>
         {title}
       </Text>
-      <ScrollView style={styles.list} contentContainerStyle={styles.listInner}>
+      <ScrollView automaticallyAdjustKeyboardInsets style={styles.list} contentContainerStyle={styles.listInner}>
         {comments.isPending ? <Text style={styles.muted}>Loading comments…</Text> : null}
         {comments.isError ? <Text style={styles.muted}>The comments didn’t load. Close this and try again.</Text> : null}
         {comments.data && comments.data.comments.length === 0 ? <Text style={styles.muted}>No comments here yet. Be the first.</Text> : null}

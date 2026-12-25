@@ -186,7 +186,7 @@ export function StudioPhone({ s: sample, live }: { s: StudioNew; me: TeacherMe; 
   const [tab, setTab] = useState<PhoneTab>('Create');
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView contentContainerStyle={styles.phone}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phone}>
         <View>
           <Text style={styles.titleP} {...PAGE_TITLE}>
             {s.words.phoneTitle}

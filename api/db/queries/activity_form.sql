@@ -36,7 +36,7 @@ SELECT t.id, t.name::text AS name, COALESCE(t.term, 0)::int AS term, (t.version_
        ARRAY(SELECT te.element_id FROM curriculum_topic_elements te JOIN curriculum_framework_elements e ON e.id = te.element_id
              WHERE te.topic_id = t.id AND e.kind = 'generic_skill' ORDER BY e.position, e.id)::bigint[] AS skills
 FROM curriculum_topic t
-WHERE t.class_level_id = sqlc.arg(class_level_id) AND t.subject_id = sqlc.arg(subject_id)
+WHERE t.class_level_id = sqlc.arg(class_level_id) AND t.subject_id = sqlc.arg(subject_id) AND curriculum_topic_in_use(t.id)
 ORDER BY t."order", t.id;
 
 -- name: FormSubtopics :many
@@ -45,7 +45,7 @@ WHERE s.topic_id = ANY(sqlc.arg(topics)::bigint[]) ORDER BY s.topic_id, s.positi
 
 -- name: FormOutcomes :many
 SELECT o.id, o.topic_id, o.subtopic_id, o.description FROM curriculum_topiccompetency o
-WHERE o.topic_id = ANY(sqlc.arg(topics)::bigint[]) ORDER BY o.topic_id, o.position, o.id;
+WHERE o.topic_id = ANY(sqlc.arg(topics)::bigint[]) AND curriculum_outcome_in_use(o.id) ORDER BY o.topic_id, o.position, o.id;
 
 -- name: FormSkills :many
 -- The generic skills of a curriculum version.

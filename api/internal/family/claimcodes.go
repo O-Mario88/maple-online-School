@@ -31,7 +31,7 @@ const (
 	claimAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 	claimLength   = 8
 	claimLifetime = 30 * 24 * time.Hour
-	// Checks and claims one client may make in a window; 31^8 codes make guessing hopeless at this rate.
+	// Checks and claims one person may make in a window; 31^8 codes make guessing hopeless at this rate.
 	claimAttempts = 10
 	claimWindow   = 15 * time.Minute
 	// A fresh code colliding with a stored one is next to impossible; a few tries settle it.

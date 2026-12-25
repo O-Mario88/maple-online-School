@@ -11,7 +11,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/solutiontext"
 	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
@@ -28,6 +27,10 @@ type handedIn struct {
 	Graph        string  `json:"graph"`
 	Files        []File  `json:"files"`
 	UploadIDs    []int64 `json:"upload_ids"`
+	// The learner's own thinking and the support they had, for work that asks for the steps.
+	Support       string `json:"support,omitempty"`
+	Understanding string `json:"understanding,omitempty"`
+	Plan          string `json:"plan,omitempty"`
 }
 
 func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
@@ -63,7 +66,7 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 		fail(w, "read the hand-in back", err)
 		return
 	}
-	httpx.WriteJSON(w, status, standing(b))
+	writeStanding(w, status, b)
 }
 
 // handIn saves the work and hands it in. fresh is false when the very same work is already in, as when Submit is
@@ -82,6 +85,16 @@ func (h *Handler) handIn(ctx context.Context, tx pgx.Tx, id int64, in draftIn) (
 		if f.from != nil {
 			*f.to = *f.from
 		}
+	}
+	if proposed.work.Thinking != nil {
+		said := *proposed.work.Thinking
+		if in.Understanding != nil {
+			said.Understanding = *in.Understanding
+		}
+		if in.Plan != nil {
+			said.Plan = *in.Plan
+		}
+		proposed.work.Thinking = &said
 	}
 	c, err := h.current(ctx, tx, proposed)
 	if err != nil {
@@ -195,7 +208,7 @@ func (c content) handedIn() ([]byte, []int64, error) {
 	for _, u := range c.uploads {
 		ids = append(ids, u.ID)
 	}
-	parts := []string{}
+	parts := c.thinking.words()
 	if c.typed() {
 		parts = append(parts, solutiontext.Plain(solutiontext.Parse(c.Solution)))
 	}
@@ -207,6 +220,9 @@ func (c content) handedIn() ([]byte, []int64, error) {
 	}
 	in := handedIn{Text: strings.Join(parts, "\n\n"), Title: c.Title, Solution: c.Solution, FinalAnswer: c.FinalAnswer, Code: c.Code,
 		CodeLanguage: c.CodeLanguage, Graph: c.Graph, Files: files, UploadIDs: ids}
+	if t := c.thinking; t != nil {
+		in.Support, in.Understanding, in.Plan = t.Mode, strings.TrimSpace(t.Understanding), strings.TrimSpace(t.Plan)
+	}
 	if len(files) > 0 {
 		in.Filename = files[0].Name
 	}

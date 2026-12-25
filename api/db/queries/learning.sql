@@ -195,11 +195,19 @@ WHERE s.id = sqlc.arg(submission_id)
               WHERE ms.user_id = s.student_id AND ms.status = 'active'
                 AND ms.institution_id = ANY(sqlc.arg(school_ids)::bigint[]));
 
+-- name: LockSubmission :exec
+-- Marks for one hand-in are saved one at a time, so each reads the mark before it.
+SELECT 1 FROM assessments_submission WHERE id = $1 FOR UPDATE;
+
 -- name: UpsertGrade :one
-INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at)
-VALUES ($1, $2, $3, now())
+-- A new score given here has no rubric behind it, so the marks and levels by criterion of the old one go with it to mark_history.
+INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at, marked_by_id)
+VALUES ($1, $2, $3, now(), $4)
 ON CONFLICT (submission_id) DO UPDATE
-  SET score = EXCLUDED.score, teacher_feedback = EXCLUDED.teacher_feedback, graded_at = now()
+  SET score = EXCLUDED.score, teacher_feedback = EXCLUDED.teacher_feedback, graded_at = now(), marked_by_id = EXCLUDED.marked_by_id,
+      change_reason = '',
+      rubric_scores = CASE WHEN grading_graderecord.score = EXCLUDED.score THEN grading_graderecord.rubric_scores ELSE '{}' END,
+      rubric_levels = CASE WHEN grading_graderecord.score = EXCLUDED.score THEN grading_graderecord.rubric_levels ELSE '{}' END
 RETURNING id, submission_id, score, teacher_feedback, graded_at, (xmax = 0) AS created;
 
 -- name: MarkSubmissionGraded :exec
@@ -249,3 +257,24 @@ WHERE EXISTS (SELECT 1 FROM institutions_institutionmembership ma
                 AND ms.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))
 ORDER BY g.graded_at DESC, g.id DESC
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
+
+-- name: SetAssessmentTopic :execrows
+-- The topic of the curriculum the work is for.
+UPDATE assessments_assessment SET topic_id = t.id
+FROM curriculum_topic t
+WHERE assessments_assessment.id = sqlc.arg(assessment_id) AND t.id = sqlc.arg(topic) AND curriculum_topic_in_use(t.id);
+
+-- name: AddAssessmentOutcomes :execrows
+-- Only outcomes of the work's own topic; the caller compares how many went in.
+INSERT INTO assessment_outcomes (assessment_id, competency_id)
+SELECT a.id, c.id
+FROM assessments_assessment a
+JOIN curriculum_topiccompetency c ON c.topic_id = a.topic_id
+WHERE a.id = sqlc.arg(assessment_id) AND c.id = ANY(sqlc.arg(outcomes)::bigint[]) AND curriculum_outcome_in_use(c.id);
+
+-- name: AddAssessmentRubricLine :exec
+INSERT INTO assessment_rubric_lines (assessment_id, position, name, description, weight, levels, competency_id)
+VALUES (sqlc.arg(assessment_id), sqlc.arg(position), sqlc.arg(name), sqlc.arg(description), sqlc.arg(weight), sqlc.arg(levels), sqlc.narg(competency_id));
+
+-- name: SetAssessmentTerm :one
+UPDATE assessments_assessment SET term_id = assessment_term(id) WHERE id = $1 RETURNING term_id;

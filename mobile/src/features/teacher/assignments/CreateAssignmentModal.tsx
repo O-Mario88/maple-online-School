@@ -46,6 +46,8 @@ import {
   TIME_LIMIT_OPTIONS,
   totalRubricWeight,
 } from './assignment-builder-data';
+import { NO_STEPS, type StepsChoice } from './learning-steps';
+import { LearningStepsCard } from './LearningStepsCard';
 
 export interface CreateAssignmentDraftSeed {
   readonly title?: string;
@@ -119,6 +121,7 @@ function CreateAssignmentDialogBody({
   const [format, setFormat] = useState<AssessmentFormatKey>(initialFmt);
   const [title, setTitle] = useState(seed?.title ?? '');
   const [instructions, setInstructions] = useState(seed?.instructions ?? '');
+  const [steps, setSteps] = useState<StepsChoice>(NO_STEPS);
   const [duePreset, setDuePreset] = useState<DuePreset>('one_week');
   const [dueTime, setDueTime] = useState<DueTimeChoice>('23:59');
   const [attachments, setAttachments] = useState<AssignmentAttachment[]>([...(seed?.attachments ?? [])]);
@@ -316,6 +319,7 @@ function CreateAssignmentDialogBody({
       attachments,
       rubric,
       curriculum: curriculumRef,
+      steps,
     });
     if (built.error || !built.payload) {
       setSubmitError(built.error ?? 'Check your assignment details.');
@@ -355,6 +359,7 @@ function CreateAssignmentDialogBody({
 
       {/* Scrollable Builder Body */}
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         style={styles.dialogScroll}
         contentContainerStyle={styles.dialogBody}
         keyboardShouldPersistTaps="handled"
@@ -429,6 +434,8 @@ function CreateAssignmentDialogBody({
                 maxLength={4000}
                 placeholder="Explain what learners should solve, show, or upload..."
               />
+
+              <LearningStepsCard choice={steps} onChange={setSteps} />
 
               {/* Uganda NCDC Curriculum Alignment Picker */}
               {allProgClasses.length > 0 ? (

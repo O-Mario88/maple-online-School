@@ -15,6 +15,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 const maxCorrectionReason = 500
@@ -100,57 +101,76 @@ func (s *store) correct(ctx context.Context, user identity.User, id int64, in Co
 		if err != nil {
 			return err
 		}
-		status, err := q.LockAttemptByID(ctx, id)
-		if err != nil {
-			return fmt.Errorf("lock attempt: %w", err)
-		}
-		if status != "assessed" {
-			return bad("Only assessed work can be corrected.")
-		}
-		reason, err := CheckReason(in.Reason)
+		team, err := lockGroup(ctx, q, work)
 		if err != nil {
 			return err
 		}
-		if in.Kind != "" && !slices.Contains(CorrectionKinds, in.Kind) {
-			return bad("Choose the kind of correction from the list.")
-		}
-		corrected, err := CheckAssessment(AssessmentInput{Outcome: "assessed", Feedback: in.Feedback, Criteria: in.Criteria, Scores: in.Scores,
-			BasisScores: in.BasisScores}, stored(work.Activity.Rubric.Criteria), work.Activity.AllowRevision, work.Activity.Rubric.ScoreGrid != nil)
-		if err != nil {
+		if in.Criteria, err = withTeamMarks(ctx, q, team, work.Activity.Rubric.Criteria, in.Criteria, user.ID); err != nil {
 			return err
 		}
-		if err := CheckBasisScores(corrected.BasisScores, len(work.Activity.Rubric.Bases), corrected.Outcome); err != nil {
-			return err
-		}
-		earlier, err := q.LatestAssessment(ctx, id)
-		if errors.Is(err, pgx.ErrNoRows) || (err == nil && earlier.Outcome != "assessed") {
-			return bad("Only assessed work can be corrected.")
-		}
-		if err != nil {
-			return fmt.Errorf("latest assessment: %w", err)
-		}
-		if err := q.SupersedeAssessment(ctx, earlier.ID); err != nil {
-			return fmt.Errorf("supersede assessment: %w", err)
-		}
-		recorded, err := q.SupersedeEvidence(ctx, dbgen.SupersedeEvidenceParams{SourceKind: evidenceSource[work.Activity.Kind], SourceID: earlier.ID})
-		if err != nil {
-			return fmt.Errorf("supersede evidence: %w", err)
-		}
-		assessor := pgtype.Int8{Int64: user.ID, Valid: true}
-		scores := scoreColumns(corrected.Scores)
-		x, err := q.AddAssessment(ctx, dbgen.AddAssessmentParams{AttemptID: id, AssessorID: assessor, Outcome: corrected.Outcome,
-			Feedback: corrected.Feedback, ScoreRelevance: scores[0], ScoreAccuracy: scores[1], ScoreCoherence: scores[2], ScoreExcellence: scores[3],
-			BasisScores: corrected.BasisScores, SupersedesID: pgtype.Int8{Int64: earlier.ID, Valid: true}, CorrectionReason: reason, CorrectionKind: in.Kind})
-		if err != nil {
-			return fmt.Errorf("add corrected assessment: %w", err)
-		}
-		if err := recordResults(ctx, q, x, work, corrected, assessor, recorded); err != nil {
+		if err := correctWork(ctx, tx, user, work, in); err != nil {
 			return err
 		}
 		out, err = staffAttempt(ctx, q, id, schools, user.ID)
 		return err
 	})
 	return out, err
+}
+
+// correctWork replaces the assessment that stands of one learner's work, in the caller's transaction.
+func correctWork(ctx context.Context, tx pgx.Tx, user identity.User, work StaffAttempt, in CorrectionInput) error {
+	q := dbgen.New(tx)
+	status, err := q.LockAttemptByID(ctx, work.ID)
+	if err != nil {
+		return fmt.Errorf("lock attempt: %w", err)
+	}
+	if status != "assessed" {
+		return bad("Only assessed work can be corrected.")
+	}
+	reason, err := CheckReason(in.Reason)
+	if err != nil {
+		return err
+	}
+	if in.Kind != "" && !slices.Contains(CorrectionKinds, in.Kind) {
+		return bad("Choose the kind of correction from the list.")
+	}
+	given, err := CheckAssessment(AssessmentInput{Outcome: "assessed", Feedback: in.Feedback, Criteria: in.Criteria, Scores: in.Scores,
+		BasisScores: in.BasisScores}, stored(work.Activity.Rubric.Criteria), work.Activity.AllowRevision, work.Activity.Rubric.ScoreGrid != nil)
+	if err != nil {
+		return err
+	}
+	if err := CheckBasisScores(given.BasisScores, len(work.Activity.Rubric.Bases), given.Outcome); err != nil {
+		return err
+	}
+	earlier, err := q.LatestAssessment(ctx, work.ID)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && earlier.Outcome != "assessed") {
+		return bad("Only assessed work can be corrected.")
+	}
+	if err != nil {
+		return fmt.Errorf("latest assessment: %w", err)
+	}
+	if err := q.SupersedeAssessment(ctx, earlier.ID); err != nil {
+		return fmt.Errorf("supersede assessment: %w", err)
+	}
+	recorded, err := q.SupersedeEvidence(ctx, dbgen.SupersedeEvidenceParams{SourceKind: evidenceSource[work.Activity.Kind], SourceID: earlier.ID})
+	if err != nil {
+		return fmt.Errorf("supersede evidence: %w", err)
+	}
+	assessor := pgtype.Int8{Int64: user.ID, Valid: true}
+	scores := scoreColumns(given.Scores)
+	x, err := q.AddAssessment(ctx, dbgen.AddAssessmentParams{AttemptID: work.ID, AssessorID: assessor, Outcome: given.Outcome,
+		Feedback: given.Feedback, ScoreRelevance: scores[0], ScoreAccuracy: scores[1], ScoreCoherence: scores[2], ScoreExcellence: scores[3],
+		BasisScores: given.BasisScores, SupersedesID: pgtype.Int8{Int64: earlier.ID, Valid: true}, CorrectionReason: reason, CorrectionKind: in.Kind})
+	if err != nil {
+		return fmt.Errorf("add corrected assessment: %w", err)
+	}
+	if err := recordResults(ctx, q, x, work, given, assessor, recorded); err != nil {
+		return err
+	}
+	if err := studyrecs.SettleWork(ctx, tx, evidenceSource[work.Activity.Kind], x); err != nil {
+		return err
+	}
+	return tellAssessed(ctx, q, work.ID, user.ID, corrected)
 }
 
 func (s *Service) correct(w http.ResponseWriter, r *http.Request) {

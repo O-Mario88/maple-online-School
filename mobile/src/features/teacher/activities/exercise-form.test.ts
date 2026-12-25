@@ -1,4 +1,4 @@
-import { emptyExerciseForm, emptyQuestion, exerciseFromSaved, exerciseProblems, exerciseUsage, isAutoMarked, questionBalance, retyped, toExerciseInput, type ExerciseForm, type ExerciseRow, type StaffExercise } from './exercise-form';
+import { emptyExerciseForm, emptyQuestion, exerciseFromSaved, exerciseProblems, exerciseUsage, isAutoMarked, questionBalance, retyped, toExerciseInput, untied, type ExerciseForm, type ExerciseRow, type StaffExercise } from './exercise-form';
 
 const fractions = (over: Partial<ExerciseForm> = {}): ExerciseForm => ({
   ...emptyExerciseForm(),
@@ -73,6 +73,16 @@ describe('an exercise in Create Assignment', () => {
 
 describe('foundation and applied questions', () => {
   const maize = { ...emptyQuestion('calculation'), style: 'applied' as const, prompt: 'How much maize is kept?', stimulus: ' A farmer sold 3/4 of 100 kg. ', number: '25' };
+
+  it('keeps the outcome a question practises, and drops it with the topic it belonged to', () => {
+    const body = toExerciseInput(fractions({ questions: [{ ...emptyQuestion('short_answer'), prompt: 'x', accepted: ['1'], outcomeId: 42 }] }), true, null);
+    expect(body.questions[0].outcome_id).toBe(42);
+    const saved = { title: 't', instructions: '', class_level_id: 6, subject_id: 1, topic_id: 61, outcome_id: 41, difficulty: 'standard', questions: [{ id: 1, style: 'foundation', ...body.questions[0] }] } as unknown as StaffExercise;
+    const form = exerciseFromSaved(saved);
+    expect(form.questions[0].outcomeId).toBe(42);
+    expect(retyped(form.questions[0], 'structured').outcomeId).toBe(42);
+    expect(untied(form.questions)[0].outcomeId).toBeNull();
+  });
 
   it('starts a question as a foundation question and keeps its style when its type changes', () => {
     expect(emptyQuestion('calculation').style).toBe('foundation');

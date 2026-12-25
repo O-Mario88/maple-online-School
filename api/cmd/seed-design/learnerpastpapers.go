@@ -56,6 +56,17 @@ func newPaperKey(exam, subject string, year int, paper string) paperKey {
 	}
 }
 
+// sampleQuestionTopics names what a sample question tests where the sample does not, by paper and question.
+var sampleQuestionTopics = map[string]map[int]string{"pp-uce-math-2025": {3: "Percentage Change"}}
+
+// topicOf is what the question tests, its subject where nothing closer is known.
+func (p samplePracticePaper) topicOf(n int) string {
+	if title := sampleQuestionTopics[p.ID][n]; title != "" {
+		return title
+	}
+	return p.Subject
+}
+
 func (p samplePracticePaper) key() paperKey { return newPaperKey(p.Exam, p.Subject, p.Year, p.Paper) }
 
 type sampleRecord struct {
@@ -215,7 +226,7 @@ func storeSamplePaper(ctx context.Context, tx pgx.Tx, p samplePracticePaper) (in
 		return 0, fmt.Errorf("the sample paper %s: %w", p.ID, err)
 	}
 	if len(p.Questions) == 0 {
-		return id, nil
+		return id, markSamplePaper(ctx, tx, id)
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM practice_questions WHERE paper_id = $1`, id); err != nil {
 		return 0, err
@@ -228,7 +239,7 @@ func storeSamplePaper(ctx context.Context, tx pgx.Tx, p samplePracticePaper) (in
 		if err != nil {
 			return 0, err
 		}
-		topic, err := json.Marshal(map[string]string{"title": p.Subject, "meta": k.exam + " " + p.Subject})
+		topic, err := json.Marshal(map[string]string{"title": p.topicOf(q.N), "meta": k.exam + " " + p.Subject})
 		if err != nil {
 			return 0, err
 		}
@@ -237,7 +248,7 @@ func storeSamplePaper(ctx context.Context, tx pgx.Tx, p samplePracticePaper) (in
 			return 0, fmt.Errorf("the sample paper %s question %d: %w", p.ID, q.N, err)
 		}
 	}
-	return id, nil
+	return id, markSamplePaper(ctx, tx, id)
 }
 
 // storeSampleRecord replaces the learner's attempts with the record's, keeping the exam simulator's unfinished

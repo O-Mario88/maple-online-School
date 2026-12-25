@@ -422,6 +422,8 @@ type WorkSolve struct {
 	Answers []string         `json:"answers"`
 	Changes []StrategyChange `json:"changes"`
 	Checks  []string         `json:"checks"`
+	// References are a book report's evidence from the book (reading.go).
+	References []PageReference `json:"references,omitempty"`
 }
 
 // Work is a learner's first answer as the activity page takes it, step by step. Step is the one they are on.
@@ -560,6 +562,11 @@ func workText(w Work, tasks []string) (understanding, plan, response string) {
 		}
 		said = append(said, strings.TrimSpace(fmt.Sprintf("Task %d: %s\n%s", i+1, task, a)))
 	}
+	pages := make([]string, 0, len(w.Solve.References))
+	for _, r := range w.Solve.References {
+		pages = append(pages, fmt.Sprintf("Page %d: %s", r.Page, r.Says))
+	}
+	said = section(said, "From the book:\n", strings.Join(pages, "\n"))
 	changes := make([]string, 0, len(w.Solve.Changes))
 	for _, c := range w.Solve.Changes {
 		to, _ := labelOf(workStrategies, c.Strategy)

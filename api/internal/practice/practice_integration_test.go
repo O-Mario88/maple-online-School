@@ -226,15 +226,19 @@ func TestPracticePapersNeedSignIn(t *testing.T) {
 func TestAPracticePaperCarriesItsPastPapersLabel(t *testing.T) {
 	p := newPracticeWorld(t)
 	labelled := p.paper("test-labelled", 2022, 1, true)
+	unsourced := p.paper("test-labelled", 2021, 1, true)
 	plain := p.paper("test-plain", 2022, 1, true)
 	ctx := context.Background()
 	if _, err := p.w.Pool.Exec(ctx, `INSERT INTO past_papers (board, subject, year, title, board_name, exam, subject_name, level, flag,
 		total_marks, duration, questions, files, formulae, free_question, published, updated_at, paper_label)
-		VALUES ('test-labelled', 'mathematics', 2022, 'Mathematics 2022', 'UNEB', 'UCE', 'Mathematics', 'UCE', '', 100, '2 hours', 10,
-		'', '{}', '{}', true, now(), 'official_uneb')`); err != nil {
+		SELECT 'test-labelled', 'mathematics', y, 'Mathematics ' || y, 'UNEB', 'UCE', 'Mathematics', 'UCE', '', 100, '2 hours', 10,
+		'', '{}', '{}', true, now(), 'official_uneb' FROM unnest(ARRAY[2021, 2022]) y`); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _, _ = p.w.Pool.Exec(ctx, `DELETE FROM past_papers WHERE board = 'test-labelled'`) })
+	if _, err := p.w.Pool.Exec(ctx, `UPDATE practice_papers SET source = 'From the board', permitted_use = 'permission' WHERE id = $1`, labelled); err != nil {
+		t.Fatal(err)
+	}
 
 	_, body := p.w.Call(p.learner, http.MethodGet, listURL, nil)
 	labels := map[float64]any{}
@@ -243,6 +247,9 @@ func TestAPracticePaperCarriesItsPastPapersLabel(t *testing.T) {
 	}
 	if labels[float64(labelled)] != "official_uneb" {
 		t.Errorf("the label the curriculum review gave the sitting's past paper: %v", labels)
+	}
+	if labels[float64(unsourced)] != "unclassified" {
+		t.Errorf("a paper with no source is called official: %v", labels)
 	}
 	if labels[float64(plain)] != "unclassified" {
 		t.Errorf("a paper whose sitting nobody has labelled is unclassified: %v", labels)

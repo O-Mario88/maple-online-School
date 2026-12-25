@@ -132,7 +132,7 @@ export function FollowUpTab({ s, plan }: { s: ActivityPageState; plan: FollowUp 
   return (
     <>
       <PageCard title="Your improvement plan" icon="target" wide aside={<Text style={ui.text}>{`${count.done} of ${count.total} complete`}</Text>}>
-        <View style={styles.bar} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: count.total, now: count.done }}>
+        <View style={styles.bar} accessibilityRole="progressbar" accessibilityLabel="Your improvement plan" accessibilityValue={{ min: 0, max: count.total, now: count.done }}>
           <View style={[styles.barFill, { width: `${count.percent}%` }]} />
         </View>
         {plan.focus ? <Text style={styles.focus}>{plan.focus}</Text> : null}

@@ -3,13 +3,15 @@
 
 -- name: UpsertProjectBrief :exec
 INSERT INTO project_briefs (activity_id, project_type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required,
-    driving_question)
+    driving_question, defence_question, first_question)
 VALUES (sqlc.arg(activity_id), sqlc.arg(project_type), sqlc.arg(grouping), sqlc.narg(group_size), sqlc.arg(objectives),
-    sqlc.narg(weeks), sqlc.arg(safety), sqlc.arg(reflection_prompt), sqlc.arg(proposal_required), sqlc.arg(driving_question))
+    sqlc.narg(weeks), sqlc.arg(safety), sqlc.arg(reflection_prompt), sqlc.arg(proposal_required), sqlc.arg(driving_question),
+    sqlc.arg(defence_question), sqlc.arg(first_question))
 ON CONFLICT (activity_id) DO UPDATE SET project_type = EXCLUDED.project_type, grouping = EXCLUDED.grouping,
     group_size = EXCLUDED.group_size, objectives = EXCLUDED.objectives, weeks = EXCLUDED.weeks, safety = EXCLUDED.safety,
     reflection_prompt = EXCLUDED.reflection_prompt, proposal_required = EXCLUDED.proposal_required,
-    driving_question = EXCLUDED.driving_question;
+    driving_question = EXCLUDED.driving_question, defence_question = EXCLUDED.defence_question,
+    first_question = EXCLUDED.first_question;
 
 -- name: ProjectBriefOf :one
 SELECT * FROM project_briefs WHERE activity_id = $1;
@@ -56,9 +58,32 @@ RETURNING id;
 INSERT INTO project_team_members (team_id, learner_id, attempt_id, responsibility)
 VALUES (sqlc.arg(team_id), sqlc.arg(learner_id), sqlc.arg(attempt_id), sqlc.arg(responsibility));
 
--- name: SetMemberResponsibility :exec
-UPDATE project_team_members SET responsibility = sqlc.arg(responsibility)
-WHERE team_id = sqlc.arg(team_id) AND learner_id = sqlc.arg(learner_id);
+-- name: SetMemberResponsibility :execrows
+-- Changes a member's part and records what it was; one that is already so is left alone. The caller holds the team.
+WITH was AS (
+    SELECT m.team_id, m.learner_id, m.responsibility FROM project_team_members m
+    WHERE m.team_id = sqlc.arg(team_id) AND m.learner_id = sqlc.arg(learner_id) AND m.responsibility <> sqlc.arg(responsibility)
+), changed AS (
+    UPDATE project_team_members m SET responsibility = sqlc.arg(responsibility) FROM was
+    WHERE m.team_id = was.team_id AND m.learner_id = was.learner_id
+)
+INSERT INTO project_role_changes (team_id, learner_id, was, became, changed_by)
+SELECT was.team_id, was.learner_id, was.responsibility, sqlc.arg(responsibility), sqlc.arg(changed_by)::bigint FROM was;
+
+-- name: RoleChangesOf :many
+SELECT c.learner_id, u.full_name::text AS name, c.was, c.became, c.changed_at, COALESCE(b.full_name, '')::text AS changed_by_name
+FROM project_role_changes c
+JOIN accounts_user u ON u.id = c.learner_id
+LEFT JOIN accounts_user b ON b.id = c.changed_by
+WHERE c.team_id = $1
+ORDER BY c.id;
+
+-- name: FirstAnswersOf :many
+SELECT learner_id, body, given_at FROM project_first_answers WHERE team_id = $1;
+
+-- name: GiveFirstAnswer :execrows
+INSERT INTO project_first_answers (team_id, learner_id, body) VALUES (sqlc.arg(team_id), sqlc.arg(learner_id), sqlc.arg(body))
+ON CONFLICT (team_id, learner_id) DO NOTHING;
 
 -- name: RemoveTeamMember :exec
 -- Removing a member removes their attempt, which removes their membership.
@@ -123,9 +148,40 @@ UPDATE activity_attempts SET status = sqlc.arg(status), saved_at = now(),
 WHERE id IN (SELECT attempt_id FROM project_team_members WHERE team_id = sqlc.arg(team_id));
 
 -- name: AllMembersAssessed :one
+-- Whether nobody in the team is left to assess. A member of a group who gave nothing of their own, and whose teacher
+-- recorded why, is not waited for: there is nothing to assess them on.
 SELECT (NOT EXISTS (
-    SELECT 1 FROM project_team_members m JOIN activity_attempts at ON at.id = m.attempt_id
-    WHERE m.team_id = $1 AND at.status <> 'assessed'))::bool;
+    SELECT 1 FROM project_team_members m
+    JOIN activity_attempts at ON at.id = m.attempt_id
+    JOIN project_teams t ON t.id = m.team_id
+    JOIN project_briefs b ON b.activity_id = t.activity_id
+    WHERE m.team_id = $1 AND at.status <> 'assessed'
+      AND NOT (b.grouping = 'group' AND m.contribution = '' AND at.reflection = ''
+               AND EXISTS (SELECT 1 FROM project_defences d WHERE d.team_id = t.id AND d.learner_id = m.learner_id
+                             AND d.submission = t.final_submissions AND d.mode = 'not_given'))))::bool;
+
+-- name: ReopenTeam :exec
+-- A finished team waits for its teacher again when a member who had given nothing of their own does so late.
+UPDATE project_teams SET status = 'final_submitted', updated_at = now() WHERE id = $1 AND status = 'completed';
+
+-- name: KeepMilestoneVersion :exec
+-- The milestone as the team hands it in. It is handed in again only after its teacher asked for more.
+INSERT INTO project_work_versions (team_id, milestone_id, version, body, handed_in_by)
+SELECT sqlc.arg(team_id)::bigint, sqlc.arg(milestone_id)::bigint,
+       1 + (SELECT count(*) FROM project_reviews r WHERE r.team_id = sqlc.arg(team_id)::bigint
+              AND r.milestone_id = sqlc.arg(milestone_id)::bigint AND r.decision = 'needs_work'),
+       sqlc.arg(body)::text, sqlc.arg(handed_in_by)::bigint;
+
+-- name: KeepFinalVersion :exec
+-- The final report as the team has just handed it in.
+INSERT INTO project_work_versions (team_id, version, body, handed_in_by)
+SELECT t.id, t.final_submissions, t.final_report, sqlc.arg(handed_in_by)::bigint FROM project_teams t WHERE t.id = sqlc.arg(team_id);
+
+-- name: WorkVersionsOf :many
+SELECT v.milestone_id, v.version, v.body, v.handed_in_at, COALESCE(u.full_name, '')::text AS handed_in_by_name
+FROM project_work_versions v LEFT JOIN accounts_user u ON u.id = v.handed_in_by
+WHERE v.team_id = $1
+ORDER BY v.milestone_id, v.version;
 
 -- name: TeamOfAttempt :one
 SELECT team_id FROM project_team_members WHERE attempt_id = $1;
@@ -136,7 +192,7 @@ FROM project_milestone_work w LEFT JOIN accounts_user u ON u.id = w.saved_by
 WHERE w.team_id = $1;
 
 -- name: LockMilestoneWork :one
-SELECT status FROM project_milestone_work WHERE team_id = sqlc.arg(team_id) AND milestone_id = sqlc.arg(milestone_id) FOR UPDATE;
+SELECT status, evidence FROM project_milestone_work WHERE team_id = sqlc.arg(team_id) AND milestone_id = sqlc.arg(milestone_id) FOR UPDATE;
 
 -- name: SaveMilestoneWork :exec
 INSERT INTO project_milestone_work (team_id, milestone_id, evidence, saved_by)
@@ -272,3 +328,20 @@ INSERT INTO study_squad_events (squad_id, actor_id, kind, reason)
 SELECT k.squad_id, sqlc.narg(actor_id)::bigint, sqlc.arg(kind)::text, left(a.title, 300)
 FROM study_squad_projects k JOIN learning_activities a ON a.id = k.activity_id
 WHERE k.team_id = sqlc.arg(team_id)::bigint;
+
+-- name: AddDefence :execrows
+-- Keeps a member's defence of a hand-in; one that is in stands, and only a record that none was given gives way.
+INSERT INTO project_defences (team_id, learner_id, submission, question, mode, answer, recorded_by)
+VALUES (sqlc.arg(team_id), sqlc.arg(learner_id), sqlc.arg(submission), sqlc.arg(question), sqlc.arg(mode), sqlc.arg(answer),
+    sqlc.narg(recorded_by))
+ON CONFLICT (team_id, learner_id, submission) DO UPDATE SET question = EXCLUDED.question, mode = EXCLUDED.mode,
+    answer = EXCLUDED.answer, recorded_by = EXCLUDED.recorded_by, created_at = now()
+WHERE project_defences.mode = 'not_given';
+
+-- name: DefencesOf :many
+-- A member's defences, the latest hand-in's first, with who heard a spoken one.
+SELECT d.submission, d.question, d.mode, d.answer, d.created_at, COALESCE(u.full_name, '')::text AS recorded_by_name
+FROM project_defences d
+LEFT JOIN accounts_user u ON u.id = d.recorded_by
+WHERE d.team_id = sqlc.arg(team_id) AND d.learner_id = sqlc.arg(learner_id)
+ORDER BY d.submission DESC;

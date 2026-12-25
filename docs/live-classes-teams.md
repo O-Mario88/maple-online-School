@@ -84,6 +84,8 @@ Until these exist, everything below that talks to Microsoft stays off and the ap
 
 ## Host console with Teams
 
-The design's camera area opens the Teams meeting. Chat, pulse quiz, comprehension and breakout rooms keep their
-"available once live classes are connected" note until TM5, because they run inside Teams. Once TM3 runs, the learner
-tiles mark who is in the meeting from the register.
+The design's camera area opens the Teams meeting. Chat, comprehension and breakout rooms keep their "available once
+live classes are connected" note until TM5, because they run inside Teams. The pulse quiz no longer depends on Teams: it
+asks the class through Maple (`docs/learning-framework.md`, "Questions in a live class"), and its card keeps the same
+note in real builds until Edwin approves the new controls. Once TM3 runs, the learner tiles mark who is in the meeting
+from the register.

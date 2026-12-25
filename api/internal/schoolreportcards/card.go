@@ -43,24 +43,30 @@ type cardSubjectJSON struct {
 
 // cardJSON is the design's Report Card Preview: before publishing, the term as it stands; after, the card as issued.
 type cardJSON struct {
-	School       string            `json:"school"`
-	Title        string            `json:"title"`
-	Year         int               `json:"year"`
-	Learner      personJSON        `json:"learner"`
-	Class        string            `json:"class"`
-	Term         string            `json:"term"`
-	Subjects     []cardSubjectJSON `json:"subjects"`
-	Average      float64           `json:"average"`
-	Grade        string            `json:"grade"`
-	Position     int               `json:"position"`
-	Size         int               `json:"size"`
-	Comment      string            `json:"comment"`
-	Teacher      signerJSON        `json:"teacher"`
-	Head         signerJSON        `json:"head"`
-	Seal         string            `json:"seal"`
-	Published    bool              `json:"published"`
-	PublishedAt  *time.Time        `json:"published_at"`
-	Verification string            `json:"verification"`
+	School   string            `json:"school"`
+	Title    string            `json:"title"`
+	Year     int               `json:"year"`
+	Learner  personJSON        `json:"learner"`
+	Class    string            `json:"class"`
+	Term     string            `json:"term"`
+	Subjects []cardSubjectJSON `json:"subjects"`
+	Average  float64           `json:"average"`
+	Grade    string            `json:"grade"`
+	Position int               `json:"position"`
+	Size     int               `json:"size"`
+	Comment  string            `json:"comment"`
+	Teacher  signerJSON        `json:"teacher"`
+	Head     signerJSON        `json:"head"`
+	Seal     string            `json:"seal"`
+	// Scale is whose scale the grades are on; empty on a card signed before cards named it.
+	Scale string `json:"scale"`
+	// NotAssessed is the practicals and projects the term asked for that have no assessment.
+	NotAssessed []string `json:"not_assessed"`
+	// Edition is 1 for a card as first issued, and from 2 for one that corrects it.
+	Edition      int        `json:"edition"`
+	Published    bool       `json:"published"`
+	PublishedAt  *time.Time `json:"published_at"`
+	Verification string     `json:"verification"`
 	// VerifyPath is the app's page that checks the card, which the card's QR code opens.
 	VerifyPath string `json:"verify_path"`
 }
@@ -130,7 +136,7 @@ func (h *Handler) cardIn(ctx context.Context, tx pgx.Tx, v viewer, class, term, 
 func (c card) json() cardJSON {
 	out := cardJSON{School: c.School, Title: strings.ToUpper(c.Term) + " REPORT CARD", Year: c.Year,
 		Learner: personJSON{c.Student, c.Learner, c.Admission}, Class: c.Class, Term: c.Term, Average: c.Average,
-		Grade: c.Grade, Position: c.Position, Size: c.Size, Subjects: []cardSubjectJSON{}}
+		Grade: c.Grade, Position: c.Position, Size: c.Size, Scale: c.Scale, Edition: 1, NotAssessed: append([]string{}, c.NotAssessed...), Subjects: []cardSubjectJSON{}}
 	for _, s := range c.Subjects {
 		out.Subjects = append(out.Subjects, cardSubjectJSON{s.Name, s.Mark, s.Grade, s.Comment})
 	}
@@ -156,7 +162,7 @@ func issued(ctx context.Context, tx pgx.Tx, out *cardJSON, student, term int64) 
 	if !published {
 		return nil
 	}
-	out.Published, out.PublishedAt = true, at
+	out.Published, out.PublishedAt, out.Scale = true, at, "" // as signed, below
 	if verification == nil || body == nil {
 		return nil // published before Report Cards signed cards: as it was, with no passport
 	}
@@ -173,6 +179,8 @@ func issued(ctx context.Context, tx pgx.Tx, out *cardJSON, student, term int64) 
 		out.Subjects = append(out.Subjects, cardSubjectJSON{s.Name, s.Mark, s.Grade, comments[s.Name]})
 	}
 	out.Average, out.Grade, out.Position, out.Size = p.Average, p.Grade, p.Position, p.Size
+	out.Scale, out.NotAssessed = p.Scale, append([]string{}, p.NotAssessed...)
+	out.Edition = max(p.Edition, 1)
 	out.Verification = *verification
 	out.VerifyPath = "/verify?id=" + url.QueryEscape(*verification)
 	return nil

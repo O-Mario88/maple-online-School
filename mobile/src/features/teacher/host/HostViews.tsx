@@ -63,8 +63,9 @@ export function HostDesk({ h, live }: { h: HostPage; live?: HostLive }) {
     toast('Board saved to Lesson Notes and Class Materials.');
   };
 
-  const quiz = usePulseQuizTimer(h.pulseQuiz?.durationSeconds ?? HOST_QUIZ_SECONDS);
-  const launchQuiz = h.pulseQuiz ? quiz.launch : () => toast(HOST_NOT_CONNECTED);
+  const sampleQuiz = usePulseQuizTimer(h.pulseQuiz?.durationSeconds ?? HOST_QUIZ_SECONDS);
+  const quiz = live?.quiz ?? sampleQuiz;
+  const launchQuiz = live?.quiz || h.pulseQuiz ? quiz.launch : () => toast(HOST_NOT_CONNECTED);
 
   useEffect(() => {
     if (paused) return;
@@ -397,6 +398,7 @@ export function HostDesk({ h, live }: { h: HostPage; live?: HostLive }) {
           quizTimer={quiz.seconds}
           quizRunning={quiz.running}
           onLaunchQuiz={launchQuiz}
+          quizBody={live?.quiz?.body}
         />
       </View>
 
@@ -457,8 +459,9 @@ function DockItem({
  */
 export function HostPhone({ h, live }: { h: HostPage; live?: HostLive }) {
   const router = useRouter();
-  const quiz = usePulseQuizTimer(h.pulseQuiz?.durationSeconds ?? HOST_QUIZ_SECONDS);
-  const launchQuiz = h.pulseQuiz ? quiz.launch : () => toast(HOST_NOT_CONNECTED);
+  const sampleQuiz = usePulseQuizTimer(h.pulseQuiz?.durationSeconds ?? HOST_QUIZ_SECONDS);
+  const quiz = live?.quiz ?? sampleQuiz;
+  const launchQuiz = live?.quiz || h.pulseQuiz ? quiz.launch : () => toast(HOST_NOT_CONNECTED);
   const [mutedIds, setMutedIds] = useState<Record<string, boolean>>({ s7: true });
   const [lockMics, setLockMics] = useState(false);
   const [micOn, setMicOn] = useState(true);
@@ -505,7 +508,7 @@ export function HostPhone({ h, live }: { h: HostPage; live?: HostLive }) {
         </View>
       </View>
 
-      <ScrollView style={p.scroll} contentContainerStyle={p.content} scrollEnabled={!stroking}>
+      <ScrollView automaticallyAdjustKeyboardInsets style={p.scroll} contentContainerStyle={p.content} scrollEnabled={!stroking}>
         <WhiteboardStage
           h={h}
           onOpenRoom={live?.openRoom}
@@ -515,7 +518,7 @@ export function HostPhone({ h, live }: { h: HostPage; live?: HostLive }) {
           onToggleStudentMute={(id) => setMutedIds((prev) => ({ ...prev, [id]: !prev[id] }))}
           mutedIds={mutedIds}
         />
-        <HostRightPanels h={h} phone quizTimer={quiz.seconds} quizRunning={quiz.running} onLaunchQuiz={launchQuiz} />
+        <HostRightPanels h={h} phone quizTimer={quiz.seconds} quizRunning={quiz.running} onLaunchQuiz={launchQuiz} quizBody={live?.quiz?.body} />
       </ScrollView>
 
       <View style={[p.dock, { paddingBottom: Math.max(insets.bottom, 8) }]}>

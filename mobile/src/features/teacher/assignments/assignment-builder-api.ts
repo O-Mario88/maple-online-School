@@ -43,14 +43,17 @@ export function usePublishTeacherAssignment() {
   const client = useQueryClient();
   return useSubmit(
     async (body: CreateAssignmentPayload, key): Promise<SavedAssignment> => {
+      const { curriculum, rubric, ...rest } = body.builder_config;
       const { data, error } = await api.POST('/api/v1/assessments/assessment/', {
         params: { header: { 'Idempotency-Key': key } },
         body: {
           ...body,
           builder_config: {
-            ...body.builder_config,
-            class_ids: [...body.builder_config.class_ids],
-            school_class_ids: [...body.builder_config.school_class_ids],
+            ...rest,
+            class_ids: [...rest.class_ids],
+            school_class_ids: [...rest.school_class_ids],
+            rubric: rubric.map((r) => ({ ...r })),
+            ...(curriculum ? { curriculum: { ...curriculum, outcome_ids: [...curriculum.outcome_ids] } } : {}),
           },
         },
       });

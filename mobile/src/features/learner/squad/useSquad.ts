@@ -1,15 +1,38 @@
-import type { Href } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 
 import { paperHref } from '@/features/learner/subjects/topic-workspace';
 import { MODERATION_HELP, moderate, onTheBoard, type Period, rankMembers, REPORT_REACHED_NOBODY } from '@/lib/squad';
 import type { MockData } from '@/mock';
 
-export type Room = MockData['learner']['squadRoom'];
-/** A squad; the API also names the mates who are off the leaderboard. */
-export type Squad = Room['squads'][number] & { offBoard?: readonly string[] };
-/** A message, and in the real app the moment it was sent. */
-export type Message = Squad['chat'][number] & { readonly sent?: string };
+type SampleRoom = MockData['learner']['squadRoom'];
+type SampleSquad = SampleRoom['squads'][number];
+export type Room = Omit<SampleRoom, 'squads'> & { squads: readonly Squad[] };
+/** A study session. The API also says whether a call is open to join now, and the name it is reminded by. */
+export type Session = SampleSquad['sessions'][number] & { readonly call?: boolean; readonly reminder?: string; readonly reminded?: boolean };
+/** One of the squad's notices, each with a switch on its Settings tab. */
+export type Notice = 'chat' | 'sessions' | 'goal';
+export type Notices = Readonly<Record<Notice, boolean>>;
+/** A task; group work the teacher gave has a page of its own, where it is handed in. */
+export type Task = SampleSquad['tasks'][number] & { readonly link?: string };
+/**
+ * A squad. The API also names the mates who are off the leaderboard, how many the squad holds, whether it takes files,
+ * the workspace of its class's subject and which notices the learner wants.
+ */
+export type Squad = Omit<SampleSquad, 'sessions' | 'streak' | 'tasks'> & {
+  sessions: readonly Session[];
+  streak: { days: number; week: readonly DayMark[] };
+  tasks: readonly Task[];
+  offBoard?: readonly string[];
+  max?: number;
+  files?: boolean;
+  subject_key?: string;
+  notices?: Notices;
+};
+/** A day of the week: kept by the squad, today still open, gone without, or still to come. */
+export type DayMark = SampleSquad['streak']['week'][number] | 'missed';
+/** A message; in the real app also the moment it was sent and the learner's own reactions. */
+export type Message = Squad['chat'][number] & { readonly sent?: string; readonly reacted?: readonly string[] };
 export type SquadTab = 'Overview' | 'Chat' | 'Study Sessions' | 'Resources' | 'Tasks' | 'Members' | 'Settings' | 'Discover Squads';
 export const TABS: readonly SquadTab[] = ['Overview', 'Chat', 'Study Sessions', 'Resources', 'Tasks', 'Members', 'Settings', 'Discover Squads'];
 
@@ -23,11 +46,31 @@ export interface SquadLive {
   setTask: (id: string, done: boolean) => Promise<void>;
   /** Tells the people who look after the squad; notified is false when the squad has nobody. */
   report: () => Promise<{ notified: boolean }>;
+  /** Opens the session's call; rejects when it is not open to this learner now. */
+  join: (session: string) => Promise<void>;
+  /** A notice 15 minutes before the session, on or off. */
+  remind: (item: string, on: boolean) => Promise<void>;
+  /** Gives a reaction or takes it back; the message then carries the squad's reactions as the server counts them. */
+  react: (message: string, emoji: string, on: boolean) => Promise<void>;
+  setNotice: (notice: Notice, on: boolean) => Promise<void>;
+  /** Lets the learner choose a photo or a PDF and sends it with these words; false when they chose none. */
+  sendFile: (text: string) => Promise<boolean>;
 }
 
+const FILE_WAITS = 'Your teacher looks at files first. The squad sees yours once it is kept.';
+const WORDS_FIRST = 'Write what your photo or PDF shows, then attach it.';
+const NO_FILES = 'Your teacher has not opened this squad to files. The resources here are the ones your teacher gave.';
+const TEACHER_PLANS = 'Your teacher plans the study sessions. They are listed here.';
+const TEACHER_SETS = "Your teacher sets the squad's group work. It is listed here.";
+const NO_VOICE = 'Voice notes are not available in squads yet. Write your message instead.';
+const NO_OFFLINE = 'Saving a resource to use offline is not available yet. It opens while you are connected.';
+/** The switches as a squad begins with them. */
+const NOTICES: Notices = { chat: true, sessions: true, goal: false };
 const LINK_WAITS = 'Your teacher looks at links first. The squad sees your message once it is kept.';
 const TOAST_MS = 2600;
 const NOW = '10:32 AM';
+/** What a squad without a teacher says where its moderator is named. Its chat stays closed. */
+export const NOBODY_MODERATES = 'No teacher looks after this squad yet, so its chat is closed.';
 const NOBODY_TO_TELL = REPORT_REACHED_NOBODY;
 
 const reasonOf = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Something went wrong. Please try again.');
@@ -46,14 +89,18 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
   const [held, setHeld] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [mine, setMine] = useState<readonly string[]>([]);
-  const [reminders, setReminders] = useState<readonly string[]>([]);
+  const [reminders, setReminders] = useState<readonly string[]>(squad.sessions.filter((x) => x.reminded).map((x) => x.id));
   const [downloads, setDownloads] = useState<readonly string[]>([]);
   const [tasks, setTasks] = useState<readonly string[]>(squad.tasks.filter((t) => t.done).map((t) => t.id));
+  const [notices, setNotices] = useState<Notices>(squad.notices ?? NOTICES);
   const [toastText, setToastText] = useState<string | null>(null);
   const toast = (m: string) => {
     setToastText(m);
     setTimeout(() => setToastText((t) => (t === m ? null : t)), TOAST_MS);
   };
+  /** Whether the learner's own tap on a reaction is not yet what the message says. */
+  const flipped = (msg: Message, emoji: string) => mine.includes(`${msg.id}:${emoji}`);
+  const reacted = (msg: Message, emoji: string) => (msg.reacted?.includes(emoji) ?? false) !== flipped(msg, emoji);
   const members = squad.members.map((id) => ({ id, ...room.people[id], scores: squad.scores[id] ?? { week: 0, month: 0 } }));
   return {
     squad,
@@ -104,25 +151,126 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
       const out = { ...msg.reactions };
       for (const key of mine.filter((k) => k.startsWith(`${msg.id}:`))) {
         const emoji = key.slice(msg.id.length + 1);
-        out[emoji] = (out[emoji] ?? 0) + 1;
+        out[emoji] = (out[emoji] ?? 0) + (reacted(msg, emoji) ? 1 : -1);
       }
       return out;
     },
-    reacted: (msg: Message, emoji: string) => mine.includes(`${msg.id}:${emoji}`),
-    react: (msg: Message, emoji: string) => setMine((m) => toggle(m, `${msg.id}:${emoji}`)),
+    reacted,
+    react: (msg: Message, emoji: string): Promise<void> | void => {
+      const key = `${msg.id}:${emoji}`;
+      // One tap at a time: a second one waits for the server's answer to the first.
+      if (live && mine.includes(key)) return;
+      setMine((m) => toggle(m, key));
+      if (!live) return;
+      return live
+        .react(msg.id, emoji, !reacted(msg, emoji))
+        .catch((e: unknown) => toast(reasonOf(e)))
+        .finally(() => setMine((m) => m.filter((k) => k !== key)));
+    },
+    notice: (n: Notice) => notices[n],
+    setNotice: (n: Notice): Promise<void> | void => {
+      const on = !notices[n];
+      setNotices((x) => ({ ...x, [n]: on }));
+      if (!live) return;
+      return live.setNotice(n, on).catch((e: unknown) => {
+        setNotices((x) => ({ ...x, [n]: !on }));
+        toast(reasonOf(e));
+      });
+    },
+    /** Whether the page's figures are the squad's own practice, and its controls the server's. */
+    real: live !== undefined,
+    /** The composer's link button: a photo or PDF sent with the words written, where the squad takes files. */
+    attach: (): Promise<void> | void => {
+      if (!live || !squad.files) {
+        setTab('Resources');
+        if (live) toast(NO_FILES);
+        return;
+      }
+      if (sending) return;
+      const m = moderate(draft);
+      if (!m.ok) {
+        setHeld(m.reason === 'empty' ? WORDS_FIRST : MODERATION_HELP[m.reason]);
+        return;
+      }
+      setSending(true);
+      return live
+        .sendFile(m.text)
+        .then(
+          (chosen) => {
+            if (!chosen) return;
+            setDraft('');
+            toast(FILE_WAITS);
+          },
+          (e: unknown) => setHeld(reasonOf(e)),
+        )
+        .finally(() => setSending(false));
+    },
+    voice: () => toast(live ? NO_VOICE : 'Hold to record a voice note in the app'),
+    /** The Quick Actions a learner's squad page draws. Sessions and group work are the teacher's to make. */
+    startSession: () => {
+      if (!live) return router.push('/learn/live-room');
+      setTab('Study Sessions');
+      toast(TEACHER_PLANS);
+    },
+    shareResource: () => {
+      if (live && squad.files) {
+        setTab('Chat');
+        setHeld(WORDS_FIRST);
+        return;
+      }
+      setTab('Resources');
+      if (live) toast(NO_FILES);
+    },
+    createTask: () => {
+      setTab('Tasks');
+      if (live) toast(TEACHER_SETS);
+    },
+    /** Practice in the squad's own subject. */
+    practise: () => router.push(live && squad.subject_key ? (`/learn/subjects/${squad.subject_key}?tab=exercises` as Href) : '/learn/paper'),
     reminded: (id: string) => reminders.includes(id),
-    remind: (id: string, title: string) => {
+    remind: ({ id, title, reminder }: Session): Promise<void> | void => {
+      const on = !reminders.includes(id);
+      const done = () => toast(on ? `We'll remind you 15 minutes before ${title}` : `Reminder for ${title} removed`);
       setReminders((r) => toggle(r, id));
-      toast(reminders.includes(id) ? `Reminder for ${title} removed` : `We'll remind you 15 minutes before ${title}`);
+      if (!live) {
+        done();
+        return;
+      }
+      return live.remind(reminder ?? '', on).then(() => {
+        // Asking for one switches the squad's reminders on.
+        if (on) setNotices((x) => ({ ...x, sessions: true }));
+        done();
+      }, (e: unknown) => {
+        setReminders((r) => toggle(r, id));
+        toast(reasonOf(e));
+      });
+    },
+    /** Join a session: its call while that is open, or the squad's chat, where its question is answered in writing. */
+    join: (session: Session): Promise<void> | void => {
+      if (!live) {
+        router.push('/learn/live-room');
+        return;
+      }
+      if (!session.call) {
+        setTab('Chat');
+        return;
+      }
+      return live.join(session.id).catch((e: unknown) => toast(reasonOf(e)));
     },
     downloaded: (id: string) => downloads.includes(id),
     download: (id: string, title: string) => {
+      if (live) {
+        toast(NO_OFFLINE);
+        return;
+      }
       if (downloads.includes(id)) return;
       setDownloads((d) => [...d, id]);
       toast(`${title} saved for offline`);
     },
     taskDone: (id: string) => tasks.includes(id),
     toggleTask: (id: string): Promise<void> | void => {
+      const link = squad.tasks.find((t) => t.id === id)?.link;
+      if (link) return router.push(link as Href);
       const done = !tasks.includes(id);
       setTasks((t) => toggle(t, id));
       if (!live) return;

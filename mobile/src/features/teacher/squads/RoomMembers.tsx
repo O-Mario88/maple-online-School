@@ -74,7 +74,7 @@ export function RoomMembers(props: RoomProps) {
       {adding && spare > 0 ? (
         <View style={ui.stack}>
           <SearchField label="Search the class" value={words} onChangeText={setWords} />
-          <ScrollView style={styles.list} nestedScrollEnabled>
+          <ScrollView automaticallyAdjustKeyboardInsets style={styles.list} nestedScrollEnabled>
             {found.map((l) => (
               <CheckRow key={l.id} label={l.name} checked={chosen.includes(l.id)} onChange={() => toggle(l.id)} />
             ))}

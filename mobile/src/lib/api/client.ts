@@ -1,6 +1,8 @@
 import createClient from 'openapi-fetch';
 
 import { apiUrlForThisBuild } from '@/lib/api/api-url';
+import { overConnection } from '@/lib/api/connection';
+import { deviceForm } from '@/lib/api/device-form';
 import { SessionManager } from '@/lib/auth/session';
 import { tokenStore } from '@/lib/auth/token-store';
 import { mockApi, mockData } from '@/lib/mock';
@@ -35,7 +37,14 @@ const clientFetch = async (request: RequestInfo | URL, init?: RequestInit): Prom
   }
   const mock = mockApi();
   if (mock) return mock.shared.mockApiFetch(input, init);
-  return fetch(input, init);
+  // In the phone apps a form with a file is written out here: Expo's fetch refuses a file given by its address.
+  const form = input instanceof Request ? await deviceForm(input) : null;
+  if (form && input instanceof Request) {
+    const headers = new Headers(input.headers);
+    headers.set('Content-Type', form.contentType);
+    return overConnection(() => fetch(input.url, { method: input.method, headers, body: form.body, signal: input.signal }), input.signal);
+  }
+  return overConnection(() => fetch(input, init), input instanceof Request ? input.signal : init?.signal);
 };
 
 export const session = new SessionManager({

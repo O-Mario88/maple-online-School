@@ -16,7 +16,7 @@ func TestAnItemCarriesItsUsageAndWhetherTheReaderSavedIt(t *testing.T) {
 		VALUES ($1::uuid, 1200, 40, 80, 9, 4.7)`, id); err != nil {
 		t.Fatal(err)
 	}
-	if code, res := s.w.Call(s.student, http.MethodPost, progressURL, map[string]any{"item": id, "completion": 10, "position": 1, "active_seconds": 30, "new_visit": true}); code != http.StatusOK {
+	if code, res := s.w.Call(s.student, http.MethodPost, progressURL, map[string]any{"item": id, "completion": 10, "position": 1, "new_visit": true}); code != http.StatusOK {
 		t.Fatalf("progress: %d %v", code, res)
 	}
 
@@ -74,8 +74,9 @@ func TestALearnersShelfCountsTheirBooksMarksNotesAndFinishedReading(t *testing.T
 	_, _ = s.w.Call(s.student, http.MethodPost, itemsURL+reading+"/notes/", map[string]any{"page": 3, "body": "Cells make tissues."})
 	_, _ = s.w.Call(s.student, http.MethodPost, itemsURL+reading+"/highlights/", map[string]any{"page": 3, "quote": "the cell", "color": "yellow", "rects": []any{[]any{0.1, 0.2, 0.5, 0.03}}})
 	_, _ = s.w.Call(s.colleague, http.MethodPut, itemsURL+finished+"/save/", nil)
-	_, _ = s.w.Call(s.student, http.MethodPost, progressURL, map[string]any{"item": reading, "completion": 40, "position": 3, "active_seconds": 60, "new_visit": true})
-	_, _ = s.w.Call(s.student, http.MethodPost, progressURL, map[string]any{"item": finished, "completion": 100, "position": 9, "active_seconds": 60, "new_visit": true})
+	_, _ = s.w.Call(s.student, http.MethodPost, progressURL, map[string]any{"item": reading, "completion": 40, "position": 3, "new_visit": true})
+	_, _ = s.w.Call(s.student, http.MethodPost, progressURL, map[string]any{"item": finished, "completion": 0, "position": 9, "new_visit": true})
+	_, _ = s.w.Call(s.student, http.MethodPost, progressURL, map[string]any{"item": finished, "completion": 100, "position": 9, "finished": true})
 
 	code, shelf := s.w.Call(s.student, http.MethodGet, shelfURL, nil)
 	if code != http.StatusOK || shelf["saved"] != float64(1) || shelf["bookmarks"] != float64(2) || shelf["notes"] != float64(2) || shelf["recently_viewed"] != float64(2) {

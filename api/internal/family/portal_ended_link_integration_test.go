@@ -3,7 +3,6 @@ package family
 import (
 	"context"
 	"net/http"
-	"net/http/httptest"
 	"strconv"
 	"strings"
 	"testing"
@@ -29,17 +28,6 @@ func TestAChildWhoseLinkEndedLeavesTheParentPortal(t *testing.T) {
 		INSERT INTO parent_portal_children (parent_user_id, child_key, student_user_id, display_name, level_label, school_name, avatar_asset, active_term, sort_order)
 		VALUES ($1, 'grace', $2, 'Grace', 'Senior 2', 'Family School', '', 'Term 2, 2026', 1),
 		       ($1, 'sample', NULL, 'Sample child', 'Primary 6', 'Maple Online School', '', 'Term 2, 2026', 2)`, f.parent, f.student)
-	seed("subjects", `
-		INSERT INTO parent_child_subject_scores (parent_user_id, child_key, term_label, subject, score, delta, tone, icon, sort_order)
-		VALUES ($1, 'grace', 'Term 2, 2026', 'Mathematics', 90, 12, 'blue', 'calculator', 1),
-		       ($1, 'sample', 'Term 2, 2026', 'Mathematics', 61, 2, 'blue', 'calculator', 1)`, f.parent)
-	var reportID int64
-	if err := f.w.Pool.QueryRow(ctx, `
-		INSERT INTO parent_child_report_cards (parent_user_id, child_key, term_label, title, academic_year, status, published_date, file_size, is_current, sort_order)
-		VALUES ($1, 'grace', 'Term 2, 2026', 'Term 1 Report Card', 'Academic Year 2026', 'Published', '15 Sept 2026', '2.0 MB', TRUE, 1)
-		RETURNING id`, f.parent).Scan(&reportID); err != nil {
-		t.Fatalf("report card: %v", err)
-	}
 	seed("home profile", `
 		INSERT INTO parent_home_child_profiles (
 			parent_user_id, child_key, is_claimable, tab_name, tab_grade, first_name, full_name,
@@ -75,10 +63,6 @@ func TestAChildWhoseLinkEndedLeavesTheParentPortal(t *testing.T) {
 		}
 		return false
 	}
-	download := func() int {
-		code, _ := f.w.Raw(f.parent, httptest.NewRequest(http.MethodGet, academicsURL+"report-cards/"+strconv.FormatInt(reportID, 10)+"/download/", nil))
-		return code
-	}
 	academics := func() map[string]any {
 		t.Helper()
 		code, body := f.w.Call(f.parent, http.MethodGet, academicsURL+"?child_id=grace", nil)
@@ -95,10 +79,6 @@ func TestAChildWhoseLinkEndedLeavesTheParentPortal(t *testing.T) {
 	if got := academics()["selected_child_id"]; got != "grace" {
 		t.Fatalf("academics chose %v, want grace", got)
 	}
-	if code := download(); code != http.StatusOK {
-		t.Fatalf("the linked child's report card: %d", code)
-	}
-
 	if code, body := f.decide(f.head, f.link, "decline"); code != http.StatusOK {
 		t.Fatalf("end the link: %d %v", code, body)
 	}
@@ -115,14 +95,6 @@ func TestAChildWhoseLinkEndedLeavesTheParentPortal(t *testing.T) {
 	page := academics()
 	if page["selected_child_id"] == "grace" {
 		t.Errorf("academics still opens the child after the link ended")
-	}
-	for _, s := range page["subjects"].([]any) {
-		if int(s.(map[string]any)["score"].(float64)) == 90 {
-			t.Errorf("academics still serves the child's marks: %v", page["subjects"])
-		}
-	}
-	if code := download(); code != http.StatusNotFound {
-		t.Errorf("the child's report card after the link ended: %d, want 404", code)
 	}
 	// The home's claim box takes a child's key as well as a code: it must not hand the stored profile back.
 	if code, body := f.w.Call(f.parent, http.MethodPost, homeURL+"claim/", map[string]any{"token": "grace"}); code != http.StatusNotFound {

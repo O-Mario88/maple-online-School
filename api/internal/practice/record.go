@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -15,6 +17,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 // A learner's own record on Past Papers: the papers they saved and the attempts they made, which the
@@ -34,13 +37,15 @@ var attemptsPerHour int64 = 60
 
 // Attempt is one marked attempt at a paper.
 type Attempt struct {
-	ID        int64     `json:"id"`
-	PaperID   int64     `json:"paper_id"`
-	Title     string    `json:"title"`
-	Answered  int       `json:"answered"`
-	Correct   int       `json:"correct"`
+	ID       int64  `json:"id"`
+	PaperID  int64  `json:"paper_id"`
+	Title    string `json:"title"`
+	Mode     string `json:"mode"`
+	Answered int    `json:"answered"`
+	// Correct and Percent are null while a timed mock is being sat.
+	Correct   *int      `json:"correct"`
 	Total     int       `json:"total"`
-	Percent   int       `json:"percent"`
+	Percent   *int      `json:"percent"`
 	Completed bool      `json:"completed"`
 	At        time.Time `json:"at"`
 }
@@ -62,6 +67,8 @@ type Progress struct {
 type attemptIn struct {
 	Answers   map[string]int `json:"answers"`
 	Completed bool           `json:"completed"`
+	// Mode is "mock" on a timed mock's sheet, so one sent after the mock has closed is never kept as practice.
+	Mode string `json:"mode"`
 	// Where the learner was, what they flagged and the time they had left, kept with an unfinished attempt.
 	Current     *int  `json:"current"`
 	Flagged     []int `json:"flagged"`
@@ -73,6 +80,7 @@ func (h *Handler) mountRecord(r chi.Router) {
 	r.Put(pathPapers+"{id}/save/", h.save)
 	r.Delete(pathPapers+"{id}/save/", h.unsave)
 	r.Post(pathPapers+"{id}/attempts/", h.attempt)
+	r.Post(pathPapers+"{id}/mock/", h.mock)
 }
 
 // percent is correct out of total, rounded to the nearest whole number.
@@ -182,13 +190,27 @@ func (h *Handler) attempt(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
 		return
 	}
+	if !validMode(in.Mode) {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Sit the paper as practice or as a mock.")
+		return
+	}
 	if answered == 0 && !in.Completed {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "There is nothing to keep until a question is answered.")
 		return
 	}
 	user := identity.UserFrom(r.Context()).ID
+	if out, sat, err := h.attemptMock(r.Context(), user, paper, in); wrongSitting(w, err) {
+		return
+	} else if err != nil {
+		serverError(w, err)
+		return
+	} else if sat {
+		httpx.WriteJSON(w, http.StatusCreated, out)
+		return
+	}
 	saved, err := h.store(r, user, paper, in, answered, correct)
 	switch {
+	case wrongSitting(w, err):
 	case errors.Is(err, errTooMany):
 		httpx.WriteError(w, http.StatusTooManyRequests, "throttled", "Too many attempts. Try again shortly.")
 	case err != nil:
@@ -214,6 +236,9 @@ func (h *Handler) store(r *http.Request, user int64, paper Paper, in attemptIn, 
 	total := len(paper.Questions)
 	var row dbgen.InsertPracticeAttemptRow
 	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+		if err := mayPractise(ctx, tx, user, paper.ID); err != nil {
+			return err
+		}
 		q := dbgen.New(tx)
 		recent, err := q.RecentPracticeAttemptCount(ctx, user)
 		if err != nil {
@@ -232,14 +257,18 @@ func (h *Handler) store(r *http.Request, user int64, paper Paper, in attemptIn, 
 		if err != nil {
 			return fmt.Errorf("store the attempt at practice paper %d: %w", paper.ID, err)
 		}
-		return keepPlace(ctx, tx, row.ID, in)
+		if err := keepPlace(ctx, tx, row.ID, in); err != nil {
+			return err
+		}
+		return studyrecs.PaperSat(ctx, tx, user, paper.ID, slices.Collect(maps.Keys(in.Answers)), in.Completed, false)
 	})
 	if err != nil {
 		return Attempt{}, err
 	}
+	scored := percent(correct, total)
 	return Attempt{
-		ID: row.ID, PaperID: paper.ID, Title: AttemptTitle(paper.Exam, paper.SubjectName, paper.Year, paper.Paper), Answered: answered,
-		Correct: correct, Total: total, Percent: percent(correct, total), Completed: in.Completed, At: row.CreatedAt.Time,
+		ID: row.ID, Mode: modePractice, PaperID: paper.ID, Title: AttemptTitle(paper.Exam, paper.SubjectName, paper.Year, paper.Paper), Answered: answered,
+		Correct: &correct, Total: total, Percent: &scored, Completed: in.Completed, At: row.CreatedAt.Time,
 	}, nil
 }
 
@@ -264,10 +293,15 @@ func (h *Handler) record(w http.ResponseWriter, r *http.Request) {
 	}
 	attempts := make([]Attempt, 0, len(rows))
 	for _, a := range rows {
-		attempts = append(attempts, Attempt{
-			ID: a.ID, PaperID: a.PaperID, Title: AttemptTitle(a.Exam, a.SubjectName, int(a.Year), a.Paper), Answered: int(a.Answered),
-			Correct: int(a.Correct), Total: int(a.Total), Percent: percent(int(a.Correct), int(a.Total)), Completed: a.Completed, At: a.CreatedAt.Time,
-		})
+		row := Attempt{
+			ID: a.ID, PaperID: a.PaperID, Title: AttemptTitle(a.Exam, a.SubjectName, int(a.Year), a.Paper), Mode: a.Mode,
+			Answered: int(a.Answered), Total: int(a.Total), Completed: a.Completed, At: a.CreatedAt.Time,
+		}
+		if a.Completed || a.Mode == modePractice {
+			correct, scored := int(a.Correct), percent(int(a.Correct), int(a.Total))
+			row.Correct, row.Percent = &correct, &scored
+		}
+		attempts = append(attempts, row)
 	}
 	httpx.WriteJSON(w, http.StatusOK, Record{Saved: counts.Saved, Sessions: counts.Sessions, Attempts: attempts, Progress: progressOf(scores)})
 }

@@ -6,7 +6,7 @@
  */
 import type { components } from '@/lib/api/schema';
 
-import { clock, lessonFromApi } from './lesson-data';
+import { clock, lessonFromApi, secondsNamed } from './lesson-data';
 
 type LearnerLesson = components['schemas']['LearnerLesson'];
 
@@ -29,6 +29,7 @@ const lesson = (over: Partial<LearnerLesson> = {}): LearnerLesson => ({
     { at: 100, title: 'Half and square' },
   ],
   transcript: [{ at: 12, text: 'Today we turn any quadratic into a perfect square.' }],
+  prompts: [],
   notes: ['Halve the number in front of x, then square it.'],
   next: { id: 4, title: 'Solving Quadratic Equations', topic: 'Quadratic Expressions', seconds: 760 },
   check: { question: 'Complete the square: x² + 10x + ___', options: ['5', '10', '25', '100'], result: null },
@@ -75,6 +76,14 @@ describe('the video', () => {
 
   test('a lesson watched to the end starts again from the beginning', () => {
     expect(lessonFromApi(lesson({ place: { seconds: 1080, done: true } })).play).toMatchObject({ start: 0 });
+  });
+
+  it('starts at the minute a link names, wherever the learner left it, and never past the end', () => {
+    const left = lesson({ place: { seconds: 300, done: false } });
+    expect(lessonFromApi(left, undefined, 540).play).toMatchObject({ start: 540 });
+    expect(lessonFromApi(left, undefined, 9000).play).toMatchObject({ start: 1080 });
+    expect(secondsNamed('540')).toBe(540);
+    for (const wrong of [undefined, '', '-5', '1.5', 'abc', ['5']]) expect(secondsNamed(wrong)).toBeUndefined();
   });
 
   test("with no recording, the lesson's live class is joined instead, and there is no length", () => {

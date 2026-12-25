@@ -50,13 +50,23 @@ describe('rankMembers', () => {
     { id: 'j', name: 'James', scores: { week: 12, month: 44 } },
   ];
 
-  it('orders by the period score, ties by name, numbering from 1', () => {
+  it('orders by the period score, and members with the same score share a place', () => {
     expect(rankMembers(people, 'week').map((r) => [r.rank, r.id, r.score])).toEqual([
       [1, 'g', 28],
       [2, 'd', 18],
       [3, 'a', 12],
-      [4, 'j', 12],
+      [3, 'j', 12],
     ]);
+  });
+
+  it('gives the member after a tie the place they would have had without it', () => {
+    const tied = [...people, { id: 'z', name: 'Zed', scores: { week: 3, month: 1 } }];
+    expect(rankMembers(tied, 'week').at(-1)).toMatchObject({ id: 'z', rank: 5 });
+  });
+
+  it('gives no place to a member who has solved nothing', () => {
+    const none = people.map((p) => ({ ...p, scores: { week: 0, month: 0 } }));
+    expect(rankMembers(none, 'week').map((r) => r.rank)).toEqual([null, null, null, null]);
   });
 
   it('reorders for the month', () => {

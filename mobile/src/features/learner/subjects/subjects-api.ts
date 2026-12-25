@@ -17,6 +17,7 @@ import { api } from '@/lib/api/client';
 import type { LibraryItem } from '@/lib/library/library';
 import { useContinue } from '@/lib/library/queries';
 import { REPORT_REACHED_NOBODY } from '@/lib/squad';
+import { saveRefused } from '@/lib/work/changed-elsewhere';
 
 import { handInKey, readRevision, secondHandInKey, type ActivityAttemptInput, type ActivityDiscussion, type ActivityFollowUp, type LearnerActivity, type SecondPartInput } from './activity';
 import type { ExerciseAnswer, ExercisePractice, SelfCheck } from './exercise';
@@ -172,7 +173,7 @@ export function useActivityWork(key: string, activity: number) {
     mutationFn: async (body: ActivityAttemptInput): Promise<LearnerActivity> => {
       const header = readRevision(client.getQueryData<LearnerActivity>(read));
       const { data, error } = await api.PUT('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/', { params: { path, header }, body });
-      if (error || !data) throw new Error(problem(error, 'Could not save your work.'));
+      if (error || !data) throw saveRefused(error, 'Could not save your work.');
       return data;
     },
     onSuccess: settle,
@@ -201,7 +202,7 @@ export function useActivityWork(key: string, activity: number) {
     mutationFn: async (body: SecondPartInput): Promise<LearnerActivity> => {
       const header = readRevision(client.getQueryData<LearnerActivity>(read));
       const { data, error } = await api.PUT('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/second-part/', { params: { path, header }, body });
-      if (error || !data) throw new Error(problem(error, 'Could not save your answer to the second part.'));
+      if (error || !data) throw saveRefused(error, 'Could not save your answer to the second part.');
       return data;
     },
     onSuccess: settle,
@@ -218,7 +219,8 @@ export function useActivityWork(key: string, activity: number) {
     // As for the first part: a hand-in whose answer was lost may have landed, so read the work again.
     onError: () => client.invalidateQueries({ queryKey: read }),
   });
-  return { start, save, submit, reflect, saveSecond, submitSecond };
+  const readAgain = () => client.invalidateQueries({ queryKey: read });
+  return { start, save, submit, reflect, saveSecond, submitSecond, readAgain };
 }
 
 export function useLearnerExercise(key: string, exercise: number) {
@@ -234,7 +236,7 @@ export function useLearnerExercise(key: string, exercise: number) {
 }
 
 /**
- * Checking an exercise and self-checking its written answers. Each answers with the exercise and the latest try,
+ * Checking an exercise, self-checking its written answers and thinking again about one question. Each answers with the exercise and the latest try,
  * which replace the cached read; the subject and its topics are refetched for their best scores.
  */
 export function useExerciseTries(key: string, exercise: number) {
@@ -263,7 +265,15 @@ export function useExerciseTries(key: string, exercise: number) {
     },
     onSuccess: settle,
   });
-  return { check, selfCheck };
+  const think = useMutation({
+    mutationFn: async (thought: string): Promise<ExercisePractice> => {
+      const { data, error } = await api.PUT('/api/v1/learner/subjects/{key}/exercises/{exercise}/attempts/latest/thought/', { params: { path }, body: { thought } });
+      if (error || !data) throw new Error(problem(error, 'Could not save what you wrote.'));
+      return data;
+    },
+    onSuccess: settle,
+  });
+  return { check, selfCheck, think };
 }
 
 export interface ClassResources {

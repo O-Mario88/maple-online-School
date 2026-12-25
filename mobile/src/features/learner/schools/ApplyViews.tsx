@@ -249,7 +249,7 @@ export function ApplyPhone({ net, school, avatar, actions }: Props) {
   const fav = useSaved(net, school.id, actions);
   return (
     <View style={s.phoneRoot}>
-      <ScrollView contentContainerStyle={s.phone} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={s.phone} keyboardShouldPersistTaps="handled">
         <Pressable style={s.backLink} onPress={a.backToProfile} accessibilityRole="link">
           <Icon name="arrowLeft" size={18} color={BRAND_BLUE} />
           <Text style={s.backText}>Back to School Profile</Text>

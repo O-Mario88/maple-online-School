@@ -46,8 +46,15 @@ func gradeOf(mark float64, primary bool) grade {
 	return primaryBands[len(primaryBands)-1].grade
 }
 
+// Whose scale a card's grades are on, as the card says it.
+const (
+	primaryScale = "Maple's primary scale, not a national one"
+	ncdcScale    = "Uganda's NCDC scale"
+)
+
 // scale grades a class's marks and holds the pass mark below which a mark needs review.
 type scale struct {
+	name  string
 	pass  float64
 	grade func(mark float64) grade
 }
@@ -60,7 +67,7 @@ func scaleFor(ctx context.Context, tx pgx.Tx, class int64) (scale, error) {
 		return scale{}, err
 	}
 	if ok {
-		return scale{pass: own.PassMark, grade: func(mark float64) grade {
+		return scale{name: own.Name + ", the school's own", pass: own.PassMark, grade: func(mark float64) grade {
 			g := own.Of(mark)
 			return grade{g.Letter, g.Descriptor}
 		}}, nil
@@ -74,7 +81,11 @@ func scaleFor(ctx context.Context, tx pgx.Tx, class int64) (scale, error) {
 
 // mapleScale is Maple's own scale: the primary scale for a primary class, else Uganda's NCDC scale.
 func mapleScale(primary bool) scale {
-	return scale{pass: PassMark, grade: func(mark float64) grade { return gradeOf(mark, primary) }}
+	name := ncdcScale
+	if primary {
+		name = primaryScale
+	}
+	return scale{name: name, pass: PassMark, grade: func(mark float64) grade { return gradeOf(mark, primary) }}
 }
 
 // Grade is a mark's letter and descriptor on Maple's own scales: the primary scale for a primary class, else NCDC's.

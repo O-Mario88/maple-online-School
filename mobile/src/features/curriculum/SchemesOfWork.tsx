@@ -151,6 +151,7 @@ function NewSchemeSheet({ visible, choices, onClose, onCreated }: SheetProps) {
               ))}
             </Choices>
             <FormLabel>Class</FormLabel>
+            {school.classes.length === 0 ? <Text style={styles.muted}>You teach no class at {school.school_name} yet. Its leaders set who teaches each class.</Text> : null}
             <Choices>
               {school.classes.map((c) => (
                 <Choice key={c.id} label={c.name} on={classId === c.id} onPress={() => pickClass(c.id)} />
@@ -170,12 +171,12 @@ function NewSchemeSheet({ visible, choices, onClose, onCreated }: SheetProps) {
         ) : null}
         <FormLabel>Weeks</FormLabel>
         <Choices>
-          <Choice label="A week for each curriculum topic" on={fromCurriculum} onPress={() => setFromCurriculum(true)} />
+          <Choice label="The term’s curriculum topics" on={fromCurriculum} onPress={() => setFromCurriculum(true)} />
           <Choice label="Start with no weeks" on={!fromCurriculum} onPress={() => setFromCurriculum(false)} />
         </Choices>
         <Text style={styles.muted}>
           {fromCurriculum
-            ? 'Each official topic of the class and subject becomes a week, in the curriculum’s order, with its learning outcomes. Move, add and remove weeks to fit your term.'
+            ? 'The curriculum’s topics for the term, in its order, over the weeks their periods take, with each topic’s competency and learning outcomes. Move, add and remove weeks to fit your term.'
             : 'Add each week yourself from the class and subject’s topics.'}
         </Text>
         <FormMessage text={problem ?? create.error?.message} />

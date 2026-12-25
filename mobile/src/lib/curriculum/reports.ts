@@ -72,6 +72,7 @@ export function workLine(w: ChildWork): string {
 }
 
 const REASONS: Readonly<Record<Recommendation['reason'], string>> = {
+  study_set: 'Their teacher set study on this',
   further_practice: 'Their teacher recommends more practice on this',
   developing: 'Developing: more practice will help',
   practice_gap: 'Their practice on this shows a gap',

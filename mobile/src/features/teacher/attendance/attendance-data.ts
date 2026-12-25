@@ -75,6 +75,8 @@ export interface RegisterView {
   /** Learners in the class; the sample lists fewer than it counts. */
   total?: number;
   completed?: boolean;
+  /** The class is over; it is completed only once its recording is posted. */
+  ended?: boolean;
   recordingUrl?: string;
   recordingLength?: string;
 }
@@ -193,8 +195,14 @@ function rowOf(r: ApiRow, i: number, base: string): RegisterRowView {
   };
 }
 
+/** Where the class stands, as the page's pill says it. */
+export function sessionLabel(r: Pick<RegisterView, 'completed' | 'ended'>): string {
+  if (r.completed) return 'Session Completed';
+  return r.ended ? 'Session Ended' : 'Session In Progress';
+}
+
 /** The register for the design; base is the API's address, which its pictures' paths are on. */
-export function registerFromApi(api: ClassRegister, base: string): RegisterView {
+export function registerFromApi(api: ClassRegister, base: string, now = new Date()): RegisterView {
   const s = api.session;
   const picture = (path: string | undefined) => (path ? { uri: base + path } : undefined);
   const poster = picture(s?.recording?.poster_url);
@@ -219,6 +227,7 @@ export function registerFromApi(api: ClassRegister, base: string): RegisterView 
     reasonCodes: api.reason_codes,
     total: api.students.length,
     completed: s?.status === 'completed',
+    ended: s != null && new Date(s.ends_at) <= now,
     recordingUrl: s?.recording?.url,
     recordingLength: s?.recording ? stamp(s.recording.seconds, false) : undefined,
   };

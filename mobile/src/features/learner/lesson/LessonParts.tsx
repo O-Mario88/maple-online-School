@@ -27,7 +27,7 @@ export function Panel({ children, tint = false }: { children: ReactNode; tint?: 
   return <View style={[styles.panel, tint && styles.panelTint]}>{children}</View>;
 }
 
-function PanelTitle({ icon, title }: { icon: IconName; title: string }) {
+export function PanelTitle({ icon, title }: { icon: IconName; title: string }) {
   return (
     <View style={styles.panelTitle}>
       <Icon name={icon} size={IconSize.section} color={Maple.blue} />

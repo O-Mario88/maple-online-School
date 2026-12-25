@@ -194,20 +194,16 @@ func TestParentSidebarCountsFollowTheChosenChild(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// The first child's academics are the sample family's stored rows; the other's are their own records.
+	// Both children's counts are their own records; a stored sample is never counted.
 	if _, err := w.Pool.Exec(ctx, `UPDATE scheduling_academicterm SET name = 'Term 2 2026' WHERE id = $1`, w.Term(school)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := w.Pool.Exec(ctx, `UPDATE accounts_studentprofile SET default_institution_id = $1 WHERE user_id = $2`, school, atSchool); err != nil {
 		t.Fatal(err)
 	}
-	for _, hw := range []struct{ term, title string }{
-		{"Term 2, 2026", "Fractions worksheet"}, {"Term 2, 2026", "Essay"}, {"Term 1, 2026", "Last term's map"},
-	} {
-		if _, err := w.Pool.Exec(ctx, `INSERT INTO parent_child_homework (parent_user_id, child_key, term_label, title, subject, due_label, date_label)
-			VALUES ($1, $2, $3, $4, 'Maths', 'Fri', '20 Dec')`, parent, childKey(atSchool), hw.term, hw.title); err != nil {
-			t.Fatal(err)
-		}
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO parent_child_homework (parent_user_id, child_key, term_label, title, subject, due_label, date_label)
+		VALUES ($1, $2, 'Term 2, 2026', 'Stored sample', 'Maths', 'Fri', '20 Dec')`, parent, childKey(atSchool)); err != nil {
+		t.Fatal(err)
 	}
 	tutor := w.Person("teacher", "", 0)
 	class := w.Class(school, tutor)
@@ -223,8 +219,8 @@ func TestParentSidebarCountsFollowTheChosenChild(t *testing.T) {
 
 	badges := func(body map[string]any) map[string]any { b, _ := body["badges"].(map[string]any); return b }
 	_, body := w.Call(parent, http.MethodGet, parentSidebar, nil)
-	if b := badges(body); b["messages"] != float64(5) || b["assignments"] != float64(2) {
-		t.Fatalf("first child's counts = %v, want messages 5 and assignments 2", b)
+	if b := badges(body); b["messages"] != float64(5) || b["assignments"] != float64(0) {
+		t.Fatalf("first child's counts = %v, want messages 5 and assignments 0", b)
 	}
 	_, body = w.CallWithHeaders(parent, http.MethodPut, parentSidebar,
 		map[string]any{"collapsed": false, "expanded_groups": []string{}, "child": childKey(solo)}, map[string]string{"If-Match": `"0"`})

@@ -81,7 +81,7 @@ func TestInstitutionIntelligenceSendsOnlyTheSchoolsOwnLearners(t *testing.T) {
 	w.Enrol(class, guest)
 	mastery(guest, 99, "sufficient")
 
-	// Attendance: the first learner was present at one recorded lesson of two.
+	// Attendance: the first learner was present at one recorded lesson of two, and excused from a third.
 	lesson := func() int64 {
 		return scalar(`INSERT INTO lessons_lesson (title, access_mode, scheduled_at, published_at, created_at, parent_class_id)
 			VALUES ('Lesson', 'enrolled', now() - interval '2 days', now() - interval '2 days', now(), $1) RETURNING id`, class)
@@ -89,6 +89,7 @@ func TestInstitutionIntelligenceSendsOnlyTheSchoolsOwnLearners(t *testing.T) {
 	first, second := lesson(), lesson()
 	exec(`INSERT INTO lessons_lessonattendance (status, duration_minutes, recorded_at, lesson_id, student_id) VALUES ('present', 40, now() - interval '2 days', $1, $2)`, first, assessed[0])
 	exec(`INSERT INTO lessons_lessonattendance (status, duration_minutes, recorded_at, lesson_id, student_id) VALUES ('absent', 0, now() - interval '1 day', $1, $2)`, second, assessed[0])
+	exec(`INSERT INTO lessons_lessonattendance (status, duration_minutes, recorded_at, lesson_id, student_id) VALUES ('excused', 0, now() - interval '1 day', $1, $2)`, lesson(), assessed[0])
 	// A support plan in progress for the second learner, and one that showed improvement for the third.
 	plan := func(learner int64, status string, before, after any) {
 		exec(`INSERT INTO learning_interventions (institution_id, created_by, learner_id, subject_key, title, objective, status, baseline_mastery_pct, reassessment_mastery_pct)

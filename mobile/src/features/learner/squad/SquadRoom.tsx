@@ -33,7 +33,7 @@ function ChatCard({ room, s, phone = false }: { room: Room; s: SquadState; phone
           )
         }
       />
-      <SquadChat s={s} phone={phone} onAttach={() => s.setTab('Resources')} />
+      <SquadChat s={s} phone={phone} onAttach={() => void s.attach()} />
     </View>
   );
 }
@@ -123,7 +123,7 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
   if (!wide)
     return (
       <View style={styles.phoneRoot}>
-        <ScrollView contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
+        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
           <Hero room={room} s={s} phone />
           <Tabs s={s} phone />
           <PhoneContent room={room} s={s} />
@@ -139,7 +139,7 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
     );
   return (
     <View style={styles.flex}>
-      <ScrollView style={styles.deskBg} contentContainerStyle={styles.deskWrap} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets style={styles.deskBg} contentContainerStyle={styles.deskWrap} keyboardShouldPersistTaps="handled">
         <RefScale width={pageContentWidth(width)} refWidth={SQUAD_REF_WIDTH}>
           <View style={styles.canvas}>
             <View style={styles.left}>

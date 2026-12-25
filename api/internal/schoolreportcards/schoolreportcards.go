@@ -63,6 +63,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(basePath+"moderations/", h.moderate)
 		r.Post(basePath+"signoffs/", h.signOff)
 		r.Post(basePath+"publish/", h.publish)
+		r.Post(basePath+"corrections/", h.correct)
 		r.Put(basePath+"stamps/", h.setStamp)
 		r.Get(basePath+"cards/{student}/", h.cardPage)
 		r.Get(basePath+"cards/{student}.pdf", h.cardPDF)

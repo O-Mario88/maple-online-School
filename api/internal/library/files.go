@@ -39,6 +39,7 @@ type StoredFile struct {
 	Size        int
 	SHA256      string
 	Key         string
+	Pages       int // 0 where they can't be told
 }
 
 // Files is where item files live and how their links are signed.
@@ -143,7 +144,7 @@ func (h *Handler) saveFile(ctx context.Context, itemID pgtype.UUID, by int64, da
 	if err := h.files.Blobs.Put(ctx, key, data); err != nil {
 		return fmt.Errorf("store file: %w", err)
 	}
-	return h.store.SaveFile(ctx, itemID, by, StoredFile{ContentType: pdfType, Size: len(data), SHA256: hex.EncodeToString(sum[:]), Key: key})
+	return h.store.SaveFile(ctx, itemID, by, StoredFile{ContentType: pdfType, Size: len(data), SHA256: hex.EncodeToString(sum[:]), Key: key, Pages: pdfPages(data)})
 }
 
 // fileKey is where a file's bytes go, apart from images: library/ab/cd/abcd….

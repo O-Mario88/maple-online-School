@@ -73,6 +73,8 @@ export interface QuestionForm {
   modelAnswer: string;
   explanation: string;
   marks: string;
+  /** The outcome it practises where that isn't the exercise's own; kept as saved until the form offers it. */
+  outcomeId: number | null;
 }
 
 export interface ExerciseForm {
@@ -102,12 +104,18 @@ export function emptyQuestion(type: QuestionType): QuestionForm {
     modelAnswer: '',
     explanation: '',
     marks: '',
+    outcomeId: null,
   };
 }
 
 /** A question changed to another type keeps its wording, marks and explanation. */
 export function retyped(q: QuestionForm, type: QuestionType): QuestionForm {
-  return { ...emptyQuestion(type), style: q.style, prompt: q.prompt, stimulus: q.stimulus, marks: q.marks, explanation: q.explanation, modelAnswer: isAutoMarked(type) ? '' : q.modelAnswer };
+  return { ...emptyQuestion(type), style: q.style, prompt: q.prompt, stimulus: q.stimulus, marks: q.marks, explanation: q.explanation, outcomeId: q.outcomeId, modelAnswer: isAutoMarked(type) ? '' : q.modelAnswer };
+}
+
+/** Questions whose own outcomes went with the topic they belonged to. */
+export function untied(questions: QuestionForm[]): QuestionForm[] {
+  return questions.map((q) => ({ ...q, outcomeId: null }));
 }
 
 export function emptyExerciseForm(): ExerciseForm {
@@ -135,6 +143,7 @@ export function exerciseFromSaved(e: StaffExercise): ExerciseForm {
       ...(q.type === 'short_answer' ? { accepted: [...q.accepted] } : {}),
       ...(q.type === 'calculation' ? { number: shown(q.number), tolerance: q.tolerance ? String(q.tolerance) : '', unit: q.unit } : {}),
       modelAnswer: q.model_answer,
+      outcomeId: q.outcome_id,
       explanation: q.explanation,
       marks: String(q.marks),
     })),
@@ -225,6 +234,7 @@ function toQuestionInput(q: QuestionForm): QuestionInput {
     number: q.type === 'calculation' ? decimal(q.number) : null,
     tolerance: q.type === 'calculation' ? (decimal(q.tolerance) ?? 0) : 0,
     unit: q.type === 'calculation' ? q.unit.trim() : '',
+    outcome_id: q.outcomeId,
     model_answer: isAutoMarked(q.type) ? '' : q.modelAnswer.trim(),
     explanation: q.explanation.trim(),
     marks: wholeNumber(q.marks, 1, MAX_MARKS) ?? 1,

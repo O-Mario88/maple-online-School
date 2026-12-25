@@ -41,6 +41,7 @@ export function LiveAttendance() {
   const live = useMemo<RegisterLive | null>(() => {
     if (!session) return null;
     return {
+      lesson: session.lesson,
       save: (rows) => act.save(session.id, rows.map(registerChange)),
       download: async () => {
         const res = await act.report(session.id);

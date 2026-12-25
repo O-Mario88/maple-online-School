@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -25,6 +26,8 @@ type Criterion struct {
 	SecondPart bool `json:"second_part"`
 	// Part is the step of the work it marks (understand, plan, solve or reflect), or "" for the whole.
 	Part string `json:"part"`
+	// Aspect is what the criterion scores in a book report or a group project, or "".
+	Aspect string `json:"aspect"`
 }
 
 // Rubric is an activity's rubric. Origin says whose it is; only an official one is a national rubric.
@@ -118,6 +121,8 @@ type Activity struct {
 	HeroPicture string     `json:"hero_picture"`
 	// Format is what an Activity of Integration is set as, such as case_study; "" for one by name.
 	Format string `json:"format"`
+	// Reading is what a book report is on; null for any other activity.
+	Reading *Reading `json:"reading"`
 	// LearningGoals are what the learner will learn, in the teacher's own words; empty where the teacher wrote none.
 	LearningGoals []string `json:"learning_goals"`
 	// Discussion is when the activity's study squads may discuss it: after_hand_in, open or closed.
@@ -203,6 +208,9 @@ type Attempt struct {
 	// HandedIn is the work as it was each time it was handed in, the first time first. Improving returned work
 	// changes the attempt, never these.
 	HandedIn []Submission `json:"handed_in"`
+	// Files are the files with the work's boxes: for the learner as the work stands, for its teacher as it was
+	// handed in.
+	Files []WorkFile `json:"files"`
 }
 
 // Submission is one hand-in of an attempt, kept as the learner made it.
@@ -217,6 +225,8 @@ type Submission struct {
 	SubmittedAt    time.Time                `json:"submitted_at"`
 	// Work is the steps as they were handed in; null for work written as plain text.
 	Work *Work `json:"work"`
+	// Files are the files this hand-in went in with.
+	Files []WorkFile `json:"files"`
 }
 
 // loadSubmissions reads every hand-in of an attempt, the first one first.
@@ -225,9 +235,14 @@ func loadSubmissions(ctx context.Context, q *dbgen.Queries, attempt int64) ([]Su
 	if err != nil {
 		return nil, fmt.Errorf("attempt submissions: %w", err)
 	}
+	files, err := handedInFiles(ctx, q, attempt)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]Submission, 0, len(rows))
 	for _, r := range rows {
-		s := Submission{Number: r.Number, Revision: r.Revision, Understanding: r.Understanding, Plan: r.Plan, Response: r.Response, SubmittedAt: r.SubmittedAt.Time}
+		s := Submission{Number: r.Number, Revision: r.Revision, Understanding: r.Understanding, Plan: r.Plan, Response: r.Response, SubmittedAt: r.SubmittedAt.Time,
+			Files: append([]WorkFile{}, files[r.Number]...)}
 		if err := json.Unmarshal(r.Evidence, &s.Evidence); err != nil {
 			return nil, fmt.Errorf("submission evidence: %w", err)
 		}
@@ -321,6 +336,10 @@ type StaffAttempt struct {
 	FollowUpPlan *FollowUpPlan `json:"follow_up_plan"`
 	// History is what happened to the work, the first event first, read from the records.
 	History []HistoryEvent `json:"history"`
+	// PagesSeen is how much of a book report's pages Maple saw the learner read; null where it can't tell.
+	PagesSeen *PagesSeen `json:"pages_seen"`
+	// Suggestion is the marking assistant's suggestion for the work as it stands, or null. No learner is sent it.
+	Suggestion *markassist.View `json:"suggestion"`
 }
 
 func int64Ptr(v pgtype.Int8) *int64 {
@@ -426,6 +445,9 @@ func loadActivity(ctx context.Context, q *dbgen.Queries, id int64) (Activity, er
 	if err := loadForm(ctx, q, a, &out); err != nil {
 		return Activity{}, err
 	}
+	if out.Reading, err = loadReading(ctx, q, id); err != nil {
+		return Activity{}, err
+	}
 	if len(a.SituationTable) > 0 {
 		out.Situation = &Situation{}
 		if err := decode(a.SituationTable, out.Situation, "the situation's table"); err != nil {
@@ -486,7 +508,7 @@ func loadCriteria(ctx context.Context, q *dbgen.Queries, rubric int64) ([]Criter
 	out := make([]Criterion, 0, len(rows))
 	for _, c := range rows {
 		out = append(out, Criterion{ID: c.ID, Position: c.Position, Name: c.Name, CompetencyID: int64Ptr(c.CompetencyID),
-			Competency: c.Competency, Evidence: c.Evidence, MaxMarks: int16Ptr(c.MaxMarks), SecondPart: c.SecondPart, Part: c.Part, Descriptors: Descriptors{
+			Competency: c.Competency, Evidence: c.Evidence, MaxMarks: int16Ptr(c.MaxMarks), SecondPart: c.SecondPart, Part: c.Part, Aspect: c.Aspect, Descriptors: Descriptors{
 				FurtherPractice: c.DescriptorFurtherPractice, Developing: c.DescriptorDeveloping, Demonstrating: c.DescriptorDemonstrating,
 			}})
 	}
@@ -534,6 +556,9 @@ func attemptOf(ctx context.Context, q *dbgen.Queries, a dbgen.ActivityAttempt) (
 	}
 	out.Verification = verification
 	if out.HandedIn, err = loadSubmissions(ctx, q, a.ID); err != nil {
+		return Attempt{}, err
+	}
+	if out.Files, err = loadFiles(ctx, q, a.ID); err != nil {
 		return Attempt{}, err
 	}
 	if a.Status != "returned" && a.Status != "assessed" {

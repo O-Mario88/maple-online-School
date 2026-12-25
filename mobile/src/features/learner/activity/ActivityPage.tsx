@@ -4,12 +4,13 @@
  * activity from the Go API in the real one.
  */
 import { type ReactNode, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Maple, Space } from '@/constants/maple';
 import { useWindowDimensions } from '@/lib/window-size';
+import type { DeviceCopy } from '@/lib/work/device-copy';
 
 import type { ActivityActions, ActivityView, PageTab } from './activity-page';
 import { ActivityHead } from './ActivityHead';
@@ -22,12 +23,15 @@ import { ResultsSide, ResultsTab } from './ResultsTab';
 import { OutcomesCard, ProgressCard, SquadCard, TeacherCard, TimelineCard } from './SideCards';
 import { OriginalDetailsCard, SituationCard } from './SituationCard';
 import { type ActivityPageState, useActivityPage } from './useActivityPage';
+import type { Unsent } from './useUnsentWork';
+import { useWorkInView } from './useWorkInView';
 
 /** The side column sits beside the work from this width; under it, it follows the work. */
 const TWO_COLUMNS = 1000;
 const PHONE = 640;
 /** The hero's drawing needs this much width to sit clear of the activity's facts. */
 const DRAWN = 1240;
+const SCROLL_NOTED_MS = 100;
 
 const LOCKED: Readonly<Record<PageTab, string>> = {
   activity: '',
@@ -50,7 +54,7 @@ function Locked({ why }: { why: string }) {
 }
 
 /** What each tab puts in the main column and beside it. */
-function columns(s: ActivityPageState, write: number, onWrite: () => void): { main: ReactNode; side: ReactNode } {
+function columns(s: ActivityPageState, write: number, onWrite: () => void, onWork: (e: LayoutChangeEvent) => void): { main: ReactNode; side: ReactNode } {
   const { view, tab } = s;
   const state = s.tabs.find((t) => t.key === tab)?.state;
   const teacher = <TeacherCard s={s} />;
@@ -89,7 +93,9 @@ function columns(s: ActivityPageState, write: number, onWrite: () => void): { ma
     main: (
       <>
         <SituationCard view={view} />
-        <LearnerWork s={s} />
+        <View onLayout={onWork}>
+          <LearnerWork s={s} />
+        </View>
       </>
     ),
     side,
@@ -101,19 +107,22 @@ interface ActivityPageProps {
   readonly actions: ActivityActions;
   /** The tab to open on, when the address names one. */
   readonly startTab?: PageTab;
+  /** The device's copy of work Maple does not have yet; none in a preview. */
+  readonly copy?: DeviceCopy<Unsent>;
 }
 
-export function ActivityPage({ view, actions, startTab }: ActivityPageProps) {
+export function ActivityPage({ view, actions, startTab, copy }: ActivityPageProps) {
   const { width } = useWindowDimensions();
-  const s = useActivityPage(view, actions, startTab);
+  const s = useActivityPage(view, actions, startTab, copy);
   const [write, setWrite] = useState(0);
   const phone = width < PHONE;
   const two = width >= TWO_COLUMNS;
-  const { main, side } = columns(s, write, () => setWrite((n) => n + 1));
+  const { scroller, onScroll, onColumns, onWork } = useWorkInView(s.tab, s.showing);
+  const { main, side } = columns(s, write, () => setWrite((n) => n + 1), onWork);
   return (
-    <PageScroll style={styles.page} contentContainerStyle={[styles.content, phone && styles.contentPhone]} keyboardShouldPersistTaps="handled">
+    <PageScroll ref={scroller} onScroll={onScroll} scrollEventThrottle={SCROLL_NOTED_MS} style={styles.page} contentContainerStyle={[styles.content, phone && styles.contentPhone]} keyboardShouldPersistTaps="handled">
       <ActivityHead view={view} tabs={s.tabs} tab={s.tab} onTab={s.setTab} phone={phone} drawn={width >= DRAWN} />
-      <View style={two ? styles.columns : styles.stack}>
+      <View style={two ? styles.columns : styles.stack} onLayout={onColumns}>
         <View style={two ? styles.main : styles.stack}>{main}</View>
         <View style={two ? styles.side : styles.stack}>{side}</View>
       </View>

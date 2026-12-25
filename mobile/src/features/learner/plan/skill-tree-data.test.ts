@@ -100,29 +100,36 @@ describe("the learner's skill tree from the mastery API", () => {
     const outcomes = { '3': [{ id: 7, description: 'Simplify expressions', level: 'further_practice' }, { id: 8, description: 'Expand brackets', level: 'developing' }] };
     const mastery = {
       ...api,
-      recommendations: [{ subject_key: 'maths', topic_id: '2', topic_name: 'Fractions', priority: 1, steps: ['Watch the video', 'Complete a fresh exercise set on Fractions'], estimated_minutes: 25 }],
+      recommendations: [
+        { subject_key: 'maths', topic_id: '3', topic_name: 'Algebra', outcome_id: 7, priority: 2, title: 'Practise: Like terms', steps: [], estimated_minutes: 15 },
+        { subject_key: 'maths', topic_id: '2', topic_name: 'Fractions', priority: 1, title: 'Practise: Fractions of amounts', steps: [], estimated_minutes: 25 },
+      ],
     } as unknown as MasteryIntelligence;
     const [maths] = skillTreeSubjects(mastery, outcomes);
-    expect(maths.feedback.summary).toBe("You've mastered 3 of 9 key skills in Mathematics. Numbers is going well. Focus next on Fractions.");
+    expect(maths.feedback.summary).toBe("You've shown 3 of 9 key skills in Mathematics in marked work. Numbers is going well. Focus next on Fractions.");
     expect(maths.feedback.recommendations).toEqual([
-      { id: 'topic-2', text: 'Complete a fresh exercise set on Fractions', detail: 'Fractions · about 25 min', state: 'review', pick: { id: '2' } },
-      { id: 'outcome-7', text: 'Practise: Simplify expressions', detail: 'Algebra · Further practice', state: 'struggling', pick: { id: 'outcome-7', topic: '3' } },
-      { id: 'outcome-8', text: 'Practise: Expand brackets', detail: 'Algebra · Developing', state: 'developing', pick: { id: 'outcome-8', topic: '3' } },
+      { id: 'topic-2', text: 'Practise: Fractions of amounts', detail: 'Fractions · about 25 min', state: 'review', pick: { id: '2' } },
+      { id: 'outcome-7', text: 'Practise: Like terms', detail: 'Algebra · about 15 min', state: 'struggling', pick: { id: 'outcome-7', topic: '3' } },
     ]);
+  });
+
+  it('keeps a percentage on a topic with marked work while too little is published for a score', () => {
+    const early = { ...api, topics: api.topics.map((t, i) => (i === 0 ? { ...t, weighted_mastery_score: null, score_so_far: 20 } : t)) } as MasteryIntelligence;
+    expect(skillTreeSubjects(early)[0].tree.root.percent).toBe(20);
   });
 
   it('says so when there is nothing to recommend yet', () => {
     const bare = { ...api, topics: api.topics.map((t) => ({ ...t, mastered_skills: 0, weighted_mastery_score: null })), subject_matrix: [subject('maths', 'Mathematics', 0, 9)] } as MasteryIntelligence;
     const [maths] = skillTreeSubjects(bare);
-    expect(maths.feedback).toEqual({ summary: "You've mastered 0 of 9 key skills in Mathematics. Start with Numbers: your first marked work will show here.", recommendations: [] });
+    expect(maths.feedback).toEqual({ summary: "You've shown 0 of 9 key skills in Mathematics in marked work. Start with Numbers: your first marked work will show here.", recommendations: [] });
   });
 
   it("names the learner when their teacher or parent reads the feedback", () => {
     const [maths] = skillTreeSubjects(api, {}, 'Daniel');
-    expect(maths.feedback.summary).toBe('Daniel has mastered 3 of 9 key skills in Mathematics. Numbers is going well. Keep practising to keep these skills strong.');
+    expect(maths.feedback.summary).toBe('Daniel has shown 3 of 9 key skills in Mathematics in marked work. Numbers is going well. Keep practising to keep these skills strong.');
     const bare = { ...api, topics: api.topics.map((t) => ({ ...t, mastered_skills: 0, weighted_mastery_score: null })), subject_matrix: [subject('maths', 'Mathematics', 0, 9)] } as MasteryIntelligence;
     expect(skillTreeSubjects(bare, {}, 'Daniel')[0].feedback.summary).toBe(
-      "Daniel has mastered 0 of 9 key skills in Mathematics. Start with Numbers: Daniel's first marked work will show here.",
+      "Daniel has shown 0 of 9 key skills in Mathematics in marked work. Start with Numbers: Daniel's first marked work will show here.",
     );
   });
 

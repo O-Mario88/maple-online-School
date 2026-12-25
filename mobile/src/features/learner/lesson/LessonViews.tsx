@@ -19,9 +19,11 @@ import { lessonWhen } from '@/lib/lessons/lessons';
 import { useOpenLiveRoom } from '@/lib/lessons/queries';
 import { toast } from '@/lib/toast';
 
+import type { ClassPanels } from './ClassQuestions';
 import type { LessonPage, LessonPlay } from './lesson-data';
 import { About, Continue, Facts, Moments, Notes, Panel, Progress, QuickCheck } from './LessonParts';
 import { type Jump, useRecording } from './RecordingVideo';
+import { WatchPrompts } from './WatchPrompts';
 
 type LessonTab = 'details' | 'chapters' | 'transcript' | 'notes';
 
@@ -216,11 +218,17 @@ function RecordingLesson({ page, play, at, wide }: { page: LessonPage; play: Ext
   const p = useRecording({ url: play.url, total: play.seconds, start: play.start, jump: at, keep: (s, finished) => page.actions?.place(s, finished) });
   const [cc, setCc] = useState(true);
   const face: Face = { icon: p.running ? 'pause' : 'playFill', label: p.running ? 'Pause' : `Play ${page.title}`, onPress: p.toggle };
+  const pause = () => {
+    if (p.running) p.toggle();
+  };
   return (
-    <View style={styles.player}>
-      {p.started ? p.view : <Poster title={page.title} face={face} wide={wide} />}
-      <PlayerControls total={play.seconds} p={p} muted={p.muted} onMute={p.toggleMute} cc={cc} onCc={() => setCc(!cc)} />
-    </View>
+    <>
+      <View style={styles.player}>
+        {p.started ? p.view : <Poster title={page.title} face={face} wide={wide} />}
+        <PlayerControls total={play.seconds} p={p} muted={p.muted} onMute={p.toggleMute} cc={cc} onCc={() => setCc(!cc)} />
+      </View>
+      {page.prompts && page.actions ? <WatchPrompts prompts={page.prompts} pos={p.pos} onWrite={pause} answer={page.actions.answer} /> : null}
+    </>
   );
 }
 
@@ -270,7 +278,7 @@ function Details({ page, wide }: { page: LessonPage; wide: boolean }) {
 }
 
 /** The whole lesson page under the app's top bar. */
-export function LessonBody({ page }: { page: LessonPage }) {
+export function LessonBody({ page, asked }: { page: LessonPage; asked?: ClassPanels }) {
   const { wide } = useShell();
   const [tab, setTab] = useState<LessonTab>('details');
   const [jump, setJump] = useState<Jump | null>(null);
@@ -285,7 +293,9 @@ export function LessonBody({ page }: { page: LessonPage }) {
   const main = (
     <>
       <LessonHead page={page} wide={wide} />
+      {asked?.now}
       <LessonVideo page={page} at={jump} wide={wide} />
+      {asked?.before}
       {tabs.length > 1 ? <Tabs items={tabs} active={shown} onChange={onTab} scroll={!wide} label="Lesson sections" /> : null}
       {!wide && shown === 'details' && page.progress.length > 0 ? <Progress items={page.progress} compact /> : null}
       {shown === 'details' ? <Details page={page} wide={wide} /> : null}

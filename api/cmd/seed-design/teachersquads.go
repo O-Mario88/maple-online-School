@@ -360,6 +360,10 @@ var squadParts = map[string]string{
 
 // squadProject is a squad's group work as its teacher writes it.
 func (t squadTask) project(at activityPlace, due string) map[string]any {
+	defence := ""
+	if t.Title == defenceProject {
+		defence = defenceQuestion
+	}
 	body := at.into(map[string]any{
 		"kind": "project", "title": t.Title, "framing": t.Brief, "scenario": t.Brief,
 		"expected_output": "One report from the squad, and each learner's own part.", "materials": "Paper, a ruler and a calculator.",
@@ -368,6 +372,7 @@ func (t squadTask) project(at activityPlace, due string) map[string]any {
 			"type": "research", "grouping": "group", "group_size": 6, "weeks": 1, "proposal_required": false,
 			"objectives":        []string{"Do your own part and explain it to the squad."},
 			"reflection_prompt": "What did you find out from another learner's part?",
+			"defence_question":  defence,
 			"milestones":        []map[string]any{{"title": "Share out the work", "evidence_kind": "progress_report"}},
 		},
 		"rubric": rubric("Works on a part of a shared task and explains it.", []sampleCriterion{

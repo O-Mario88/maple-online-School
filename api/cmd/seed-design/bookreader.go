@@ -94,7 +94,8 @@ func seedBookReader(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, 
 			is_completed, first_accessed, last_accessed, content_item_id, student_id, status)
 			VALUES (gen_random_uuid(), 1, $1, $2, $3, false, $4, $5, $6::uuid, $7, 'in_progress')
 			ON CONFLICT (student_id, content_item_id) DO UPDATE SET completion_percentage = EXCLUDED.completion_percentage,
-			  last_position = EXCLUDED.last_position, last_accessed = EXCLUDED.last_accessed, is_completed = false, completed_at = NULL, status = 'in_progress'`,
+			  last_position = EXCLUDED.last_position, last_accessed = EXCLUDED.last_accessed, is_completed = false, completed_at = NULL, status = 'in_progress',
+			  completion_basis = ''`,
 			readerActiveSecond, b.percent, b.lastPage, now.Add(-readerFirstOpened), now.Add(-readerOpenedAgo), item, learner); err != nil {
 			return fmt.Errorf("the learner's place in %s: %w", b.title, err)
 		}

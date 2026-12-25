@@ -150,7 +150,12 @@ func (h *Handler) progress(w http.ResponseWriter, r *http.Request) {
 		fail(w, "read a squad's progress", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"learners": learners})
+	reach, err := h.store.reach(r.Context(), sq.id, learners)
+	if err != nil {
+		fail(w, "read a squad's progress", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"learners": learners, "reach": reach})
 }
 
 // progress sets each learner's work before the squad beside their latest since (Edwin, 24 December 2026: "Maple

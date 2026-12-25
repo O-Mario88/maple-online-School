@@ -21,6 +21,8 @@ export function ProgressCard({ s }: { s: ActivityPageState }) {
   const progress = stepProgress(view.steps.map((st) => st.key), draft.step);
   const step = view.steps.find((st) => st.key === draft.step);
   const kept = saved || view.savedAt !== null;
+  // Words Maple does not have yet are not called saved, and are said to be on the device only once it has them.
+  const [icon, tone, says] = s.unsaved ? (['clock', Maple.secondary, s.onDevice ? 'Saved on this device' : 'Not saved yet'] as const) : (['cloud', Maple.success, 'Draft saved'] as const);
   return (
     <PageCard title="Activity progress">
       <View style={styles.progress}>
@@ -29,10 +31,10 @@ export function ProgressCard({ s }: { s: ActivityPageState }) {
         <View style={[ui.grow, ui.stackTight]}>
           <Text style={ui.text}>{view.partOneIn ? 'All steps' : `Step ${progress.number} of ${progress.total}`}</Text>
           <Text style={ui.title}>{view.partOneIn ? 'Submitted' : (step?.label ?? '')}</Text>
-          {!view.partOneIn && kept ? (
+          {(!view.partOneIn && kept) || s.unsaved ? (
             <View style={ui.row}>
-              <Icon name="cloud" size={20} color={Maple.success} />
-              <Text style={styles.saved}>Draft saved</Text>
+              <Icon name={icon} size={20} color={tone} />
+              <Text style={[styles.saved, s.unsaved && styles.onDevice]}>{says}</Text>
             </View>
           ) : null}
         </View>
@@ -169,6 +171,7 @@ const styles = StyleSheet.create({
   progress: { flexDirection: 'row', alignItems: 'center', gap: Space.lg },
   rule: { width: 1, alignSelf: 'stretch', backgroundColor: Maple.border },
   saved: { ...TypeScale.label, color: Maple.successText },
+  onDevice: { color: Maple.secondary },
   timeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm, minHeight: 40 },
   timeMark: { width: 24, alignItems: 'center' },
   timeRail: { width: 2, flex: 1, minHeight: 12, backgroundColor: Maple.borderStrong },
@@ -181,10 +184,12 @@ const styles = StyleSheet.create({
   teacher: { gap: Space.md },
   words: { ...TypeScale.bodySecondary, color: Maple.navy },
   askRow: { alignItems: 'center' },
-  squad: { gap: Space.md },
-  squadRest: { rowGap: Space.sm, columnGap: Space.sm },
+  // On the smallest phones the button would run past the card, so the faces take a line of their own.
+  squad: { gap: Space.md, flexWrap: 'wrap' },
+  squadRest: { rowGap: Space.sm, columnGap: Space.sm, minWidth: 180 },
   squadText: { flexBasis: 130 },
   teacherTop: { alignItems: 'flex-start' },
   teacherWrap: { flexWrap: 'wrap' },
-  teacherText: { flexGrow: 1, flexShrink: 1, flexBasis: 130, minWidth: 0 },
+  // The phone apps squeeze this before they move the button below it, so it keeps room for the subject's name.
+  teacherText: { flexGrow: 1, flexShrink: 1, flexBasis: 130, minWidth: 130 },
 });

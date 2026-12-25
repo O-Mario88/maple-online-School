@@ -67,7 +67,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(prefix+"posts/{id}/comments/", h.comments)
 		r.Get(prefix+"moderation/", h.queue)
 		r.Group(func(r chi.Router) {
-			r.Use(httpx.RateLimit(writeLimit, time.Minute))
+			r.Use(identity.RateLimit(writeLimit, time.Minute))
 			r.Post(prefix+"posts/", h.create)
 			r.Post(prefix+"posts/{id}/answers/", h.answer)
 			r.Post(prefix+"answers/{id}/feedback/", h.feedback)

@@ -35,6 +35,9 @@ type skillState struct {
 	Skill  SkillPayload
 	Score  *float64
 	Status string
+	// Missed is how many of the topic's learning outcomes a teacher last assessed below Demonstrating. A topic whose
+	// required work isn't all published has no score, only these.
+	Missed int
 }
 
 func (s skillState) assessed() bool {
@@ -51,10 +54,16 @@ func (h *Handler) skillStates(ctx context.Context, learner int64) ([]skillState,
 	if err != nil {
 		return nil, err
 	}
+	missed := map[string]int{}
+	for _, p := range req.Practicals {
+		if p.OutcomeID != "" && !p.Demonstrated {
+			missed[p.SkillID]++
+		}
+	}
 	out := make([]skillState, 0, len(req.Skills))
 	for _, sk := range req.Skills {
 		st := scores[sk.SkillID]
-		st.Skill = sk
+		st.Skill, st.Missed = sk, missed[sk.SkillID]
 		out = append(out, st)
 	}
 	return out, nil
@@ -133,7 +142,7 @@ func (h *Handler) learnerClass(ctx context.Context, learner, teacher int64) (lea
 }
 
 // focusSkill is the topic a support case is about: the weakest the learner has been assessed on and not mastered,
-// else the first not mastered. coverage is the share of the subject's topics assessed.
+// else the one with the most outcomes marked and not yet demonstrated, else the first not mastered. coverage is the share of the subject's topics assessed.
 func focusSkill(states []skillState, subjectKey string) (focus skillState, coverage float64) {
 	var subject []skillState
 	for _, s := range states {
@@ -159,6 +168,14 @@ func focusSkill(states []skillState, subjectKey string) (focus skillState, cover
 		return focus, coverage
 	}
 	for _, s := range subject {
+		if s.Missed > focus.Missed {
+			focus = s
+		}
+	}
+	if focus.Missed > 0 {
+		return focus, coverage
+	}
+	for _, s := range subject {
 		if s.Status != "mastered" {
 			return s, coverage
 		}
@@ -179,7 +196,7 @@ func (h *Handler) evidenceOf(ctx context.Context, learner, topic int64, since, u
 		   WHERE x.learner_id = $1 AND ($2 = 0 OR ex.topic_id = $2) AND x.submitted_at BETWEEN $3 AND $4),
 		  (SELECT count(DISTINCT x.exercise_id) FROM exercise_attempts x JOIN exercises ex ON ex.id = x.exercise_id
 		   WHERE x.learner_id = $1 AND ($2 = 0 OR ex.topic_id = $2) AND x.submitted_at BETWEEN $3 AND $4
-		     AND x.checked AND x.max_score > 0 AND x.score >= x.max_score),
+		     AND x.checked AND NOT x.diagnostic AND x.max_score > 0 AND x.score >= x.max_score),
 		  (SELECT count(DISTINCT a.id) FROM assessments_submission s
 		   JOIN assessments_assessment a ON a.id = s.assessment_id
 		   JOIN grading_graderecord g ON g.submission_id = s.id
@@ -199,7 +216,7 @@ func (h *Handler) evidenceOf(ctx context.Context, learner, topic int64, since, u
 }
 
 // engagement is the learner's study in a class (0: all their classes) from since to until. Minutes are videos
-// watched and live classes attended there.
+// watched and live classes attended there; Squad is what a teacher confirmed of their part in study squads.
 type engagement struct {
 	Minutes                                                              float64
 	VideosDone, VideosTotal, LiveAttended, LiveHeld, Books, Notes, Squad int
@@ -216,6 +233,8 @@ func (h *Handler) engagementOf(ctx context.Context, learner, class, subject int6
 		), held AS (
 		  SELECT s.lesson_id FROM live_sessions_livesession s
 		  WHERE s.lesson_id IN (SELECT id FROM les) AND s.scheduled_start BETWEEN $3 AND $4 AND s.status <> 'cancelled'
+		    -- Whoever was excused wasn't expected.
+		    AND NOT EXISTS (SELECT 1 FROM lessons_lessonattendance x WHERE x.lesson_id = s.lesson_id AND x.student_id = $1 AND x.status = 'excused')
 		)
 		SELECT
 		  (SELECT coalesce(sum(w.seconds), 0) / 60.0 FROM lesson_watch_progress w
@@ -230,12 +249,19 @@ func (h *Handler) engagementOf(ctx context.Context, learner, class, subject int6
 		   WHERE a.student_id = $1 AND a.lesson_id IN (SELECT lesson_id FROM held) AND a.status IN ('present', 'late')),
 		  (SELECT count(DISTINCT lesson_id) FROM held),
 		  (SELECT count(*) FROM resources_contentengagement g JOIN resources_contentitem i ON i.id = g.content_item_id
-		   WHERE g.student_id = $1 AND i.content_type = 'textbook' AND g.is_completed AND g.completed_at BETWEEN $3 AND $4
+		   WHERE g.student_id = $1 AND i.content_type = 'textbook' AND g.is_completed AND g.completion_basis = 'pages' AND g.completed_at BETWEEN $3 AND $4
 		     AND ($5 = 0 OR i.subject_id = $5)),
 		  (SELECT count(*) FROM lesson_note_reads r WHERE r.user_id = $1 AND r.lesson_id IN (SELECT id FROM les) AND r.read_at BETWEEN $3 AND $4)
 		  + (SELECT count(*) FROM resources_contentengagement g JOIN resources_contentitem i ON i.id = g.content_item_id
 		     WHERE g.student_id = $1 AND i.content_type = 'notes' AND g.last_accessed BETWEEN $3 AND $4 AND ($5 = 0 OR i.subject_id = $5)),
-		  (SELECT count(*) FROM study_squad_messages m WHERE m.sender_user_id = $1 AND m.activity_id IS NULL AND m.created_at BETWEEN $3 AND $4)`,
+		  -- A squad's talk counts once for each discussion in which a teacher confirmed what the learner explained, and once
+		  -- for each group project in which a teacher assessed their own part. How much they wrote counts for nothing.
+		  (SELECT count(DISTINCT coalesce(m.parent_id, m.id)) FROM study_squad_messages m JOIN study_squads q ON q.id = m.squad_id
+		   WHERE m.sender_user_id = $1 AND ($2 = 0 OR q.class_id = $2) AND m.removed_at IS NULL AND m.held_at IS NULL AND m.verified_at BETWEEN $3 AND $4)
+		  + (SELECT count(DISTINCT p.activity_id) FROM study_squad_projects p JOIN study_squads q ON q.id = p.squad_id
+		     JOIN project_team_members t ON t.team_id = p.team_id AND t.learner_id = $1
+		     JOIN activity_assessments a ON a.attempt_id = t.attempt_id AND a.outcome = 'assessed' AND a.superseded_at IS NULL
+		     WHERE ($2 = 0 OR q.class_id = $2) AND a.assessed_at BETWEEN $3 AND $4)`,
 		learner, class, since, until, subject,
 	).Scan(&e.Minutes, &e.VideosDone, &e.VideosTotal, &e.LiveAttended, &e.LiveHeld, &e.Books, &e.Notes, &e.Squad)
 	if err != nil {
@@ -299,6 +325,7 @@ func (h *Handler) supportCase(ctx context.Context, learner, teacher int64) (map[
 		"videos_completed":       eng.VideosDone,
 		"exercises_completed":    ev.ExercisesTried,
 		"exercises_fully_passed": ev.ExercisesFull,
+		"outcomes_to_revisit":    focus.Missed,
 	})
 	out["analytics_pending"] = err != nil
 	out["support_profile"] = nil
@@ -320,7 +347,7 @@ type weekFigures struct {
 	ev                evidence
 	eng               engagement
 	minutes           float64
-	change            weekChange
+	mastered          int // key skills they came to master, counted as the monthly report names them
 	previous, current *float64
 	strong, support   []string
 }
@@ -350,10 +377,16 @@ func (h *Handler) weekFiguresOf(ctx context.Context, child int64, loc *time.Loca
 	if err != nil {
 		return f, err
 	}
-	if f.change, err = h.weekChange(ctx, child, since, now); err != nil {
+	delta, err := h.weekChange(ctx, child, since, now)
+	if err != nil {
 		return f, err
 	}
-	f.previous, f.current = masteryBefore(states, f.change.delta)
+	came, err := h.newlyMastered(ctx, child, states, since, now)
+	if err != nil {
+		return f, err
+	}
+	f.mastered = len(came)
+	f.previous, f.current = masteryBefore(states, delta)
 	f.strong, f.support = subjectStanding(states)
 	return f, nil
 }
@@ -383,7 +416,7 @@ func (h *Handler) weeklyReport(ctx context.Context, child int64, loc *time.Locat
 			"exercises_fully_passed":       f.ev.ExercisesFull,
 			"past_papers_passed":           f.ev.PapersPassed,
 			"study_squad_contributions":    f.eng.Squad,
-			"new_skills_mastered":          f.change.mastered,
+			"new_skills_mastered":          f.mastered,
 		},
 		"academic_improvement": improvement,
 		"study_squad_summary":  squadSummary(f.eng.Squad),
@@ -394,7 +427,7 @@ func (h *Handler) weeklyReport(ctx context.Context, child int64, loc *time.Locat
 		"previous_mastery_pct": f.previous, "current_mastery_pct": f.current,
 		"assignments_passed": f.ev.AssignmentsPassed, "assignments_awaiting_marking": f.ev.Awaiting,
 		"exercises_fully_passed": f.ev.ExercisesFull, "past_papers_passed": f.ev.PapersPassed,
-		"new_skills_mastered": f.change.mastered, "strong_subjects": f.strong, "support_subjects": f.support,
+		"new_skills_mastered": f.mastered, "strong_subjects": f.strong, "support_subjects": f.support,
 	})
 	report["analytics_pending"] = err != nil
 	report["parent_message"], report["suggested_encouragement"] = "", ""
@@ -405,41 +438,36 @@ func (h *Handler) weeklyReport(ctx context.Context, child int64, loc *time.Locat
 }
 
 func squadSummary(n int) string {
-	if n == 1 {
-		return "1 Study Squad message this week."
+	switch n {
+	case 0:
+		return "Nothing confirmed by a teacher yet this week."
+	case 1:
+		return "1 explanation or piece of group work confirmed by a teacher this week."
 	}
-	return fmt.Sprintf("%d Study Squad messages this week.", n)
+	return fmt.Sprintf("%d explanations or pieces of group work confirmed by a teacher this week.", n)
 }
 
-// weekChange is how each topic's mastery moved over the week, and how many topics became mastered in it.
-type weekChange struct {
-	delta    map[string]float64
-	mastered int
-}
-
-func (h *Handler) weekChange(ctx context.Context, learner int64, since, until time.Time) (weekChange, error) {
-	c := weekChange{delta: map[string]float64{}}
+// weekChange is how far each topic's mastery moved over the week, by skill.
+func (h *Handler) weekChange(ctx context.Context, learner int64, since, until time.Time) (map[string]float64, error) {
+	moved := map[string]float64{}
 	rows, err := h.pool.Query(ctx, `
-		SELECT skill_code, coalesce(sum(coalesce(updated_score, 0) - coalesce(previous_score, 0)), 0)::float8,
-		       count(*) FILTER (WHERE updated_status = 'mastered' AND coalesce(previous_status, '') <> 'mastered')
+		SELECT skill_code, coalesce(sum(coalesce(updated_score, 0) - coalesce(previous_score, 0)), 0)::float8
 		FROM learner_mastery_history
 		WHERE learner_id = $1 AND recorded_at BETWEEN $2 AND $3
 		GROUP BY skill_code`, learner, since, until)
 	if err != nil {
-		return c, fmt.Errorf("mastery history: %w", err)
+		return nil, fmt.Errorf("mastery history: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var code string
 		var delta float64
-		var mastered int
-		if err := rows.Scan(&code, &delta, &mastered); err != nil {
-			return c, fmt.Errorf("mastery history: %w", err)
+		if err := rows.Scan(&code, &delta); err != nil {
+			return nil, fmt.Errorf("mastery history: %w", err)
 		}
-		c.delta[code] = delta
-		c.mastered += mastered
+		moved[code] = delta
 	}
-	return c, rows.Err()
+	return moved, rows.Err()
 }
 
 // masteryBefore is the learner's average topic mastery a week ago and now, over the topics assessed; nil with none.

@@ -6,6 +6,8 @@ import { guestEnabled } from '@/lib/access/guest';
 import { api, type Me, onSignedOut, session } from '@/lib/api/client';
 import { createAppContext } from '@/lib/dev-context';
 import { DESIGN_DATA, mockApi } from '@/lib/mock';
+import { clearUnsent } from '@/lib/work/unsent';
+import { openUnsent } from '@/lib/work/unsent-shared';
 import { startingSession } from '@/lib/landing';
 import type { TokenPair } from './session';
 
@@ -82,6 +84,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [queryClient]);
 
   const signedIn = useCallback(async () => {
+    openUnsent();
     await queryClient.invalidateQueries({ queryKey: ['me'] });
     setJoinedFromGuest(guest);
     setGuest(false);
@@ -103,6 +106,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // Online now ends at once rather than when the reports stop (lib/presence.ts).
     await api.DELETE('/api/v1/presence/').catch(() => undefined);
     await session.signOut();
+    // Work kept on the device goes too: the next person at a shared one never sees it.
+    clearUnsent();
     queryClient.clear();
     setGuest(false);
     setJoinedFromGuest(false);

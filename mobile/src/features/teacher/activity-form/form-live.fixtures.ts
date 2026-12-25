@@ -36,6 +36,7 @@ export const CHOICES: ApiChoices = {
   squads: [{ id: 61, name: 'Profit Pals' }],
   learners: [{ id: 76, name: 'Ronald Ochieng', photo: '/media/r.jpg' }, { id: 77, name: 'Amina Nabirye', photo: '' }],
   resources: [{ id: '0b8f', title: 'Business arithmetic notes', kind: 'notes' }, { id: '1c9a', title: 'Profit and loss revision', kind: 'video' }],
+  reading_approaches: [],
   follow_up_tasks: [
     { id: 91, title: 'Comparing printing suppliers', minutes: 15, marks: 10, outcomes: [31] },
     { id: 92, title: 'Sorting sets', minutes: null, marks: null, outcomes: [41] },

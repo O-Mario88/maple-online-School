@@ -178,17 +178,28 @@ export interface SittingPlace {
 
 /** Has the server mark one answer on a practice paper and send the question's solution; throws when it could not. */
 export function useAnswerPracticeQuestion() {
-  return useCallback(async ({ id, n, option }: { id: number; n: number; option: number }) => {
-    const { data, error } = await api.POST('/api/v1/learner/practice-papers/{id}/answers/', { params: { path: { id } }, body: { n, option } });
+  return useCallback(async ({ id, n, option, mode }: { id: number; n: number; option: number; mode: 'practice' | 'mock' }) => {
+    const { data, error } = await api.POST('/api/v1/learner/practice-papers/{id}/answers/', { params: { path: { id } }, body: { n, option, mode } });
     if (error || !data) fail(error, 'Could not mark this answer.');
     return data;
   }, []);
 }
 
+/** Starts a timed mock of a paper, or reads the clock of the one under way: the seconds left on the server's clock. */
+export function useStartMock() {
+  return useMutation({
+    mutationFn: async (id: number): Promise<number> => {
+      const { data, error } = await api.POST('/api/v1/learner/practice-papers/{id}/mock/', { params: { path: { id } } });
+      if (error || !data) fail(error as { detail?: string } | undefined, 'Could not start the timed mock.');
+      return data.seconds_left;
+    },
+  });
+}
+
 export function useRecordPracticeAttempt() {
   const client = useQueryClient();
   return useCallback(
-    async ({ id, answers, flagged, ...rest }: { id: number; answers: Readonly<Record<number, number>>; completed: boolean } & SittingPlace) => {
+    async ({ id, answers, flagged, ...rest }: { id: number; answers: Readonly<Record<number, number>>; completed: boolean; mode: 'practice' | 'mock' } & SittingPlace) => {
       const body = { answers: { ...answers }, ...rest, ...(flagged ? { flagged: [...flagged] } : {}) };
       const { data, error } = await api.POST('/api/v1/learner/practice-papers/{id}/attempts/', { params: { path: { id } }, body });
       if (error || !data) fail(error, 'Could not keep this attempt.');

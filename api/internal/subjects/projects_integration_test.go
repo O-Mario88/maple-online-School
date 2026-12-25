@@ -249,6 +249,9 @@ func TestALearnerCarriesOutAProjectFromProposalToAssessment(t *testing.T) {
 	if code, body := review("return/", "", "Explain why bed A did best."); code != http.StatusOK || body["status"] != "active" {
 		t.Fatalf("return final = %d %v", code, body)
 	}
+	if n := aw.notesOf(t, aw.learner); !begins(n, "Returned to improve: ") {
+		t.Errorf("after the report was returned the learner was told %v", n)
+	}
 	if code, body := call(http.MethodPut, "reflection/", map[string]string{"text": "I should have said why."}); code != http.StatusOK {
 		t.Errorf("reflecting after feedback = %d %v", code, body)
 	}
@@ -273,6 +276,9 @@ func TestALearnerCarriesOutAProjectFromProposalToAssessment(t *testing.T) {
 	}
 	if code, body := assess("assessed"); code != http.StatusCreated {
 		t.Fatalf("assess = %d %v", code, body)
+	}
+	if n := aw.notesOf(t, aw.learner); !begins(n, "Returned to improve: ", "Assessed: ") {
+		t.Errorf("after the assessment the learner was told %v", n)
 	}
 	if n := aw.scalar(`SELECT count(*) FROM competency_evidence WHERE learner_id = $1 AND source_kind = 'project'
 		AND competency_id = $2 AND level = 'demonstrating'`, aw.learner, aw.outcomes[0]); n != 1 {

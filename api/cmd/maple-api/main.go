@@ -60,6 +60,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/lessons"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 	"github.com/O-Mario88/maple-online-School/api/internal/livesessions"
+	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 	"github.com/O-Mario88/maple-online-School/api/internal/mastery"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/messages"
@@ -122,9 +123,9 @@ const shutdownGrace = 15 * time.Second
 // reminderPass is how often due reminders are sent.
 const reminderPass = time.Minute
 
-// teamsSyncPass is how often Teams classes that have ended fill their registers and save their recordings (off until
-// Maple is connected to Teams).
-const teamsSyncPass = 5 * time.Minute
+// afterClassPass is how often the live classes that have ended have who came written down. Teams classes fill their
+// registers and save their recordings then too (off until Maple is connected to Teams).
+const afterClassPass = 5 * time.Minute
 
 // payoutPass is how often the API sends the payouts due.
 const payoutPass = time.Minute
@@ -217,7 +218,7 @@ func run() error {
 	open := openclasses.NewHandler(openclasses.NewPostgresStore(pool), media.NewPhotoLinks(pool, signer), allowance, signedIn)
 	remind := reminders.NewPostgresStore(pool)
 	go remind.Run(ctx, reminderPass)
-	go live.RunTeamsSync(ctx, teamsSyncPass)
+	go live.RunAfterClass(ctx, afterClassPass)
 	// Teachers' approved payouts go out in the evening run, and failed transfers are tried again.
 	go mapleBooks.RunPayouts(ctx, payoutPass)
 	// Teachers with Auto-Withdraw on ask to be paid what is available each Friday.
@@ -237,7 +238,14 @@ func run() error {
 	}
 	storefrontH := storefront.NewHandler(storefront.NewPostgresStore(pool))
 	discovery := network.NewDiscovery(pool, signedIn).WithFiles(media.NewPhotoLinks(pool, signer))
-	modules := []func(chi.Router){auth.Mount, work.Mount, classes.Mount, cards.Mount, week.Mount, schools.Mount, catalog.Mount, curriculum.NewSetupHandler(pool, signedIn).Mount, academic.NewHandler(pool, signedIn).Mount, nationalids.NewHandler(pool, signedIn).Mount, sba.NewHandler(pool, signedIn).Mount, cbepapers.NewHandler(pool, signedIn).Mount, account.NewHandler(pool, signedIn).WithSquadChat(cfg.SquadChat).Mount, careercompass.NewHandler(pool, signedIn).Mount, course.NewHandler(pool, signedIn).Mount, learnerwork.NewHandler(pool, signedIn).Mount, assignmentwork.NewHandler(pool, signedIn).Mount, assignmentfeedback.NewHandler(pool, media.DiskBlobs{Dir: cfg.MediaDir}, media.NewPhotoLinks(pool, signer), messages.NewPostgresStore(pool), signedIn).Mount, subjects.NewHandler(pool, library.NewPostgresStore(pool), signedIn).WithMedia(media.NewPhotoLinks(pool, signer)).WithSquadChat(cfg.SquadChat).Mount, videolessons.NewHandler(pool, signedIn).Mount, learnerlesson.NewHandler(pool, signedIn).Mount, learnerhome.NewHandler(pool, signedIn).Mount, learnerplan.NewHandler(pool, signedIn).Mount, studyrecs.NewHandler(pool, signedIn, studyrecs.NewRanker(cfg.IntelligenceURL)).Mount, examreg.NewHandler(pool, signedIn, media.DiskBlobs{Dir: cfg.MediaDir}).Mount, teacherhome.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn).Mount, teachercalendar.NewHandler(pool, signedIn).Mount, teacherlearners.NewHandler(pool, signedIn).Mount, teacherclasses.NewHandler(pool, signedIn).Mount, teacherscope.NewHandler(pool, signedIn).Mount, teacherlibrary.NewHandler(pool, teacherlibrary.Files{Blobs: media.DiskBlobs{Dir: cfg.MediaDir}, Links: library.FileSigner(cfg.JWTSigningKey)}, media.NewPhotoLinks(pool, signer), signedIn).Mount, earnings.Mount, teachergrading.NewHandler(pool, signedIn).Mount, teacherattendance.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn).Mount, plans.Mount, live.Mount, join.Mount, shelf.Mount, fees.Mount, households.Mount, notes.Mount, watch.Mount, talk.Mount, compass.Mount, directory.Mount, discovery.Mount, recruitment.NewHandler(pool, signedIn).WithBlobs(media.DiskBlobs{Dir: cfg.MediaDir}).Mount, schoollessons.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn).Mount, schoolacademics.NewHandler(pool, signedIn).Mount, standing.Mount, images.Mount, rescue.Mount, camps.Mount, open.Mount, reminders.NewHandler(remind, signedIn).Mount, feed.Mount, site.NewHandler(site.NewPostgresStore(pool)).Mount, func(r chi.Router) {
+	// Marking suggestions, for teachers only. With none set up every marking page works as before.
+	var suggests markassist.Provider
+	if cfg.MarkingAssistant == config.StandInAssistant {
+		suggests = markassist.StandIn{}
+	}
+	assistant := markassist.New(pool, suggests)
+	subjectPages := subjects.NewHandler(pool, library.NewPostgresStore(pool), signedIn).WithMedia(media.NewPhotoLinks(pool, signer)).WithSquadChat(cfg.SquadChat).WithAssistant(assistant)
+	modules := []func(chi.Router){auth.Mount, work.Mount, classes.Mount, cards.Mount, week.Mount, schools.Mount, catalog.Mount, curriculum.NewSetupHandler(pool, signedIn).Mount, academic.NewHandler(pool, signedIn).Mount, nationalids.NewHandler(pool, signedIn).Mount, sba.NewHandler(pool, signedIn).Mount, cbepapers.NewHandler(pool, signedIn).Mount, account.NewHandler(pool, signedIn).WithSquadChat(cfg.SquadChat).Mount, careercompass.NewHandler(pool, signedIn).Mount, course.NewHandler(pool, signedIn).Mount, learnerwork.NewHandler(pool, signedIn).Mount, assignmentwork.NewHandler(pool, signedIn).Mount, assignmentfeedback.NewHandler(pool, media.DiskBlobs{Dir: cfg.MediaDir}, media.NewPhotoLinks(pool, signer), messages.NewPostgresStore(pool), signedIn).WithNextSteps(subjectPages.NextSteps).Mount, subjectPages.Mount, videolessons.NewHandler(pool, signedIn).Mount, learnerlesson.NewHandler(pool, signedIn).Mount, learnerhome.NewHandler(pool, signedIn).Mount, learnerplan.NewHandler(pool, signedIn).Mount, studyrecs.NewHandler(pool, signedIn, studyrecs.NewRanker(cfg.IntelligenceURL)).WithSuggestions(subjectPages.NextSteps).Mount, examreg.NewHandler(pool, signedIn, media.DiskBlobs{Dir: cfg.MediaDir}).Mount, teacherhome.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn).Mount, teachercalendar.NewHandler(pool, signedIn).Mount, teacherlearners.NewHandler(pool, signedIn).Mount, teacherclasses.NewHandler(pool, signedIn).Mount, teacherscope.NewHandler(pool, signedIn).Mount, teacherlibrary.NewHandler(pool, teacherlibrary.Files{Blobs: media.DiskBlobs{Dir: cfg.MediaDir}, Links: library.FileSigner(cfg.JWTSigningKey)}, media.NewPhotoLinks(pool, signer), signedIn).Mount, earnings.Mount, teachergrading.NewHandler(pool, signedIn).WithAssistant(assistant).Mount, teacherattendance.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn).Mount, plans.Mount, live.Mount, join.Mount, shelf.Mount, fees.Mount, households.Mount, notes.Mount, watch.Mount, talk.Mount, compass.Mount, directory.Mount, discovery.Mount, recruitment.NewHandler(pool, signedIn).WithBlobs(media.DiskBlobs{Dir: cfg.MediaDir}).Mount, schoollessons.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn).Mount, schoolacademics.NewHandler(pool, signedIn).Mount, standing.Mount, images.Mount, rescue.Mount, camps.Mount, open.Mount, reminders.NewHandler(remind, signedIn).Mount, feed.Mount, site.NewHandler(site.NewPostgresStore(pool)).Mount, func(r chi.Router) {
 		site.NewEngagementHandler(site.NewPostgresStore(pool)).Mount(r, signedIn)
 	}, pastpapers.NewHandler(pastpapers.NewPostgresStore(pool)).Mount, certificates.NewHandler(certificates.NewPostgresStore(pool)).WithKey(cfg.PassportKey).Mount, practice.NewHandler(pool, signedIn).Mount, catalogue.NewHandler(catalogue.NewPostgresStore(pool)).Mount, func(r chi.Router) {
 		catalogue.NewHandler(catalogue.NewPostgresStore(pool)).MountLearner(r, signedIn)
@@ -293,7 +301,7 @@ func run() error {
 	modules = append(modules, learnerbilling.NewHandler(pool, signedIn, cfg.Finance.Sandbox).Mount)
 	// Python-powered Academic Intelligence, Skill Tree & Evidence-Based Mastery Engine.
 	masteryClient := mastery.NewClient(cfg.IntelligenceURL)
-	modules = append(modules, mastery.NewHandler(pool, masteryClient, signedIn).Mount)
+	modules = append(modules, mastery.NewHandler(pool, masteryClient, signedIn).WithNextSteps(subjectPages.NextSteps).Mount)
 	go mastery.NewOutboxDispatcher(pool, masteryClient).Run(ctx, 15*time.Second)
 	if cfg.DesignPages {
 		// The local design database's sample pages (config allows this only on a *_design database, never in production).

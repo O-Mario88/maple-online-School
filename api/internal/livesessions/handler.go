@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
@@ -33,6 +34,8 @@ type Store interface {
 	MeetingLink(ctx context.Context, sessionID int64) (string, error)
 	// RecordJoin puts a learner on the session's register the first time they join its room.
 	RecordJoin(ctx context.Context, sessionID, studentID int64) error
+	// KeepAttendance writes down who came to the live classes that have ended.
+	KeepAttendance(ctx context.Context, now time.Time) (int, error)
 	// RecordHost keeps when the class's teacher first opened the session's room.
 	RecordHost(ctx context.Context, sessionID, teacherID int64) error
 	Lesson(ctx context.Context, v Viewer, lessonID int64) (LessonRef, error)
@@ -45,7 +48,10 @@ type Store interface {
 	Reminder(ctx context.Context, id int64) (Reminder, error)
 	DeleteReminder(ctx context.Context, id int64) error
 	Recoveries(ctx context.Context, sess Session, everyone bool, learners []int64) ([]Recovery, error)
+	AllRecoveries(ctx context.Context, v Viewer) ([]Recovery, error)
 	Recovery(ctx context.Context, id int64) (Recovery, error)
+	// Attended says whether a session has been held and whether a learner came to enough of it to need no catch-up.
+	Attended(ctx context.Context, sessionID, studentID int64, now time.Time) (held, came bool, err error)
 	Enrolled(ctx context.Context, classID, studentID int64) (bool, error)
 	CreateRecovery(ctx context.Context, sess Session, studentID int64, summary string, recording *string) (Recovery, error)
 	UpdateRecovery(ctx context.Context, rec Recovery, sess Session) (Recovery, error)
@@ -63,6 +69,12 @@ type Store interface {
 	TeamsRecordingsToSync(ctx context.Context, now time.Time) ([]TeamsClass, error)
 	// SaveTeamsRecordings saves stored recordings as the lesson's recorded lessons and marks the class done.
 	SaveTeamsRecordings(ctx context.Context, c TeamsClass, saved []SavedRecording) error
+	// ClassQuestions reads a session's questions as its teacher sees them.
+	ClassQuestions(ctx context.Context, sess Session) (ClassQuestions, error)
+	// AskClass writes a question for the class; its learners see it once it is opened.
+	AskClass(ctx context.Context, sess Session, writer int64, in questionIn) error
+	// ChangeClassQuestion holds the session's questions while one of them changes.
+	ChangeClassQuestion(ctx context.Context, sess Session, id int64, change func(pgx.Tx, lockedQuestion) error) error
 	// AttendanceSummary counts the live classes the viewer may see by day, week or month.
 	AttendanceSummary(ctx context.Context, v Viewer, period string, n int, now time.Time) (AttendanceSummary, error)
 }
@@ -123,6 +135,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(sessionsPrefix+"{id}/end/", h.endSession)
 		r.Get(sessionsPrefix+"{id}/host/", h.hostConsole)
 		r.Post(sessionsPrefix+"{id}/teams-meeting/", h.teamsMeeting)
+		h.mountQuestions(r)
 		r.Get(remindersPrefix, h.listReminders)
 		r.Post(remindersPrefix, h.createReminder)
 		r.Delete(remindersPrefix+"{id}/", h.deleteReminder)

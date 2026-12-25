@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 
@@ -57,22 +58,19 @@ func (h *Handler) moderate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Reason = strings.TrimSpace(in.Reason)
-	switch {
-	case !v.is(moderators):
+	if !v.is(moderators) {
 		answer(w, "moderate", errNotModerator)
 		return
-	case in.Mark == nil || *in.Mark < 0 || *in.Mark > 100:
-		answer(w, "moderate", invalid("The moderated mark is out of 100."))
-		return
-	case in.Reason == "" || len(in.Reason) > maxReason:
-		answer(w, "moderate", invalid(fmt.Sprintf("Give the reason, up to %d characters.", maxReason)))
+	}
+	if err := in.problem(); err != nil {
+		answer(w, "moderate", err)
 		return
 	}
 	err = h.change(r.Context(), in.Class, func(tx pgx.Tx) error {
 		if err := v.classAt(r.Context(), tx, in.Class, in.Term); err != nil {
 			return err
 		}
-		return v.moderateIn(r.Context(), tx, in)
+		return v.setMark(r.Context(), tx, in, false)
 	})
 	if err != nil {
 		answer(w, "moderate", err)
@@ -81,7 +79,20 @@ func (h *Handler) moderate(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"student": in.Student, "mark": *in.Mark})
 }
 
-func (v viewer) moderateIn(ctx context.Context, tx pgx.Tx, in moderationIn) error {
+// problem is why the change can't be taken as sent, nil when it can.
+func (in moderationIn) problem() error {
+	switch {
+	case in.Mark == nil || *in.Mark < 0 || *in.Mark > 100:
+		return invalid("The moderated mark is out of 100.")
+	case in.Reason == "" || utf8.RuneCountInString(in.Reason) > maxReason:
+		return invalid(fmt.Sprintf("Give the reason, up to %d characters.", maxReason))
+	}
+	return nil
+}
+
+// setMark changes a learner's mark and keeps the old one with the reason. A mark on a published card changes only when
+// that card is being corrected.
+func (v viewer) setMark(ctx context.Context, tx pgx.Tx, in moderationIn, correcting bool) error {
 	var mark int64
 	var old float64
 	var published bool
@@ -95,7 +106,7 @@ func (v viewer) moderateIn(ctx context.Context, tx pgx.Tx, in moderationIn) erro
 	if err != nil {
 		return fmt.Errorf("the mark: %w", err)
 	}
-	if published {
+	if published && !correcting {
 		return errPublished
 	}
 	graded, err := scaleFor(ctx, tx, in.Class)
@@ -107,9 +118,33 @@ func (v viewer) moderateIn(ctx context.Context, tx pgx.Tx, in moderationIn) erro
 		grade_letter = $3, descriptor = $4 WHERE id = $1`, mark, *in.Mark, g.letter, g.descriptor); err != nil {
 		return fmt.Errorf("change the mark: %w", err)
 	}
+	if *in.Mark != old {
+		if err := replaceInHistory(ctx, tx, mark); err != nil {
+			return err
+		}
+	}
 	if _, err := tx.Exec(ctx, `INSERT INTO school_report_moderations (mark_id, old_score, new_score, reason, by_id) VALUES ($1, $2, $3, $4, $5)`,
 		mark, old, *in.Mark, in.Reason, v.id); err != nil {
 		return fmt.Errorf("record the moderation: %w", err)
+	}
+	return nil
+}
+
+// replaceInHistory puts the mark just changed in the place of the one it corrects, from the day that was given, so a
+// mistake put right never reads as the learner improving or slipping. The wrong mark stays, marked corrected.
+func replaceInHistory(ctx context.Context, tx pgx.Tx, mark int64) error {
+	_, err := tx.Exec(ctx, `
+		WITH fresh AS (
+		    SELECT id FROM grading_subjectgrade_history WHERE subjectgrade_id = $1 ORDER BY id DESC LIMIT 1
+		), wrong AS (
+		    SELECT h.id, h.recorded_at FROM grading_subjectgrade_history h, fresh
+		    WHERE h.subjectgrade_id = $1 AND h.corrected_at IS NULL AND h.id < fresh.id ORDER BY h.recorded_at DESC, h.id DESC LIMIT 1
+		), marked AS (
+		    UPDATE grading_subjectgrade_history h SET corrected_at = now() FROM wrong WHERE h.id = wrong.id
+		)
+		UPDATE grading_subjectgrade_history h SET recorded_at = wrong.recorded_at FROM fresh, wrong WHERE h.id = fresh.id`, mark)
+	if err != nil {
+		return fmt.Errorf("correct the mark's history: %w", err)
 	}
 	return nil
 }

@@ -12,8 +12,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 const platformAdminRole = "admin"
@@ -25,6 +27,8 @@ var (
 	errForbidden = errors.New("forbidden")
 	// errStale is a save that names a revision of the learner's work older than the one stored.
 	errStale = errors.New("stale revision")
+	// errTeammateWrote is a save over a teammate's words the learner has not seen.
+	errTeammateWrote = errors.New("a teammate wrote here since")
 	// errBadRevision is an If-Match that is not a revision number.
 	errBadRevision = errors.New("unreadable revision")
 )
@@ -33,7 +37,9 @@ var (
 var assessorRoles = append(append([]string{}, roles.Leaders...), roles.Teachers...)
 
 type store struct {
-	pool *pgxpool.Pool
+	// assistant suggests marks to teachers; nil where none is set up.
+	assistant *markassist.Assistant
+	pool      *pgxpool.Pool
 	// photos links people to their pictures; nil where the service signs none.
 	photos PhotoLinks
 	// squadChat is whether learners may write in a squad's discussion; it starts closed (see WithSquadChat).
@@ -245,6 +251,9 @@ func insertActivity(ctx context.Context, q *dbgen.Queries, in ActivityInput, who
 	if err := saveForm(ctx, q, id, in, who, author); err != nil {
 		return 0, err
 	}
+	if err := saveReading(ctx, q, id, in, who); err != nil {
+		return 0, err
+	}
 	return id, writeBrief(ctx, q, id, in)
 }
 
@@ -347,6 +356,9 @@ func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.
 	if err := saveForm(ctx, q, id, in, who, by); err != nil {
 		return err
 	}
+	if err := saveReading(ctx, q, id, in, who); err != nil {
+		return err
+	}
 	return writeBrief(ctx, q, id, in)
 }
 
@@ -398,7 +410,7 @@ func addCriteria(ctx context.Context, q *dbgen.Queries, rubric int64, criteria [
 		if err := q.AddRubricCriterion(ctx, dbgen.AddRubricCriterionParams{RubricID: rubric, Position: int16(i + 1), Name: c.Name,
 			CompetencyID: pgInt8(c.CompetencyID), Evidence: c.Evidence, FurtherPractice: c.Descriptors.FurtherPractice,
 			Developing: c.Descriptors.Developing, Demonstrating: c.Descriptors.Demonstrating, MaxMarks: pgInt2(c.MaxMarks),
-			SecondPart: c.SecondPart, Part: c.Part}); err != nil {
+			SecondPart: c.SecondPart, Part: c.Part, Aspect: c.Aspect}); err != nil {
 			return fmt.Errorf("add criterion: %w", err)
 		}
 	}
@@ -512,6 +524,8 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	if err != nil {
 		return StaffAttempt{}, err
 	}
+	work.Files = work.asMarked()
+	work = work.openedAt(func(file int64) string { return fmt.Sprintf("%sattempts/%d/files/%d/", staffPrefix, r.ID, file) })
 	activity, err := loadActivity(ctx, q, r.ActivityID)
 	if err != nil {
 		return StaffAttempt{}, err
@@ -538,7 +552,13 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	}
 	out := StaffAttempt{Attempt: work, Learner: r.LearnerID, LearnerName: r.LearnerName, Activity: activity, Guidance: guidance,
 		Assessments: record, FollowUps: followUps, Working: lines, FollowUpPlan: plan}
-	if out.History, err = workHistory(ctx, q, work, r.LearnerName, record); err != nil {
+	if out.Suggestion, err = markassist.Of(ctx, q, assistRef(work)); err != nil {
+		return StaffAttempt{}, err
+	}
+	if out.History, err = workHistory(ctx, q, work, r.LearnerName, record, out.Suggestion); err != nil {
+		return StaffAttempt{}, err
+	}
+	if out.PagesSeen, err = pagesSeen(ctx, q, activity.Reading, r.LearnerID); err != nil {
 		return StaffAttempt{}, err
 	}
 	if activity.FollowUpOnly {
@@ -567,6 +587,10 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 		if err != nil {
 			return err
 		}
+		team, err := lockGroup(ctx, q, work)
+		if err != nil {
+			return err
+		}
 		status, err := q.LockAttemptByID(ctx, id)
 		if err != nil {
 			return fmt.Errorf("lock attempt: %w", err)
@@ -577,6 +601,18 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 		project := work.Activity.Kind == KindProject
 		if project && in.Outcome != "assessed" {
 			return bad("Return a project's final report to its team from the team's page.")
+		}
+		if err := defended(ctx, q, work); err != nil {
+			return err
+		}
+		if err := showsOwnPart(ctx, q, work); err != nil {
+			return err
+		}
+		if err := contributionsSettled(ctx, q, team); err != nil {
+			return err
+		}
+		if in.Criteria, err = withTeamMarks(ctx, q, team, work.Activity.Rubric.Criteria, in.Criteria, user.ID); err != nil {
+			return err
 		}
 		grid := work.Activity.Rubric.ScoreGrid != nil
 		in, err := CheckAssessment(in, stored(work.Activity.Rubric.Criteria), work.Activity.AllowRevision, grid)
@@ -600,6 +636,12 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 		if err := recordResults(ctx, q, x, work, in, assessor, pgtype.Timestamptz{}); err != nil {
 			return err
 		}
+		if err := studyrecs.SettleWork(ctx, tx, evidenceSource[work.Activity.Kind], x); err != nil {
+			return err
+		}
+		if err := decideSuggestion(ctx, q, work, user.ID, in); err != nil {
+			return err
+		}
 		if err := q.SetAttemptStatus(ctx, dbgen.SetAttemptStatusParams{ID: id, Status: in.Outcome}); err != nil {
 			return fmt.Errorf("attempt status: %w", err)
 		}
@@ -607,6 +649,9 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 			if err := completeIfAssessed(ctx, q, id); err != nil {
 				return err
 			}
+		}
+		if err := tellAssessed(ctx, q, id, user.ID, in.Outcome); err != nil {
+			return err
 		}
 		out, err = staffAttempt(ctx, q, id, schools, user.ID)
 		return err

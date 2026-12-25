@@ -68,15 +68,15 @@ func TestStepByStepWorkIsCleanedAndWrittenOutInWords(t *testing.T) {
 			}
 		}
 	}
-	if err := workReady(w, nil); err == nil || !strings.Contains(err.Error(), "task 3") {
+	if err := workReady(w, nil, nil); err == nil || !strings.Contains(err.Error(), "task 3") {
 		t.Errorf("work with task 3 unanswered is ready: %v", err)
 	}
 	w.Solve.Answers[2] = "Beans"
-	if err := workReady(w, nil); err != nil {
+	if err := workReady(w, nil, nil); err != nil {
 		t.Errorf("complete work is not ready: %v", err)
 	}
 	w.Understand.Task = ""
-	if err := workReady(w, nil); err == nil {
+	if err := workReady(w, nil, nil); err == nil {
 		t.Error("work that never says what is asked is ready")
 	}
 

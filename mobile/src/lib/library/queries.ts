@@ -197,16 +197,19 @@ export function useShareWithClass() {
   );
 }
 
-/** Students record opening an item and finishing it. */
+/** Where a learner is in an item; `staying` is the same page still open, which changes nothing they can see. */
+type ProgressReport = components['schemas']['ProgressInput'] & { staying?: boolean };
+
+/** Students record opening an item, the page they are on and finishing it; Maple counts the reading from these. */
 export function useRecordProgress() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (body: components['schemas']['ProgressInput']) => {
+    mutationFn: async ({ staying: _, ...body }: ProgressReport) => {
       const { data, error } = await api.POST('/api/v1/library/progress/', { body });
       if (error || !data) fail(error, 'Could not save your progress.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['library'] }),
+    onSuccess: (saved, sent) => (sent.staying && !saved.is_completed ? undefined : client.invalidateQueries({ queryKey: ['library'] })),
   });
 }
 

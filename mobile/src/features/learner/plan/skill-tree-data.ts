@@ -10,7 +10,7 @@ import { Palette } from '@/constants/palette';
 import type { Progress } from '@/features/learner/progress/useProgress';
 import { subjectArt } from '@/lib/library/hub-from-api';
 import type { ActivityDay, MasteryIntelligence, SkillMasteryNode, TopicHeatmapCell } from '@/lib/mastery/mastery';
-import { bandOf, type CbcLevel, type Feedback, LEVEL_BAND, LEVEL_LABEL, type Leaf, type Recommendation, type SkillTree, type Topic } from '@/lib/progress';
+import { bandOf, type CbcLevel, type Feedback, LEVEL_BAND, type Leaf, type Recommendation, type SkillTree, type Topic } from '@/lib/progress';
 
 /** The design's tree has room for four branches under its root. */
 const BRANCHES = 4;
@@ -53,9 +53,15 @@ function counts(t: TopicHeatmapCell, outcomes: TopicOutcomes): { done: number; t
   return { done: own.filter((o) => o.level === 'demonstrating').length, total: own.length };
 }
 
+/**
+ * The percentage a topic shows. Edwin, 17 Dec 2026: every node shows its percentage. So a topic with marked work but too
+ * little published for a score shows what the work comes to so far; without `score_so_far` it would read "–".
+ */
+const percentOf = (t: TopicHeatmapCell | undefined): number | null => t?.weighted_mastery_score ?? t?.score_so_far ?? null;
+
 /** The tree's node for a topic. The curriculum records no order between a class's topics, so none locks another. */
 function nodeOf(t: TopicHeatmapCell, outcomes: TopicOutcomes) {
-  return { id: t.topic_id, name: t.topic_name, ...counts(t, outcomes), percent: t.weighted_mastery_score, prereq: [] as string[] };
+  return { id: t.topic_id, name: t.topic_name, ...counts(t, outcomes), percent: percentOf(t), prereq: [] as string[] };
 }
 
 function branchOf(t: TopicHeatmapCell, skills: readonly SkillMasteryNode[], outcomes: TopicOutcomes): Topic {
@@ -76,12 +82,10 @@ function treeOf(topics: readonly TopicHeatmapCell[], skills: readonly SkillMaste
 
 /** The card shows at most three things to do next. */
 const NEXT_STEPS = 3;
-/** Outcomes a teacher marked as needing work, the furthest from Demonstrating first. */
-const NEEDS_WORK: readonly CbcLevel[] = ['further_practice', 'developing'];
-
 /**
- * Feedback on the learner's progress in a subject: what they have mastered, the topic going best, and what to do
- * next: the mastery engine's recommendations first, then the learning outcomes a teacher marked as needing work.
+ * Feedback on the learner's progress in a subject: what they have shown in marked work (one good piece of work is not
+ * yet mastery, so it is not called that), the topic going best, and what to do next: the learner's one list of next
+ * steps, as their plan and Progress show it, each on the outcome or topic it is about.
  */
 function feedbackOf(
   api: MasteryIntelligence,
@@ -93,36 +97,26 @@ function feedbackOf(
   learner?: string,
 ): Feedback {
   const inSubject = new Set(topics.map((t) => t.topic_id));
-  const fromEngine: Recommendation[] = [...(api.recommendations ?? [])]
+  const recommendations: Recommendation[] = [...(api.recommendations ?? [])]
     .filter((r) => inSubject.has(r.topic_id))
     .sort((a, b) => a.priority - b.priority)
-    .map((r) => ({
-      id: `topic-${r.topic_id}`,
-      text: r.steps[r.steps.length - 1] ?? `Practise ${r.topic_name}`,
-      detail: `${r.topic_name} · about ${r.estimated_minutes} min`,
-      state: bandOf(topics.find((t) => t.topic_id === r.topic_id)?.weighted_mastery_score ?? null),
-      pick: { id: r.topic_id },
-    }));
-  const fromOutcomes: Recommendation[] = NEEDS_WORK.flatMap((level) =>
-    topics.flatMap((t) =>
-      (outcomes[t.topic_id] ?? [])
-        .filter((o) => o.level === level)
-        .map((o) => ({
-          id: `outcome-${o.id}`,
-          text: `Practise: ${o.description}`,
-          detail: `${t.topic_name} · ${LEVEL_LABEL[level]}`,
-          state: LEVEL_BAND[level],
-          pick: { id: `outcome-${o.id}`, topic: t.topic_id },
-        })),
-    ),
-  );
-  const recommendations = [...fromEngine, ...fromOutcomes].slice(0, NEXT_STEPS);
+    .slice(0, NEXT_STEPS)
+    .map((r) => {
+      const outcome = (outcomes[r.topic_id] ?? []).find((o) => o.id === r.outcome_id);
+      return {
+        id: outcome ? `outcome-${outcome.id}` : `topic-${r.topic_id}`,
+        text: r.title ?? r.steps[r.steps.length - 1] ?? `Practise ${r.topic_name}`,
+        detail: `${r.topic_name} · about ${r.estimated_minutes} min`,
+        state: outcome && isLevel(outcome.level) ? LEVEL_BAND[outcome.level] : bandOf(percentOf(topics.find((t) => t.topic_id === r.topic_id))),
+        pick: outcome ? { id: `outcome-${outcome.id}`, topic: r.topic_id } : { id: r.topic_id },
+      };
+    });
   const ratio = (t: TopicHeatmapCell) => {
     const c = counts(t, outcomes);
     return c.done > 0 && c.total > 0 ? c.done / c.total : 0;
   };
   const best = [...topics].sort((a, b) => ratio(b) - ratio(a))[0];
-  const parts = [`${learner ? `${learner} has` : "You've"} mastered ${done} of ${total} key skills in ${name}.`];
+  const parts = [`${learner ? `${learner} has` : "You've"} shown ${done} of ${total} key skills in ${name} in marked work.`];
   if (best && ratio(best) >= 0.5) parts.push(`${best.topic_name} is going well.`);
   const next = recommendations[0]?.pick;
   const focus = next && topics.find((t) => t.topic_id === (next.topic ?? next.id))?.topic_name;

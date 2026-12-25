@@ -30,7 +30,7 @@ function Sheet({ open, onClose, children }: { open: boolean; onClose: () => void
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close">
         <Pressable style={styles.sheet} onPress={() => undefined}>
-          <ScrollView contentContainerStyle={styles.sheetBody}>{children}</ScrollView>
+          <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.sheetBody}>{children}</ScrollView>
         </Pressable>
       </Pressable>
     </Modal>

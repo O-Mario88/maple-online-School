@@ -3,7 +3,7 @@
  * drawing of it. Expected responses, marking results and misconceptions have no place in that shape, and never enter it.
  */
 import type { Picture } from '@/components/picture';
-import { type ActivityView, emptyDraft as emptyWork, type PartTwo as LearnerPartTwo, promptLine, type Question, type Support } from '@/features/learner/activity/activity-page';
+import { type ActivityView, emptyDraft as emptyWork, fileBoxes, type PartTwo as LearnerPartTwo, promptLine, type Question, type Support } from '@/features/learner/activity/activity-page';
 import { parseDay } from '@/lib/format/dates';
 
 import { type Draft, type FormLists, type FormQuestion, labelOf, STEPS, totalMarks, whole } from './form-page';
@@ -29,7 +29,7 @@ const prompted = (draft: Draft): boolean => draft.guidance.mode !== 'none' && dr
 function supportOf(draft: Draft): Support {
   const { mode, steps, strategies, explainStrategy, checks } = draft.guidance;
   const written = draft.tasks.filter((t) => t.text.trim());
-  return { folded: mode === 'light', strategies, explainStrategy, checks, taskPrompts: prompted(draft) ? written.map((t) => t.prompt) : [], required: STEPS.map((s) => s.key).filter((k) => steps[k].required) };
+  return { folded: mode === 'light', strategies, explainStrategy, checks, taskPrompts: prompted(draft) ? written.map((t) => t.prompt) : [], required: STEPS.map((s) => s.key).filter((k) => steps[k].required), files: fileBoxes((k) => steps[k].photos) };
 }
 
 export function previewOf(draft: Draft, lists: FormLists, art: Picture | null, partOneIn: boolean): ActivityView {

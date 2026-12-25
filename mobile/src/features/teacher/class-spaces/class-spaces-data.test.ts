@@ -25,6 +25,7 @@ describe('teacher class spaces helpers', () => {
   it('maps API payload, filters by status/subject/term/search, and sorts cleanly', () => {
     const vm = fromApi({
       counts: { active: 2, draft: 1, archived: 0, total_students: 50, subjects_count: 2, avg_coverage: 73 },
+      school_classes: [],
       referral_url: 'https://maple.school/upgrade?ref=sarah',
       spaces: [
         {

@@ -5,17 +5,20 @@ import { StyleSheet, View } from 'react-native';
 import { MAIN_ID } from '@/components/shell/skip-target';
 import { Button, ErrorText, Loading, Type } from '@/components/ui';
 import { Maple, Space } from '@/constants/maple';
+import { unsentDraftFrom } from '@/features/learner/work/useAutosave';
 import { useAssignmentWork, useWorkActions } from '@/features/learner/work/work-live';
 import { useSampleWork } from '@/features/learner/work/work-sample';
 import { WorkspacePage } from '@/features/learner/work/WorkspacePage';
 import { mockData } from '@/lib/mock';
+import { useDeviceCopy } from '@/lib/work/device-copy';
 
 type Sample = NonNullable<ReturnType<typeof mockData>>;
 
 function LiveWorkspace({ id }: { id: string }) {
   const { data, error, isFetching, refetch } = useAssignmentWork(id);
   const actions = useWorkActions(id);
-  if (data) return <WorkspacePage key={id} work={data} actions={actions} />;
+  const copy = useDeviceCopy(`assignment.${id}`, unsentDraftFrom);
+  if (data && copy) return <WorkspacePage key={id} work={data} actions={actions} copy={copy} />;
   return (
     <View style={styles.state} role="main" nativeID={MAIN_ID}>
       {error ? (
@@ -33,16 +36,16 @@ function LiveWorkspace({ id }: { id: string }) {
   );
 }
 
-function DesignWorkspace({ sample }: { sample: Sample }) {
-  const { work, actions } = useSampleWork(sample.learner.assignmentWork);
+function DesignWorkspace({ sample, steps }: { sample: Sample; steps: boolean }) {
+  const { work, actions } = useSampleWork(sample.learner.assignmentWork, steps ? sample.learner.assignmentThinking.garden : null);
   return <WorkspacePage work={work} actions={actions} />;
 }
 
 /** The Assignment Workspace: the brief, the learner's own work and handing it in. */
 export default function AssignmentWorkspaceScreen() {
   const mock = useMemo(() => mockData(), []);
-  const { id } = useLocalSearchParams<{ id: string }>();
-  return mock ? <DesignWorkspace sample={mock} /> : <LiveWorkspace id={String(id)} />;
+  const { id, steps } = useLocalSearchParams<{ id: string; steps?: string }>();
+  return mock ? <DesignWorkspace sample={mock} steps={steps !== undefined} /> : <LiveWorkspace id={String(id)} />;
 }
 
 const styles = StyleSheet.create({

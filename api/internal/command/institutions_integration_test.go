@@ -222,11 +222,12 @@ func TestASchoolMovesOneStageOnAsTheDesignSays(t *testing.T) {
 
 	onboarding := prospect(t, w, "New Life Academy", "Onboarding", "", 4, 0)
 	prospect(t, w, "Green Valley Academy", "Active Tenant", "Pro Plan", 8, 0)
-	quota(t, w, activeTenants(t, w))
+	// Other packages' tests open and close schools in the same database, so the quota is plainly full, then plainly not.
+	quota(t, w, 1)
 	if code, body := move(onboarding); code != http.StatusConflict || !strings.Contains(fmt.Sprint(body), "Tenant quota is full") {
 		t.Fatalf("no seat, no activation: %d %v", code, body)
 	}
-	quota(t, w, activeTenants(t, w)+1)
+	quota(t, w, activeTenants(t, w)+1000)
 	code, body = move(onboarding)
 	if code != http.StatusOK || body["school"].(map[string]any)["stage"] != "Active Tenant" || body["school"].(map[string]any)["plan"] != "Standard" {
 		t.Fatalf("activation starts the school on Standard: %d %v", code, body)

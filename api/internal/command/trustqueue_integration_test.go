@@ -3,23 +3,19 @@ package command_test
 import (
 	"context"
 	"fmt"
+	"math/rand/v2"
 	"net/http"
-	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
 const trustQueuePath = "/api/v1/command/trust-queue/"
 
-// screeningsMade numbers the test's screened applications so their refs differ.
-var screeningsMade atomic.Int64
-
 // screening adds a screened application for the test and answers its ref.
 func screening(t *testing.T, w *testkit.World, name, checks, safeguarding, status string) string {
 	t.Helper()
-	ref := fmt.Sprintf("APP-9%03d-%05d", time.Now().Unix()%1000, screeningsMade.Add(1)%100000)
+	ref := fmt.Sprintf("APP-9%03d-%05d", rand.IntN(1_000), rand.IntN(100_000))
 	sample(t, w, `INSERT INTO command_teacher_screenings (ref, name, country, flag, subjects, level, checks, score, safeguarding, status, submitted_at, position)
 		VALUES ($1, $2, 'Uganda', 'UG', 'Mathematics', 'Primary, Lower Sec', $3::jsonb, 88, $4, $5, '2026-10-18T07:24:00Z', 9999)`,
 		`DELETE FROM command_teacher_screenings WHERE ref = $1`, ref, name, checks, safeguarding, status)

@@ -32,7 +32,7 @@ function Learners({ s, chosen, max, onToggle }: { s: SquadsPageState; chosen: re
   return (
     <Part title="Learners" note={`${chosen.length} of ${max ?? '–'} chosen. Only learners in ${s.view.className} are listed.`}>
       <SearchField label="Search learners" value={words} onChangeText={setWords} />
-      <ScrollView style={styles.learners} nestedScrollEnabled>
+      <ScrollView automaticallyAdjustKeyboardInsets style={styles.learners} nestedScrollEnabled>
         {shown.map((l) => (
           <CheckRow key={l.id} label={l.name} checked={chosen.includes(l.id)} onChange={() => onToggle(l.id)} />
         ))}

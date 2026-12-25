@@ -114,6 +114,7 @@ func (s *seeder) seedActivityPage(blobs media.Blobs, appRoot string) error {
 		func() error { return a.markingClass(appRoot) },
 		a.checkMarkingClass,
 		a.teacherSquads,
+		a.thinkingSteps,
 	)
 	if err != nil {
 		return err

@@ -222,3 +222,21 @@ func TestAParentSeesGradesOnTheSchoolsOwnScale(t *testing.T) {
 		t.Fatalf("their own school's scale still grades once the child joins a class elsewhere: %s", got)
 	}
 }
+
+// A school's academic conversation about the child is one their parents take part in, so its teacher's words are a note
+// here; one about fees or admissions is not.
+func TestTheSchoolsAcademicConversationIsATeachersNote(t *testing.T) {
+	f := newFamilies(t)
+	f.w.Router = familyRouter(f.w, NewPostgresStore(f.w.Pool))
+	parent := f.w.Person("parent", "", 0)
+	f.w.LinkParent(parent, f.student, "approved")
+	for category, staff := range map[string]int64{"academic": f.teacher, "admissions": f.head} {
+		thread := f.id(t, `INSERT INTO msg_threads (kind, school_id, student_id, staff_id, subject, category, created_by) VALUES ('school', $1, $2, $3, 'About the child', $4, $3) RETURNING id`,
+			f.school, f.student, staff, category)
+		f.exec(t, `INSERT INTO msg_messages (thread_id, author_id, body) VALUES ($1, $2, $3), ($1, $4, 'Thank you.')`, thread, staff, "About "+category, parent)
+	}
+	notes := rowsOf(f.academicsOf(t, parent, ""), "teacher_notes")
+	if len(notes) != 1 || notes[0]["text"] != "About academic" {
+		t.Errorf("the teacher's words only: %v", notes)
+	}
+}

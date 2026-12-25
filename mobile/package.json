@@ -78,6 +78,7 @@
     "start:mock": "EXPO_PUBLIC_MOCK_DATA=true expo start",
     "check:no-mock": "node scripts/check-no-mock.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
+    "check:phones": "node scripts/check-phones.mjs",
     "design:export": "jest --config scripts/design-data/jest.config.js",
     "db:design": "node scripts/design-data/db-design.mjs",
     "web:design-db": "EXPO_PUBLIC_DESIGN_DATA=true EXPO_PUBLIC_DESIGN_SOURCE=database EXPO_PUBLIC_API_URL=http://localhost:8088 expo start --web --port 8086",

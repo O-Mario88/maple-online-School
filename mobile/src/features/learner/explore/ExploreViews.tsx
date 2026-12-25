@@ -520,7 +520,7 @@ export function ExplorePhone({ d, name, act }: { d: ExplorePage; name: string; a
   const u = useExplore(d, act);
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
         <Hero u={u} name={name} />
         <Categories u={u} phone />
         <Today u={u} />

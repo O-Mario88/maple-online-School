@@ -8,6 +8,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/activities"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 // The levels a teacher assesses an outcome at (5a); an outcome with none reads Not yet assessed.
@@ -23,6 +24,8 @@ const (
 	// The most of each list the overview shows.
 	maxFeedback        = 6
 	maxRecommendations = 6
+	// reasonStudySet is an outcome a teacher set study for.
+	reasonStudySet     = "study_set"
 	maxToDo            = 8
 	maxNext            = 3
 	maxOutcomeEvidence = 10
@@ -43,12 +46,24 @@ type Practice struct {
 	Gap        int `json:"gap"`
 }
 
-// Achievement is the outcomes by the level a teacher last assessed them at; the rest are not yet assessed.
+// Due is what the learner has shown of the outcomes due by now: those of the terms that have begun, and those the
+// curriculum gives no term. Those not assessed are never counted as failed. An outcome is transfer-verified when it
+// stands at Demonstrating and was also shown on their own in an unfamiliar follow-up task.
+type Due struct {
+	Of               int `json:"of"`
+	Assessed         int `json:"assessed"`
+	Demonstrating    int `json:"demonstrating"`
+	TransferVerified int `json:"transfer_verified"`
+}
+
+// Achievement is the outcomes by the level a teacher last assessed them at; the rest are not yet assessed. Of counts
+// the whole year's; Due those due by now.
 type Achievement struct {
 	Of              int `json:"of"`
 	Demonstrating   int `json:"demonstrating"`
 	Developing      int `json:"developing"`
 	FurtherPractice int `json:"further_practice"`
+	Due             Due `json:"due"`
 }
 
 // Measures are the four measures, never added together (§36).
@@ -104,17 +119,19 @@ type OutcomeRef struct {
 	Description string `json:"description"`
 }
 
-// Recommendation points the learner at an outcome a teacher assessed below Demonstrating, or whose practice reads
-// Gap, and at what can help: an exercise on it not yet secure, else an activity on its topic not yet handed in.
+// Recommendation points the learner at an outcome a teacher set study for or assessed below Demonstrating, or whose
+// practice reads Gap, and at what can help: the teacher's study, else an exercise on it not yet secure, else an activity
+// on its topic not yet handed in. Outcome is null where only an exercise tied to no outcome shows the gap.
 type Recommendation struct {
-	SubjectKey  string     `json:"subject_key"`
-	SubjectName string     `json:"subject_name"`
-	TopicID     int64      `json:"topic_id"`
-	TopicName   string     `json:"topic_name"`
-	Outcome     OutcomeRef `json:"outcome"`
-	Reason      string     `json:"reason"`
-	Exercise    *Ref       `json:"exercise"`
-	Activity    *Ref       `json:"activity"`
+	SubjectKey  string         `json:"subject_key"`
+	SubjectName string         `json:"subject_name"`
+	TopicID     int64          `json:"topic_id"`
+	TopicName   string         `json:"topic_name"`
+	Outcome     *OutcomeRef    `json:"outcome"`
+	Reason      string         `json:"reason"`
+	Study       *studyrecs.Set `json:"study"`
+	Exercise    *Ref           `json:"exercise"`
+	Activity    *Ref           `json:"activity"`
 }
 
 // Levels counts an assessment's criteria by level.
@@ -216,12 +233,15 @@ type view struct {
 	s          subjectInput
 	activities []dbgen.ProgressActivitiesRow
 	exercises  []dbgen.ProgressExercisesRow
+	bests      map[int64][]dbgen.ExerciseOutcomeBestsRow // by exercise, where its questions practise outcomes of their own
 	teams      map[int64]dbgen.ProgressTeamsRow
 	evidence   map[int64][]dbgen.ProgressEvidenceRow // by outcome, newest first
+	// transferred are the outcomes shown again on unfamiliar work.
+	transferred map[int64]bool
 }
 
 func viewOf(in progressInput, s subjectInput, evidence map[int64][]dbgen.ProgressEvidenceRow) view {
-	v := view{s: s, teams: in.teams, evidence: evidence}
+	v := view{s: s, teams: in.teams, evidence: evidence, transferred: in.transferred, bests: bestsByExercise(in.byOutcome)}
 	p, ok := s.pair()
 	if !ok {
 		return v
@@ -237,6 +257,35 @@ func viewOf(in progressInput, s subjectInput, evidence map[int64][]dbgen.Progres
 		}
 	}
 	return v
+}
+
+func bestsByExercise(rows []dbgen.ExerciseOutcomeBestsRow) map[int64][]dbgen.ExerciseOutcomeBestsRow {
+	out := map[int64][]dbgen.ExerciseOutcomeBestsRow{}
+	for _, r := range rows {
+		out[r.ExerciseID] = append(out[r.ExerciseID], r)
+	}
+	return out
+}
+
+// exercisesOn is the exercises that practise the outcome, each with the learner's best on its questions for it.
+func (v view) exercisesOn(outcome int64) []dbgen.ProgressExercisesRow {
+	out := []dbgen.ProgressExercisesRow{}
+	for _, e := range v.exercises {
+		bests := v.bests[e.ID]
+		if len(bests) == 0 {
+			if e.OutcomeID.Valid && e.OutcomeID.Int64 == outcome {
+				out = append(out, e)
+			}
+			continue
+		}
+		for _, b := range bests {
+			if b.OutcomeID == outcome {
+				e.Best = b.Best
+				out = append(out, e)
+			}
+		}
+	}
+	return out
 }
 
 func evidenceByOutcome(rows []dbgen.ProgressEvidenceRow) map[int64][]dbgen.ProgressEvidenceRow {
@@ -283,7 +332,11 @@ func (v view) measures(topic int64) Measures {
 	}
 	for _, o := range v.s.outcomes {
 		if topic == 0 || o.TopicID == topic {
-			m.Outcomes.add(v.level(o.ID))
+			level := v.level(o.ID)
+			m.Outcomes.add(level)
+			if !v.s.toCome[o.TopicID] {
+				m.Outcomes.Due.add(level, v.transferred[o.ID])
+			}
 		}
 	}
 	return m
@@ -334,6 +387,21 @@ func (p *Practice) add(reading string) {
 		p.Developing++
 	case readingGap:
 		p.Gap++
+	}
+}
+
+func (d *Due) add(level string, transferred bool) {
+	d.Of++
+	if level == "" {
+		return
+	}
+	d.Assessed++
+	if level != levelDemonstrating {
+		return
+	}
+	d.Demonstrating++
+	if transferred {
+		d.TransferVerified++
 	}
 }
 
@@ -415,15 +483,9 @@ func (v view) outcome(o dbgen.CoverageOutcomesRow) OutcomeProgress {
 // practice is the exercise on the outcome the learner tried last, else the first one, nil without any.
 func (v view) practice(outcome int64) *OutcomePractice {
 	var pick *dbgen.ProgressExercisesRow
-	for i, e := range v.exercises {
-		if !e.OutcomeID.Valid || e.OutcomeID.Int64 != outcome {
-			continue
-		}
-		switch {
-		case pick == nil:
-			pick = &v.exercises[i]
-		case e.TriedAt.Valid && (!pick.TriedAt.Valid || e.TriedAt.Time.After(pick.TriedAt.Time)):
-			pick = &v.exercises[i]
+	for _, e := range v.exercisesOn(outcome) {
+		if pick == nil || (e.TriedAt.Valid && (!pick.TriedAt.Valid || e.TriedAt.Time.After(pick.TriedAt.Time))) {
+			pick = &e
 		}
 	}
 	if pick == nil {

@@ -53,6 +53,13 @@ func TestWatchingALessonKeepsTheLearnersPlaceAndFinishesIt(t *testing.T) {
 	if l := lessonIn(t, body, intro); l["watched"] != float64(842) || l["done"] != true {
 		t.Errorf("restarted after finishing: %v", l)
 	}
+	// Watching, at any speed and however often, says nothing of what the learner can do (the audit's T03).
+	var claims int
+	if err := v.w.Pool.QueryRow(context.Background(), `SELECT (SELECT count(*) FROM competency_evidence WHERE learner_id = $1)
+		+ (SELECT count(*) FROM learner_skill_mastery WHERE learner_id = $1) + (SELECT count(*) FROM learner_mastery_history WHERE learner_id = $1)`,
+		v.learner).Scan(&claims); err != nil || claims != 0 {
+		t.Errorf("watching a video made %d claims about the learner's skill (%v)", claims, err)
+	}
 
 	if code, _ := v.w.Call(v.learner, http.MethodPut, lessonPath(intro, "progress/"), map[string]any{"seconds": -1}); code != http.StatusBadRequest {
 		t.Errorf("a negative place = %d", code)

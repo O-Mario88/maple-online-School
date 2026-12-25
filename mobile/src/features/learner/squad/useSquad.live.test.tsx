@@ -8,8 +8,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { Linking } from 'react-native';
 
 const mockFetch = jest.fn();
+const mockPick = jest.fn();
+jest.mock('@/features/learner/exams/apply/documentFiles', () => ({ pickFiles: () => mockPick(), postFile: jest.fn() }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ router: { push: (to: unknown) => mockPush(to) } }));
 jest.mock('@/lib/api/client', () => ({
   api: { GET: jest.fn(), POST: jest.fn(), PATCH: jest.fn(), DELETE: jest.fn(), PUT: jest.fn() },
   session: { fetch: (req: Request) => mockFetch(req) },
@@ -18,6 +23,8 @@ jest.mock('@/lib/api/client', () => ({
 
 // eslint-disable-next-line import/first -- load after the mocks
 import { type ApiLearnerSquadsResponse, useSquadLive } from '@/features/learner/records-api';
+// eslint-disable-next-line import/first -- load after the mocks
+import { api } from '@/lib/api/client';
 // eslint-disable-next-line import/first -- load after the mocks
 import { mock } from '@/mock';
 // eslint-disable-next-line import/first -- load after the mocks
@@ -30,10 +37,15 @@ const live = (over: Partial<SquadLive> = {}): SquadLive => ({
   send: jest.fn(async () => ({ held: false })),
   setTask: jest.fn(async () => undefined),
   report: jest.fn(async () => ({ notified: true })),
+  join: jest.fn(async () => undefined),
+  remind: jest.fn(async () => undefined),
+  react: jest.fn(async () => undefined),
+  setNotice: jest.fn(async () => undefined),
+  sendFile: jest.fn(async () => true),
   ...over,
 });
 
-afterEach(() => mockFetch.mockReset());
+afterEach(() => [mockFetch, mockPick, mockPush].forEach((m) => m.mockReset()));
 
 describe('the squad page with the API behind it', () => {
   it('offers no invitation where the teacher made the squad, which has no join code', async () => {
@@ -103,6 +115,119 @@ describe('the squad page with the API behind it', () => {
     await act(async () => second.result.current.toggleTask(open.id));
     expect(second.result.current.taskDone(open.id)).toBe(false);
     expect(second.result.current.toastText).toBe('Task not found.');
+  });
+
+  it('joins a call while it is open, and otherwise opens the chat where the question is answered', async () => {
+    const api = live();
+    const { result } = await renderHook(() => useSquad(room, squad, api));
+    await act(async () => result.current.join({ ...squad.sessions[0], id: '12', call: true }));
+    expect(api.join).toHaveBeenCalledWith('12');
+    expect(result.current.tab).toBe('Overview');
+
+    await act(async () => result.current.join({ ...squad.sessions[0], id: '12', call: false }));
+    expect(api.join).toHaveBeenCalledTimes(1);
+    expect(result.current.tab).toBe('Chat');
+
+    const early = live({ join: jest.fn(async () => Promise.reject(new Error('The call opens 10 minutes before it starts.'))) });
+    const second = await renderHook(() => useSquad(room, squad, early));
+    await act(async () => second.result.current.join({ ...squad.sessions[0], call: true }));
+    expect(second.result.current.toastText).toBe('The call opens 10 minutes before it starts.');
+  });
+
+  it('sets a reminder on the server, and takes it back when the server refuses', async () => {
+    const session = { ...squad.sessions[1], id: '12', reminder: 'squad:12' };
+    const api = live();
+    const { result } = await renderHook(() => useSquad(room, { ...squad, sessions: [session] }, api));
+    await act(async () => result.current.remind(session));
+    expect(api.remind).toHaveBeenCalledWith('squad:12', true);
+    expect(result.current.reminded('12')).toBe(true);
+
+    const refusing = live({ remind: jest.fn(async () => Promise.reject(new Error('This has already started.'))) });
+    const second = await renderHook(() => useSquad(room, { ...squad, sessions: [session] }, refusing));
+    await act(async () => second.result.current.remind(session));
+    expect(second.result.current.reminded('12')).toBe(false);
+    expect(second.result.current.toastText).toBe('This has already started.');
+
+    const before = await renderHook(() => useSquad(room, { ...squad, sessions: [{ ...session, reminded: true }] }, live()));
+    expect(before.result.current.reminded('12')).toBe(true);
+  });
+
+  it('gives a reaction to the whole squad, and takes it back when the server refuses', async () => {
+    const [message] = squad.chat;
+    const reacting = { ...squad, chat: [{ ...message, reactions: { '👍': 3 }, reacted: ['👍'] }] };
+    const [mine] = reacting.chat;
+    let done = () => {};
+    const api = live({ react: jest.fn(() => new Promise<void>((resolve) => (done = resolve))) });
+    const { result } = await renderHook(() => useSquad(room, reacting, api));
+    expect(result.current.reacted(mine, '👍')).toBe(true);
+    await act(async () => void result.current.react(mine, '👍'));
+    expect(api.react).toHaveBeenCalledWith(mine.id, '👍', false);
+    expect(result.current.reactions(mine)).toEqual({ '👍': 2 });
+    await act(async () => void result.current.react(mine, '👍'));
+    expect(api.react).toHaveBeenCalledTimes(1);
+    await act(async () => done());
+
+    const refusing = live({ react: jest.fn(async () => Promise.reject(new Error('Squad chat is not open yet.'))) });
+    const second = await renderHook(() => useSquad(room, reacting, refusing));
+    await act(async () => second.result.current.react(mine, '❤️'));
+    expect(second.result.current.reactions(mine)).toEqual({ '👍': 3 });
+    expect(second.result.current.toastText).toBe('Squad chat is not open yet.');
+  });
+
+  it('keeps a notice switch on the server, and puts it back when the server refuses', async () => {
+    const api = live();
+    const { result } = await renderHook(() => useSquad(room, { ...squad, notices: { chat: true, sessions: false, goal: false } }, api));
+    expect((['chat', 'sessions', 'goal'] as const).map((n) => result.current.notice(n))).toEqual([true, false, false]);
+    await act(async () => result.current.setNotice('goal'));
+    expect(api.setNotice).toHaveBeenCalledWith('goal', true);
+    expect(result.current.notice('goal')).toBe(true);
+
+    const second = await renderHook(() => useSquad(room, squad, live({ setNotice: jest.fn(async () => Promise.reject(new Error('No connection.'))) })));
+    await act(async () => second.result.current.setNotice('chat'));
+    expect(second.result.current.notice('chat')).toBe(true);
+  });
+
+  it('sends a photo of working with the words written, where the squad takes files', async () => {
+    const api = live();
+    const { result } = await renderHook(() => useSquad(room, { ...squad, files: true }, api));
+    await act(async () => result.current.attach());
+    expect(api.sendFile).not.toHaveBeenCalled();
+    expect(result.current.held).toBe('Write what your photo or PDF shows, then attach it.');
+    await act(async () => result.current.setDraft('My working for 60 cards'));
+    await act(async () => result.current.attach());
+    expect(api.sendFile).toHaveBeenCalledWith('My working for 60 cards');
+    expect(result.current.draft).toBe('');
+    expect(result.current.toastText).toBe('Your teacher looks at files first. The squad sees yours once it is kept.');
+
+    const closed = await renderHook(() => useSquad(room, squad, live()));
+    await act(async () => closed.result.current.attach());
+    expect(closed.result.current.tab).toBe('Resources');
+  });
+
+  it('says what is not there, and never that something was saved, planned or recorded', async () => {
+    const { result } = await renderHook(() => useSquad(room, { ...squad, subject_key: 'class-49' }, live()));
+    await act(async () => result.current.download('r1', 'Notes'));
+    expect(result.current.downloaded('r1')).toBe(false);
+    expect(result.current.toastText).toMatch(/not available yet/);
+    await act(async () => result.current.startSession());
+    expect([result.current.tab, result.current.toastText]).toEqual(['Study Sessions', 'Your teacher plans the study sessions. They are listed here.']);
+    await act(async () => result.current.createTask());
+    expect([result.current.tab, result.current.toastText]).toEqual(['Tasks', "Your teacher sets the squad's group work. It is listed here."]);
+    await act(async () => result.current.voice());
+    expect(result.current.toastText).toMatch(/not available in squads yet/);
+    expect(mockPush).not.toHaveBeenCalled();
+    await act(async () => result.current.practise());
+    expect(mockPush).toHaveBeenCalledWith('/learn/subjects/class-49?tab=exercises');
+  });
+
+  it('opens group work on its own page instead of ticking it', async () => {
+    const api = live();
+    const work = { id: 'project-9', title: 'Market stall', who: 'Group work', due: '', done: false, link: '/learn/subjects/class-49?tab=projects&project=9' };
+    const { result } = await renderHook(() => useSquad(room, { ...squad, tasks: [work] }, api));
+    await act(async () => result.current.toggleTask('project-9'));
+    expect(mockPush).toHaveBeenCalledWith(work.link);
+    expect(api.setTask).not.toHaveBeenCalled();
+    expect(result.current.taskDone('project-9')).toBe(false);
   });
 
   it('sends Report a problem and says who will look, or that nobody looks after the squad', async () => {
@@ -175,7 +300,7 @@ describe('the squad page’s calls to the API', () => {
     await act(async () => result.current.send('Supplier A is cheaper from 81 cards'));
 
     expect(sent()).toEqual(['POST http://api.test/api/v1/learner/squads/fractions-cohort/messages/']);
-    expect(await (mockFetch.mock.calls[0][0] as Request).json()).toEqual({ body: 'Supplier A is cheaper from 81 cards' });
+    expect(await (mockFetch.mock.calls[0][0] as Request).json()).toEqual({ body: 'Supplier A is cheaper from 81 cards', client_key: expect.any(String) });
     await waitFor(() => expect(chatOf(qc)).toEqual([{ id: '41', who: 'u1', time: '2:05 PM', text: 'Supplier A is cheaper from 81 cards', reactions: {} }]));
   });
 
@@ -195,6 +320,46 @@ describe('the squad page’s calls to the API', () => {
     expect(chatOf(qc)).toEqual([]);
   });
 
+  it('sends the same words again under the same name until they are answered', async () => {
+    const { wrapper } = setUp();
+    const { result } = await renderHook(() => useSquadLive('fractions-cohort', stored.squads[0].tasks), { wrapper });
+    mockFetch.mockRejectedValueOnce(new Error('No connection'));
+    await expect(result.current.send('Hello')).rejects.toThrow();
+    for (const id of ['1', '2']) {
+      answer(201, { id, who: 'u1', time: '2:05 PM', text: 'Hello' });
+      await act(async () => void (await result.current.send('Hello')));
+    }
+    const keys = await Promise.all(mockFetch.mock.calls.map(async ([req]) => ((await (req as Request).json()) as { client_key: string }).client_key));
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
+  it('puts the squad’s reactions and the learner’s switches where the page reads them', async () => {
+    const { qc, wrapper } = setUp();
+    const { result } = await renderHook(() => useSquadLive('fractions-cohort', stored.squads[0].tasks), { wrapper });
+    answer(201, { id: '41', who: 'u1', time: '2:05 PM', text: 'Hello' });
+    await act(async () => void (await result.current.send('Hello')));
+    answer(200, { reactions: { '👍': 2 }, reacted: ['👍'] });
+    await act(async () => result.current.react('41', '👍', true));
+    expect(chatOf(qc)[0]).toMatchObject({ reactions: { '👍': 2 }, reacted: ['👍'] });
+    answer(200, { chat: false, sessions: true, goal: false });
+    await act(async () => result.current.setNotice('chat', false));
+    expect(qc.getQueryData<ApiLearnerSquadsResponse>(['learner', 'squads'])!.squads[0].notices).toEqual({ chat: false, sessions: true, goal: false });
+    expect(sent().slice(1)).toEqual([
+      'PUT http://api.test/api/v1/learner/squads/fractions-cohort/messages/41/reactions/',
+      'PUT http://api.test/api/v1/learner/squads/fractions-cohort/notices/',
+    ]);
+    expect(await (mockFetch.mock.calls[2][0] as Request).json()).toEqual({ chat: false });
+  });
+
+  it('sends nothing when no file is chosen', async () => {
+    const { wrapper } = setUp();
+    const { result } = await renderHook(() => useSquadLive('fractions-cohort', stored.squads[0].tasks), { wrapper });
+    mockPick.mockResolvedValueOnce([]);
+    await expect(result.current.sendFile('My working')).resolves.toBe(false);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
   it('ticks the task by its record and sends a report', async () => {
     const { wrapper } = setUp();
     const { result } = await renderHook(() => useSquadLive('fractions-cohort', stored.squads[0].tasks), { wrapper });
@@ -212,5 +377,24 @@ describe('the squad page’s calls to the API', () => {
     ]);
     expect(await (mockFetch.mock.calls[0][0] as Request).json()).toEqual({ done: true });
     expect(told).toEqual({ notified: true });
+  });
+
+  it('opens the call the server gives, sets a reminder and takes it off again', async () => {
+    const { wrapper } = setUp();
+    const { result } = await renderHook(() => useSquadLive('fractions-cohort', stored.squads[0].tasks), { wrapper });
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    answer(200, { link: 'https://teams.microsoft.com/l/x' });
+    await act(async () => result.current.join('12'));
+    expect(sent()).toEqual(['POST http://api.test/api/v1/learner/squads/fractions-cohort/sessions/12/join/']);
+    expect(open).toHaveBeenCalledWith('https://teams.microsoft.com/l/x');
+
+    (api.POST as jest.Mock).mockResolvedValue({ data: {} });
+    await act(async () => result.current.remind('squad:12', true));
+    expect(api.POST).toHaveBeenCalledWith('/api/v1/reminders/', { body: { item: 'squad:12' } });
+
+    // The server answers a removal with nothing at all.
+    (api.DELETE as jest.Mock).mockResolvedValue({});
+    await act(async () => result.current.remind('squad:12', false));
+    expect(api.DELETE).toHaveBeenCalledWith('/api/v1/reminders/', { params: { query: { item: 'squad:12' } } });
   });
 });

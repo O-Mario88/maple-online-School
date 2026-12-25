@@ -146,6 +146,8 @@ type PracticalPayload struct {
 	SubjectKey      string `json:"subject_key"`
 	TopicID         string `json:"topic_id"`
 	Kind            string `json:"kind"`
+	OutcomeID       string `json:"outcome_id,omitempty"`
+	Level           string `json:"level,omitempty"`
 	TeacherVerified bool   `json:"teacher_verified"`
 	Demonstrated    bool   `json:"demonstrated"`
 	AssessedAt      string `json:"assessed_at,omitempty"`

@@ -83,8 +83,8 @@ func (h *Handler) MountFollow(r chi.Router, requireUser func(http.Handler) http.
 	r.Group(func(r chi.Router) {
 		r.Use(requireUser)
 		r.Get("/api/v1/storefronts/{handle}/follow/", h.following)
-		r.With(httpx.RateLimit(followLimit, followWindow)).Put("/api/v1/storefronts/{handle}/follow/", h.follow(true))
-		r.With(httpx.RateLimit(followLimit, followWindow)).Delete("/api/v1/storefronts/{handle}/follow/", h.follow(false))
+		r.With(identity.RateLimit(followLimit, followWindow)).Put("/api/v1/storefronts/{handle}/follow/", h.follow(true))
+		r.With(identity.RateLimit(followLimit, followWindow)).Delete("/api/v1/storefronts/{handle}/follow/", h.follow(false))
 	})
 }
 

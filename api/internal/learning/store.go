@@ -14,6 +14,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
 
@@ -151,6 +152,9 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 		if err := q.SetAssessmentSchoolClasses(ctx, dbgen.SetAssessmentSchoolClassesParams{AssessmentID: row.ID, ClassIds: in.SchoolClasses}); err != nil {
 			return Assessment{}, fmt.Errorf("set the assignment's school classes: %w", err)
 		}
+	}
+	if row.TopicID, row.TermID, err = align(ctx, q, row.ID, in.Alignment); err != nil {
+		return Assessment{}, err
 	}
 	a := toAssessment(dbgen.ListVisibleAssessmentsRow(row))
 	a.Questions = []Question{}
@@ -342,7 +346,7 @@ func (s *PostgresStore) ListStaffGrades(ctx context.Context, schools []int64, pa
 
 // Grade records or updates the grade for a submission the staff member can
 // reach, and marks the submission graded. It reports whether it was new.
-func (s *PostgresStore) Grade(ctx context.Context, staffSchools []int64, submissionID int64, score float64, feedback *string) (Grade, bool, error) {
+func (s *PostgresStore) Grade(ctx context.Context, staffSchools []int64, marker, submissionID int64, score float64, feedback *string) (Grade, bool, error) {
 	var (
 		out     Grade
 		created bool
@@ -367,13 +371,25 @@ func (s *PostgresStore) Grade(ctx context.Context, staffSchools []int64, submiss
 		if feedback != nil {
 			text = pgtype.Text{String: *feedback, Valid: true}
 		}
+		if err := q.LockSubmission(ctx, submissionID); err != nil {
+			return fmt.Errorf("hold the submission: %w", err)
+		}
 		before, err := worknotes.MarkBefore(ctx, q, submissionID)
 		if err != nil {
 			return err
 		}
-		row, err := q.UpsertGrade(ctx, dbgen.UpsertGradeParams{SubmissionID: submissionID, Score: value, TeacherFeedback: text})
+		row, err := q.UpsertGrade(ctx, dbgen.UpsertGradeParams{SubmissionID: submissionID, Score: value, TeacherFeedback: text, MarkedByID: pgtype.Int8{Int64: marker, Valid: true}})
 		if err != nil {
 			return fmt.Errorf("save grade: %w", err)
+		}
+		if before != nil && *before != score {
+			// Its levels on learning outcomes belonged to the rubric of the mark this one replaces.
+			if _, err := q.SupersedeEvidence(ctx, dbgen.SupersedeEvidenceParams{SourceKind: worknotes.AssignmentEvidence, SourceID: submissionID}); err != nil {
+				return fmt.Errorf("replace the evidence: %w", err)
+			}
+			if err := studyrecs.SettleWork(ctx, tx, worknotes.AssignmentEvidence, submissionID); err != nil {
+				return err
+			}
 		}
 		if err := q.MarkSubmissionGraded(ctx, submissionID); err != nil {
 			return fmt.Errorf("mark graded: %w", err)

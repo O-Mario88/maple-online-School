@@ -279,7 +279,7 @@ function Path({ v }: { v: V }) {
   return (
     <View style={s.side}>
       <Text style={s.sideTitle}>{`Learning Path: ${v.pathTopic}`}</Text>
-      <Text style={s.sideSub}>{`Complete the lessons to master ${v.pathTopic}.`}</Text>
+      <Text style={s.sideSub}>{`Complete the lessons on ${v.pathTopic}.`}</Text>
       <View style={s.steps}>
         {v.path.map((l) => {
           const st = lessonStatus(l);
@@ -431,7 +431,7 @@ export function VideoLessonsPhone({ hub, avatar, subject }: { hub: Hub; avatar?:
   const v = useVideoLessons(hub, subject);
   return (
     <View style={s.phoneRoot}>
-      <ScrollView contentContainerStyle={s.phone}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={s.phone}>
         <View style={s.headP}>
           <View style={[s.headIcon, s.headIconP]}>
             <Icon name="playFill" size={22} color={L.blue} />

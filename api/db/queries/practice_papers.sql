@@ -9,17 +9,19 @@ SELECT p.id, p.board, p.subject, p.year, p.paper, p.exam, p.subject_name, p.sect
        (SELECT count(*) FROM practice_questions q WHERE q.paper_id = p.id)::bigint AS questions,
        p.total_marks,
        EXISTS (SELECT 1 FROM practice_paper_saves s WHERE s.paper_id = p.id AND s.user_id = sqlc.arg(user_id)) AS saved,
-       COALESCE(p.label, (SELECT pp.paper_label FROM past_papers pp WHERE pp.board = p.board AND pp.subject = p.subject AND pp.year = p.year),
-                'unclassified')::text AS label
+       practice_paper_label(p.id)::text AS label,
+       p.source, p.permitted_use
 FROM practice_papers p
 WHERE p.published AND EXISTS (SELECT 1 FROM practice_questions q WHERE q.paper_id = p.id)
   AND (p.curriculum_neutral OR p.curriculum_id = sqlc.arg(curriculum_id)::bigint)
 ORDER BY p.year DESC, p.exam, p.subject_name, p.paper;
 
 -- name: PublishedPracticePaper :one
-SELECT id, board, subject, year, paper, exam, subject_name, subject_short, section, sub, minutes
-FROM practice_papers WHERE id = sqlc.arg(id) AND published
-  AND (curriculum_neutral OR curriculum_id = sqlc.arg(curriculum_id)::bigint);
+SELECT p.id, p.board, p.subject, p.year, p.paper, p.exam, p.subject_name, p.subject_short, p.section, p.sub, p.minutes,
+       p.source, p.permitted_use,
+       practice_paper_label(p.id)::text AS label
+FROM practice_papers p WHERE p.id = sqlc.arg(id) AND p.published
+  AND (p.curriculum_neutral OR p.curriculum_id = sqlc.arg(curriculum_id)::bigint);
 
 -- name: PracticeQuestions :many
 SELECT n, text, figure_asset, figure_label, options, answer, domain, summary, steps, scheme, topic
@@ -40,6 +42,18 @@ DELETE FROM practice_questions WHERE paper_id = $1;
 INSERT INTO practice_questions (paper_id, n, text, figure_asset, figure_label, options, answer, domain, summary, steps, scheme, topic)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12);
 
+-- name: TiePracticeQuestion :execrows
+-- The curriculum topic the question tests: its class and name in the paper's subject and curriculum. A topic Maple does
+-- not hold leaves the question untied.
+UPDATE practice_questions q SET topic_id = t.id
+FROM practice_papers p, curriculum_topic t
+JOIN curriculum_subject s ON s.id = t.subject_id
+JOIN curriculum_classlevel cl ON cl.id = t.class_level_id
+JOIN curriculum_educationlevel el ON el.id = cl.level_id
+WHERE q.paper_id = sqlc.arg(paper_id) AND q.n = sqlc.arg(n) AND p.id = q.paper_id
+  AND lower(s.name) = lower(p.subject_name) AND el.track_id = p.curriculum_id
+  AND cl.name = sqlc.arg(class_name) AND lower(t.name) = lower(sqlc.arg(topic_name));
+
 -- ---- a learner's own record: saved papers and attempts (migration 00045) ------------------------
 
 -- name: SavePracticePaper :exec
@@ -51,7 +65,7 @@ ON CONFLICT (user_id, paper_id) DO NOTHING;
 DELETE FROM practice_paper_saves WHERE user_id = sqlc.arg(user_id) AND paper_id = sqlc.arg(paper_id);
 
 -- name: DropUnfinishedPracticeAttempt :exec
-DELETE FROM practice_attempts WHERE user_id = sqlc.arg(user_id) AND paper_id = sqlc.arg(paper_id) AND NOT completed;
+DELETE FROM practice_attempts WHERE user_id = sqlc.arg(user_id) AND paper_id = sqlc.arg(paper_id) AND NOT completed AND NOT set_aside;
 
 -- name: InsertPracticeAttempt :one
 INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed)
@@ -64,7 +78,7 @@ SELECT count(*)::bigint FROM practice_attempts WHERE user_id = sqlc.arg(user_id)
 
 -- name: PracticeAttempts :many
 -- This learner's attempts, newest first, with the paper each was on.
-SELECT a.id, a.paper_id, a.answered, a.correct, a.total, a.completed, a.created_at, p.exam, p.subject_name, p.year, p.paper
+SELECT a.id, a.paper_id, a.mode, a.answered, a.correct, a.total, a.completed, a.created_at, p.exam, p.subject_name, p.year, p.paper
 FROM practice_attempts a JOIN practice_papers p ON p.id = a.paper_id
 WHERE a.user_id = sqlc.arg(user_id)
 ORDER BY a.created_at DESC, a.id DESC

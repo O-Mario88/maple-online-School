@@ -16,6 +16,8 @@ export interface RubricCriterionDef {
   readonly title: string;
   readonly description: string;
   readonly weight: number; // sums to 1.0
+  /** Set on a criterion of the teacher's own rubric: the marks the API gives it. */
+  readonly marks?: number;
 }
 
 export const RUBRIC_DEFS: readonly RubricCriterionDef[] = [
@@ -103,11 +105,15 @@ export interface GradingSubmission {
   readonly steps: readonly WorkedStep[];
   readonly score: number | null;
   readonly suggestedScore: number | null;
+  /** The suggestion's marks by criterion, where it was made on the teacher's own rubric; the sample has only a score. */
+  readonly suggestedMarks?: Readonly<Record<string, number>>;
   readonly maxScore: number;
   readonly feedback: string;
   readonly gradedAt: string | null;
   readonly rubricScores: Readonly<Record<string, number>>;
   readonly quickComments: readonly string[];
+  /** The rubric the teacher wrote for the work; empty where they wrote none. */
+  readonly ownRubric: readonly RubricCriterionDef[];
 }
 
 export interface GradingViewModel {
@@ -132,13 +138,16 @@ export function initialsOf(name: string): string {
 }
 
 /** The rubric a piece of work is marked with; one already marked keeps the rubric it was marked under. */
-export function rubricFor(sub: Pick<GradingSubmission, 'handIn' | 'rubricScores'> | null): readonly RubricCriterionDef[] {
+export function rubricFor(sub: Pick<GradingSubmission, 'handIn' | 'rubricScores' | 'ownRubric'> | null): readonly RubricCriterionDef[] {
   if (!sub || typeof sub.rubricScores.correctness === 'number') return RUBRIC_DEFS;
-  return sub.handIn || typeof sub.rubricScores.relevance === 'number' ? RACE_DEFS : RUBRIC_DEFS;
+  if (typeof sub.rubricScores.relevance === 'number') return RACE_DEFS;
+  if (sub.ownRubric.length > 0) return sub.ownRubric;
+  return sub.handIn ? RACE_DEFS : RUBRIC_DEFS;
 }
 
 /** Each criterion's marks. RACE shares them evenly, what is left over going one each to the first; the API reads them so too. */
 export function criterionMaxes(maxScore: number, defs: readonly RubricCriterionDef[] = RUBRIC_DEFS): Record<string, number> {
+  if (defs.some((d) => d.marks !== undefined)) return Object.fromEntries(defs.map((d) => [d.key, d.marks ?? 0]));
   const total = Math.max(1, Math.round(maxScore));
   if (defs === RACE_DEFS) {
     const each = Math.floor(total / defs.length);
@@ -154,14 +163,19 @@ function shareOut(target: number, maxScore: number, defs: readonly RubricCriteri
   const maxes = criterionMaxes(maxScore, defs);
   const ratio = maxScore > 0 ? Math.min(1, Math.max(0, target / maxScore)) : 0;
   const last = defs.length - 1;
-  return defs.reduce<Record<string, number>>((marks, d, i) => {
+  const shared = defs.reduce<Record<string, number>>((marks, d, i) => {
     const left = Math.max(0, target - sumRubric(marks));
     return { ...marks, [d.key]: Math.min(maxes[d.key], i === last ? left : Math.min(left, Math.round(maxes[d.key] * ratio))) };
   }, {});
+  // A rubric of many small criteria can round away more than its last one holds: the others with room take the rest.
+  return defs.reduce<Record<string, number>>((marks, d) => {
+    const more = Math.min(maxes[d.key] - marks[d.key], Math.max(0, target - sumRubric(marks)));
+    return { ...marks, [d.key]: marks[d.key] + more };
+  }, shared);
 }
 
 const hasRubricScores = (sub: Pick<GradingSubmission, 'rubricScores'>, defs: readonly RubricCriterionDef[]): boolean =>
-  typeof sub.rubricScores[defs[0].key] === 'number' && typeof sub.rubricScores[defs[1].key] === 'number';
+  defs.slice(0, 2).every((d) => typeof sub.rubricScores[d.key] === 'number');
 
 /**
  * Whether the page opens this work with a score on it: one the teacher gave, or a suggestion the server
@@ -178,6 +192,8 @@ export function initialRubricFor(sub: GradingSubmission): Record<string, number>
     const maxes = criterionMaxes(sub.maxScore, defs);
     return Object.fromEntries(defs.map((d) => [d.key, Math.min(maxes[d.key], Math.max(0, sub.rubricScores[d.key] ?? 0))]));
   }
+  const suggested = sub.score === null || sub.status === 'ai_scored' ? sub.suggestedMarks : undefined;
+  if (suggested && defs.every((d) => typeof suggested[d.key] === 'number')) return Object.fromEntries(defs.map((d) => [d.key, suggested[d.key]]));
   // Nothing marked and nothing suggested: every criterion waits at nothing for the teacher.
   return shareOut(sub.score ?? sub.suggestedScore ?? 0, sub.maxScore, defs);
 }
@@ -245,6 +261,18 @@ function handInOf(s: components['schemas']['TeacherGradingPage']['submissions'][
   };
 }
 
+/** The rubric the teacher wrote for the assignment on the page, criterion by criterion with its marks. */
+function ownRubricOf(active: components['schemas']['TeacherGradingPage']['active_assignment']): readonly RubricCriterionDef[] {
+  const lines = active?.rubric ?? [];
+  const total = lines.reduce((sum, l) => sum + l.max_marks, 0);
+  return lines.map((l) => ({ key: l.key, title: l.name, description: l.description, weight: total > 0 ? l.max_marks / total : 0, marks: l.max_marks }));
+}
+
+/** A ready suggestion's marks by criterion, leaving out any it could not judge. */
+function suggestedMarksOf(suggestion: components['schemas']['MarkingSuggestion'] | null): Record<string, number> {
+  return Object.fromEntries((suggestion?.suggestion?.criteria ?? []).flatMap((c) => (c.marks === null ? [] : [[c.key, c.marks]])));
+}
+
 export function fromApi(data: components['schemas']['TeacherGradingPage']): GradingViewModel {
   const assignments: GradingAssignment[] = data.assignments.map((a) => ({
     id: a.id,
@@ -266,6 +294,7 @@ export function fromApi(data: components['schemas']['TeacherGradingPage']): Grad
         gradedCount: data.active_assignment.graded_count,
       }
     : null;
+  const ownRubric = ownRubricOf(data.active_assignment);
   const submissions: GradingSubmission[] = data.submissions.map((s) => ({
     id: s.id,
     assessmentId: s.assessment_id,
@@ -286,11 +315,13 @@ export function fromApi(data: components['schemas']['TeacherGradingPage']): Grad
     })),
     score: s.score ?? null,
     suggestedScore: s.suggested_score ?? null,
+    suggestedMarks: suggestedMarksOf(s.suggestion),
     maxScore: s.max_score,
     feedback: s.feedback,
     gradedAt: s.graded_at ?? null,
     rubricScores: s.rubric_scores ?? {},
     quickComments: s.quick_comments ?? [],
+    ownRubric,
   }));
   return {
     assignments,
@@ -339,6 +370,7 @@ export function fromMock(g: SpeedGrader, dueAt: string = g.dueAt): GradingViewMo
       // The design draws the paper waiting for review part-scored; that is the sample's own figure.
       rubricScores: s.score === null ? shareOut(Math.round(s.maxScore * SAMPLE_STARTING_SHARE), s.maxScore, RUBRIC_DEFS) : {},
       quickComments: status === 'graded' ? ['Great effort!'] : [],
+      ownRubric: [],
     };
   });
   const graded = submissions.filter((s) => s.status === 'graded').length;

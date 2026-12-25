@@ -3,6 +3,8 @@ package mastery
 import (
 	"context"
 	"fmt"
+	"maps"
+	"strings"
 	"testing"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
@@ -54,20 +56,54 @@ func TestSnapshotFilesEvidenceUnderItsTopic(t *testing.T) {
 	exec(`INSERT INTO grading_graderecord (score, graded_at, submission_id, rubric_scores, quick_comments) VALUES (18, now(), $1, '{}', '{}')`, submission)
 	exercise := scalar(`INSERT INTO exercises (title, curriculum_version_id, class_level_id, subject_id, topic_id, difficulty, origin, status, published_at)
 		VALUES ('Sets practice', $1, $2, $3, $4, 'standard', 'maple', 'published', now()) RETURNING id`, version, level, subject, sets)
+	exec(`INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, score, max_score, checked) VALUES ($1, $2, '{}', '{}', 3, 5, true)`, exercise, learner)
+	// Handing a try in shows the answers, so the full marks of the next one are not the learner's own yet.
 	exec(`INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, score, max_score, checked) VALUES ($1, $2, '{}', '{}', 5, 5, true)`, exercise, learner)
+	// Full marks the learner gave themselves against the model answer.
+	written := scalar(`INSERT INTO exercises (title, curriculum_version_id, class_level_id, subject_id, topic_id, difficulty, origin, status, published_at)
+		VALUES ('Sets explained', $1, $2, $3, $4, 'standard', 'maple', 'published', now()) RETURNING id`, version, level, subject, sets)
+	exec(`INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, self_checks, score, max_score, checked) VALUES ($1, $2, '{}', '{}', '{"1": true}', 5, 5, true)`, written, learner)
 	paper := scalar(`INSERT INTO practice_papers (board, subject, year, paper, exam, subject_name, subject_short, section, minutes)
 		VALUES ('mastery-test', $1, 2025, 'Paper 1', 'UCE', $2, 'Test', 'Section A', 60) RETURNING id`, fmt.Sprintf("mastery-%d", learner), name)
-	for n, title := range []string{"Sets", "Sets", "Quadratic Equations", "Something Else"} {
-		exec(`INSERT INTO practice_questions (paper_id, n, text, options, answer, domain, scheme, topic)
-			VALUES ($1, $2, 'Q', ARRAY['a', 'b'], 0, 'knowledge', '{}', jsonb_build_object('title', $3::text, 'meta', ''))`, paper, n+1, title)
+	// A question is on the topic it is tied to, whatever its own title says.
+	for n, topic := range []any{sets, sets, quadratics, nil} {
+		exec(`INSERT INTO practice_questions (paper_id, n, text, options, answer, domain, scheme, topic, topic_id)
+			VALUES ($1, $2, 'Q', ARRAY['a', 'b'], 0, 'knowledge', '{}', '{"title": "Sets", "meta": ""}', $3)`, paper, n+1, topic)
 	}
 	// Right on questions 1 and 3, wrong on 2, unanswered 4.
 	exec(`INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed) VALUES ($1, $2, '{"1": 0, "2": 1, "3": 0}', 3, 2, 4, true)`, learner, paper)
+	// The same paper again, once its answers had been shown.
+	exec(`INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed) VALUES ($1, $2, '{"1": 0, "2": 0, "3": 0, "4": 0}', 4, 4, 4, true)`, learner, paper)
+	// A timed mock still being sat is no evidence yet, so nothing gives its marks away.
+	exec(`INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed, mode, ends_at)
+		VALUES ($1, $2, '{"1": 1, "2": 1, "3": 1}', 3, 0, 4, false, 'mock', now() + interval '1 hour')`, learner, paper)
+
+	// Work on the topic the learner is given but has not begun, a draft, and another class's work.
+	set := func(title string, published bool, to int64) int64 {
+		id := scalar(`INSERT INTO assessments_assessment (type, source, max_score, created_at, instructions, is_published, title, builder_config, topic_id, created_by_id)
+			VALUES ('assignment', 'teacher', 20, now(), '', $1, $2, '{}', $3, $4) RETURNING id`, published, title, quadratics, teacher)
+		exec(`INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, id, to)
+		return id
+	}
+	extra := []int64{set("Given", true, class), set("Draft", false, class), set("Another class", true, w.Class(school, teacher))}
+	outcome := func(description string) int64 {
+		return scalar(`INSERT INTO curriculum_topiccompetency (description, curriculum_version_id, topic_id) VALUES ($1, $2, $3) RETURNING id`, description, version, quadratics)
+	}
+	solves, explains := outcome("Solves by factors"), outcome("Explains the roots")
+	judged := func(outcome int64, level, ago string) {
+		exec(`INSERT INTO competency_evidence (learner_id, competency_id, level, source_kind, source_id, verified_by, recorded_at)
+			VALUES ($1, $2, $3, 'activity_of_integration', 1, $4, now() - $5::interval)`, learner, outcome, level, teacher, ago)
+	}
+	judged(solves, "developing", "2 days")
+	judged(solves, "demonstrating", "1 day")
 
 	t.Cleanup(func() {
 		topics := []int64{sets, quadratics, notMine}
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM competency_evidence WHERE learner_id = $1`, learner)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_topiccompetency WHERE id = ANY($1)`, []int64{solves, explains})
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM assessments_assessment WHERE id = ANY($1)`, extra)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM practice_papers WHERE id = $1`, paper)
-		_, _ = w.Pool.Exec(ctx, `DELETE FROM exercises WHERE id = $1`, exercise)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM exercises WHERE id = ANY($1)`, []int64{exercise, written})
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM grading_graderecord WHERE submission_id = $1`, submission)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM assessments_submission WHERE id = $1`, submission)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM assessments_assessment WHERE id = $1`, assessment)
@@ -90,17 +126,46 @@ func TestSnapshotFilesEvidenceUnderItsTopic(t *testing.T) {
 	if fmt.Sprint(topics) != "[Sets Quadratic Equations]" {
 		t.Errorf("the topics of the learner's own classes, in order: %v", topics)
 	}
+	plans := map[string][3]int{}
+	for _, s := range req.Skills {
+		plans[s.TopicName] = [3]int{s.EvidencePlan.PublishedAssignments, s.EvidencePlan.PublishedExercises, s.EvidencePlan.PublishedPastPapers}
+	}
+	if want := map[string][3]int{"Sets": {0, 2, 1}, "Quadratic Equations": {2, 0, 1}}; !maps.Equal(plans, want) {
+		t.Errorf("work published for the learner on each topic (assignments, exercises, papers) = %v, want %v", plans, want)
+	}
+	var curriculum string
+	if err := w.Pool.QueryRow(ctx, `SELECT COALESCE(NULLIF(display_name, ''), name) FROM curriculum_curriculumtrack WHERE id = $1`, track).Scan(&curriculum); err != nil {
+		t.Fatal(err)
+	}
+	second := req.Skills[1]
+	if second.CurriculumID != curriculum || second.CurriculumVersion != "mastery-test" || !strings.HasPrefix(second.SourceReference, curriculum) {
+		t.Errorf("the topic's own curriculum = %q %q %q, want %s", second.CurriculumID, second.CurriculumVersion, second.SourceReference, curriculum)
+	}
+	if fmt.Sprint(second.LearningOutcomeIDs) != fmt.Sprintf("[%d %d]", solves, explains) {
+		t.Errorf("the topic's outcomes = %v", second.LearningOutcomeIDs)
+	}
+	if len(req.Practicals) != 1 || req.Practicals[0].OutcomeID != fmt.Sprint(solves) || req.Practicals[0].Level != "demonstrating" ||
+		!req.Practicals[0].Demonstrated || !req.Practicals[0].TeacherVerified || req.Practicals[0].SkillID != skill(quadratics) {
+		t.Errorf("the teacher's latest level on each outcome = %+v", req.Practicals)
+	}
 	if len(req.Assignments) != 1 || req.Assignments[0].SkillID != skill(quadratics) || *req.Assignments[0].Marks != 18 {
 		t.Errorf("the assignment is filed under its topic: %+v", req.Assignments)
 	}
-	if len(req.Exercises) != 1 || req.Exercises[0].SkillID != skill(sets) || req.Exercises[0].CorrectResponses != 5 || !req.Exercises[0].Completed {
-		t.Errorf("the exercise is filed under its topic: %+v", req.Exercises)
+	byExercise := map[string]ExercisePayload{}
+	for _, e := range req.Exercises {
+		byExercise[e.ExerciseID] = e
+	}
+	if e := byExercise[fmt.Sprint(exercise)]; len(req.Exercises) != 2 || e.SkillID != skill(sets) || e.CorrectResponses != 3 || !e.Completed || !e.IsIndependent {
+		t.Errorf("the exercise is filed under its topic by the try made before its answers were shown: %+v", req.Exercises)
+	}
+	if e := byExercise[fmt.Sprint(written)]; e.IsIndependent {
+		t.Errorf("marks the learner gave themselves are sent as independent work: %+v", e)
 	}
 	byTopic := map[string]PastPaperPayload{}
 	for _, p := range req.PastPapers {
 		byTopic[p.SkillID] = p
 	}
-	if p, ok := byTopic[skill(sets)]; len(req.PastPapers) != 2 || !ok || *p.TopicMarksObtained != 1 || *p.TopicMaxMarks != 2 || p.MarksObtained != 2 || p.MaxMarks != 4 {
+	if p, ok := byTopic[skill(sets)]; len(req.PastPapers) != 2 || !ok || *p.TopicMarksObtained != 1 || *p.TopicMaxMarks != 2 || p.MarksObtained != 2 || p.MaxMarks != 4 || p.PaperSource != "maple_practice" {
 		t.Errorf("the paper counts toward Sets by its Sets questions: %+v", req.PastPapers)
 	}
 	if p, ok := byTopic[skill(quadratics)]; !ok || *p.TopicMarksObtained != 1 || *p.TopicMaxMarks != 1 {

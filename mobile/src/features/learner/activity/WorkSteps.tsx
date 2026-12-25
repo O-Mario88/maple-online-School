@@ -11,7 +11,7 @@ import { Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 
-import { CHECKS, type CheckKey, REFLECT_BEFORE, STRATEGIES, type StrategyKey, type TaskResource, WORK_LIMITS, type WorkFile } from './activity-page';
+import { CHECKS, type CheckKey, REFLECT_BEFORE, STRATEGIES, type StrategyKey, takesFiles, type TaskResource, WORK_LIMITS, type WorkFile } from './activity-page';
 import { ui } from './page-style';
 import { IconTap, LinkButton, Numbered, PageButton, TextBox } from './parts';
 import type { ActivityPageState } from './useActivityPage';
@@ -41,28 +41,44 @@ function StepBox({ icon, title, lead, prompt, folded, children }: { icon: IconNa
 
 /** The files attached to one box, and the two ways to add one, where the page can keep files. */
 function useFiles(s: ActivityPageState, where: string) {
-  const attach = s.actions.attach;
+  const attach = takesFiles(s.view.support, where) ? s.attach : null;
   const files = s.view.files.filter((f) => f.where === where);
   const tools =
     attach && s.view.editable ? (
       <>
-        <IconTap icon="paperclip" label="Attach a file" onPress={() => void attach(where, 'file')} />
-        <IconTap icon="camera" label="Take a photo of your work" onPress={() => void attach(where, 'camera')} />
+        <IconTap icon="paperclip" label="Attach a file" onPress={() => attach(where, 'file')} />
+        <IconTap icon="camera" label="Take a photo of your work" onPress={() => attach(where, 'camera')} />
       </>
     ) : undefined;
-  return { tools, list: <Files files={files} onRemove={s.view.editable ? (id) => void s.actions.removeFile(id) : null} /> };
+  return { tools, list: <Files files={files} adding={s.adding === where} onOpen={s.openFile} onRemove={s.view.editable ? s.removeFile : null} /> };
 }
 
-export function Files({ files, onRemove }: { files: readonly WorkFile[]; onRemove: ((id: number) => void) | null }) {
-  if (files.length === 0) return null;
+interface FilesProps {
+  readonly files: readonly WorkFile[];
+  /** A file for this box is on its way to Maple. */
+  readonly adding: boolean;
+  readonly onOpen: ((file: WorkFile) => void) | null;
+  readonly onRemove: ((id: number) => void) | null;
+}
+
+export function Files({ files, adding, onOpen, onRemove }: FilesProps) {
+  if (files.length === 0 && !adding) return null;
   return (
     <View style={ui.wrap}>
       {files.map((f) => (
         <View key={f.id} style={styles.file}>
           <Icon name="doc" size={16} color={Maple.blueText} />
-          <Text style={[ui.quiet, styles.fileName]} numberOfLines={1}>
-            {f.name}
-          </Text>
+          {onOpen ? (
+            <Tap onPress={() => onOpen(f)} label={`Open ${f.name}`} style={styles.fileOpen}>
+              <Text style={[ui.quiet, styles.fileName]} numberOfLines={1}>
+                {f.name}
+              </Text>
+            </Tap>
+          ) : (
+            <Text style={[ui.quiet, styles.fileName]} numberOfLines={1}>
+              {f.name}
+            </Text>
+          )}
           {onRemove ? (
             <Tap onPress={() => onRemove(f.id)} label={`Remove ${f.name}`} style={styles.fileRemove}>
               <Icon name="close" size={14} color={Maple.secondary} />
@@ -70,6 +86,11 @@ export function Files({ files, onRemove }: { files: readonly WorkFile[]; onRemov
           ) : null}
         </View>
       ))}
+      {adding ? (
+        <Text style={ui.quiet} accessibilityLiveRegion="polite">
+          Adding your file
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -282,5 +303,6 @@ const styles = StyleSheet.create({
   tickBoxOn: { borderColor: Maple.blue, backgroundColor: Maple.blue },
   file: { flexDirection: 'row', alignItems: 'center', gap: Space.xxs, paddingLeft: Space.xs, paddingRight: Space.xxs, paddingVertical: Space.xxs, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   fileName: { maxWidth: 220 },
+  fileOpen: { minHeight: 24, justifyContent: 'center', flexShrink: 1 },
   fileRemove: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
 });

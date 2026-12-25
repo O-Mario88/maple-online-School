@@ -7,7 +7,7 @@ import { usePlayback } from '@/features/learner/exam/Walkthrough';
 import { mmss, waveform } from '@/lib/feedback';
 import { dayName } from '@/lib/format/dates';
 
-import type { Message, SquadState } from './useSquad';
+import { type Message, NOBODY_MODERATES, type SquadState } from './useSquad';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
@@ -74,12 +74,12 @@ function Bubble({ s, m, phone }: { s: SquadState; m: Message; phone: boolean }) 
         {m.voice ? <VoiceNote seconds={m.voice} /> : null}
         <View style={styles.reactions}>
           {shown.map(([e, n]) => (
-            <Pressable key={e} style={[styles.reaction, s.reacted(m, e) && styles.reactionOn]} onPress={() => s.react(m, e)} accessibilityRole="button" accessibilityLabel={`${e} ${n}`} accessibilityState={{ selected: s.reacted(m, e) }}>
+            <Pressable key={e} style={[styles.reaction, s.reacted(m, e) && styles.reactionOn]} onPress={() => void s.react(m, e)} accessibilityRole="button" accessibilityLabel={`${e} ${n}`} accessibilityState={{ selected: s.reacted(m, e) }}>
               <Text style={styles.reactionText}>{`${e} ${n}`}</Text>
             </Pressable>
           ))}
           {QUICK.filter((e) => !(e in counts) || counts[e] === 0).map((e) => (
-            <Pressable key={e} style={styles.addReaction} onPress={() => s.react(m, e)} accessibilityRole="button" accessibilityLabel={`React ${e}`}>
+            <Pressable key={e} style={styles.addReaction} onPress={() => void s.react(m, e)} accessibilityRole="button" accessibilityLabel={`React ${e}`}>
               <Text style={styles.addReactionText}>{e}</Text>
             </Pressable>
           ))}
@@ -119,14 +119,14 @@ export function SquadChat({ s, phone = false, onAttach }: { s: SquadState; phone
         </Pressable>
         <TextInput style={styles.input} value={s.draft} onChangeText={s.setDraft} onSubmitEditing={() => void s.send()} placeholder="Type a message..." placeholderTextColor={Maple.secondary} returnKeyType="send" accessibilityLabel="Message the squad" />
         {phone ? null : <Text style={styles.emoji}>🙂</Text>}
-        <Pressable onPress={() => s.toast('Hold to record a voice note in the app')} accessibilityRole="button" accessibilityLabel="Record a voice note" hitSlop={6}>
+        <Pressable onPress={s.voice} accessibilityRole="button" accessibilityLabel="Record a voice note" hitSlop={6}>
           <Icon name="mic" size={18} color={BODY} />
         </Pressable>
         <Pressable style={styles.send} onPress={() => void s.send()} accessibilityRole="button" accessibilityLabel="Send">
           <Icon name="send" size={18} color={Maple.surface} />
         </Pressable>
       </View>
-      <Text style={styles.note}>{`Moderated by ${s.squad.moderator}. Messages with contact details, links or unkind words are held back.`}</Text>
+      <Text style={styles.note}>{`${s.squad.moderator ? `Moderated by ${s.squad.moderator}.` : NOBODY_MODERATES} Messages with contact details, links or unkind words are held back.`}</Text>
     </View>
   );
 }

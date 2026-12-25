@@ -168,6 +168,8 @@ export interface Thread {
   name: string;
   avatar?: Picture;
   subject?: string;
+  /** What the writer called the conversation. */
+  topic?: string;
   child?: string;
   preview: string;
   previewLong: string;

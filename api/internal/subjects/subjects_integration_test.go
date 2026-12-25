@@ -193,6 +193,32 @@ func TestALearnersLibraryListsTheirClassesThenTheirSetUpsOtherSubjects(t *testin
 	}
 }
 
+// A class's stream, such as Senior 1 East, is where a learner is registered. It is a subject of theirs only when
+// lessons are taught in it, as a primary class teacher does.
+func TestAStreamIsNoSubjectUntilLessonsAreTaughtInIt(t *testing.T) {
+	l := newLibraryWorld(t)
+	stream := l.w.Class(l.school, l.teacher)
+	l.exec(`UPDATE classes_class SET title = 'Senior 1 East', class_level_id = $1, is_stream = true WHERE id = $2`, l.level, stream)
+	l.w.Enrol(stream, l.learner)
+	listed := func() bool {
+		_, body := l.get(l.learner, "")
+		for _, s := range list(body["subjects"]) {
+			if s["key"] == fmt.Sprintf("class-%d", stream) {
+				return true
+			}
+		}
+		return false
+	}
+	if listed() {
+		t.Error("a stream with nothing taught in it is listed as a subject")
+	}
+	l.exec(`INSERT INTO lessons_lesson (title, access_mode, scheduled_at, published_at, created_at, parent_class_id)
+		VALUES ('Reading aloud', 'published', now(), now(), now(), $1)`, stream)
+	if !listed() {
+		t.Error("lessons taught in the stream can't be reached")
+	}
+}
+
 // A learner's subjects come from one curriculum at a time (docs/global-curriculum-spec.md §5): their own set-up's
 // unless they choose another of theirs, never one they don't study.
 func TestALearnersLibraryShowsOneCurriculumAtATime(t *testing.T) {
@@ -271,6 +297,7 @@ func TestAnEducationLevelsExamBoardReachesItsSubjects(t *testing.T) {
 func TestASubjectPageHasItsTopicsLessonsAndResources(t *testing.T) {
 	l := newLibraryWorld(t)
 	book, notes, video := l.catalogue()
+	l.exec(`UPDATE curriculum_topic SET term = 2 WHERE id = $1`, l.topics[1])
 
 	code, body := l.get(l.learner, fmt.Sprintf("class-%d/", l.class))
 	if code != http.StatusOK {
@@ -279,6 +306,8 @@ func TestASubjectPageHasItsTopicsLessonsAndResources(t *testing.T) {
 	topics := list(body["topics"])
 	if len(topics) != 2 || topics[0]["name"] != "Fractions" || topics[1]["name"] != "Decimals" {
 		t.Errorf("the curriculum's topics in their order: %v", topics)
+	} else if topics[0]["term"] != nil || topics[1]["term"] != float64(2) {
+		t.Errorf("a topic's term as the syllabus gives it, and none where it gives none: %v", topics)
 	}
 	lessons := list(body["lessons"])
 	if len(lessons) != 2 || lessons[0]["title"] != "Halves and Quarters" || lessons[0]["seconds"] != float64(600) || lessons[0]["done"] != true ||

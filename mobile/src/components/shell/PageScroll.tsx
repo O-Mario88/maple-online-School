@@ -1,16 +1,20 @@
 import { usePathname } from 'expo-router';
-import { type ComponentRef, createContext, lazy, type Ref, Suspense, useContext } from 'react';
+import { type ComponentRef, createContext, lazy, type Ref, Suspense, useCallback, useContext } from 'react';
 import { Platform, ScrollView, type ScrollViewProps, StyleSheet, View } from 'react-native';
 
 import { hasSiteFooter, isPublicFooterPath } from '@/lib/public-footer';
 
 import { MAIN_ID } from './skip-target';
+import { useTypingInView } from './useTypingInView';
 
 /**
  * The footer loads after the page (its own script), so its code and store/social art stay off the
  * first load. It sits below the fold, so nothing visible waits for it.
  */
 const SiteFooter = lazy(() => import('@/features/public/SiteFooter').then((m) => ({ default: m.SiteFooter })));
+
+/** How often a scrolling page says where it is. */
+const SCROLL_NOTED_MS = 100;
 
 /** True inside a page's scroll, so a scroll within it doesn't add a second footer. */
 const InPage = createContext(false);
@@ -25,8 +29,46 @@ type PageScrollProps = ScrollViewProps & {
  * A page's main scroll. In a web browser it ends with the site footer (full on public pages, compact
  * legal bar on signed-in tools); in the iOS and Android apps it is a plain ScrollView. A scroll inside
  * it, a sideways one, and full-screen rooms get no footer.
+ * On an iPhone it makes room for the keyboard and brings the box being typed in into view.
  */
-export function PageScroll({ children, contentContainerStyle, landmark = true, ...props }: PageScrollProps) {
+export function PageScroll(props: PageScrollProps) {
+  return Platform.OS === 'ios' && !props.horizontal ? <IosScroll {...props} /> : <Scroll {...props} />;
+}
+
+/** The page on an iPhone: it keeps the box being typed in above the keyboard. */
+function IosScroll({ ref, onScroll, onContentSizeChange, onFocus, ...props }: PageScrollProps) {
+  const { take, scrolled, look } = useTypingInView();
+  const both = useCallback(
+    (scroll: ComponentRef<typeof ScrollView> | null) => {
+      take(scroll);
+      if (typeof ref === 'function') ref(scroll);
+      else if (ref) ref.current = scroll;
+    },
+    [ref, take],
+  );
+  return (
+    <Scroll
+      automaticallyAdjustKeyboardInsets
+      scrollEventThrottle={SCROLL_NOTED_MS}
+      {...props}
+      ref={both}
+      onScroll={(e) => {
+        scrolled(e.nativeEvent.contentOffset.y);
+        onScroll?.(e);
+      }}
+      onContentSizeChange={(width, height) => {
+        look();
+        onContentSizeChange?.(width, height);
+      }}
+      onFocus={(e) => {
+        look();
+        onFocus?.(e);
+      }}
+    />
+  );
+}
+
+function Scroll({ children, contentContainerStyle, landmark = true, ...props }: PageScrollProps) {
   const nested = useContext(InPage);
   const path = usePathname();
   // The page's own scroll is its main region (audit D-41): screen readers list it, and the skip link lands there.

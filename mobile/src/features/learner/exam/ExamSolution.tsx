@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { UpgradeNote } from '@/features/access/UpgradeNote';
 import { useAccess } from '@/lib/access/access-context';
+import { dayMonthYear } from '@/lib/format/dates';
 
 import { BLUE, BODY, GREEN, INK, letter, MATH, RED } from './ExamParts';
 import type { ExamState, Question } from './useExam';
@@ -43,13 +44,13 @@ function Steps({ q, phone }: { q: Question; phone: boolean }) {
   );
 }
 
-/** The official scheme's line for the question, set against the learner's own answer. */
+/** The marking scheme's line for the question, set against the learner's own answer. */
 function Scheme({ q, s }: { q: Question; s: ExamState }) {
   const chosen = s.sheet.answers[q.n];
   const verdict = chosen == null ? null : chosen === q.answer;
   return (
     <>
-      <Text style={styles.heading}>Official UNEB marking scheme</Text>
+      <Text style={styles.heading}>{s.official ? 'Official UNEB marking scheme' : 'Marking scheme'}</Text>
       <View style={styles.table}>
         <View style={[styles.tr, styles.th]}>
           <Text style={[styles.td, styles.tdQ, styles.thText]}>Qn</Text>
@@ -101,11 +102,12 @@ function Topic({ q }: { q: Question }) {
 }
 
 /** Stands in for the worked steps and the scheme until the learner has checked their answer. */
-function Closed() {
+function Closed({ mock, opensOn }: { mock: boolean; opensOn: string | null }) {
+  const when = opensOn ? `on ${dayMonthYear(opensOn)}` : 'when you submit the paper';
   return (
     <View style={styles.closed}>
       <Icon name="lock" size={18} color={BODY} />
-      <Text style={styles.closedText}>Check your answer to open the worked solution and the marking scheme.</Text>
+      <Text style={styles.closedText}>{mock ? `The worked solution and the marking scheme open ${when}.` : 'Check your answer to open the worked solution and the marking scheme.'}</Text>
     </View>
   );
 }
@@ -113,7 +115,7 @@ function Closed() {
 /** Explanation, marking scheme and related topic for the open question; the first two once it is checked. */
 export function SolutionTabs({ s, phone = false }: { s: ExamState; phone?: boolean }) {
   const [tab, setTab] = useState<Tab>('Explanation');
-  const body = tab === 'Related Topic' ? <Topic q={s.q} /> : !s.revealed ? <Closed /> : tab === 'Explanation' ? <Steps q={s.q} phone={phone} /> : <Scheme q={s.q} s={s} />;
+  const body = tab === 'Related Topic' ? <Topic q={s.q} /> : !s.revealed ? <Closed mock={s.mock} opensOn={s.opensOn} /> : tab === 'Explanation' ? <Steps q={s.q} phone={phone} /> : <Scheme q={s.q} s={s} />;
   return (
     <>
       <View style={[styles.tabs, phone && styles.tabsP]} accessibilityRole="tablist">

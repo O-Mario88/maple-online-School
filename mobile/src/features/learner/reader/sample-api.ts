@@ -86,6 +86,7 @@ async function itemAddress(mock: MockData, id: string, rest: readonly string[], 
   if (what === 'bookmarks' && !page && method === 'GET') return list(r.bookmarks);
   if (what === 'bookmarks' && page) return bookmark(id, Number(page), method);
   if (what === 'highlights' && method === 'GET') return list(r.highlights);
+  if (what === 'questions' && !page && method === 'GET') return json({ questions: [] });
   if (what === 'highlights' && method === 'POST') return addHighlight(id, await bodyOf(request));
   return null;
 }

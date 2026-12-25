@@ -82,6 +82,12 @@ class SkillMasteryResult:
     recommended_next_action: str
     quarantined_count: int = 0
     missed_concepts: list[str] = field(default_factory=list)
+    outcomes_total: int = 0
+    outcomes_assessed: int = 0
+    outcomes_demonstrated: int = 0
+    # What the marked work comes to so far where too little is published for a score. It is for display alone: no
+    # average, gap, history or report is worked out from it.
+    score_so_far: float | None = None
 
 
 @dataclass
@@ -96,6 +102,7 @@ class TopicMasteryResult:
     assessed_coverage_pct: float
     weighted_mastery_score: float | None
     status: MasteryStatus
+    score_so_far: float | None = None  # for display alone, as a skill's is
 
 
 @dataclass
@@ -340,6 +347,11 @@ def calculate_skill_mastery(
             for r in skill_pr
         )
 
+    # A teacher's levels on the topic's learning outcomes. They are shown beside the percentage and never turned into one.
+    outcomes = {r.outcome_id: r for r in sorted(skill_pr, key=lambda r: r.assessed_at or "") if r.outcome_id and r.teacher_verified}
+    outcomes_total = len(set(skill.learning_outcome_ids) | set(outcomes))
+    outcomes_demonstrated = sum(1 for r in outcomes.values() if r.demonstrated)
+
     # --- 5. Platform Content Availability Check (§24 — never blame learner for missing content) ---
     missing_platform_content = (
         (plan.required_assignments > 0 and plan.published_assignments < plan.required_assignments)
@@ -347,12 +359,8 @@ def calculate_skill_mastery(
         or (plan.required_past_papers > 0 and plan.published_past_papers < plan.required_past_papers)
     )
 
-    any_evidence = (
-        len(req_asg_items) > 0
-        or len(req_ex_items) > 0
-        or len(req_pp_items) > 0
-        or len(skill_pr) > 0
-    )
+    scored_evidence = bool(req_asg_items or req_ex_items or req_pp_items)
+    any_evidence = scored_evidence or bool(skill_pr)
 
     # --- 6. Weighted Mastery Score (Part G §20 — no silent weight redistribution!) ---
     all_required_denominators_present = (
@@ -362,12 +370,17 @@ def calculate_skill_mastery(
     )
 
     weighted_score: float | None = None
-    if any_evidence and all_required_denominators_present and not missing_platform_content:
-        weighted_score = (
+    score_so_far: float | None = None
+    if scored_evidence and all_required_denominators_present:
+        worked_out = (
             (asg_mastery_pct or 0.0) * pol.assignment_weight
             + (ex_mastery_pct or 0.0) * pol.exercise_weight
             + (pp_mastery_pct or 0.0) * pol.past_paper_weight
         )
+        if missing_platform_content:
+            score_so_far = worked_out
+        else:
+            weighted_score = worked_out
 
     # --- 7. Qualification Gates & Status (Part G §22–24) ---
     qual_reasons: list[str] = []
@@ -433,6 +446,8 @@ def calculate_skill_mastery(
     # Transparent human-readable calculation explanation (§50)
     if missing_platform_content:
         explanation = "More assessment evidence needed — required Maple assessments for this skill are still being published."
+    elif weighted_score is None and any_evidence:
+        explanation = "Assessed by a teacher — an assignment, independent exercise or past-paper set adds a percentage."
     elif weighted_score is None:
         explanation = "Not yet assessed — complete an assignment, independent exercise, or past-paper set to begin building mastery."
     else:
@@ -444,6 +459,9 @@ def calculate_skill_mastery(
         )
         if status == MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE and qual_reasons:
             explanation += f" Mastery withheld: {qual_reasons[0]}"
+
+    if outcomes:
+        explanation += f" {outcomes_demonstrated} of {outcomes_total} learning outcomes demonstrated; a teacher has assessed {len(outcomes)}."
 
     # Determine next action
     if missing_platform_content:
@@ -509,7 +527,25 @@ def calculate_skill_mastery(
         recommended_next_action=next_action,
         quarantined_count=quarantined_count,
         missed_concepts=missed_concepts,
+        outcomes_total=outcomes_total,
+        outcomes_assessed=len(outcomes),
+        outcomes_demonstrated=outcomes_demonstrated,
+        score_so_far=score_so_far,
     )
+
+
+def _average_of_all(group: Sequence[SkillMasteryResult]) -> float | None:
+    """Every skill's score over all of them (§40), or None while none of them has a score: missing evidence is no zero."""
+    if all(s.weighted_mastery_score is None for s in group):
+        return None
+    return sum((s.weighted_mastery_score or 0.0) for s in group) / len(group)
+
+
+def _so_far(group: Sequence[SkillMasteryResult]) -> float | None:
+    """What a topic without a score comes to so far, over all its skills; None while none has marked work."""
+    if all(s.score_so_far is None for s in group) or any(s.weighted_mastery_score is not None for s in group):
+        return None
+    return sum((s.score_so_far or 0.0) for s in group) / len(group)
 
 
 def aggregate_topic_mastery(
@@ -535,8 +571,8 @@ def aggregate_topic_mastery(
             score: float | None = None
             status = MasteryStatus.NOT_YET_ASSESSED
         else:
-            score = sum((s.weighted_mastery_score or 0.0) for s in group) / total
-            band = _band_for_score(score, pol)
+            score = _average_of_all(group)
+            band = _band_for_score(score, pol) if score is not None else MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE
             if band == MasteryStatus.MASTERED and mastered < total:
                 status = MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE
             else:
@@ -553,6 +589,7 @@ def aggregate_topic_mastery(
                 assessed_coverage_pct=coverage,
                 weighted_mastery_score=score,
                 status=status,
+                score_so_far=_so_far(group),
             )
         )
     return out
@@ -593,9 +630,7 @@ def aggregate_subject_mastery(
         asg_pct = (sum(asg_vals) / len(asg_vals)) if asg_vals else None
         ex_pct = (sum(ex_vals) / len(ex_vals)) if ex_vals else None
         pp_pct = (sum(pp_vals) / len(pp_vals)) if pp_vals else None
-        overall_pct = (
-            (sum((s.weighted_mastery_score or 0.0) for s in group) / total) if assessed else None
-        )
+        overall_pct = _average_of_all(group)
         coverage_pct = (len(assessed) / total * 100.0) if total > 0 else 0.0
 
         # Next recommended topic: lowest mastery non-mastered skill (preferring assessed gaps before unassessed)
@@ -604,7 +639,7 @@ def aggregate_subject_mastery(
         next_topic = candidates[0].topic_name if candidates else first.topic_name
 
         if overall_pct is None:
-            status = MasteryStatus.NOT_YET_ASSESSED
+            status = MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE if assessed else MasteryStatus.NOT_YET_ASSESSED
         else:
             band = _band_for_score(overall_pct, pol)
             status = MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE if (band == MasteryStatus.MASTERED and mastered < total) else band
@@ -684,11 +719,8 @@ def evaluate_learner_intelligence(
     eng = engagement or EngagementSignal()
     total_skills = len(skill_results)
     assessed_skills = sum(1 for s in skill_results if s.status != MasteryStatus.NOT_YET_ASSESSED)
-    overall_mastery = (
-        round(sum((s.weighted_mastery_score or 0.0) for s in skill_results) / total_skills, 1)
-        if assessed_skills > 0 and total_skills > 0
-        else None
-    )
+    average = _average_of_all(skill_results)
+    overall_mastery = round(average, 1) if average is not None else None
     total_asg_req = sum(s.assignments.required for s in skill_results)
     total_asg_sub = sum(s.assignments.completed for s in skill_results)
     total_asg_qual = sum(s.assignments.qualifying_mastery for s in skill_results)

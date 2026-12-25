@@ -338,7 +338,7 @@ export interface SubmissionView {
   };
   readonly reflection: { readonly prompt: string; readonly answer: string; readonly assumptions: string };
   readonly partTwo: { readonly change: string; readonly answers: readonly { readonly prompt: string; readonly answer: string }[] } | null;
-  readonly evidence: readonly { readonly id: string; readonly kind: 'image' | 'doc'; readonly title: string; readonly meta: string }[];
+  readonly evidence: readonly { readonly id: string; readonly kind: 'image' | 'doc'; readonly title: string; readonly meta: string; /** Where it opens on the Go API; '' for a sample, which does not. */ readonly path: string }[];
 }
 
 export interface AssessmentView {
@@ -349,7 +349,7 @@ export interface AssessmentView {
   readonly criteria: readonly (MarkedCriterion & { readonly suggested: number | null })[];
   readonly feedback: string;
   readonly assessedBy: string;
-  readonly observations: { readonly strengths: readonly string[]; readonly difficulties: readonly string[]; readonly interventions: readonly string[] } | null;
+  readonly observations: { readonly strengths: readonly string[]; readonly difficulties: readonly string[]; readonly interventions: readonly string[]; /** What the suggestion could not judge, for the teacher to look at. The sample has none. */ readonly checks?: readonly string[] } | null;
   /** On real data, the records a correction of this assessment recalculates today. The sample lists the design's ten. */
   readonly affected?: readonly string[];
 }
@@ -529,6 +529,8 @@ export interface AssessInput {
   readonly feedback: string;
   /** Released to the learner as assessed, or sent back to be improved. */
   readonly outcome: 'assessed' | 'returned';
+  /** The teacher set the suggestion aside and marked the work themselves. */
+  readonly rejected?: boolean;
 }
 
 export interface FollowUpInput {

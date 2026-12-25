@@ -70,6 +70,8 @@ jobs:
         run: npm run check:no-mock
       - name: First page load stays within the JavaScript budget
         run: npm run check:bundle
+      - name: The iPhone and Android apps build
+        run: npm run check:phones
       # Chrome on an export of the sample-data web build: navigation keeps one frame with no reload or
       # dark frame, and the key pages keep one h1, no sideways scroll at 320px and no cut-off labels.
       # (The visual snapshots are macOS pictures and skip on Linux.)

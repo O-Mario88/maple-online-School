@@ -19,6 +19,8 @@ export interface ApiParentThread {
   name: string;
   avatar?: string;
   subject?: string;
+  /** What the writer called the conversation. */
+  topic?: string;
   child?: string;
   preview: string;
   preview_long: string;
@@ -139,6 +141,7 @@ export function adaptParentMessages(api: ApiParentMessagesResponse, apiUrl: stri
         name: t.name,
         avatar: t.avatar ? resolveSiteAsset(t.avatar, apiUrl) : undefined,
         subject: t.subject || undefined,
+        topic: t.topic || undefined,
         child: t.child || undefined,
         preview: t.preview,
         previewLong: t.preview_long,

@@ -153,6 +153,9 @@ type card struct {
 	Grade                     string
 	Position, Size            int
 	Verification              string
+	Scale                     string   // whose scale the grades are on
+	NotAssessed               []string // practicals and projects the term asked for, with no assessment
+	Edition                   int      // 0 for a first edition; from 2 for a card that corrects one
 	termNumber                string
 }
 
@@ -180,6 +183,11 @@ func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]ca
 	if err != nil {
 		return nil, err
 	}
+	base.Scale = graded.name
+	missing, err := notAssessed(ctx, tx, class, term)
+	if err != nil {
+		return nil, err
+	}
 	taught, err := subjects(ctx, tx, class, term)
 	if err != nil {
 		return nil, err
@@ -193,7 +201,7 @@ func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]ca
 		if cards == nil {
 			for _, l := range roster {
 				c := base
-				c.Student, c.Learner, c.Admission = l.ID, l.Name, l.Admission
+				c.Student, c.Learner, c.Admission, c.NotAssessed = l.ID, l.Name, l.Admission, missing[l.ID]
 				cards = append(cards, c)
 			}
 		}
@@ -288,7 +296,13 @@ type passport struct {
 	Position     int               `json:"position"`
 	Size         int               `json:"size"`
 	Subjects     []passportSubject `json:"subjects"`
-	Issued       string            `json:"issued"`
+	// Scale is whose scale the grades are on; cards signed before 25 December 2026 have none.
+	Scale string `json:"scale,omitempty"`
+	// NotAssessed is the practicals and projects the term asked for that were never assessed.
+	NotAssessed []string `json:"not_assessed,omitempty"`
+	// Edition is from 2 on a card that corrects an earlier one.
+	Edition int    `json:"edition,omitempty"`
+	Issued  string `json:"issued"`
 }
 
 type passportSubject struct {
@@ -300,7 +314,7 @@ type passportSubject struct {
 func (c card) passport(issued time.Time) passport {
 	p := passport{Version: 1, Verification: c.Verification, Learner: c.Learner, Admission: c.Admission, School: c.School,
 		Class: c.Class, Term: c.Term, Year: c.Year, Average: c.Average, Grade: c.Grade, Position: c.Position, Size: c.Size,
-		Subjects: make([]passportSubject, 0, len(c.Subjects)), Issued: issued.Format(time.DateOnly)}
+		Subjects: make([]passportSubject, 0, len(c.Subjects)), Scale: c.Scale, NotAssessed: c.NotAssessed, Edition: c.Edition, Issued: issued.Format(time.DateOnly)}
 	for _, s := range c.Subjects {
 		p.Subjects = append(p.Subjects, passportSubject{s.Name, s.Mark, s.Grade})
 	}
@@ -332,7 +346,8 @@ func (h *Handler) save(ctx context.Context, tx pgx.Tx, c card) (int64, error) {
 			return 0, err
 		}
 		var taken bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM grading_reportcard WHERE verification_id = $1)`, id).Scan(&taken); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM grading_reportcard WHERE verification_id = $1)
+			OR EXISTS (SELECT 1 FROM school_report_card_editions WHERE verification_id = $1)`, id).Scan(&taken); err != nil {
 			return 0, fmt.Errorf("the verification ID: %w", err)
 		}
 		if !taken {
@@ -347,14 +362,14 @@ func (h *Handler) save(ctx context.Context, tx pgx.Tx, c card) (int64, error) {
 	signature := base64.StdEncoding.EncodeToString(ed25519.Sign(h.passport, body))
 	var id int64
 	err = tx.QueryRow(ctx, `INSERT INTO grading_reportcard (institution_id, student_id, term_id, class_id, overall_score,
-		  overall_grade_letter, position, class_size, verification_id, passport, signature, is_published, published_at, generated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, true, now(), now())
+		  overall_grade_letter, position, class_size, verification_id, passport, signature, edition, is_published, published_at, generated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, true, now(), now())
 		ON CONFLICT (student_id, term_id) DO UPDATE SET institution_id = EXCLUDED.institution_id, class_id = EXCLUDED.class_id,
 		  overall_score = EXCLUDED.overall_score, overall_grade_letter = EXCLUDED.overall_grade_letter, position = EXCLUDED.position,
 		  class_size = EXCLUDED.class_size, verification_id = EXCLUDED.verification_id, passport = EXCLUDED.passport,
-		  signature = EXCLUDED.signature, is_published = true, published_at = now(), generated_at = now()
+		  signature = EXCLUDED.signature, edition = EXCLUDED.edition, is_published = true, published_at = now(), generated_at = now()
 		RETURNING id`, c.SchoolID, c.Student, c.TermID, c.ClassID, c.Average, c.Grade, c.Position, c.Size, c.Verification,
-		string(body), signature).Scan(&id)
+		string(body), signature, max(c.Edition, 1)).Scan(&id)
 	if err != nil {
 		return 0, fmt.Errorf("publish the card: %w", err)
 	}

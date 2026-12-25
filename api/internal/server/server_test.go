@@ -114,3 +114,34 @@ func TestCORSAllowsConfiguredOriginOnly(t *testing.T) {
 		}
 	}
 }
+
+func TestASignedInPersonsAnswersAreNotKept(t *testing.T) {
+	h, err := NewRouter(Options{Pinger: fakePinger{}, Modules: []func(chi.Router){func(r chi.Router) {
+		r.Get("/child/", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+		r.Post("/token/", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+		r.Get("/catalogue/", func(w http.ResponseWriter, _ *http.Request) { w.Header().Set("Cache-Control", "public, max-age=60") })
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct{ name, method, path, token, want string }{
+		{"a child's page", http.MethodGet, "/child/", "Bearer x", "private, no-store"},
+		{"a page that may be kept", http.MethodGet, "/catalogue/", "Bearer x", "public, max-age=60"},
+		{"nobody signed in", http.MethodGet, "/child/", "", ""},
+		// An iPhone keeps the answer to a POST too: signing in would leave the person's tokens on its disk.
+		{"signing in", http.MethodPost, "/token/", "", "private, no-store"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			req := httptest.NewRequest(c.method, c.path, nil)
+			if c.token != "" {
+				req.Header.Set("Authorization", c.token)
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if got := rec.Header().Get("Cache-Control"); got != c.want {
+				t.Errorf("Cache-Control = %q, want %q", got, c.want)
+			}
+		})
+	}
+}

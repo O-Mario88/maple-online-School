@@ -17,9 +17,9 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/schoolreportcards"
 )
 
-// A child the design seeder stored no academics for (every real child) has their Academics page built from their own
-// records: work set for their classes, their marks with what the teacher wrote, their teachers' messages and the
-// report cards their school published (audit finding F-015). A part with no records is left empty.
+// A child's Academics page is built from their own records: work set for them, their marks with what the teacher wrote,
+// their teachers' messages and the report cards their school published (audit findings F-015 and F-39). A part with no
+// records is left empty.
 
 const (
 	academicNotes  = 2
@@ -57,19 +57,6 @@ func subjectLook(subject string) (tone, icon string) {
 		}
 	}
 	return "green", "book"
-}
-
-// academicsStored says whether the design's own rows describe this child's academics.
-func (s *PostgresStore) academicsStored(ctx context.Context, parent int64, child string) (bool, error) {
-	var stored bool
-	err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM parent_child_subject_scores WHERE parent_user_id = $1 AND child_key = $2)
-		OR EXISTS (SELECT 1 FROM parent_child_homework WHERE parent_user_id = $1 AND child_key = $2)
-		OR EXISTS (SELECT 1 FROM parent_child_grades WHERE parent_user_id = $1 AND child_key = $2)
-		OR EXISTS (SELECT 1 FROM parent_child_report_cards WHERE parent_user_id = $1 AND child_key = $2)`, parent, child).Scan(&stored)
-	if err != nil {
-		return false, fmt.Errorf("find stored academics: %w", err)
-	}
-	return stored, nil
 }
 
 // childTerms are the terms of the child's school that have begun, newest first.
@@ -214,11 +201,7 @@ func (s *PostgresStore) academicsFromRecords(ctx context.Context, parent int64, 
 		before = terms[at+1]
 	}
 
-	work, err := learnerwork.ForLearner(ctx, s.pool, learner)
-	if err != nil {
-		return resp, err
-	}
-	notes, err := s.notesOn(ctx, learner, work)
+	work, notes, err := s.childWork(ctx, learner)
 	if err != nil {
 		return resp, err
 	}
@@ -331,7 +314,7 @@ func (s *PostgresStore) openHomework(ctx context.Context, learner int64) (int64,
 	if at := termNamed(terms, ""); at >= 0 && !terms[at].holds(now) {
 		return 0, nil
 	}
-	work, err := learnerwork.ForLearner(ctx, s.pool, learner)
+	work, _, err := s.childWork(ctx, learner)
 	if err != nil {
 		return 0, err
 	}
@@ -400,7 +383,8 @@ func feedbackOn(g AcademicGrade) AcademicFeedback {
 	return f
 }
 
-// teacherNotes is the last thing each teacher wrote to the child or to the parent, newest first.
+// teacherNotes is the last thing each teacher wrote to the child, to the parent, or in the school's academic
+// conversations about the child, which their parents take part in; newest first.
 func (s *PostgresStore) teacherNotes(ctx context.Context, parent, learner int64) ([]AcademicTeacherNote, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT x.id, x.staff_id, x.full_name, x.body, x.created_at FROM (
@@ -408,7 +392,7 @@ func (s *PostgresStore) teacherNotes(ctx context.Context, parent, learner int64)
 		    FROM msg_threads t
 		    JOIN msg_messages m ON m.thread_id = t.id AND m.author_id = t.staff_id
 		    JOIN accounts_user u ON u.id = t.staff_id
-		   WHERE t.kind = 'direct' AND t.student_id IN ($1, $2)
+		   WHERE (t.kind = 'direct' AND t.student_id IN ($1, $2)) OR (t.kind = 'school' AND t.category = 'academic' AND t.student_id = $2)
 		   ORDER BY t.staff_id, m.created_at DESC, m.id DESC) x
 		 ORDER BY x.created_at DESC, x.id DESC LIMIT $3`, parent, learner, academicNotes)
 	if err != nil {

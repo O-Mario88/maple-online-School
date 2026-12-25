@@ -3,6 +3,7 @@ package subjects
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -184,6 +185,49 @@ func TestALearnerPractisesAnExerciseAndReadsTheFeedbackAfterwards(t *testing.T) 
 	}
 	if code, body := aw.staff(aw.teacher2, http.MethodPut, path, aw.fractions(true)); code != http.StatusBadRequest {
 		t.Errorf("rewriting an exercise learners have tried = %d %v", code, body)
+	}
+}
+
+func TestALearnerCorrectsOneAnswerAfterATry(t *testing.T) {
+	aw := newActivityWorld(t)
+	_, body := aw.staff(aw.teacher2, http.MethodPost, "exercises/", aw.fractions(true))
+	path := fmt.Sprintf("exercises/%d/", num(body["id"]))
+	_, view := aw.learnerCall(http.MethodGet, path, nil)
+	qs := list(view["exercise"].(map[string]any)["questions"])
+	answers := map[string]any{}
+	for i, a := range []map[string]any{{"choice": 0}, {"text": "1/2"}, {"number": 400}, {"matches": []string{"0.25", "0.5", "0.75"}}, {"text": "10/15"}} {
+		answers[fmt.Sprint(num(qs[i]["id"]))] = a
+	}
+	thought := map[string]any{"thought": " I divided by 4 but forgot to multiply by 3. "}
+	if code, _ := aw.learnerCall(http.MethodPut, path+"attempts/latest/thought/", thought); code != http.StatusBadRequest {
+		t.Errorf("a thought before any try = %d", code)
+	}
+	try := func() map[string]any {
+		t.Helper()
+		code, view := aw.learnerCall(http.MethodPost, path+"attempts/", map[string]any{"answers": answers})
+		if code != http.StatusOK {
+			t.Fatalf("try = %d %v", code, view)
+		}
+		return view["attempt"].(map[string]any)
+	}
+	first := try()
+	ask, _ := first["ask"].(map[string]any)
+	if num(ask["question"]) != num(qs[2]["id"]) || ask["kind"] != "correct" || first["thought"] != "" {
+		t.Fatalf("asked = %v", first["ask"])
+	}
+	code, view := aw.learnerCall(http.MethodPut, path+"attempts/latest/thought/", thought)
+	after, _ := view["attempt"].(map[string]any)
+	if code != http.StatusOK || after["thought"] != "I divided by 4 but forgot to multiply by 3." || num(after["score"]) != num(first["score"]) {
+		t.Fatalf("thought = %d %v", code, after)
+	}
+	if code, _ := aw.learnerCall(http.MethodPut, path+"attempts/latest/thought/", map[string]any{"thought": strings.Repeat("a", 1001)}); code != http.StatusBadRequest {
+		t.Errorf("too long = %d", code)
+	}
+	if second := try(); second["ask"] != nil {
+		t.Errorf("the next try asks again: %v", second["ask"])
+	}
+	if code, _ := aw.learnerCall(http.MethodPut, path+"attempts/latest/thought/", thought); code != http.StatusBadRequest {
+		t.Errorf("a thought nobody asked for = %d", code)
 	}
 }
 

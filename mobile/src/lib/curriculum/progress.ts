@@ -36,6 +36,7 @@ export function outcomeLevel(level: string): Badge {
 }
 
 export const REASON_LABELS: Readonly<Record<Recommendation['reason'], string>> = {
+  study_set: 'Your teacher set this',
   further_practice: 'Your teacher recommends further practice',
   developing: 'Developing: keep practising',
   practice_gap: 'Your practice shows a gap',
@@ -123,10 +124,23 @@ const ZERO: Measures = {
 const add = <T extends Record<string, number>>(a: T, b: T): T =>
   Object.fromEntries(Object.keys(a).map((k) => [k, a[k] + b[k]])) as T;
 
+const NONE_DUE = { of: 0, assessed: 0, demonstrating: 0, transfer_verified: 0 };
+
+/** Two subjects' outcomes: the year's and those due by now are added apart. */
+const addOutcomes = ({ due: a = NONE_DUE, ...year }: Measures['outcomes'], { due: b = NONE_DUE, ...more }: Measures['outcomes']): Measures['outcomes'] => ({
+  ...add(year, more),
+  due: add(a, b),
+});
+
 /** The measures across subjects: each added only to itself. */
 export function sumMeasures(rows: readonly Measures[]): Measures {
   return rows.reduce<Measures>(
-    (t, m) => ({ coverage: add(t.coverage, m.coverage), activities: add(t.activities, m.activities), practice: add(t.practice, m.practice), outcomes: add(t.outcomes, m.outcomes) }),
+    (t, m) => ({
+      coverage: add(t.coverage, m.coverage),
+      activities: add(t.activities, m.activities),
+      practice: add(t.practice, m.practice),
+      outcomes: addOutcomes(t.outcomes, m.outcomes),
+    }),
     ZERO,
   );
 }
@@ -146,6 +160,12 @@ export function workHref(kind: string, subjectKey: string, id: number): SubjectH
   return { pathname: '/learn/subjects/[key]', params: { key: subjectKey, tab: where.tab, [where.param]: String(id) } };
 }
 
+/** Where the work behind an outcome's level opens. An assignment has its own page, outside the subject. */
+export function evidenceHref(kind: string, subjectKey: string, id: number) {
+  if (kind === 'assignment') return { pathname: '/learn/assignments/[id]/feedback' as const, params: { id: String(id) } };
+  return workHref(kind === 'activity_of_integration' ? 'integration' : kind, subjectKey, id);
+}
+
 /** A topic's workspace in its subject. */
 export function topicHref(subjectKey: string, topic: number): SubjectHref {
   return { pathname: '/learn/subjects/[key]', params: { key: subjectKey, tab: 'topics', topic: String(topic) } };
@@ -157,6 +177,7 @@ export const KIND_LABELS: Readonly<Record<string, string>> = {
   project: 'Project',
   practical: 'Practical',
   exercise: 'Exercise',
+  assignment: 'Assignment',
 };
 
 export const KIND_ICONS = { integration: 'bulb', project: 'target', practical: 'flask', exercise: 'edit' } as const;

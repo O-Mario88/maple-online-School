@@ -1,6 +1,6 @@
 import type { components } from '@/lib/api/schema';
 
-import { registerChange, registerFromApi } from './attendance-data';
+import { registerChange, registerFromApi, sessionLabel } from './attendance-data';
 
 type ClassRegister = components['schemas']['ClassRegister'];
 type Row = components['schemas']['ClassRegisterRow'];
@@ -25,6 +25,7 @@ const row = (over: Partial<Row>): Row => ({
 
 const register = (students: Row[]): ClassRegister => ({
   session: {
+    lesson: 9,
     id: 10,
     course: 'O-Level Mathematics',
     topic: 'Quadratic Equations – Solving by Factorization',
@@ -55,6 +56,15 @@ describe('registerFromApi', () => {
     expect(r.course).toBe('O-Level Mathematics');
     expect(r.courseThumb).toEqual({ uri: 'http://api.test/api/v1/site/images/register/builder-thumb.jpg' });
     expect(r.completed).toBe(true);
+  });
+
+  it('says a class its teacher ended is over, and completed only with its recording', () => {
+    const page = register([row({})]);
+    const running = { ...page, session: { ...page.session!, status: 'scheduled' as const } };
+    const label = (api: ClassRegister, now: string) => sessionLabel(registerFromApi(api, '', new Date(now)));
+    expect(label(running, '2026-10-29T07:59:00Z')).toBe('Session In Progress');
+    expect(label(running, '2026-10-29T08:00:00Z')).toBe('Session Ended');
+    expect(label(page, '2026-10-29T08:00:00Z')).toBe('Session Completed');
   });
 
   it('labels the tiles with their share of the class, as the design does', () => {

@@ -12,6 +12,8 @@ import { dayMonthYear } from '@/lib/format/dates';
 import type { IconName } from '@/lib/icons';
 
 type LearnerLesson = components['schemas']['LearnerLesson'];
+/** A question the teacher put at a moment of the video, with the learner's reply once they have met it. */
+export type LessonPrompt = components['schemas']['LearnerVideoPrompt'];
 type ActivityKey = LearnerLesson['activities'][number]['key'];
 
 /** A point in the video: its label ("01:40") and what is there. */
@@ -44,6 +46,8 @@ export interface LessonActions {
   mark(choice: number): Promise<LessonMark>;
   /** The learner opened the notes. */
   readNotes(): void;
+  /** Keep an answer to one of the video's questions, or that they left it; gives the question back with the teacher's note. */
+  answer(prompt: number, text: string, skipped: boolean): Promise<LessonPrompt>;
   /** Where the learner is in the video, in seconds, and whether they reached its end. */
   place(seconds: number, finished: boolean): void;
 }
@@ -99,6 +103,8 @@ export interface LessonPage {
   next: LessonNext | null;
   chapters: readonly LessonMoment[];
   transcript: readonly LessonMoment[];
+  /** The teacher's questions in the video. */
+  prompts?: readonly LessonPrompt[];
   notes: readonly string[];
   check: LessonCheck | null;
   actions?: LessonActions;
@@ -138,8 +144,13 @@ const ACTIVITIES: Readonly<Record<ActivityKey, string>> = {
 /** A place in the video as its chapters and transcript show it: "01:40". */
 const stamp = (seconds: number) => `${pad(Math.floor(seconds / SECONDS_PER_MINUTE))}:${pad(seconds % SECONDS_PER_MINUTE)}`;
 
-function playFrom(l: LearnerLesson): LessonPlay {
-  if (l.recording) return { kind: 'recording', url: l.recording.url, seconds: l.recording.seconds, start: l.place.done ? 0 : Math.min(l.place.seconds, l.recording.seconds) };
+/** The second a link to a lesson starts at (its t), if it names one. */
+export function secondsNamed(t: string | string[] | undefined): number | undefined {
+  return typeof t === 'string' && /^\d+$/.test(t) ? Number(t) : undefined;
+}
+
+function playFrom(l: LearnerLesson, named?: number): LessonPlay {
+  if (l.recording) return { kind: 'recording', url: l.recording.url, seconds: l.recording.seconds, start: Math.min(named ?? (l.place.done ? 0 : l.place.seconds), l.recording.seconds) };
   if (l.live) return { kind: 'live', sessionId: l.live.session, start: l.live.start };
   return { kind: 'none' };
 }
@@ -161,8 +172,8 @@ function factsOf(subject: string | null, topic: string | null, level: string | n
   return facts.filter((f): f is LessonFact => f !== null);
 }
 
-export function lessonFromApi(l: LearnerLesson, actions?: LessonActions): LessonPage {
-  const play = playFrom(l);
+export function lessonFromApi(l: LearnerLesson, actions?: LessonActions, startAt?: number): LessonPage {
+  const play = playFrom(l, startAt);
   const length = play.kind === 'recording' ? clock(play.seconds) : null;
   const subject = l.subject || null;
   const topic = l.topic || null;
@@ -185,6 +196,7 @@ export function lessonFromApi(l: LearnerLesson, actions?: LessonActions): Lesson
     next: nextFrom(l.next),
     chapters: l.chapters.map((c) => ({ at: stamp(c.at), text: c.title })),
     transcript: l.transcript.map((t) => ({ at: stamp(t.at), text: t.text })),
+    prompts: l.prompts,
     notes: l.notes,
     // The card starts unanswered, as the design draws it; an earlier answer counts in the learner's progress.
     check: l.check ? { question: l.check.question, options: l.check.options } : null,

@@ -25,6 +25,16 @@ export interface AnswerDraft {
 }
 export type Drafts = Readonly<Record<string, AnswerDraft>>;
 
+/** The answers of an unchecked try as the page and the device keep them: one text, '' before the first. */
+export function draftsFrom(written: string): Drafts {
+  try {
+    const drafts: unknown = JSON.parse(written || '{}');
+    return typeof drafts === 'object' && drafts !== null ? (drafts as Drafts) : {};
+  } catch {
+    return {};
+  }
+}
+
 export const DIFFICULTY: Readonly<Record<Difficulty, string>> = { foundation: 'Foundation', standard: 'Standard', advanced: 'Advanced' };
 
 /** How a try reads once marked; check until every written answer has the learner's word on it. */

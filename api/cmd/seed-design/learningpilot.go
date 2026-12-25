@@ -28,14 +28,21 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	accountapi "github.com/O-Mario88/maple-online-School/api/internal/account"
+	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/classsquads"
 	"github.com/O-Mario88/maple-online-School/api/internal/curriculum/syllabus"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerlesson"
+	"github.com/O-Mario88/maple-online-School/api/internal/learning"
+	"github.com/O-Mario88/maple-online-School/api/internal/lessons"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
+	"github.com/O-Mario88/maple-online-School/api/internal/livesessions"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 	"github.com/O-Mario88/maple-online-School/api/internal/subjects"
+	"github.com/O-Mario88/maple-online-School/api/internal/teachergrading"
 )
 
 const (
@@ -139,17 +146,9 @@ func (s *seeder) importPilotSyllabus() (int, error) {
 		if !strings.HasSuffix(name, pilotSyllabusFile) {
 			continue
 		}
-		f, err := syllabus.Load(name)
+		report, err := importSyllabus(s.ctx, s.pool, name)
 		if err != nil {
 			return 0, err
-		}
-		var report syllabus.Report
-		err = pgx.BeginFunc(s.ctx, s.pool, func(tx pgx.Tx) error {
-			report, err = syllabus.Import(s.ctx, tx, name, f)
-			return err
-		})
-		if err != nil {
-			return 0, fmt.Errorf("import %s: %w", name, err)
 		}
 		return report.TopicsAdded + report.TopicsUpdated, nil
 	}
@@ -176,6 +175,15 @@ func newPilot(s *seeder) (*pilot, error) {
 	accountapi.NewHandler(s.pool, auth.RequireUser).WithSquadChat(true).Mount(r)
 	// A learner says there what they have done of the study their teacher set.
 	studyrecs.NewHandler(s.pool, auth.RequireUser, nil).Mount(r)
+	// The teacher sets an assignment there, and asks in a lesson's video, a live class and a book, where learners answer.
+	learning.NewHandler(learning.NewPostgresStore(s.pool), ids, auth.RequireUser).Mount(r)
+	// Its learners hand the assignment in there, and the teacher marks it.
+	assignmentwork.NewHandler(s.pool, auth.RequireUser).Mount(r)
+	teachergrading.NewHandler(s.pool, auth.RequireUser).Mount(r)
+	lessons.NewHandler(lessons.NewPostgresStore(s.pool), auth.RequireUser).Mount(r)
+	livesessions.NewHandler(livesessions.NewPostgresStore(s.pool), access.NewLiveAllowance(s.pool), auth.RequireUser).Mount(r)
+	learnerlesson.NewHandler(s.pool, auth.RequireUser).Mount(r)
+	library.NewHandler(library.NewPostgresStore(s.pool), auth.RequireUser, library.Files{Blobs: mediaBlobs(), Links: library.FileSigner(key)}).Mount(r)
 	p := &pilot{s: s, api: r, tokens: tokens, assessor: map[int64]int64{}}
 	var err error
 	for code, a := range map[string]*pilotActivity{pilotTaskCode: &p.task, pilotTransferCode: &p.transfer, pilotEarlierCode: &p.earlier} {
@@ -210,6 +218,15 @@ func (p *pilot) activity(code string) (pilotActivity, error) {
 
 // call sends a request to the API as user and answers its body; any status but want is an error.
 func (p *pilot) call(user int64, method, path string, body any, revision int64, want int) (map[string]any, error) {
+	headers := map[string]string{}
+	if revision > 0 {
+		headers["If-Match"] = fmt.Sprint(revision)
+	}
+	return p.send(user, method, path, body, headers, want)
+}
+
+// send is call with headers of its own.
+func (p *pilot) send(user int64, method, path string, body any, headers map[string]string, want int) (map[string]any, error) {
 	var buf bytes.Buffer
 	if body != nil {
 		if err := json.NewEncoder(&buf).Encode(body); err != nil {
@@ -223,8 +240,8 @@ func (p *pilot) call(user int64, method, path string, body any, revision int64, 
 	req := httptest.NewRequest(method, path, &buf).WithContext(p.s.ctx)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+pair.Access)
-	if revision > 0 {
-		req.Header.Set("If-Match", fmt.Sprint(revision))
+	for name, value := range headers {
+		req.Header.Set(name, value)
 	}
 	rec := httptest.NewRecorder()
 	p.api.ServeHTTP(rec, req)

@@ -2,7 +2,6 @@ package family
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
@@ -59,28 +58,12 @@ func (s *PostgresStore) MenuCounts(ctx context.Context, userID int64, child Port
 	if child.ID == "" {
 		return counts, nil
 	}
-	homework, err := s.countHomework(ctx, userID, child)
-	if err != nil {
+	counts["assignments"] = 0
+	if child.StudentUserID == nil {
+		return counts, nil
+	}
+	if counts["assignments"], err = s.openHomework(ctx, *child.StudentUserID); err != nil {
 		return nil, err
 	}
-	counts["assignments"] = homework
 	return counts, nil
-}
-
-// countHomework counts what the child's Academics page lists: the sample family's stored rows, else their own records.
-func (s *PostgresStore) countHomework(ctx context.Context, userID int64, child PortalChild) (int64, error) {
-	stored, err := s.academicsStored(ctx, userID, child.ID)
-	if err != nil {
-		return 0, err
-	}
-	if !stored && child.StudentUserID != nil {
-		return s.openHomework(ctx, *child.StudentUserID)
-	}
-	var homework int64
-	if err := s.pool.QueryRow(ctx, `
-		SELECT COUNT(*) FROM parent_child_homework WHERE parent_user_id = $1 AND child_key = $2 AND term_label = $3`,
-		userID, child.ID, child.ActiveTerm).Scan(&homework); err != nil {
-		return 0, fmt.Errorf("count homework: %w", err)
-	}
-	return homework, nil
 }

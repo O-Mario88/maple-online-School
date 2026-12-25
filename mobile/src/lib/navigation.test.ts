@@ -414,8 +414,7 @@ describe('the teacher menu', () => {
   test('gives teachers clean primary tabs and groups secondary tools under More', () => {
     const sample = navFor('teacher', true);
     expect(sample.filter((i) => !i.group).map((i) => i.label)).toEqual(['Home', 'Classes', 'Study Squads', 'Assignments', 'Messages', 'Library', 'Schedule', 'Students']);
-    // Until the Go API serves the page, a real build does not offer it.
-    expect(navFor('teacher', false).some((i) => i.key === 'study-squads')).toBe(false);
+    expect(navFor('teacher', false).some((i) => i.key === 'study-squads')).toBe(true);
     expect([...new Set(sample.filter((i) => i.group).map((i) => i.group))]).toEqual(['More']);
     expect(tabBar(sample).tabs.map((i) => i.short ?? i.label)).toEqual(['Home', 'Classes', 'Assignments', 'Messages']);
     expect(tabBar(navFor('teacher', false)).tabs.map((i) => i.short ?? i.label)).toEqual(['Home', 'Classes', 'Assignments', 'Messages']);

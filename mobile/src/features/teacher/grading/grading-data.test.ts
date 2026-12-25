@@ -43,6 +43,28 @@ describe('teacher grading speed-grader helpers', () => {
     expect(rubricFor({ ...sample, handIn, rubricScores: { correctness: 8, method: 6, communication: 4, presentation: 2 } })).toBe(RUBRIC_DEFS);
   });
 
+  it('marks with the rubric the teacher wrote, and leaves work marked before it as it was', () => {
+    const [sample] = fromMock(speedGrader).submissions;
+    const own = [
+      { key: 'c1', title: 'Method', description: 'Shows the steps.', weight: 0.6, marks: 12 },
+      { key: 'c2', title: 'Answer', description: '', weight: 0.4, marks: 8 },
+    ];
+    const fresh = { ...sample, score: null, suggestedScore: null, maxScore: 20, rubricScores: {}, ownRubric: own };
+    expect(rubricFor(fresh)).toBe(own);
+    expect(criterionMaxes(20, own)).toEqual({ c1: 12, c2: 8 });
+    expect(startsScored(fresh)).toBe(false);
+    expect(initialRubricFor({ ...fresh, rubricScores: { c1: 11, c2: 4 }, score: 15 })).toEqual({ c1: 11, c2: 4 });
+    expect(rubricFor({ ...fresh, rubricScores: { relevance: 5, accuracy: 5, coherence: 5, excellence: 5 } })).toBe(RACE_DEFS);
+    const single = [{ ...own[0], weight: 1, marks: 20 }];
+    expect(initialRubricFor({ ...fresh, ownRubric: single, rubricScores: { c1: 13 }, score: 13 })).toEqual({ c1: 13 });
+  });
+
+  it('shares a suggested mark over many small criteria without losing any of it', () => {
+    const [sample] = fromMock(speedGrader).submissions;
+    const own = Array.from({ length: 20 }, (_, i) => ({ key: `c${i + 1}`, title: `Point ${i + 1}`, description: '', weight: 0.05, marks: 1 }));
+    expect(sumRubric(initialRubricFor({ ...sample, score: null, suggestedScore: 8, maxScore: 20, rubricScores: {}, ownRubric: own }))).toBe(8);
+  });
+
   it('computes grade bands cleanly', () => {
     expect(gradeBand(90, 100).label).toBe('A (Excellent)');
     expect(gradeBand(75, 100).label).toBe('B (Good)');
@@ -72,6 +94,7 @@ describe('teacher grading speed-grader helpers', () => {
         total_submissions: 2,
         graded_count: 1,
       },
+      assistant: false,
       counts: { to_grade: 1, graded: 1, total: 2 },
       submissions: [
         {
@@ -99,6 +122,10 @@ describe('teacher grading speed-grader helpers', () => {
           graded_at: null,
           rubric_scores: {},
           quick_comments: [],
+          version: 0,
+          levels: {},
+          draft: null,
+          suggestion: null,
         },
         {
           id: 11,
@@ -125,6 +152,10 @@ describe('teacher grading speed-grader helpers', () => {
           graded_at: '2026-10-28T12:00:00Z',
           rubric_scores: { correctness: 34, method: 24, communication: 16, presentation: 8 },
           quick_comments: ['Well done!'],
+          version: 0,
+          levels: {},
+          draft: null,
+          suggestion: null,
         },
       ],
     });
@@ -187,6 +218,7 @@ describe('work nobody has marked yet', () => {
     fromApi({
       assignments: [{ id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0 }],
       active_assignment: { id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0 },
+      assistant: false,
       counts: { to_grade: 1, graded: 0, total: 1 },
       submissions: [
         {
@@ -214,6 +246,10 @@ describe('work nobody has marked yet', () => {
           graded_at: null,
           rubric_scores: {},
           quick_comments: [],
+          version: 0,
+          levels: {},
+          draft: null,
+          suggestion: null,
           ...over,
         },
       ],

@@ -1,6 +1,6 @@
 // Package reminders is learners' own "Remind me" for anything on their schedule: a school live class
-// they're in, a session of their bootcamp, an open class or tutoring they booked. A reminder goes out as a notification
-// shortly before the start; Run sends due reminders once a minute, each exactly once.
+// they're in, a session of their bootcamp or study squad, an open class or tutoring they booked. A reminder goes out as
+// a notification shortly before the start; Run sends due reminders once a minute, each exactly once.
 package reminders
 
 import (
@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -23,6 +24,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
+	"github.com/O-Mario88/maple-online-School/api/internal/squadweek"
 )
 
 const (
@@ -33,9 +35,10 @@ const (
 	batch = 100
 	// Where a reminder's notification opens.
 	scheduleLink = "/learn/live"
+	squadsLink   = "/learn/squads"
 )
 
-var itemName = regexp.MustCompile(`^(live|camp|open|tutoring):([0-9]{1,18})$`)
+var itemName = regexp.MustCompile(`^(live|camp|open|tutoring|squad):([0-9]{1,18})$`)
 
 // Reminder is one of the person's reminders.
 type Reminder struct {
@@ -71,7 +74,7 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 func at(t time.Time) pgtype.Timestamptz { return pgtype.Timestamptz{Time: t, Valid: true} }
 
 // subject is what an item is: its title and start, if the person can see it.
-func (s *PostgresStore) subject(ctx context.Context, user int64, item string) (string, time.Time, error) {
+func subject(ctx context.Context, q *dbgen.Queries, user int64, item string) (string, time.Time, error) {
 	m := itemName.FindStringSubmatch(item)
 	if m == nil {
 		return "", time.Time{}, errBadItem
@@ -85,19 +88,23 @@ func (s *PostgresStore) subject(ctx context.Context, user int64, item string) (s
 	switch m[1] {
 	case "live":
 		var r dbgen.LiveSessionForReminderRow
-		r, err = s.q.LiveSessionForReminder(ctx, dbgen.LiveSessionForReminderParams{ID: id, StudentID: user})
+		r, err = q.LiveSessionForReminder(ctx, dbgen.LiveSessionForReminderParams{ID: id, StudentID: user})
 		title, start = r.Title, r.StartsAt
 	case "camp":
 		var r dbgen.CampSessionForReminderRow
-		r, err = s.q.CampSessionForReminder(ctx, dbgen.CampSessionForReminderParams{ID: id, LearnerID: user})
+		r, err = q.CampSessionForReminder(ctx, dbgen.CampSessionForReminderParams{ID: id, LearnerID: user})
 		title, start = r.Title, r.StartsAt
 	case "tutoring":
 		var r dbgen.TutoringForReminderRow
-		r, err = s.q.TutoringForReminder(ctx, dbgen.TutoringForReminderParams{ID: id, LearnerID: user})
+		r, err = q.TutoringForReminder(ctx, dbgen.TutoringForReminderParams{ID: id, LearnerID: user})
+		title, start = r.Title, r.StartsAt
+	case "squad":
+		var r dbgen.SquadSessionForReminderRow
+		r, err = q.SquadSessionForReminder(ctx, dbgen.SquadSessionForReminderParams{ID: id, UserID: user})
 		title, start = r.Title, r.StartsAt
 	default:
 		var r dbgen.OpenClassForReminderRow
-		r, err = s.q.OpenClassForReminder(ctx, id)
+		r, err = q.OpenClassForReminder(ctx, id)
 		title, start = r.Title, r.StartsAt
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -112,7 +119,7 @@ func (s *PostgresStore) subject(ctx context.Context, user int64, item string) (s
 // Add sets a reminder for an item the person can see that hasn't started. created is false when they
 // already had one (it is left as it was).
 func (s *PostgresStore) Add(ctx context.Context, user int64, item string, now time.Time) (Reminder, bool, error) {
-	title, start, err := s.subject(ctx, user, item)
+	title, start, err := subject(ctx, s.q, user, item)
 	if err != nil {
 		return Reminder{}, false, err
 	}
@@ -130,6 +137,13 @@ func (s *PostgresStore) Add(ctx context.Context, user int64, item string, now ti
 	for _, r := range before {
 		if r.Item == item {
 			return r, false, nil
+		}
+	}
+	if squad, ok := strings.CutPrefix(item, "squad:"); ok {
+		// Asking for this one says that they want the squad's reminders, whatever its switch said.
+		if _, err := s.pool.Exec(ctx, `UPDATE study_squad_members m SET tell_sessions = true FROM study_squad_sessions e
+			WHERE e.id = $1::bigint AND m.squad_id = e.squad_id AND m.user_id = $2 AND NOT m.tell_sessions`, squad, user); err != nil {
+			return Reminder{}, false, fmt.Errorf("switch on a squad's reminders: %w", err)
 		}
 	}
 	err = s.q.AddReminder(ctx, dbgen.AddReminderParams{UserID: user, Item: item, Title: title, StartsAt: at(start), SendAt: at(sendAt)})
@@ -177,8 +191,27 @@ func (s *PostgresStore) Deliver(ctx context.Context, now time.Time) (int, error)
 			return fmt.Errorf("claim reminders: %w", err)
 		}
 		for _, r := range due {
+			// Somebody who has left the class or the squad since is not told about it.
+			if _, _, err := subject(ctx, q, r.UserID, r.Item); errors.Is(err, errNotFound) {
+				continue
+			} else if err != nil {
+				return err
+			}
+			if squad, ok := strings.CutPrefix(r.Item, "squad:"); ok {
+				var wanted bool
+				if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM study_squad_sessions e JOIN study_squad_members m ON m.squad_id = e.squad_id
+					WHERE e.id = $1::bigint AND m.user_id = $2 AND m.tell_sessions)`, squad, r.UserID).Scan(&wanted); err != nil {
+					return fmt.Errorf("does the learner want the squad's reminders: %w", err)
+				}
+				if !wanted {
+					continue
+				}
+			}
 			note := inbox.Note{Kind: "reminder", Title: "Starting soon: " + r.Title,
 				Body: "Starts at " + r.StartsAt.Time.In(schoolday.Zone).Format("15:04") + ". Open your classes to join.", Link: scheduleLink}
+			if strings.HasPrefix(r.Item, "squad:") {
+				note.Body, note.Link = "Starts at "+r.StartsAt.Time.In(schoolday.Zone).Format("15:04")+". Open your squad to join or to answer in writing.", squadsLink
+			}
 			if err := inbox.Notify(ctx, q, r.UserID, note); err != nil {
 				return err
 			}
@@ -198,6 +231,11 @@ func (s *PostgresStore) Run(ctx context.Context, every time.Duration) {
 			slog.Error("reminders", "err", err)
 		} else if n > 0 {
 			slog.Info("reminders sent", "count", n)
+		}
+		if n, err := squadweek.Tell(ctx, s.pool, time.Now()); err != nil {
+			slog.Error("squads' weeks", "err", err)
+		} else if n > 0 {
+			slog.Info("squads' weeks sent", "count", n)
 		}
 		if n, err := s.DeliverStudy(ctx, time.Now()); err != nil {
 			slog.Error("study reminders", "err", err)
@@ -251,7 +289,7 @@ func (h *Handler) add(w http.ResponseWriter, r *http.Request) {
 	rem, created, err := h.store.Add(r.Context(), identity.UserFrom(r.Context()).ID, in.Item, time.Now())
 	switch {
 	case errors.Is(err, errBadItem):
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Reminders are for a live class, a bootcamp session, an open class or a tutoring session.")
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Reminders are for a live class, a squad's study session, a bootcamp session, an open class or a tutoring session.")
 	case errors.Is(err, errNotFound):
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "That isn't on your schedule.")
 	case errors.Is(err, errStarted):

@@ -26,6 +26,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
+	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
@@ -102,6 +103,8 @@ type Topic struct {
 	// SchoolChoice names the group of topics the syllabus leaves to the school that the topic is one of, such as two
 	// games of six (migration 00076); empty when every school teaches it.
 	SchoolChoice string `json:"school_choice"`
+	// Term is the term the syllabus teaches the topic in, 1 to 3; null where it gives none. It is never guessed.
+	Term *int16 `json:"term"`
 }
 
 // Lesson is one of a class's recorded lessons, opened in the lesson player.
@@ -154,6 +157,7 @@ type LearnerProject struct {
 type Catalogue interface {
 	Viewer(ctx context.Context, userID int64, role string) (library.Viewer, error)
 	List(ctx context.Context, v library.Viewer, f library.Filter, page httpx.Page) ([]library.Item, int64, error)
+	Counts(ctx context.Context, v library.Viewer, places []library.SubjectOfClass) (map[library.SubjectOfClass]map[string]int64, error)
 }
 
 type Handler struct {
@@ -173,6 +177,12 @@ func NewHandler(pool *pgxpool.Pool, catalogue Catalogue, requireUser func(http.H
 // WithSquadChat opens (or keeps closed) writing in a study squad's discussion of an activity; it starts closed.
 func (h *Handler) WithSquadChat(open bool) *Handler {
 	h.activities.WithSquadChat(open)
+	return h
+}
+
+// WithAssistant lets teachers ask for marking suggestions on activities.
+func (h *Handler) WithAssistant(a *markassist.Assistant) *Handler {
+	h.activities.WithAssistant(a)
 	return h
 }
 
@@ -326,7 +336,7 @@ func (h *Handler) place(w http.ResponseWriter, r *http.Request) (activities.Plac
 		notFound(w)
 		return activities.Place{}, false
 	}
-	place := activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject}
+	place := activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject, Address: pathLibrary + s.Key + "/"}
 	if s.Class != nil {
 		place.Class = *s.Class
 	}
@@ -360,10 +370,8 @@ func (h *Handler) build(ctx context.Context, user identity.User, counts bool) (L
 	hasSetup = hasSetup && setup.TrackID == track
 	subjects := subjectsOf(classes, setup, hasSetup, chosen)
 	if counts {
-		for i := range subjects {
-			if subjects[i].Resources, subjects[i].Kinds, err = h.count(ctx, viewer, subjects[i]); err != nil {
-				return Library{}, viewer, err
-			}
+		if subjects, err = h.withResources(ctx, viewer, subjects); err != nil {
+			return Library{}, viewer, err
 		}
 		if subjects, err = h.withPractice(ctx, user.ID, subjects); err != nil {
 			return Library{}, viewer, err
@@ -478,18 +486,31 @@ func filter(s Subject) (library.Filter, bool) {
 	return library.Filter{Subject: &subject, ClassLevel: &level}, true
 }
 
-// count is how many catalogue items of a subject the learner may see, and how many of each content type
-// among the first maxResources (all of them for any one subject of one class).
-func (h *Handler) count(ctx context.Context, v library.Viewer, s Subject) (int64, map[string]int64, error) {
-	f, ok := filter(s)
-	if !ok {
-		return 0, map[string]int64{}, nil
+// withResources is the subjects with how many catalogue items of each the learner may see, by content type. They are
+// counted together: every learner opens this list, and a school opens it at once.
+func (h *Handler) withResources(ctx context.Context, v library.Viewer, subjects []Subject) ([]Subject, error) {
+	places := make([]library.SubjectOfClass, 0, len(subjects))
+	for _, s := range subjects {
+		if s.Subject != nil {
+			places = append(places, library.SubjectOfClass{Level: s.Level.ID, Subject: *s.Subject})
+		}
 	}
-	items, n, err := h.catalogue.List(ctx, v, f, httpx.Page{Number: 1, Limit: maxResources})
+	counted, err := h.catalogue.Counts(ctx, v, places)
 	if err != nil {
-		return 0, nil, fmt.Errorf("count %s: %w", s.Key, err)
+		return nil, fmt.Errorf("count the subjects' resources: %w", err)
 	}
-	return n, kindsOf(items), nil
+	out := make([]Subject, len(subjects))
+	for i, s := range subjects {
+		s.Kinds, s.Resources = map[string]int64{}, 0
+		if s.Subject != nil {
+			for kind, n := range counted[library.SubjectOfClass{Level: s.Level.ID, Subject: *s.Subject}] {
+				s.Kinds[kind] = n
+				s.Resources += n
+			}
+		}
+		out[i] = s
+	}
+	return out, nil
 }
 
 // withPractice is the subjects with the activities and exercises the learner may open in each.
@@ -594,7 +615,11 @@ func (h *Handler) topics(ctx context.Context, s Subject) ([]Topic, error) {
 		return nil, fmt.Errorf("topics: %w", err)
 	}
 	for _, t := range rows {
-		out = append(out, Topic{ID: t.ID, Name: t.Name, Strand: t.Strand, SchoolChoice: t.ChoiceName})
+		topic := Topic{ID: t.ID, Name: t.Name, Strand: t.Strand, SchoolChoice: t.ChoiceName}
+		if t.Term.Valid {
+			topic.Term = &t.Term.Int16
+		}
+		out = append(out, topic)
 	}
 	return out, nil
 }

@@ -74,7 +74,6 @@ type Store interface {
 	UpdateGuardian(ctx context.Context, userID, guardianID int64, patch GuardianPatch) (PortalGuardian, error)
 	DeleteGuardian(ctx context.Context, userID, guardianID int64) error
 	ParentAcademics(ctx context.Context, userID int64, childKey, term string) (ParentAcademicsResponse, error)
-	ReportCardFile(ctx context.Context, userID, reportID int64) (ReportCardDownload, error)
 	ParentMessages(ctx context.Context, userID int64) (ParentMessagesResponse, error)
 	SendParentMessage(ctx context.Context, userID int64, threadKey string, in SendParentMessageInput) (ParentChatMessage, error)
 	MarkParentThreadRead(ctx context.Context, userID int64, threadKey string) error
@@ -282,7 +281,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(linksPrefix+"{id}/approve/", h.decide("approved"))
 		r.Post(linksPrefix+"{id}/decline/", h.decide("declined"))
 		r.Post(claimPrefix, h.issueCode)
-		guessing := httpx.RateLimit(claimAttempts, claimWindow)
+		guessing := identity.RateLimit(claimAttempts, claimWindow)
 		r.With(guessing).Post(claimPrefix+"check/", h.checkCode)
 		r.With(guessing).Post(claimPrefix+"claim/", h.claimChild)
 		r.Get(framePrefix, h.getFrame)
@@ -293,7 +292,6 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Patch(settingsPrefix+"guardians/{id}/", h.patchGuardian)
 		r.Delete(settingsPrefix+"guardians/{id}/", h.deleteGuardian)
 		r.Get(academicsPrefix, h.getAcademics)
-		r.Get(academicsPrefix+"report-cards/{id}/download/", h.downloadReportCard)
 		r.Get(messagesPrefix, h.getMessages)
 		r.Post(messagesPrefix+"threads/{threadKey}/messages/", h.postMessage)
 		r.Post(messagesPrefix+"threads/{threadKey}/read/", h.postThreadRead)

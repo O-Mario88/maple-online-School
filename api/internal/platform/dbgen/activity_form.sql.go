@@ -185,7 +185,7 @@ func (q *Queries) FormLearners(ctx context.Context, classID int64) ([]FormLearne
 
 const formOutcomes = `-- name: FormOutcomes :many
 SELECT o.id, o.topic_id, o.subtopic_id, o.description FROM curriculum_topiccompetency o
-WHERE o.topic_id = ANY($1::bigint[]) ORDER BY o.topic_id, o.position, o.id
+WHERE o.topic_id = ANY($1::bigint[]) AND curriculum_outcome_in_use(o.id) ORDER BY o.topic_id, o.position, o.id
 `
 
 type FormOutcomesRow struct {
@@ -358,7 +358,7 @@ SELECT t.id, t.name::text AS name, COALESCE(t.term, 0)::int AS term, (t.version_
        ARRAY(SELECT te.element_id FROM curriculum_topic_elements te JOIN curriculum_framework_elements e ON e.id = te.element_id
              WHERE te.topic_id = t.id AND e.kind = 'generic_skill' ORDER BY e.position, e.id)::bigint[] AS skills
 FROM curriculum_topic t
-WHERE t.class_level_id = $1 AND t.subject_id = $2
+WHERE t.class_level_id = $1 AND t.subject_id = $2 AND curriculum_topic_in_use(t.id)
 ORDER BY t."order", t.id
 `
 

@@ -59,6 +59,11 @@ export function useMarkedActions(ref: string, work: MarkedPageData | undefined):
         await refresh();
         return data.thread_id;
       },
+      reflect: async (reflection) => {
+        const { data, error } = await api.PUT('/api/v1/learner/assignments/{ref}/reflection/', { params: { path: { ref } }, body: { reflection } });
+        if (!data) throw new MarkedError(error, 'Could not save your reflection. Please try again.');
+        await refresh();
+      },
       download: () => downloadPath(file, `${title || 'Marked work'}.pdf`),
     };
   }, [client, ref, file, title]);

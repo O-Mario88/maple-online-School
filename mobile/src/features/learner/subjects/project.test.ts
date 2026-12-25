@@ -22,6 +22,8 @@ const brief = (over: Partial<ProjectBrief> = {}): ProjectBrief => ({
   weeks: 4,
   safety: '',
   reflection_prompt: '',
+  defence_question: '',
+  first_question: '',
   proposal_required: true,
   milestones: [
     { id: 1, position: 1, title: 'Plan', description: '', evidence_kind: 'research_notes', due_on: null },
@@ -37,6 +39,7 @@ const work = (milestone_id: number, status: ProjectTeam['work'][number]['status'
   saved_by: 'Amina',
   saved_at: '2026-12-01T08:00:00Z',
   submitted_at: status === 'in_progress' ? null : '2026-12-01T08:00:00Z',
+  versions: [],
 });
 
 const team = (over: Partial<ProjectTeam> = {}): ProjectTeam => ({
@@ -52,6 +55,7 @@ const team = (over: Partial<ProjectTeam> = {}): ProjectTeam => ({
   final_report: '',
   final_submitted_at: null,
   final_submissions: 0,
+  final_versions: [],
   ...over,
 });
 

@@ -14,8 +14,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerview"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/messages"
+	"github.com/O-Mario88/maple-online-School/api/internal/nextsteps"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -118,6 +120,39 @@ func TestAMarkReadsFromTheTeachersOwnRecord(t *testing.T) {
 	}
 }
 
+// Where the teacher wrote no next step, the page gives the one the learner's plan has for an outcome of this work; what a
+// teacher wrote always stands, and a step on another outcome is not this work's.
+func TestTheNextStepComesFromTheLearnersOwnListWhereTheTeacherWroteNone(t *testing.T) {
+	m := newMarked(t)
+	topic := m.id(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id)
+		SELECT 'Forces (feedback test)', 991, (SELECT min(id) FROM curriculum_classlevel), id FROM curriculum_subject ORDER BY id LIMIT 1 RETURNING id`)
+	outcome := m.id(`INSERT INTO curriculum_topiccompetency (description, topic_id, curriculum_version_id)
+		SELECT 'Use F = ma.', $1, min(id) FROM curriculum_curriculumversion RETURNING id`, topic)
+	t.Cleanup(func() {
+		_, _ = m.Pool.Exec(context.Background(), `DELETE FROM curriculum_topiccompetency WHERE id = $1`, outcome)
+		_, _ = m.Pool.Exec(context.Background(), `DELETE FROM curriculum_topic WHERE id = $1`, topic)
+	})
+	work := m.id(`SELECT assessment_id FROM assessments_submission WHERE id = $1`, m.submission)
+	m.run(`INSERT INTO assessment_outcomes (assessment_id, competency_id) VALUES ($1, $2)`, work, outcome)
+	r := chi.NewRouter()
+	steps := []nextsteps.Step{{OutcomeID: outcome + 1, Title: "Practise: Diagrams", Why: "Elsewhere."}, {OutcomeID: outcome, Title: "Practise: Acceleration", Why: "Marked work shows this is still developing."}}
+	NewHandler(m.Pool, m.blobs, media.NewPhotoLinks(m.Pool, media.NewSigner([]byte("feedback-test-key-feedback-test-key"), time.Hour)), messages.NewPostgresStore(m.Pool), m.Auth.RequireUser).
+		WithNextSteps(func(_ context.Context, v learnerview.View) ([]nextsteps.Step, error) {
+			if v.Learner.ID != m.learner {
+				t.Errorf("asked for learner %d", v.Learner.ID)
+			}
+			return steps, nil
+		}).Mount(r)
+	m.Router = r
+	if got := m.feedback()["next_steps"]; got != "Practise: Acceleration. Marked work shows this is still developing." {
+		t.Errorf("next steps = %q", got)
+	}
+	m.run(`INSERT INTO grade_feedback (grade_id, next_steps) VALUES ($1, 'Work on units.')`, m.grade)
+	if got := m.feedback()["next_steps"]; got != "Work on units." {
+		t.Errorf("the teacher's own words = %q", got)
+	}
+}
+
 func TestOnlyTheLearnerWhoseWorkWasMarkedReadsIt(t *testing.T) {
 	m := newMarked(t)
 	for name, tt := range map[string]struct {
@@ -163,6 +198,21 @@ func TestAllTheTeacherSentIsThere(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, f["pdf_path"].(string), nil)
 	if code, body := m.Raw(m.learner, req); code != http.StatusOK || !strings.HasPrefix(body, "%PDF-") || !strings.Contains(body, "/Count 1") {
 		t.Errorf("the PDF of the pages = %d %.40q", code, body)
+	}
+}
+
+func TestTheLearnersPlanStandsBesideTheMark(t *testing.T) {
+	m := newMarked(t)
+	if got := m.feedback()["thinking"]; got != nil {
+		t.Errorf("work that asked for no steps shows some: %v", got)
+	}
+	m.run(`UPDATE learner_assignment_briefs SET guidance = '{"mode":"guided","prompts":{"reflect":"What would you check?"}}', plan = 'Use F = ma.' WHERE learner_user_id = $1`, m.learner)
+	got, _ := m.feedback()["thinking"].(map[string]any)
+	if got["plan"] != "Use F = ma." {
+		t.Fatalf("thinking = %v", got)
+	}
+	if last := got["steps"].([]any)[3].(map[string]any); last["open"] != true || last["prompt"] != "What would you check?" {
+		t.Errorf("looking back = %v", last)
 	}
 }
 
@@ -214,5 +264,24 @@ func TestALearnerWritesToTheTeacherWhoMarkedTheirWork(t *testing.T) {
 	}
 	if f := m.feedback(); f["thread_id"] != body["thread_id"] {
 		t.Errorf("the conversation = %v, want %v", f["thread_id"], body["thread_id"])
+	}
+}
+
+func TestAMarkUnderTheTeachersOwnRubricReadsByItsCriteria(t *testing.T) {
+	m := newMarked(t)
+	m.run(`INSERT INTO assessment_rubric_lines (assessment_id, position, name, weight, levels)
+		SELECT assessment_id, 1, 'Method', 60, 4 FROM assessments_submission WHERE id = $1
+		UNION ALL SELECT assessment_id, 2, 'Answer', 40, 4 FROM assessments_submission WHERE id = $1`, m.submission)
+	if f := m.feedback(); f["rubric"] != "RACE" {
+		t.Errorf("work marked under RACE now reads %v", f["rubric"])
+	}
+	m.run(`UPDATE grading_graderecord SET rubric_scores = '{"c1": 12, "c2": 6}' WHERE id = $1`, m.grade)
+	f := m.feedback()
+	criteria := f["criteria"].([]any)
+	if f["rubric"] != "Rubric" || len(criteria) != 2 {
+		t.Fatalf("the breakdown = %v %v", f["rubric"], criteria)
+	}
+	if c := criteria[1].(map[string]any); c["label"] != "Answer" || c["score"] != 6.0 || c["max"] != 8.0 {
+		t.Errorf("second criterion = %v", c)
 	}
 }

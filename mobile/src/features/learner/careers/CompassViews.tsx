@@ -158,7 +158,7 @@ export function CompassPhone({ cc, avatar, tab, keeper }: Props) {
   const sec = sectionOf(x.tab);
   return (
     <View style={s.phoneRoot}>
-      <ScrollView contentContainerStyle={s.phone}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={s.phone}>
         <SectionHead phone icon="map" title="Career Compass" sub={SUB.home} />
         <PhoneTabs x={x} />
         {x.tab !== 'home' && !(x.tab === 'interests' && x.step) ? (

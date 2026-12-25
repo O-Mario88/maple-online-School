@@ -22,6 +22,8 @@ const ACTION: Readonly<Record<'lesson' | 'practice' | 'review', { label: string;
   practice: { label: 'Get Practice', icon: 'edit' },
   review: { label: 'Plan Review', icon: 'calendar' },
 };
+/** Shown until a teacher sets something or marked work shows a need. */
+export const NO_STEPS = 'Nothing to do next yet. Steps appear here when a teacher sets one, or your marked work or practice shows where to work.';
 const FOCUS_TONE = { 'Needs Attention': 'orange', 'Improve Further': 'purple', 'Keep Building': 'green' } as const;
 
 function Banner({ p, phone }: { p: PlanState; phone: boolean }) {
@@ -46,6 +48,7 @@ function NextSteps({ p }: { p: PlanState }) {
   const opened = useStudyOpened();
   return (
     <Card title="What to Do Next" icon="target" sub="Small steps from where you are now.">
+      {p.plan.tips.length === 0 ? <Text style={k.small}>{NO_STEPS}</Text> : null}
       {p.plan.tips.map((t, i) => {
         const sub = p.subjects.find((x) => x.name === t.subject);
         const a = ACTION[t.action];

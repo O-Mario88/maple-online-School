@@ -10,6 +10,8 @@
  "sub": "Maple practice questions based on the UNEB 2025 UCE Mathematics paper (456/1). Not a UNEB paper.",
  "minutes": 50,
  "label": "maple_practice",
+ "source": "Questions written by Maple, based on the UNEB 2025 UCE Mathematics paper (456/1).",
+ "permitted_use": "maple_original",
  "questions": [
   {
    "n": 1,
@@ -43,6 +45,10 @@
    "topic": {
     "title": "Highest common factor",
     "meta": "Mathematics · Numbers"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Working with Integers"
    }
   },
   {
@@ -75,6 +81,10 @@
    "topic": {
     "title": "Highest common factor",
     "meta": "Mathematics · Numbers"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Working with Integers"
    }
   },
   {
@@ -107,6 +117,10 @@
    "topic": {
     "title": "Percentages",
     "meta": "Mathematics · Numbers"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Fractions, Percentages and Decimals"
    }
   },
   {
@@ -145,6 +159,10 @@
    "topic": {
     "title": "Ratio and proportion",
     "meta": "Mathematics · Numbers"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Ratio and Proportion"
    }
   },
   {
@@ -187,6 +205,10 @@
    "topic": {
     "title": "Simultaneous equations",
     "meta": "Mathematics · Patterns and Algebra"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Simultaneous Equations"
    }
   },
   {
@@ -225,6 +247,10 @@
    "topic": {
     "title": "Direct proportion",
     "meta": "Mathematics · Patterns and Algebra"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Ratio and Proportion"
    }
   },
   {
@@ -263,6 +289,10 @@
    "topic": {
     "title": "Matrices",
     "meta": "Mathematics · Data and Probability"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Matrices"
    }
   },
   {
@@ -301,6 +331,10 @@
    "topic": {
     "title": "Probability",
     "meta": "Mathematics · Data and Probability"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Probability"
    }
   },
   {
@@ -343,6 +377,10 @@
    "topic": {
     "title": "Grouped data",
     "meta": "Mathematics · Data and Probability"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Data Collection and Display"
    }
   },
   {
@@ -381,6 +419,10 @@
    "topic": {
     "title": "Currency exchange",
     "meta": "Mathematics · Numbers"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Business Mathematics"
    }
   },
   {
@@ -423,6 +465,10 @@
    "topic": {
     "title": "Bearings",
     "meta": "Mathematics · Geometry and Measures"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Bearings"
    }
   },
   {
@@ -461,6 +507,10 @@
    "topic": {
     "title": "Bearings",
     "meta": "Mathematics · Geometry and Measures"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Working with Integers"
    }
   },
   {
@@ -495,6 +545,10 @@
    "topic": {
     "title": "Currency exchange",
     "meta": "Mathematics · Numbers"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Business Mathematics"
    }
   },
   {
@@ -541,6 +595,10 @@
    "topic": {
     "title": "Similarity and enlargement",
     "meta": "Mathematics · Geometry and Measures"
+   },
+   "curriculum_topic": {
+    "class": "S2",
+    "name": "Similarities and Enlargement"
    }
   },
   {
@@ -583,6 +641,10 @@
    "topic": {
     "title": "Taxation",
     "meta": "Mathematics · Numbers"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Business Mathematics"
    }
   }
  ]

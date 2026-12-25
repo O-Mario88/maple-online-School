@@ -33,6 +33,8 @@ type ContentPaper struct {
 	Sub          string            `json:"sub"`
 	Minutes      int               `json:"minutes"`
 	Label        string            `json:"label"`
+	Source       string            `json:"source"`
+	PermittedUse string            `json:"permitted_use"`
 	Questions    []ContentQuestion `json:"questions"`
 }
 
@@ -47,6 +49,14 @@ type ContentQuestion struct {
 	Steps   []Step   `json:"steps"`
 	Scheme  Scheme   `json:"scheme"`
 	Topic   Topic    `json:"topic"`
+	// CurriculumTopic is the syllabus topic the question tests; left out until Maple holds that topic.
+	CurriculumTopic *TopicRef `json:"curriculum_topic"`
+}
+
+// TopicRef names a topic of the paper's subject by its class and its name in the syllabus.
+type TopicRef struct {
+	Class string `json:"class"`
+	Name  string `json:"name"`
 }
 
 // Content reads Maple's practice papers, in file order.
@@ -86,7 +96,8 @@ func Import(ctx context.Context, tx pgx.Tx, p ContentPaper) (int64, error) {
 	if err != nil {
 		return 0, fmt.Errorf("write practice paper %s %s: %w", p.Board, p.Subject, err)
 	}
-	if _, err := tx.Exec(ctx, `UPDATE practice_papers SET label = $2, total_marks = NULL WHERE id = $1`, id, p.Label); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE practice_papers SET label = $2, source = $3, permitted_use = $4, total_marks = NULL WHERE id = $1`,
+		id, p.Label, p.Source, p.PermittedUse); err != nil {
 		return 0, fmt.Errorf("label practice paper %d: %w", id, err)
 	}
 	if err := q.ClearPracticeQuestions(ctx, id); err != nil {
@@ -119,6 +130,13 @@ func insertQuestion(ctx context.Context, q *dbgen.Queries, paper int64, c Conten
 	})
 	if err != nil {
 		return fmt.Errorf("write question %d of practice paper %d: %w", c.N, paper, err)
+	}
+	if c.CurriculumTopic == nil {
+		return nil
+	}
+	if _, err := q.TiePracticeQuestion(ctx, dbgen.TiePracticeQuestionParams{PaperID: paper, N: int32(c.N),
+		ClassName: c.CurriculumTopic.Class, TopicName: c.CurriculumTopic.Name}); err != nil {
+		return fmt.Errorf("tie question %d of practice paper %d to its topic: %w", c.N, paper, err)
 	}
 	return nil
 }

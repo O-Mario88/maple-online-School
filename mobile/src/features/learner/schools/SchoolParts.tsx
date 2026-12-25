@@ -163,7 +163,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
               <Icon name="close" size={20} color={L.ink} />
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={s.sheetBody}>{children}</ScrollView>
+          <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={s.sheetBody}>{children}</ScrollView>
         </View>
       </View>
     </Modal>

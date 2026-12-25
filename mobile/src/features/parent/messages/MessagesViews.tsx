@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { AboveKeyboard } from '@/components/ui/AboveKeyboard';
 import { ParentDesk } from '@/features/portal/PortalFrame';
 import { Btn, Card, UnderTabs } from '@/features/portal/PortalParts';
 import type { ChatMessage, ParentMessagesData, ParentMessagesPortalData, Thread } from '@/features/portal/portalTypes';
@@ -88,7 +89,7 @@ export function MessagesDesk({ p, live, tab }: { p: ParentMessagesPortalData; li
         return false;
       }
       if (!q) return true;
-      return `${t.name} ${t.subject ?? ''} ${t.child ?? ''} ${t.previewLong}`.toLowerCase().includes(q);
+      return `${t.name} ${t.topic ?? ''} ${t.subject ?? ''} ${t.child ?? ''} ${t.previewLong}`.toLowerCase().includes(q);
     });
   }, [inbox.list, query, childFilter]);
 
@@ -124,7 +125,7 @@ export function MessagesDesk({ p, live, tab }: { p: ParentMessagesPortalData; li
                   <Icon name="filter" size={20} color={BLUE} />
                 </Pressable>
               </View>
-              <ScrollView>
+              <ScrollView automaticallyAdjustKeyboardInsets>
                 {shown.map((t) => (
                   <ThreadRow key={t.id} t={t} selected={t.id === inbox.open?.id} onPress={() => inbox.setOpenId(t.id)} />
                 ))}
@@ -194,7 +195,7 @@ export function MessagesPhone({ p, live, tab }: { p: ParentMessagesPortalData; l
   if (view === 'chat' && inbox.open) {
     return (
       <View style={styles.phoneRoot}>
-        <View style={styles.phoneChat}>
+        <AboveKeyboard style={styles.phoneChat}>
           <ChatPane
             t={inbox.open}
             chat={inbox.chatFor(inbox.open)}
@@ -206,14 +207,14 @@ export function MessagesPhone({ p, live, tab }: { p: ParentMessagesPortalData; l
               setView('book');
             }}
           />
-        </View>
+        </AboveKeyboard>
       </View>
     );
   }
   if (view === 'book') {
     return (
       <View style={styles.phoneRoot}>
-        <ScrollView contentContainerStyle={styles.phoneScroll}>
+        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
           <Pressable style={styles.back} onPress={() => setView('list')} accessibilityRole="button" accessibilityLabel="Back to messages">
             <Icon name="arrowLeft" size={22} color={NAVY} />
             <Text style={styles.backText}>Messages</Text>
@@ -228,7 +229,7 @@ export function MessagesPhone({ p, live, tab }: { p: ParentMessagesPortalData; l
   }
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView contentContainerStyle={styles.phoneScroll}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
         <Text style={styles.phoneTitle} accessibilityRole="header">
           Messages
         </Text>

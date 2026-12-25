@@ -38,8 +38,7 @@ const (
 )
 
 var (
-	purposes       = []string{"support", "consolidation", "challenge", "exam_practice"}
-	resourceKinds  = []string{"library_item", "past_paper", "video", "live_session", "project", "practical", "squad", "other"}
+	purposes       = []string{"support", "consolidation", "challenge", "exam_practice", purposeDiagnostic}
 	eventKinds     = []string{"opened", "resumed", "finished", "too_easy", "too_difficult", "already_know", "other_format", "no_data_or_device", "broken_link", "ask_teacher"}
 	barrierKinds   = []string{"too_difficult", "other_format", "no_data_or_device", "broken_link", "ask_teacher"}
 	tellTeacher    = []string{"ask_teacher", "broken_link", "no_data_or_device"}
@@ -63,15 +62,27 @@ type resource struct {
 
 // Input is a recommendation as a teacher writes it.
 type Input struct {
-	Learners      []int64  `json:"learners"`
-	Exam          string   `json:"exam"`
-	Subject       string   `json:"subject"`
-	Skill         string   `json:"skill"`
-	Misconception string   `json:"misconception"`
-	Goal          string   `json:"goal"`
-	Criterion     string   `json:"criterion"`
-	Purpose       string   `json:"purpose"`
-	Required      bool     `json:"required"`
+	// Who it is for is one of these: learners chosen one by one, a class of the teacher's, or a squad in one.
+	Learners      []int64 `json:"learners"`
+	ClassID       *int64  `json:"class_id"`
+	SquadID       *int64  `json:"squad_id"`
+	Exam          string  `json:"exam"`
+	Subject       string  `json:"subject"`
+	Skill         string  `json:"skill"`
+	Misconception string  `json:"misconception"`
+	Goal          string  `json:"goal"`
+	Criterion     string  `json:"criterion"`
+	Purpose       string  `json:"purpose"`
+	Required      bool    `json:"required"`
+	// CompetencyID is the learning outcome the study is for, and Check the work that will show whether it helped
+	// ("assignment:12" or "activity:3"). Without a check, the next fresh marked work on the outcome shows it.
+	CompetencyID *int64 `json:"competency_id"`
+	Check        string `json:"check"`
+	// Timed is a past paper to be sat once against the clock, its solutions closed until it is handed in and due.
+	Timed bool `json:"timed"`
+	// Answers is the piece of work the study follows ("attempt:12"), where it is set from one; else it is the latest
+	// marked work on the outcome.
+	Answers       string   `json:"-"`
 	Resource      resource `json:"resource"`
 	Steps         []string `json:"steps"`
 	EffortMinutes int      `json:"effort_minutes"`
@@ -79,8 +90,12 @@ type Input struct {
 	ReviewOn      string   `json:"review_on"`
 	Fallback      string   `json:"fallback"`
 	ParentPrompt  string   `json:"parent_prompt"`
-	TeacherNote   string   `json:"teacher_note"`
+	// TeacherNote is the teacher's words to the learner, who reads them in their plan.
+	TeacherNote string `json:"teacher_note"`
 }
+
+// above is whether work above the learner's class is meant.
+func (in Input) above() bool { return in.Purpose == "challenge" || in.Purpose == "exam_practice" }
 
 func (in Input) validate() error {
 	for _, f := range []struct{ name, v string }{{"subject", in.Subject}, {"skill", in.Skill}, {"goal", in.Goal}, {"criterion", in.Criterion}} {
@@ -94,21 +109,24 @@ func (in Input) validate() error {
 		}
 	}
 	if !slices.Contains(purposes, in.Purpose) {
-		return inputError("Choose support, consolidation, challenge or exam practice.")
+		return inputError("Choose support, consolidation, challenge, exam practice or a diagnostic.")
 	}
-	if !slices.Contains(resourceKinds, in.Resource.Kind) {
-		return inputError("Choose what to study.")
+	if in.Purpose == purposeDiagnostic && in.Resource.Kind != kindExercise {
+		return inputError("Only an exercise can show where a learner starts.")
 	}
-	if in.Resource.Kind == "library_item" && in.Resource.ContentItem == "" {
-		return inputError("Choose the library item.")
+	if in.Timed && (in.Resource.Kind != kindPaper || in.Resource.Question != "" || in.Resource.Section != "") {
+		return inputError("Only a whole past paper can be set to be timed.")
 	}
-	if in.Resource.Kind != "library_item" && strings.TrimSpace(in.Resource.Title) == "" {
-		return inputError("Name what to study.")
+	if err := in.Resource.checkRef(); err != nil {
+		return err
 	}
 	if in.EffortMinutes < 1 || in.EffortMinutes > maxEffort {
 		return inputError("Give the time it takes, from 1 to 600 minutes.")
 	}
-	if len(in.Learners) == 0 || len(in.Learners) > maxLearners {
+	if in.audiences() != 1 {
+		return inputError("Choose a class, a squad or the learners it is for.")
+	}
+	if len(in.Learners) > maxLearners {
 		return inputError("Choose from 1 to 200 learners.")
 	}
 	if len(in.Steps) > maxSteps {
@@ -160,24 +178,12 @@ type recipient struct {
 	Name     string `json:"name"`
 	Workload int    `json:"workload_minutes"`
 	Reason   string `json:"reason,omitempty"`
+	// Before is the learner's level on the outcome, and Answers the title of the work that gave it.
+	Before   string `json:"before,omitempty"`
+	Answers  string `json:"answers,omitempty"`
+	evidence *int64
 	class    int64
 	school   int64
-}
-
-// resolveTitle is the resource's title; a library item must exist and be published.
-func resolveTitle(ctx context.Context, db dbgen.DBTX, r resource) (string, error) {
-	if r.Kind != "library_item" {
-		return strings.TrimSpace(r.Title), nil
-	}
-	var title, status string
-	err := db.QueryRow(ctx, `SELECT title, publication_status FROM resources_contentitem WHERE id::text = $1`, r.ContentItem).Scan(&title, &status)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && status != "published") {
-		return "", inputError("That library item isn't published.")
-	}
-	if err != nil {
-		return "", fmt.Errorf("library item: %w", err)
-	}
-	return title, nil
 }
 
 // notInYourClasses is all a teacher is told about an account that is not a learner in a class of theirs, whether it is
@@ -192,12 +198,10 @@ func eligibility(ctx context.Context, db dbgen.DBTX, teacher int64, in Input) (o
 		       COALESCE(t.class_id, 0), COALESCE(t.school_id, 0),
 		       EXISTS (SELECT 1 FROM study_recommendation_recipients rr
 		               JOIN study_recommendations r ON r.id = rr.recommendation_id
-		               WHERE rr.learner_id = u.id AND r.author_id = $1 AND r.status = 'active' AND rr.state <> 'removed'
+		               WHERE rr.learner_id = u.id AND r.author_id = $1 AND r.status = 'active' AND rr.state NOT IN ('removed', 'reassessed', 'retained')
+		                 AND NOT (r.purpose = 'diagnostic' AND rr.state = 'attempted')
 		                 AND r.resource_kind = $3 AND COALESCE(r.content_item_id::text, '') = $4 AND r.resource_ref = $5),
-		       COALESCE((SELECT SUM(r.effort_minutes) FROM study_recommendation_recipients rr
-		               JOIN study_recommendations r ON r.id = rr.recommendation_id
-		               WHERE rr.learner_id = u.id AND r.status = 'active' AND r.required
-		                 AND rr.state IN ('assigned', 'started', 'blocked')), 0)::int
+		       `+requiredMinutes+`
 		FROM accounts_user u
 		-- Only accounts enrolled in a class of this teacher's are read at all: of anyone else the teacher is told
 		-- nothing, so an id cannot be turned into a name, a role or a workload.
@@ -249,15 +253,15 @@ func (s *Store) Preview(ctx context.Context, teacher int64, in Input) (map[strin
 	if err := in.validate(); err != nil {
 		return nil, err
 	}
-	title, err := resolveTitle(ctx, s.pool, in.Resource)
+	in, err := in.withLearners(ctx, s.pool, teacher)
 	if err != nil {
 		return nil, err
 	}
-	ok, excluded, err := eligibility(ctx, s.pool, teacher, in)
+	p, err := prepare(ctx, s.pool, teacher, in)
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"resource_title": title, "eligible": nonNil(ok), "excluded": nonNil(excluded)}, nil
+	return map[string]any{"resource_title": p.title, "check_title": p.check, "eligible": nonNil(p.ok), "excluded": nonNil(p.excluded)}, nil
 }
 
 func nonNil[T any](v []T) []T {
@@ -311,7 +315,10 @@ func (s *Store) Publish(ctx context.Context, teacher int64, teacherName, key str
 	}
 	var out published
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		var err error
+		in, err := in.withLearners(ctx, tx, teacher)
+		if err != nil {
+			return err
+		}
 		out, err = publishIn(ctx, tx, teacher, teacherName, key, nil, true, in)
 		return err
 	})
@@ -326,16 +333,12 @@ func (s *Store) Publish(ctx context.Context, teacher int64, teacherName, key str
 // is the follow-up plan it belongs to, or nil; notify is whether each learner is told.
 func publishIn(ctx context.Context, tx pgx.Tx, teacher int64, teacherName, key string, plan any, notify bool, in Input) (published, error) {
 	var out published
-	title, err := resolveTitle(ctx, tx, in.Resource)
+	p, err := prepare(ctx, tx, teacher, in)
 	if err != nil {
 		return out, err
 	}
-	ok, excluded, err := eligibility(ctx, tx, teacher, in)
-	if err != nil {
-		return out, err
-	}
-	if len(ok) == 0 {
-		out.Excluded = excluded
+	if len(p.ok) == 0 {
+		out.Excluded = p.excluded
 		return out, errNobody
 	}
 	seg, err := in.Resource.segment()
@@ -347,30 +350,32 @@ func publishIn(ctx context.Context, tx pgx.Tx, teacher int64, teacherName, key s
 		return out, fmt.Errorf("steps: %w", err)
 	}
 	var item any
-	if in.Resource.Kind == "library_item" {
+	if in.Resource.ContentItem != "" {
 		item = in.Resource.ContentItem
 	}
 	err = tx.QueryRow(ctx, `
 		INSERT INTO study_recommendations (author_id, school_id, idempotency_key, exam, subject, skill, misconception, goal,
 		    criterion, purpose, required, resource_kind, content_item_id, resource_ref, resource_title, segment, steps,
-		    effort_minutes, due_on, review_on, fallback, parent_prompt, teacher_note, follow_up_plan_id)
-		VALUES ($1, NULLIF($2, 0), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::uuid, $14, $15, $16, $17, $18, $19::date, $20::date, $21, $22, $23, $24)
+		    effort_minutes, due_on, review_on, fallback, parent_prompt, teacher_note, follow_up_plan_id,
+		    competency_id, check_task, check_title, class_id, squad_id, timed)
+		VALUES ($1, NULLIF($2, 0), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::uuid, $14, $15, $16, $17, $18, $19::date, $20::date, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30)
 		ON CONFLICT (author_id, idempotency_key) DO NOTHING
 		RETURNING id`,
-		teacher, ok[0].school, key, in.Exam, in.Subject, in.Skill, in.Misconception, in.Goal, in.Criterion, in.Purpose,
-		in.Required, in.Resource.Kind, item, in.Resource.Ref, title, seg, steps, in.EffortMinutes, dateOrNil(in.DueOn),
-		dateOrNil(in.ReviewOn), in.Fallback, in.ParentPrompt, in.TeacherNote, plan).Scan(&out.ID)
+		teacher, p.ok[0].school, key, in.Exam, in.Subject, in.Skill, in.Misconception, in.Goal, in.Criterion, in.Purpose,
+		in.Required, in.Resource.Kind, item, in.Resource.Ref, p.title, seg, steps, in.EffortMinutes, dateOrNil(in.DueOn),
+		dateOrNil(in.ReviewOn), in.Fallback, in.ParentPrompt, in.TeacherNote, plan,
+		in.CompetencyID, in.Check, p.check, in.ClassID, in.SquadID, in.Timed).Scan(&out.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return out, errRetried
 	}
 	if err != nil {
 		return out, fmt.Errorf("recommendation: %w", err)
 	}
-	out.Version, out.Recipients, out.Excluded = 1, len(ok), nonNil(excluded)
+	out.Version, out.Recipients, out.Excluded = 1, len(p.ok), nonNil(p.excluded)
 	if err := snapshot(ctx, tx, out.ID, teacher); err != nil {
 		return out, err
 	}
-	return out, deliver(ctx, tx, teacher, teacherName, out.ID, title, in, ok, notify)
+	return out, deliver(ctx, tx, teacher, teacherName, out.ID, p.title, in, p.ok, notify)
 }
 
 var errRetried = errors.New("studyrecs: published by a concurrent retry")
@@ -383,10 +388,11 @@ func deliver(ctx context.Context, tx pgx.Tx, teacher int64, teacherName string, 
 		kind = "Required"
 	}
 	for _, r := range to {
-		if _, err := tx.Exec(ctx, `INSERT INTO study_recommendation_recipients (recommendation_id, learner_id) VALUES ($1, $2)`, id, r.Learner); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO study_recommendation_recipients (recommendation_id, learner_id, evidence_id, before_level)
+			VALUES ($1, $2, $3, $4)`, id, r.Learner, r.evidence, r.Before); err != nil {
 			return fmt.Errorf("recipient: %w", err)
 		}
-		if in.Resource.Kind == "library_item" {
+		if in.Resource.ContentItem != "" {
 			var item pgtype.UUID
 			if err := item.Scan(in.Resource.ContentItem); err != nil {
 				return inputError("Choose the library item.")
@@ -475,7 +481,7 @@ func (s *Store) Edit(ctx context.Context, teacher, id int64, p Patch) (int, erro
 			newStatus = p.Status
 		}
 		err = tx.QueryRow(ctx, `
-			UPDATE study_recommendations SET version = version + 1, updated_at = now(), status = $3,
+			UPDATE study_recommendations SET version = version + 1, updated_at = now(), status = $3, closed_told_at = NULL,
 			    effort_minutes = COALESCE($4, effort_minutes),
 			    due_on = CASE WHEN $5::text IS NULL THEN due_on ELSE NULLIF($5, '')::date END,
 			    review_on = CASE WHEN $6::text IS NULL THEN review_on ELSE NULLIF($6, '')::date END,
@@ -486,9 +492,55 @@ func (s *Store) Edit(ctx context.Context, teacher, id int64, p Patch) (int, erro
 		if err != nil {
 			return fmt.Errorf("edit: %w", err)
 		}
+		if newStatus == "withdrawn" {
+			if err := takeBack(ctx, tx, id); err != nil {
+				return err
+			}
+		} else if p.answersBarrier() {
+			if err := unblock(ctx, tx, id); err != nil {
+				return err
+			}
+		}
 		return snapshot(ctx, tx, id, teacher)
 	})
 	return version, err
+}
+
+// answersBarrier is whether the change can help a learner something stood in the way of: other steps, another way to do
+// it, or a word from the teacher. Another day or a shorter time is no answer to having no data.
+func (p Patch) answersBarrier() bool {
+	return p.Steps != nil || p.Fallback != nil || p.TeacherNote != nil
+}
+
+// unblock lets the learners who were waiting for the teacher's answer go on from where they were, and tells them. What
+// stood in the way stays among the recommendation's events.
+func unblock(ctx context.Context, tx pgx.Tx, id int64) error {
+	rows, err := tx.Query(ctx, `
+		UPDATE study_recommendation_recipients rr SET blocked_reason = '', updated_at = now(),
+		    state = CASE WHEN EXISTS (SELECT 1 FROM study_recommendation_events e WHERE e.recommendation_id = rr.recommendation_id
+		                               AND e.learner_id = rr.learner_id AND e.kind IN ('opened', 'resumed')) THEN 'started' ELSE 'assigned' END
+		FROM study_recommendations r JOIN accounts_user u ON u.id = r.author_id
+		WHERE rr.recommendation_id = $1 AND r.id = rr.recommendation_id AND rr.state = 'blocked'
+		RETURNING rr.learner_id, r.skill, u.full_name`, id)
+	if err != nil {
+		return fmt.Errorf("answer the barrier: %w", err)
+	}
+	type waiting struct {
+		Learner        int64
+		Skill, Teacher string
+	}
+	told, err := pgx.CollectRows(rows, pgx.RowToStructByPos[waiting])
+	if err != nil {
+		return fmt.Errorf("answer the barrier: %w", err)
+	}
+	q := dbgen.New(tx)
+	for _, l := range told {
+		if err := inbox.Notify(ctx, q, l.Learner, inbox.Note{Kind: noteKind, Title: "Your teacher answered about your study", Link: learnerLink,
+			Body: fmt.Sprintf("%s has changed your study on %s so you can go on. It's in your plan.", l.Teacher, l.Skill)}); err != nil {
+			return fmt.Errorf("tell the learner of the answer: %w", err)
+		}
+	}
+	return nil
 }
 
 // Mine is the teacher's own recommendations, newest first, with how far their learners have got.
@@ -558,7 +610,15 @@ func (s *Store) Outcomes(ctx context.Context, teacher, id int64) (map[string]any
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"id": id, "skill": skill, "counts": counts, "barriers": barriers, "parent_support": support}, nil
+	learners, err := s.standings(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	byOutcome, err := s.readByOutcome(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"id": id, "skill": skill, "exercise_outcomes": byOutcome, "counts": counts, "barriers": barriers, "parent_support": support, "learners": learners}, nil
 }
 
 // listed is rows of (learner, name, kind, note, at).

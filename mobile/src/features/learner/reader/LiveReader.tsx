@@ -22,6 +22,7 @@ import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { useHoldReaderFocus } from '@/lib/reader-focus';
 import { frameBody } from '@/features/learner/home/frameBody';
 
+import { BookQuestions } from './BookQuestions';
 import { BackToLibrary, hasLiveSide, LiveBookTop, LiveOpen, LiveSide } from './LiveBookOpen';
 import { READER_REF_WIDTH as REF_WIDTH, READER_TRIM as TRIM, usePageBookmark } from './LiveReaderParts';
 import type { LiveBook } from './live-book';
@@ -39,6 +40,11 @@ interface LiveReaderProps {
 
 interface ReadingProps extends LiveReaderProps {
   reading: LiveReading;
+}
+
+/** The teacher's questions about the pages (approved by Edwin, 25 Dec 2026). */
+function PageQuestions({ b, reading }: { b: LiveBook; reading: LiveReading }) {
+  return <BookQuestions item={b.id} title={b.title} level={b.level} page={reading.page} pages={reading.pages} onGo={reading.turnTo} />;
 }
 
 const toLibrary = () => router.push('/learn/library');
@@ -63,7 +69,9 @@ function useReaderRequests(reading: LiveReading, open: (tool: ToolId) => void) {
   return { noteSeed, word };
 }
 
+/** Only a learner finishes a book on Maple's record. */
 function CompleteButton({ b, onComplete, saving }: Pick<LiveReaderProps, 'b' | 'onComplete' | 'saving'>) {
+  if (!b.keepsProgress) return null;
   return <Button label={b.completed ? 'Completed' : 'Mark as Completed'} icon="check" compact onPress={onComplete} disabled={b.completed || saving} />;
 }
 
@@ -139,7 +147,7 @@ export function LiveReaderDesk({ b, reading, onComplete, saving }: ReadingProps)
   const content = (
     <View style={[styles.desk, !focus && styles.deskFramed]}>
       {side && !focus ? (
-        <ScrollView style={styles.side} contentContainerStyle={styles.sideScroll} keyboardShouldPersistTaps="handled">
+        <ScrollView automaticallyAdjustKeyboardInsets style={styles.side} contentContainerStyle={styles.sideScroll} keyboardShouldPersistTaps="handled">
           <ReaderSide b={b} reading={reading} tab={tab} onTab={setTab} onGo={reading.turnTo} />
         </ScrollView>
       ) : null}
@@ -160,6 +168,7 @@ export function LiveReaderDesk({ b, reading, onComplete, saving }: ReadingProps)
           {reading.view}
           {tool ? <ToolPanel tool={tool} b={b} reading={reading} word={word} noteSeed={noteSeed} onGo={reading.turnTo} onClose={() => setTool(null)} /> : null}
         </View>
+        {focus ? null : <PageQuestions b={b} reading={reading} />}
       </View>
       {focus ? null : rail ? (
         <ToolRail b={b} reading={reading} open={tool} onOpen={flip} onHide={() => setRail(false)} />
@@ -231,7 +240,7 @@ function PhoneSheet({ title, onClose, children }: { title: string; onClose: () =
         </Text>
         <IconButton icon="close" label={`Close ${title}`} onPress={onClose} />
       </View>
-      <ScrollView style={styles.flex} contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets style={styles.flex} contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
     </View>
@@ -336,6 +345,7 @@ export function LiveReaderPhone({ b, reading, onComplete, saving }: ReadingProps
           </PhoneSheet>
         ) : null}
       </View>
+      {bare ? null : <PageQuestions b={b} reading={reading} />}
       {bare ? null : (
         <View style={[styles.tools, { paddingBottom: insets.bottom }]}>
           <ToolButton icon="listBullet" label="Contents" onPress={() => openSide('contents')} on={sheet === 'side' && tab === 'contents'} />
@@ -352,7 +362,7 @@ export function LiveReaderPhone({ b, reading, onComplete, saving }: ReadingProps
 /** A web address with no book Maple holds, on a phone. */
 export function LiveOpenPhone({ b, onOpen, onComplete, saving }: LiveReaderProps) {
   return (
-    <ScrollView style={styles.phoneRoot} contentContainerStyle={styles.phoneScroll}>
+    <ScrollView automaticallyAdjustKeyboardInsets style={styles.phoneRoot} contentContainerStyle={styles.phoneScroll}>
       <LiveBookTop b={b} onComplete={onComplete} saving={saving} phone />
       <LiveOpen b={b} onOpen={onOpen} phone />
       {hasLiveSide(b) ? <LiveSide b={b} /> : null}

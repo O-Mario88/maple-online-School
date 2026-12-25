@@ -54,6 +54,60 @@ func (q *Queries) AddWorkSetNotifications(ctx context.Context, arg AddWorkSetNot
 	return err
 }
 
+const assessedWorkDetails = `-- name: AssessedWorkDetails :one
+SELECT at.learner_id, split_part(u.full_name, ' ', 1)::text AS learner, a.id AS activity_id, a.title, a.kind,
+       a.subject_id, (cardinality(a.tasks) > 0)::boolean AS has_tasks,
+       COALESCE((SELECT t.full_name FROM accounts_user t WHERE t.id = $1), '')::text AS teacher,
+       COALESCE(own.id, 0)::bigint AS class_id
+FROM activity_attempts at
+JOIN learning_activities a ON a.id = at.activity_id
+JOIN accounts_user u ON u.id = at.learner_id
+LEFT JOIN LATERAL (
+    SELECT c.id FROM classes_classenrollment e
+    JOIN classes_class c ON c.id = e.enrolled_class_id AND c.class_level_id = a.class_level_id
+    JOIN institutions_institutionsubject s ON s.id = c.institution_subject_id AND s.subject_id = a.subject_id
+    WHERE e.student_id = at.learner_id AND e.status = 'active'
+    ORDER BY (c.id = a.audience_class_id) DESC NULLS LAST, c.id
+    LIMIT 1) own ON true
+WHERE at.id = $2
+`
+
+type AssessedWorkDetailsParams struct {
+	Teacher int64
+	Attempt int64
+}
+
+type AssessedWorkDetailsRow struct {
+	LearnerID  int64
+	Learner    string
+	ActivityID int64
+	Title      string
+	Kind       string
+	SubjectID  int64
+	HasTasks   bool
+	Teacher    string
+	ClassID    int64
+}
+
+// Whose work an activity attempt is, the activity, and the learner's own class the subject is read through (0 when
+// none of their classes covers it, as for a learner who studies on their own).
+func (q *Queries) AssessedWorkDetails(ctx context.Context, arg AssessedWorkDetailsParams) (AssessedWorkDetailsRow, error) {
+	row := q.db.QueryRow(ctx, assessedWorkDetails, arg.Teacher, arg.Attempt)
+	var i AssessedWorkDetailsRow
+	err := row.Scan(
+		&i.LearnerID,
+		&i.Learner,
+		&i.ActivityID,
+		&i.Title,
+		&i.Kind,
+		&i.SubjectID,
+		&i.HasTasks,
+		&i.Teacher,
+		&i.ClassID,
+	)
+	return i, err
+}
+
 const markedWorkDetails = `-- name: MarkedWorkDetails :one
 SELECT a.id AS assessment_id, a.title, a.max_score::float8 AS max_score, s.student_id,
        split_part(u.full_name, ' ', 1)::text AS learner

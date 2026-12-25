@@ -1017,15 +1017,96 @@ func (q *Queries) SchemeSchools(ctx context.Context, arg SchemeSchoolsParams) ([
 	return items, nil
 }
 
-const schemeTermSchool = `-- name: SchemeTermSchool :one
-SELECT institution_id FROM scheduling_academicterm WHERE id = $1
+const schemeTaughtClasses = `-- name: SchemeTaughtClasses :many
+SELECT DISTINCT c.institution_id, c.class_level_id, COALESCE(o.subject_id, 0)::bigint AS subject_id
+FROM classes_class c
+JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
+JOIN curriculum_educationlevel el ON el.id = cl.level_id
+LEFT JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
+WHERE c.teacher_id = $1 AND c.institution_id = ANY($2::bigint[])
+  AND (NOT c.is_stream OR el.name ILIKE '%primary%')
+  AND (c.ends_on IS NULL OR c.ends_on >= (now() AT TIME ZONE 'Africa/Kampala')::date)
 `
 
-func (q *Queries) SchemeTermSchool(ctx context.Context, id int64) (int64, error) {
-	row := q.db.QueryRow(ctx, schemeTermSchool, id)
-	var institution_id int64
-	err := row.Scan(&institution_id)
-	return institution_id, err
+type SchemeTaughtClassesParams struct {
+	UserID    int64
+	SchoolIds []int64
+}
+
+type SchemeTaughtClassesRow struct {
+	InstitutionID int64
+	ClassLevelID  int64
+	SubjectID     int64
+}
+
+// What the user teaches at each school: a class level with the class's subject, or every subject (0) of a class kept
+// without one. A stream's class teacher teaches all of its subjects only in a primary school.
+func (q *Queries) SchemeTaughtClasses(ctx context.Context, arg SchemeTaughtClassesParams) ([]SchemeTaughtClassesRow, error) {
+	rows, err := q.db.Query(ctx, schemeTaughtClasses, arg.UserID, arg.SchoolIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SchemeTaughtClassesRow{}
+	for rows.Next() {
+		var i SchemeTaughtClassesRow
+		if err := rows.Scan(&i.InstitutionID, &i.ClassLevelID, &i.SubjectID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const schemeTerm = `-- name: SchemeTerm :one
+SELECT institution_id, name, start_date, end_date FROM scheduling_academicterm WHERE id = $1
+`
+
+type SchemeTermRow struct {
+	InstitutionID int64
+	Name          string
+	StartDate     pgtype.Date
+	EndDate       pgtype.Date
+}
+
+func (q *Queries) SchemeTerm(ctx context.Context, id int64) (SchemeTermRow, error) {
+	row := q.db.QueryRow(ctx, schemeTerm, id)
+	var i SchemeTermRow
+	err := row.Scan(
+		&i.InstitutionID,
+		&i.Name,
+		&i.StartDate,
+		&i.EndDate,
+	)
+	return i, err
+}
+
+const schemeTermNumber = `-- name: SchemeTermNumber :one
+SELECT ct.number::int FROM curriculum_terms ct
+JOIN curriculum_educationlevel el ON el.track_id = ct.track_id
+JOIN curriculum_classlevel cl ON cl.level_id = el.id AND cl.id = $1
+WHERE (ct.level_id IS NULL OR ct.level_id = cl.level_id)
+  AND ct.starts_on <= $2::date AND ct.ends_on >= $3::date
+ORDER BY LEAST(ct.ends_on, $2::date) - GREATEST(ct.starts_on, $3::date) DESC, ct.level_id NULLS LAST, ct.id
+LIMIT 1
+`
+
+type SchemeTermNumberParams struct {
+	ClassLevelID int64
+	TermEnd      pgtype.Date
+	TermStart    pgtype.Date
+}
+
+// The term of the class's curriculum that a school's own term mostly falls in, by the ministry's calendar; a term set
+// for the class's level stands before the curriculum's own.
+func (q *Queries) SchemeTermNumber(ctx context.Context, arg SchemeTermNumberParams) (int32, error) {
+	row := q.db.QueryRow(ctx, schemeTermNumber, arg.ClassLevelID, arg.TermEnd, arg.TermStart)
+	var ct_number int32
+	err := row.Scan(&ct_number)
+	return ct_number, err
 }
 
 const schemeTopicOutcomes = `-- name: SchemeTopicOutcomes :many
@@ -1076,7 +1157,8 @@ func (q *Queries) SchemeTopicOutcomes(ctx context.Context, arg SchemeTopicOutcom
 }
 
 const schemeTopics = `-- name: SchemeTopics :many
-SELECT t.id, t.name, COALESCE(t.choice_group, '')::text AS choice_group, COALESCE(t.choice_name, '')::text AS choice_name,
+SELECT t.id, t.name, COALESCE(t.term, 0)::int AS term, COALESCE(t.periods, 0)::int AS periods, t.competency,
+       COALESCE(t.choice_group, '')::text AS choice_group, COALESCE(t.choice_name, '')::text AS choice_name,
        COALESCE(t.choice_pick, 0)::int AS choice_pick,
        COALESCE((SELECT array_agg(s.name::text ORDER BY s.position, s.id) FROM curriculum_subtopic s
                  WHERE s.topic_id = t.id AND s.optional), '{}')::text[] AS optional_subtopics,
@@ -1101,6 +1183,9 @@ type SchemeTopicsParams struct {
 type SchemeTopicsRow struct {
 	ID                int64
 	Name              string
+	Term              int32
+	Periods           int32
+	Competency        string
 	ChoiceGroup       string
 	ChoiceName        string
 	ChoicePick        int32
@@ -1126,6 +1211,9 @@ func (q *Queries) SchemeTopics(ctx context.Context, arg SchemeTopicsParams) ([]S
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
+			&i.Term,
+			&i.Periods,
+			&i.Competency,
 			&i.ChoiceGroup,
 			&i.ChoiceName,
 			&i.ChoicePick,

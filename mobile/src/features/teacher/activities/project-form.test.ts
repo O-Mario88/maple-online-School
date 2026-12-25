@@ -57,6 +57,8 @@ describe('the project form', () => {
       weeks: 4,
       safety: 'Wash your hands.',
       reflection_prompt: '',
+      defence_question: '',
+      first_question: '',
       proposal_required: true,
       milestones: [
         { title: 'Plan the beds', description: '', evidence_kind: 'research_notes', due_on: '2027-02-01' },
@@ -139,6 +141,8 @@ describe('the project form', () => {
         weeks: 4,
         safety: '',
         reflection_prompt: 'What next?',
+        defence_question: 'Which part did you do?',
+        first_question: 'Which bed will yield most?',
         proposal_required: false,
         milestones: [{ id: 9, position: 1, title: 'Plan', description: '', evidence_kind: 'research_notes', due_on: null }],
       },
@@ -153,6 +157,8 @@ describe('the project form', () => {
       weeks: '4',
       safety: '',
       reflectionPrompt: 'What next?',
+      defenceQuestion: 'Which part did you do?',
+      firstQuestion: 'Which bed will yield most?',
       proposalRequired: false,
       milestones: [{ title: 'Plan', description: '', evidence: 'research_notes', dueOn: '' }],
     });

@@ -1,4 +1,4 @@
-// Metro config: Expo's defaults, plus four resolver rules.
+// Metro config: Expo's defaults, plus four resolver rules and one for how pages are cut into files.
 //
 // 1. Mock data stays out of deployment builds. Expo only inlines EXPO_PUBLIC_*
 //    variables that are set, so with EXPO_PUBLIC_MOCK_DATA and EXPO_PUBLIC_DESIGN_DATA
@@ -21,6 +21,10 @@
 //    first turns each element's accessibilityState into the ARIA attributes its role allows. Without it,
 //    react-native-web 0.21 drops accessibilityState, so no radio is "checked" and no tab "selected" for
 //    screen readers. iOS and Android read accessibilityState themselves.
+//
+// 5. A page drawn inside the phone apps (a 'use dom' file: the book reader) is written as one script. Expo renames an
+//    embedded page's scripts for iOS and Android without renaming what they load, so a page cut into several could not
+//    be built, and the whole app with it. `npm run check:phones` builds both.
 const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 
@@ -64,6 +68,31 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     return resolve(context, WEB_PICK, platform);
   }
   return resolve(context, moduleName, platform);
+};
+
+/**
+ * Numbers a page build's modules by their path. Expo numbers them as they are resolved, so timing decided the order
+ * they are written in, and the first load came out up to 5 KB heavier from the very same modules. By path, files of
+ * one package sit together, which also compresses best.
+ */
+const numberedByPath = (graph) => {
+  const ids = new Map([...graph.dependencies.keys()].sort().map((module, i) => [module, i]));
+  return (module) => {
+    if (!ids.has(module)) ids.set(module, ids.size);
+    return ids.get(module);
+  };
+};
+
+const serialize = config.serializer.customSerializer;
+config.serializer.customSerializer = (entry, preModules, graph, options) => {
+  const { dev, platform, customTransformOptions } = graph.transformOptions;
+  const embedded = customTransformOptions?.dom != null;
+  const page = platform === 'web' && !dev && !embedded && (customTransformOptions?.environment ?? 'client') === 'client';
+  return serialize(entry, preModules, graph, {
+    ...options,
+    ...(page ? { createModuleId: numberedByPath(graph) } : {}),
+    ...(embedded && options.serializerOptions ? { serializerOptions: { ...options.serializerOptions, splitChunks: false } } : {}),
+  });
 };
 
 module.exports = config;

@@ -20,7 +20,10 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerview"
 	"github.com/O-Mario88/maple-online-School/api/internal/messages"
+	"github.com/O-Mario88/maple-online-School/api/internal/nextsteps"
+	"github.com/O-Mario88/maple-online-School/api/internal/workfiles"
 )
 
 const (
@@ -53,6 +56,7 @@ type Handler struct {
 	links       Links
 	writer      Writer
 	requireUser func(http.Handler) http.Handler
+	steps       nextsteps.Reader
 }
 
 func NewHandler(pool *pgxpool.Pool, blobs Blobs, links Links, writer Writer, requireUser func(http.Handler) http.Handler) *Handler {
@@ -65,7 +69,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathAssignment+"feedback/", h.get)
 		r.Get(pathAssignment+"feedback/pages.pdf", h.pagesPDF)
 		r.Post(pathAssignment+"practice/", h.practise)
-		r.With(httpx.RateLimit(writesAMinute, time.Minute)).Post(pathAssignment+"feedback/messages/", h.write)
+		r.With(identity.RateLimit(writesAMinute, time.Minute)).Post(pathAssignment+"feedback/messages/", h.write)
 	})
 }
 
@@ -136,14 +140,14 @@ func (h *Handler) pagesPDF(w http.ResponseWriter, r *http.Request) {
 	for i, key := range keys {
 		data, err := h.blobs.Get(r.Context(), key)
 		if err == nil {
-			scans[i], err = assignmentwork.ScanPage(data)
+			scans[i], err = workfiles.ScanPage(data)
 		}
 		if err != nil {
 			serverError(w, "read a page", err)
 			return
 		}
 	}
-	pdf, err := assignmentwork.PagesPDF(scans)
+	pdf, err := workfiles.PagesPDF(scans)
 	if err != nil {
 		serverError(w, "make the PDF", err)
 		return
@@ -233,8 +237,43 @@ func correctOf(questions []Question, picks []int32) int {
 	return n
 }
 
+// WithNextSteps gives marked work whose teacher wrote no next step the one the learner's plan has for its outcomes.
+func (h *Handler) WithNextSteps(read nextsteps.Reader) *Handler {
+	h.steps = read
+	return h
+}
+
+// nextStep is what the learner's own list says to do about an outcome of this work; "" where it says nothing. The mark
+// is still read when the list can't be.
+func (h *Handler) nextStep(ctx context.Context, m mark) string {
+	if h.steps == nil {
+		return ""
+	}
+	outcomes, err := outcomesOf(ctx, h.pool, m.assessment)
+	if err != nil || len(outcomes) == 0 {
+		if err != nil {
+			slog.ErrorContext(ctx, "assignment feedback: outcomes", "assessment", m.assessment, "err", err)
+		}
+		return ""
+	}
+	steps, err := h.steps(ctx, learnerview.View{Learner: identity.UserFrom(ctx)})
+	if err != nil {
+		slog.ErrorContext(ctx, "assignment feedback: next steps", "assessment", m.assessment, "err", err)
+		return ""
+	}
+	for _, s := range steps {
+		if slices.Contains(outcomes, s.OutcomeID) {
+			return s.Title + ". " + s.Why
+		}
+	}
+	return ""
+}
+
 func (h *Handler) describe(ctx context.Context, m mark) (Feedback, error) {
 	out := m.feedback()
+	if out.NextSteps == "" {
+		out.NextSteps = h.nextStep(ctx, m)
+	}
 	photos, err := h.links.Links(ctx, []int64{m.teacher})
 	if err != nil {
 		return out, fmt.Errorf("the teacher's photo: %w", err)
@@ -254,6 +293,9 @@ func (h *Handler) describe(ctx context.Context, m mark) (Feedback, error) {
 	pages, err := readPages(ctx, h.pool, m.grade)
 	if err != nil {
 		return out, err
+	}
+	if out.Thinking, err = assignmentwork.ThinkingOf(ctx, h.pool, m.brief); err != nil {
+		return out, fmt.Errorf("the learner's thinking: %w", err)
 	}
 	out.Pages = slices.Clone(pages)
 	for i := range out.Pages {

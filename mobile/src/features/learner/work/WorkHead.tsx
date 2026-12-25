@@ -34,7 +34,8 @@ function Due({ s }: { s: Workspace }) {
 
 function Progress({ s, phone }: { s: Workspace; phone: boolean }) {
   const { done, total, percent } = s.progress;
-  if (total === 0) return null;
+  // Work handed in is past its checklist: the due line says where it stands.
+  if (total === 0 || s.work.status === 'submitted' || s.work.status === 'graded') return null;
   return (
     <View style={[styles.progress, phone && styles.progressPhone]}>
       {phone ? null : <View style={styles.rule} />}

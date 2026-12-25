@@ -134,7 +134,7 @@ func makeIn(ctx context.Context, tx pgx.Tx, c taught, teacher int64, in NewSquad
 	if _, err := tx.Exec(ctx, `INSERT INTO study_squad_outcomes (squad_id, competency_id) SELECT $1, unnest($2::bigint[])`, sq.id, in.Outcomes); err != nil {
 		return squadRef{}, fmt.Errorf("store the squad's outcomes: %w", err)
 	}
-	if _, err := place(ctx, tx, sq, in.Learners); err != nil {
+	if _, err := place(ctx, tx, sq, in.Learners, false); err != nil {
 		return squadRef{}, err
 	}
 	if err := (event{kind: "squad_created"}).write(ctx, tx, sq.id, teacher); err != nil {
@@ -181,7 +181,7 @@ func (s *store) addMembers(ctx context.Context, teacher, squad int64, learners [
 
 // joinSquad places learners in a squad that is already running, and writes down those who were not in it.
 func joinSquad(ctx context.Context, tx pgx.Tx, sq squadRef, teacher int64, learners []int64) error {
-	added, err := place(ctx, tx, sq, learners)
+	added, err := place(ctx, tx, sq, learners, false)
 	if err != nil || len(added) == 0 {
 		return err
 	}
@@ -194,8 +194,9 @@ func joinSquad(ctx context.Context, tx pgx.Tx, sq squadRef, teacher int64, learn
 }
 
 // place puts learners in the squad, up to its maximum, and returns those who were not in it before. Each has a place
-// in the class today. One already in the squad stays as they are; one who was taken out is put back.
-func place(ctx context.Context, tx pgx.Tx, sq squadRef, learners []int64) ([]int64, error) {
+// in the class today. One already in the squad stays as they are; one who was taken out is put back. chosen is whether
+// they come by their own choice, and so may leave.
+func place(ctx context.Context, tx pgx.Tx, sq squadRef, learners []int64, chosen bool) ([]int64, error) {
 	var inClass int
 	if err := tx.QueryRow(ctx, `SELECT count(DISTINCT e.student_id)::int FROM classes_classenrollment e
 		WHERE e.enrolled_class_id = $1 AND e.status = 'active' AND e.student_id = ANY($2)`, sq.class, learners).Scan(&inClass); err != nil {
@@ -230,17 +231,22 @@ func place(ctx context.Context, tx pgx.Tx, sq squadRef, learners []int64) ([]int
 			photo = site.AssetPrefix + p.photo
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name, avatar_asset, sort_order)
-			VALUES ($1, $2, 'u' || $2::bigint, $3, $4,
+			INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name, avatar_asset, optional, sort_order)
+			VALUES ($1, $2, 'u' || $2::bigint, $3, $4, $5,
 			        COALESCE((SELECT max(m.sort_order) + 1 FROM study_squad_members m WHERE m.squad_id = $1), 0))
-			ON CONFLICT (squad_id, user_id) DO UPDATE SET removed_at = NULL, removed_by = NULL, removed_reason = ''`,
-			sq.id, p.id, schoolperm.ShortName(p.name), photo); err != nil {
+			ON CONFLICT (squad_id, user_id) DO UPDATE SET removed_at = NULL, removed_by = NULL, removed_reason = '',
+			    optional = EXCLUDED.optional`,
+			sq.id, p.id, schoolperm.ShortName(p.name), photo, chosen); err != nil {
 			return nil, fmt.Errorf("place a learner: %w", err)
 		}
 		added = append(added, p.id)
 	}
 	if len(added) == 0 {
 		return added, nil
+	}
+	if _, err := tx.Exec(ctx, `UPDATE study_squad_invitations SET status = 'withdrawn', answered_at = now()
+		WHERE squad_id = $1 AND learner_id = ANY($2) AND status = 'open'`, sq.id, added); err != nil {
+		return nil, fmt.Errorf("settle the learners' invitations: %w", err)
 	}
 	return added, roomFor(ctx, tx, sq)
 }

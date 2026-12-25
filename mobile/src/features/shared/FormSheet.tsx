@@ -12,7 +12,7 @@ export function FormSheet({ visible, title, onClose, children }: { visible: bool
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.scrim}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
-        <ScrollView style={styles.sheet} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView automaticallyAdjustKeyboardInsets style={styles.sheet} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <FormCard title={title}>
             {children}
             <OutlineButton label="Close" onPress={onClose} />

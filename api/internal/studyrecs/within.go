@@ -65,6 +65,9 @@ func WithdrawPlanned(ctx context.Context, tx pgx.Tx, id, by int64, reason string
 	if tag.RowsAffected() == 0 {
 		return nil
 	}
+	if err := takeBack(ctx, tx, id); err != nil {
+		return err
+	}
 	return snapshot(ctx, tx, id, by)
 }
 

@@ -228,6 +228,8 @@ export function SubjectWorkspaceHeader({
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          accessibilityRole="tablist"
+          accessibilityLabel="Parts of this subject"
           contentContainerStyle={st.tabList}>
           {WORKSPACE_TABS.map((t) => {
             const on = activeTab === t.key;
@@ -365,7 +367,7 @@ const st = StyleSheet.create({
     borderRadius: Radii.control,
     backgroundColor: Maple.warningSoft,
   },
-  metrics: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.xs },
+  metrics: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.xs, maxWidth: '100%' },
   metric: {
     alignItems: 'center',
     paddingHorizontal: Space.sm,

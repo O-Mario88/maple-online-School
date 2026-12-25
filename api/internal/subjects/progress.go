@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -22,6 +23,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerview"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 const (
@@ -40,8 +42,11 @@ type progressInput struct {
 	teams         map[int64]dbgen.ProgressTeamsRow         // by activity
 	reviews       []dbgen.ProgressProjectReviewsRow        // newest first
 	exercises     []dbgen.ProgressExercisesRow
-	evidence      []dbgen.ProgressEvidenceRow // newest first
+	byOutcome     []dbgen.ExerciseOutcomeBestsRow // of the exercises whose questions practise outcomes of their own
+	evidence      []dbgen.ProgressEvidenceRow     // newest first
 	skills        []dbgen.ProgressSkillsRow
+	transferred   map[int64]bool          // the outcomes shown again on unfamiliar work
+	study         map[int64]studyrecs.Set // by outcome, what a teacher set and still stands
 }
 
 // subjectInput is one of the learner's subjects with its curriculum: the version it is measured against, its
@@ -51,6 +56,7 @@ type subjectInput struct {
 	curriculum string
 	version    int64 // the curriculum version it is measured against; 0 for none
 	topics     []Topic
+	toCome     map[int64]bool // the topics of a term that has not begun
 	outcomes   []dbgen.CoverageOutcomesRow
 	lessons    []Lesson
 	items      map[int64][]string // by topic
@@ -196,6 +202,10 @@ func (h *Handler) gather(ctx context.Context, user identity.User, v library.View
 	if err := h.gatherWork(ctx, user.ID, &in); err != nil {
 		return in, err
 	}
+	var err error
+	if in.study, err = studyrecs.SetFor(ctx, h.pool, user.ID); err != nil {
+		return in, fmt.Errorf("study set: %w", err)
+	}
 	if coverage {
 		if err := h.gatherCoverage(ctx, user.ID, v, &in); err != nil {
 			return in, err
@@ -241,7 +251,22 @@ func (h *Handler) curriculumOf(ctx context.Context, learnerID int64, s Subject, 
 	if err != nil {
 		return si, fmt.Errorf("outcomes: %w", err)
 	}
+	today := time.Now().In(digestZone)
+	toCome, err := h.q.ProgressTopicsToCome(ctx, dbgen.ProgressTopicsToComeParams{ClassLevelID: s.Level.ID, SubjectID: *s.Subject,
+		Today: pgtype.Date{Time: today, Valid: true}})
+	if err != nil {
+		return si, fmt.Errorf("topics of a term to come: %w", err)
+	}
+	si.toCome = setOf(toCome)
 	return si, nil
+}
+
+func setOf(ids []int64) map[int64]bool {
+	out := make(map[int64]bool, len(ids))
+	for _, id := range ids {
+		out[id] = true
+	}
+	return out
 }
 
 // gatherWork reads the learner's activities, assessments, projects, exercises, evidence and the skills involved.
@@ -266,6 +291,13 @@ func (h *Handler) gatherWork(ctx context.Context, learnerID int64, in *progressI
 		SubjectIds: subjects, Schools: schools}); err != nil {
 		return fmt.Errorf("exercises: %w", err)
 	}
+	ids := make([]int64, len(in.exercises))
+	for i, e := range in.exercises {
+		ids[i] = e.ID
+	}
+	if in.byOutcome, err = h.q.ExerciseOutcomeBests(ctx, dbgen.ExerciseOutcomeBestsParams{ExerciseIds: ids, LearnerIds: []int64{learnerID}}); err != nil {
+		return fmt.Errorf("exercises by outcome: %w", err)
+	}
 	if err := h.gatherAssessments(ctx, in); err != nil {
 		return err
 	}
@@ -275,6 +307,11 @@ func (h *Handler) gatherWork(ctx context.Context, learnerID int64, in *progressI
 	if in.evidence, err = h.q.ProgressEvidence(ctx, learnerID); err != nil {
 		return fmt.Errorf("evidence: %w", err)
 	}
+	transferred, err := h.q.ProgressTransferred(ctx, learnerID)
+	if err != nil {
+		return fmt.Errorf("outcomes shown on unfamiliar work: %w", err)
+	}
+	in.transferred = setOf(transferred)
 	if in.skills, err = h.q.ProgressSkills(ctx, skillIDs(in.activities)); err != nil {
 		return fmt.Errorf("skills: %w", err)
 	}

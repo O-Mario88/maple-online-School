@@ -8,10 +8,13 @@ import { router } from 'expo-router';
 
 import { Button, EmptyState, Loading, Screen } from '@/components/ui';
 import { ActivityWorkspace } from '@/features/learner/subjects/ActivityWorkspace';
+import { CameraSheet } from '@/features/learner/work/panes/CameraSheet';
+import { useDeviceCopy } from '@/lib/work/device-copy';
 
 import type { PageTab } from './activity-page';
 import { ActivityPage } from './ActivityPage';
 import { useLiveActivity } from './useLiveActivity';
+import { unsentFrom } from './useUnsentWork';
 
 interface Props {
   /** The learner's subject as the API names it ("class-49"). */
@@ -22,7 +25,9 @@ interface Props {
 
 export function LiveActivity({ subject, activity, startTab }: Props) {
   const page = useLiveActivity(subject, activity);
-  if (page.state === 'loading') return <Loading label="Loading the activity" />;
+  const copy = useDeviceCopy(`activity.${subject}.${activity}`, unsentFrom);
+  // What this learner left unsent here is on the page from the start, so whose it is comes first.
+  if (page.state === 'loading' || (page.state === 'ready' && !copy)) return <Loading label="Loading the activity" />;
   if (page.state === 'failed') {
     return (
       <Screen back title="Activity">
@@ -46,5 +51,10 @@ export function LiveActivity({ subject, activity, startTab }: Props) {
     );
   }
   // Keyed by the activity, so the work being written never carries over from one activity to another.
-  return <ActivityPage key={page.view.ref} view={page.view} actions={page.actions} startTab={startTab} />;
+  return (
+    <>
+      <ActivityPage key={page.view.ref} view={page.view} actions={page.actions} startTab={startTab} copy={copy ?? undefined} />
+      {page.camera ? <CameraSheet visible pages={page.camera.pages} onPage={page.camera.onPage} onClose={page.camera.close} /> : null}
+    </>
+  );
 }

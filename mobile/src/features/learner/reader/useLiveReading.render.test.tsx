@@ -4,6 +4,7 @@
  * selected on a page become a highlight, a note or a word to look up.
  */
 import { act, renderHook } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 
 import type { LiveBook } from './live-book';
@@ -14,7 +15,8 @@ import { useLiveReading } from './useLiveReading';
 const mockAddHighlight = jest.fn();
 let mockSaved: ReadingSpot | null = null;
 
-jest.mock('@/lib/library/queries', () => ({ useRecordProgress: () => ({ mutate: jest.fn() }) }));
+const mockRecord = jest.fn();
+jest.mock('@/lib/library/queries', () => ({ useRecordProgress: () => ({ mutate: mockRecord }) }));
 jest.mock('@/lib/library/notes', () => ({
   useHighlights: () => ({ data: [] }),
   useHighlightActions: () => ({ add: { mutate: mockAddHighlight }, remove: { mutate: jest.fn() } }),
@@ -100,4 +102,22 @@ test('selected words become a highlight, a note to write, or a word to look up',
   expect(result.current!.request).toMatchObject({ kind: 'note', page: 2, quote: 'a decimal' });
   await act(async () => pageView(result.current!.view).onAction({ kind: 'define', word: 'decimal' }));
   expect(result.current!.request).toMatchObject({ kind: 'define', word: 'decimal' });
+});
+
+test('Maple hears which page is open while it stays open, and as the reader closes', async () => {
+  jest.useFakeTimers();
+  Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true });
+  mockRecord.mockClear();
+  const { result, unmount } = await renderHook(() => useLiveReading({ ...book(6), keepsProgress: true }));
+  await act(async () => pageView(result.current!.view).onLoad(LOADED));
+  await act(async () => pageView(result.current!.view).onPosition({ page: 6, offset: 0 }));
+  await act(async () => jest.advanceTimersByTime(1500));
+  expect(mockRecord).toHaveBeenCalledTimes(1);
+  expect(mockRecord).toHaveBeenLastCalledWith(expect.objectContaining({ position: 6, new_visit: true }));
+  await act(async () => jest.advanceTimersByTime(40_000));
+  expect(mockRecord).toHaveBeenCalledTimes(3);
+  expect(mockRecord).toHaveBeenLastCalledWith(expect.objectContaining({ position: 6, staying: true }));
+  await unmount();
+  expect(mockRecord).toHaveBeenCalledTimes(4);
+  jest.useRealTimers();
 });

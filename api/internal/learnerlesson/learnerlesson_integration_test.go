@@ -182,6 +182,10 @@ func TestTheLearnersActivitiesInALessonAreKept(t *testing.T) {
 	if code, b := v.w.Call(v.learner, http.MethodPost, path+"check/", map[string]any{"choice": 2}); code != http.StatusOK || b["correct"] != true || b["note"] != "Half of 10 is 5, and 5² = 25." {
 		t.Errorf("the right answer = %d %v", code, b)
 	}
+	var first bool
+	if err := v.w.Pool.QueryRow(t.Context(), `SELECT first_correct FROM lesson_quick_check_answers WHERE user_id = $1`, v.learner).Scan(&first); err != nil || first {
+		t.Errorf("the first answer is kept as it was, wrong: %t %v", first, err)
+	}
 	if code, _ := v.w.Call(v.learner, http.MethodPost, path+"check/", map[string]any{"choice": 4}); code != http.StatusBadRequest {
 		t.Errorf("an option there isn't = %d", code)
 	}

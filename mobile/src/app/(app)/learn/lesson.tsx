@@ -2,7 +2,9 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 
 import { Button, EmptyState, ErrorText, Loading, Screen } from '@/components/ui';
+import { useClassPanels } from '@/features/learner/lesson/ClassQuestions';
 import { useLessonPage } from '@/features/learner/lesson/lesson-api';
+import { type LessonPage, secondsNamed } from '@/features/learner/lesson/lesson-data';
 import { LessonBody } from '@/features/learner/lesson/LessonViews';
 import { DESIGN_DATA, mockData } from '@/lib/mock';
 
@@ -12,14 +14,20 @@ function lessonId(id: string | string[] | undefined): number | null {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
+/** The lesson with what its live class is asked. */
+function ClassLesson({ page, id }: { page: LessonPage; id: number }) {
+  const asked = useClassPanels(id, page.play.kind === 'live' ? page.play.start : null);
+  return <LessonBody page={page} asked={asked} />;
+}
+
 /** A real build: the class lesson, its recording or live class, from the API. */
-function LiveLessonPage({ id }: { id: number | null }) {
-  const state = useLessonPage(id);
+function LiveLessonPage({ id, startAt }: { id: number | null; startAt?: number }) {
+  const state = useLessonPage(id, startAt);
   if (state.status === 'loading') return <Loading label="Loading lesson" />;
   if (state.status === 'ready') {
     return (
       <Screen width="wide">
-        <LessonBody page={state.page} />
+        <ClassLesson page={state.page} id={state.id} />
       </Screen>
     );
   }
@@ -39,9 +47,9 @@ function LiveLessonPage({ id }: { id: number | null }) {
 
 /** The lesson: its video, details and next lesson, with chapters, notes, progress and a quick check where it has them. */
 export default function LessonScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, t } = useLocalSearchParams<{ id: string; t?: string }>();
   const mock = useMemo(() => mockData(), []);
-  if (!DESIGN_DATA || !mock) return <LiveLessonPage id={lessonId(id)} />;
+  if (!DESIGN_DATA || !mock) return <LiveLessonPage id={lessonId(id)} startAt={secondsNamed(t)} />;
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- design sample only; stripped from live builds
   const { sampleLessonPage } = require('@/mock/learner-lesson') as typeof import('@/mock/learner-lesson');
   return (

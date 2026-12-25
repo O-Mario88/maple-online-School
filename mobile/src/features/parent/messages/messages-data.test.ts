@@ -29,6 +29,7 @@ describe('adaptParentMessages', () => {
         name: 'Ms. Sarah N.',
         avatar: '/api/v1/site/assets/parent/pp-sarah.png',
         subject: 'Mathematics',
+        topic: 'Fractions at home',
         child: 'Daniel (O-Level)',
         preview: 'Great progress...',
         preview_long: 'Great progress this week!',
@@ -71,6 +72,7 @@ describe('adaptParentMessages', () => {
   it('maps Go API payload to approved ParentMessagesPortalData with resolved asset URLs', () => {
     const out = adaptParentMessages(sample, 'http://localhost:8088');
     expect(out.messages.threads).toHaveLength(1);
+    expect(out.messages.threads[0].topic).toBe('Fractions at home');
     expect(out.messages.threads[0].avatar).toEqual({ uri: 'http://localhost:8088/api/v1/site/assets/parent/pp-sarah.png' });
     expect(out.messages.messagesByThread?.sarah).toHaveLength(1);
     expect(out.messages.meetings[0].id).toBe(7);

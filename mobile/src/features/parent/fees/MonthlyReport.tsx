@@ -47,7 +47,7 @@ function ReportSheet({ report, child, onClose }: { report: LearningReport; child
               <Icon name="close" size={24} color={NAVY} />
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={styles.sheetBody}>
+          <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.sheetBody}>
             <Section icon="award" tone="green" title="Newly mastered skills" empty={r.mastered.length ? null : `No new skills mastered yet in ${r.month}.`}>
               {r.mastered.map((m) => (
                 <Text key={`${m.subject}-${m.topic}`} style={styles.item}>

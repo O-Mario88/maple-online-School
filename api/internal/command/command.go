@@ -63,6 +63,7 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser, noStore, adminsOnly)
 		r.Get(overviewPath, h.overview)
+		r.Get(assistantPath, h.assistant)
 		r.Get(institutionsPath, h.institutions)
 		r.Post(institutionsPath, h.addSchool)
 		r.Post(institutionsPath+"{ref}/advance/", h.advanceSchool)

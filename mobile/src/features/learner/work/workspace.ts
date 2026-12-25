@@ -10,6 +10,7 @@ export type WorkFile = components['schemas']['AssignmentFile'];
 export type WorkUpload = components['schemas']['AssignmentUpload'];
 export type Draft = components['schemas']['AssignmentDraft'];
 export type Standing = components['schemas']['AssignmentStanding'];
+export type Thinking = components['schemas']['AssignmentThinking'];
 export type WorkResource = ApiWork['resources'][number];
 export type UploadKind = WorkUpload['kind'];
 
@@ -22,8 +23,14 @@ export interface WorkPage extends Omit<ApiWork, 'diagram' | 'graph'> {
 
 /** What the page can do with the work: on the API in the real app, on the sample in the design build. */
 export interface WorkActions {
-  readonly save: (draft: Draft) => Promise<void>;
-  readonly submit: (draft: Draft) => Promise<void>;
+  /**
+   * Saves over the version last read and answers the new one. Both this and a hand-in are turned away with a
+   * ChangedElsewhereError when another device saved since.
+   */
+  readonly save: (draft: Draft, version: string) => Promise<string>;
+  readonly submit: (draft: Draft, version: string) => Promise<void>;
+  /** The work as Maple holds it now. */
+  readonly readAgain: () => Promise<WorkPage>;
   readonly upload: (kind: UploadKind, file: LocalFile, seconds?: number) => Promise<void>;
   readonly remove: (upload: number) => Promise<void>;
   /** Opens a file in its own tab, or the phone's share sheet. */
@@ -42,6 +49,18 @@ export interface Typed {
   readonly code: string;
   readonly code_language: string;
 }
+
+/** The learner's own notes before the solution. */
+export interface Thoughts {
+  readonly understanding: string;
+  readonly plan: string;
+}
+
+/** The longest note the API keeps. */
+export const MAX_THOUGHT = 2000;
+
+/** Work under exam conditions shows no steps to fill in; the learner looks back on it once it is marked, as on any other. */
+export const thinksFirst = (thinking: Thinking | null): thinking is Thinking => thinking !== null && thinking.mode !== 'exam';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const KB = 1024;
