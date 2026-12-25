@@ -96,6 +96,8 @@ type Work struct {
 	SavedAt     *time.Time `json:"saved_at"`
 	// Thinking is null for work that asks for no steps, such as a quick quiz.
 	Thinking *Thinking `json:"thinking"`
+	// Version names the words as they are here; a save sends it back in If-Match.
+	Version string `json:"version"`
 }
 
 func (h *Handler) getWork(w http.ResponseWriter, r *http.Request) {
@@ -146,6 +148,9 @@ func (h *Handler) read(ctx context.Context, learnerID int64, ref string) (Work, 
 		return Work{}, err
 	}
 	b.work.Checklist = b.checklist(nil, c.voice() != nil)
+	if b.work.Version, err = b.version(); err != nil {
+		return Work{}, err
+	}
 	return b.work, nil
 }
 
@@ -159,6 +164,8 @@ type draftIn struct {
 	// Understanding and Plan belong to work with steps; anything else refuses them.
 	Understanding *string `json:"understanding"`
 	Plan          *string `json:"plan"`
+	// read is the version of the work this device last read.
+	read string
 }
 
 func (d draftIn) check() error {
@@ -180,6 +187,7 @@ func readDraft(r *http.Request) (draftIn, error) {
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		return in, refusal{status: http.StatusBadRequest, code: "invalid", detail: "Send the work as JSON."}
 	}
+	in.read = readVersion(r)
 	return in, in.check()
 }
 
@@ -215,12 +223,15 @@ func (h *Handler) saveWork(w http.ResponseWriter, r *http.Request) {
 		fail(w, "read the draft back", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, standing(b))
+	writeStanding(w, http.StatusOK, b)
 }
 
 // save keeps what the learner typed and ticked.
 func (h *Handler) save(ctx context.Context, tx pgx.Tx, b brief, in draftIn) error {
 	if err := b.refuses(); err != nil {
+		return err
+	}
+	if err := b.stale(in); err != nil {
 		return err
 	}
 	if b.work.Thinking == nil && (in.Understanding != nil || in.Plan != nil) {
@@ -248,10 +259,15 @@ func (h *Handler) save(ctx context.Context, tx pgx.Tx, b brief, in draftIn) erro
 	return b.touch(ctx, tx)
 }
 
-// standing is where the work stands after a save or a hand-in.
-func standing(b brief) map[string]any {
-	return map[string]any{
-		"status": b.work.Status, "saved_at": b.work.SavedAt, "submitted_at": b.work.SubmittedAt, "receipt_code": b.work.ReceiptCode,
-		"attempts_used": b.work.AttemptsUsed, "attempts_max": b.work.AttemptsMax, "editable": b.work.Editable,
+// writeStanding answers a save or a hand-in with where the work stands.
+func writeStanding(w http.ResponseWriter, status int, b brief) {
+	version, err := b.version()
+	if err != nil {
+		fail(w, "read the work back", err)
+		return
 	}
+	httpx.WriteJSON(w, status, map[string]any{
+		"status": b.work.Status, "saved_at": b.work.SavedAt, "submitted_at": b.work.SubmittedAt, "receipt_code": b.work.ReceiptCode,
+		"attempts_used": b.work.AttemptsUsed, "attempts_max": b.work.AttemptsMax, "editable": b.work.Editable, "version": version,
+	})
 }

@@ -5,17 +5,20 @@ import { StyleSheet, View } from 'react-native';
 import { MAIN_ID } from '@/components/shell/skip-target';
 import { Button, ErrorText, Loading, Type } from '@/components/ui';
 import { Maple, Space } from '@/constants/maple';
+import { unsentDraftFrom } from '@/features/learner/work/useAutosave';
 import { useAssignmentWork, useWorkActions } from '@/features/learner/work/work-live';
 import { useSampleWork } from '@/features/learner/work/work-sample';
 import { WorkspacePage } from '@/features/learner/work/WorkspacePage';
 import { mockData } from '@/lib/mock';
+import { useDeviceCopy } from '@/lib/work/device-copy';
 
 type Sample = NonNullable<ReturnType<typeof mockData>>;
 
 function LiveWorkspace({ id }: { id: string }) {
   const { data, error, isFetching, refetch } = useAssignmentWork(id);
   const actions = useWorkActions(id);
-  if (data) return <WorkspacePage key={id} work={data} actions={actions} />;
+  const copy = useDeviceCopy(`assignment.${id}`, unsentDraftFrom);
+  if (data && copy) return <WorkspacePage key={id} work={data} actions={actions} copy={copy} />;
   return (
     <View style={styles.state} role="main" nativeID={MAIN_ID}>
       {error ? (

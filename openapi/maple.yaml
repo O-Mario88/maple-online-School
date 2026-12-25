@@ -7237,7 +7237,15 @@ paths:
       summary: Save the learner's work
       description: >-
         Keeps what they typed and ticked; a field left out stays as it was. The teacher sees nothing until it is handed in.
-        409 once the work is marked (marked) or its attempts are used up (no_attempts).
+        409 once the work is marked (marked) or its attempts are used up (no_attempts). If-Match carries the version last
+        read; words sent over newer ones answer 412 (stale_revision) and change nothing. An app that sends none saves over
+        whatever is stored.
+      parameters:
+        - name: If-Match
+          in: header
+          required: false
+          description: The version of the work this device last read, in quotes
+          schema: { type: string }
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/AssignmentDraft" } } }
@@ -7251,6 +7259,9 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: The work can't be changed any more
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "412":
+          description: The work was changed on another device since the version named
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/learner/assignments/{ref}/reflection/:
     parameters:
@@ -7282,7 +7293,13 @@ paths:
       description: >-
         Saves the work and hands it in as it is at that moment. 200 with the same receipt when this very work is already
         in. 409 when something is missing (incomplete, with missing naming work or viva), it is marked, its attempts are
-        used up, or its time has passed and the teacher takes nothing late (closed).
+        used up, or its time has passed and the teacher takes nothing late (closed). If-Match is as for a save.
+      parameters:
+        - name: If-Match
+          in: header
+          required: false
+          description: The version of the work this device last read, in quotes
+          schema: { type: string }
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/AssignmentDraft" } } }
@@ -7299,6 +7316,9 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: It can't be handed in as it is
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "412":
+          description: The work was changed on another device since the version named
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/learner/assignments/{ref}/feedback/:
     parameters:
@@ -36852,8 +36872,9 @@ components:
         reflection: { type: string, description: Kept apart from what was handed in and marked }
     AssignmentStanding:
       type: object
-      required: [status, saved_at, submitted_at, receipt_code, attempts_used, attempts_max, editable]
+      required: [status, saved_at, submitted_at, receipt_code, attempts_used, attempts_max, editable, version]
       properties:
+        version: { type: string, description: Names the words as they are now; the next save sends it in If-Match }
         status: { type: string, enum: [due, draft, submitted, graded] }
         saved_at: { type: string, format: date-time, nullable: true }
         submitted_at: { type: string, format: date-time, nullable: true }
@@ -36943,9 +36964,10 @@ components:
         thread_id: { type: integer, format: int64, nullable: true, description: The learner's conversation with this teacher }
     AssignmentWork:
       type: object
-      required: [ref, assessment_id, title, subject, subtitle, kind, due_at, scenario, competency, competency_tag, steps, diagram, graph, resources, solution, final_answer, code, code_language, code_filename, expected_output, expected_output_hint, checklist, uploads, files, viva, attempts_used, attempts_max, assessment_label, rubric, weight, status, editable, closed, receipt_code, submitted_at, saved_at, thinking]
+      required: [ref, assessment_id, title, subject, subtitle, kind, due_at, scenario, competency, competency_tag, steps, diagram, graph, resources, solution, final_answer, code, code_language, code_filename, expected_output, expected_output_hint, checklist, uploads, files, viva, attempts_used, attempts_max, assessment_label, rubric, weight, status, editable, closed, receipt_code, submitted_at, saved_at, thinking, version]
       properties:
         ref: { type: string }
+        version: { type: string, description: Names the words as they are here; a save sends it in If-Match }
         assessment_id: { type: integer, format: int64, nullable: true }
         thinking: { nullable: true, allOf: [{ $ref: "#/components/schemas/AssignmentThinking" }], description: "Null for work that asks for no steps" }
         title: { type: string }

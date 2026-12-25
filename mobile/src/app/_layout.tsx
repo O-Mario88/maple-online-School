@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { DefaultTheme, type Href, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import Head from 'expo-router/head';
 import { useFonts } from 'expo-font';
@@ -11,6 +11,7 @@ import { SkipLink } from '@/components/shell/SkipLink';
 import { ToastHost } from '@/components/ui/ToastHost';
 import { mapleNavTheme } from '@/lib/appearance';
 import { useReportActivity } from '@/lib/activity';
+import { mapleQueryClient } from '@/lib/api/query-client';
 import { takeAfterSignIn } from '@/lib/auth/after-sign-in';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
 import { INTER_FAMILY } from '@/lib/fonts/inter';
@@ -35,7 +36,7 @@ SplashScreen.preventAutoHideAsync();
 const NAV_THEME = mapleNavTheme(DefaultTheme);
 
 export default function RootLayout() {
-  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }));
+  const [queryClient] = useState(mapleQueryClient);
   // Inter is every page's font. On iOS and Android it loads from the app in moments, so the splash
   // screen waits for it. On the web the page draws at once in the system font and swaps to Inter
   // when it arrives: waiting meant a blank page while 1.7 MB of font downloaded (18 s on a slow phone).

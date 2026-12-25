@@ -9,8 +9,8 @@ import { useWorkspace, type Workspace } from './useWorkspace';
 import type { Thinking, WorkActions, WorkPage } from './workspace';
 
 const workWith = (thinking: Thinking | null): WorkPage =>
-  ({ ...assignmentWork, thinking, final_answer: '10 m', code: '', code_language: '', checklist: [], uploads: [], viva: { required: false }, editable: true, closed: false }) as unknown as WorkPage;
-const actionsFor = () => ({ save: jest.fn(async () => undefined), submit: jest.fn(async () => undefined) }) as unknown as WorkActions;
+  ({ ...assignmentWork, version: 'v1', thinking, final_answer: '10 m', code: '', code_language: '', checklist: [], uploads: [], viva: { required: false }, editable: true, closed: false }) as unknown as WorkPage;
+const actionsFor = () => ({ save: jest.fn(async () => 'v2'), submit: jest.fn(async () => undefined) }) as unknown as WorkActions;
 
 function Page({ thinking, actions = actionsFor() }: { thinking: Thinking | null; actions?: WorkActions }) {
   const s: Workspace = useWorkspace(workWith(thinking), actions);
@@ -47,11 +47,11 @@ it('saves and hands in the plan with the work, and sends none for work without t
   const { result } = await renderHook(() => useWorkspace(workWith(assignmentThinking.garden), actions));
   await act(async () => result.current.think({ plan: 'Try a square.' }));
   await act(async () => void (await result.current.submit()));
-  expect(actions.save).toHaveBeenCalledWith({ plan: 'Try a square.' });
-  expect(actions.submit).toHaveBeenCalledWith(expect.objectContaining({ plan: 'Try a square.', understanding: assignmentThinking.garden.understanding }));
+  expect(actions.save).toHaveBeenCalledWith({ plan: 'Try a square.' }, 'v1');
+  expect(actions.submit).toHaveBeenCalledWith(expect.objectContaining({ plan: 'Try a square.', understanding: assignmentThinking.garden.understanding }), 'v2');
 
   const plain = actionsFor();
   const other = await renderHook(() => useWorkspace(workWith(null), plain));
   await act(async () => void (await other.result.current.submit()));
-  expect(plain.submit).toHaveBeenCalledWith(expect.not.objectContaining({ plan: expect.anything() }));
+  expect(plain.submit).toHaveBeenCalledWith(expect.not.objectContaining({ plan: expect.anything() }), 'v1');
 });

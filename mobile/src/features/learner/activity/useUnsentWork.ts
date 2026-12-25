@@ -7,6 +7,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import type { DeviceCopy } from '@/lib/work/device-copy';
+
 import type { ActivityView, Answer, WorkDraft } from './activity-page';
 import { mergeAnswers, mergeDraft } from './work-merge';
 
@@ -18,14 +20,6 @@ interface Work {
 /** What the learner wrote that Maple does not have yet, beside what Maple held when they began writing it. */
 export interface Unsent extends Work {
   readonly base: Work;
-}
-
-/** The device's own copy of unsent work. None in a preview. */
-export interface DeviceCopy {
-  readonly read: () => Unsent | null;
-  /** Whether the device kept it; it may be full. */
-  readonly keep: (work: Unsent) => boolean;
-  readonly drop: () => void;
 }
 
 const KEEP_AFTER_MS = 300;
@@ -68,14 +62,14 @@ function together(view: ActivityView, base: Work, mine: Work): Work {
   };
 }
 
-function opened(view: ActivityView, copy: DeviceCopy | undefined): Held {
+function opened(view: ActivityView, copy: DeviceCopy<Unsent> | undefined): Held {
   const base = readFrom(view);
   const found = copy?.read() ?? null;
   const now = found ? together(view, found.base, found) : base;
   return { base, seen: base, now, sending: false, edits: 0, unsaved: !same(now, base) };
 }
 
-export function useUnsentWork(view: ActivityView, copy: DeviceCopy | undefined) {
+export function useUnsentWork(view: ActivityView, copy: DeviceCopy<Unsent> | undefined) {
   const [held, setHeld] = useState<Held>(() => opened(view, copy));
   // Work found on the device when the page opened is there already.
   const [onDevice, setOnDevice] = useState(held.unsaved);

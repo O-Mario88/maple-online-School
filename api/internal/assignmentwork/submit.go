@@ -11,7 +11,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/solutiontext"
 	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
@@ -67,7 +66,7 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 		fail(w, "read the hand-in back", err)
 		return
 	}
-	httpx.WriteJSON(w, status, standing(b))
+	writeStanding(w, status, b)
 }
 
 // handIn saves the work and hands it in. fresh is false when the very same work is already in, as when Submit is

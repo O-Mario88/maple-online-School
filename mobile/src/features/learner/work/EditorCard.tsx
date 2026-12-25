@@ -45,9 +45,9 @@ function TextPane({ s }: { s: Workspace }) {
   return (
     <>
       {/* The page reads the work when it opens, so it opens afresh after full screen. */}
-      {full ? null : <SolutionEditor {...page} full={false} onFull={() => setFull(true)} />}
+      {full ? null : <SolutionEditor key={s.joins} {...page} full={false} onFull={() => setFull(true)} />}
       <Modal visible={full} animationType="fade" onRequestClose={() => setFull(false)}>
-        <SafeAreaView style={styles.full}>{full ? <SolutionEditor {...page} full onFull={() => setFull(false)} /> : null}</SafeAreaView>
+        <SafeAreaView style={styles.full}>{full ? <SolutionEditor key={s.joins} {...page} full onFull={() => setFull(false)} /> : null}</SafeAreaView>
       </Modal>
     </>
   );

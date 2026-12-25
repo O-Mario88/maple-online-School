@@ -10,6 +10,7 @@ import { Icon } from '@/components/icon';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Maple, Space } from '@/constants/maple';
 import { useWindowDimensions } from '@/lib/window-size';
+import type { DeviceCopy } from '@/lib/work/device-copy';
 
 import type { ActivityActions, ActivityView, PageTab } from './activity-page';
 import { ActivityHead } from './ActivityHead';
@@ -22,7 +23,7 @@ import { ResultsSide, ResultsTab } from './ResultsTab';
 import { OutcomesCard, ProgressCard, SquadCard, TeacherCard, TimelineCard } from './SideCards';
 import { OriginalDetailsCard, SituationCard } from './SituationCard';
 import { type ActivityPageState, useActivityPage } from './useActivityPage';
-import type { DeviceCopy } from './useUnsentWork';
+import type { Unsent } from './useUnsentWork';
 
 /** The side column sits beside the work from this width; under it, it follows the work. */
 const TWO_COLUMNS = 1000;
@@ -103,7 +104,7 @@ interface ActivityPageProps {
   /** The tab to open on, when the address names one. */
   readonly startTab?: PageTab;
   /** The device's copy of work Maple does not have yet; none in a preview. */
-  readonly copy?: DeviceCopy;
+  readonly copy?: DeviceCopy<Unsent>;
 }
 
 export function ActivityPage({ view, actions, startTab, copy }: ActivityPageProps) {

@@ -20008,12 +20008,15 @@ export interface paths {
         };
         /**
          * Save the learner's work
-         * @description Keeps what they typed and ticked; a field left out stays as it was. The teacher sees nothing until it is handed in. 409 once the work is marked (marked) or its attempts are used up (no_attempts).
+         * @description Keeps what they typed and ticked; a field left out stays as it was. The teacher sees nothing until it is handed in. 409 once the work is marked (marked) or its attempts are used up (no_attempts). If-Match carries the version last read; words sent over newer ones answer 412 (stale_revision) and change nothing. An app that sends none saves over whatever is stored.
          */
         put: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The version of the work this device last read, in quotes */
+                    "If-Match"?: string;
+                };
                 path: {
                     /** @description The work's number */
                     ref: string;
@@ -20041,6 +20044,15 @@ export interface paths {
                 404: components["responses"]["NotFound"];
                 /** @description The work can't be changed any more */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The work was changed on another device since the version named */
+                412: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -20134,12 +20146,15 @@ export interface paths {
         put?: never;
         /**
          * Hand in the work
-         * @description Saves the work and hands it in as it is at that moment. 200 with the same receipt when this very work is already in. 409 when something is missing (incomplete, with missing naming work or viva), it is marked, its attempts are used up, or its time has passed and the teacher takes nothing late (closed).
+         * @description Saves the work and hands it in as it is at that moment. 200 with the same receipt when this very work is already in. 409 when something is missing (incomplete, with missing naming work or viva), it is marked, its attempts are used up, or its time has passed and the teacher takes nothing late (closed). If-Match is as for a save.
          */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The version of the work this device last read, in quotes */
+                    "If-Match"?: string;
+                };
                 path: {
                     ref: string;
                 };
@@ -20175,6 +20190,15 @@ export interface paths {
                 404: components["responses"]["NotFound"];
                 /** @description It can't be handed in as it is */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The work was changed on another device since the version named */
+                412: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -78089,6 +78113,8 @@ export interface components {
             reflection: string;
         };
         AssignmentStanding: {
+            /** @description Names the words as they are now; the next save sends it in If-Match */
+            version: string;
             /** @enum {string} */
             status: "due" | "draft" | "submitted" | "graded";
             /** Format: date-time */
@@ -78196,6 +78222,8 @@ export interface components {
         };
         AssignmentWork: {
             ref: string;
+            /** @description Names the words as they are here; a save sends it in If-Match */
+            version: string;
             /** Format: int64 */
             assessment_id: number | null;
             /** @description Null for work that asks for no steps */

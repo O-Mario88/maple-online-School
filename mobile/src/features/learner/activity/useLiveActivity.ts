@@ -7,10 +7,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 
-import { type ActivityDetail, ChangedElsewhereError, type LearnerActivity } from '@/features/learner/subjects/activity';
+import type { ActivityDetail, LearnerActivity } from '@/features/learner/subjects/activity';
 import { useActivityDiscussion, useActivityDiscussionActions, useActivityFollowUps, useActivityWork, useLearnerActivity } from '@/features/learner/subjects/subjects-api';
 import { API_URL } from '@/lib/api/client';
 import { reportStudyProblem, useStudyOpened } from '@/lib/learner-plan/queries';
+import { ChangedElsewhereError } from '@/lib/work/changed-elsewhere';
 
 import { attemptBody, pageFits, secondPartBody, teacherHref, viewFromApi } from './activity-live';
 import { messageBody, waitingFor } from './activity-live-discussion';

@@ -23,8 +23,14 @@ export interface WorkPage extends Omit<ApiWork, 'diagram' | 'graph'> {
 
 /** What the page can do with the work: on the API in the real app, on the sample in the design build. */
 export interface WorkActions {
-  readonly save: (draft: Draft) => Promise<void>;
-  readonly submit: (draft: Draft) => Promise<void>;
+  /**
+   * Saves over the version last read and answers the new one. Both this and a hand-in are turned away with a
+   * ChangedElsewhereError when another device saved since.
+   */
+  readonly save: (draft: Draft, version: string) => Promise<string>;
+  readonly submit: (draft: Draft, version: string) => Promise<void>;
+  /** The work as Maple holds it now. */
+  readonly readAgain: () => Promise<WorkPage>;
   readonly upload: (kind: UploadKind, file: LocalFile, seconds?: number) => Promise<void>;
   readonly remove: (upload: number) => Promise<void>;
   /** Opens a file in its own tab, or the phone's share sheet. */

@@ -34,6 +34,7 @@ function pageFrom(w: Sample, thinking: Thinking | null): WorkPage {
   const scans = w.pages.map((page, i): WorkUpload => ({ id: i + 1, kind: 'scan', filename: `Page ${i + 1}.jpg`, content_type: 'image/jpeg', size_bytes: 0, duration_secs: 0, created_at: '', path: addressOf(page) }));
   return {
     ref: w.id,
+    version: '',
     assessment_id: null,
     thinking,
     title: w.title,
@@ -93,7 +94,11 @@ export function useSampleWork(sample: Sample, thinking: Thinking | null = null):
   const [work, setWork] = useState(() => pageFrom(sample, thinking));
   const actions = useMemo<WorkActions>(
     () => ({
-      save: async () => setWork((w) => ({ ...w, saved_at: new Date().toISOString() })),
+      save: async () => {
+        setWork((w) => ({ ...w, saved_at: new Date().toISOString() }));
+        return '';
+      },
+      readAgain: async () => pageFrom(sample, thinking),
       submit: async () => setWork((w) => ({ ...w, status: 'submitted', editable: w.attempts_used + 1 < w.attempts_max, attempts_used: w.attempts_used + 1, submitted_at: new Date().toISOString() })),
       upload: async (kind: UploadKind, file, seconds) =>
         setWork((w) => {
@@ -106,7 +111,7 @@ export function useSampleWork(sample: Sample, thinking: Thinking | null = null):
       },
       address: async (upload) => upload.path,
     }),
-    [],
+    [sample, thinking],
   );
   return { work, actions };
 }

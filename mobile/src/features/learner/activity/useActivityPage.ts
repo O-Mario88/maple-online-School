@@ -6,9 +6,10 @@
 import { useState } from 'react';
 
 import { toast } from '@/lib/toast';
+import type { DeviceCopy } from '@/lib/work/device-copy';
 
 import { type ActivityActions, type ActivityView, type Answer, type PageTab, type StepKey, tabsOf, type TabInfo, type WorkDraft, type WorkFile } from './activity-page';
-import { type DeviceCopy, useUnsentWork } from './useUnsentWork';
+import { type Unsent, useUnsentWork } from './useUnsentWork';
 
 export interface ActivityPageState {
   readonly view: ActivityView;
@@ -55,7 +56,7 @@ export function landingTab(view: ActivityView): PageTab {
   return 'activity';
 }
 
-export function useActivityPage(view: ActivityView, actions: ActivityActions, startTab?: PageTab, copy?: DeviceCopy): ActivityPageState {
+export function useActivityPage(view: ActivityView, actions: ActivityActions, startTab?: PageTab, copy?: DeviceCopy<Unsent>): ActivityPageState {
   const tabs = tabsOf(view);
   const [tab, setTab] = useState<PageTab>(() => (startTab && tabs.some((t) => t.key === startTab) ? startTab : landingTab(view)));
   const { now, unsaved, onDevice, change, send } = useUnsentWork(view, copy);

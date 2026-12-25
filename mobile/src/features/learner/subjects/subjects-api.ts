@@ -17,8 +17,9 @@ import { api } from '@/lib/api/client';
 import type { LibraryItem } from '@/lib/library/library';
 import { useContinue } from '@/lib/library/queries';
 import { REPORT_REACHED_NOBODY } from '@/lib/squad';
+import { saveRefused } from '@/lib/work/changed-elsewhere';
 
-import { handInKey, readRevision, saveRefused, secondHandInKey, type ActivityAttemptInput, type ActivityDiscussion, type ActivityFollowUp, type LearnerActivity, type SecondPartInput } from './activity';
+import { handInKey, readRevision, secondHandInKey, type ActivityAttemptInput, type ActivityDiscussion, type ActivityFollowUp, type LearnerActivity, type SecondPartInput } from './activity';
 import type { ExerciseAnswer, ExercisePractice, SelfCheck } from './exercise';
 import { type ResourceTarget, resourceHref, type SubjectLibrary, type SubjectPage } from './subject-library';
 import type { TopicPage } from './topic-workspace';

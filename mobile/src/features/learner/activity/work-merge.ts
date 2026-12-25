@@ -3,20 +3,14 @@
  * was changed since both last agreed (`base`); where both changed the same words, both stay in the box for the
  * learner to choose from. Nothing written is dropped, and nothing of the other device's is replaced unseen.
  */
+import { joinWords as words } from '@/lib/work/join-words';
+
 import { type Answer, STEP_KEYS, type WorkDraft } from './activity-page';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Something picked rather than written: this device's when it was changed here, else the other's. */
 const pick = <T>(base: T, mine: T, theirs: T): T => (same(mine, base) ? theirs : mine);
-
-function words(base = '', mine = '', theirs = ''): string {
-  const [was, own, other] = [base.trim(), mine.trim(), theirs.trim()];
-  if (own === other || other === was) return mine;
-  if (own === was || other.includes(own)) return theirs;
-  if (own.includes(other)) return mine;
-  return `${theirs}\n\n${mine}`;
-}
 
 const listOfWords = (base: readonly string[], mine: readonly string[], theirs: readonly string[]): string[] =>
   Array.from({ length: Math.max(mine.length, theirs.length) }, (_, i) => words(base[i], mine[i], theirs[i]));

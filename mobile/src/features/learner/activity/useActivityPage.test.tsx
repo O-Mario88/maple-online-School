@@ -5,19 +5,20 @@
  */
 import { act, renderHook } from '@testing-library/react-native';
 
+import type { DeviceCopy } from '@/lib/work/device-copy';
 import { mock } from '@/mock';
 
 import type { ActivityActions } from './activity-page';
 import { type SampleStage, useSampleActivity } from './activity-sample';
 import { useActivityPage } from './useActivityPage';
-import type { DeviceCopy, Unsent } from './useUnsentWork';
+import type { Unsent } from './useUnsentWork';
 
 const mockToast = jest.fn();
 jest.mock('@/lib/toast', () => ({ toast: (...a: unknown[]) => mockToast(...a) }));
 
 const sample = mock.learner.activityPage;
 
-function usePage(stage: SampleStage, replace?: Partial<ActivityActions>, copy?: DeviceCopy) {
+function usePage(stage: SampleStage, replace?: Partial<ActivityActions>, copy?: DeviceCopy<Unsent>) {
   const { view, actions } = useSampleActivity(sample, stage);
   return useActivityPage(view, replace ? { ...actions, ...replace } : actions, undefined, copy);
 }
@@ -25,7 +26,7 @@ function usePage(stage: SampleStage, replace?: Partial<ActivityActions>, copy?: 
 /** The device's copy of what Maple does not have yet, as the live page keeps it. */
 function device(found: Unsent | null = null, full = false) {
   const copy = { now: found };
-  const kept: DeviceCopy = {
+  const kept: DeviceCopy<Unsent> = {
     read: () => copy.now,
     keep: (work) => {
       if (full) return false;

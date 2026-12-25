@@ -5,18 +5,16 @@
  * task of that kind (which is in no list on the subject's page) still opens. A project is not found here.
  */
 import { router } from 'expo-router';
-import { useMemo } from 'react';
 
 import { Button, EmptyState, Loading, Screen } from '@/components/ui';
 import { ActivityWorkspace } from '@/features/learner/subjects/ActivityWorkspace';
 import { CameraSheet } from '@/features/learner/work/panes/CameraSheet';
-import { useMe } from '@/lib/auth/auth-context';
-import { dropUnsent, keepUnsent, readUnsent } from '@/lib/work/unsent';
+import { useDeviceCopy } from '@/lib/work/device-copy';
 
 import type { PageTab } from './activity-page';
 import { ActivityPage } from './ActivityPage';
 import { useLiveActivity } from './useLiveActivity';
-import { type DeviceCopy, unsentFrom } from './useUnsentWork';
+import { unsentFrom } from './useUnsentWork';
 
 interface Props {
   /** The learner's subject as the API names it ("class-49"). */
@@ -27,12 +25,7 @@ interface Props {
 
 export function LiveActivity({ subject, activity, startTab }: Props) {
   const page = useLiveActivity(subject, activity);
-  const me = useMe().data?.id;
-  const copy = useMemo<DeviceCopy | null>(() => {
-    if (me === undefined) return null;
-    const work = `activity.${subject}.${activity}`;
-    return { read: () => unsentFrom(readUnsent(me, work)), keep: (unsent) => keepUnsent(me, work, unsent), drop: () => dropUnsent(me, work) };
-  }, [me, subject, activity]);
+  const copy = useDeviceCopy(`activity.${subject}.${activity}`, unsentFrom);
   // What this learner left unsent here is on the page from the start, so whose it is comes first.
   if (page.state === 'loading' || (page.state === 'ready' && !copy)) return <Loading label="Loading the activity" />;
   if (page.state === 'failed') {
