@@ -5,7 +5,7 @@ import { PAGE_TITLE } from '@/lib/fonts/type';
 import { fluidStyle, useFluidScale } from '@/lib/design-system/fluid-type';
 import { type TypeRoleName, type TypeTone, typeRole } from '@/lib/design-system/type-role';
 
-import { usePageTitle } from './screen';
+import { usePageTitle } from './page-title';
 
 interface TypeProps {
   /** What the text is: its size, weight and colour follow (constants/maple.ts TypeScale). */

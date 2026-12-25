@@ -115,27 +115,6 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   );
 }
 
-interface EmptyProps {
-  icon: IconName;
-  title: string;
-  body?: string;
-  action?: ReactNode;
-}
-
-export function EmptyState({ icon, title, body, action }: EmptyProps) {
-  const { theme, styles } = useStyles(makeStyles);
-  return (
-    <View style={styles.empty}>
-      <View style={styles.emptyIcon}>
-        <Icon name={icon} size={22} color={theme.textSecondary} />
-      </View>
-      <Text style={styles.emptyTitle}>{title}</Text>
-      {body ? <Text style={styles.emptyBody}>{body}</Text> : null}
-      {action}
-    </View>
-  );
-}
-
 interface BannerProps {
   tone?: Exclude<Tone, 'neutral' | 'accent'>;
   title: string;
@@ -262,27 +241,6 @@ function makeStyles(t: Theme) {
     fill: { height: 8, borderRadius: Radius.pill },
     avatar: { backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' },
     avatarText: { color: t.accentText, fontWeight: '700' },
-    empty: {
-      alignItems: 'center',
-      gap: Spacing.two,
-      paddingVertical: Spacing.five,
-      paddingHorizontal: Spacing.four,
-      borderRadius: Radius.lg,
-      borderWidth: 1,
-      borderStyle: 'dashed',
-      borderColor: t.borderStrong,
-    },
-    emptyIcon: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: t.backgroundSelected,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: Spacing.one,
-    },
-    emptyTitle: { ...Type.bodyStrong, color: t.text, textAlign: 'center' },
-    emptyBody: { ...Type.small, color: t.textSecondary, textAlign: 'center', maxWidth: 420 },
     banner: {
       flexDirection: 'row',
       alignItems: 'flex-start',

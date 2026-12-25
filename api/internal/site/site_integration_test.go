@@ -37,6 +37,8 @@ const homeBody = `{
   }
 }`
 
+const activeLearners = `SELECT count(*) FROM accounts_user WHERE role = 'student' AND is_active`
+
 func newWorld(t *testing.T) *testkit.World {
 	w := testkit.New(t)
 	r := chi.NewRouter()
@@ -97,7 +99,12 @@ func TestTheHomepageComesFromTheDatabase(t *testing.T) {
 	}
 	// The figures are counted, never stored.
 	stats := home["stats"].([]any)
-	learners := count(t, w, `SELECT count(*) FROM accounts_user WHERE role = 'student' AND is_active`)
+	learners := count(t, w, activeLearners)
+	// Other tests add and remove learners in the same database, so a count that moved between the two is read again.
+	for try := 0; try < 20 && stats[0].(map[string]any)["value"] != learners; try++ {
+		_, again := w.Call(0, http.MethodGet, "/api/v1/site/home/", nil)
+		stats, learners = again["stats"].([]any), count(t, w, activeLearners)
+	}
 	if got := stats[0].(map[string]any); got["value"] != learners || got["label"] != "Active Learners" {
 		t.Errorf("learners are counted: got %v, want %v", got, learners)
 	}

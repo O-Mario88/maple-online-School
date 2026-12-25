@@ -1,5 +1,5 @@
 import Head from 'expo-router/head';
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,13 +7,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { RefScale } from '@/features/public/home/RefScale';
 import { HomeNav } from '@/features/public/HomeNav';
 import { Brand } from '@/features/public/palette';
-import { type PricingData, PricingDetails, PricingTop, PricingTopPhone } from '@/features/public/schools/InstitutionPricing';
+import { type PricingData, PricingTop, PricingTopPhone } from '@/features/public/schools/InstitutionPricing';
 import { useSchoolsPricing } from '@/features/public/schools/schools-api';
-import { Button, EmptyState, Loading } from '@/components/ui';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Button, Loading } from '@/components/ui/primitives';
 import { LightOnly } from '@/hooks/use-theme';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
+
+/** The comparison, features and FAQs sit below the plans, so they load after them (their own script on the web). */
+const PricingDetails = lazy(() => import('@/features/public/schools/PricingDetails').then((m) => ({ default: m.PricingDetails })));
 
 /** From this width the page is the reference itself, scaled to fit. */
 const DESKTOP_MIN = 1200;
@@ -77,7 +81,9 @@ function PricingPage({ d }: { d: PricingData }) {
           <PageScroll contentContainerStyle={styles.page}>
             <View style={styles.phone}>
               <PricingTopPhone d={d} />
-              <PricingDetails d={d} phone />
+              <Suspense fallback={null}>
+                <PricingDetails d={d} phone />
+              </Suspense>
             </View>
           </PageScroll>
         </SafeAreaView>
@@ -93,7 +99,9 @@ function PricingPage({ d }: { d: PricingData }) {
         <PageScroll style={styles.page}>
           <RefScale width={width}>
             <PricingTop d={d} />
-            <PricingDetails d={d} />
+            <Suspense fallback={null}>
+              <PricingDetails d={d} />
+            </Suspense>
           </RefScale>
         </PageScroll>
       </SafeAreaView>
