@@ -23406,7 +23406,7 @@ export interface paths {
         put?: never;
         /**
          * Schedule an independent follow-up for a piece of assessed work
-         * @description Some days after a piece of work is assessed, its learner does a different task on an outcome it was assessed on, on their own, and the result is reported apart from the first work (docs/learning-framework.md). Whoever may assess the work may schedule it. The work must be an assessed Activity of Integration or practical that is not itself a follow-up. The task (activity_id) must be a published follow-up task (follow_up_only) of the same class and subject, Maple's or the learner's school's, that assesses an outcome the work's rubric assesses, that the learner has neither started nor been given, and whose guidance is not guided. The window is counted from the day the work was handed in: it opens on day 14 unless opens_at says otherwise (at once when that day has passed), never before day 7 or after day 60, and is due 7 days after it opens unless due_at says otherwise, between 1 and 14 days. One follow-up of a purpose stands for a piece of work; a cancelled one leaves room for another. The learner is told nothing until it opens.
+         * @description Some days after a piece of work is assessed, its learner does a different task on an outcome it was assessed on, on their own, and the result is reported apart from the first work (docs/learning-framework.md). Whoever may assess the work may schedule it. The work must be an assessed Activity of Integration, practical or project (for a group's member, assessed on their own) that is not itself a follow-up. The task (activity_id) must be a published follow-up task (follow_up_only) of the same class and subject, Maple's or the learner's school's, that assesses an outcome the work's rubric assesses, that the learner has neither started nor been given, and whose guidance is not guided. The window is counted from the day the work was handed in: it opens on day 14 unless opens_at says otherwise (at once when that day has passed), never before day 7 or after day 60, and is due 7 days after it opens unless due_at says otherwise, between 1 and 14 days. One follow-up of a purpose stands for a piece of work; a cancelled one leaves room for another. The learner is told nothing until it opens.
          */
         post: {
             parameters: {
@@ -65472,10 +65472,10 @@ export interface components {
             max: number;
             percent: number;
             /**
-             * @description The support the work was done with
+             * @description The support the work was done with; group for the first work of a group project, whose marks here are only what the learner showed alone
              * @enum {string}
              */
-            support: "guided" | "independent" | "exam" | "unknown";
+            support: "guided" | "independent" | "exam" | "unknown" | "group";
         };
         ActivityAssessmentRecord: {
             correction_kind: components["schemas"]["ActivityCorrectionKind"];

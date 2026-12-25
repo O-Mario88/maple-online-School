@@ -342,7 +342,7 @@ export function improvementFollowUp(attempt: ApiAttempt): ApiFollowUp | null {
   return [...attempt.follow_ups].reverse().find((f) => f.status !== 'cancelled' && f.comparison !== null) ?? null;
 }
 
-const DONE_WITH: Readonly<Record<string, string>> = { guided: 'with guidance', independent: 'independently', exam: 'under exam conditions', unknown: 'with support that was not recorded' };
+const DONE_WITH: Readonly<Record<string, string>> = { guided: 'with guidance', independent: 'independently', exam: 'under exam conditions', unknown: 'with support that was not recorded', group: 'in a group' };
 
 /**
  * The follow-up beside the first work: each criterion both rubrics name, and overall. The support each was done

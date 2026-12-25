@@ -172,14 +172,14 @@ func (q *Queries) FollowUpLevels(ctx context.Context, attemptIds []int64) ([]Fol
 
 const followUpMarks = `-- name: FollowUpMarks :many
 SELECT at.id AS attempt_id, c.name::text AS name, coalesce(r.marks, -1)::int AS marks, coalesce(c.max_marks, 0)::int AS max_marks,
-       learning_activity_support(a.id, at.guidance_id)::text AS support
+       (CASE WHEN p.grouping = 'group' THEN 'group' ELSE learning_activity_support(a.id, at.guidance_id) END)::text AS support
 FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN activity_assessments x ON x.attempt_id = at.id AND x.outcome = 'assessed' AND x.superseded_at IS NULL
 JOIN assessment_rubric_criteria c ON c.rubric_id = a.rubric_id
 LEFT JOIN activity_assessment_criteria r ON r.assessment_id = x.id AND r.criterion_id = c.id
-LEFT JOIN activity_guidance g ON g.id = at.guidance_id
-WHERE at.id = ANY($1::bigint[])
+LEFT JOIN project_briefs p ON p.activity_id = a.id
+WHERE at.id = ANY($1::bigint[]) AND c.aspect NOT IN ('team', 'contribution')
 ORDER BY at.id, c.position, c.id
 `
 
@@ -193,7 +193,8 @@ type FollowUpMarksRow struct {
 
 // The marks the assessment that stands gave each criterion of pieces of work, with the marks the criterion carries
 // and the support the work was done with (as the event to the analytics says it), for reading a follow-up beside
-// its first work. Marks are -1 where the criterion was given none, and the marks carried 0 where it carries none.
+// its first work. Marks are -1 where the criterion was given none, and the marks carried 0 where it carries none. Of a
+// group project only what the learner showed alone is read: not the group's mark, nor what they gave to its work.
 func (q *Queries) FollowUpMarks(ctx context.Context, attemptIds []int64) ([]FollowUpMarksRow, error) {
 	rows, err := q.db.Query(ctx, followUpMarks, attemptIds)
 	if err != nil {

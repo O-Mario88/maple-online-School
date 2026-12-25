@@ -298,8 +298,8 @@ func levelOf(name string) int32 {
 // plannable is whether a piece of work may have a follow-up plan: assessed work that is not itself a follow-up.
 func plannable(kind, status string, followUpOnly bool) error {
 	switch {
-	case !slices.Contains(workKinds, kind):
-		return bad("A follow-up plan is for an Activity of Integration or a practical.")
+	case !slices.Contains(followedKinds, kind):
+		return bad("A follow-up plan is for an Activity of Integration, a practical or a project.")
 	case followUpOnly:
 		return bad("This work is itself a follow-up. Plan one for the work it follows.")
 	case status != followUpAssessed:

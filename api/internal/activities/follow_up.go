@@ -128,7 +128,8 @@ type FollowUpComparison struct {
 	Criteria []ComparedCriterion `json:"criteria"`
 }
 
-// ComparedWork is one side of a comparison. Support is guided, independent, exam or unknown.
+// ComparedWork is one side of a comparison: for group work, only what the learner showed alone. Support is guided,
+// independent, exam or unknown, or group for the first work of a group project.
 type ComparedWork struct {
 	Marks   int32  `json:"marks"`
 	Max     int32  `json:"max"`
@@ -361,8 +362,8 @@ func (s *store) scheduleFollowUp(ctx context.Context, user identity.User, attemp
 func placeFollowUp(ctx context.Context, q *dbgen.Queries, user identity.User, schools []int64, src dbgen.FollowUpSourceRow, in FollowUpInput,
 	minGap time.Duration) (int64, error) {
 	switch {
-	case !slices.Contains(workKinds, src.Kind):
-		return 0, bad("A follow-up is for an Activity of Integration or a practical.")
+	case !slices.Contains(followedKinds, src.Kind):
+		return 0, bad("A follow-up is for an Activity of Integration, a practical or a project.")
 	case src.FollowUpOnly:
 		return 0, bad("This work is itself a follow-up. Schedule one for the work it follows.")
 	case src.Status != followUpAssessed:

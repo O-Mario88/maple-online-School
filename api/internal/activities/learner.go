@@ -32,6 +32,10 @@ func (s *store) learnerSchools(ctx context.Context, learner int64) ([]int64, err
 // workKinds are the kinds a learner works on alone through the activity endpoints; a project has its own.
 var workKinds = []string{KindIntegration, KindPractical}
 
+// followedKinds are the kinds of work a learner may be checked on afterwards, alone: a project too, where a strong group
+// answer says little of what one member can do.
+var followedKinds = []string{KindIntegration, KindPractical, KindProject}
+
 // forSubject is the subject's activities of a kind the learner may see, with their status in each.
 func (s *store) forSubject(ctx context.Context, p Place, kind string) ([]Summary, error) {
 	schools, err := s.learnerSchools(ctx, p.Learner)
