@@ -449,6 +449,7 @@ type AnalyticsProcessingEvent struct {
 	LastError         string
 	OccurredAt        pgtype.Timestamptz
 	ProcessedAt       pgtype.Timestamptz
+	NextAttemptAt     pgtype.Timestamptz
 }
 
 type AssessmentClass struct {

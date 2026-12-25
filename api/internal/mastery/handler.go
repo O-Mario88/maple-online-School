@@ -3,6 +3,7 @@ package mastery
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -255,54 +256,61 @@ func (h *Handler) cachedFallback(ctx context.Context, learnerID int64, req Evalu
 	}
 }
 
+// persistSnapshots keeps what a page has just worked out. The page shows it either way.
 func (h *Handler) persistSnapshots(ctx context.Context, learnerID int64, out map[string]any) {
-	persistSkillSnapshots(ctx, h.pool, learnerID, out)
+	if h.pool == nil || learnerID <= 0 {
+		return
+	}
+	if err := keepSkillSnapshots(ctx, h.pool, learnerID, out); err != nil {
+		slog.Error("mastery: keep the learner's Skill Tree", "learner", learnerID, "err", err)
+	}
 }
 
-func persistSkillSnapshots(ctx context.Context, pool *pgxpool.Pool, learnerID int64, out map[string]any) {
-	if pool == nil || learnerID <= 0 || out == nil {
-		return
-	}
-	rawSkills, ok := out["skills"].([]any)
-	if !ok {
-		return
-	}
-	for _, item := range rawSkills {
-		m, ok := item.(map[string]any)
-		if !ok {
-			continue
+const keepSkillSQL = `
+	INSERT INTO learner_skill_mastery (
+		learner_id, skill_code, subject_key, weighted_mastery_score, status,
+		evidence_sufficiency, calculation_explanation, recommended_next_action,
+		source_evidence_json, calculated_at
+	) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, now())
+	ON CONFLICT (learner_id, skill_code) DO UPDATE SET
+		weighted_mastery_score  = EXCLUDED.weighted_mastery_score,
+		status                  = EXCLUDED.status,
+		evidence_sufficiency    = EXCLUDED.evidence_sufficiency,
+		calculation_explanation = EXCLUDED.calculation_explanation,
+		recommended_next_action = EXCLUDED.recommended_next_action,
+		source_evidence_json    = EXCLUDED.source_evidence_json,
+		calculation_revision    = learner_skill_mastery.calculation_revision + 1,
+		calculated_at           = now()`
+
+// keepSkillSnapshots keeps each skill Python answered with for the learner, all of them or none.
+func keepSkillSnapshots(ctx context.Context, pool *pgxpool.Pool, learnerID int64, out map[string]any) error {
+	skills, _ := out["skills"].([]any)
+	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		for _, item := range skills {
+			m, _ := item.(map[string]any)
+			text := func(key string) string {
+				s, _ := m[key].(string)
+				return s
+			}
+			code := text("skill_id")
+			if code == "" {
+				continue
+			}
+			var score *float64
+			if v, ok := m["weighted_mastery_score"].(float64); ok {
+				score = &v
+			}
+			sources, err := json.Marshal(m["source_evidence_ids"])
+			if err != nil {
+				return fmt.Errorf("sources of skill %s: %w", code, err)
+			}
+			if _, err := tx.Exec(ctx, keepSkillSQL, learnerID, code, text("subject_key"), score, text("status"), text("evidence_sufficiency"),
+				text("calculation_explanation"), text("recommended_next_action"), string(sources)); err != nil {
+				return fmt.Errorf("keep skill %s: %w", code, err)
+			}
 		}
-		code, _ := m["skill_id"].(string)
-		subKey, _ := m["subject_key"].(string)
-		status, _ := m["status"].(string)
-		suff, _ := m["evidence_sufficiency"].(string)
-		expl, _ := m["calculation_explanation"].(string)
-		nextAct, _ := m["recommended_next_action"].(string)
-		if code == "" {
-			continue
-		}
-		var score *float64
-		if v, ok := m["weighted_mastery_score"].(float64); ok {
-			score = &v
-		}
-		srcJSON, _ := json.Marshal(m["source_evidence_ids"])
-		_, _ = pool.Exec(ctx, `
-			INSERT INTO learner_skill_mastery (
-				learner_id, skill_code, subject_key, weighted_mastery_score, status,
-				evidence_sufficiency, calculation_explanation, recommended_next_action,
-				source_evidence_json, calculated_at
-			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, now())
-			ON CONFLICT (learner_id, skill_code) DO UPDATE SET
-				weighted_mastery_score  = EXCLUDED.weighted_mastery_score,
-				status                  = EXCLUDED.status,
-				evidence_sufficiency    = EXCLUDED.evidence_sufficiency,
-				calculation_explanation = EXCLUDED.calculation_explanation,
-				recommended_next_action = EXCLUDED.recommended_next_action,
-				source_evidence_json    = EXCLUDED.source_evidence_json,
-				calculation_revision    = learner_skill_mastery.calculation_revision + 1,
-				calculated_at           = now()
-		`, learnerID, code, subKey, score, status, suff, expl, nextAct, string(srcJSON))
-	}
+		return nil
+	})
 }
 
 func (h *Handler) getPolicies(w http.ResponseWriter, r *http.Request) {

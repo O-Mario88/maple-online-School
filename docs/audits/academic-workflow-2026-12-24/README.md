@@ -62,7 +62,7 @@ The findings above keep what was seen on 24 December. What has been put right si
   told so instead of replacing the newer one. A mark can be kept as a draft that only the teacher sees, finished, and
   released with the rest of the class. The queue holds how many learners the work reaches and who has not handed in.
   A mark's event for the analytics is now kept with the mark or not at all, where its failure used to be ignored; what
-  the analytics do with it is F-10, still open (stage 3).
+  the analytics do with it is F-10, fixed in 3.1.
 - **2.4, 25 December.** Marking an assignment can now say how a learner stands on a learning outcome: the teacher sets a
   level on a criterion that assesses that outcome (`levels`, `00403_assignment_levels.sql`), and when the mark counts the
   level joins the learner's competency evidence beside that of their Activities of Integration. A score never sets one, a
@@ -83,3 +83,15 @@ The findings above keep what was seen on 24 December. What has been put right si
   Meeting Expectations", follows the percentage by the bands Kenya's KNEC sets, for Ugandan work too; Edwin's approved
   picture shows it, so it needs their decision and nothing was changed. A next step chosen from the learner's own gaps
   belongs to the one loop of recommendations (stage 5).
+
+## Stage 3: the analytics
+
+- **3.1 (F-10, F-32), 25 December.** A marked assignment updates the learner's Skill Tree with nobody opening it. The
+  mark's event now only says that something changed: the dispatcher works the learner's mastery out again from their
+  records, so an event sent twice, late or out of order cannot bring an old mark back, and a mark changed while its event
+  is being worked on is taken up by the next pass. An event the analytics could not take is tried again after 15 seconds,
+  then twice as long each time up to five minutes, for as long as it takes (`00404_analytics_retries.sql`); only one that
+  Python refuses is set aside, with the reason. When marks have waited over ten minutes, one incident, "Marks are waiting
+  to update learners' progress", opens on System Operations and closes itself once they are through. Checked against the
+  real service: marked with Python stopped, the event waited and the incident opened; with Python back, the Skill Tree
+  changed and the incident closed.

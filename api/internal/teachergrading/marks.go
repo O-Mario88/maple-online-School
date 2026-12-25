@@ -380,7 +380,7 @@ func tellAnalytics(ctx context.Context, tx pgx.Tx, teacher int64, sub handIn, sc
 		LEFT JOIN curriculum_topic t ON t.id = a.topic_id
 		WHERE s.id = $1
 		ON CONFLICT (event_id) DO UPDATE SET revision = analytics_processing_events.revision + 1, payload = EXCLUDED.payload,
-			status = 'pending', attempts = 0, last_error = '', occurred_at = now()`, sub.id, string(payload)); err != nil {
+			status = 'pending', attempts = 0, last_error = '', occurred_at = now(), next_attempt_at = now()`, sub.id, string(payload)); err != nil {
 		return fmt.Errorf("queue the mark for the analytics: %w", err)
 	}
 	return nil

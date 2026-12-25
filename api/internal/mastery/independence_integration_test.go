@@ -221,8 +221,8 @@ func TestTheDispatcherWorksOutIndependenceFromALearnersActivityEvents(t *testing
 		t.Errorf("while Python is down what was kept changed: %d events, %v", count, err)
 	}
 
-	// Python stays down until the outbox has stopped retrying the event, then comes back: the event is still counted.
-	if _, err := iw.w.Pool.Exec(ctx, `UPDATE analytics_processing_events SET attempts = $2 WHERE event_id = $1`, late, maxOutboxRetries); err != nil {
+	// Python comes back, and the event is counted at its next try.
+	if _, err := iw.w.Pool.Exec(ctx, `UPDATE analytics_processing_events SET next_attempt_at = now() WHERE event_id = $1`, late); err != nil {
 		t.Fatal(err)
 	}
 	stub.set(false, false)

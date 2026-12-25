@@ -3,8 +3,8 @@ package command
 // Maple Command › System Operations (GET /api/v1/command/ops/): what the platform's monitoring last read, for the
 // window asked (the last hour, 24 hours or 7 days before its latest reading): request latency, throughput and
 // errors, the database's connections, live session quality, the slowest queries, the job queues and the live rooms;
-// and the incidents, with every step an admin moved each on. Maple's own monitoring doesn't feed these tables yet:
-// they hold the readings as evidence, with their time, and the page says what was last read. The job and room totals
+// and the incidents, with every step an admin moved each on. Maple opens one incident itself, when marks wait too long
+// for the analytics (internal/mastery/backlog.go); nothing else of its own monitoring feeds these tables yet: they hold the readings as evidence, with their time, and the page says what was last read. The job and room totals
 // count the stored queues and rooms plus what was brought forward from before them (maple_brought_forward, page
 // "ops"), which also keeps each figure's change from the previous window.
 

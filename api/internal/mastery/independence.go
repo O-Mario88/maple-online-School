@@ -156,8 +156,8 @@ func followUpChecks(ctx context.Context, pool *pgxpool.Pool, learner int64) ([]f
 }
 
 // keepIndependence replaces what is kept for the learner with what Python answered, and marks the events it was
-// worked out from as processed, together: every event up to the watermark was sent, so one that had stopped being
-// retried is counted too. An outcome Maple no longer has is left out.
+// worked out from as processed, together: every event up to the watermark was sent, so one waiting for its next
+// try is counted too. An outcome Maple no longer has is left out.
 func keepIndependence(ctx context.Context, pool *pgxpool.Pool, learner int64, p independenceProjection, watermark *time.Time, events int) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `
@@ -197,47 +197,37 @@ func refusedByPython(err error) bool {
 	return errors.As(err, &status) && status.code >= 400 && status.code < 500
 }
 
-// independenceFailed records a refresh that failed against the learner's waiting events: another attempt, or, when
-// Python refused what it was sent, set aside with the reason so they are not sent for ever. Their assessments stand
-// either way, and a later refresh that succeeds still counts them, because it sends every event the learner has.
-func (d *OutboxDispatcher) independenceFailed(ctx context.Context, learner int64, events []string, cause error) {
-	if refusedByPython(cause) {
-		slog.Error("independence: Python refused a learner's activity events", "learner", learner, "err", cause)
-		_, _ = d.pool.Exec(ctx, `
-			UPDATE analytics_processing_events
-			SET status = 'quarantined', attempts = attempts + 1, last_error = $3
-			WHERE learner_id = $1 AND event_type = $2 AND status = 'pending'`, learner, activityAssessed, cause.Error())
-		return
-	}
-	_, _ = d.pool.Exec(ctx, `
+// setActivityAside sets a learner's waiting activity events aside with the reason Python refused them, so they are not
+// sent for ever. Their assessments stand, and a later refresh that succeeds still counts them, because it sends every
+// event the learner has.
+func (d *OutboxDispatcher) setActivityAside(ctx context.Context, learner int64, cause error) error {
+	if _, err := d.pool.Exec(ctx, `
 		UPDATE analytics_processing_events
-		SET attempts = attempts + 1, last_error = $2
-		WHERE event_id = ANY($1)`, events, cause.Error())
+		SET status = 'quarantined', attempts = attempts + 1, last_error = $3
+		WHERE learner_id = $1 AND event_type = $2 AND status = 'pending'`, learner, activityAssessed, cause.Error()); err != nil {
+		return fmt.Errorf("set activity events aside: %w", err)
+	}
+	return nil
 }
 
 // refreshStaleIndependence works out again the learners no waiting event in the batch speaks for. Those whose
 // follow-ups changed since their measures were kept: one handed in or cancelled, or a window that closed with nothing
-// handed in. No assessment tells of these, and a follow-up nobody did is the one coverage exists to show. And those
-// with an event the outbox has stopped retrying, which is how a long outage is made good.
+// handed in. No assessment tells of these, and a follow-up nobody did is the one coverage exists to show.
 func (d *OutboxDispatcher) refreshStaleIndependence(ctx context.Context) {
 	if d.client.baseURL == "" { // no analytics here: nothing can be worked out, and nothing is asked every pass
 		return
 	}
 	rows, err := d.pool.Query(ctx, `
 		SELECT learner_id FROM (
-			SELECT f.learner_id
+			SELECT DISTINCT f.learner_id
 			FROM activity_follow_ups f
 			LEFT JOIN learner_independence i ON i.learner_id = f.learner_id
 			WHERE (f.status = 'scheduled' AND f.due_at < now() AND (i.refreshed_at IS NULL OR i.refreshed_at < f.due_at))
 			   OR (f.status IN ('completed', 'completed_late') AND (i.refreshed_at IS NULL OR i.refreshed_at < f.completed_at))
 			   OR (f.status = 'cancelled' AND i.refreshed_at < f.cancelled_at)
-			UNION
-			SELECT e.learner_id
-			FROM analytics_processing_events e
-			WHERE e.event_type = $2 AND e.status = 'pending' AND e.attempts >= $3
 		) stale
 		ORDER BY random() -- so that learners whose refresh keeps failing cannot hold the rest back
-		LIMIT $1`, staleIndependenceBatch, activityAssessed, maxOutboxRetries)
+		LIMIT $1`, staleIndependenceBatch)
 	if err != nil {
 		slog.Warn("independence: stale learners", "err", err)
 		return
@@ -257,7 +247,10 @@ func (d *OutboxDispatcher) refreshStaleIndependence(ctx context.Context) {
 			continue
 		}
 		if refusedByPython(err) {
-			d.independenceFailed(ctx, learner, nil, err)
+			slog.Error("independence: Python refused a learner's activity events", "learner", learner, "err", err)
+			if err := d.setActivityAside(ctx, learner, err); err != nil {
+				slog.Error("independence: refused events", "learner", learner, "err", err)
+			}
 			continue
 		}
 		slog.Warn("independence: refresh of a stale learner", "learner", learner, "err", err)
