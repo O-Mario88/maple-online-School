@@ -25639,12 +25639,21 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["PracticeAttempt"] & {
                             solutions: components["schemas"]["PracticeUnlocked"][];
+                            /** @description YYYY-MM-DD, where a teacher set the paper to be timed and it is not yet due: the marks are given and the solutions wait */
+                            solutions_open_on: string | null;
                         };
                     };
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description A teacher set the paper to be timed (timed_only) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description Too many attempts in the last hour */
                 429: {
                     headers: {
@@ -25706,7 +25715,7 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
-                /** @description Practice on the paper is left part-way */
+                /** @description practice_open: practice on the paper is left part-way. already_sat: a teacher's timed sitting is done and its solutions are not yet open */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -25786,7 +25795,7 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
-                /** @description The time of the mock is up or the page is sitting the paper another way */
+                /** @description The time of the mock is up, the page is sitting the paper another way, or a teacher set the paper to be timed (timed_only) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -65822,6 +65831,9 @@ export interface components {
                 /** @description Whether the signed-in learner saved the paper. */
                 saved: boolean;
                 label: components["schemas"]["PaperLabel"];
+                /** @description Where the paper came from; empty until it is recorded */
+                source: string;
+                permitted_use: components["schemas"]["PaperPermittedUse"];
             }[];
         };
         PracticeAttempt: {
@@ -65896,6 +65908,17 @@ export interface components {
                 /** @description The marks each question carries. */
                 marks: number;
             }[];
+            label: components["schemas"]["PaperLabel"];
+            /** @description Where the paper came from; empty until it is recorded */
+            source: string;
+            permitted_use: components["schemas"]["PaperPermittedUse"];
+            /** @description A teacher set the paper to be sat once, timed: practice is closed until it has been sat and its due date is past. Null where the learner may practise it */
+            set: {
+                /** @description Whether the learner has handed in the timed sitting */
+                sat: boolean;
+                /** @description YYYY-MM-DD; null where they open on handing it in */
+                solutions_open_on: string | null;
+            } | null;
             /** @description Who filmed the walkthroughs. */
             teacher: string | null;
             /** @description The walkthrough video's still. */
@@ -66641,6 +66664,8 @@ export interface components {
             effort_minutes: number;
             /** @description YYYY-MM-DD */
             due_on?: string;
+            /** @description A whole past paper only: it is sat once against the clock, practice on it is closed until then, and its solutions open the day after due_on (on handing it in where there is none) */
+            timed?: boolean;
             /** @description YYYY-MM-DD */
             review_on?: string;
             fallback?: string;
@@ -66716,6 +66741,14 @@ export interface components {
         };
         /** @description How one learner stands with a recommendation, from their marked work. Finishing the study alone never closes the need */
         StudyStanding: {
+            /** @description The learner's sittings of a set past paper since it was set, only timed ones where it was set to be timed; null where something else was set */
+            paper: {
+                sittings: number;
+                first_percent: number | null;
+                best_percent: number | null;
+                /** @description They had opened its answers before it was set, so the first percentage is not of an unseen paper */
+                seen_before: boolean;
+            } | null;
             /** @description The learner's tries at a set exercise since it was set; null where something else was set */
             exercise: {
                 tries: number;
@@ -70069,10 +70102,15 @@ export interface components {
         /** @enum {string} */
         AlignmentStatus: "aligned" | "partially_aligned" | "supplementary" | "legacy" | "unverified" | "misclassified" | "archived";
         /**
+         * @description By what right Maple holds the paper. Only one held by permission or licence, with its source, is called official
+         * @enum {string}
+         */
+        PaperPermittedUse: "unrecorded" | "maple_original" | "permission" | "licence";
+        /**
          * @description What a past paper is. Unclassified until a reviewer labels it; official_uneb only with a note on how it was authenticated.
          * @enum {string}
          */
-        PaperLabel: "unclassified" | "cbc" | "legacy" | "topic_practice" | "school" | "maple_practice" | "official_uneb";
+        PaperLabel: "unclassified" | "cbc" | "legacy" | "topic_practice" | "school" | "maple_practice" | "official_uneb" | "sample";
         AlignmentLevel: {
             /** Format: int64 */
             id: number;

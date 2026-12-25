@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"github.com/jackc/pgx/v5"
@@ -13,6 +15,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 // A question's solution (its answer, worked steps, scheme and the teacher's walkthrough) is the server's to keep
@@ -46,6 +49,8 @@ type Unlocked struct {
 type Kept struct {
 	Attempt
 	Solutions []Unlocked `json:"solutions"`
+	// SolutionsOpenOn is the day the solutions open, where a teacher set the paper to be timed and it is not yet due.
+	SolutionsOpenOn *string `json:"solutions_open_on"`
 }
 
 // answeredIn is the set of questions a sheet of answers ("2": 1) has answered.
@@ -133,6 +138,15 @@ func questionNumbered(p Paper, n int) (Question, bool) {
 	return Question{}, false
 }
 
+// mayPractise is errTimedOnly while a teacher's timed sitting of the paper comes first.
+func mayPractise(ctx context.Context, db dbgen.DBTX, user, paper int64) error {
+	rule, err := studyrecs.PaperRuleFor(ctx, db, user, paper)
+	if err == nil && rule != nil {
+		return errTimedOnly
+	}
+	return err
+}
+
 // keepAnswer keeps the answer with the learner's unfinished attempt at the paper, starting one if there is none,
 // and returns the option kept: the first answer where the question was already answered. In a timed mock the answer
 // stays the learner's to change, and mock says so.
@@ -146,6 +160,9 @@ func (h *Handler) keepAnswer(ctx context.Context, user int64, paper Paper, in an
 			if in.Mode == modeMock {
 				return errNoMock
 			}
+			if err := mayPractise(ctx, tx, user, paper.ID); err != nil {
+				return err
+			}
 			s, err = startSitting(ctx, tx, user, paper, modePractice)
 		}
 		if err != nil {
@@ -156,10 +173,13 @@ func (h *Handler) keepAnswer(ctx context.Context, user int64, paper Paper, in an
 		}
 		if mock = s.mode == modeMock; mock && s.over {
 			over = true
-			_, err := finishMock(ctx, tx, paper, s.id, s.answers)
+			_, err := finishMock(ctx, tx, user, paper, s.id, s.answers)
 			return err
 		} else if mock {
 			return h.answerMock(ctx, tx, paper, s, n, option)
+		}
+		if err := mayPractise(ctx, tx, user, paper.ID); err != nil {
+			return err
 		}
 		answers := s.answers
 		key := strconv.Itoa(n)
@@ -181,7 +201,7 @@ func (h *Handler) keepAnswer(ctx context.Context, user int64, paper Paper, in an
 		if err != nil {
 			return fmt.Errorf("keep the answer to question %d: %w", n, err)
 		}
-		return nil
+		return studyrecs.PaperSat(ctx, tx, user, paper.ID, slices.Collect(maps.Keys(answers)), false, false)
 	})
 	if err == nil && over {
 		err = errTimeUp
@@ -200,7 +220,7 @@ func startSitting(ctx context.Context, tx pgx.Tx, user int64, paper Paper, mode 
 		return sitting{}, errTooMany
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed, seconds_left, mode, ends_at)
-		VALUES ($1, $2, '{}', 0, 0, $3, false, $4::int, $5::text, CASE WHEN $5::text = 'mock' THEN now() + make_interval(secs => $4::int) END) ON CONFLICT (user_id, paper_id) WHERE NOT completed DO NOTHING`,
+		VALUES ($1, $2, '{}', 0, 0, $3, false, $4::int, $5::text, CASE WHEN $5::text = 'mock' THEN now() + make_interval(secs => $4::int) END) ON CONFLICT (user_id, paper_id) WHERE NOT completed AND NOT set_aside DO NOTHING`,
 		user, paper.ID, len(paper.Questions), paper.Minutes*60, mode); err != nil {
 		return sitting{}, fmt.Errorf("start a sitting at practice paper %d: %w", paper.ID, err)
 	}

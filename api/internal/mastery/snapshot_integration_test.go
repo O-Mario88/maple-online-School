@@ -65,9 +65,10 @@ func TestSnapshotFilesEvidenceUnderItsTopic(t *testing.T) {
 	exec(`INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, self_checks, score, max_score, checked) VALUES ($1, $2, '{}', '{}', '{"1": true}', 5, 5, true)`, written, learner)
 	paper := scalar(`INSERT INTO practice_papers (board, subject, year, paper, exam, subject_name, subject_short, section, minutes)
 		VALUES ('mastery-test', $1, 2025, 'Paper 1', 'UCE', $2, 'Test', 'Section A', 60) RETURNING id`, fmt.Sprintf("mastery-%d", learner), name)
-	for n, title := range []string{"Sets", "Sets", "Quadratic Equations", "Something Else"} {
-		exec(`INSERT INTO practice_questions (paper_id, n, text, options, answer, domain, scheme, topic)
-			VALUES ($1, $2, 'Q', ARRAY['a', 'b'], 0, 'knowledge', '{}', jsonb_build_object('title', $3::text, 'meta', ''))`, paper, n+1, title)
+	// A question is on the topic it is tied to, whatever its own title says.
+	for n, topic := range []any{sets, sets, quadratics, nil} {
+		exec(`INSERT INTO practice_questions (paper_id, n, text, options, answer, domain, scheme, topic, topic_id)
+			VALUES ($1, $2, 'Q', ARRAY['a', 'b'], 0, 'knowledge', '{}', '{"title": "Sets", "meta": ""}', $3)`, paper, n+1, topic)
 	}
 	// Right on questions 1 and 3, wrong on 2, unanswered 4.
 	exec(`INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed) VALUES ($1, $2, '{"1": 0, "2": 1, "3": 0}', 3, 2, 4, true)`, learner, paper)
@@ -164,7 +165,7 @@ func TestSnapshotFilesEvidenceUnderItsTopic(t *testing.T) {
 	for _, p := range req.PastPapers {
 		byTopic[p.SkillID] = p
 	}
-	if p, ok := byTopic[skill(sets)]; len(req.PastPapers) != 2 || !ok || *p.TopicMarksObtained != 1 || *p.TopicMaxMarks != 2 || p.MarksObtained != 2 || p.MaxMarks != 4 {
+	if p, ok := byTopic[skill(sets)]; len(req.PastPapers) != 2 || !ok || *p.TopicMarksObtained != 1 || *p.TopicMaxMarks != 2 || p.MarksObtained != 2 || p.MaxMarks != 4 || p.PaperSource != "maple_practice" {
 		t.Errorf("the paper counts toward Sets by its Sets questions: %+v", req.PastPapers)
 	}
 	if p, ok := byTopic[skill(quadratics)]; !ok || *p.TopicMarksObtained != 1 || *p.TopicMaxMarks != 1 {

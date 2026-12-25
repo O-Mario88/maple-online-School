@@ -178,6 +178,9 @@ func seedPractice(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, ap
 				return fmt.Errorf("question %d: %w", question.N, err)
 			}
 		}
+		if err := markSamplePaper(ctx, tx, id); err != nil {
+			return err
+		}
 		return storePracticeLayout(ctx, tx, id, layout, student)
 	})
 	if err != nil {

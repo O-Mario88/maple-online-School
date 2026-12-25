@@ -147,6 +147,10 @@ func seedPastPapers(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, 
 			if err := q.UpsertPastPaper(ctx, p); err != nil {
 				return fmt.Errorf("past paper %s: %w", p.Title, err)
 			}
+			if _, err := tx.Exec(ctx, `UPDATE past_papers SET paper_label = 'sample' WHERE board = $1 AND subject = $2 AND year = $3 AND paper_label = 'unclassified'`,
+				p.Board, p.Subject, p.Year); err != nil {
+				return fmt.Errorf("label past paper %s: %w", p.Title, err)
+			}
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO site_content (key, body) VALUES ('past-papers', $1)
 			ON CONFLICT (key) DO UPDATE SET body = EXCLUDED.body, updated_at = now()`, body); err != nil {

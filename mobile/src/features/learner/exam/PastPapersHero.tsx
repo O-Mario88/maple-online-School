@@ -27,7 +27,14 @@ const FEATURES: readonly { icon: IconName; lines: [string, string]; phone: strin
   { icon: 'target', lines: ['Practice & prepare', 'with real exams'], phone: 'Practice' },
 ];
 
-export function PastPapersHero({ wide }: { wide: boolean }) {
+/** The page's promise, and the same where some of the papers listed are Maple's own or samples, not an exam's. */
+const WORDS = {
+  real: { lead: 'Real exam papers, marked as you go.', practise: 'with real exams' },
+  ownToo: { lead: 'Exam-style papers, marked as you go.', practise: 'for real exams' },
+};
+
+export function PastPapersHero({ wide, ownToo = false }: { wide: boolean; ownToo?: boolean }) {
+  const words = ownToo ? WORDS.ownToo : WORDS.real;
   const titleType = usePageTitle();
   return (
     <View style={[styles.hero, wide ? styles.heroWide : styles.heroPhone]}>
@@ -43,7 +50,7 @@ export function PastPapersHero({ wide }: { wide: boolean }) {
       <Text style={[wide ? styles.title : styles.titlePhone, titleType]} {...PAGE_TITLE}>
         Past Papers
       </Text>
-      <Text style={wide ? styles.lead : styles.leadPhone}>Real exam papers, marked as you go.</Text>
+      <Text style={wide ? styles.lead : styles.leadPhone}>{words.lead}</Text>
       {wide ? (
         <View style={styles.features}>
           {FEATURES.map((f, i) => (
@@ -51,7 +58,7 @@ export function PastPapersHero({ wide }: { wide: boolean }) {
               <Icon name={f.icon} size={IconSize.section} color={Maple.white} />
               <View>
                 <Text style={styles.featureText}>{f.lines[0]}</Text>
-                <Text style={styles.featureText}>{f.lines[1]}</Text>
+                <Text style={styles.featureText}>{f.icon === 'target' ? words.practise : f.lines[1]}</Text>
               </View>
             </View>
           ))}

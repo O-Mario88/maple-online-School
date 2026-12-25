@@ -10,7 +10,7 @@ import { UpgradeNote } from '@/features/access/UpgradeNote';
 import { Legend, NavGrid, NavStrip, Progress, SubmitButton } from '@/features/learner/exam/ExamNav';
 import { AnswerBox, BLUE, BODY, CheckAnswer, Crumbs, INK, leaveExam, ORANGE, QuestionBody, QuestionHead, RED, SectionTabs, TimerCard } from '@/features/learner/exam/ExamParts';
 import { SolutionTabs } from '@/features/learner/exam/ExamSolution';
-import { type Exam, type ExamState, type MarkAnswer, type Solution, useExam } from '@/features/learner/exam/useExam';
+import { type Exam, type ExamState, type HeldResult, type MarkAnswer, type Solution, useExam } from '@/features/learner/exam/useExam';
 import { SittingChoice } from '@/features/learner/exam/SittingChoice';
 import { asMock, examFromPaper, openedAt, paperToOpen, solutionFrom } from '@/features/learner/exam/live-exam';
 import { type Filmed, isFilmed, walkthroughLabel, WalkthroughPlayer } from '@/features/learner/exam/Walkthrough';
@@ -284,7 +284,7 @@ function LivePaper() {
   const exam = useMemo(() => {
     if (!data || !sitting) return null;
     const read = openedAt(examFromPaper(data, API_URL), question);
-    return sitting.seconds === undefined ? read : asMock(read, sitting.seconds);
+    return sitting.seconds === undefined ? read : asMock(read, sitting.seconds, data.set?.solutions_open_on);
   }, [data, sitting, question]);
   const paperId = data?.id;
   const mode = sitting?.mode ?? 'practice';
@@ -294,7 +294,10 @@ function LivePaper() {
       paperId
         ? async (answers, completed, place) => {
             const kept = await record({ id: paperId, answers, completed, mode, ...place });
-            return { solutions: kept.solutions.map((x) => ({ n: x.n, solution: solutionFrom(x.solution) })) };
+            return {
+              solutions: kept.solutions.map((x) => ({ n: x.n, solution: solutionFrom(x.solution) })),
+              held: kept.solutions_open_on && kept.correct !== null ? { correct: kept.correct, opensOn: kept.solutions_open_on } : null,
+            };
           }
         : undefined,
     [paperId, record, mode],
@@ -315,6 +318,8 @@ function LivePaper() {
         title={data.heading}
         minutes={data.minutes}
         questions={data.questions.length}
+        sample={data.label === 'sample'}
+        set={data.set}
         busy={startMock.isPending}
         error={startMock.error?.message}
         onPractice={() => setSitting({ mode: 'practice' })}
@@ -342,9 +347,9 @@ function LivePaper() {
 
 /**
  * Keeps an attempt in the learner's practice history, with where they were when left part-way, and returns the
- * solutions it opens (every question's once submitted); throws when it could not.
+ * solutions it opens (every question's once submitted, or only the marks where they wait for a day); throws when it could not.
  */
-type Keep = (answers: Readonly<Record<number, number>>, completed: boolean, place?: SittingPlace) => Promise<{ solutions: readonly { n: number; solution: Solution }[] }>;
+type Keep = (answers: Readonly<Record<number, number>>, completed: boolean, place?: SittingPlace) => Promise<{ solutions: readonly { n: number; solution: Solution }[]; held: HeldResult | null }>;
 
 /**
  * Keeps the attempt: once when the paper is submitted or the clock runs out, and as an unfinished attempt
@@ -354,16 +359,19 @@ type Keep = (answers: Readonly<Record<number, number>>, completed: boolean, plac
 function useKeepAttempt(s: ExamState, keep?: Keep): boolean {
   const [failed, setFailed] = useState(false);
   const place = (): SittingPlace => ({ current: s.sheet.current, flagged: s.sheet.flagged, seconds_left: s.left });
-  const latest = useRef({ answers: s.sheet.answers, done: s.done, keep, place: place(), open: s.open });
+  const latest = useRef({ answers: s.sheet.answers, done: s.done, keep, place: place(), open: s.open, hold: s.hold });
   // Declared first, so the effects below read this render's answers and place.
   useEffect(() => {
-    latest.current = { answers: s.sheet.answers, done: s.done, keep, place: place(), open: s.open };
+    latest.current = { answers: s.sheet.answers, done: s.done, keep, place: place(), open: s.open, hold: s.hold };
   });
   useEffect(() => {
     if (!s.done || !latest.current.keep) return;
     latest.current
       .keep(latest.current.answers, true)
-      .then((kept) => latest.current.open(kept.solutions))
+      .then((kept) => {
+        latest.current.open(kept.solutions);
+        if (kept.held) latest.current.hold(kept.held);
+      })
       .catch(() => setFailed(true));
   }, [s.done]);
   useEffect(

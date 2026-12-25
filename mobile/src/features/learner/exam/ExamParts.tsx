@@ -7,6 +7,7 @@ import { Icon } from '@/components/icon';
 import { Button, ErrorText } from '@/components/ui';
 import { DomainChip } from '@/features/learner/cbc/CbcParts';
 import { formatClock } from '@/lib/exam';
+import { dayMonthYear } from '@/lib/format/dates';
 import type { IconName } from '@/lib/icons';
 
 import type { Exam, ExamState, Question } from './useExam';
@@ -175,6 +176,7 @@ export function QuestionBody({ s, phone = false }: { s: ExamState; phone?: boole
 
 /** What the answer box says while there is no mark to show. */
 function idleNote(s: ExamState, chosen: boolean): string {
+  if (s.done && s.held) return `${chosen ? 'Handed in' : 'Not answered'}. The solution opens on ${dayMonthYear(s.held.opensOn)}.`;
   if (s.done) return chosen ? 'Handed in. The marks are on their way.' : 'Not answered.';
   if (!s.mock) return 'Choose an answer, then Check Answer to see it marked.';
   return chosen ? 'Answer kept. You can change it until you submit.' : 'Choose an answer. You can change it until you submit.';

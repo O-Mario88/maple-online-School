@@ -10,6 +10,8 @@
  "paper": "Paper 3",
  "minutes": 25,
  "sub": "Maple practice questions based on the Kampala Teachers Education Consultancy 2025 mock Physics Practical (535/3). Not a UNEB paper.",
+ "source": "Questions written by Maple, based on the Kampala Teachers Education Consultancy 2025 mock Physics Practical (535/3).",
+ "permitted_use": "maple_original",
  "questions": [
   {
    "n": 1,

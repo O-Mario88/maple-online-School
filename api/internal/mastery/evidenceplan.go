@@ -23,8 +23,7 @@ type published struct {
 // though it has since been put away.
 func (h *Handler) publishedWork(ctx context.Context, learner int64, topics []int64) (map[int64]published, error) {
 	rows, err := h.pool.Query(ctx, `
-		WITH topics AS (SELECT t.id, t.name, s.name AS subject FROM curriculum_topic t
-		                JOIN curriculum_subject s ON s.id = t.subject_id WHERE t.id = ANY($2)),
+		WITH topics AS (SELECT t.id FROM curriculum_topic t WHERE t.id = ANY($2)),
 		mine AS (SELECT c.id, c.institution_id FROM classes_classenrollment e
 		         JOIN classes_class c ON c.id = e.enrolled_class_id WHERE e.student_id = $1 AND e.status = 'active')
 		SELECT t.id,
@@ -37,8 +36,7 @@ func (h *Handler) publishedWork(ctx context.Context, learner int64, topics []int
 		     AND NOT EXISTS (SELECT 1 FROM exercise_attempts b WHERE b.exercise_id = x.id AND b.learner_id = $1 AND b.diagnostic)
 		     AND (EXISTS (SELECT 1 FROM exercise_attempts d WHERE d.exercise_id = x.id AND d.learner_id = $1)
 		          OR (x.status = 'published' AND (x.origin = 'maple' OR x.institution_id IN (SELECT institution_id FROM mine))))),
-		  (SELECT count(*) FROM practice_papers p WHERE lower(p.subject_name) = lower(t.subject)
-		     AND EXISTS (SELECT 1 FROM practice_questions q WHERE q.paper_id = p.id AND lower(q.topic ->> 'title') = lower(t.name))
+		  (SELECT count(*) FROM practice_papers p WHERE EXISTS (SELECT 1 FROM practice_questions q WHERE q.paper_id = p.id AND q.topic_id = t.id)
 		     AND (p.published OR EXISTS (SELECT 1 FROM practice_attempts d WHERE d.paper_id = p.id AND d.user_id = $1)))
 		FROM topics t`, learner, topics)
 	if err != nil {

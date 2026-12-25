@@ -65,12 +65,14 @@ func (s *Store) Record(ctx context.Context, learner int64, learnerName string, i
 	}
 	stored := false
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		var state, skill, kind string
+		var state, skill string
+		var marked bool
 		var author int64
-		err := tx.QueryRow(ctx, `SELECT rr.state, r.skill, r.author_id, r.resource_kind FROM study_recommendation_recipients rr
+		err := tx.QueryRow(ctx, `SELECT rr.state, r.skill, r.author_id,
+		           r.resource_kind = 'exercise' OR (r.resource_kind = 'past_paper' AND COALESCE(r.segment ->> 'section', '') = '') FROM study_recommendation_recipients rr
 			JOIN study_recommendations r ON r.id = rr.recommendation_id
 			WHERE rr.recommendation_id = $1 AND rr.learner_id = $2 AND r.status = 'active' AND rr.state <> 'removed'
-			FOR UPDATE OF rr`, id, learner).Scan(&state, &skill, &author, &kind)
+			FOR UPDATE OF rr`, id, learner).Scan(&state, &skill, &author, &marked)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errNotFound
 		}
@@ -87,8 +89,8 @@ func (s *Store) Record(ctx context.Context, learner int64, learnerName string, i
 		}
 		stored = true
 		did := e.Kind
-		if did == "finished" && kind == kindExercise {
-			// Maple marks an exercise, so it knows whether it was tried.
+		if did == "finished" && marked {
+			// Maple marks exercises and papers, so it knows whether one was tried.
 			did = "opened"
 		}
 		reason := ""

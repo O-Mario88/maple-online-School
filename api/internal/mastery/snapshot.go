@@ -199,19 +199,20 @@ func (h *Handler) learnerExercises(ctx context.Context, learnerKey string, learn
 }
 
 // learnerPastPapers is the learner's first sitting of each past paper, once for every one of their topics its questions
-// test (a question tests the topic its title names, in the paper's subject), with the marks on that topic's questions.
-// A finished sitting shows the paper's answers, so a later one is practice.
+// test (practice_questions.topic_id), with the marks on that topic's questions. A sitting kept without its answers says
+// nothing of any topic. A finished sitting shows the paper's answers, so a later one is practice.
 func (h *Handler) learnerPastPapers(ctx context.Context, learnerKey string, learner int64, topics []int64, byTopic map[int64]SkillPayload) ([]PastPaperPayload, error) {
 	rows, err := h.pool.Query(ctx, `
 		SELECT a.paper_id, t.id, a.correct, a.total, a.completed, a.created_at,
 		       count(*) AS topic_total,
-		       count(*) FILTER (WHERE a.answers ->> q.n::text = q.answer::text) AS topic_correct
+		       count(*) FILTER (WHERE a.answers ->> q.n::text = q.answer::text) AS topic_correct,
+		       CASE practice_paper_label(a.paper_id) WHEN 'official_uneb' THEN 'authentic_national' WHEN 'school' THEN 'school_exam' ELSE 'maple_practice' END
 		FROM (SELECT DISTINCT ON (paper_id) * FROM practice_attempts
 		      WHERE user_id = $1 AND (completed OR mode = 'practice') ORDER BY paper_id, id) a
 		JOIN practice_papers p ON p.id = a.paper_id
 		JOIN practice_questions q ON q.paper_id = a.paper_id
-		JOIN curriculum_topic t ON t.id = ANY($2) AND lower(t.name) = lower(q.topic ->> 'title')
-		JOIN curriculum_subject s ON s.id = t.subject_id AND lower(s.name) = lower(p.subject_name)
+		JOIN curriculum_topic t ON t.id = ANY($2) AND t.id = q.topic_id
+		WHERE a.answered = 0 OR a.answers <> '{}'
 		GROUP BY a.id, a.paper_id, a.correct, a.total, a.completed, a.created_at, t.id
 		ORDER BY a.created_at DESC, a.id DESC
 		LIMIT $3`, learner, topics, maxEvidence)
@@ -222,8 +223,9 @@ func (h *Handler) learnerPastPapers(ctx context.Context, learnerKey string, lear
 		var paper, topic int64
 		var correct, total, topicTotal, topicCorrect int
 		var completed bool
+		var source string
 		var at time.Time
-		if err := row.Scan(&paper, &topic, &correct, &total, &completed, &at, &topicTotal, &topicCorrect); err != nil {
+		if err := row.Scan(&paper, &topic, &correct, &total, &completed, &at, &topicTotal, &topicCorrect, &source); err != nil {
 			return PastPaperPayload{}, fmt.Errorf("learner past paper: %w", err)
 		}
 		sk := byTopic[topic]
@@ -239,7 +241,7 @@ func (h *Handler) learnerPastPapers(ctx context.Context, learnerKey string, lear
 			TopicMarksObtained: &obtained,
 			TopicMaxMarks:      &max,
 			IsFullPaper:        true,
-			PaperSource:        "authentic_national",
+			PaperSource:        source,
 			Revision:           1,
 			IsRequired:         true,
 			ValidlyMarked:      completed,

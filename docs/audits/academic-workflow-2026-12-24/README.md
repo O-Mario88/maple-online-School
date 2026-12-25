@@ -211,3 +211,16 @@ The findings above keep what was seen on 24 December. What has been put right si
   exercise. An exercise can be set as a diagnostic: only for learners who have not seen it, first try only, and it is
   never evidence towards mastery. Someone who joins the class later is not given what was set before. Tests:
   `exercise_set_integration_test.go`. Still missing: the teacher's page to set one, which needs Edwin's approval.
+- **6.4 (F-26, F-46), past papers, 25 December.** A practice paper records where it came from and by what right Maple holds
+  it (migration 00411), and none is called official without both. The design's papers are named as an examining body's but
+  were written to show the page, so they are stored as samples: the list, the choice before a paper opens and the public
+  page say so, and "Real exam papers" becomes "Exam-style papers" where a listed paper is a sample or Maple's own. A
+  question is tied to its curriculum topic by the topic itself, no longer by a title that happened to match, so what a
+  learner shows on it reaches the Skill Tree. Only four of Maple's own questions are tied so far, all in Senior 1: the rest
+  test work from classes whose topics Maple does not yet hold from the syllabus (stage 8.2). A teacher can set a whole paper
+  as one timed try, for a class, a squad or chosen learners. Practice, which opens each solution as it goes, is then
+  closed; the marks come on handing in, and the solutions the day after the due date. Handing it in is what finishes it.
+  The teacher reads the first and best percentage, and whether the learner had opened the answers before. Practice left
+  part-way is set aside, neither lost nor counted as handed in. Tests: `paper_set_integration_test.go`. Still missing: the
+  teacher's page to set one, and the two boxes for a source and its permission in the curriculum review, which need
+  Edwin's approval. No official paper is held yet.

@@ -131,7 +131,7 @@ func (h *Handler) resume(ctx context.Context, p *Paper, user int64) (*Resume, er
 	var flagged []int32
 	err := h.pool.QueryRow(ctx, `SELECT mode, answers, current, flagged,
 		  CASE WHEN mode = 'mock' THEN greatest(0, ceil(extract(epoch FROM ends_at - now())))::int ELSE seconds_left END FROM practice_attempts
-		WHERE user_id = $1 AND paper_id = $2 AND NOT completed`, user, p.ID).Scan(&mode, &raw, &current, &flagged, &left)
+		WHERE user_id = $1 AND paper_id = $2 AND NOT completed AND NOT set_aside`, user, p.ID).Scan(&mode, &raw, &current, &flagged, &left)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

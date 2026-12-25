@@ -140,7 +140,7 @@ const UGANDA_NOTES: Notes = {
 /** The same for a curriculum the design has no words for. */
 const OTHER_NOTES: Notes = {
   Subjects: 'Subjects by class',
-  'Past Papers': 'Real exams with marking',
+  'Past Papers': 'Exam papers with marking',
   'Live Classes': 'Join teachers live',
   Shorts: '60-sec topic recaps',
   Practice: 'Questions to practise',

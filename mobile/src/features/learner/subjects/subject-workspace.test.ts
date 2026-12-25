@@ -153,6 +153,8 @@ const PAPERS: PracticePaper[] = [
     marks: 32,
     saved: false,
     label: 'official_uneb',
+    source: '',
+    permitted_use: 'unrecorded',
   },
   // Unrelated class exam — must NEVER leak into P6 Mathematics!
   {
@@ -170,6 +172,8 @@ const PAPERS: PracticePaper[] = [
     marks: 20,
     saved: false,
     label: 'official_uneb',
+    source: '',
+    permitted_use: 'unrecorded',
   },
 ];
 

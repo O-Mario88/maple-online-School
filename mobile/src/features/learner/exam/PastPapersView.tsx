@@ -15,6 +15,7 @@ import { PageScroll } from '@/components/shell/PageScroll';
 import { Chip, ChipRow, EmptyState, ErrorText, IconButton, ModeButton, Screen, SearchField, Tap, useShell } from '@/components/ui';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { PAPER_LABEL_NAMES } from '@/lib/curriculum/alignment';
 import type { IconName } from '@/lib/icons';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 
@@ -75,7 +76,7 @@ export function PastPapersView({ rows, status, record, onSave, saveError }: View
       {wide ? <Crumbs /> : null}
       <View style={styles.columns}>
         <View style={styles.main}>
-          <PastPapersHero wide={wide} />
+          <PastPapersHero wide={wide} ownToo={rows.some((r) => r.kind === PAPER_LABEL_NAMES.sample || r.kind === PAPER_LABEL_NAMES.maple_practice)} />
           <View style={styles.mode}>
             <ModeButton />
             {listed ? (

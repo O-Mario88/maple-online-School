@@ -6188,6 +6188,7 @@ type PracticeAttempt struct {
 	SecondsLeft pgtype.Int4
 	Mode        string
 	EndsAt      pgtype.Timestamptz
+	SetAside    bool
 }
 
 type PracticePaper struct {
@@ -6213,6 +6214,8 @@ type PracticePaper struct {
 	CurriculumNeutral bool
 	TotalMarks        pgtype.Int4
 	Label             pgtype.Text
+	Source            string
+	PermittedUse      string
 }
 
 type PracticePaperSafe struct {
@@ -6235,6 +6238,7 @@ type PracticeQuestion struct {
 	Scheme      []byte
 	Topic       []byte
 	Walkthrough []byte
+	TopicID     pgtype.Int8
 }
 
 type ProfilePhoto struct {
@@ -7660,6 +7664,7 @@ type StudyRecommendation struct {
 	CheckTitle      string
 	ClassID         pgtype.Int8
 	SquadID         pgtype.Int8
+	Timed           bool
 }
 
 type StudyRecommendationEvent struct {

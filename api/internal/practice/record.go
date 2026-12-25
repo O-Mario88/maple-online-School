@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -15,6 +17,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 // A learner's own record on Past Papers: the papers they saved and the attempts they made, which the
@@ -207,6 +210,7 @@ func (h *Handler) attempt(w http.ResponseWriter, r *http.Request) {
 	}
 	saved, err := h.store(r, user, paper, in, answered, correct)
 	switch {
+	case wrongSitting(w, err):
 	case errors.Is(err, errTooMany):
 		httpx.WriteError(w, http.StatusTooManyRequests, "throttled", "Too many attempts. Try again shortly.")
 	case err != nil:
@@ -232,6 +236,9 @@ func (h *Handler) store(r *http.Request, user int64, paper Paper, in attemptIn, 
 	total := len(paper.Questions)
 	var row dbgen.InsertPracticeAttemptRow
 	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+		if err := mayPractise(ctx, tx, user, paper.ID); err != nil {
+			return err
+		}
 		q := dbgen.New(tx)
 		recent, err := q.RecentPracticeAttemptCount(ctx, user)
 		if err != nil {
@@ -250,7 +257,10 @@ func (h *Handler) store(r *http.Request, user int64, paper Paper, in attemptIn, 
 		if err != nil {
 			return fmt.Errorf("store the attempt at practice paper %d: %w", paper.ID, err)
 		}
-		return keepPlace(ctx, tx, row.ID, in)
+		if err := keepPlace(ctx, tx, row.ID, in); err != nil {
+			return err
+		}
+		return studyrecs.PaperSat(ctx, tx, user, paper.ID, slices.Collect(maps.Keys(in.Answers)), in.Completed, false)
 	})
 	if err != nil {
 		return Attempt{}, err

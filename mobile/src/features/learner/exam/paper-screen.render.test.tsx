@@ -43,6 +43,10 @@ const mockPaper: ApiPaper = {
   teacher: null,
   video_url: null,
   resume: null,
+  set: null,
+  label: 'unclassified',
+  source: '',
+  permitted_use: 'unrecorded',
 };
 
 const SOLUTION = {
@@ -54,8 +58,10 @@ const SOLUTION = {
 };
 
 let mockPapers: { id: number }[] = [{ id: 7 }];
-const mockKeep = jest.fn(async (_: unknown): Promise<{ solutions: { n: number; solution: typeof SOLUTION }[] }> => ({ solutions: [] }));
+const mockKeep = jest.fn(async (_: unknown): Promise<{ solutions: { n: number; solution: typeof SOLUTION }[]; correct?: number; solutions_open_on?: string }> => ({ solutions: [] }));
 let mockResume: ApiPaper['resume'] = null;
+let mockSet: ApiPaper['set'] = null;
+let mockLabel: ApiPaper['label'] = 'unclassified';
 let mockQuery: Record<string, string> = {};
 const mockStart = jest.fn((_: number, then: { onSuccess: (seconds: number) => void }) => then.onSuccess(5400));
 const mockAnswer = jest.fn(async ({ n, option }: { id: number; n: number; option: number; mode: string }): Promise<{ n: number; option: number; correct: boolean | null; solution: typeof SOLUTION | null }> => ({ n, option, correct: option === 2, solution: SOLUTION }));
@@ -67,7 +73,7 @@ jest.mock('@/lib/mock', () => ({
 jest.mock('@/lib/access/access-context', () => ({ useAccess: () => ({ hasFeature: () => true }) }));
 jest.mock('@/lib/learning/queries', () => ({
   usePracticePapers: () => ({ data: mockPapers, isSuccess: true, error: null }),
-  usePracticePaper: (id: number | null) => ({ data: id === 7 ? { ...mockPaper, resume: mockResume } : undefined, error: null, isFetchedAfterMount: true }),
+  usePracticePaper: (id: number | null) => ({ data: id === 7 ? { ...mockPaper, resume: mockResume, set: mockSet, label: mockLabel } : undefined, error: null, isFetchedAfterMount: true }),
   useStartMock: () => ({ mutate: mockStart, isPending: false, error: null }),
   useRecordPracticeAttempt: () => mockKeep,
   useAnswerPracticeQuestion: () => mockAnswer,
@@ -273,5 +279,50 @@ describe('a timed mock', () => {
     expect(mockStart.mock.calls[0][0]).toBe(7);
     expect(screen.getByText('01:30:00')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Check Answer' })).toBeNull();
+  });
+
+  describe('on a paper a teacher set to be timed', () => {
+    beforeEach(() => {
+      mockResume = null;
+      mockSet = { sat: false, solutions_open_on: '2027-01-16' };
+    });
+    afterEach(() => {
+      mockSet = null;
+      mockLabel = 'unclassified';
+    });
+
+    it('is the only way to sit it, and says when its solutions open', async () => {
+      await draw();
+      expect(screen.queryByRole('button', { name: 'Start practice' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Start timed mock' })).toBeTruthy();
+      expect(screen.getByText('Your teacher set this paper to be sat once, timed.')).toBeTruthy();
+      expect(screen.getByText('Your marks open when you submit, and the solutions on 16 Jan 2027.')).toBeTruthy();
+    });
+
+    it('gives the marks on submitting and keeps the solutions back', async () => {
+      mockKeep.mockImplementation(async () => ({ solutions: [], correct: 1, solutions_open_on: '2027-01-16' }));
+      await draw();
+      await fireEvent.press(screen.getByRole('button', { name: 'Start timed mock' }));
+      await fireEvent.press(screen.getByRole('radio', { name: /^C\. 10 cm/ }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
+      expect(await screen.findByText('Submitted • 1 / 2 marks')).toBeTruthy();
+      expect(screen.getByText('Handed in. The solution opens on 16 Jan 2027.')).toBeTruthy();
+      expect(screen.queryByText(/Correct Answer/)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'See the Worked Solution' })).toBeNull();
+    });
+
+    it('is not offered again once sat', async () => {
+      mockSet = { sat: true, solutions_open_on: '2027-01-16' };
+      await draw();
+      expect(screen.queryByRole('button', { name: /^Start/ })).toBeNull();
+      expect(screen.getByText('You have sat this paper. Its solutions open on 16 Jan 2027, and you can practise it then.')).toBeTruthy();
+    });
+
+    it('says a sample paper is one before it opens', async () => {
+      mockSet = null;
+      mockLabel = 'sample';
+      await draw();
+      expect(screen.getByText('A sample paper, not an official one. Choose how you want to sit this paper.')).toBeTruthy();
+    });
   });
 });

@@ -31,6 +31,8 @@ const mockPaper = (id: number, exam: string, subject: string, year: number, pape
   marks: 40,
   saved,
   label: 'unclassified',
+  source: '',
+  permitted_use: 'unrecorded',
 });
 
 const attempt = (id: number, paperId: number, title: string, percent: number, completed: boolean, at: string) => ({ id, paper_id: paperId, mode: 'practice' as const, title, answered: 40, correct: 30, total: 40, percent, completed, at });
@@ -86,6 +88,14 @@ describe('past papers on a phone', () => {
     expect(screen.getByText('Past Papers')).toBeTruthy();
     expect(screen.getByText('Real exam papers, marked as you go.')).toBeTruthy();
     expect(screen.getByText('Mark schemes')).toBeTruthy();
+  });
+
+  it("does not call the papers real where some are samples or Maple's own", async () => {
+    mockPapers = { ...mockPapers, data: [{ ...mockPaper(7, 'UCE', 'Mathematics', 2023), label: 'sample' }] };
+    await draw();
+    expect(screen.getByText('Exam-style papers, marked as you go.')).toBeTruthy();
+    expect(screen.queryByText('Real exam papers, marked as you go.')).toBeNull();
+    expect(screen.getAllByText('Sample paper').length).toBeGreaterThan(0);
   });
 
   it('shows each paper with its subject, board, year, and labelled paper, time and marks, and no downloads', async () => {

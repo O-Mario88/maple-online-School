@@ -50,6 +50,10 @@ const PAPER: ApiPaper = {
   teacher: null,
   video_url: null,
   resume: null,
+  set: null,
+  label: 'unclassified',
+  source: '',
+  permitted_use: 'unrecorded',
 };
 
 /** The design's paper: under its curriculum, with three sections, a filmed walkthrough and a sitting left part-way. */

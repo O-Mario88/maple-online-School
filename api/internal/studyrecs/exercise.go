@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/jackc/pgx/v5"
@@ -95,25 +96,29 @@ func seen(ctx context.Context, db dbgen.DBTX, r resource, learners []int64, out 
 // ExerciseTried marks every study that set this exercise for the learner as attempted, in the transaction that keeps
 // the try, and says whether one of them was a diagnostic waiting for it.
 func ExerciseTried(ctx context.Context, tx pgx.Tx, learner, exercise int64) (diagnostic bool, err error) {
+	purposes, err := finishStudy(ctx, tx, learner, kindExercise, exerciseRef(exercise), "")
+	return slices.Contains(purposes, purposeDiagnostic), err
+}
+
+// finishStudy marks the learner's active study of the resource as attempted, where the condition also holds, and returns
+// the purposes it was set for. Its first three parameters are the learner, the kind and the reference.
+func finishStudy(ctx context.Context, tx pgx.Tx, learner int64, kind, ref, condition string, more ...any) ([]string, error) {
 	rows, err := tx.Query(ctx, `
 		UPDATE study_recommendation_recipients rr SET updated_at = now(),
 		    state = CASE WHEN rr.state IN ('reassessed', 'retained') THEN rr.state ELSE 'attempted' END,
 		    own_state = CASE WHEN rr.state IN ('reassessed', 'retained') THEN 'attempted' ELSE rr.own_state END
 		FROM study_recommendations r
-		WHERE r.id = rr.recommendation_id AND rr.learner_id = $1 AND r.resource_kind = 'exercise' AND r.resource_ref = $2
-		  AND r.status = 'active' AND rr.state NOT IN ('attempted', 'removed') AND rr.own_state <> 'attempted'
-		RETURNING r.purpose`, learner, exerciseRef(exercise))
+		WHERE r.id = rr.recommendation_id AND rr.learner_id = $1 AND r.resource_kind = $2 AND r.resource_ref = $3
+		  AND r.status = 'active' AND rr.state NOT IN ('attempted', 'removed') AND rr.own_state <> 'attempted' `+condition+`
+		RETURNING r.purpose`, append([]any{learner, kind, ref}, more...)...)
 	if err != nil {
-		return false, fmt.Errorf("study the try finishes: %w", err)
+		return nil, fmt.Errorf("study the work finishes: %w", err)
 	}
 	purposes, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
-		return false, fmt.Errorf("study the try finishes: %w", err)
+		return nil, fmt.Errorf("study the work finishes: %w", err)
 	}
-	for _, p := range purposes {
-		diagnostic = diagnostic || p == purposeDiagnostic
-	}
-	return diagnostic, nil
+	return purposes, nil
 }
 
 // exerciseTries is how a learner did on a set exercise since it was set. The first try is theirs alone; the later ones

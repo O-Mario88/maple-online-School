@@ -19,6 +19,8 @@ const paper = (over: Partial<ApiSummary>): ApiSummary => ({
   marks: 40,
   saved: false,
   label: 'unclassified',
+  source: '',
+  permitted_use: 'unrecorded',
   ...over,
 });
 

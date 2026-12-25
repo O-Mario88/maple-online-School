@@ -26,6 +26,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 const pathPapers = "/api/v1/learner/practice-papers/"
@@ -53,6 +54,9 @@ type Summary struct {
 	Saved bool `json:"saved"`
 	// Label is what kind of paper its sitting is, as the curriculum review labelled the past paper.
 	Label string `json:"label"`
+	// Source is where the paper came from and PermittedUse by what right Maple holds it ("unrecorded" until written down).
+	Source       string `json:"source"`
+	PermittedUse string `json:"permitted_use"`
 }
 
 // Paper is GET /api/v1/learner/practice-papers/{id}/.
@@ -81,6 +85,12 @@ type Paper struct {
 	VideoURL     *string   `json:"video_url"`
 	// Resume is the signed-in learner's sitting left part-way, to pick up; nil when there is none.
 	Resume *Resume `json:"resume"`
+	// Set is how a teacher has said the learner is to sit it; nil where they may practise it.
+	Set *studyrecs.PaperRule `json:"set"`
+	// Label, Source and PermittedUse are what kind of paper it is and where it came from, as Summary has them.
+	Label        string `json:"label"`
+	Source       string `json:"source"`
+	PermittedUse string `json:"permitted_use"`
 }
 
 type Question struct {
@@ -190,7 +200,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 			ID: p.ID, Board: p.Board, Subject: p.Subject, Year: int(p.Year), Paper: p.Paper, Exam: p.Exam,
 			SubjectName: p.SubjectName, Title: Title(p.Exam, p.SubjectName, int(p.Year), p.Paper), Section: p.Section,
 			Minutes: int(p.Minutes), Questions: int(p.Questions), Marks: marksOf(p.TotalMarks, int(p.Questions)),
-			Saved: p.Saved, Label: p.Label,
+			Saved: p.Saved, Label: p.Label, Source: p.Source, PermittedUse: p.PermittedUse,
 		})
 	}
 	httpx.WriteJSON(w, http.StatusOK, List{Papers: papers})
@@ -221,6 +231,12 @@ func (h *Handler) paper(w http.ResponseWriter, r *http.Request) {
 	}
 	if err == nil {
 		err = h.describe(r.Context(), &paper, identity.UserFrom(r.Context()).ID)
+	}
+	if err == nil {
+		paper.Set, err = studyrecs.PaperRuleFor(r.Context(), h.pool, identity.UserFrom(r.Context()).ID, id)
+	}
+	if paper.Set != nil && paper.Resume != nil && paper.Resume.Mode == modePractice {
+		paper.Resume = nil // practice waits until the timed sitting is done and its solutions open
 	}
 	if err == nil && paper.Resume != nil && paper.Resume.Mode == modePractice {
 		paper.unlock(answeredIn(paper.Resume.Answers))
@@ -260,9 +276,19 @@ func load(ctx context.Context, q *dbgen.Queries, id, curriculum int64) (Paper, e
 	return Paper{
 		ID: p.ID, Board: p.Board, Subject: p.Subject, Year: year, Paper: p.Paper, Exam: p.Exam,
 		SubjectName: p.SubjectName, SubjectShort: p.SubjectShort, Title: Title(p.Exam, p.SubjectName, year, p.Paper),
-		ShortTitle: Title(p.Exam, p.SubjectShort, year, p.Paper), Section: p.Section, Sub: p.Sub, Minutes: int(p.Minutes),
-		Questions: questions,
+		ShortTitle: Title(p.Exam, p.SubjectShort, year, p.Paper), Section: p.Section, Sub: subOf(p.Label, p.Sub), Minutes: int(p.Minutes),
+		Questions: questions, Label: p.Label, Source: p.Source, PermittedUse: p.PermittedUse,
 	}, nil
+}
+
+// labelSample is a paper made to show the design. It says so wherever it is named, since its name reads as an exam's.
+const labelSample = "sample"
+
+func subOf(label, sub string) string {
+	if label != labelSample {
+		return sub
+	}
+	return strings.TrimSpace("A sample paper for practice, not an official one. " + sub)
 }
 
 func questionFrom(row dbgen.PracticeQuestionsRow) (Question, error) {

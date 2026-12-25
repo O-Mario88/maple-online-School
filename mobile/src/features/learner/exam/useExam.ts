@@ -27,6 +27,8 @@ export interface Question {
 export interface Exam {
   /** A timed mock keeps marks and solutions closed until it is submitted; otherwise the paper is practice. */
   mode?: 'practice' | 'mock';
+  /** A paper written to show Maple, not an examining body's. */
+  sample?: boolean;
   id: string;
   crumbs: readonly string[];
   phoneCrumbs: readonly string[];
@@ -50,6 +52,12 @@ export type Solution = Pick<Question, 'answer' | 'summary' | 'steps' | 'scheme' 
 /** Marks one answer on the server: the option it kept (the first, where it was answered before) and the solution, null in a mock. */
 export type MarkAnswer = (n: number, option: number) => Promise<{ option: number; solution: Solution | null }>;
 
+/** The marks of a paper whose solutions wait for a day: its teacher set it to be timed and it is not yet due. */
+export interface HeldResult {
+  correct: number;
+  opensOn: string;
+}
+
 const TICK_MS = 1000;
 
 /**
@@ -71,6 +79,7 @@ export function useExam(exam: Exam, markAnswer?: MarkAnswer) {
   const [section, setSection] = useState(exam.sections[0].key);
   const [submitted, setSubmitted] = useState(false);
   const [opened, setOpened] = useState<Readonly<Record<number, Solution>>>({});
+  const [held, setHeld] = useState<HeldResult | null>(null);
   const [marking, setMarking] = useState(false);
   const [markFailed, setMarkFailed] = useState(false);
   const done = submitted || left <= 0;
@@ -103,6 +112,8 @@ export function useExam(exam: Exam, markAnswer?: MarkAnswer) {
     mock,
     /** Whether marks may be shown: always in practice, and once a mock is submitted and its solutions have come. */
     marked,
+    /** The marks given while the solutions still wait for their day; null otherwise. */
+    held,
     left,
     done,
     q,
@@ -157,6 +168,7 @@ export function useExam(exam: Exam, markAnswer?: MarkAnswer) {
     /** Opens the solutions the server sent, as it does for every question once the paper is submitted. */
     open: (solutions: readonly { n: number; solution: Solution }[]) =>
       setOpened((o) => ({ ...o, ...Object.fromEntries(solutions.map((x) => [x.n, x.solution])) })),
+    hold: (result: HeldResult) => setHeld(result),
     toggleFlag: () => setFlagged((f) => (f.includes(current) ? f.filter((n) => n !== current) : [...f, current])),
     submit: () => setSubmitted(true),
   };

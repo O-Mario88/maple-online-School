@@ -32,6 +32,9 @@ func TestMaplesPracticePapersAreWholeAndLabelledAsMaples(t *testing.T) {
 		if !strings.Contains(p.Sub, "Maple practice questions based on") || !strings.Contains(p.Sub, "Not a UNEB paper") {
 			t.Errorf("%s does not say whose paper it is based on: %q", name, p.Sub)
 		}
+		if p.Source == "" || p.PermittedUse != "maple_original" {
+			t.Errorf("%s does not record where it came from: %q %q", name, p.Source, p.PermittedUse)
+		}
 		if p.Minutes <= 0 || p.Year < 2020 || p.Exam == "" || p.SubjectName == "" || p.SubjectShort == "" || p.Paper == "" {
 			t.Errorf("%s is missing its facts: %+v", name, p)
 		}

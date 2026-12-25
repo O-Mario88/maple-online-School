@@ -78,6 +78,8 @@ type Input struct {
 	// ("assignment:12" or "activity:3"). Without a check, the next fresh marked work on the outcome shows it.
 	CompetencyID *int64 `json:"competency_id"`
 	Check        string `json:"check"`
+	// Timed is a past paper to be sat once against the clock, its solutions closed until it is handed in and due.
+	Timed bool `json:"timed"`
 	// Answers is the piece of work the study follows ("attempt:12"), where it is set from one; else it is the latest
 	// marked work on the outcome.
 	Answers       string   `json:"-"`
@@ -111,6 +113,9 @@ func (in Input) validate() error {
 	}
 	if in.Purpose == purposeDiagnostic && in.Resource.Kind != kindExercise {
 		return inputError("Only an exercise can show where a learner starts.")
+	}
+	if in.Timed && (in.Resource.Kind != kindPaper || in.Resource.Question != "" || in.Resource.Section != "") {
+		return inputError("Only a whole past paper can be set to be timed.")
 	}
 	if err := in.Resource.checkRef(); err != nil {
 		return err
@@ -355,14 +360,14 @@ func publishIn(ctx context.Context, tx pgx.Tx, teacher int64, teacherName, key s
 		INSERT INTO study_recommendations (author_id, school_id, idempotency_key, exam, subject, skill, misconception, goal,
 		    criterion, purpose, required, resource_kind, content_item_id, resource_ref, resource_title, segment, steps,
 		    effort_minutes, due_on, review_on, fallback, parent_prompt, teacher_note, follow_up_plan_id,
-		    competency_id, check_task, check_title, class_id, squad_id)
-		VALUES ($1, NULLIF($2, 0), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::uuid, $14, $15, $16, $17, $18, $19::date, $20::date, $21, $22, $23, $24, $25, $26, $27, $28, $29)
+		    competency_id, check_task, check_title, class_id, squad_id, timed)
+		VALUES ($1, NULLIF($2, 0), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::uuid, $14, $15, $16, $17, $18, $19::date, $20::date, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30)
 		ON CONFLICT (author_id, idempotency_key) DO NOTHING
 		RETURNING id`,
 		teacher, p.ok[0].school, key, in.Exam, in.Subject, in.Skill, in.Misconception, in.Goal, in.Criterion, in.Purpose,
 		in.Required, in.Resource.Kind, item, in.Resource.Ref, p.title, seg, steps, in.EffortMinutes, dateOrNil(in.DueOn),
 		dateOrNil(in.ReviewOn), in.Fallback, in.ParentPrompt, in.TeacherNote, plan,
-		in.CompetencyID, in.Check, p.check, in.ClassID, in.SquadID).Scan(&out.ID)
+		in.CompetencyID, in.Check, p.check, in.ClassID, in.SquadID, in.Timed).Scan(&out.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return out, errRetried
 	}

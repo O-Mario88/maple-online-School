@@ -10,6 +10,8 @@
  "sub": "Maple practice questions based on the MEBU Examinations Consult 2024 Mathematics seminar paper (456/1). Not a UNEB paper.",
  "minutes": 45,
  "label": "maple_practice",
+ "source": "Questions written by Maple, based on the MEBU Examinations Consult 2024 Mathematics seminar paper (456/1).",
+ "permitted_use": "maple_original",
  "questions": [
   {
    "n": 1,
@@ -90,6 +92,10 @@
    "topic": {
     "title": "Percentages",
     "meta": "Mathematics · Numbers"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Fractions, Percentages and Decimals"
    }
   },
   {

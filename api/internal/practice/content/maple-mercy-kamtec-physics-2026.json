@@ -10,6 +10,8 @@
  "paper": "Paper 1",
  "minutes": 45,
  "sub": "Maple practice questions based on the Mercy High School Kitetika and KAMTEC 2026 O-Level Physics seminar. Not a UNEB paper.",
+ "source": "Questions written by Maple, based on the Mercy High School Kitetika and KAMTEC 2026 O-Level Physics seminar.",
+ "permitted_use": "maple_original",
  "questions": [
   {
    "n": 1,

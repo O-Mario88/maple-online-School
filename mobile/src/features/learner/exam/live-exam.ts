@@ -8,6 +8,8 @@
 import type { Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
 
+import { dayMonthYear } from '@/lib/format/dates';
+
 import type { Exam, Question, Solution } from './useExam';
 
 type ApiPaper = components['schemas']['PracticePaper'];
@@ -43,9 +45,10 @@ function questionFrom(q: ApiQuestion, base: string): Question {
 /** What a timed mock says under its title, in place of the paper's line. */
 const MOCK_SUB = 'Timed mock. Your marks and the solutions open when you submit.';
 
-/** The exam as a timed mock with this many seconds left. */
-export function asMock(exam: Exam, secondsLeft: number): Exam {
-  return { ...exam, mode: 'mock', sub: MOCK_SUB, secondsLeft };
+/** The exam as a timed mock with this many seconds left; opensOn is the day its solutions open, where that is not on submitting. */
+export function asMock(exam: Exam, secondsLeft: number, opensOn?: string | null): Exam {
+  const sub = opensOn ? `Timed mock. Your marks open when you submit, and the solutions on ${dayMonthYear(opensOn)}.` : MOCK_SUB;
+  return { ...exam, mode: 'mock', sub: exam.sample ? `Sample paper. ${sub}` : sub, secondsLeft };
 }
 
 /** The exam from the API's paper; its figures are served from base. */
@@ -53,6 +56,7 @@ export function examFromPaper(p: ApiPaper, base: string): Exam {
   const video = served(base, p.video_url);
   const exam: Exam = {
     id: String(p.id),
+    ...(p.label === 'sample' ? { sample: true } : {}),
     crumbs: p.crumbs,
     phoneCrumbs: p.phone_crumbs,
     title: p.heading,
@@ -68,7 +72,7 @@ export function examFromPaper(p: ApiPaper, base: string): Exam {
       ? { current: p.resume.current, answers: Object.fromEntries(Object.entries(p.resume.answers).map(([n, o]) => [Number(n), o])), flagged: p.resume.flagged }
       : { current: 1, answers: {}, flagged: [] },
   };
-  return p.resume?.mode === 'mock' ? asMock(exam, exam.secondsLeft) : exam;
+  return p.resume?.mode === 'mock' ? asMock(exam, exam.secondsLeft, p.set?.solutions_open_on) : exam;
 }
 
 /** The exam opened on the question its address names, with what the learner had done; unchanged where it has none such. */

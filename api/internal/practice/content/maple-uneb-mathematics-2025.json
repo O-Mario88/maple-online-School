@@ -10,6 +10,8 @@
  "sub": "Maple practice questions based on the UNEB 2025 UCE Mathematics paper (456/1). Not a UNEB paper.",
  "minutes": 50,
  "label": "maple_practice",
+ "source": "Questions written by Maple, based on the UNEB 2025 UCE Mathematics paper (456/1).",
+ "permitted_use": "maple_original",
  "questions": [
   {
    "n": 1,
@@ -43,6 +45,10 @@
    "topic": {
     "title": "Highest common factor",
     "meta": "Mathematics · Numbers"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Working with Integers"
    }
   },
   {
@@ -107,6 +113,10 @@
    "topic": {
     "title": "Percentages",
     "meta": "Mathematics · Numbers"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Fractions, Percentages and Decimals"
    }
   },
   {
@@ -423,6 +433,10 @@
    "topic": {
     "title": "Bearings",
     "meta": "Mathematics · Geometry and Measures"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Bearings"
    }
   },
   {

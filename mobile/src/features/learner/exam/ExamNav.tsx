@@ -170,7 +170,7 @@ export function Progress({ s }: { s: ExamState }) {
 }
 
 export function SubmitButton({ s, phone = false }: { s: ExamState; phone?: boolean }) {
-  const label = !s.done ? 'Submit Section' : s.marked ? `Submitted • ${s.marks.correct} / ${s.total} marks` : 'Submitted';
+  const label = !s.done ? 'Submit Section' : s.marked || s.held ? `Submitted • ${s.held?.correct ?? s.marks.correct} / ${s.total} marks` : 'Submitted';
   return (
     <Pressable style={[styles.submit, phone && styles.submitP, s.done && styles.submitDone]} onPress={s.submit} disabled={s.done} accessibilityRole="button" accessibilityState={{ disabled: s.done }}>
       <Text style={styles.submitText}>{label}</Text>

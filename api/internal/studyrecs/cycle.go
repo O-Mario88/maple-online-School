@@ -408,8 +408,17 @@ func (s *Store) standings(ctx context.Context, id int64) ([]map[string]any, erro
 			return nil, err
 		}
 	}
+	sittings := map[int64]paperSittings{}
+	if r.Kind == kindPaper {
+		if sittings, err = s.sittingsOf(ctx, id); err != nil {
+			return nil, err
+		}
+	}
 	for i, learner := range ids {
-		out[i]["exercise"] = nil
+		out[i]["exercise"], out[i]["paper"] = nil, nil
+		if r.Kind == kindPaper {
+			out[i]["paper"] = sittings[learner]
+		}
 		if r.Kind == kindExercise {
 			out[i]["exercise"] = tries[learner]
 		}

@@ -9459,12 +9459,14 @@ paths:
                 allOf:
                   - { $ref: "#/components/schemas/PracticeAttempt" }
                   - type: object
-                    required: [solutions]
+                    required: [solutions, solutions_open_on]
                     properties:
                       solutions: { type: array, items: { $ref: "#/components/schemas/PracticeUnlocked" } }
+                      solutions_open_on: { type: string, nullable: true, description: "YYYY-MM-DD, where a teacher set the paper to be timed and it is not yet due: the marks are given and the solutions wait" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "A teacher set the paper to be timed (timed_only)" }
         "429": { description: Too many attempts in the last hour }
   /api/v1/learner/practice-papers/{id}/mock/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
@@ -9479,7 +9481,7 @@ paths:
         "201": { description: The mock started, content: { application/json: { schema: { $ref: "#/components/schemas/PracticeClock" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: Practice on the paper is left part-way }
+        "409": { description: "practice_open: practice on the paper is left part-way. already_sat: a teacher's timed sitting is done and its solutions are not yet open" }
         "429": { description: Too many attempts in the last hour }
   /api/v1/learner/practice-papers/{id}/answers/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
@@ -9517,7 +9519,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: The time of the mock is up or the page is sitting the paper another way }
+        "409": { description: "The time of the mock is up, the page is sitting the paper another way, or a teacher set the paper to be timed (timed_only)" }
         "429": { description: Too many attempts in the last hour }
   /api/v1/learner/practice-record/:
     get:
@@ -25147,7 +25149,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, board, subject, year, paper, exam, subject_name, title, section, minutes, questions, marks, saved, label]
+            required: [id, board, subject, year, paper, exam, subject_name, title, section, minutes, questions, marks, saved, label, source, permitted_use]
             properties:
               id: { type: integer, format: int64 }
               board: { type: string }
@@ -25163,6 +25165,8 @@ components:
               marks: { type: integer, description: "The paper's full marks as the exam sets them, or one a question where Maple has none." }
               saved: { type: boolean, description: Whether the signed-in learner saved the paper. }
               label: { $ref: "#/components/schemas/PaperLabel" }
+              source: { type: string, description: "Where the paper came from; empty until it is recorded" }
+              permitted_use: { $ref: "#/components/schemas/PaperPermittedUse" }
     PracticeAttempt:
       type: object
       required: [id, paper_id, title, mode, answered, correct, total, percent, completed, at]
@@ -25197,7 +25201,7 @@ components:
             percent: { type: integer, nullable: true }
     PracticePaper:
       type: object
-      required: [id, board, subject, year, paper, exam, subject_name, subject_short, title, short_title, section, sub, minutes, questions, crumbs, phone_crumbs, heading, phone_heading, sections, teacher, video_url, resume]
+      required: [id, board, subject, year, paper, exam, subject_name, subject_short, title, short_title, section, sub, minutes, questions, crumbs, phone_crumbs, heading, phone_heading, sections, teacher, video_url, resume, set, label, source, permitted_use]
       properties:
         id: { type: integer, format: int64 }
         board: { type: string }
@@ -25228,6 +25232,17 @@ components:
               title: { type: string }
               questions: { type: integer }
               marks: { type: integer, description: The marks each question carries. }
+        label: { $ref: "#/components/schemas/PaperLabel" }
+        source: { type: string, description: "Where the paper came from; empty until it is recorded" }
+        permitted_use: { $ref: "#/components/schemas/PaperPermittedUse" }
+        set:
+          type: object
+          nullable: true
+          description: "A teacher set the paper to be sat once, timed: practice is closed until it has been sat and its due date is past. Null where the learner may practise it"
+          required: [sat, solutions_open_on]
+          properties:
+            sat: { type: boolean, description: Whether the learner has handed in the timed sitting }
+            solutions_open_on: { type: string, nullable: true, description: "YYYY-MM-DD; null where they open on handing it in" }
         teacher: { type: string, nullable: true, description: Who filmed the walkthroughs. }
         video_url: { type: string, nullable: true, description: The walkthrough video's still. }
         resume:
@@ -25987,6 +26002,7 @@ components:
         steps: { type: array, maxItems: 10, items: { type: string } }
         effort_minutes: { type: integer, minimum: 1, maximum: 600 }
         due_on: { type: string, description: YYYY-MM-DD }
+        timed: { type: boolean, description: "A whole past paper only: it is sat once against the clock, practice on it is closed until then, and its solutions open the day after due_on (on handing it in where there is none)" }
         review_on: { type: string, description: YYYY-MM-DD }
         fallback: { type: string }
         parent_prompt: { type: string }
@@ -26060,8 +26076,18 @@ components:
     StudyStanding:
       type: object
       description: How one learner stands with a recommendation, from their marked work. Finishing the study alone never closes the need
-      required: [learner, name, state, before, answers, result, checked_by, kept_by, slipped_in, next_check_on, conference, removed_because, opens, exercise]
+      required: [learner, name, state, before, answers, result, checked_by, kept_by, slipped_in, next_check_on, conference, removed_because, opens, exercise, paper]
       properties:
+        paper:
+          type: object
+          nullable: true
+          description: The learner's sittings of a set past paper since it was set, only timed ones where it was set to be timed; null where something else was set
+          required: [sittings, first_percent, best_percent, seen_before]
+          properties:
+            sittings: { type: integer }
+            first_percent: { type: integer, nullable: true }
+            best_percent: { type: integer, nullable: true }
+            seen_before: { type: boolean, description: "They had opened its answers before it was set, so the first percentage is not of an unseen paper" }
         exercise:
           type: object
           nullable: true
@@ -29455,10 +29481,14 @@ components:
     AlignmentStatus:
       type: string
       enum: [aligned, partially_aligned, supplementary, legacy, unverified, misclassified, archived]
+    PaperPermittedUse:
+      type: string
+      description: By what right Maple holds the paper. Only one held by permission or licence, with its source, is called official
+      enum: [unrecorded, maple_original, permission, licence]
     PaperLabel:
       type: string
       description: What a past paper is. Unclassified until a reviewer labels it; official_uneb only with a note on how it was authenticated.
-      enum: [unclassified, cbc, legacy, topic_practice, school, maple_practice, official_uneb]
+      enum: [unclassified, cbc, legacy, topic_practice, school, maple_practice, official_uneb, sample]
     AlignmentLevel:
       type: object
       required: [id, name, curriculum]
