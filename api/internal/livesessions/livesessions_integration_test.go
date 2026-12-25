@@ -250,9 +250,86 @@ func TestRemindersAreForStaff(t *testing.T) {
 	}
 }
 
+// held makes a session an hour-long class that ended ten minutes ago.
+func (w world) held(t *testing.T, session int64) {
+	t.Helper()
+	if _, err := w.w.Pool.Exec(t.Context(), `UPDATE live_sessions_livesession SET scheduled_start = now() - interval '70 minutes', duration_minutes = 60 WHERE id = $1`, session); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Catch-up work is for whoever missed a class that was held. It could be opened for a learner who had attended, and a
+// learner could only ask for it one class at a time (audit F-29).
+func TestCatchUpWorkIsForWhoeverMissedTheClass(t *testing.T) {
+	w := newWorld(t)
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := w.w.Pool.Exec(t.Context(), q, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	first, second := w.session(t, w.lesson), w.session(t, w.addLesson(t, "published"))
+	open := func(session, student int64) (int, map[string]any) {
+		return w.w.Call(w.teacher, http.MethodPost, recoveryURL, map[string]any{"session": session, "student": student, "summary": "Read pages 4 to 6."})
+	}
+	if code, body := open(first, w.student); code != http.StatusConflict || body["code"] != "not_held" {
+		t.Errorf("a class still to come: want 409, got %d %v", code, body)
+	}
+	w.held(t, first)
+	w.held(t, second)
+	joins := func(session, student int64, minutesAgo int) {
+		exec(`INSERT INTO live_class_register (session_id, student_id, joined_at) VALUES ($1, $2, now() - make_interval(mins => $3::int))`, session, student, minutesAgo)
+	}
+	joins(first, w.classmate, 69)
+	if code, body := open(first, w.classmate); code != http.StatusConflict || body["code"] != "attended" {
+		t.Errorf("a learner who came: want 409, got %d %v", code, body)
+	}
+	exec(`INSERT INTO lessons_lessonattendance (status, duration_minutes, recorded_at, lesson_id, student_id) VALUES ('absent', 0, now(), $1, $2)`, w.lesson, w.classmate)
+	if code, body := open(first, w.classmate); code != http.StatusCreated {
+		t.Errorf("a learner the teacher marked absent: want 201, got %d %v", code, body)
+	}
+	joins(second, w.classmate, 25)
+	if code, body := open(second, w.classmate); code != http.StatusCreated {
+		t.Errorf("a learner who saw the last quarter: want 201, got %d %v", code, body)
+	}
+	for _, session := range []int64{first, second} {
+		if code, body := open(session, w.student); code != http.StatusCreated {
+			t.Fatalf("a learner who never came: %d %v", code, body)
+		}
+	}
+
+	all := func(who int64) []any {
+		t.Helper()
+		code, body := w.w.Call(who, http.MethodGet, recoveryURL, nil)
+		if code != http.StatusOK {
+			t.Fatalf("user %d's catch-up work: %d %v", who, code, body)
+		}
+		return body["results"].([]any)
+	}
+	for name, one := range map[string]struct {
+		who  int64
+		want int
+	}{"the learner": {w.student, 2}, "their parent": {w.parent, 2}, "the class's teacher": {w.teacher, 4}, "a colleague": {w.colleague, 0}, "another school's teacher": {w.outsider, 0}} {
+		if got := all(one.who); len(got) != one.want {
+			t.Errorf("%s sees %d pieces of catch-up work, want %d: %v", name, len(got), one.want, got)
+		}
+	}
+	for _, row := range all(w.student) {
+		if r := row.(map[string]any); r["student"] != float64(w.student) || r["topic"] != "Cells" || r["session_date"] == nil {
+			t.Errorf("the learner's own, with its class: %v", r)
+		}
+	}
+	// A learner who left the class no longer sees its work.
+	exec(`UPDATE classes_classenrollment SET status = 'withdrawn' WHERE enrolled_class_id = $1 AND student_id = $2`, w.class, w.student)
+	if got := all(w.student); len(got) != 0 {
+		t.Errorf("after leaving the class: %v", got)
+	}
+}
+
 func TestMissedSessionRecovery(t *testing.T) {
 	w := newWorld(t)
 	id := w.session(t, w.lesson)
+	w.held(t, id)
 
 	code, rec := w.w.Call(w.teacher, http.MethodPost, recoveryURL, map[string]any{"session": id, "student": w.student, "summary": "Watch the replay and answer 3 questions."})
 	if code != http.StatusCreated {

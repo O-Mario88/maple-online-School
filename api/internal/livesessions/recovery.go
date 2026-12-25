@@ -95,14 +95,26 @@ func (h *Handler) deleteReminder(w http.ResponseWriter, r *http.Request) {
 // student writes a summary and submits it; staff verify it. Parents can read
 // their child's but not act for them.
 
+// listRecoveries answers one session's catch-up work (?session=), or everything the viewer may see: a learner's own, a
+// parent's children's, or that of the classes staff run.
 func (h *Handler) listRecoveries(w http.ResponseWriter, r *http.Request) {
 	v, ok := h.viewer(w, r)
 	if !ok {
 		return
 	}
-	sessionID := queryID(r.URL.Query().Get("session"))
-	if sessionID == nil {
+	asked := r.URL.Query().Get("session")
+	sessionID := queryID(asked)
+	if sessionID == nil && asked != "" {
 		badRequest(w, "Choose a session (?session=).")
+		return
+	}
+	if sessionID == nil {
+		rows, err := h.store.AllRecoveries(r.Context(), v)
+		if err != nil {
+			serverError(w, "list every recovery", err)
+			return
+		}
+		writeAll(w, rows, len(rows))
 		return
 	}
 	s, ok := h.visibleSession(w, r, v, *sessionID)
@@ -151,6 +163,19 @@ func (h *Handler) createRecovery(w http.ResponseWriter, r *http.Request) {
 	}
 	if !enrolled {
 		badRequest(w, "That student isn't enrolled in this class.")
+		return
+	}
+	held, came, err := h.store.Attended(r.Context(), s.ID, in.Student, time.Now())
+	if err != nil {
+		serverError(w, "check attendance", err)
+		return
+	}
+	if !held {
+		httpx.WriteError(w, http.StatusConflict, "not_held", "Catch-up work opens once the class has been held.")
+		return
+	}
+	if came {
+		httpx.WriteError(w, http.StatusConflict, "attended", "This learner attended the class. If that's wrong, correct the register first.")
 		return
 	}
 	rec, err := h.store.CreateRecovery(r.Context(), s, in.Student, strings.TrimSpace(in.Summary), recording)

@@ -11979,12 +11979,12 @@ paths:
       responses: { "204": { description: Removed } }
   /api/v1/live-sessions/missed-recovery/:
     get:
-      summary: Catch-up work for a session; learners see only their own
-      parameters: [{ name: session, in: query, required: true, schema: { type: integer, format: int64 } }]
+      summary: Catch-up work, of one session or of every session the viewer may see; learners see only their own
+      parameters: [{ name: session, in: query, required: false, schema: { type: integer, format: int64 } }]
       responses: { "200": { description: "{count, results: Recovery[]}" } }
     post:
       summary: Open catch-up work for an enrolled student who missed the session (staff)
-      responses: { "201": { description: The recovery }, "400": { $ref: "#/components/responses/BadRequest" }, "403": { $ref: "#/components/responses/Forbidden" } }
+      responses: { "201": { description: The recovery }, "400": { $ref: "#/components/responses/BadRequest" }, "403": { $ref: "#/components/responses/Forbidden" }, "409": { description: "The class hasn't been held yet (not_held), or the learner attended it (attended)" } }
   /api/v1/live-sessions/missed-recovery/{id}/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     patch:

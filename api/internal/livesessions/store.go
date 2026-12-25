@@ -332,6 +332,70 @@ func (s *PostgresStore) Recoveries(ctx context.Context, sess Session, everyone b
 	return s.withTasks(ctx, out)
 }
 
+// maxRecoveries caps how much catch-up work one answer carries, the newest classes first.
+const maxRecoveries = 200
+
+// AllRecoveries is the catch-up work of every session the viewer may see: that of the classes they run, and that of the
+// learners they are or are linked to, while the learner is still in the class.
+func (s *PostgresStore) AllRecoveries(ctx context.Context, v Viewer) ([]Recovery, error) {
+	rows, err := s.pool.Query(ctx, `SELECT r.id, r.session_id, r.student_id, p.full_name,
+		  COALESCE(NULLIF(isub.custom_name, ''), cs.name, 'General')::text, l.title, u.full_name, s.scheduled_start,
+		  r.summary, COALESCE(r.recording_url, s.replay_url), r.recovery_status, r.submitted_at, r.created_at
+		FROM live_sessions_missedsessionrecovery r
+		JOIN accounts_user p ON p.id = r.student_id
+		JOIN live_sessions_livesession s ON s.id = r.session_id
+		JOIN lessons_lesson l ON l.id = s.lesson_id
+		JOIN classes_class c ON c.id = l.parent_class_id
+		JOIN accounts_user u ON u.id = c.teacher_id
+		LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
+		LEFT JOIN curriculum_subject cs ON cs.id = isub.subject_id
+		WHERE c.institution_id = ANY($1::bigint[])
+		   OR (c.teacher_id = $2 AND c.institution_id = ANY($3::bigint[]))
+		   OR (r.student_id = ANY($4::bigint[]) AND l.access_mode <> 'draft' AND EXISTS (SELECT 1 FROM classes_classenrollment e
+		         WHERE e.enrolled_class_id = c.id AND e.status = 'active' AND e.student_id = r.student_id))
+		ORDER BY s.scheduled_start DESC NULLS LAST, p.full_name, r.id LIMIT $5`, v.Leaders, v.UserID, v.Teachers, v.Learners, maxRecoveries)
+	if err != nil {
+		return nil, fmt.Errorf("list every recovery: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Recovery, error) {
+		var r Recovery
+		err := row.Scan(&r.ID, &r.Session, &r.Student, &r.StudentName, &r.Subject, &r.Topic, &r.HostName, &r.SessionDate,
+			&r.Summary, &r.RecordingURL, &r.RecoveryStatus, &r.SubmittedAt, &r.CreatedAt)
+		return r, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read every recovery: %w", err)
+	}
+	return s.withTasks(ctx, out)
+}
+
+// Attended says whether a session has been held, and whether the learner came to at least three quarters of it, as the
+// teacher's register counts a full class. The latest mark decides; with none, the room they opened does. A mark that
+// kept no minutes is taken at its word.
+func (s *PostgresStore) Attended(ctx context.Context, sessionID, studentID int64, now time.Time) (held, came bool, err error) {
+	err = s.pool.QueryRow(ctx, `
+		WITH s AS (
+		  SELECT x.id, x.lesson_id, x.scheduled_start AS starts,
+		         COALESCE(x.ended_at, x.scheduled_start + make_interval(mins => x.duration_minutes)) AS ends
+		  FROM live_sessions_livesession x WHERE x.id = $1 AND x.status <> 'cancelled'
+		)
+		SELECT s.ends <= $3, COALESCE(
+		  (SELECT a.status IN ('present', 'late') AND r.status IS DISTINCT FROM 'partial'
+		            AND (a.duration_minutes = 0 OR a.duration_minutes * 60 >= 0.75 * extract(epoch FROM s.ends - s.starts))
+		   FROM lessons_lessonattendance a WHERE a.lesson_id = s.lesson_id AND a.student_id = $2 ORDER BY a.id DESC LIMIT 1),
+		  r.joined_at IS NOT NULL AND extract(epoch FROM LEAST(COALESCE(r.left_at, s.ends), s.ends) - GREATEST(r.joined_at, s.starts)) >= 0.75 * extract(epoch FROM s.ends - s.starts),
+		  false)
+		FROM s LEFT JOIN live_class_register r ON r.session_id = s.id AND r.student_id = $2
+		WHERE s.starts IS NOT NULL`, sessionID, studentID, now).Scan(&held, &came)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, false, nil
+	}
+	if err != nil {
+		return false, false, fmt.Errorf("learner %d's attendance of live class %d: %w", studentID, sessionID, err)
+	}
+	return held, came, nil
+}
+
 // Recovery returns a recovery and the id of its session.
 func (s *PostgresStore) Recovery(ctx context.Context, recoveryID int64) (Recovery, error) {
 	r, err := s.q.GetRecovery(ctx, recoveryID)

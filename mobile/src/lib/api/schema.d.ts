@@ -33204,11 +33204,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Catch-up work for a session; learners see only their own */
+        /** Catch-up work, of one session or of every session the viewer may see; learners see only their own */
         get: {
             parameters: {
-                query: {
-                    session: number;
+                query?: {
+                    session?: number;
                 };
                 header?: never;
                 path?: never;
@@ -33245,6 +33245,13 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 403: components["responses"]["Forbidden"];
+                /** @description The class hasn't been held yet (not_held), or the learner attended it (attended) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         delete?: never;

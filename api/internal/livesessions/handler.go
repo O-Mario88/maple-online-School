@@ -48,7 +48,10 @@ type Store interface {
 	Reminder(ctx context.Context, id int64) (Reminder, error)
 	DeleteReminder(ctx context.Context, id int64) error
 	Recoveries(ctx context.Context, sess Session, everyone bool, learners []int64) ([]Recovery, error)
+	AllRecoveries(ctx context.Context, v Viewer) ([]Recovery, error)
 	Recovery(ctx context.Context, id int64) (Recovery, error)
+	// Attended says whether a session has been held and whether a learner came to enough of it to need no catch-up.
+	Attended(ctx context.Context, sessionID, studentID int64, now time.Time) (held, came bool, err error)
 	Enrolled(ctx context.Context, classID, studentID int64) (bool, error)
 	CreateRecovery(ctx context.Context, sess Session, studentID int64, summary string, recording *string) (Recovery, error)
 	UpdateRecovery(ctx context.Context, rec Recovery, sess Session) (Recovery, error)

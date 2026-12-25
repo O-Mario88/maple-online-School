@@ -143,3 +143,8 @@ The findings above keep what was seen on 24 December. What has been put right si
   says the register waits. A Teams class waits for Microsoft's report. A class nobody was seen at stays unmarked, because
   Maple cannot tell it from one held elsewhere. An excused absence stays excused, and no longer counts as a class missed.
   Tests: `TestAClassThatEndedKeepsWhoCame` and the readers' own.
+- **4.2 (F-29), 25 December.** Catch-up work opens only once a class has been held, and only for a learner who came to
+  less than three quarters of it; the teacher's mark decides over the room's record. Without `?session=`, the list answers
+  everything the viewer may see: a learner's own, a parent's children's, or that of the classes staff run. Catch-up work
+  never changes attendance. Still missing: a screen for the teacher and the learner, a notice to the learner, and a fresh
+  check at the end. All three wait for a design Edwin approves.
