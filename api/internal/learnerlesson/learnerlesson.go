@@ -126,6 +126,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathLesson, h.get)
 		r.Post(pathLesson+"{id}/check/", h.answer)
 		r.Put(pathLesson+"{id}/prompts/{prompt}/", h.reply)
+		r.Get(classQuestionsPath, h.classQuestions)
+		r.Put(classQuestionsPath+"{question}/", h.answerClass)
 		r.Put(pathLesson+"{id}/notes-read/", h.notesRead)
 		r.Put(pathLesson+"{id}/saved/", h.save)
 		r.Delete(pathLesson+"{id}/saved/", h.unsave)

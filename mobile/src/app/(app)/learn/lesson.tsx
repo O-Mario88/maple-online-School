@@ -2,7 +2,9 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 
 import { Button, EmptyState, ErrorText, Loading, Screen } from '@/components/ui';
+import { useClassPanels } from '@/features/learner/lesson/ClassQuestions';
 import { useLessonPage } from '@/features/learner/lesson/lesson-api';
+import type { LessonPage } from '@/features/learner/lesson/lesson-data';
 import { LessonBody } from '@/features/learner/lesson/LessonViews';
 import { DESIGN_DATA, mockData } from '@/lib/mock';
 
@@ -12,6 +14,12 @@ function lessonId(id: string | string[] | undefined): number | null {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
+/** The lesson with what its live class is asked. */
+function ClassLesson({ page, id }: { page: LessonPage; id: number }) {
+  const asked = useClassPanels(id, page.play.kind === 'live' ? page.play.start : null);
+  return <LessonBody page={page} asked={asked} />;
+}
+
 /** A real build: the class lesson, its recording or live class, from the API. */
 function LiveLessonPage({ id }: { id: number | null }) {
   const state = useLessonPage(id);
@@ -19,7 +27,7 @@ function LiveLessonPage({ id }: { id: number | null }) {
   if (state.status === 'ready') {
     return (
       <Screen width="wide">
-        <LessonBody page={state.page} />
+        <ClassLesson page={state.page} id={state.id} />
       </Screen>
     );
   }

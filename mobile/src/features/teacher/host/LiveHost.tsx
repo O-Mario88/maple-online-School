@@ -13,7 +13,9 @@ import { Maple } from '@/constants/maple';
 import { RefScale } from '@/features/public/home/RefScale';
 import { API_URL } from '@/lib/api/client';
 import { recordRoomOpened } from '@/lib/lessons/room';
+import { DESIGN_DATA } from '@/lib/mock';
 
+import { useClassQuiz } from './ClassQuiz';
 import { hostFromApi, pickHostSession } from './host-data';
 import { openLink, shareLink, useEndClass, useHostConsole, useHostSessions } from './host-api';
 import type { HostLive } from './host-frame';
@@ -26,6 +28,8 @@ export function LiveHost() {
   const id = named ?? (sessions.data ? pickHostSession(sessions.data, new Date()) : null);
   const host = useHostConsole(id);
   const endClass = useEndClass(id);
+  // Awaits Edwin's approval, so builds without the design's data keep the card as it is.
+  const quiz = useClassQuiz(DESIGN_DATA ? id : null);
   const { wide } = useShell();
   const { width } = useWindowDimensions();
 
@@ -39,9 +43,10 @@ export function LiveHost() {
         void openLink(link);
       },
       present: (m) => void openLink(m.url),
+      quiz,
       endClass,
     }),
-    [link, id, endClass],
+    [link, id, quiz, endClass],
   );
 
   if (sessions.isPending && named === null) return <Loading label="Loading your live sessions" />;

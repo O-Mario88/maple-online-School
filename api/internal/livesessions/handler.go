@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
@@ -63,6 +64,12 @@ type Store interface {
 	TeamsRecordingsToSync(ctx context.Context, now time.Time) ([]TeamsClass, error)
 	// SaveTeamsRecordings saves stored recordings as the lesson's recorded lessons and marks the class done.
 	SaveTeamsRecordings(ctx context.Context, c TeamsClass, saved []SavedRecording) error
+	// ClassQuestions reads a session's questions as its teacher sees them.
+	ClassQuestions(ctx context.Context, sess Session) (ClassQuestions, error)
+	// AskClass writes a question for the class; its learners see it once it is opened.
+	AskClass(ctx context.Context, sess Session, writer int64, in questionIn) error
+	// ChangeClassQuestion holds the session's questions while one of them changes.
+	ChangeClassQuestion(ctx context.Context, sess Session, id int64, change func(pgx.Tx, lockedQuestion) error) error
 	// AttendanceSummary counts the live classes the viewer may see by day, week or month.
 	AttendanceSummary(ctx context.Context, v Viewer, period string, n int, now time.Time) (AttendanceSummary, error)
 }
@@ -123,6 +130,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(sessionsPrefix+"{id}/end/", h.endSession)
 		r.Get(sessionsPrefix+"{id}/host/", h.hostConsole)
 		r.Post(sessionsPrefix+"{id}/teams-meeting/", h.teamsMeeting)
+		h.mountQuestions(r)
 		r.Get(remindersPrefix, h.listReminders)
 		r.Post(remindersPrefix, h.createReminder)
 		r.Delete(remindersPrefix+"{id}/", h.deleteReminder)

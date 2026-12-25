@@ -810,6 +810,30 @@ The teacher writes them at `/teach/attendance/{session}`, in the Recording & Cha
 Edwin's approval: it is drawn only in builds with the design's data (`?questions=on` on real data). The learner's card
 shows only where a teacher has set questions, so lessons in real builds stay as they are.
 
+### Questions in a live class (25 December 2026)
+
+A teacher may put up to twelve questions to a live class through Maple, whatever room the class meets in (migration
+00398, `live_class_questions` and `live_class_answers`): a vote, a problem whose solutions the class compares, or a
+short end task. Learners answer on their lesson page, `/learn/lesson?id=…`. The calls carry a few hundred bytes of
+text, so a learner on a slow line, or one who can't join the room, still takes part.
+
+- **Each learner answers first.** While a vote is open its teacher sees only how many have answered, and learners see
+  nothing of the class. Totals and the right answer come once it closes, and totals only with three votes or more, so
+  nobody learns what one classmate chose. A learner may change an answer until then.
+- **Solutions are compared without names.** Once a problem has closed, its teacher picks up to four to show. The API
+  sends learners the words alone.
+- **The end task is between a learner and the teacher.** It stays open for a day, so a dropped connection doesn't cost
+  an answer, and it can still be given after the class has ended.
+- **One at a time.** Opening a vote or a problem closes the one before it. A timed vote takes answers for ten seconds
+  past its time, for slow connections. A question that has closed is not opened again, and one learners have answered
+  can't be removed.
+- None of it is marked, and it says nothing about mastery.
+
+The teacher writes and launches them from the host console's Pulse Quiz card (`/teach/host`). That waits for Edwin's
+approval: it is drawn only in builds with the design's data (`?questions=on` on real data), and in real builds the card
+still says it is not connected. The learner's cards show only where a teacher has asked something. The card's
+neighbours (comprehension, breakout rooms and chat) still wait for TM5 in `docs/live-classes-teams.md`.
+
 ## 4. Order of work after this
 
 1. Revision on a draft and a conflict for a stale save. Done.

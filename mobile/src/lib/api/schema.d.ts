@@ -25012,6 +25012,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/lesson/{id}/class-questions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** What the teacher has asked the lesson's live class, newest first, as this learner may see it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The questions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            questions: components["schemas"]["LearnerClassQuestion"][];
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/lesson/{id}/class-questions/{question}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Answer a question the class has been asked
+         * @description Keeps the learner's own answer. They may change it until the question closes, because until then nothing of what the class answered is shown. It is not marked and says nothing about mastery.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    question: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The option of a vote, from 0. */
+                        choice?: number;
+                        /** @description What they wrote for a problem or an end task. */
+                        text?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Kept */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerClassQuestion"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The question has closed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/lesson/{id}/notes-read/": {
         parameters: {
             query?: never;
@@ -32105,6 +32210,309 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live-sessions/live-session/{id}/questions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** The questions put to a live class, with what learners answered, for whoever runs the class */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The questions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassQuestions"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /** Write a question for the class; learners see it once it is opened */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClassQuestionInput"];
+                };
+            };
+            responses: {
+                /** @description The class's questions as they now are */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassQuestions"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The class has as many questions as it can hold */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live-sessions/live-session/{id}/questions/{question}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                question: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take off a question no learner has answered */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    question: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The class's questions as they now are */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassQuestions"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Learners have answered it */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live-sessions/live-session/{id}/questions/{question}/open/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                question: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a question to the class
+         * @description The vote or problem before it closes. An end task stays open for a day, beside the others.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    question: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Closes by itself after this; none waits for the teacher. */
+                        seconds?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The class's questions as they now are */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassQuestions"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Already asked, or the class has ended or was cancelled */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live-sessions/live-session/{id}/questions/{question}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                question: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a question, so its votes and shown solutions open to the class */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    question: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The class's questions as they now are */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassQuestions"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The class hasn't had it yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live-sessions/live-session/{id}/questions/{question}/shared/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                question: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose which solutions a closed problem shows the class, without names */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    question: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Whose solutions show; the others don't. */
+                        learners: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The class's questions as they now are */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassQuestions"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description It is still open */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -64444,6 +64852,66 @@ export interface components {
             practice_paper: number | null;
             /** Format: int64 */
             quiz: number | null;
+        };
+        /**
+         * @description A vote, a problem whose solutions the class compares without names, or a short task at the end.
+         * @enum {string}
+         */
+        ClassQuestionKind: "vote" | "compare" | "exit";
+        LearnerClassQuestion: {
+            /** Format: int64 */
+            id: number;
+            kind: components["schemas"]["ClassQuestionKind"];
+            question: string;
+            options: string[];
+            open: boolean;
+            /** @description Seconds left of an open one that closes by itself. */
+            closes_in: number | null;
+            mine: {
+                choice: number | null;
+                text: string;
+            } | null;
+            /** @description Each option's votes, once the vote has closed with three or more; none before, or with fewer. */
+            totals: number[] | null;
+            /** @description The right option */
+            correct: number | null;
+            /** @description The solutions the teacher chose to show */
+            solutions: string[];
+        };
+        ClassQuestions: {
+            /** @description How many learners the class has. */
+            learners: number;
+            questions: components["schemas"]["ClassQuestion"][];
+        };
+        ClassQuestion: {
+            /** Format: int64 */
+            id: number;
+            kind: components["schemas"]["ClassQuestionKind"];
+            question: string;
+            options: string[];
+            correct: number | null;
+            /** @enum {string} */
+            state: "draft" | "open" | "closed";
+            closes_in: number | null;
+            answered: number;
+            /** @description Each option's votes; empty until the vote closes. */
+            totals: number[];
+            /** @description Who answered what; empty for a vote until it closes. */
+            answers: {
+                /** Format: int64 */
+                learner: number;
+                name: string;
+                choice: number | null;
+                answer: string;
+                shared: boolean;
+            }[];
+        };
+        ClassQuestionInput: {
+            kind: components["schemas"]["ClassQuestionKind"];
+            question: string;
+            options?: string[];
+            /** @description The right option of a vote, from 0. */
+            correct?: number;
         };
         LearnerVideoPrompt: {
             /** Format: int64 */

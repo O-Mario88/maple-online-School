@@ -9219,6 +9219,50 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: Already answered }
+  /api/v1/learner/lesson/{id}/class-questions/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: What the teacher has asked the lesson's live class, newest first, as this learner may see it
+      responses:
+        "200":
+          description: The questions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [questions]
+                properties:
+                  questions: { type: array, items: { $ref: "#/components/schemas/LearnerClassQuestion" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/lesson/{id}/class-questions/{question}/:
+    put:
+      summary: Answer a question the class has been asked
+      description: >-
+        Keeps the learner's own answer. They may change it until the question closes, because until then nothing of what
+        the class answered is shown. It is not marked and says nothing about mastery.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: question, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                choice: { type: integer, description: 'The option of a vote, from 0.' }
+                text: { type: string, maxLength: 1000, description: What they wrote for a problem or an end task. }
+      responses:
+        "200":
+          description: Kept
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LearnerClassQuestion" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The question has closed }
   /api/v1/learner/lesson/{id}/notes-read/:
     put:
       summary: Mark a lesson's notes read by the signed-in learner
@@ -11607,6 +11651,117 @@ paths:
               schema: { $ref: "#/components/schemas/LiveHostConsole" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/live-sessions/live-session/{id}/questions/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: The questions put to a live class, with what learners answered, for whoever runs the class
+      responses:
+        "200":
+          description: The questions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClassQuestions" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      summary: Write a question for the class; learners see it once it is opened
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClassQuestionInput" }
+      responses:
+        "201":
+          description: The class's questions as they now are
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClassQuestions" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "The class has as many questions as it can hold" }
+  /api/v1/live-sessions/live-session/{id}/questions/{question}/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: question, in: path, required: true, schema: { type: integer, format: int64 } }
+    delete:
+      summary: Take off a question no learner has answered
+      responses:
+        "200":
+          description: The class's questions as they now are
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClassQuestions" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "Learners have answered it" }
+  /api/v1/live-sessions/live-session/{id}/questions/{question}/open/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: question, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      summary: Put a question to the class
+      description: The vote or problem before it closes. An end task stays open for a day, beside the others.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                seconds: { type: integer, minimum: 15, maximum: 1800, description: Closes by itself after this; none waits for the teacher. }
+      responses:
+        "200":
+          description: The class's questions as they now are
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClassQuestions" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "Already asked, or the class has ended or was cancelled" }
+  /api/v1/live-sessions/live-session/{id}/questions/{question}/close/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: question, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      summary: Close a question, so its votes and shown solutions open to the class
+      responses:
+        "200":
+          description: The class's questions as they now are
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClassQuestions" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "The class hasn't had it yet" }
+  /api/v1/live-sessions/live-session/{id}/questions/{question}/shared/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: question, in: path, required: true, schema: { type: integer, format: int64 } }
+    put:
+      summary: Choose which solutions a closed problem shows the class, without names
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [learners]
+              properties:
+                learners: { type: array, maxItems: 4, items: { type: integer, format: int64 }, description: Whose solutions show; the others don't. }
+      responses:
+        "200":
+          description: The class's questions as they now are
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClassQuestions" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "It is still open" }
   /api/v1/live-sessions/live-session/{id}/teams-meeting/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
@@ -24397,6 +24552,73 @@ components:
               done: { type: boolean }
         practice_paper: { type: integer, format: int64, nullable: true }
         quiz: { type: integer, format: int64, nullable: true }
+    ClassQuestionKind:
+      type: string
+      enum: [vote, compare, exit]
+      description: A vote, a problem whose solutions the class compares without names, or a short task at the end.
+    LearnerClassQuestion:
+      type: object
+      required: [id, kind, question, options, open, closes_in, mine, totals, correct, solutions]
+      properties:
+        id: { type: integer, format: int64 }
+        kind: { $ref: "#/components/schemas/ClassQuestionKind" }
+        question: { type: string }
+        options: { type: array, items: { type: string } }
+        open: { type: boolean }
+        closes_in: { type: integer, nullable: true, description: Seconds left of an open one that closes by itself. }
+        mine:
+          type: object
+          nullable: true
+          required: [choice, text]
+          properties:
+            choice: { type: integer, nullable: true }
+            text: { type: string }
+        totals:
+          type: array
+          nullable: true
+          items: { type: integer }
+          description: Each option's votes, once the vote has closed with three or more; none before, or with fewer.
+        correct: { type: integer, nullable: true, description: The right option, once closed. }
+        solutions: { type: array, items: { type: string }, description: The solutions the teacher chose to show, without names. }
+    ClassQuestions:
+      type: object
+      required: [learners, questions]
+      properties:
+        learners: { type: integer, description: How many learners the class has. }
+        questions: { type: array, items: { $ref: "#/components/schemas/ClassQuestion" } }
+    ClassQuestion:
+      type: object
+      required: [id, kind, question, options, correct, state, closes_in, answered, totals, answers]
+      properties:
+        id: { type: integer, format: int64 }
+        kind: { $ref: "#/components/schemas/ClassQuestionKind" }
+        question: { type: string }
+        options: { type: array, items: { type: string } }
+        correct: { type: integer, nullable: true }
+        state: { type: string, enum: [draft, open, closed] }
+        closes_in: { type: integer, nullable: true }
+        answered: { type: integer }
+        totals: { type: array, items: { type: integer }, description: Each option's votes; empty until the vote closes. }
+        answers:
+          type: array
+          description: Who answered what; empty for a vote until it closes.
+          items:
+            type: object
+            required: [learner, name, choice, answer, shared]
+            properties:
+              learner: { type: integer, format: int64 }
+              name: { type: string }
+              choice: { type: integer, nullable: true }
+              answer: { type: string }
+              shared: { type: boolean }
+    ClassQuestionInput:
+      type: object
+      required: [kind, question]
+      properties:
+        kind: { $ref: "#/components/schemas/ClassQuestionKind" }
+        question: { type: string, maxLength: 300 }
+        options: { type: array, maxItems: 4, items: { type: string, maxLength: 120 } }
+        correct: { type: integer, description: 'The right option of a vote, from 0.' }
     LearnerVideoPrompt:
       type: object
       required: [id, at, kind, prompt, caption, reply, note]

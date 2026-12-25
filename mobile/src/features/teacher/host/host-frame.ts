@@ -4,6 +4,8 @@
  * frame. The parts that need a live-class service (video, the shared PDF, chat, quizzes, comprehension, breakout
  * rooms) are null in real builds until one is connected.
  */
+import type { ReactNode } from 'react';
+
 import type { Picture } from '@/components/picture';
 import type { IconName } from '@/lib/icons';
 
@@ -112,6 +114,14 @@ export const HOST_NAV: HostPage['nav'] = [
   { label: 'Settings', icon: 'settings' },
 ];
 
+/** A real class's Pulse Quiz: its clock, launching the question on the card, and what the card holds. */
+export interface HostQuiz {
+  seconds: number;
+  running: boolean;
+  launch: () => void;
+  body: ReactNode;
+}
+
 /** What a real build hands the design: the session's own actions. */
 export interface HostLive {
   /** Copies the session's room link. */
@@ -120,6 +130,8 @@ export interface HostLive {
   openRoom: () => void;
   /** Opens one of the lesson's files. */
   present: (material: HostMaterial) => void;
+  /** The class's questions, where they are drawn. */
+  quiz?: HostQuiz;
   /** Ends the class and closes its room; true when it saved. */
   endClass: () => Promise<boolean>;
 }

@@ -1,5 +1,5 @@
 import { Image } from '@/components/picture';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -13,6 +13,8 @@ interface Props {
   quizTimer: number;
   quizRunning: boolean;
   onLaunchQuiz: () => void;
+  /** What the Pulse Quiz card holds for a real class; the sample's quiz without it. */
+  quizBody?: ReactNode;
   /** Full width, stacked under the stage on phones. */
   phone?: boolean;
 }
@@ -24,7 +26,7 @@ interface Props {
  * 3) Breakout Room Manager
  * 4) Class Chat
  */
-export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone = false }: Props) {
+export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, quizBody, phone = false }: Props) {
   const [selectedOpt, setSelectedOpt] = useState<'A' | 'B' | 'C' | 'D'>('B');
   const [joinedRoomId, setJoinedRoomId] = useState<string | null>(null);
   const [messages, setMessages] = useState<HostChatMsg[]>(h.chat ?? []);
@@ -52,7 +54,7 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
 
   const pq = h.pulseQuiz;
   const comp = h.comprehension;
-  const formattedQuizTime = `00:${String(quizTimer).padStart(2, '0')}`;
+  const formattedQuizTime = `${String(Math.floor(quizTimer / 60)).padStart(2, '0')}:${String(quizTimer % 60).padStart(2, '0')}`;
 
   return (
     <View style={[s.col, phone && s.colPhone]}>
@@ -73,7 +75,9 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
           </Pressable>
         </View>
 
-        {pq ? (
+        {quizBody ? (
+          quizBody
+        ) : pq ? (
           <>
         <Text style={s.quizQuestion}>{pq.question}</Text>
 
@@ -306,7 +310,8 @@ export function usePulseQuizTimer(initialSeconds = 15) {
   return { seconds, running, launch };
 }
 
-const s = StyleSheet.create({
+/** The panels' own look, shared with what a real class puts in the Pulse Quiz card. */
+export const s = StyleSheet.create({
   col: {
     width: 266,
     gap: 8,

@@ -4035,6 +4035,29 @@ type LibrarySubjectBroughtForward struct {
 	Position  int32
 }
 
+type LiveClassAnswer struct {
+	QuestionID int64
+	UserID     int64
+	Choice     pgtype.Int2
+	Answer     string
+	Shared     bool
+	AnsweredAt pgtype.Timestamptz
+}
+
+type LiveClassQuestion struct {
+	ID        int64
+	SessionID int64
+	Kind      string
+	Question  string
+	Options   []string
+	Correct   pgtype.Int2
+	OpenedAt  pgtype.Timestamptz
+	ClosesAt  pgtype.Timestamptz
+	ClosedAt  pgtype.Timestamptz
+	WrittenBy pgtype.Int8
+	CreatedAt pgtype.Timestamptz
+}
+
 type LiveClassRegister struct {
 	SessionID     int64
 	StudentID     int64
