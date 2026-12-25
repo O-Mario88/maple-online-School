@@ -37,7 +37,7 @@ export const learnerPlan = {
   subjects: [
     { name: 'Mathematics', icon: 'sigma' as IconName, tint: Maple.blue, progress: 0.75, next: 'S3 Topic 12 · Quadratic Equations' },
     { name: 'Physics', icon: 'atom' as IconName, tint: Maple.blue, progress: 0.58, next: 'S3 Topic 1 · Linear and Non-linear Motion' },
-    { name: 'Chemistry', icon: 'flask' as IconName, tint: Maple.successText, progress: 0.7, next: 'S3 Topic 3 · Formulae, Stoichiometry and Mole Concept' },
+    { name: 'Chemistry', icon: 'flask' as IconName, tint: Maple.successText, progress: 0.7, next: 'S3 Topic 2 · Structures and Bonds' },
     { name: 'Biology', icon: 'leaf' as IconName, tint: Maple.successText, progress: 0.88, next: 'S3 Topic 2 · Aerobic and Anaerobic Respiration' },
     { name: 'English', icon: 'book' as IconName, tint: '#DB2777', progress: 0.62, next: 'S3 Topic 4 · Formal Letters & Reports' },
   ],

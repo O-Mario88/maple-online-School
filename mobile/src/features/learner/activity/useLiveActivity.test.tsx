@@ -122,6 +122,33 @@ describe('the activity page with the API behind it', () => {
     expect(mockApi.POST).not.toHaveBeenCalled();
   });
 
+  it('reads the work again when another device saved first, so the next save knows of it, and hands nothing in', async () => {
+    const { hook, page } = await ready(answer({ attempt: { revision: 4 } }));
+    mockApi.PUT.mockResolvedValue({ error: { code: 'stale_revision', detail: 'You changed this work on another device. Reload it, then save again.' } });
+    const theirs = answer({ attempt: { revision: 6, understanding: '' } });
+    mockApi.GET.mockImplementation(async (path: string) => (path === READ ? { data: theirs } : { data: { results: [] } }));
+
+    let said = '';
+    await act(async () => {
+      await page.actions.handIn(emptyDraft(1)).catch((e: Error) => (said = e.message));
+    });
+    expect(said).toContain('Check them, then save again.');
+    expect(mockApi.POST).not.toHaveBeenCalled();
+
+    mockApi.PUT.mockResolvedValue({ data: answer({ attempt: { revision: 7 } }) });
+    const now = hook.result.current;
+    if (now.state !== 'ready') throw new Error(now.state);
+    await act(async () => now.actions.save(emptyDraft(1)));
+    expect(callsTo(mockApi.PUT, '/attempt/')[1][1].params.header).toEqual({ 'If-Match': '"6"' });
+  });
+
+  it('keeps the server’s own words when the other device’s work cannot be read', async () => {
+    const { page } = await ready(answer({ attempt: { revision: 4 } }));
+    mockApi.PUT.mockResolvedValue({ error: { code: 'stale_revision', detail: 'You changed this work on another device. Reload it, then save again.' } });
+    mockApi.GET.mockResolvedValue({ error: { detail: 'No connection.' } });
+    await expect(act(async () => page.actions.save(emptyDraft(1)))).rejects.toThrow('Reload it, then save again.');
+  });
+
   it('saves and hands in the second part at its own address', async () => {
     const first = answer({ second: true, attempt: { revision: 6, status: 'submitted', submissions: 1 } });
     mockApi.PUT.mockResolvedValue({ data: answer({ second: true, attempt: { revision: 7, status: 'submitted', submissions: 1, second_response: 'Beans earn less.' } }) });

@@ -22,6 +22,7 @@ import { ResultsSide, ResultsTab } from './ResultsTab';
 import { OutcomesCard, ProgressCard, SquadCard, TeacherCard, TimelineCard } from './SideCards';
 import { OriginalDetailsCard, SituationCard } from './SituationCard';
 import { type ActivityPageState, useActivityPage } from './useActivityPage';
+import type { DeviceCopy } from './useUnsentWork';
 
 /** The side column sits beside the work from this width; under it, it follows the work. */
 const TWO_COLUMNS = 1000;
@@ -101,11 +102,13 @@ interface ActivityPageProps {
   readonly actions: ActivityActions;
   /** The tab to open on, when the address names one. */
   readonly startTab?: PageTab;
+  /** The device's copy of work Maple does not have yet; none in a preview. */
+  readonly copy?: DeviceCopy;
 }
 
-export function ActivityPage({ view, actions, startTab }: ActivityPageProps) {
+export function ActivityPage({ view, actions, startTab, copy }: ActivityPageProps) {
   const { width } = useWindowDimensions();
-  const s = useActivityPage(view, actions, startTab);
+  const s = useActivityPage(view, actions, startTab, copy);
   const [write, setWrite] = useState(0);
   const phone = width < PHONE;
   const two = width >= TWO_COLUMNS;

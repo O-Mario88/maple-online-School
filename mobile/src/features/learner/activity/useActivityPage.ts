@@ -1,13 +1,14 @@
 /**
  * What the activity page holds while the learner works: the tab, the step on screen, the answers being written, and
- * what the server said when something could not be kept. The answers are the page's until they are saved; a save or a
- * hand-in sends them and the page then shows what came back.
+ * what the server said when something could not be kept. The answers are the page's and the device's until they are
+ * saved (useUnsentWork); a save or a hand-in sends them and the page then shows what came back.
  */
 import { useState } from 'react';
 
 import { toast } from '@/lib/toast';
 
 import { type ActivityActions, type ActivityView, type Answer, type PageTab, type StepKey, tabsOf, type TabInfo, type WorkDraft, type WorkFile } from './activity-page';
+import { type DeviceCopy, useUnsentWork } from './useUnsentWork';
 
 export interface ActivityPageState {
   readonly view: ActivityView;
@@ -38,6 +39,10 @@ export interface ActivityPageState {
   readonly error: string | null;
   /** True once this page has saved something, so "Draft saved" is shown even before the next read. */
   readonly saved: boolean;
+  /** True while something is written that Maple does not have. */
+  readonly unsaved: boolean;
+  /** True once this device has kept what Maple does not have. */
+  readonly onDevice: boolean;
 }
 
 const messageOf = (e: unknown): string => (e instanceof Error && e.message ? e.message : 'That did not go through. Check your connection and try again.');
@@ -50,12 +55,12 @@ export function landingTab(view: ActivityView): PageTab {
   return 'activity';
 }
 
-export function useActivityPage(view: ActivityView, actions: ActivityActions, startTab?: PageTab): ActivityPageState {
+export function useActivityPage(view: ActivityView, actions: ActivityActions, startTab?: PageTab, copy?: DeviceCopy): ActivityPageState {
   const tabs = tabsOf(view);
   const [tab, setTab] = useState<PageTab>(() => (startTab && tabs.some((t) => t.key === startTab) ? startTab : landingTab(view)));
-  const [draft, setDraft] = useState<WorkDraft>(view.draft);
+  const { now, unsaved, onDevice, change, send } = useUnsentWork(view, copy);
+  const { work: draft, answers } = now;
   const [showing, setShowing] = useState<StepKey>(view.draft.step);
-  const [answers, setAnswers] = useState<readonly Answer[]>(() => view.partTwo?.answers ?? []);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [adding, setAdding] = useState<string | null>(null);
@@ -73,7 +78,7 @@ export function useActivityPage(view: ActivityView, actions: ActivityActions, st
   };
 
   const keep = async (next: WorkDraft) => {
-    if (await attempt(() => actions.save(next))) setSaved(true);
+    if (await send({ work: next, answers }, () => attempt(() => actions.save(next)))) setSaved(true);
   };
 
   const { attach, openFile } = actions;
@@ -98,7 +103,6 @@ export function useActivityPage(view: ActivityView, actions: ActivityActions, st
   const moveTo = async (step: StepKey) => {
     const further = steps.indexOf(step) > steps.indexOf(draft.step);
     const next = further ? { ...draft, step } : draft;
-    setDraft(next);
     setShowing(step);
     if (view.editable) await keep(next);
   };
@@ -113,25 +117,25 @@ export function useActivityPage(view: ActivityView, actions: ActivityActions, st
       setTab(next);
     },
     draft,
-    change: (next) => setDraft((d) => ({ ...d, ...next })),
+    change: (next) => change((w) => ({ ...w, work: { ...w.work, ...next } })),
     showing,
     show: setShowing,
     moveTo,
     save: () => keep(draft),
     handIn: async () => {
       if (!filesIn()) return;
-      const sent = await attempt(() => actions.handIn(draft));
+      const sent = await send(now, () => attempt(() => actions.handIn(draft)));
       // "Submit Part 1" leads on: the second part opens with the hand-in, so that is where the learner goes.
       if (sent && view.hasPartTwo) setTab('part2');
     },
     answers,
-    answer: (index, next) => setAnswers((all) => view.partTwo?.questions.map((_, i) => (i === index ? next : (all[i] ?? {}))) ?? all),
+    answer: (index, next) => change((w) => ({ ...w, answers: view.partTwo?.questions.map((_, i) => (i === index ? next : (w.answers[i] ?? {}))) ?? w.answers })),
     savePartTwo: async () => {
-      if (await attempt(() => actions.savePartTwo(answers))) setSaved(true);
+      if (await send(now, () => attempt(() => actions.savePartTwo(answers)))) setSaved(true);
     },
     handInPartTwo: async () => {
       if (!filesIn()) return;
-      await attempt(() => actions.handInPartTwo(answers));
+      await send(now, () => attempt(() => actions.handInPartTwo(answers)));
     },
     attach: attach ? (where, from) => void addFile(where, from) : null,
     openFile: openFile ? (file) => void openFile(file).catch((e: unknown) => toast(messageOf(e))) : null,
@@ -139,5 +143,7 @@ export function useActivityPage(view: ActivityView, actions: ActivityActions, st
     adding,
     error,
     saved,
+    unsaved,
+    onDevice,
   };
 }

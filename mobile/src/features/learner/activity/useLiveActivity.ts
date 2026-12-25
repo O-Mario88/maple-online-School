@@ -7,7 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 
-import type { ActivityDetail, LearnerActivity } from '@/features/learner/subjects/activity';
+import { type ActivityDetail, ChangedElsewhereError, type LearnerActivity } from '@/features/learner/subjects/activity';
 import { useActivityDiscussion, useActivityDiscussionActions, useActivityFollowUps, useActivityWork, useLearnerActivity } from '@/features/learner/subjects/subjects-api';
 import { API_URL } from '@/lib/api/client';
 import { reportStudyProblem, useStudyOpened } from '@/lib/learner-plan/queries';
@@ -26,6 +26,7 @@ export type LiveActivity =
 
 /** What a message is refused with where the learner has no squad to discuss the activity with. */
 const NO_DISCUSSION = 'This activity has no discussion.';
+const CHANGED_ELSEWHERE = 'You also wrote in this activity on another device. The words from both are here now. Check them, then save again.';
 
 export function useLiveActivity(key: string, activity: number): LiveActivity {
   const read = useLearnerActivity(key, activity);
@@ -69,7 +70,17 @@ export function useLiveActivity(key: string, activity: number): LiveActivity {
     }, [client, key, activity]),
   );
 
+  const readAgain = read.refetch;
   const actions = useMemo<ActivityActions>(() => {
+    /** Work saved on another device first is read here and joined with this one's (useUnsentWork) for the learner to check. */
+    const joined = async (saving: Promise<unknown>): Promise<void> => {
+      try {
+        await saving;
+      } catch (e) {
+        if (!(e instanceof ChangedElsewhereError) || (await readAgain()).isError) throw e;
+        throw new Error(CHANGED_ELSEWHERE);
+      }
+    };
     /** The work as the server last answered it: every action reads it fresh, so one never sends another's stale copy. */
     const latest = (): LearnerActivity => {
       const now = client.getQueryData<LearnerActivity>(['learner', 'subjects', key, 'activities', activity]);
@@ -78,10 +89,10 @@ export function useLiveActivity(key: string, activity: number): LiveActivity {
     };
     const keep: ActivityActions['save'] = async (draft) => {
       const now = latest().attempt ? latest() : await startWork();
-      await saveWork(attemptBody(now, draft));
+      await joined(saveWork(attemptBody(now, draft)));
     };
     const keepAnswers: ActivityActions['savePartTwo'] = async (answers) => {
-      await saveAnswers(secondPartBody(latest(), answers));
+      await joined(saveAnswers(secondPartBody(latest(), answers)));
     };
     return {
       save: keep,
@@ -117,7 +128,7 @@ export function useLiveActivity(key: string, activity: number): LiveActivity {
       },
       teacherHref: askTeacher,
     };
-  }, [client, key, activity, askTeacher, startWork, saveWork, submitWork, saveReflection, saveAnswers, submitAnswers, sayIt, reportIt, talking, closedWhy, squadSlug, studies, tellOpened, attach, removeFile, openFile]);
+  }, [client, key, activity, askTeacher, readAgain, startWork, saveWork, submitWork, saveReflection, saveAnswers, submitAnswers, sayIt, reportIt, talking, closedWhy, squadSlug, studies, tellOpened, attach, removeFile, openFile]);
 
   // An open discussion not read yet, or one that could not be read, is said in the discussion itself: the work stays
   // on the page (a learner who has just handed in is not sent back to a loading page). A later read that fails keeps

@@ -117,6 +117,15 @@ export function readRevision(view: Pick<LearnerActivity, 'attempt'> | undefined)
   return revision === undefined ? {} : { 'If-Match': `"${revision}"` };
 }
 
+/** A save Maple refused because the work was changed on another device since this one read it. */
+export class ChangedElsewhereError extends Error {}
+
+/** A refused save as the page hears it, in the server's words. */
+export function saveRefused(error: unknown, fallback: string): Error {
+  const { code, detail = fallback } = (error ?? {}) as { code?: string; detail?: string };
+  return code === 'stale_revision' ? new ChangedElsewhereError(detail) : new Error(detail);
+}
+
 /**
  * The Idempotency-Key a hand-in is sent with: one for each hand-in of the work (its first, its second after being
  * returned), so every try at the same hand-in carries the same key and the API hands it in once. A try whose answer

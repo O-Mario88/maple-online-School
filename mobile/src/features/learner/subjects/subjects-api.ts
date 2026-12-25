@@ -18,7 +18,7 @@ import type { LibraryItem } from '@/lib/library/library';
 import { useContinue } from '@/lib/library/queries';
 import { REPORT_REACHED_NOBODY } from '@/lib/squad';
 
-import { handInKey, readRevision, secondHandInKey, type ActivityAttemptInput, type ActivityDiscussion, type ActivityFollowUp, type LearnerActivity, type SecondPartInput } from './activity';
+import { handInKey, readRevision, saveRefused, secondHandInKey, type ActivityAttemptInput, type ActivityDiscussion, type ActivityFollowUp, type LearnerActivity, type SecondPartInput } from './activity';
 import type { ExerciseAnswer, ExercisePractice, SelfCheck } from './exercise';
 import { type ResourceTarget, resourceHref, type SubjectLibrary, type SubjectPage } from './subject-library';
 import type { TopicPage } from './topic-workspace';
@@ -172,7 +172,7 @@ export function useActivityWork(key: string, activity: number) {
     mutationFn: async (body: ActivityAttemptInput): Promise<LearnerActivity> => {
       const header = readRevision(client.getQueryData<LearnerActivity>(read));
       const { data, error } = await api.PUT('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/', { params: { path, header }, body });
-      if (error || !data) throw new Error(problem(error, 'Could not save your work.'));
+      if (error || !data) throw saveRefused(error, 'Could not save your work.');
       return data;
     },
     onSuccess: settle,
@@ -201,7 +201,7 @@ export function useActivityWork(key: string, activity: number) {
     mutationFn: async (body: SecondPartInput): Promise<LearnerActivity> => {
       const header = readRevision(client.getQueryData<LearnerActivity>(read));
       const { data, error } = await api.PUT('/api/v1/learner/subjects/{key}/activities/{activity}/attempt/second-part/', { params: { path, header }, body });
-      if (error || !data) throw new Error(problem(error, 'Could not save your answer to the second part.'));
+      if (error || !data) throw saveRefused(error, 'Could not save your answer to the second part.');
       return data;
     },
     onSuccess: settle,
