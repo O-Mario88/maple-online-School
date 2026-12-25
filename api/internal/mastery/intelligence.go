@@ -199,7 +199,7 @@ func (h *Handler) evidenceOf(ctx context.Context, learner, topic int64, since, u
 }
 
 // engagement is the learner's study in a class (0: all their classes) from since to until. Minutes are videos
-// watched and live classes attended there.
+// watched and live classes attended there; Squad is what a teacher confirmed of their part in study squads.
 type engagement struct {
 	Minutes                                                              float64
 	VideosDone, VideosTotal, LiveAttended, LiveHeld, Books, Notes, Squad int
@@ -237,7 +237,14 @@ func (h *Handler) engagementOf(ctx context.Context, learner, class, subject int6
 		  (SELECT count(*) FROM lesson_note_reads r WHERE r.user_id = $1 AND r.lesson_id IN (SELECT id FROM les) AND r.read_at BETWEEN $3 AND $4)
 		  + (SELECT count(*) FROM resources_contentengagement g JOIN resources_contentitem i ON i.id = g.content_item_id
 		     WHERE g.student_id = $1 AND i.content_type = 'notes' AND g.last_accessed BETWEEN $3 AND $4 AND ($5 = 0 OR i.subject_id = $5)),
-		  (SELECT count(*) FROM study_squad_messages m WHERE m.sender_user_id = $1 AND m.activity_id IS NULL AND m.created_at BETWEEN $3 AND $4)`,
+		  -- A squad's talk counts once for each discussion in which a teacher confirmed what the learner explained, and once
+		  -- for each group project in which a teacher assessed their own part. How much they wrote counts for nothing.
+		  (SELECT count(DISTINCT coalesce(m.parent_id, m.id)) FROM study_squad_messages m JOIN study_squads q ON q.id = m.squad_id
+		   WHERE m.sender_user_id = $1 AND ($2 = 0 OR q.class_id = $2) AND m.removed_at IS NULL AND m.held_at IS NULL AND m.verified_at BETWEEN $3 AND $4)
+		  + (SELECT count(DISTINCT p.activity_id) FROM study_squad_projects p JOIN study_squads q ON q.id = p.squad_id
+		     JOIN project_team_members t ON t.team_id = p.team_id AND t.learner_id = $1
+		     JOIN activity_assessments a ON a.attempt_id = t.attempt_id AND a.outcome = 'assessed' AND a.superseded_at IS NULL
+		     WHERE ($2 = 0 OR q.class_id = $2) AND a.assessed_at BETWEEN $3 AND $4)`,
 		learner, class, since, until, subject,
 	).Scan(&e.Minutes, &e.VideosDone, &e.VideosTotal, &e.LiveAttended, &e.LiveHeld, &e.Books, &e.Notes, &e.Squad)
 	if err != nil {
@@ -407,10 +414,13 @@ func (h *Handler) weeklyReport(ctx context.Context, child int64, loc *time.Locat
 }
 
 func squadSummary(n int) string {
-	if n == 1 {
-		return "1 Study Squad message this week."
+	switch n {
+	case 0:
+		return "Nothing confirmed by a teacher yet this week."
+	case 1:
+		return "1 explanation or piece of group work confirmed by a teacher this week."
 	}
-	return fmt.Sprintf("%d Study Squad messages this week.", n)
+	return fmt.Sprintf("%d explanations or pieces of group work confirmed by a teacher this week.", n)
 }
 
 // weekChange is how each topic's mastery moved over the week, and how many topics became mastered in it.
