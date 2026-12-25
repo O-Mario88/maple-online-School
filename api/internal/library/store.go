@@ -374,7 +374,7 @@ func (s *PostgresStore) SaveFile(ctx context.Context, item pgtype.UUID, by int64
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		if err := q.SaveLibraryFile(ctx, dbgen.SaveLibraryFileParams{
-			ItemID: item, ContentType: f.ContentType, SizeBytes: int32(f.Size), Sha256: f.SHA256, StorageKey: f.Key, UploadedBy: by, // #nosec G115 -- at most maxFileBytes
+			ItemID: item, ContentType: f.ContentType, SizeBytes: int32(f.Size), Sha256: f.SHA256, StorageKey: f.Key, UploadedBy: by, PageCount: int32(f.Pages), // #nosec G115 -- at most maxFileBytes, and a page takes many bytes
 		}); err != nil {
 			return fmt.Errorf("save file: %w", err)
 		}

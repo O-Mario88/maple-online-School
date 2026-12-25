@@ -22495,12 +22495,13 @@ components:
         demonstrating: { type: string, maxLength: 500 }
     ActivityCriterion:
       type: object
-      required: [id, position, name, competency_id, competency, evidence, descriptors, max_marks, second_part, part]
+      required: [id, position, name, competency_id, competency, evidence, descriptors, max_marks, second_part, part, aspect]
       properties:
         id: { type: integer, format: int64 }
         position: { type: integer }
         second_part: { type: boolean, description: "Assesses the activity's second part; a learner's page leaves these out until their first answer is handed in" }
         part: { $ref: "#/components/schemas/ActivityCriterionPart" }
+        aspect: { $ref: "#/components/schemas/ActivityCriterionAspect" }
         name: { type: string }
         competency_id: { type: integer, format: int64, nullable: true }
         competency: { type: string, description: "The outcome's words, or \"\" without one" }
@@ -22516,10 +22517,14 @@ components:
         scenario, supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, origin,
         school_id, school_name, author_name, allow_revision, due_at, status, published_at, updated_at,
         outcomes_verified, topics, outcomes, elements, rubric, construct, second_part, follow_up_only, project, practical,
-        has_second_part, total_marks, situation, hero_picture, learning_goals, discussion, guidance_draft, settings, teacher_guide, form, task_details, follow_up_rule, format]
+        has_second_part, total_marks, situation, hero_picture, learning_goals, discussion, guidance_draft, settings, teacher_guide, form, task_details, follow_up_rule, format, reading]
       properties:
         id: { type: integer, format: int64 }
         format: { $ref: "#/components/schemas/ActivityFormat" }
+        reading:
+          nullable: true
+          description: What a book report is on; null for any other activity
+          allOf: [{ $ref: "#/components/schemas/ActivityReading" }]
         discussion: { $ref: "#/components/schemas/ActivityDiscussionPolicy" }
         guidance_draft:
           nullable: true
@@ -22805,6 +22810,16 @@ components:
             checks:
               type: array
               items: { type: string, enum: [answered, reasoning, calculations, units, sense] }
+            references:
+              type: array
+              maxItems: 12
+              description: A book report's evidence from the book, left out where there is none. A report needs at least one, inside the pages set, but for a young reader
+              items:
+                type: object
+                required: [page, says]
+                properties:
+                  page: { type: integer, minimum: 1 }
+                  says: { type: string, maxLength: 500, description: "What the page shows, in the learner's words or a short quotation" }
         reflect:
           type: object
           description: "The learner's look back before handing in, keyed by sense, assumptions, evidence and prediction"
@@ -22837,6 +22852,11 @@ components:
         format:
           description: Only for an Activity of Integration. Left out, an edit keeps what is stored
           allOf: [{ $ref: "#/components/schemas/ActivityFormat" }]
+        reading:
+          description: >-
+            Only for a book report. Where the tasks, the situation or the criteria are left empty, Maple's own for this
+            way of reading are written. Left out, an edit keeps what is stored.
+          allOf: [{ $ref: "#/components/schemas/ActivityReadingInput" }]
         form: { type: object, nullable: true, additionalProperties: true, description: The teacher's form as it was left, kept with the draft and never read for any rule }
         follow_up_rule:
           description: What should follow the activity. Left out, an edit keeps what is stored; on false takes it away. A draft may hold one that is not finished
@@ -22945,6 +22965,7 @@ components:
                   max_marks: { type: integer, minimum: 1, maximum: 100, nullable: true }
                   second_part: { type: boolean, description: "Assesses the activity's second part; refused when the activity has none" }
                   part: { $ref: "#/components/schemas/ActivityCriterionPart" }
+                  aspect: { $ref: "#/components/schemas/ActivityCriterionAspect" }
         publish: { type: boolean }
     ActivitySummary:
       type: object
@@ -23453,6 +23474,42 @@ components:
         checks: { type: array, items: { $ref: "#/components/schemas/ActivityCheck" } }
         task_prompts: { type: array, maxItems: 10, items: { type: string, maxLength: 300 } }
         after_marking: { type: string, maxLength: 300 }
+    ActivityCriterionAspect:
+      type: string
+      enum: ["", understanding, evidence, reasoning, application, writing]
+      description: What a book report's criterion scores, or "" in any other activity. A published report scores understanding, evidence, reasoning and application each on its own (a young reader's, understanding); writing only where it is an outcome of the activity
+    ActivityReadingApproach:
+      type: string
+      enum: [information, story, textbook, first_reader]
+      description: How the book is read; first_reader is a young reader, who tells what they read about
+    ActivityReadingInput:
+      type: object
+      description: What a book report is on. Give the chapter, the pages or both
+      required: [item_id, purpose, approach]
+      properties:
+        item_id: { type: string, format: uuid, description: A book the activity's learners can open in the library }
+        chapter: { type: string, maxLength: 200 }
+        from_page: { type: integer, minimum: 1, nullable: true }
+        to_page: { type: integer, minimum: 1, nullable: true }
+        purpose: { type: string, minLength: 1, maxLength: 1000, description: What the learner reads it for }
+        approach: { $ref: "#/components/schemas/ActivityReadingApproach" }
+    ActivityReading:
+      type: object
+      required: [item, title, chapter, from_page, to_page, purpose, approach, edition_changed]
+      properties:
+        item:
+          type: object
+          nullable: true
+          description: Null once the book has left the library
+          required: [id, title, kind]
+          properties: { id: { type: string }, title: { type: string }, kind: { type: string } }
+        title: { type: string, description: What the book was called when it was chosen }
+        chapter: { type: string }
+        from_page: { type: integer, nullable: true }
+        to_page: { type: integer, nullable: true }
+        purpose: { type: string }
+        approach: { $ref: "#/components/schemas/ActivityReadingApproach" }
+        edition_changed: { type: boolean, description: "The book's file was replaced after the pages were chosen, so the page numbers may no longer fit" }
     ActivityCriterionPart:
       type: string
       enum: ["", understand, plan, solve, reflect]
@@ -23515,8 +23572,29 @@ components:
         outcomes: { type: array, items: { type: integer, format: int64 }, description: The outcomes it is marked on; a rule needs one the activity is marked on too }
     ActivityFormChoices:
       type: object
-      required: [class, topics, skills, squads, learners, resources, follow_up_tasks]
+      required: [class, topics, skills, squads, learners, resources, follow_up_tasks, reading_approaches]
       properties:
+        reading_approaches:
+          type: array
+          description: The ways of reading a book report may be on, with the parts and criteria Maple proposes for each
+          items:
+            type: object
+            required: [key, label, tasks, criteria]
+            properties:
+              key: { $ref: "#/components/schemas/ActivityReadingApproach" }
+              label: { type: string }
+              tasks: { type: array, items: { type: string } }
+              criteria:
+                type: array
+                items:
+                  type: object
+                  required: [name, aspect, evidence, descriptors, max_marks]
+                  properties:
+                    name: { type: string }
+                    aspect: { $ref: "#/components/schemas/ActivityCriterionAspect" }
+                    evidence: { type: string }
+                    descriptors: { $ref: "#/components/schemas/ActivityDescriptors" }
+                    max_marks: { type: integer }
         class: { $ref: "#/components/schemas/ActivityFormClass" }
         topics: { type: array, items: { $ref: "#/components/schemas/ActivityFormTopic" } }
         skills: { type: array, items: { $ref: "#/components/schemas/ActivityFormNamed" } }
@@ -23879,8 +23957,16 @@ components:
       allOf:
         - { $ref: "#/components/schemas/ActivityAttempt" }
         - type: object
-          required: [learner, learner_name, activity, guidance, assessments, follow_ups, follow_up_of, working, follow_up_plan, history]
+          required: [learner, learner_name, activity, guidance, assessments, follow_ups, follow_up_of, working, follow_up_plan, history, pages_seen]
           properties:
+            pages_seen:
+              type: object
+              nullable: true
+              description: >-
+                How many of the pages a book report was set on Maple saw the learner stay on. For the teacher to know and
+                never a mark, since a learner may have read a printed copy. Null where Maple can't tell.
+              required: [pages, read]
+              properties: { pages: { type: integer }, read: { type: integer } }
             follow_up_plan:
               nullable: true
               description: The teacher's follow-up plan for the work, the one that stands, else the last one cancelled; null where it never had one

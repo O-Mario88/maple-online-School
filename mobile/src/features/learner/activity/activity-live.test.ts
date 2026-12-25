@@ -22,6 +22,7 @@ const criterion = (id: number, name: string, max_marks: number, second_part = fa
   max_marks,
   second_part,
   part: '' as const,
+  aspect: '' as const,
 });
 
 const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
@@ -45,7 +46,7 @@ const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
   hero_picture: '/api/v1/site/assets/activity/hero-stall.png',
   learning_goals: [],
   discussion: 'after_hand_in',
-  guidance_draft: null, settings: null, teacher_guide: null, form: null, format: '', follow_up_rule: null, task_details: [],
+  guidance_draft: null, settings: null, teacher_guide: null, form: null, format: '', follow_up_rule: null, reading: null, task_details: [],
   follow_up_only: false,
   project: null,
   practical: null,

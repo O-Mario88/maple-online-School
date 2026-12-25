@@ -762,9 +762,9 @@ func (q *Queries) AddGuidance(ctx context.Context, arg AddGuidanceParams) (int64
 
 const addRubricCriterion = `-- name: AddRubricCriterion :exec
 INSERT INTO assessment_rubric_criteria (rubric_id, position, name, competency_id, evidence, descriptor_further_practice,
-    descriptor_developing, descriptor_demonstrating, max_marks, second_part, part)
+    descriptor_developing, descriptor_demonstrating, max_marks, second_part, part, aspect)
 VALUES ($1, $2, $3, $4, $5,
-    $6, $7, $8, $9, $10, $11)
+    $6, $7, $8, $9, $10, $11, $12)
 `
 
 type AddRubricCriterionParams struct {
@@ -779,6 +779,7 @@ type AddRubricCriterionParams struct {
 	MaxMarks        pgtype.Int2
 	SecondPart      bool
 	Part            string
+	Aspect          string
 }
 
 func (q *Queries) AddRubricCriterion(ctx context.Context, arg AddRubricCriterionParams) error {
@@ -794,6 +795,7 @@ func (q *Queries) AddRubricCriterion(ctx context.Context, arg AddRubricCriterion
 		arg.MaxMarks,
 		arg.SecondPart,
 		arg.Part,
+		arg.Aspect,
 	)
 	return err
 }
@@ -1839,7 +1841,7 @@ func (q *Queries) RecordScores(ctx context.Context, arg RecordScoresParams) ([]R
 
 const rubricCriteria = `-- name: RubricCriteria :many
 SELECT c.id, c.position, c.name, c.competency_id, coalesce(tc.description, '')::text AS competency, c.evidence,
-       c.descriptor_further_practice, c.descriptor_developing, c.descriptor_demonstrating, c.max_marks, c.second_part, c.part
+       c.descriptor_further_practice, c.descriptor_developing, c.descriptor_demonstrating, c.max_marks, c.second_part, c.part, c.aspect
 FROM assessment_rubric_criteria c LEFT JOIN curriculum_topiccompetency tc ON tc.id = c.competency_id
 WHERE c.rubric_id = $1 ORDER BY c.position
 `
@@ -1857,6 +1859,7 @@ type RubricCriteriaRow struct {
 	MaxMarks                  pgtype.Int2
 	SecondPart                bool
 	Part                      string
+	Aspect                    string
 }
 
 func (q *Queries) RubricCriteria(ctx context.Context, rubricID int64) ([]RubricCriteriaRow, error) {
@@ -1881,6 +1884,7 @@ func (q *Queries) RubricCriteria(ctx context.Context, rubricID int64) ([]RubricC
 			&i.MaxMarks,
 			&i.SecondPart,
 			&i.Part,
+			&i.Aspect,
 		); err != nil {
 			return nil, err
 		}

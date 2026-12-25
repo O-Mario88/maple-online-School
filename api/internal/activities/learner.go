@@ -221,6 +221,9 @@ func stepsOf(in *AttemptInput, a Activity, stored dbgen.ActivityAttempt) ([]byte
 	if err != nil {
 		return nil, err
 	}
+	if w.Solve.References, err = checkReferences(in.Work.Solve.References, a.Reading); err != nil {
+		return nil, err
+	}
 	understanding, plan, response := workText(w, a.Tasks)
 	in.Understanding, in.Plan, in.Response = &understanding, plan, response
 	return marshal(w)
@@ -245,6 +248,9 @@ func (s *store) submit(ctx context.Context, p Place, id int64) (LearnerView, err
 			}
 		} else {
 			err = ReadyToSubmit(AttemptInput{Evidence: saved.Evidence}, a.EvidenceKinds)
+		}
+		if err == nil {
+			err = reportReady(saved.Work, a.Reading)
 		}
 		if err != nil {
 			return err

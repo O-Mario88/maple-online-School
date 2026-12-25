@@ -1,8 +1,8 @@
 import { assessmentProblems, emptyAssessment, setBasisScore, setCriterion, setScore, toAssessmentInput, type RubricCriterion } from './assessment';
 
 const criteria: RubricCriterion[] = [
-  { id: 11, position: 1, name: 'Works out the shares', competency_id: null, competency: '', evidence: '', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: 10, second_part: false, part: '' as const },
-  { id: 12, position: 2, name: 'Explains a fair plan', competency_id: 5, competency: 'Uses fractions', evidence: '', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: null, second_part: false, part: '' as const },
+  { id: 11, position: 1, name: 'Works out the shares', competency_id: null, competency: '', evidence: '', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: 10, second_part: false, part: '', aspect: '' as const },
+  { id: 12, position: 2, name: 'Explains a fair plan', competency_id: 5, competency: 'Uses fractions', evidence: '', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: null, second_part: false, part: '', aspect: '' as const },
 ];
 
 describe('assessing an Activity of Integration', () => {

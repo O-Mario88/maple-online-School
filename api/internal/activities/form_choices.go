@@ -82,6 +82,8 @@ type FormChoices struct {
 	Learners      []FormLearner  `json:"learners"`
 	Resources     []TaskResource `json:"resources"`
 	FollowUpTasks []FormTask     `json:"follow_up_tasks"`
+	// Approaches are the ways of reading a book report may be on, with what Maple proposes for each.
+	Approaches []Approach `json:"reading_approaches"`
 }
 
 func (s *store) formClasses(ctx context.Context, user identity.User) ([]FormClass, error) {
@@ -120,7 +122,7 @@ func (s *store) formChoices(ctx context.Context, user identity.User, class int64
 
 func (s *store) choicesOf(ctx context.Context, c FormClass) (FormChoices, error) {
 	q := dbgen.New(s.pool)
-	out := FormChoices{Class: c}
+	out := FormChoices{Class: c, Approaches: approaches}
 	var err error
 	if out.Topics, err = formTopics(ctx, q, c); err != nil {
 		return out, err

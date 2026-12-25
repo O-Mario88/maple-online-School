@@ -1319,11 +1319,11 @@ func (q *Queries) PromoteItemToClass(ctx context.Context, id pgtype.UUID) error 
 
 const saveLibraryFile = `-- name: SaveLibraryFile :exec
 
-INSERT INTO library_files (item_id, content_type, size_bytes, sha256, storage_key, uploaded_by)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO library_files (item_id, content_type, size_bytes, sha256, storage_key, uploaded_by, page_count)
+VALUES ($1, $2, $3, $4, $5, $6, $7::int)
 ON CONFLICT (item_id) DO UPDATE SET content_type = EXCLUDED.content_type, size_bytes = EXCLUDED.size_bytes,
     sha256 = EXCLUDED.sha256, storage_key = EXCLUDED.storage_key, uploaded_by = EXCLUDED.uploaded_by, created_at = now(),
-    page_count = NULL
+    page_count = EXCLUDED.page_count
 `
 
 type SaveLibraryFileParams struct {
@@ -1333,6 +1333,7 @@ type SaveLibraryFileParams struct {
 	Sha256      string
 	StorageKey  string
 	UploadedBy  int64
+	PageCount   int32
 }
 
 // ---- files Maple holds ------------------------------------------------------------
@@ -1345,6 +1346,7 @@ func (q *Queries) SaveLibraryFile(ctx context.Context, arg SaveLibraryFileParams
 		arg.Sha256,
 		arg.StorageKey,
 		arg.UploadedBy,
+		arg.PageCount,
 	)
 	return err
 }

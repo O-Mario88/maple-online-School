@@ -20,8 +20,8 @@ import (
 // its pages, whatever the app says. An item with no pages to count (a web page, a video) is finished on the learner's
 // word, once they have opened it, and says so.
 const (
-	// pageReadSeconds is the time on a page that counts as reading it.
-	pageReadSeconds = 10
+	// PageReadSeconds is the time on a page that counts as reading it.
+	PageReadSeconds = 10
 	// mostSecondsAReport is the most one report adds: the app reports three times a minute while a page is open, so a
 	// longer silence is a book left open.
 	mostSecondsAReport = 60
@@ -130,7 +130,7 @@ func (h *Handler) itemProgress(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, p)
 }
 
-// edition is the PDF an item opens. Its pages are counted the first time anyone reads it.
+// edition is the PDF an item opens. A file uploaded before Maple counted pages is counted the first time anyone reads it.
 func (h *Handler) edition(ctx context.Context, item pgtype.UUID) (Edition, error) {
 	f, err := h.store.BookFile(ctx, item)
 	if errors.Is(err, ErrNotFound) {
@@ -234,7 +234,7 @@ func keepReading(ctx context.Context, q *dbgen.Queries, student int64, item pgty
 }
 
 func pagesRead(ctx context.Context, q *dbgen.Queries, student int64, item pgtype.UUID, book Edition) (int32, error) {
-	n, err := q.PagesRead(ctx, dbgen.PagesReadParams{StudentID: student, ItemID: item, Edition: book.SHA256, Least: pageReadSeconds})
+	n, err := q.PagesRead(ctx, dbgen.PagesReadParams{StudentID: student, ItemID: item, Edition: book.SHA256, Least: PageReadSeconds})
 	if err != nil {
 		return 0, fmt.Errorf("pages read: %w", err)
 	}

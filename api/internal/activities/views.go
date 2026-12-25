@@ -25,6 +25,8 @@ type Criterion struct {
 	SecondPart bool `json:"second_part"`
 	// Part is the step of the work it marks (understand, plan, solve or reflect), or "" for the whole.
 	Part string `json:"part"`
+	// Aspect is what a book report's criterion scores, or "" in any other activity.
+	Aspect string `json:"aspect"`
 }
 
 // Rubric is an activity's rubric. Origin says whose it is; only an official one is a national rubric.
@@ -118,6 +120,8 @@ type Activity struct {
 	HeroPicture string     `json:"hero_picture"`
 	// Format is what an Activity of Integration is set as, such as case_study; "" for one by name.
 	Format string `json:"format"`
+	// Reading is what a book report is on; null for any other activity.
+	Reading *Reading `json:"reading"`
 	// LearningGoals are what the learner will learn, in the teacher's own words; empty where the teacher wrote none.
 	LearningGoals []string `json:"learning_goals"`
 	// Discussion is when the activity's study squads may discuss it: after_hand_in, open or closed.
@@ -331,6 +335,8 @@ type StaffAttempt struct {
 	FollowUpPlan *FollowUpPlan `json:"follow_up_plan"`
 	// History is what happened to the work, the first event first, read from the records.
 	History []HistoryEvent `json:"history"`
+	// PagesSeen is how much of a book report's pages Maple saw the learner read; null where it can't tell.
+	PagesSeen *PagesSeen `json:"pages_seen"`
 }
 
 func int64Ptr(v pgtype.Int8) *int64 {
@@ -436,6 +442,9 @@ func loadActivity(ctx context.Context, q *dbgen.Queries, id int64) (Activity, er
 	if err := loadForm(ctx, q, a, &out); err != nil {
 		return Activity{}, err
 	}
+	if out.Reading, err = loadReading(ctx, q, id); err != nil {
+		return Activity{}, err
+	}
 	if len(a.SituationTable) > 0 {
 		out.Situation = &Situation{}
 		if err := decode(a.SituationTable, out.Situation, "the situation's table"); err != nil {
@@ -496,7 +505,7 @@ func loadCriteria(ctx context.Context, q *dbgen.Queries, rubric int64) ([]Criter
 	out := make([]Criterion, 0, len(rows))
 	for _, c := range rows {
 		out = append(out, Criterion{ID: c.ID, Position: c.Position, Name: c.Name, CompetencyID: int64Ptr(c.CompetencyID),
-			Competency: c.Competency, Evidence: c.Evidence, MaxMarks: int16Ptr(c.MaxMarks), SecondPart: c.SecondPart, Part: c.Part, Descriptors: Descriptors{
+			Competency: c.Competency, Evidence: c.Evidence, MaxMarks: int16Ptr(c.MaxMarks), SecondPart: c.SecondPart, Part: c.Part, Aspect: c.Aspect, Descriptors: Descriptors{
 				FurtherPractice: c.DescriptorFurtherPractice, Developing: c.DescriptorDeveloping, Demonstrating: c.DescriptorDemonstrating,
 			}})
 	}

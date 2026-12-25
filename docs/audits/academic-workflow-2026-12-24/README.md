@@ -193,3 +193,12 @@ The findings above keep what was seen on 24 December. What has been put right si
   it; the teacher's reading list says how many are so (`said`), and the parent's figures count only books read. A book
   finished before this change keeps its place and counts as the learner's word. Tests:
   `reading_pages_integration_test.go`. Checked in the running app: a four-page book refused, then read and finished.
+- **6.2 (F-28), the book report, 25 December.** A book report is an Activity of Integration set as one, so it is handed in,
+  returned, revised and marked by what already exists; there is no second marking system. It names a library book, the
+  chapter or pages, why they are read and how (to learn from, a story, a textbook chapter or a young reader), and Maple
+  proposes the parts and a rubric for each (migration 00409). Understanding, evidence, reasoning and application are scored
+  apart; writing only where it is an outcome. A report needs a page reference inside the pages set, except a young reader's.
+  Reading to the end of the book never completes it. T05 now passes on the server: the original is kept word for word, a
+  returned report gives no evidence, and the revision counts once (`activity_book_report_integration_test.go`). Still
+  missing: the pages in the app for the teacher and the learner, which need Edwin's approval, and a spoken account for a
+  young reader, because recordings are not taken as attachments yet.

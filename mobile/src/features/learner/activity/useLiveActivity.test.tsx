@@ -33,11 +33,11 @@ import { emptyDraft } from './activity-page';
 import { useLiveActivity } from './useLiveActivity';
 
 const READ = '/api/v1/learner/subjects/{key}/activities/{activity}/';
-const criterion = { id: 1, position: 1, name: 'Calculations', competency_id: null, competency: '', evidence: '', descriptors: { further_practice: '', developing: '', demonstrating: '' }, max_marks: 6, second_part: false, part: '' as const };
+const criterion = { id: 1, position: 1, name: 'Calculations', competency_id: null, competency: '', evidence: '', descriptors: { further_practice: '', developing: '', demonstrating: '' }, max_marks: 6, second_part: false, part: '' as const, aspect: '' as const };
 
 const answer = (over: { kind?: 'integration' | 'practical'; attempt?: Partial<NonNullable<LearnerActivity['attempt']>> | null; second?: boolean; squad?: LearnerActivity['squad']; plan?: LearnerActivity['follow_up_plan'] } = {}): LearnerActivity => ({
   activity: {
-    id: 31, kind: over.kind ?? 'integration', construct: null, has_second_part: true, total_marks: 20, situation: null, hero_picture: '', learning_goals: [], discussion: 'open', guidance_draft: null, settings: null, teacher_guide: null, form: null, format: '', follow_up_rule: null, task_details: [], follow_up_only: false, project: null, practical: null,
+    id: 31, kind: over.kind ?? 'integration', construct: null, has_second_part: true, total_marks: 20, situation: null, hero_picture: '', learning_goals: [], discussion: 'open', guidance_draft: null, settings: null, teacher_guide: null, form: null, format: '', follow_up_rule: null, reading: null, task_details: [], follow_up_only: false, project: null, practical: null,
     second_part: over.second ? { prompt: 'Transport rose.', teacher_notes: '', detail: null } : null,
     title: 'Starting a School Business', framing: '', class_level_id: 11, class_name: 'S1', subject_id: 4, subject_name: 'Mathematics', term_id: null, term_name: '', scenario: 'Maize or beans?', supporting_info: '',
     tasks: ['Recommend one option.'], expected_output: '', materials: '', minutes: 45, evidence_kinds: [], teacher_notes: '', origin: 'maple', school_id: null, school_name: '', author_name: '', allow_revision: true, due_at: null,

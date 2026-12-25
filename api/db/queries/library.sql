@@ -300,11 +300,11 @@ ORDER BY COALESCE(e.is_completed, false), a.due_date NULLS LAST, i.title;
 
 -- name: SaveLibraryFile :exec
 -- An item's file, replacing the one it had.
-INSERT INTO library_files (item_id, content_type, size_bytes, sha256, storage_key, uploaded_by)
-VALUES (sqlc.arg(item_id), sqlc.arg(content_type), sqlc.arg(size_bytes), sqlc.arg(sha256), sqlc.arg(storage_key), sqlc.arg(uploaded_by))
+INSERT INTO library_files (item_id, content_type, size_bytes, sha256, storage_key, uploaded_by, page_count)
+VALUES (sqlc.arg(item_id), sqlc.arg(content_type), sqlc.arg(size_bytes), sqlc.arg(sha256), sqlc.arg(storage_key), sqlc.arg(uploaded_by), sqlc.arg(page_count)::int)
 ON CONFLICT (item_id) DO UPDATE SET content_type = EXCLUDED.content_type, size_bytes = EXCLUDED.size_bytes,
     sha256 = EXCLUDED.sha256, storage_key = EXCLUDED.storage_key, uploaded_by = EXCLUDED.uploaded_by, created_at = now(),
-    page_count = NULL;
+    page_count = EXCLUDED.page_count;
 
 -- name: LibraryFile :one
 -- The file of an item that is still in the library.

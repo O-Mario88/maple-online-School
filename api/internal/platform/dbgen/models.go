@@ -371,6 +371,18 @@ type ActivityGuidance struct {
 	Detail           []byte
 }
 
+type ActivityReading struct {
+	ActivityID int64
+	ItemID     pgtype.UUID
+	Title      string
+	Edition    string
+	Chapter    string
+	FromPage   pgtype.Int4
+	ToPage     pgtype.Int4
+	Purpose    string
+	Approach   string
+}
+
 type ActivitySubmission struct {
 	ID             int64
 	AttemptID      int64
@@ -491,6 +503,7 @@ type AssessmentRubricCriterium struct {
 	MaxMarks                  pgtype.Int2
 	SecondPart                bool
 	Part                      string
+	Aspect                    string
 }
 
 type AssessmentRubricLine struct {

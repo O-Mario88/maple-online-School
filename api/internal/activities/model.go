@@ -89,6 +89,8 @@ type CriterionInput struct {
 	SecondPart bool `json:"second_part"`
 	// Part is the step of the work it marks (understand, plan, solve or reflect), or "" for the whole.
 	Part string `json:"part"`
+	// Aspect is what a book report's criterion scores (reading.go), or "" in any other activity.
+	Aspect string `json:"aspect"`
 }
 
 // RubricInput is an activity's rubric as a teacher writes it.
@@ -158,6 +160,8 @@ type ActivityInput struct {
 	// Format is what an Activity of Integration is set as (formats in form.go); "" is an Activity of Integration by
 	// name. Left out, an edit keeps what is stored.
 	Format *string `json:"format"`
+	// Reading is what a book report is on (reading.go). Left out, an edit keeps what is stored.
+	Reading *ReadingInput `json:"reading"`
 	// FollowUpRule is what should follow the activity once it is marked (follow_up_rule.go).
 	FollowUpRule *FollowUpRule `json:"follow_up_rule"`
 	Publish      bool          `json:"publish"`
@@ -174,6 +178,9 @@ func CheckActivity(in ActivityInput) (ActivityInput, error) {
 		return in, err
 	}
 	in.Kind = kind
+	if in, err = checkReading(in); err != nil {
+		return in, err
+	}
 	if kind == KindIntegration {
 		in.Project = nil
 	}
@@ -334,6 +341,10 @@ func checkCriterion(c CriterionInput, outcomes []int64) (CriterionInput, error) 
 		return c, bad("Marks for a criterion run from 1 to %d.", maxCriterionMks)
 	case c.Part != "" && (c.SecondPart || !slices.Contains(stepKeys, c.Part)):
 		return c, bad("A criterion marks one step, the second part, or the whole of the work.")
+	case !slices.Contains(aspects, c.Aspect):
+		return c, bad("A book report's criterion scores understanding, evidence, reasoning, application or writing.")
+	case c.Aspect == aspectWriting && c.CompetencyID == nil:
+		return c, bad("Score the writing only where it is one of the activity's learning outcomes.")
 	case c.CompetencyID != nil && !slices.Contains(outcomes, *c.CompetencyID):
 		return c, bad("A criterion can assess only one of the activity's learning outcomes.")
 	}

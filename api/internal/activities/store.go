@@ -246,6 +246,9 @@ func insertActivity(ctx context.Context, q *dbgen.Queries, in ActivityInput, who
 	if err := saveForm(ctx, q, id, in, who, author); err != nil {
 		return 0, err
 	}
+	if err := saveReading(ctx, q, id, in, who); err != nil {
+		return 0, err
+	}
 	return id, writeBrief(ctx, q, id, in)
 }
 
@@ -348,6 +351,9 @@ func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.
 	if err := saveForm(ctx, q, id, in, who, by); err != nil {
 		return err
 	}
+	if err := saveReading(ctx, q, id, in, who); err != nil {
+		return err
+	}
 	return writeBrief(ctx, q, id, in)
 }
 
@@ -399,7 +405,7 @@ func addCriteria(ctx context.Context, q *dbgen.Queries, rubric int64, criteria [
 		if err := q.AddRubricCriterion(ctx, dbgen.AddRubricCriterionParams{RubricID: rubric, Position: int16(i + 1), Name: c.Name,
 			CompetencyID: pgInt8(c.CompetencyID), Evidence: c.Evidence, FurtherPractice: c.Descriptors.FurtherPractice,
 			Developing: c.Descriptors.Developing, Demonstrating: c.Descriptors.Demonstrating, MaxMarks: pgInt2(c.MaxMarks),
-			SecondPart: c.SecondPart, Part: c.Part}); err != nil {
+			SecondPart: c.SecondPart, Part: c.Part, Aspect: c.Aspect}); err != nil {
 			return fmt.Errorf("add criterion: %w", err)
 		}
 	}
@@ -542,6 +548,9 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	out := StaffAttempt{Attempt: work, Learner: r.LearnerID, LearnerName: r.LearnerName, Activity: activity, Guidance: guidance,
 		Assessments: record, FollowUps: followUps, Working: lines, FollowUpPlan: plan}
 	if out.History, err = workHistory(ctx, q, work, r.LearnerName, record); err != nil {
+		return StaffAttempt{}, err
+	}
+	if out.PagesSeen, err = pagesSeen(ctx, q, activity.Reading, r.LearnerID); err != nil {
 		return StaffAttempt{}, err
 	}
 	if activity.FollowUpOnly {

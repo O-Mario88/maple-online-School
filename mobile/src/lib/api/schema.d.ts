@@ -63296,6 +63296,7 @@ export interface components {
             /** @description Assesses the activity's second part; a learner's page leaves these out until their first answer is handed in */
             second_part: boolean;
             part: components["schemas"]["ActivityCriterionPart"];
+            aspect: components["schemas"]["ActivityCriterionAspect"];
             name: string;
             /** Format: int64 */
             competency_id: number | null;
@@ -63310,6 +63311,8 @@ export interface components {
             /** Format: int64 */
             id: number;
             format: components["schemas"]["ActivityFormat"];
+            /** @description What a book report is on; null for any other activity */
+            reading: components["schemas"]["ActivityReading"] | null;
             discussion: components["schemas"]["ActivityDiscussionPolicy"];
             /** @description The guidance as the teacher's form last held it, for staff; always null in a learner's page */
             guidance_draft: components["schemas"]["ActivityGuidanceInput"] | null;
@@ -63537,6 +63540,12 @@ export interface components {
                     why: string;
                 }[];
                 checks: ("answered" | "reasoning" | "calculations" | "units" | "sense")[];
+                /** @description A book report's evidence from the book, left out where there is none. A report needs at least one, inside the pages set, but for a young reader */
+                references?: {
+                    page: number;
+                    /** @description What the page shows, in the learner's words or a short quotation */
+                    says: string;
+                }[];
             };
             /** @description The learner's look back before handing in, keyed by sense, assumptions, evidence and prediction */
             reflect: {
@@ -63559,6 +63568,8 @@ export interface components {
             }[];
             /** @description Only for an Activity of Integration. Left out, an edit keeps what is stored */
             format?: components["schemas"]["ActivityFormat"];
+            /** @description Only for a book report. Where the tasks, the situation or the criteria are left empty, Maple's own for this way of reading are written. Left out, an edit keeps what is stored. */
+            reading?: components["schemas"]["ActivityReadingInput"];
             /** @description The teacher's form as it was left */
             form?: {
                 [key: string]: unknown;
@@ -63641,6 +63652,7 @@ export interface components {
                     /** @description Assesses the activity's second part; refused when the activity has none */
                     second_part?: boolean;
                     part?: components["schemas"]["ActivityCriterionPart"];
+                    aspect?: components["schemas"]["ActivityCriterionAspect"];
                 }[];
             };
             publish?: boolean;
@@ -64198,6 +64210,47 @@ export interface components {
             after_marking?: string;
         };
         /**
+         * @description What a book report's criterion scores, or "" in any other activity. A published report scores understanding, evidence, reasoning and application each on its own (a young reader's, understanding); writing only where it is an outcome of the activity
+         * @enum {string}
+         */
+        ActivityCriterionAspect: "" | "understanding" | "evidence" | "reasoning" | "application" | "writing";
+        /**
+         * @description How the book is read; first_reader is a young reader, who tells what they read about
+         * @enum {string}
+         */
+        ActivityReadingApproach: "information" | "story" | "textbook" | "first_reader";
+        /** @description What a book report is on. Give the chapter, the pages or both */
+        ActivityReadingInput: {
+            /**
+             * Format: uuid
+             * @description A book the activity's learners can open in the library
+             */
+            item_id: string;
+            chapter?: string;
+            from_page?: number | null;
+            to_page?: number | null;
+            /** @description What the learner reads it for */
+            purpose: string;
+            approach: components["schemas"]["ActivityReadingApproach"];
+        };
+        ActivityReading: {
+            /** @description Null once the book has left the library */
+            item: {
+                id: string;
+                title: string;
+                kind: string;
+            } | null;
+            /** @description What the book was called when it was chosen */
+            title: string;
+            chapter: string;
+            from_page: number | null;
+            to_page: number | null;
+            purpose: string;
+            approach: components["schemas"]["ActivityReadingApproach"];
+            /** @description The book's file was replaced after the pages were chosen, so the page numbers may no longer fit */
+            edition_changed: boolean;
+        };
+        /**
          * @description The step of the work a criterion marks, or "" for the whole of it
          * @enum {string}
          */
@@ -64275,6 +64328,19 @@ export interface components {
             outcomes: number[];
         };
         ActivityFormChoices: {
+            /** @description The ways of reading a book report may be on, with the parts and criteria Maple proposes for each */
+            reading_approaches: {
+                key: components["schemas"]["ActivityReadingApproach"];
+                label: string;
+                tasks: string[];
+                criteria: {
+                    name: string;
+                    aspect: components["schemas"]["ActivityCriterionAspect"];
+                    evidence: string;
+                    descriptors: components["schemas"]["ActivityDescriptors"];
+                    max_marks: number;
+                }[];
+            }[];
             class: components["schemas"]["ActivityFormClass"];
             topics: components["schemas"]["ActivityFormTopic"][];
             skills: components["schemas"]["ActivityFormNamed"][];
@@ -64651,6 +64717,11 @@ export interface components {
             text: string;
         };
         StaffActivityAttempt: components["schemas"]["ActivityAttempt"] & {
+            /** @description How many of the pages a book report was set on Maple saw the learner stay on. For the teacher to know and never a mark, since a learner may have read a printed copy. Null where Maple can't tell. */
+            pages_seen: {
+                pages: number;
+                read: number;
+            } | null;
             /** @description The teacher's follow-up plan for the work, the one that stands, else the last one cancelled; null where it never had one */
             follow_up_plan: components["schemas"]["ActivityFollowUpPlan"] | null;
             /** @description What happened to the work, the first event first, read from the records */
