@@ -4011,6 +4011,7 @@ type LibraryFile struct {
 	UploadedBy  int64
 	CreatedAt   pgtype.Timestamptz
 	FileName    string
+	PageCount   pgtype.Int4
 }
 
 type LibraryHighlight struct {
@@ -4075,6 +4076,15 @@ type LibraryNote struct {
 	Body      string
 	CreatedAt pgtype.Timestamptz
 	UpdatedAt pgtype.Timestamptz
+}
+
+type LibraryPageRead struct {
+	StudentID   int64
+	ItemID      pgtype.UUID
+	Edition     string
+	Page        int32
+	Seconds     int32
+	FirstReadAt pgtype.Timestamptz
 }
 
 type LibraryQuestion struct {
@@ -6437,6 +6447,7 @@ type ResourcesContentengagement struct {
 	StudentID            int64
 	CompletedAt          pgtype.Timestamptz
 	Status               string
+	CompletionBasis      string
 }
 
 type ResourcesContentitem struct {

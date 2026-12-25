@@ -154,17 +154,25 @@ VALUES (gen_random_uuid(), sqlc.arg(action), sqlc.narg(old_value), sqlc.narg(new
 
 -- ---- progress (playbook: "Continue Reading/Watching") ---------------------------
 
+-- name: LockProgress :one
+-- Where the learner was on the item, and the seconds since, for the reading the next report ends.
+SELECT last_position, is_completed, GREATEST(EXTRACT(EPOCH FROM now() - COALESCE(last_accessed, now())), 0)::float8 AS seconds
+FROM resources_contentengagement
+WHERE student_id = sqlc.arg(student_id) AND content_item_id = sqlc.arg(item_id)
+FOR UPDATE;
+
 -- name: SaveProgress :one
 -- One row per student per item. Completion never goes backwards, and an
--- item counts as finished at 95%.
+-- item counts as finished at 95%. basis is what finishing it rests on.
 INSERT INTO resources_contentengagement (
     id, view_count, active_time_seconds, completion_percentage, last_position, is_completed,
-    first_accessed, last_accessed, content_item_id, student_id, completed_at, status)
+    first_accessed, last_accessed, content_item_id, student_id, completed_at, status, completion_basis)
 VALUES (
     gen_random_uuid(), 1, sqlc.arg(active_seconds), sqlc.arg(completion), sqlc.arg(position),
     sqlc.arg(completion)::numeric >= 95, now(), now(), sqlc.arg(item_id), sqlc.arg(student_id),
     CASE WHEN sqlc.arg(completion)::numeric >= 95 THEN now() END,
-    CASE WHEN sqlc.arg(completion)::numeric >= 95 THEN 'completed' WHEN sqlc.arg(completion)::numeric > 0 THEN 'in_progress' ELSE 'started' END)
+    CASE WHEN sqlc.arg(completion)::numeric >= 95 THEN 'completed' WHEN sqlc.arg(completion)::numeric > 0 THEN 'in_progress' ELSE 'started' END,
+    CASE WHEN sqlc.arg(completion)::numeric >= 95 THEN sqlc.arg(basis)::text ELSE '' END)
 ON CONFLICT (student_id, content_item_id) DO UPDATE SET
     view_count = resources_contentengagement.view_count + CASE WHEN sqlc.arg(new_visit)::boolean THEN 1 ELSE 0 END,
     active_time_seconds = resources_contentengagement.active_time_seconds + EXCLUDED.active_time_seconds,
@@ -175,16 +183,37 @@ ON CONFLICT (student_id, content_item_id) DO UPDATE SET
     completed_at = COALESCE(resources_contentengagement.completed_at, EXCLUDED.completed_at),
     status = CASE WHEN resources_contentengagement.is_completed OR EXCLUDED.is_completed THEN 'completed'
                   WHEN GREATEST(resources_contentengagement.completion_percentage, EXCLUDED.completion_percentage) > 0 THEN 'in_progress'
-                  ELSE 'started' END
+                  ELSE 'started' END,
+    completion_basis = CASE WHEN resources_contentengagement.completion_basis = 'pages' THEN 'pages'
+                            WHEN EXCLUDED.is_completed THEN EXCLUDED.completion_basis
+                            ELSE resources_contentengagement.completion_basis END
 RETURNING view_count, active_time_seconds, completion_percentage, last_position, is_completed, status,
-          first_accessed, last_accessed, completed_at;
+          first_accessed, last_accessed, completed_at, completion_basis;
 
 -- name: LearnerItemProgress :one
 -- One learner's progress on one item; no row when they never opened it.
 SELECT view_count, active_time_seconds, completion_percentage, last_position, is_completed, status,
-       first_accessed, last_accessed, completed_at
+       first_accessed, last_accessed, completed_at, completion_basis
 FROM resources_contentengagement
 WHERE student_id = sqlc.arg(student_id) AND content_item_id = sqlc.arg(item_id);
+
+-- name: BookFile :one
+-- The PDF an item opens, with its pages once they were counted.
+SELECT storage_key, sha256, page_count FROM library_files WHERE item_id = $1 AND content_type = 'application/pdf';
+
+-- name: SetBookPages :exec
+-- The pages counted in one edition of an item's file.
+UPDATE library_files SET page_count = sqlc.arg(pages)::int WHERE item_id = sqlc.arg(item_id) AND sha256 = sqlc.arg(edition);
+
+-- name: AddPageTime :exec
+INSERT INTO library_page_reads (student_id, item_id, edition, page, seconds)
+VALUES (sqlc.arg(student_id), sqlc.arg(item_id), sqlc.arg(edition), sqlc.arg(page), sqlc.arg(seconds))
+ON CONFLICT (student_id, item_id, edition, page) DO UPDATE SET seconds = library_page_reads.seconds + EXCLUDED.seconds;
+
+-- name: PagesRead :one
+-- The pages of one edition a learner stayed on long enough to have read.
+SELECT count(*)::int FROM library_page_reads
+WHERE student_id = sqlc.arg(student_id) AND item_id = sqlc.arg(item_id) AND edition = sqlc.arg(edition) AND seconds >= sqlc.arg(least)::int;
 
 -- name: ContinueLearning :many
 -- Items the student started, hasn't finished and can still see, most recent first.
@@ -246,7 +275,8 @@ WHERE content_item_id = sqlc.arg(item_id) AND target_class_id = sqlc.arg(class_i
 SELECT i.id, i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file,
        min(a.due_date)::timestamptz AS due_date, COALESCE(bool_or(a.assignment_type = 'required'), false)::boolean AS required,
        count(DISTINCT a.student_id) AS assigned,
-       count(DISTINCT e.student_id) FILTER (WHERE e.is_completed) AS completed
+       count(DISTINCT e.student_id) FILTER (WHERE e.is_completed) AS completed,
+       count(DISTINCT e.student_id) FILTER (WHERE e.is_completed AND e.completion_basis = 'said') AS said
 FROM resources_contentvisibilityrule r
 JOIN resources_contentitem i ON i.id = r.content_item_id AND i.archived_at IS NULL
 LEFT JOIN resources_contentassignment a ON a.content_item_id = i.id AND a.target_class_id = r.target_class_id AND a.is_active
@@ -273,7 +303,8 @@ ORDER BY COALESCE(e.is_completed, false), a.due_date NULLS LAST, i.title;
 INSERT INTO library_files (item_id, content_type, size_bytes, sha256, storage_key, uploaded_by)
 VALUES (sqlc.arg(item_id), sqlc.arg(content_type), sqlc.arg(size_bytes), sqlc.arg(sha256), sqlc.arg(storage_key), sqlc.arg(uploaded_by))
 ON CONFLICT (item_id) DO UPDATE SET content_type = EXCLUDED.content_type, size_bytes = EXCLUDED.size_bytes,
-    sha256 = EXCLUDED.sha256, storage_key = EXCLUDED.storage_key, uploaded_by = EXCLUDED.uploaded_by, created_at = now();
+    sha256 = EXCLUDED.sha256, storage_key = EXCLUDED.storage_key, uploaded_by = EXCLUDED.uploaded_by, created_at = now(),
+    page_count = NULL;
 
 -- name: LibraryFile :one
 -- The file of an item that is still in the library.

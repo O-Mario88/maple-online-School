@@ -232,7 +232,7 @@ func (h *Handler) engagementOf(ctx context.Context, learner, class, subject int6
 		   WHERE a.student_id = $1 AND a.lesson_id IN (SELECT lesson_id FROM held) AND a.status IN ('present', 'late')),
 		  (SELECT count(DISTINCT lesson_id) FROM held),
 		  (SELECT count(*) FROM resources_contentengagement g JOIN resources_contentitem i ON i.id = g.content_item_id
-		   WHERE g.student_id = $1 AND i.content_type = 'textbook' AND g.is_completed AND g.completed_at BETWEEN $3 AND $4
+		   WHERE g.student_id = $1 AND i.content_type = 'textbook' AND g.is_completed AND g.completion_basis = 'pages' AND g.completed_at BETWEEN $3 AND $4
 		     AND ($5 = 0 OR i.subject_id = $5)),
 		  (SELECT count(*) FROM lesson_note_reads r WHERE r.user_id = $1 AND r.lesson_id IN (SELECT id FROM les) AND r.read_at BETWEEN $3 AND $4)
 		  + (SELECT count(*) FROM resources_contentengagement g JOIN resources_contentitem i ON i.id = g.content_item_id

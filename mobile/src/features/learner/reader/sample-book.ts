@@ -192,5 +192,8 @@ function progressOf(r: ReaderData, starts: readonly number[]): Progress {
     first_accessed: SHELVED,
     last_accessed: SHELVED,
     completed_at: null,
+    completion_basis: completion >= 100 ? 'pages' : '',
+    pages_read: r.saved.read.length,
+    pages: r.book.pages,
   };
 }

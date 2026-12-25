@@ -38,7 +38,8 @@ export default function LibraryReaderScreen() {
 /**
  * The library item from the API in the reader's design. A book Maple holds is read inside
  * the reader as pages that scroll (recording the visit and the learner's page); a web address opens from
- * the reader's button and records a visit. Mark as Completed records it finished.
+ * the reader's button and records a visit. Mark as Completed records it finished; Maple says no while most of a
+ * book's pages are unread.
  */
 function LiveReader({ id, openAt }: { id: string; openAt?: number }) {
   const { pending, error, missing, book, retry } = useLiveBook(id);
@@ -71,7 +72,7 @@ function LiveReaderView({ b, openAt }: { b: LiveBook; openAt?: number }) {
   };
   const complete = () =>
     record.mutate(
-      { item: b.id, completion: 100, position: b.lastPosition },
+      { item: b.id, completion: 100, position: b.lastPosition, finished: true },
       { onSuccess: () => toast('Marked as completed in your library.'), onError: (e) => toast(e.message) },
     );
   const props = { b, onOpen: () => void open(), onComplete: complete, saving: record.isPending };

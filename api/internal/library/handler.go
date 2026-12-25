@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"math"
 	"net/http"
 	"slices"
 	"strconv"
@@ -16,6 +15,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
 const (
@@ -32,8 +32,10 @@ type Store interface {
 	Create(ctx context.Context, by int64, d Draft) (pgtype.UUID, error)
 	Update(ctx context.Context, by int64, before Item, d Draft, action, notes string) error
 	Archive(ctx context.Context, by int64, item Item) error
-	SaveProgress(ctx context.Context, studentID int64, p ProgressInput) (Progress, error)
-	ItemProgress(ctx context.Context, studentID int64, item pgtype.UUID) (Progress, error)
+	SaveProgress(ctx context.Context, student int64, book Edition, in ProgressInput) (Progress, error)
+	ItemProgress(ctx context.Context, student int64, book Edition, item pgtype.UUID) (Progress, error)
+	BookFile(ctx context.Context, item pgtype.UUID) (dbgen.BookFileRow, error)
+	SetBookPages(ctx context.Context, item pgtype.UUID, e Edition) error
 	Continue(ctx context.Context, v Viewer) ([]Continue, error)
 	ClassOwner(ctx context.Context, classID int64) (school, teacher int64, err error)
 	ShareWithClass(ctx context.Context, sh Share) (int64, error)
@@ -254,65 +256,6 @@ func (h *Handler) archive(w http.ResponseWriter, r *http.Request) {
 }
 
 // ---- progress -------------------------------------------------------------------
-
-func (h *Handler) progress(w http.ResponseWriter, r *http.Request) {
-	v, ok := h.viewer(w, r)
-	if !ok {
-		return
-	}
-	if v.Role != "student" {
-		forbidden(w, "Progress is recorded for learners.")
-		return
-	}
-	var in struct {
-		Item          string  `json:"item"`
-		Completion    float64 `json:"completion"`
-		Position      int32   `json:"position"`
-		ActiveSeconds int32   `json:"active_seconds"`
-		NewVisit      bool    `json:"new_visit"`
-	}
-	if err := httpx.DecodeJSON(r, &in); err != nil || math.IsNaN(in.Completion) || in.Completion < 0 || in.Completion > 100 ||
-		in.Position < 0 || in.ActiveSeconds < 0 || in.ActiveSeconds > maxActive {
-		badRequest(w, "Send the item, completion from 0 to 100, and the position and active seconds.")
-		return
-	}
-	item, ok := h.visible(w, r, v, in.Item)
-	if !ok {
-		return
-	}
-	itemID, _ := parseID(item.ID)
-	saved, err := h.store.SaveProgress(r.Context(), v.UserID, ProgressInput{
-		Item: itemID, Completion: in.Completion, Position: in.Position, ActiveSeconds: in.ActiveSeconds, NewVisit: in.NewVisit,
-	})
-	if err != nil {
-		serverError(w, "save progress", err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusOK, saved)
-}
-
-// itemProgress is the signed-in learner's progress on one item they can see.
-func (h *Handler) itemProgress(w http.ResponseWriter, r *http.Request) {
-	v, ok := h.viewer(w, r)
-	if !ok {
-		return
-	}
-	if v.Role != "student" {
-		forbidden(w, "Progress is recorded for learners.")
-		return
-	}
-	item, ok := h.visible(w, r, v, chi.URLParam(r, "id"))
-	if !ok {
-		return
-	}
-	itemID, _ := parseID(item.ID)
-	p, err := h.store.ItemProgress(r.Context(), v.UserID, itemID)
-	if err != nil {
-		serverError(w, "item progress", err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusOK, p)
-}
 
 func (h *Handler) continueList(w http.ResponseWriter, r *http.Request) {
 	v, ok := h.viewer(w, r)

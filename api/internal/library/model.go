@@ -40,7 +40,6 @@ const (
 	maxURL         = 1_000
 	maxLanguage    = 10
 	maxReason      = 2_000
-	maxActive      = 24 * 60 * 60
 	// maxSupplementary and maxOutcomes bound an item's place on the curriculum (6c).
 	maxSupplementary = 120
 	maxOutcomes      = 20
@@ -138,6 +137,11 @@ type Progress struct {
 	FirstAccessed        *time.Time `json:"first_accessed"`
 	LastAccessed         *time.Time `json:"last_accessed"`
 	CompletedAt          *time.Time `json:"completed_at"`
+	// CompletionBasis is what a finished item rests on: the "pages" read, or what the learner "said"; "" until then.
+	CompletionBasis string `json:"completion_basis"`
+	// PagesRead of Pages, in a book whose pages Maple can count (Pages is 0 for anything else).
+	PagesRead int32 `json:"pages_read"`
+	Pages     int32 `json:"pages"`
 }
 
 // Continue is an unfinished item on the "continue" list.

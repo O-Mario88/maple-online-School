@@ -16191,7 +16191,11 @@ paths:
   /api/v1/library/progress/:
     post:
       summary: Record a learner's progress on an item (students)
-      description: Completion never goes backwards; 95% or more counts as finished.
+      description: >-
+        A book whose pages Maple can count is read from the time between two reports, by the server's clock, which counts
+        for the page of the earlier one (at most a minute a report). A page is read after ten seconds, and the book is
+        finished at 95% of its pages; completion is ignored. Anything else is finished on the learner's word once they
+        have opened it. Completion never goes backwards. 409 `not_read_yet` or `not_opened` when it can't be finished yet.
       requestBody:
         required: true
         content:
@@ -16205,6 +16209,7 @@ paths:
               schema: { $ref: "#/components/schemas/LibraryProgress" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "Not opened, or not read yet", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/library/shelf/:
     get:
       summary: The reader's My Books, bookmarks, notes, recent and finished reading, and subjects' resources from before
@@ -32390,7 +32395,7 @@ components:
         note: { type: string, maxLength: 1000 }
     ReadingRow:
       type: object
-      required: [item, title, content_type, external_url, file_url, due_date, required, assigned, completed]
+      required: [item, title, content_type, external_url, file_url, due_date, required, assigned, completed, said]
       properties:
         item: { type: string, format: uuid }
         title: { type: string }
@@ -32401,6 +32406,7 @@ components:
         required: { type: boolean }
         assigned: { type: integer }
         completed: { type: integer }
+        said: { type: integer, description: How many of the completed ones rest on the learner's own word }
     AssignedReading:
       type: object
       required: [id, student, item, title, content_type, external_url, file_url, required, note, due_date, completion_percentage, is_completed]
@@ -32424,12 +32430,12 @@ components:
       properties:
         item: { type: string, format: uuid }
         completion: { type: number, minimum: 0, maximum: 100 }
-        position: { type: integer, minimum: 0 }
-        active_seconds: { type: integer, minimum: 0 }
+        position: { type: integer, minimum: 0, description: "The page the learner is on, in a book" }
         new_visit: { type: boolean }
+        finished: { type: boolean, description: The learner says they are done }
     LibraryProgress:
       type: object
-      required: [view_count, active_time_seconds, completion_percentage, last_position, is_completed, status]
+      required: [view_count, active_time_seconds, completion_percentage, last_position, is_completed, status, completion_basis, pages_read, pages]
       properties:
         view_count: { type: integer }
         active_time_seconds: { type: integer }
@@ -32440,6 +32446,9 @@ components:
         first_accessed: { type: [string, "null"], format: date-time }
         last_accessed: { type: [string, "null"], format: date-time }
         completed_at: { type: [string, "null"], format: date-time }
+        completion_basis: { type: string, enum: ["", pages, said], description: "What finishing it rests on: the pages read, or the learner's word" }
+        pages_read: { type: integer }
+        pages: { type: integer, description: 0 when the item has no pages Maple can count }
     LibraryNote:
       type: object
       description: One of a reader's own notes on a page of a book

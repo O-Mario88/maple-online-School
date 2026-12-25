@@ -186,3 +186,10 @@ The findings above keep what was seen on 24 December. What has been put right si
   (`TestASilentMemberOfAGroupIsAssessedOnlyOnSomethingOfTheirOwn`, `TestAnAnswerHeardCountsAsAMembersOwnPart`,
   `TestWhatATeamHandedInIsKeptVersionByVersion`). Checked in the running app on the teacher's Project Work tab. The earlier
   versions are in the API and have no place on the page yet.
+- **6.2 (F-28), the reading, 25 December.** Maple counts the pages of the book itself and credits the time between two
+  reports, by the server's clock, to the page of the earlier one (migration 00408). A page is read after ten seconds; the
+  book is finished at 95% of its pages, with nothing to press. "Mark as Completed" is refused with "You have read 0 of 4
+  pages" until then. A web page or a video, which Maple can't count, is finished on the learner's word once they have opened
+  it; the teacher's reading list says how many are so (`said`), and the parent's figures count only books read. A book
+  finished before this change keeps its place and counts as the learner's word. Tests:
+  `reading_pages_integration_test.go`. Checked in the running app: a four-page book refused, then read and finished.

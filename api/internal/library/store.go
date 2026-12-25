@@ -24,15 +24,6 @@ const (
 	foreignKeyViolation = "23503"
 )
 
-// ProgressInput is one progress report from a learner.
-type ProgressInput struct {
-	Item          pgtype.UUID
-	Completion    float64
-	Position      int32
-	ActiveSeconds int32
-	NewVisit      bool
-}
-
 // PostgresStore implements Store.
 type PostgresStore struct {
 	pool *pgxpool.Pool
@@ -233,41 +224,6 @@ func logChange(ctx context.Context, q *dbgen.Queries, itemID pgtype.UUID, by int
 }
 
 // ---- progress -------------------------------------------------------------------
-
-func (s *PostgresStore) SaveProgress(ctx context.Context, studentID int64, p ProgressInput) (Progress, error) {
-	completion, err := numeric(p.Completion)
-	if err != nil {
-		return Progress{}, err
-	}
-	r, err := s.q.SaveProgress(ctx, dbgen.SaveProgressParams{
-		ActiveSeconds: p.ActiveSeconds, Completion: completion, Position: p.Position,
-		ItemID: p.Item, StudentID: studentID, NewVisit: p.NewVisit,
-	})
-	if err != nil {
-		return Progress{}, fmt.Errorf("save progress: %w", err)
-	}
-	return toProgress(dbgen.LearnerItemProgressRow(r)), nil
-}
-
-// ItemProgress is the learner's progress on the item; an item never opened is not started.
-func (s *PostgresStore) ItemProgress(ctx context.Context, studentID int64, item pgtype.UUID) (Progress, error) {
-	r, err := s.q.LearnerItemProgress(ctx, dbgen.LearnerItemProgressParams{StudentID: studentID, ItemID: item})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return Progress{CompletionPercentage: notStartedPercent, Status: notStarted}, nil
-	}
-	if err != nil {
-		return Progress{}, fmt.Errorf("item progress: %w", err)
-	}
-	return toProgress(r), nil
-}
-
-func toProgress(r dbgen.LearnerItemProgressRow) Progress {
-	return Progress{
-		ViewCount: r.ViewCount, ActiveTimeSeconds: r.ActiveTimeSeconds, CompletionPercentage: decimal(r.CompletionPercentage),
-		LastPosition: r.LastPosition, IsCompleted: r.IsCompleted, Status: r.Status, FirstAccessed: optTime(r.FirstAccessed),
-		LastAccessed: optTime(r.LastAccessed), CompletedAt: optTime(r.CompletedAt),
-	}
-}
 
 func (s *PostgresStore) Continue(ctx context.Context, v Viewer) ([]Continue, error) {
 	rows, err := s.q.ContinueLearning(ctx, dbgen.ContinueLearningParams{StudentID: v.UserID, MemberSchools: v.Members, ClassIds: v.Classes})

@@ -44604,7 +44604,7 @@ export interface paths {
         put?: never;
         /**
          * Record a learner's progress on an item (students)
-         * @description Completion never goes backwards; 95% or more counts as finished.
+         * @description A book whose pages Maple can count is read from the time between two reports, by the server's clock, which counts for the page of the earlier one (at most a minute a report). A page is read after ten seconds, and the book is finished at 95% of its pages; completion is ignored. Anything else is finished on the learner's word once they have opened it. Completion never goes backwards. 409 `not_read_yet` or `not_opened` when it can't be finished yet.
          */
         post: {
             parameters: {
@@ -44630,6 +44630,15 @@ export interface paths {
                 };
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description Not opened, or not read yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -73104,6 +73113,8 @@ export interface components {
             required: boolean;
             assigned: number;
             completed: number;
+            /** @description How many of the completed ones rest on the learner's own word */
+            said: number;
         };
         AssignedReading: {
             /** Format: uuid */
@@ -73130,9 +73141,11 @@ export interface components {
             /** Format: uuid */
             item: string;
             completion: number;
+            /** @description The page the learner is on, in a book */
             position?: number;
-            active_seconds?: number;
             new_visit?: boolean;
+            /** @description The learner says they are done */
+            finished?: boolean;
         };
         LibraryProgress: {
             view_count: number;
@@ -73148,6 +73161,14 @@ export interface components {
             last_accessed?: string | null;
             /** Format: date-time */
             completed_at?: string | null;
+            /**
+             * @description What finishing it rests on: the pages read, or the learner's word
+             * @enum {string}
+             */
+            completion_basis: "" | "pages" | "said";
+            pages_read: number;
+            /** @description 0 when the item has no pages Maple can count */
+            pages: number;
         };
         /** @description One of a reader's own notes on a page of a book */
         LibraryNote: {

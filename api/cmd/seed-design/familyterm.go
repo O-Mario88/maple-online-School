@@ -154,9 +154,9 @@ func (s *seeder) moreBooks(learner int64, now time.Time) error {
 		  ORDER BY i.title LIMIT $2),
 		read AS (
 		  INSERT INTO resources_contentengagement (id, view_count, active_time_seconds, completion_percentage, last_position,
-		    is_completed, first_accessed, last_accessed, completed_at, content_item_id, student_id, status)
+		    is_completed, first_accessed, last_accessed, completed_at, content_item_id, student_id, status, completion_basis)
 		  SELECT gen_random_uuid(), 4, 5400, 100, 0, true, $3::timestamptz + make_interval(days => 4 * n::int),
-		    $3::timestamptz + make_interval(days => 4 * n::int + 3), $3::timestamptz + make_interval(days => 4 * n::int + 3), id, $1, 'completed'
+		    $3::timestamptz + make_interval(days => 4 * n::int + 3), $3::timestamptz + make_interval(days => 4 * n::int + 3), id, $1, 'completed', 'pages'
 		  FROM picked RETURNING content_item_id, view_count)
 		-- The library's views stay the design's: what the records now hold is no longer brought forward.
 		UPDATE library_item_brought_forward b SET views = GREATEST(b.views - read.view_count, 0)
