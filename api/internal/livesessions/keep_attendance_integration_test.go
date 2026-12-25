@@ -65,7 +65,13 @@ func TestAClassThatEndedKeepsWhoCame(t *testing.T) {
 	teams, teamsLesson := held(start)
 	exec(`UPDATE live_sessions_livesession SET provider = 'microsoft_teams', provider_event_id = 'M-waiting' WHERE id = $1`, teams)
 	joins(teams, w.student, start)
-	early, earlyLesson := held(start)
+	excused, excusedLesson := held(start)
+	joins(excused, w.student, start)
+	away := w.w.Person("student", "student", w.school)
+	w.w.Enrol(w.class, away)
+	exec(`INSERT INTO family_absence_excuses (parent_user_id, child_user_id, reason, excuse_date) VALUES ($1, $2, 'Sick', ($3::timestamptz AT TIME ZONE 'Africa/Kampala')::date)`,
+		w.w.Person("parent", "", 0), away, start)
+	early, earlyLesson := held(start) // enrols everyone a month back
 	joins(early, w.student, start.Add(-3*time.Minute))
 	exec(`UPDATE live_sessions_livesession SET ended_at = $2 WHERE id = $1`, early, start.Add(40*time.Minute))
 
@@ -73,6 +79,7 @@ func TestAClassThatEndedKeepsWhoCame(t *testing.T) {
 	pass() // a second pass adds nothing
 	want("a learner who came", lesson, w.student, "present 58")
 	want("a learner who never opened the room", lesson, w.classmate, "absent 0")
+	want("a learner whose parent explained it", excusedLesson, away, "excused 0")
 	want("a learner in a class still running", runningLesson, w.student, "")
 	want("a class nobody came to", emptyLesson, w.student, "")
 	want("a learner 15 minutes late", lateLesson, w.student, "late 45")

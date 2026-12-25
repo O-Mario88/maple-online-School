@@ -19331,17 +19331,6 @@ paths:
           description: OK
           content: { application/json: { schema: { $ref: "#/components/schemas/FamilyParentAcademicsResponse" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
-  /api/v1/family/academics/report-cards/{id}/download/:
-    get:
-      summary: "Download one of the child's report cards"
-      parameters:
-        - { name: id, in: path, required: true, schema: { type: string } }
-      responses:
-        "200":
-          description: The report card as a text file (Content-Disposition attachment, its file name)
-          content: { text/plain: { schema: { type: string } } }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { description: "Report card not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/family/messages/:
     get:
       summary: "The parent's conversations with the school and the meetings booked"
@@ -19448,7 +19437,7 @@ paths:
         "404": { description: "Office hour slot not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/family/portal/attendance/:
     get:
-      summary: "The chosen child's attendance"
+      summary: "The chosen child's week so far: the school's gate and daily register, their live classes, and absences a guardian explained"
       parameters:
         - { name: child, in: query, required: false, schema: { type: string } }
       responses:
@@ -19460,7 +19449,7 @@ paths:
         "403": { description: "That child is not linked to your account. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/family/portal/attendance/excuse/:
     post:
-      summary: "Excuse one of the child's absences"
+      summary: "Say the child can't come today: the class teacher is told and the day's registers start from it. Said again, it changes what was said"
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/FamilyExcuseAbsenceInput" } } }
@@ -19468,9 +19457,10 @@ paths:
         "201":
           description: Created
           content: { application/json: { schema: { $ref: "#/components/schemas/FamilyAbsenceExcuseRecord" } } }
-        "400": { description: "Send a valid excuse payload. (invalid_json); Select a linked child before excusing an absence. (invalid_child)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "400": { description: "Send a valid excuse payload. (invalid_json); Select a linked child before excusing an absence. (invalid_child); A reason the page doesn't offer, or a note over 300 letters (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: "That child is not linked to your account. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The child isn't in a class with a teacher, so there is nobody to tell (nobody_to_tell)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/learner/passport/:
     get:
       summary: "The learner's skills passport: verified skills, badges and evidence (learners)"

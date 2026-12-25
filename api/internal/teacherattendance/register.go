@@ -184,12 +184,15 @@ func (h *Handler) rows(ctx context.Context, q db, m sessionMeta) ([]Row, error) 
 		  WHERE r.session_id = $1 AND NOT EXISTS (
 		    SELECT 1 FROM classes_classenrollment e WHERE e.enrolled_class_id = $2 AND e.status = 'active' AND e.student_id = r.student_id))
 		SELECT u.id, u.full_name, r.joined_at, r.left_at, r.engagement_pct::int, r.status, COALESCE(r.reason_code, ''),
-		       COALESCE(r.notes, ''), COALESCE(b.full_name, ''), r.set_at
+		       COALESCE(r.notes, ''), COALESCE(b.full_name, ''), r.set_at, COALESCE(x2.said, '')
 		FROM roster x
 		JOIN accounts_user u ON u.id = x.student_id
 		LEFT JOIN live_class_register r ON r.session_id = $1 AND r.student_id = u.id
 		LEFT JOIN accounts_user b ON b.id = r.set_by
-		ORDER BY x.since NULLS LAST, u.id`, m.id, m.class)
+		LEFT JOIN LATERAL (SELECT f.reason || CASE WHEN f.note = '' THEN '' ELSE ': ' || f.note END AS said FROM family_absence_excuses f
+		                   WHERE f.child_user_id = u.id AND f.excuse_date = ($3::timestamptz AT TIME ZONE 'Africa/Kampala')::date
+		                   ORDER BY f.id DESC LIMIT 1) x2 ON true
+		ORDER BY x.since NULLS LAST, u.id`, m.id, m.class, m.start)
 	if err != nil {
 		return nil, fmt.Errorf("load the register's learners: %w", err)
 	}
@@ -200,8 +203,9 @@ func (h *Handler) rows(ctx context.Context, q db, m sessionMeta) ([]Row, error) 
 	for res.Next() {
 		var row Row
 		var set *string
+		var said string
 		if err := res.Scan(&row.ID, &row.Name, &row.JoinedAt, &row.LeftAt, &row.Engagement, &set, &row.ReasonCode,
-			&row.Notes, &row.SetBy, &row.SetAt); err != nil {
+			&row.Notes, &row.SetBy, &row.SetAt, &said); err != nil {
 			return nil, fmt.Errorf("read a register row: %w", err)
 		}
 		row.Cohort = m.cohort
@@ -209,6 +213,9 @@ func (h *Handler) rows(ctx context.Context, q db, m sessionMeta) ([]Row, error) 
 		row.Status = row.AutoStatus
 		if set != nil {
 			row.Status = *set
+		} else if row.AutoStatus == absent && said != "" {
+			// A parent told the school before the register: it starts as excused, with what they said, and the teacher decides.
+			row.Status, row.ReasonCode, row.Notes = excused, guardianNote, said
 		}
 		if row.JoinedAt != nil && row.LeftAt == nil {
 			row.LeftAt = leftBy(m.end, now)

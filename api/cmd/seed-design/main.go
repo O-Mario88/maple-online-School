@@ -328,9 +328,9 @@ func run() error {
 	fmt.Printf("Stored %d announcements and %d multi-channel broadcasts with thumbnails.\n", annCount, bcCount)
 	parentKids, err := seedParentPortal(ctx, pool, exported, *appRoot, s.accountEmails["parent"])
 	if err != nil {
-		return fmt.Errorf("parent portal settings and academics: %w", err)
+		return fmt.Errorf("parent portal settings: %w", err)
 	}
-	fmt.Printf("Stored the parent portal settings and academics for %d linked children.\n", parentKids)
+	fmt.Printf("Stored the parent portal settings for %d linked children.\n", parentKids)
 	parentThreads, parentMeetings, err := seedParentMessages(ctx, pool, exported, *appRoot, s.accountEmails["parent"])
 	if err != nil {
 		return fmt.Errorf("parent portal messages and meetings: %w", err)
@@ -346,11 +346,11 @@ func run() error {
 		return fmt.Errorf("school admin rosters: %w", err)
 	}
 	fmt.Printf("Stored School Admin roster staging batch (%d rows) and %d recent imports.\n", rosterRows, rosterHistory)
-	famApp, famAtt, err := seedFamilyExtras(ctx, pool, exported, s.accountEmails["parent"])
+	famApp, err := seedFamilyExtras(ctx, pool, exported, s.accountEmails["parent"])
 	if err != nil {
-		return fmt.Errorf("family approvals and attendance: %w", err)
+		return fmt.Errorf("family approvals: %w", err)
 	}
-	fmt.Printf("Stored %d parent approval requests/office hours and %d attendance days.\n", famApp, famAtt)
+	fmt.Printf("Stored %d parent approval requests/office hours.\n", famApp)
 	tMods, tAssets, err := seedTeacherSuite(ctx, pool, exported, *appRoot, s.accountEmails["teacher"])
 	if err != nil {
 		return fmt.Errorf("teacher workspace suite: %w", err)
@@ -695,6 +695,10 @@ func run() error {
 		return fmt.Errorf("the digest's week: %w", err)
 	}
 	fmt.Println("Stored the design learner's register this week, his teacher's voice note to his family and photos of his classes.")
+	if err := seedFamilyWeek(ctx, pool, exported, s.accountEmails["parent"], time.Now()); err != nil {
+		return fmt.Errorf("the family's week: %w", err)
+	}
+	fmt.Println("Stored the design family's week at the school's gate and on its register, with the absence they explained.")
 	attendanceFigures, err := seedAttendancePage(ctx, s, exported, *appRoot, time.Now())
 	if err != nil {
 		return fmt.Errorf("attendance: %w", err)

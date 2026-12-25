@@ -42,8 +42,8 @@ describe('adaptParentAcademics', () => {
       voice: '',
       voice_seconds: 0,
     },
-    report_card: { id: 10, title: 'Term 1 Report Card', year: 'Academic Year 2026', status: 'Published', date: '15 Sept 2026', size: '2.0 MB', file: '/api/v1/family/academics/report-cards/10/download/' },
-    past_reports: [{ id: 11, term: 'Term 3, 2025', size: '2.1 MB', file: '/api/v1/family/academics/report-cards/11/download/' }],
+    report_card: { id: 10, title: 'Term 1 Report Card', year: 'Academic Year 2026', status: 'Published', date: '15 Sept 2026', size: '2.0 MB', file: '/api/v1/family/report-cards/10.pdf' },
+    past_reports: [{ id: 11, term: 'Term 3, 2025', size: '2.1 MB', file: '/api/v1/family/report-cards/11.pdf' }],
   };
 
   it('maps API payload onto ParentAcademicsPortalData with resolved URLs and IDs', () => {

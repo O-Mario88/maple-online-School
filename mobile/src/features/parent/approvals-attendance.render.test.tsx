@@ -10,6 +10,8 @@ jest.mock('@/lib/api/client', () => ({
   session: { fetch: (...args: unknown[]) => mockFetch(...args) },
 }));
 jest.mock('@/lib/mock', () => ({ mockData: () => null }));
+let mockChosen: number | undefined;
+jest.mock('./frame-api', () => ({ useChosenChildLearner: () => ({ learner: mockChosen, waiting: false }) }));
 jest.mock('@/lib/toast', () => ({ toast: jest.fn() }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
@@ -90,6 +92,30 @@ describe('Live Family Approvals & Attendance', () => {
       const call = mockFetch.mock.calls.find(([r]) => (r as Request).url.endsWith('/api/v1/family/portal/attendance/excuse/'));
       expect(call).toBeDefined();
     });
+  });
+
+  it('opens on the child chosen in the top bar, and excuses that child', async () => {
+    mockChosen = 43;
+    const children = [{ id: 42, name: 'Mary N.' }, { id: 43, name: 'Daniel Okello' }];
+    mockFetch.mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ children, feed: [], excuses: [] }), { status: 200 })));
+    await wrap(<FamilyAttendanceScreen />);
+    await fireEvent.press(await screen.findByText('Excuse today'));
+    const sent = () => mockFetch.mock.calls.map(([r]) => r as Request).find((r) => r.url.endsWith('/attendance/excuse/'));
+    await waitFor(() => expect(sent()).toBeDefined());
+    expect(((await sent()!.clone().json()) as { child_user_id: number }).child_user_id).toBe(43);
+    expect((mockFetch.mock.calls[0][0] as Request).url).toContain('?child=43');
+    mockChosen = undefined;
+  });
+
+  it('says why an excuse was refused, and never that it was sent', async () => {
+    const said = "Your child isn't in a class with a teacher on Maple yet, so there is nobody to tell.";
+    mockFetch
+      .mockResolvedValueOnce(new Response(JSON.stringify({ children: [{ id: 42, name: 'Daniel Okello' }], feed: [], excuses: [] }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ code: 'nobody_to_tell', detail: said }), { status: 409 }));
+    await wrap(<FamilyAttendanceScreen />);
+    await fireEvent.press(await screen.findByText('Excuse today'));
+    expect(await screen.findByText(said)).toBeTruthy();
+    expect(screen.queryByText('Sent to the school')).toBeNull();
   });
 
   it('shows empty state when a parent has no linked children', async () => {

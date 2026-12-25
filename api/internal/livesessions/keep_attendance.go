@@ -18,7 +18,8 @@ const (
 )
 
 // KeepAttendance writes down who came to each live class that has ended, for everything in Maple that reads attendance,
-// and says how many classes it finished. A mark already made stays. A class nobody was seen at is left unmarked: Maple
+// and says how many classes it finished. A mark already made stays. A learner whose parent
+// said they couldn't come that day is excused. A class nobody was seen at is left unmarked: Maple
 // can't tell it from one held elsewhere. A Teams class waits for its report, or until Maple stops asking for it.
 func (s *PostgresStore) KeepAttendance(ctx context.Context, now time.Time) (int, error) {
 	done := 0
@@ -82,7 +83,9 @@ func (s *PostgresStore) keepClass(ctx context.Context, session int64, now time.T
 			  UNION SELECT r.student_id FROM live_class_register r WHERE r.session_id = $1 AND r.joined_at IS NOT NULL
 			)
 			INSERT INTO lessons_lessonattendance (status, duration_minutes, recorded_at, lesson_id, student_id, worked_out)
-			SELECT CASE WHEN r.joined_at IS NULL THEN 'absent' WHEN r.joined_at > s.starts + $2::interval THEN 'late' ELSE 'present' END,
+			SELECT CASE WHEN r.joined_at IS NULL AND EXISTS (SELECT 1 FROM family_absence_excuses f WHERE f.child_user_id = p.student_id
+			                AND f.excuse_date = (s.starts AT TIME ZONE 'Africa/Kampala')::date) THEN 'excused'
+			            WHEN r.joined_at IS NULL THEN 'absent' WHEN r.joined_at > s.starts + $2::interval THEN 'late' ELSE 'present' END,
 			       CASE WHEN r.joined_at IS NULL THEN 0
 			            ELSE GREATEST(0, round(extract(epoch FROM LEAST(COALESCE(r.left_at, s.ends), s.ends) - GREATEST(r.joined_at, s.starts)) / 60))::int END,
 			       s.ends, s.lesson_id, p.student_id, true

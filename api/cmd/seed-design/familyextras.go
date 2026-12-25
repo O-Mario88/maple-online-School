@@ -37,18 +37,18 @@ type linkedChildRow struct {
 	FullName string
 }
 
-func seedFamilyExtras(ctx context.Context, pool *pgxpool.Pool, exported pagesExport, parentEmail string) (int, int, error) {
+func seedFamilyExtras(ctx context.Context, pool *pgxpool.Pool, exported pagesExport, parentEmail string) (int, error) {
 	raw, ok := exported.Pages["family"]
 	if !ok {
-		return 0, 0, fmt.Errorf("pages export missing family page")
+		return 0, fmt.Errorf("pages export missing family page")
 	}
 	var fam familyExtrasExport
 	if err := json.Unmarshal(raw, &fam); err != nil {
-		return 0, 0, fmt.Errorf("parse family extras: %w", err)
+		return 0, fmt.Errorf("parse family extras: %w", err)
 	}
 	var parentID int64
 	if err := pool.QueryRow(ctx, `SELECT id FROM accounts_user WHERE email = $1`, parentEmail).Scan(&parentID); err != nil {
-		return 0, 0, fmt.Errorf("find parent %s: %w", parentEmail, err)
+		return 0, fmt.Errorf("find parent %s: %w", parentEmail, err)
 	}
 
 	// Resolve real approved linked children from parent_portal_parentstudentlink.
@@ -61,20 +61,20 @@ func seedFamilyExtras(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 		 WHERE pp.user_id = $1 AND l.consent_status = 'approved'
 		 ORDER BY l.id ASC`, parentID)
 	if err != nil {
-		return 0, 0, fmt.Errorf("load linked children for %s: %w", parentEmail, err)
+		return 0, fmt.Errorf("load linked children for %s: %w", parentEmail, err)
 	}
 	var children []linkedChildRow
 	for rows.Next() {
 		var c linkedChildRow
 		if err := rows.Scan(&c.ID, &c.FullName); err != nil {
 			rows.Close()
-			return 0, 0, err
+			return 0, err
 		}
 		children = append(children, c)
 	}
 	rows.Close()
 	if len(children) == 0 {
-		return 0, 0, fmt.Errorf("parent %s has no approved linked children", parentEmail)
+		return 0, fmt.Errorf("parent %s has no approved linked children", parentEmail)
 	}
 
 	matchChild := func(label string) int64 {
@@ -105,7 +105,7 @@ func seedFamilyExtras(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 			    rating_label = EXCLUDED.rating_label,
 			    price_ugx = EXCLUDED.price_ugx`,
 			parentID, childID, a.ID, a.Item, a.Requested, a.Teacher, a.Verified, rating, a.PriceUGX); err != nil {
-			return 0, 0, err
+			return 0, err
 		}
 		approvalsAndHours++
 	}
@@ -116,27 +116,10 @@ func seedFamilyExtras(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 			ON CONFLICT (parent_user_id, slot_label, teacher_name) DO UPDATE SET
 			    place_label = EXCLUDED.place_label`,
 			parentID, o.Slot, o.Teacher, o.Place); err != nil {
-			return 0, 0, err
+			return 0, err
 		}
 		approvalsAndHours++
 	}
 
-	attCount := 0
-	for _, child := range children {
-		for idx, d := range fam.AttendanceFeed {
-			if _, err := pool.Exec(ctx, `
-				INSERT INTO family_attendance_records
-				    (parent_user_id, child_user_id, day_label, detail, status, sort_order)
-				VALUES ($1, $2, $3, $4, $5, $6)
-				ON CONFLICT (parent_user_id, child_user_id, day_label) DO UPDATE SET
-				    detail = EXCLUDED.detail,
-				    status = EXCLUDED.status,
-				    sort_order = EXCLUDED.sort_order`,
-				parentID, child.ID, d.Day, d.Detail, d.Status, idx+1); err != nil {
-				return 0, 0, err
-			}
-			attCount++
-		}
-	}
-	return approvalsAndHours, attCount, nil
+	return approvalsAndHours, nil
 }

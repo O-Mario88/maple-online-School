@@ -284,23 +284,7 @@ func (s *PostgresStore) ParentAttendance(ctx context.Context, userID int64, requ
 		return out, nil
 	}
 
-	fRows, err := s.pool.Query(ctx, `
-		SELECT id, child_user_id, day_label, detail, status
-		  FROM family_attendance_records
-		 WHERE parent_user_id = $1 AND child_user_id = $2
-		 ORDER BY sort_order ASC, id ASC`, userID, activeChildID)
-	if err != nil {
-		return out, fmt.Errorf("load attendance feed: %w", err)
-	}
-	defer fRows.Close()
-	for fRows.Next() {
-		var d AttendanceFeedDay
-		if err := fRows.Scan(&d.ID, &d.ChildUserID, &d.Day, &d.Detail, &d.Status); err != nil {
-			return out, err
-		}
-		out.Feed = append(out.Feed, d)
-	}
-	if err := fRows.Err(); err != nil {
+	if out.Feed, err = s.weekOf(ctx, userID, activeChildID, time.Now()); err != nil {
 		return out, err
 	}
 
@@ -322,48 +306,6 @@ func (s *PostgresStore) ParentAttendance(ctx context.Context, userID int64, requ
 		out.Excuses = append(out.Excuses, rec)
 	}
 	return out, eRows.Err()
-}
-
-func (s *PostgresStore) ExcuseAbsence(ctx context.Context, userID int64, in ExcuseAbsenceInput) (AbsenceExcuseRecord, error) {
-	if in.ChildUserID <= 0 {
-		return AbsenceExcuseRecord{}, errChildNotLinked
-	}
-	childName, err := s.linkedChildName(ctx, userID, in.ChildUserID)
-	if err != nil {
-		return AbsenceExcuseRecord{}, err
-	}
-
-	reason := strings.TrimSpace(in.Reason)
-	if reason == "" {
-		reason = "Sick"
-	}
-	note := strings.TrimSpace(in.Note)
-
-	var rec AbsenceExcuseRecord
-	err = s.pool.QueryRow(ctx, `
-		INSERT INTO family_absence_excuses (parent_user_id, child_user_id, reason, note)
-		VALUES ($1, $2, $3, $4)
-		RETURNING id, child_user_id, reason, note, to_char(excuse_date, 'YYYY-MM-DD'), created_at`,
-		userID, in.ChildUserID, reason, note).Scan(
-		&rec.ID, &rec.ChildUserID, &rec.Reason, &rec.Note, &rec.ExcuseDate, &rec.CreatedAt)
-	if err != nil {
-		return rec, err
-	}
-	rec.ChildName = childName
-
-	detail := fmt.Sprintf("Excused (%s)", reason)
-	if note != "" {
-		detail = fmt.Sprintf("Excused (%s) · %s", reason, note)
-	}
-	if _, err := s.pool.Exec(ctx, `
-		INSERT INTO family_attendance_records (parent_user_id, child_user_id, day_label, detail, status, sort_order)
-		VALUES ($1, $2, 'Today', $3, 'excused', 0)
-		ON CONFLICT (parent_user_id, child_user_id, day_label)
-		DO UPDATE SET detail = EXCLUDED.detail, status = 'excused'`,
-		userID, in.ChildUserID, detail); err != nil {
-		return rec, fmt.Errorf("update attendance register for excuse: %w", err)
-	}
-	return rec, nil
 }
 
 // ---- HTTP Handlers -----------------------------------------------------------
@@ -465,6 +407,14 @@ func (h *Handler) postExcuseAbsence(w http.ResponseWriter, r *http.Request) {
 	rec, err := h.store.ExcuseAbsence(r.Context(), user.ID, in)
 	if errors.Is(err, errChildNotLinked) {
 		httpx.WriteError(w, http.StatusForbidden, "forbidden", "That child is not linked to your account.")
+		return
+	}
+	if errors.Is(err, errNobodyToTell) {
+		httpx.WriteError(w, http.StatusConflict, "nobody_to_tell", "Your child isn't in a class with a teacher on Maple yet, so there is nobody to tell.")
+		return
+	}
+	if errors.Is(err, errExcuse) {
+		httpx.WriteError(w, http.StatusBadRequest, "bad_request", err.Error())
 		return
 	}
 	if err != nil {

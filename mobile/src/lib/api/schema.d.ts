@@ -55301,54 +55301,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/family/academics/report-cards/{id}/download/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Download one of the child's report cards */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The report card as a text file (Content-Disposition attachment, its file name) */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": string;
-                    };
-                };
-                401: components["responses"]["Unauthorized"];
-                /** @description Report card not found. (not_found) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/family/messages/": {
         parameters: {
             query?: never;
@@ -55803,7 +55755,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The chosen child's attendance */
+        /** The chosen child's week so far: the school's gate and daily register, their live classes, and absences a guardian explained */
         get: {
             parameters: {
                 query?: {
@@ -55862,7 +55814,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Excuse one of the child's absences */
+        /** Say the child can't come today: the class teacher is told and the day's registers start from it. Said again, it changes what was said */
         post: {
             parameters: {
                 query?: never;
@@ -55885,7 +55837,7 @@ export interface paths {
                         "application/json": components["schemas"]["FamilyAbsenceExcuseRecord"];
                     };
                 };
-                /** @description Send a valid excuse payload. (invalid_json); Select a linked child before excusing an absence. (invalid_child) */
+                /** @description Send a valid excuse payload. (invalid_json); Select a linked child before excusing an absence. (invalid_child); A reason the page doesn't offer, or a note over 300 letters (bad_request) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -55897,6 +55849,15 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 /** @description That child is not linked to your account. (forbidden) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The child isn't in a class with a teacher, so there is nobody to tell (nobody_to_tell) */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };

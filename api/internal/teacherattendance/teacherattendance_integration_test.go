@@ -151,6 +151,32 @@ func TestTheRegisterWorksOutEachLearnersStatusFromTheRoom(t *testing.T) {
 	}
 }
 
+// A parent's "Excuse an absence" says the class teacher sees it before the register, so the register starts from it.
+func TestAnAbsenceAParentExplainedStartsAsExcused(t *testing.T) {
+	w := newWorld(t)
+	parent := w.w.Person("parent", "", 0)
+	for _, child := range []int64{w.absentee, w.engaged} {
+		w.exec(t, `INSERT INTO family_absence_excuses (parent_user_id, child_user_id, reason, note, excuse_date)
+			VALUES ($1, $2, 'Sick', 'Fever', ($3::timestamptz AT TIME ZONE 'Africa/Kampala')::date)`, parent, child, w.start)
+	}
+	_, body := w.w.Call(w.teacher, http.MethodGet, w.registerFor(), nil)
+	row := rowOf(t, body, w.absentee)
+	if row["status"] != "excused" || row["auto_status"] != "absent" || row["reason_code"] != guardianNote || row["notes"] != "Sick: Fever" || row["set_by"] != "" {
+		t.Errorf("excused with what the parent said, and set by nobody yet: %v", row)
+	}
+	if came := rowOf(t, body, w.engaged); came["status"] != "present_engaged" || came["notes"] != "" {
+		t.Errorf("a learner who came is present whatever was said: %v", came)
+	}
+	code, body := w.w.Call(w.teacher, http.MethodPut, w.sessionURL(), map[string]any{"changes": []map[string]any{{"student": w.absentee, "status": "absent", "reason_code": "", "notes": ""}}})
+	if code != http.StatusOK || rowOf(t, body, w.absentee)["status"] != "absent" {
+		t.Errorf("the teacher decides: %d %v", code, body)
+	}
+}
+
+func (w world) registerFor() string {
+	return registerURL + "?session=" + strconv.FormatInt(w.session, 10)
+}
+
 func TestOnlyTheClassTeacherAndTheSchoolsLeadersSeeTheRegister(t *testing.T) {
 	w := newWorld(t)
 	if code, _ := w.w.Call(w.leader, http.MethodGet, registerURL+"?session="+strconv.FormatInt(w.session, 10), nil); code != http.StatusOK {

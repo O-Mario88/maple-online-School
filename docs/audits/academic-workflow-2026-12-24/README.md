@@ -233,6 +233,21 @@ The findings above keep what was seen on 24 December. What has been put right si
   until the mark is saved, and the three sign-offs before publishing are unchanged. Maple's own activities do not count
   toward a school's mark. Tests: `yearend/term_test.go`, `schoolreportcards/proposal_integration_test.go`. Checked in the
   running app as the headteacher, on a laptop's width only.
+- **7.2 (F-39, F-53), the parent's Academics and Attendance, 25 December.** Both pages read the child's own records; the
+  stored sample rows are never served and no longer seeded, and the text-file "report card" they offered is gone.
+  Academics counts assessed activities, projects and practicals that carry marks beside assignments, as they stand after
+  a correction, and lists the ones still to do. Work assessed by level alone has no percentage, so it is not among the
+  grades. A follow-up check is a separate record and is not counted. Attendance is this week's gate, daily register and
+  live classes; a day nobody recorded is left out, and staff's register notes are not shown. The page opens on the child
+  chosen in the top bar. Tests: `family/portal_academics_activities_integration_test.go`,
+  `family/portal_attendance_records_integration_test.go`. Checked in the running app on a laptop's and a phone's width.
+  Nothing in the app links to `/home`, so that part of F-53 needs no change; an ended link leaves the sidebar (F-38).
+- **F-76, found while reading for 7.2, fixed.** "Excuse an absence" says the class teacher sees it before the register,
+  but it reached nobody at the school. It now goes to the class teacher (or the subject teachers where there is no class
+  teacher) and the school's Attendance notices, once however often it is pressed. The live class register starts from it
+  as excused, and the teacher still decides. A child in no class gets a plain refusal instead of "Sent to the school".
+- **Left from 7.2.** The old sample tables (`parent_child_*`, `family_attendance_records`) stay in the database, unread.
+  The sample family's Daniel has no teacher's message yet, so that card is empty for him.
 - **F-75, found while checking 7.1, open.** The API lets a subject teacher and a class teacher enter and approve term
   marks, but `/admin/report-cards` is for school leaders only and no other page exists, so a teacher cannot do it in the
   app. A teacher's page needs Edwin's approval.
