@@ -105,3 +105,15 @@ The findings above keep what was seen on 24 December. What has been put right si
   paper. Handing either in shows the answers, so a later one is practice and stays on Progress as practice. A score a
   learner gave themselves against a model answer is not counted as independently passed. Another exercise on the topic
   is how a learner who missed the first one shows it.
+- **3.4 (F-12), 25 December.** The Skill Tree's engine now receives:
+  - the work really published for the learner on each topic, in place of "2, 2 and 2 published" for every topic. A topic
+    is still judged on two assignments, two exercises and two past papers; where fewer are published, it says that
+    evidence is still to come and gives no percentage. Missing evidence is no longer averaged in as zero.
+  - the topic's own curriculum and version, in place of Uganda's for everyone.
+  - the latest level a teacher gave on each learning outcome. Assessed and demonstrated outcomes are counted beside the
+    percentage and never turned into one, and a topic a teacher has assessed is no longer "not yet assessed".
+
+  Checked on the running services: Ronald Ochieng's four topics with evidence now show it (Fractions 2 of 10 outcomes
+  demonstrated, Data Collection 2 of 2, Business Arithmetic 1 of 3); before, two of them read "not yet assessed" and
+  Business Arithmetic read 0%. Most topics have too little published work for a percentage. The engine can still suggest
+  an exercise where none is left to do, which is part of stage 5.

@@ -153,6 +153,9 @@ func (h *Handler) gatherAuthoritativeSnapshot(ctx context.Context, user identity
 	if req.PastPapers, err = h.learnerPastPapers(ctx, req.LearnerID, user.ID, topics, byTopic); err != nil {
 		return req, err
 	}
+	if req.Practicals, err = h.learnerOutcomes(ctx, req.LearnerID, user.ID, topics, byTopic); err != nil {
+		return req, err
+	}
 	return req, nil
 }
 

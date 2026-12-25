@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -21,13 +22,19 @@ const maxEvidence = 300
 // teaches the learner.
 func (h *Handler) learnerSkills(ctx context.Context, learner int64, subjectFilter string, policyVersion int, taughtBy int64) ([]SkillPayload, error) {
 	rows, err := h.pool.Query(ctx, `
-		SELECT DISTINCT 'subject-' || s.id, s.name, COALESCE(cl.name, ''), t.id, t.name, COALESCE(t.term, 0), t."order"
+		SELECT DISTINCT 'subject-' || s.id, s.name, COALESCE(cl.name, ''), t.id, t.name, COALESCE(t.term, 0), t."order",
+		       COALESCE(NULLIF(k.display_name, ''), k.name, ''),
+		       COALESCE((SELECT v.version_label FROM curriculum_topiccompetency o JOIN curriculum_curriculumversion v ON v.id = o.curriculum_version_id
+		                 WHERE o.topic_id = t.id ORDER BY v.release_date DESC NULLS LAST, v.id DESC LIMIT 1), ''),
+		       ARRAY(SELECT o.id::text FROM curriculum_topiccompetency o WHERE o.topic_id = t.id ORDER BY o.id)
 		FROM classes_classenrollment e
 		JOIN classes_class c ON c.id = e.enrolled_class_id
 		JOIN institutions_institutionsubject i ON i.id = c.institution_subject_id
 		JOIN curriculum_topic t ON t.subject_id = i.subject_id AND t.class_level_id = c.class_level_id
 		JOIN curriculum_subject s ON s.id = t.subject_id
 		LEFT JOIN curriculum_classlevel cl ON cl.id = t.class_level_id
+		LEFT JOIN curriculum_educationlevel el ON el.id = cl.level_id
+		LEFT JOIN curriculum_curriculumtrack k ON k.id = el.track_id
 		WHERE e.student_id = $1 AND e.status = 'active'
 		  AND ($2 = '' OR 'subject-' || s.id = $2 OR lower(s.name) = lower($2))
 		  AND ($4::bigint = 0 OR c.teacher_id = $4)
@@ -37,49 +44,68 @@ func (h *Handler) learnerSkills(ctx context.Context, learner int64, subjectFilte
 		return nil, fmt.Errorf("learner topics: %w", err)
 	}
 	defer rows.Close()
-	skills := []SkillPayload{}
+	topics := []learnerTopic{}
+	ids := []int64{}
 	for rows.Next() {
-		var subKey, subName, className, topicName string
-		var topicID int64
-		var term, order int
-		if err := rows.Scan(&subKey, &subName, &className, &topicID, &topicName, &term, &order); err != nil {
+		var t learnerTopic
+		var order int
+		if err := rows.Scan(&t.SubjectKey, &t.Subject, &t.Class, &t.ID, &t.Name, &t.Term, &order, &t.Curriculum, &t.Version, &t.Outcomes); err != nil {
 			return nil, fmt.Errorf("learner topic: %w", err)
 		}
-		skills = append(skills, topicSkill(subKey, subName, className, topicID, topicName, term, policyVersion))
+		topics, ids = append(topics, t), append(ids, t.ID)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("learner topics: %w", err)
 	}
+	work, err := h.publishedWork(ctx, learner, ids)
+	if err != nil {
+		return nil, err
+	}
+	skills := make([]SkillPayload, 0, len(topics))
+	for _, t := range topics {
+		skills = append(skills, topicSkill(t, work[t.ID], policyVersion))
+	}
 	return skills, nil
 }
 
-func topicSkill(subKey, subName, className string, topicID int64, topicName string, term, policyVersion int) SkillPayload {
-	skillID := fmt.Sprintf("skill-%s-t%d", subKey, topicID)
+// learnerTopic is a topic of the learner's classes with the curriculum it belongs to and its learning outcomes.
+type learnerTopic struct {
+	ID                        int64
+	Name, SubjectKey, Subject string
+	Class                     string
+	Term                      int
+	Curriculum, Version       string
+	Outcomes                  []string
+}
+
+func topicSkill(t learnerTopic, work published, policyVersion int) SkillPayload {
+	skillID := fmt.Sprintf("skill-%s-t%d", t.SubjectKey, t.ID)
 	termLabel := "Term 1"
-	if term > 0 {
-		termLabel = fmt.Sprintf("Term %d", term)
+	if t.Term > 0 {
+		termLabel = fmt.Sprintf("Term %d", t.Term)
 	}
 	return SkillPayload{
-		SkillID:           skillID,
-		CurriculumID:      "uganda-ncdc",
-		CurriculumVersion: "2020-revised",
-		AcademicClass:     className,
-		SubjectKey:        subKey,
-		SubjectName:       subName,
-		Term:              termLabel,
-		TopicID:           strconv.FormatInt(topicID, 10),
-		TopicName:         topicName,
-		Title:             topicName,
-		Description:       fmt.Sprintf("Demonstrate Uganda CBC competency in %s (%s).", topicName, subName),
-		SourceReference:   fmt.Sprintf("Uganda CBC %s %s", className, subName),
+		SkillID:            skillID,
+		CurriculumID:       t.Curriculum,
+		CurriculumVersion:  t.Version,
+		AcademicClass:      t.Class,
+		SubjectKey:         t.SubjectKey,
+		SubjectName:        t.Subject,
+		Term:               termLabel,
+		TopicID:            strconv.FormatInt(t.ID, 10),
+		TopicName:          t.Name,
+		Title:              t.Name,
+		Description:        fmt.Sprintf("Demonstrate competency in %s (%s).", t.Name, t.Subject),
+		LearningOutcomeIDs: t.Outcomes,
+		SourceReference:    strings.Join(strings.Fields(t.Curriculum+" "+t.Class+" "+t.Subject), " "),
 		EvidencePlan: &EvidencePlanPayload{
 			SkillID:              skillID,
-			RequiredAssignments:  2,
-			PublishedAssignments: 2,
-			RequiredExercises:    2,
-			PublishedExercises:   2,
-			RequiredPastPapers:   2,
-			PublishedPastPapers:  2,
+			RequiredAssignments:  requiredOfEach,
+			PublishedAssignments: work.Assignments,
+			RequiredExercises:    requiredOfEach,
+			PublishedExercises:   work.Exercises,
+			RequiredPastPapers:   requiredOfEach,
+			PublishedPastPapers:  work.PastPapers,
 			PolicyVersion:        policyVersion,
 		},
 	}

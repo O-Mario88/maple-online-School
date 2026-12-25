@@ -84,6 +84,11 @@ class AchievementCandidate:
     is_official_qualification: bool = False  # §64: Never represent Maple achievements as UNEB qualifications
 
 
+def _missed_work(r: SkillMasteryResult) -> bool:
+    """Whether marked or finished work on the skill fell short of its standard."""
+    return any(c.completed - c.awaiting_marking > c.qualifying_mastery for c in (r.assignments, r.exercises, r.past_papers))
+
+
 def detect_learning_gaps(
     results: Sequence[SkillMasteryResult],
     nodes: Sequence[SkillNode],
@@ -119,7 +124,8 @@ def detect_learning_gaps(
                 )
             )
 
-        if r.status == MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE:
+        # Without a percentage the platform or the teacher still owes the evidence, which is no gap of the learner's.
+        if r.status == MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE and r.weighted_mastery_score is not None:
             gaps.append(
                 LearningGap(
                     gap_id=f"gap-ev-{r.skill_id}",
@@ -137,7 +143,9 @@ def detect_learning_gaps(
             )
             continue
 
-        if r.status in (MasteryStatus.GETTING_STARTED, MasteryStatus.FOUNDATIONAL, MasteryStatus.DEVELOPING):
+        if r.status in (MasteryStatus.GETTING_STARTED, MasteryStatus.FOUNDATIONAL, MasteryStatus.DEVELOPING) or (
+            r.status == MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE and _missed_work(r)
+        ):
             if weak_prereqs:
                 cat = GapCategory.FOUNDATIONAL_KNOWLEDGE
                 desc = f"Foundational prerequisite revision recommended ({', '.join(weak_prereqs)}) to strengthen {r.title}."
@@ -161,7 +169,7 @@ def detect_learning_gaps(
                     topic_id=r.topic_id,
                     topic_name=r.topic_name,
                     category=cat,
-                    severity="high" if (r.weighted_mastery_score or 0.0) < 50.0 else "medium",
+                    severity="high" if r.weighted_mastery_score is not None and r.weighted_mastery_score < 50.0 else "medium",
                     summary=desc,
                     supporting_evidence_ids=tuple(r.source_evidence_ids),
                     prerequisite_recommendations=tuple(weak_prereqs),

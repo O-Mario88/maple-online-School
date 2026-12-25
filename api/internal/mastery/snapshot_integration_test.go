@@ -3,6 +3,8 @@ package mastery
 import (
 	"context"
 	"fmt"
+	"maps"
+	"strings"
 	"testing"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
@@ -75,8 +77,30 @@ func TestSnapshotFilesEvidenceUnderItsTopic(t *testing.T) {
 	exec(`INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed, mode, ends_at)
 		VALUES ($1, $2, '{"1": 1, "2": 1, "3": 1}', 3, 0, 4, false, 'mock', now() + interval '1 hour')`, learner, paper)
 
+	// Work on the topic the learner is given but has not begun, a draft, and another class's work.
+	set := func(title string, published bool, to int64) int64 {
+		id := scalar(`INSERT INTO assessments_assessment (type, source, max_score, created_at, instructions, is_published, title, builder_config, topic_id, created_by_id)
+			VALUES ('assignment', 'teacher', 20, now(), '', $1, $2, '{}', $3, $4) RETURNING id`, published, title, quadratics, teacher)
+		exec(`INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, id, to)
+		return id
+	}
+	extra := []int64{set("Given", true, class), set("Draft", false, class), set("Another class", true, w.Class(school, teacher))}
+	outcome := func(description string) int64 {
+		return scalar(`INSERT INTO curriculum_topiccompetency (description, curriculum_version_id, topic_id) VALUES ($1, $2, $3) RETURNING id`, description, version, quadratics)
+	}
+	solves, explains := outcome("Solves by factors"), outcome("Explains the roots")
+	judged := func(outcome int64, level, ago string) {
+		exec(`INSERT INTO competency_evidence (learner_id, competency_id, level, source_kind, source_id, verified_by, recorded_at)
+			VALUES ($1, $2, $3, 'activity_of_integration', 1, $4, now() - $5::interval)`, learner, outcome, level, teacher, ago)
+	}
+	judged(solves, "developing", "2 days")
+	judged(solves, "demonstrating", "1 day")
+
 	t.Cleanup(func() {
 		topics := []int64{sets, quadratics, notMine}
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM competency_evidence WHERE learner_id = $1`, learner)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_topiccompetency WHERE id = ANY($1)`, []int64{solves, explains})
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM assessments_assessment WHERE id = ANY($1)`, extra)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM practice_papers WHERE id = $1`, paper)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM exercises WHERE id = ANY($1)`, []int64{exercise, written})
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM grading_graderecord WHERE submission_id = $1`, submission)
@@ -100,6 +124,28 @@ func TestSnapshotFilesEvidenceUnderItsTopic(t *testing.T) {
 	}
 	if fmt.Sprint(topics) != "[Sets Quadratic Equations]" {
 		t.Errorf("the topics of the learner's own classes, in order: %v", topics)
+	}
+	plans := map[string][3]int{}
+	for _, s := range req.Skills {
+		plans[s.TopicName] = [3]int{s.EvidencePlan.PublishedAssignments, s.EvidencePlan.PublishedExercises, s.EvidencePlan.PublishedPastPapers}
+	}
+	if want := map[string][3]int{"Sets": {0, 2, 1}, "Quadratic Equations": {2, 0, 1}}; !maps.Equal(plans, want) {
+		t.Errorf("work published for the learner on each topic (assignments, exercises, papers) = %v, want %v", plans, want)
+	}
+	var curriculum string
+	if err := w.Pool.QueryRow(ctx, `SELECT COALESCE(NULLIF(display_name, ''), name) FROM curriculum_curriculumtrack WHERE id = $1`, track).Scan(&curriculum); err != nil {
+		t.Fatal(err)
+	}
+	second := req.Skills[1]
+	if second.CurriculumID != curriculum || second.CurriculumVersion != "mastery-test" || !strings.HasPrefix(second.SourceReference, curriculum) {
+		t.Errorf("the topic's own curriculum = %q %q %q, want %s", second.CurriculumID, second.CurriculumVersion, second.SourceReference, curriculum)
+	}
+	if fmt.Sprint(second.LearningOutcomeIDs) != fmt.Sprintf("[%d %d]", solves, explains) {
+		t.Errorf("the topic's outcomes = %v", second.LearningOutcomeIDs)
+	}
+	if len(req.Practicals) != 1 || req.Practicals[0].OutcomeID != fmt.Sprint(solves) || req.Practicals[0].Level != "demonstrating" ||
+		!req.Practicals[0].Demonstrated || !req.Practicals[0].TeacherVerified || req.Practicals[0].SkillID != skill(quadratics) {
+		t.Errorf("the teacher's latest level on each outcome = %+v", req.Practicals)
 	}
 	if len(req.Assignments) != 1 || req.Assignments[0].SkillID != skill(quadratics) || *req.Assignments[0].Marks != 18 {
 		t.Errorf("the assignment is filed under its topic: %+v", req.Assignments)

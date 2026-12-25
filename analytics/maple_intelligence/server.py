@@ -206,6 +206,8 @@ def handle_evaluate_payload(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
             linked_assignment_id=r.get("linked_assignment_id"),
             assessed_at=r.get("assessed_at"),
             feedback=str(r.get("feedback", "")),
+            outcome_id=str(r.get("outcome_id", "")),
+            level=str(r.get("level", "")),
         )
         for r in body.get("practicals", [])
     ]

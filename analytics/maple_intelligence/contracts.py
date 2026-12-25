@@ -251,6 +251,8 @@ class PracticalCompetencyEvidence:
     linked_assignment_id: str | None = None  # prevents double-counting if also an assignment
     assessed_at: str | None = None
     feedback: str = ""
+    outcome_id: str = ""
+    level: str = ""  # the teacher's level on that outcome: demonstrating | developing | further_practice
 
 
 @dataclass(frozen=True)
