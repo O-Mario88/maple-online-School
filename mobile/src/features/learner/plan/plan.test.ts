@@ -1,4 +1,4 @@
-import { planTabFromLink, levelFor, overallProgress, phaseStatus, planStatus, scalePhases, subjectAction } from './plan';
+import { planTabFromLink, levelFor, overallProgress, phaseStatus, planCheer, planStatus, scalePhases, subjectAction } from './plan';
 
 const PHASES = [
   { title: 'Build Foundations', from: 1, to: 6 },
@@ -30,6 +30,14 @@ describe('My Plan', () => {
   test('on track when progress keeps up with the weeks gone', () => {
     expect(planStatus(71, 7, 24)).toBe('On track');
     expect(planStatus(20, 12, 24)).toBe('Behind');
+    expect(planStatus(0, 1, 24)).toBe('On track');
+    expect(planStatus(0, 2, 24)).toBe('Behind');
+  });
+
+  test('praise is only for a plan that is on track with something shown', () => {
+    expect(planCheer(71, 'On track').title).toBe('You’re Doing Great!');
+    expect(planCheer(20, 'Behind')).toEqual({ title: 'Your Next Step Counts', body: 'You’re 20% of the way to your goal. Start with This Week’s Focus.' });
+    expect(planCheer(0, 'On track').title).toBe('Your Next Step Counts');
   });
 
   test('a longer or shorter plan stretches every phase in proportion, with no gaps', () => {

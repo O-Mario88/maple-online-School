@@ -36452,10 +36452,26 @@ components:
         url: { type: string }
     TeacherClassSpacesPage:
       type: object
-      required: [counts, spaces, referral_url]
+      required: [counts, spaces, school_classes, referral_url]
       properties:
         counts: { $ref: "#/components/schemas/TeacherClassSpaceCounts" }
         spaces: { type: array, items: { $ref: "#/components/schemas/TeacherClassSpace" } }
+        school_classes:
+          type: array
+          description: The classes the teacher's schools gave them, but for those one of their class spaces stands for. They have no join code; the school enrols their learners.
+          items:
+            type: object
+            required: [id, title, grade_level, subject, school, students_count, term_title, term_starts, term_ends]
+            properties:
+              id: { type: integer, format: int64 }
+              title: { type: string }
+              grade_level: { type: string }
+              subject: { type: string, description: Empty for a home class }
+              school: { type: string }
+              students_count: { type: integer }
+              term_title: { type: string, description: Empty where the school has no term set up }
+              term_starts: { type: string, format: date, nullable: true }
+              term_ends: { type: string, format: date, nullable: true }
         referral_url: { type: string }
     TeacherWorkspaces:
       type: object

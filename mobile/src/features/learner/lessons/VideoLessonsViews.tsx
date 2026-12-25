@@ -279,7 +279,7 @@ function Path({ v }: { v: V }) {
   return (
     <View style={s.side}>
       <Text style={s.sideTitle}>{`Learning Path: ${v.pathTopic}`}</Text>
-      <Text style={s.sideSub}>{`Complete the lessons to master ${v.pathTopic}.`}</Text>
+      <Text style={s.sideSub}>{`Complete the lessons on ${v.pathTopic}.`}</Text>
       <View style={s.steps}>
         {v.path.map((l) => {
           const st = lessonStatus(l);

@@ -77573,6 +77573,23 @@ export interface components {
         TeacherClassSpacesPage: {
             counts: components["schemas"]["TeacherClassSpaceCounts"];
             spaces: components["schemas"]["TeacherClassSpace"][];
+            /** @description The classes the teacher's schools gave them, but for those one of their class spaces stands for. They have no join code; the school enrols their learners. */
+            school_classes: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                grade_level: string;
+                /** @description Empty for a home class */
+                subject: string;
+                school: string;
+                students_count: number;
+                /** @description Empty where the school has no term set up */
+                term_title: string;
+                /** Format: date */
+                term_starts: string | null;
+                /** Format: date */
+                term_ends: string | null;
+            }[];
             referral_url: string;
         };
         TeacherWorkspaces: {

@@ -141,15 +141,6 @@ func tidy(m Mine) Mine {
 	return out
 }
 
-// fresh is the plan of a learner who hasn't set one: the offer's first choices and its usual length.
-func fresh(t Template) Mine {
-	weeks := t.Weeks
-	if weeks == 0 {
-		weeks = first(t.Lengths)
-	}
-	return tidy(Mine{Goal: first(t.Goals), Target: first(t.Targets), Weeks: weeks, Style: first(t.Styles)})
-}
-
 // weekOf is the plan's week at now for a plan started on started, from 1 to its length.
 func weekOf(started, now time.Time, weeks int) int {
 	return min(max(schoolday.DaysSince(started, now)/daysPerWeek+1, 1), max(weeks, 1))
@@ -194,6 +185,19 @@ func learner(w http.ResponseWriter, r *http.Request) (identity.User, bool) {
 		return identity.User{}, false
 	}
 	return user, true
+}
+
+// offerTo is what Maple offers the learner's plan, their own exam's date included, with the class that decides it.
+func (h *Handler) offerTo(ctx context.Context, userID int64) (Template, place, error) {
+	t, err := h.template(ctx)
+	if err != nil {
+		return Template{}, place{}, err
+	}
+	p, err := h.placeOf(ctx, userID)
+	if err != nil {
+		return Template{}, place{}, err
+	}
+	return p.offer(t, time.Now()), p, nil
 }
 
 func (h *Handler) template(ctx context.Context) (Template, error) {
@@ -251,7 +255,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	t, err := h.template(r.Context())
+	t, class, err := h.offerTo(r.Context(), user.ID)
 	if err != nil {
 		failed(w, err)
 		return
@@ -261,12 +265,12 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		failed(w, err)
 		return
 	}
-	setUp, err := h.setUpSubjects(r.Context(), user.ID)
+	setUp, err := h.ownSubjects(r.Context(), user.ID)
 	if err != nil {
 		failed(w, err)
 		return
 	}
-	out := Plan{Plan: served(t), Mine: fresh(t), Week: 1}
+	out := Plan{Plan: served(t), Mine: class.fresh(t, time.Now()), Week: 1}
 	if ok {
 		out.Mine, out.Week = s.mine, weekOf(s.started, time.Now(), s.mine.Weeks)
 	}
@@ -284,7 +288,7 @@ func (h *Handler) put(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send your plan's goal, target, length, style, focus, milestones, sessions and subjects.")
 		return
 	}
-	t, err := h.template(r.Context())
+	t, _, err := h.offerTo(r.Context(), user.ID)
 	if err != nil {
 		failed(w, err)
 		return

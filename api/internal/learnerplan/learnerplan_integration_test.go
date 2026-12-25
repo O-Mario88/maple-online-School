@@ -161,3 +161,44 @@ func TestAPlanKeepsToWhatMapleOffers(t *testing.T) {
 		}
 	}
 }
+
+// A learner in a school's classes never set subjects up themselves: theirs are the ones their classes teach, and the
+// plan they start with aims at the exam of their own class.
+func TestASchoolLearnersPlanStartsFromTheirClasses(t *testing.T) {
+	w := world(t)
+	writeTemplate(t, w)
+	ctx := context.Background()
+	school := w.School("Plan School")
+	teacher, learner := w.Person("teacher", "subject_teacher", school), w.Person("student", "student", school)
+	home, maths := w.Class(school, teacher), w.Class(school, teacher)
+	var name string
+	if err := w.Pool.QueryRow(ctx, `WITH offered AS (
+		  INSERT INTO institutions_institutionsubject (is_offered, institution_id, subject_id) SELECT true, $1, min(id) FROM curriculum_subject RETURNING id, subject_id),
+		lesson AS (UPDATE classes_class SET institution_subject_id = (SELECT id FROM offered) WHERE id = $2)
+		SELECT s.name FROM offered o JOIN curriculum_subject s ON s.id = o.subject_id`, school, maths).Scan(&name); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(ctx, `UPDATE classes_class SET institution_subject_id = NULL WHERE id = $1`, maths)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM institutions_institutionsubject WHERE institution_id = $1`, school)
+	})
+	if _, err := w.Pool.Exec(ctx, `UPDATE classes_class SET class_level_id = $1 WHERE id = ANY($2)`, w.ClassLevelNamed("S1"), []int64{home, maths}); err != nil {
+		t.Fatal(err)
+	}
+	w.Enrol(home, learner)
+	w.Enrol(maths, learner)
+
+	_, got := w.Call(learner, http.MethodGet, "/api/v1/learner/plan/", nil)
+	if rows := got["subjects"].([]any); len(rows) != 1 || rows[0].(map[string]any)["name"] != name {
+		t.Errorf("subjects = %v, want %s from their class", got["subjects"], name)
+	}
+	target := got["mine"].(map[string]any)["target"].(string)
+	if got["mine"].(map[string]any)["goal"] != "UNEB UCE (Lower Secondary)" || !strings.HasPrefix(target, "Nov ") {
+		t.Errorf("a Senior One learner aims at %v by %v", got["mine"].(map[string]any)["goal"], target)
+	}
+	own := mine()
+	own["goal"], own["target"] = "UNEB UCE (Lower Secondary)", target
+	if code, b := w.Call(learner, http.MethodPut, "/api/v1/learner/plan/mine/", own); code != http.StatusOK {
+		t.Errorf("their own exam's date can be saved: %d %v", code, b)
+	}
+}

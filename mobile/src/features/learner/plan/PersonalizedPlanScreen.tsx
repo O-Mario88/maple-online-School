@@ -46,7 +46,7 @@ import {
   type PlanTab,
   planTabFromLink,
   phaseStatus,
-  planStatus,
+  planCheer, planStatus,
   scalePhases,
   subjectAction,
   type SubjectLevel,
@@ -232,6 +232,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
   const subjects = p.subjects;
   const overall = overallProgress(subjects.map((x) => x.progress));
   const status = planStatus(overall, p.week, p.weeks);
+  const cheer = planCheer(overall, status);
   const doneFocusCount = p.focus.filter((f) => f.done).length;
   const totalFocusCount = Math.max(1, p.focus.length);
   const phases = scalePhases(plan.phases, plan.weeks, p.weeks);
@@ -380,10 +381,10 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
               </Tap>
             </View>
 
-            {/* Card 4: You're Doing Great! Golden Celebration Card */}
+            {/* Card 4: how the plan is going, in words */}
             <Tap
               role="button"
-              label={`You're Doing Great! ${overall}% closer to your goal`}
+              label={`${cheer.title} ${cheer.body}`}
               onPress={() => selectTab('progress')}
               style={[st.statCard, st.greatCard, wide && st.statGreat]}
               hoverStyle={st.hoverWarm}>
@@ -391,9 +392,9 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
                 <Icon name="trophy" size={IconSize.standard} color={Maple.warning} />
               </View>
               <View style={st.grow}>
-                <Type role="label">You’re Doing Great!</Type>
+                <Type role="label">{cheer.title}</Type>
                 <Type role="meta" lines={2}>
-                  {`Keep your momentum. You’re ${overall}% closer to your goal.`}
+                  {cheer.body}
                 </Type>
               </View>
             </Tap>

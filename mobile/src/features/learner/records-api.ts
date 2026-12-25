@@ -122,6 +122,7 @@ export function adaptProjectsPage(raw: ApiLearnerProjectsResponse): Page {
   return {
     projects: raw.projects.map((p) => ({
       ...p,
+      level: '',
       status: p.status as Page['projects'][number]['status'],
       skills: p.skills as Page['projects'][number]['skills'],
       thumb: pic(p.thumb) as unknown as number,

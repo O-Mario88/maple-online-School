@@ -161,3 +161,57 @@ func TestTheBuilderListsSchoolClassesAndSpacesWithTheirRealLearners(t *testing.T
 		t.Errorf("a learner: %d, want 403", status)
 	}
 }
+
+// The classes a school gave the teacher stand beside their own spaces, each with the learners really in it, and one
+// that a space already stands for is not listed twice.
+func TestTheClassesPageHoldsWhatTheSchoolAssigned(t *testing.T) {
+	w := joinWorld(t)
+	ctx := context.Background()
+	school, elsewhere := w.School("Assigning School"), w.School("Other School")
+	teacher := w.Person("teacher", "subject_teacher", school)
+	class, spaced, away := w.Class(school, teacher), w.Class(school, teacher), w.Class(elsewhere, teacher)
+	w.Class(school, w.Person("teacher", "subject_teacher", school))
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO institutions_institutionmembership (role, status, joined_at, institution_id, user_id)
+		VALUES ('subject_teacher', 'active', now(), $1, $2)`, elsewhere, teacher); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO scheduling_academicterm (name, start_date, end_date, is_active, institution_id)
+		VALUES ('Term 1', '2027-02-02', '2027-04-30', true, $1)`, school); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM scheduling_academicterm WHERE institution_id = $1`, school)
+	})
+	w.Enrol(class, w.Person("student", "student", school))
+	space, _ := openSpace(t, w, teacher, 30)
+	if _, err := w.Pool.Exec(ctx, `UPDATE teacher_class_spaces SET class_id = $1 WHERE id = $2`, spaced, space); err != nil {
+		t.Fatal(err)
+	}
+
+	list := func(headers map[string]string) map[string]map[string]any {
+		t.Helper()
+		status, out := w.CallWithHeaders(teacher, http.MethodGet, pathSpaces, nil, headers)
+		if status != http.StatusOK {
+			t.Fatalf("classes: %d %v", status, out)
+		}
+		got := map[string]map[string]any{}
+		for _, r := range out["school_classes"].([]any) {
+			row := r.(map[string]any)
+			got[fmt.Sprint(row["id"])] = row
+		}
+		return got
+	}
+	got := list(nil)
+	if len(got) != 2 || got[fmt.Sprint(spaced)] != nil {
+		t.Fatalf("the school's classes: %v", got)
+	}
+	if row := got[fmt.Sprint(class)]; row["students_count"] != float64(1) || row["term_title"] != "Term 1" || row["term_starts"] != "2027-02-02" || row["school"] == "" {
+		t.Errorf("the class with a learner: %v", row)
+	}
+	if row := got[fmt.Sprint(away)]; row["term_title"] != "" || row["term_starts"] != nil {
+		t.Errorf("a school with no term set up: %v", row)
+	}
+	if here := list(map[string]string{"X-Maple-School": fmt.Sprint(school)}); len(here) != 1 || here[fmt.Sprint(class)] == nil {
+		t.Errorf("working at one school: %v", here)
+	}
+}

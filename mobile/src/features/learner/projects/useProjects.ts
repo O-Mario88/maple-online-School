@@ -4,9 +4,22 @@ import { filterProjects, pageOf, type ProjectStatus, projectStats } from '@/lib/
 import type { MockData } from '@/mock';
 
 export type Page = MockData['learner']['projectsPage'];
-export type Project = Page['projects'][number];
+/** What a project set in the learner's subjects adds to the sample's shape. */
+interface SetWork {
+  /** The learner's class; the sample's is Primary 6. */
+  level?: string;
+  /** Where the work is done and handed in: its subject and number. */
+  work?: { key: string; project: number };
+  outcomes?: string[];
+  criteria?: { name: string; evidence: string }[];
+  materials?: string;
+}
+export type Project = Page['projects'][number] & SetWork;
 export type DetailTab = 'Overview' | 'Instructions' | 'Resources' | 'Submission' | 'Assessment Criteria' | 'Discussion';
 export type TaskState = 'done' | 'doing' | 'todo';
+
+/** "Mathematics  •  Senior 1", the subject alone where the class is not known. */
+export const subjectLine = (p: Project): string => [p.subject, p.level ?? 'Primary 6'].filter(Boolean).join('  •  ');
 
 export const PAGE_SIZE = 5;
 export const STATUS_LABEL: Record<ProjectStatus, string> = { in_progress: 'In Progress', completed: 'Completed', upcoming: 'Upcoming', attention: 'Needs Attention' };
@@ -14,7 +27,7 @@ export const STATUS_LABEL: Record<ProjectStatus, string> = { in_progress: 'In Pr
 /** The Projects page: list filters and paging, the open project (the one asked for, else the first), its task ticks, and new proposals. */
 export function useProjects(page: Page, asked?: string) {
   const [proposed, setProposed] = useState<readonly Project[]>([]);
-  const projects = [...page.projects, ...proposed];
+  const projects: readonly Project[] = [...page.projects, ...proposed];
   const [status, setStatusRaw] = useState<ProjectStatus | undefined>();
   const [subject, setSubjectRaw] = useState<string | undefined>();
   const [query, setQueryRaw] = useState('');

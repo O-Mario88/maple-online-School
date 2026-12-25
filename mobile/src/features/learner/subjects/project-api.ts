@@ -35,8 +35,9 @@ export function useLearnerProjects(enabled = true) {
   });
 }
 
-export function useLearnerProject(key: string, project: number) {
+export function useLearnerProject(key: string, project: number, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: viewKey(key, project),
     queryFn: async (): Promise<ProjectView> => {
       const { data, error } = await api.GET('/api/v1/learner/subjects/{key}/projects/{activity}/', { params: { path: { key, activity: project } } });

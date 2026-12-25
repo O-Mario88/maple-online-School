@@ -88,7 +88,9 @@ const TEACHER_TASK = 'rec-';
 const LESSON_KINDS: readonly string[] = ['video', 'live_session', 'lesson', 'recording'];
 
 function studyTitle(it: StudyItem): string {
-  return it.resource.pages ? `${it.resource.title}, pages ${it.resource.pages}` : it.resource.title;
+  const { title, pages } = it.resource;
+  if (!pages) return title;
+  return `${title}, ${/^\d+$/.test(pages) ? 'page' : 'pages'} ${pages}`;
 }
 
 /** Why the study is set; where its resource no longer opens for the learner, what to do instead. */

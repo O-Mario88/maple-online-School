@@ -227,7 +227,7 @@ func why(it planItem) string {
 		line += ", after your work in " + quoted(it.Answers)
 	}
 	if it.misconception != "" {
-		line += ": " + it.misconception
+		line += ": " + strings.TrimRight(it.misconception, ". ")
 	}
 	return line + ". Done when: " + strings.TrimRight(it.Criterion, ". ") + "."
 }

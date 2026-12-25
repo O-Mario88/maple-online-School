@@ -73,10 +73,24 @@ type ClassSpace struct {
 	UpdatedAt          time.Time `json:"updated_at"`
 }
 
+// SchoolClass is a class one of the teacher's schools gave them. It has no join code: the school enrols its learners.
+type SchoolClass struct {
+	ID            int64   `json:"id"`
+	Title         string  `json:"title"`
+	GradeLevel    string  `json:"grade_level"`
+	Subject       string  `json:"subject"`
+	School        string  `json:"school"`
+	StudentsCount int     `json:"students_count"`
+	TermTitle     string  `json:"term_title"`
+	TermStarts    *string `json:"term_starts"`
+	TermEnds      *string `json:"term_ends"`
+}
+
 type SpacesResponse struct {
-	Counts      Counts       `json:"counts"`
-	Spaces      []ClassSpace `json:"spaces"`
-	ReferralURL string       `json:"referral_url"`
+	Counts        Counts        `json:"counts"`
+	Spaces        []ClassSpace  `json:"spaces"`
+	SchoolClasses []SchoolClass `json:"school_classes"`
+	ReferralURL   string        `json:"referral_url"`
 }
 
 type Handler struct {
@@ -174,11 +188,38 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	if refSlug == "" {
 		refSlug = fmt.Sprintf("teacher-%d", user.ID)
 	}
+	assigned, err := schoolClasses(ctx, q, user.ID, ws.Filter)
+	if err != nil {
+		failed(w, err)
+		return
+	}
 	httpx.WriteJSON(w, http.StatusOK, SpacesResponse{
-		Counts:      counts,
-		Spaces:      spaces,
-		ReferralURL: "https://maple.school/upgrade?ref=" + refSlug,
+		Counts:        counts,
+		Spaces:        spaces,
+		SchoolClasses: assigned,
+		ReferralURL:   "https://maple.school/upgrade?ref=" + refSlug,
 	})
+}
+
+func schoolClasses(ctx context.Context, q *dbgen.Queries, teacher, school int64) ([]SchoolClass, error) {
+	rows, err := q.ListTeacherSchoolClasses(ctx, dbgen.ListTeacherSchoolClassesParams{TeacherID: teacher, WorkspaceSchool: school})
+	if err != nil {
+		return nil, fmt.Errorf("list the classes the school gave: %w", err)
+	}
+	out := make([]SchoolClass, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, SchoolClass{ID: r.ID, Title: r.Title, GradeLevel: r.GradeLevel, Subject: r.Subject, School: r.School,
+			StudentsCount: int(r.StudentsCount), TermTitle: r.TermTitle, TermStarts: isoDay(r.TermStarts), TermEnds: isoDay(r.TermEnds)})
+	}
+	return out, nil
+}
+
+func isoDay(d pgtype.Date) *string {
+	if !d.Valid {
+		return nil
+	}
+	day := d.Time.Format(time.DateOnly)
+	return &day
 }
 
 func (h *Handler) create(w http.ResponseWriter, r *http.Request) {

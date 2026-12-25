@@ -273,6 +273,21 @@ The findings above keep what was seen on 24 December. What has been put right si
 - **Found while seeding 8.3: a barrier never lifted.** A learner who said they had no data stayed blocked after the
   teacher changed the study for them, and was not told. A teacher's new steps, fallback or note now lets that learner go on
   and tells them; another due date does not. What stood in the way stays among the recommendation's events.
+- **8.3, done.** The Senior 1 notebooks lesson of the audit brief is stored through the API at Maple Pilot School, up to the
+  fresh check: Amina leaves out transport and Joel divides by sales, both get 12 of 20, and each is set different study
+  because the rubric's levels differ. Amina has no data, her teacher answers with a printed page, and her guardian replies.
+  Sam has not handed in, and what Sam reads carries none of the answers. The rest of the journey (the fresh check's marking,
+  the delayed transfer, the correction and the report) belongs to the end-to-end test.
+- **8.4, done where the words or figures were false.**
+  - F-42: work handed in no longer shows an untouched checklist as its progress.
+  - F-44: a new plan aims at the exam of the learner's own class, in the year they sit it, and lists the subjects their
+    school's classes teach. The first week is no longer "Behind", and praise appears only on a plan that is on track.
+  - F-45: the Projects page shows the projects set in the learner's subjects and opens each where its work is done.
+  - F-47: "Complete the lessons on …", not "to master". The strand on the lesson page is the one NCDC's book prints.
+  - F-51: `GET /api/v1/teacher/class-spaces/` now carries `school_classes`. How such a class looks on the page has no
+    approved picture, so it waits on the list of new controls.
+  - F-54: Maple now holds Senior 2 to 4 Mathematics, so "NCDC Verified" is true there. "O-Level" stays: it is what
+    schools call Lower Secondary, and the approved designs use it.
 - **8.2, still open.** Senior Three English (2 topics) and Geography (1) wait for NCDC's books. Primary Seven's six
   sample topics are the modules of the approved course page "Fractions and Decimals"; the syllabus holds them all inside
   one topic, "Fractions", so aligning them would change an approved page and needs Edwin's decision.
