@@ -5,6 +5,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -274,6 +275,9 @@ func (p *pilot) newPilotClass() (class, teacher int64, err error) {
 		email := emailFor(name + " pilot")
 		if i == 0 {
 			email = s.accountEmails["pilot_learner"]
+		} else {
+			first, _, _ := strings.Cut(name, " ")
+			s.accountEmails["pilot_learner_"+strings.ToLower(first)] = email
 		}
 		id, err := p.account(name, email, "student")
 		if err != nil {

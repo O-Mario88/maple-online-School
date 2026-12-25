@@ -414,6 +414,10 @@ func run() error {
 	if err := s.seedActivityPage(mediaBlobs(), *appRoot); err != nil {
 		return fmt.Errorf("the activity page: %w", err)
 	}
+	if err := s.seedPilotPeople(); err != nil {
+		return fmt.Errorf("the pilot schools' leaders and families: %w", err)
+	}
+	fmt.Println("Stored the pilot schools' leaders, class teachers and families, and a sign-in for every learner of the pilot classes.")
 	videos, err := seedVideoLessons(ctx, pool, exported, *appRoot, s.accountEmails["student"], time.Now())
 	if err != nil {
 		return fmt.Errorf("video lessons: %w", err)

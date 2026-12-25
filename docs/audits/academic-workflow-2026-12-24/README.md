@@ -251,3 +251,15 @@ The findings above keep what was seen on 24 December. What has been put right si
 - **F-75, found while checking 7.1, open.** The API lets a subject teacher and a class teacher enter and approve term
   marks, but `/admin/report-cards` is for school leaders only and no other page exists, so a teacher cannot do it in the
   app. A teacher's page needs Edwin's approval.
+
+## Stage 8: curriculum and sample data
+
+- **8.1 (F-01, F-04), the pilot schools' people, 25 December.** Both schools have a headteacher, a director of studies
+  and a class teacher, and every learner of the two Senior One Mathematics classes can sign in. Their families are the
+  brief's cases: a learner with two guardians, a guardian with two children, a link that has ended, and learners with
+  none. Checked through the API on a fresh seed: each guardian sees only their own children, the ended link sees nobody,
+  and only the head and the director of studies may approve a scheme. No scheme has been written and approved there yet.
+- **8.2 (F-40, part), Senior Two to Senior Four Mathematics, 25 December.** Imported from the NCDC syllabus Maple holds:
+  31 topics and 144 outcomes, with their terms, periods and pages, 31 Activities of Integration and six projects of
+  Maple's own. Every sum in the teacher's notes was worked again by a script. Importing twice adds nothing the second
+  time. What the book prints unevenly is listed at the top of each file.
