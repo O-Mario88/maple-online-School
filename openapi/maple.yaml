@@ -19728,7 +19728,7 @@ paths:
   /api/v1/learner/squads/:
     get:
       summary: "The learner's study squads, their messages and tasks"
-      description: "A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. sessions are the study sessions still to come or to be answered, past_sessions the last ones that are over. Writing in a squad and ticking its tasks ask the same. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it."
+      description: "A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. sessions are the study sessions still to come or to be answered, past_sessions the last ones that are over. Writing in a squad and ticking its tasks ask the same. A squad made by a teacher has its week worked out: goal, streak, scores and activity come from the exercises and past papers its learners did in the class's subject, each question counted once. tasks also names the group projects the learner has a part in, with the link to their page. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it."
       responses:
         "200":
           description: OK
@@ -19785,6 +19785,36 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: "Not a member of the squad. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { description: "No such file, or a moderator has not let it through. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learner/squads/{slug}/messages/{message}/reactions/:
+    put:
+      summary: "React to a message, or take the reaction back"
+      description: "Asking twice changes nothing. Reactions are never evidence of learning."
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: message, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [emoji, on], properties: { emoji: { type: string, enum: ["👍", "❤️"] }, on: { type: boolean } } } } }
+      responses:
+        "200": { description: "The message's reactions now", content: { application/json: { schema: { $ref: "#/components/schemas/SquadReactions" } } } }
+        "400": { description: "Not one of the reactions offered. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Not a member (forbidden), or the chat is closed (chat_closed)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "No such message that the learner may read. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learner/squads/{slug}/notices/:
+    put:
+      summary: "Choose which of the squad's notices the learner wants"
+      description: "A switch that is not sent stays as it is. chat is one notice until it is read, however many messages come; sessions are the reminders the learner asks for; goal is the week's summary on Sunday evening."
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { chat: { type: boolean }, sessions: { type: boolean }, goal: { type: boolean } } } } }
+      responses:
+        "200": { description: "The switches now", content: { application/json: { schema: { $ref: "#/components/schemas/SquadNotices" } } } }
+        "400": { description: "Not a choice of notices. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Not a member of the squad. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/learner/squads/{slug}/sessions/{session}/join/:
     post:
       summary: "Join the call of a study session"
@@ -21151,6 +21181,16 @@ components:
         at: { type: integer, nullable: true, description: "A page of a book, a second of a video or a recording, or a question of a paper" }
         link: { type: string, description: "Where any member opens it; empty once the squad can't" }
         opens_on: { type: string, nullable: true, description: "The day the squad may talk about it, while somebody in it has this paper to sit alone against the clock; empty where the day is not known yet, null when they may talk about it today" }
+    SquadReactions:
+      type: object
+      required: [reactions, reacted]
+      properties:
+        reactions: { type: object, description: "How many gave each one", additionalProperties: { type: integer } }
+        reacted: { type: array, description: "The learner's own", items: { type: string } }
+    SquadNotices:
+      type: object
+      required: [chat, sessions, goal]
+      properties: { chat: { type: boolean }, sessions: { type: boolean }, goal: { type: boolean } }
     SquadMessageInput:
       type: object
       required: [body]

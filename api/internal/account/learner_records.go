@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"net/http"
 	"regexp"
@@ -18,6 +19,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/squadchat"
 	"github.com/O-Mario88/maple-online-School/api/internal/squadstudy"
+	"github.com/O-Mario88/maple-online-School/api/internal/squadweek"
 )
 
 const (
@@ -41,6 +43,7 @@ func (h *Handler) mountLearnerRecords(r chi.Router) {
 		r.Patch(pathLearnerProjects+"{slug}/tasks/{taskId}/", h.patchLearnerProjectTask)
 		r.Get(pathLearnerSquads, h.getLearnerSquads)
 		h.mountSquadMessages(r)
+		h.mountSquadPage(r)
 		r.Patch(pathLearnerSquads+"{slug}/tasks/{taskId}/", h.patchLearnerSquadTask)
 	})
 }
@@ -627,10 +630,11 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 		// leaderboards on /consent: their points aren't sent. The learner always sees their own.
 		offBoard := []string{}
 		scores := map[string]map[string]int{}
+		keys := map[int64]string{}
 		// Everyone who ever joined is named, so a message keeps its writer's name; only those in the squad today
 		// (in a class squad, those with a place in the class) are its members and on its leaderboard.
 		mRows, err := h.pool.Query(ctx, `
-			SELECT m.member_key, m.display_name, m.avatar_asset, m.week_score, m.month_score,
+			SELECT m.user_id, m.member_key, m.display_name, m.avatar_asset, m.week_score, m.month_score,
 			       m.user_id = $2 OR (COALESCE(ls.squad_leaderboard, true) AND COALESCE(gp.leaderboards, true)),
 			       EXISTS (SELECT 1 FROM study_squad_standing_members st WHERE st.squad_id = m.squad_id AND st.user_id = m.user_id)
 			  FROM study_squad_members m
@@ -639,10 +643,11 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 			 WHERE m.squad_id = $1 ORDER BY m.sort_order ASC, m.user_id ASC`, sr.dbID, user.ID)
 		if err == nil {
 			for mRows.Next() {
+				var account int64
 				var mk, dname, av string
 				var wk, mo int
 				var shown, standing bool
-				if mRows.Scan(&mk, &dname, &av, &wk, &mo, &shown, &standing) == nil {
+				if mRows.Scan(&account, &mk, &dname, &av, &wk, &mo, &shown, &standing) == nil {
 					var face any = nil
 					if av != "" {
 						face = av
@@ -652,6 +657,7 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 						continue
 					}
 					members = append(members, mk)
+					keys[account] = mk
 					if shown {
 						scores[mk] = map[string]int{"week": wk, "month": mo}
 					} else {
@@ -666,7 +672,7 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 		cRows, err := h.pool.Query(ctx, `
 			SELECT * FROM (
 			  SELECT g.id, g.sender_key, COALESCE(NULLIF(g.time_label, ''), to_char(g.created_at AT TIME ZONE 'Africa/Kampala', 'FMHH12:MI AM')),
-			         g.body, g.image_asset, g.voice_seconds, g.reactions_json, g.from_staff, COALESCE(u.full_name, ''),
+			         g.body, g.image_asset, g.voice_seconds, g.from_staff, COALESCE(u.full_name, ''),
 			         g.pinned_at IS NOT NULL, g.verified_at IS NOT NULL, g.correction, g.created_at, `+squadchat.ThreadColumns+`
 			    FROM study_squad_messages g LEFT JOIN accounts_user u ON u.id = g.sender_user_id
 			   WHERE g.squad_id = $1 AND g.removed_at IS NULL AND g.held_at IS NULL AND g.activity_id IS NULL AND `+squadchat.OpenToLearners+`
@@ -678,25 +684,21 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 				var id int64
 				var sk, tl, body, img string
 				var vs int
-				var rRaw []byte
 				var staff, pinned, verified bool
 				var author, correction string
 				var sent time.Time
 				var thread squadchat.Thread
-				if cRows.Scan(append([]any{&id, &sk, &tl, &body, &img, &vs, &rRaw, &staff, &author, &pinned, &verified, &correction, &sent}, thread.Dest()...)...) == nil {
+				if cRows.Scan(append([]any{&id, &sk, &tl, &body, &img, &vs, &staff, &author, &pinned, &verified, &correction, &sent}, thread.Dest()...)...) == nil {
 					ids, threads = append(ids, id), append(threads, thread)
-					reactions := map[string]int{}
-					_ = json.Unmarshal(rRaw, &reactions)
 					msg := map[string]any{
-						"id":        strconv.FormatInt(id, 10),
-						"who":       sk,
-						"time":      tl,
-						"sent":      sent.UTC().Format(time.RFC3339),
-						"text":      body,
-						"reactions": reactions,
-						"staff":     staff,
-						"pinned":    pinned,
-						"verified":  verified,
+						"id":       strconv.FormatInt(id, 10),
+						"who":      sk,
+						"time":     tl,
+						"sent":     sent.UTC().Format(time.RFC3339),
+						"text":     body,
+						"staff":    staff,
+						"pinned":   pinned,
+						"verified": verified,
 					}
 					if staff {
 						people[sk] = map[string]any{"name": author, "face": nil}
@@ -722,7 +724,13 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 			serverError(w, err)
 			return
 		}
+		reactions, err := h.squadReactions(ctx, user.ID, ids)
+		if err != nil {
+			serverError(w, err)
+			return
+		}
 		for i, p := range parts {
+			chat[i]["reactions"], chat[i]["reacted"] = reactions[ids[i]].Counts, reactions[ids[i]].Mine
 			chat[i]["kind"], chat[i]["reply_to"], chat[i]["source"], chat[i]["file"] = p.Kind, p.ReplyTo, p.Source, p.File
 			chat[i]["answered"], chat[i]["reopened"], chat[i]["disputed"] = p.Answered, p.Reopened, p.Disputed
 		}
@@ -766,10 +774,22 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 			tRows.Close()
 		}
 
+		projects, err := h.squadProjects(ctx, sr.dbID, user.ID)
+		if err != nil {
+			serverError(w, err)
+			return
+		}
+		tasks = append(tasks, projects...)
+
 		if sr.streakWeek == nil {
 			sr.streakWeek = []string{}
 		}
-		squadsOut = append(squadsOut, map[string]any{
+		extras, err := h.squadExtras(ctx, sr.dbID, user.ID)
+		if err != nil {
+			serverError(w, err)
+			return
+		}
+		out := map[string]any{
 			"id":        sr.slug,
 			"name":      sr.name,
 			"level":     sr.level,
@@ -803,7 +823,18 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 			"past_sessions": past,
 			"resources":     resources,
 			"tasks":         tasks,
-		})
+		}
+		maps.Copy(out, extras)
+		// A sample squad keeps the figures it was drawn with. Any other squad's are worked out from its learners' records.
+		if sr.goalTarget == 0 {
+			week, err := squadweek.Of(ctx, h.pool, sr.dbID, time.Now())
+			if err != nil {
+				serverError(w, err)
+				return
+			}
+			maps.Copy(out, worked(week, user.ID, keys, offBoard))
+		}
+		squadsOut = append(squadsOut, out)
 	}
 
 	discover, err := h.discoverSquads(ctx, user.ID)

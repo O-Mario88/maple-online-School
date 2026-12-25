@@ -28,7 +28,9 @@ const (
 	maxClientKey = 80
 	// NoticeKind is how the inbox files what happens in a squad's room.
 	NoticeKind = "study"
-	squadPage  = "/learn/squads/"
+	// RoomKind is how it files that there are new messages to read.
+	RoomKind  = "squad_chat"
+	squadPage = "/learn/squads/"
 )
 
 // Refused is a message or change turned down for a reason its writer is told.
@@ -160,7 +162,40 @@ func Write(ctx context.Context, tx pgx.Tx, d Draft) (Written, error) {
 	if _, err := tx.Exec(ctx, `UPDATE study_squads SET messages_count = messages_count + 1 WHERE id = $1 AND NOT $2`, d.Squad, d.Staff); err != nil {
 		return Written{}, fmt.Errorf("count the squad message: %w", err)
 	}
-	return out, nil
+	// What a teacher writes about a study session has a notice of its own.
+	if d.Staff && d.Session != nil {
+		return out, nil
+	}
+	return out, tellRoom(ctx, tx, d.Squad, d.Sender)
+}
+
+// tellRoom tells the learners who want to know that there are new messages: one notice for a squad until it is read,
+// however many messages come. It carries none of them, nor who wrote.
+func tellRoom(ctx context.Context, tx pgx.Tx, squad, writer int64) error {
+	rows, err := tx.Query(ctx, `
+		SELECT m.user_id, s.name, s.slug FROM study_squad_members m JOIN study_squads s ON s.id = m.squad_id
+		  JOIN study_squad_standing_members st ON st.squad_id = m.squad_id AND st.user_id = m.user_id
+		 WHERE m.squad_id = $1 AND m.user_id <> $2 AND m.tell_chat
+		   AND NOT EXISTS (SELECT 1 FROM inbox_notifications n WHERE n.user_id = m.user_id AND n.read_at IS NULL AND n.kind = $3 AND n.link = $4 || s.slug)`,
+		squad, writer, RoomKind, squadPage)
+	if err != nil {
+		return fmt.Errorf("find who wants a squad's messages: %w", err)
+	}
+	type reader struct {
+		ID         int64
+		Name, Slug string
+	}
+	readers, err := pgx.CollectRows(rows, pgx.RowToStructByPos[reader])
+	if err != nil {
+		return fmt.Errorf("find who wants a squad's messages: %w", err)
+	}
+	for _, who := range readers {
+		if err := inbox.Notify(ctx, dbgen.New(tx), who.ID, inbox.Note{Kind: RoomKind, Title: "New messages in " + who.Name,
+			Body: "Open your squad to read them.", Link: squadPage + who.Slug}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // sentBefore is the message this one repeats. The same key with other words is refused, so nothing is lost unseen.

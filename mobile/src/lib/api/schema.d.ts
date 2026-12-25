@@ -56653,7 +56653,7 @@ export interface paths {
         };
         /**
          * The learner's study squads, their messages and tasks
-         * @description A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. sessions are the study sessions still to come or to be answered, past_sessions the last ones that are over. Writing in a squad and ticking its tasks ask the same. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it.
+         * @description A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. sessions are the study sessions still to come or to be answered, past_sessions the last ones that are over. Writing in a squad and ticking its tasks ask the same. A squad made by a teacher has its week worked out: goal, streak, scores and activity come from the exercises and past papers its learners did in the class's subject, each question counted once. tasks also names the group projects the learner has a part in, with the link to their page. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it.
          */
         get: {
             parameters: {
@@ -56913,6 +56913,152 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/{slug}/messages/{message}/reactions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * React to a message, or take the reaction back
+         * @description Asking twice changes nothing. Reactions are never evidence of learning.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                    message: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        emoji: "👍" | "❤️";
+                        on: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The message's reactions now */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SquadReactions"];
+                    };
+                };
+                /** @description Not one of the reactions offered. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a member (forbidden), or the chat is closed (chat_closed) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description No such message that the learner may read. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/{slug}/notices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose which of the squad's notices the learner wants
+         * @description A switch that is not sent stays as it is. chat is one notice until it is read, however many messages come; sessions are the reminders the learner asks for; goal is the week's summary on Sunday evening.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        chat?: boolean;
+                        sessions?: boolean;
+                        goal?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The switches now */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SquadNotices"];
+                    };
+                };
+                /** @description Not a choice of notices. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a member of the squad. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -62825,6 +62971,19 @@ export interface components {
             link: string;
             /** @description The day the squad may talk about it, while somebody in it has this paper to sit alone against the clock; empty where the day is not known yet, null when they may talk about it today */
             opens_on: string | null;
+        };
+        SquadReactions: {
+            /** @description How many gave each one */
+            reactions: {
+                [key: string]: number;
+            };
+            /** @description The learner's own */
+            reacted: string[];
+        };
+        SquadNotices: {
+            chat: boolean;
+            sessions: boolean;
+            goal: boolean;
         };
         SquadMessageInput: {
             body: string;

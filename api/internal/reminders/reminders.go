@@ -24,6 +24,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
+	"github.com/O-Mario88/maple-online-School/api/internal/squadweek"
 )
 
 const (
@@ -138,6 +139,13 @@ func (s *PostgresStore) Add(ctx context.Context, user int64, item string, now ti
 			return r, false, nil
 		}
 	}
+	if squad, ok := strings.CutPrefix(item, "squad:"); ok {
+		// Asking for this one says that they want the squad's reminders, whatever its switch said.
+		if _, err := s.pool.Exec(ctx, `UPDATE study_squad_members m SET tell_sessions = true FROM study_squad_sessions e
+			WHERE e.id = $1::bigint AND m.squad_id = e.squad_id AND m.user_id = $2 AND NOT m.tell_sessions`, squad, user); err != nil {
+			return Reminder{}, false, fmt.Errorf("switch on a squad's reminders: %w", err)
+		}
+	}
 	err = s.q.AddReminder(ctx, dbgen.AddReminderParams{UserID: user, Item: item, Title: title, StartsAt: at(start), SendAt: at(sendAt)})
 	if err != nil {
 		return Reminder{}, false, fmt.Errorf("add reminder: %w", err)
@@ -189,6 +197,16 @@ func (s *PostgresStore) Deliver(ctx context.Context, now time.Time) (int, error)
 			} else if err != nil {
 				return err
 			}
+			if squad, ok := strings.CutPrefix(r.Item, "squad:"); ok {
+				var wanted bool
+				if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM study_squad_sessions e JOIN study_squad_members m ON m.squad_id = e.squad_id
+					WHERE e.id = $1::bigint AND m.user_id = $2 AND m.tell_sessions)`, squad, r.UserID).Scan(&wanted); err != nil {
+					return fmt.Errorf("does the learner want the squad's reminders: %w", err)
+				}
+				if !wanted {
+					continue
+				}
+			}
 			note := inbox.Note{Kind: "reminder", Title: "Starting soon: " + r.Title,
 				Body: "Starts at " + r.StartsAt.Time.In(schoolday.Zone).Format("15:04") + ". Open your classes to join.", Link: scheduleLink}
 			if strings.HasPrefix(r.Item, "squad:") {
@@ -213,6 +231,11 @@ func (s *PostgresStore) Run(ctx context.Context, every time.Duration) {
 			slog.Error("reminders", "err", err)
 		} else if n > 0 {
 			slog.Info("reminders sent", "count", n)
+		}
+		if n, err := squadweek.Tell(ctx, s.pool, time.Now()); err != nil {
+			slog.Error("squads' weeks", "err", err)
+		} else if n > 0 {
+			slog.Info("squads' weeks sent", "count", n)
 		}
 		if n, err := s.DeliverStudy(ctx, time.Now()); err != nil {
 			slog.Error("study reminders", "err", err)

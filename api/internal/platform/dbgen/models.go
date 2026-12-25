@@ -7877,6 +7877,10 @@ type StudySquadMember struct {
 	Role             string
 	MutedUntil       pgtype.Date
 	Optional         bool
+	TellChat         bool
+	TellSessions     bool
+	TellGoal         bool
+	GoalToldOn       pgtype.Date
 }
 
 type StudySquadMessage struct {
@@ -7930,6 +7934,13 @@ type StudySquadProject struct {
 	TeamID     pgtype.Int8
 	GivenBy    pgtype.Int8
 	GivenAt    pgtype.Timestamptz
+}
+
+type StudySquadReaction struct {
+	MessageID int64
+	UserID    int64
+	Emoji     string
+	ReactedAt pgtype.Timestamptz
 }
 
 type StudySquadReport struct {

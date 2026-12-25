@@ -8,7 +8,7 @@ import { Bar } from '@/features/learner/dashboard/DashParts';
 import type { IconName } from '@/lib/icons';
 
 import { Face } from './SquadChat';
-import { resourceHref, type Room, type SquadState, type SquadTab, TABS } from './useSquad';
+import { NOBODY_MODERATES, resourceHref, type Room, type Notice, type SquadState, type SquadTab, TABS } from './useSquad';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Palette } from '@/constants/palette';
@@ -20,6 +20,8 @@ const BODY = Maple.body;
 const BLUE = Maple.blue;
 const GREEN = Maple.successText;
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+/** What a screen reader says of each day of the streak. */
+const DAY_WORDS = { done: 'done', today: 'today, not yet', missed: 'missed', next: 'still to come' } as const;
 const TAB_ICON: Record<SquadTab, IconName> = { Overview: 'grid', Chat: 'chat', 'Study Sessions': 'calendar', Resources: 'folder', Tasks: 'check', Members: 'people', Settings: 'settings', 'Discover Squads': 'search' };
 
 export const invite = (s: SquadState) =>
@@ -151,7 +153,7 @@ export function GoalCard({ room, s, phone = false }: { room: Room; s: SquadState
         </View>
         <View style={styles.daysLeft}>
           <Icon name="calendar" size={12} color={Maple.blue} />
-          <Text style={styles.daysLeftText}>{`${g.daysLeft} days left`}</Text>
+          <Text style={styles.daysLeftText}>{g.daysLeft === 1 ? '1 day left' : `${g.daysLeft} days left`}</Text>
         </View>
       </View>
       <View style={styles.goalBarRow}>
@@ -174,16 +176,16 @@ export function GoalCard({ room, s, phone = false }: { room: Room; s: SquadState
       </View>
       <View style={styles.goalFoot}>
         <Text style={[styles.goalMine, phone && styles.flex]}>
-          {"You've done "}
+          {s.real ? "You've solved " : "You've done "}
           <Text style={styles.bold}>{g.mine}</Text>
           {phone ? ' questions this week!' : ' questions this week. Keep going!'}
         </Text>
         {phone ? (
-          <Pressable onPress={() => router.push('/learn/paper')} accessibilityRole="link" accessibilityLabel="Add practice" hitSlop={8}>
+          <Pressable onPress={s.practise} accessibilityRole="link" accessibilityLabel="Add practice" hitSlop={8}>
             <Icon name="chevronRight" size={16} color={BLUE} />
           </Pressable>
         ) : (
-          <Pressable style={styles.primary} onPress={() => router.push('/learn/paper')} accessibilityRole="button">
+          <Pressable style={styles.primary} onPress={s.practise} accessibilityRole="button">
             <Text style={styles.primaryText}>Add Practice</Text>
           </Pressable>
         )}
@@ -201,8 +203,8 @@ export function StreakCard({ room, s }: { room: Room; s: SquadState }) {
         <Image decorative source={room.icons.flame} style={styles.flame} contentFit="contain" />
         <View style={styles.flex}>
           <Text style={styles.goalTitle}>Squad Streak</Text>
-          <Text style={styles.streakDays}>{`${s.squad.streak.days} days`}</Text>
-          <Text style={styles.streakSub}>Great consistency, squad!</Text>
+          <Text style={styles.streakDays}>{s.squad.streak.days === 1 ? '1 day' : `${s.squad.streak.days} days`}</Text>
+          <Text style={styles.streakSub}>{s.squad.streak.days > 0 ? 'Great consistency, squad!' : 'Practise together to start one.'}</Text>
         </View>
         <Pressable style={styles.chev} onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityLabel="How the streak works" accessibilityState={{ expanded: open }}>
           <Icon name={open ? 'chevronDown' : 'chevronRight'} size={15} color={BLUE} />
@@ -211,8 +213,8 @@ export function StreakCard({ room, s }: { room: Room; s: SquadState }) {
       {open ? <Text style={styles.streakHelp}>{`The streak grows each day at least half the squad practises. ${done} days done this week; today still counts until midnight.`}</Text> : null}
       <View style={styles.week}>
         {s.squad.streak.week.map((d, i) => (
-          <View key={DAYS[i]} style={styles.day} accessibilityLabel={`${DAYS[i]}: ${d === 'done' ? 'done' : d === 'today' ? 'today, not yet' : 'still to come'}`}>
-            <View style={[styles.dayDot, d === 'done' && styles.dayDone, d === 'today' && styles.dayToday]}>{d === 'next' ? null : <Icon name="check" size={11} color={d === 'done' ? Maple.surface : Maple.blue} />}</View>
+          <View key={DAYS[i]} style={styles.day} accessibilityLabel={`${DAYS[i]}: ${DAY_WORDS[d]}`}>
+            <View style={[styles.dayDot, d === 'done' && styles.dayDone, d === 'today' && styles.dayToday]}>{d === 'next' || d === 'missed' ? null : <Icon name="check" size={11} color={d === 'done' ? Maple.surface : Maple.blue} />}</View>
             <Text style={styles.dayName}>{DAYS[i]}</Text>
           </View>
         ))}
@@ -260,7 +262,7 @@ export function Leaderboard({ room, s, limit }: { room: Room; s: SquadState; lim
           return (
             <View key={r.id} style={[styles.rankRow, me && styles.rankMe]} accessibilityLabel={`${r.rank}. ${r.name}${me ? ' (you)' : ''}: ${r.score} questions`}>
               <View style={styles.rank}>
-                {r.rank === 1 ? <Image decorative source={room.icons.medal} style={styles.medal} contentFit="contain" /> : r.rank === 3 ? <Image decorative source={room.icons.crown} style={styles.crown} contentFit="contain" /> : <Text style={[styles.rankText, me && styles.blue]}>{r.rank}</Text>}
+                {r.rank === 1 && r.score > 0 ? <Image decorative source={room.icons.medal} style={styles.medal} contentFit="contain" /> : r.rank === 3 && r.score > 0 ? <Image decorative source={room.icons.crown} style={styles.crown} contentFit="contain" /> : <Text style={[styles.rankText, me && styles.blue]}>{r.rank}</Text>}
               </View>
               <Face s={s} id={r.id} size={28} />
               <Text style={[styles.rankName, me && styles.rankNameMe]}>{me ? `${r.name} (You)` : r.name}</Text>
@@ -356,7 +358,7 @@ export function Tasks({ s }: { s: SquadState }) {
               <View style={[styles.box, on && styles.boxOn]}>{on ? <Icon name="check" size={12} color={Maple.surface} /> : null}</View>
               <View style={styles.flex}>
                 <Text style={[styles.taskTitle, on && styles.taskDone]}>{t.title}</Text>
-                <Text style={styles.resMeta}>{`${t.who} • ${on ? 'Done' : `Due ${t.due}`}`}</Text>
+                <Text style={styles.resMeta}>{[t.who, on ? 'Done' : t.due && `Due ${t.due}`].filter(Boolean).join(' • ')}</Text>
               </View>
             </Pressable>
           );
@@ -369,35 +371,34 @@ export function Tasks({ s }: { s: SquadState }) {
 export function Members({ s }: { s: SquadState }) {
   return (
     <View style={[styles.card, styles.pad]}>
-      <CardHead title={`Members (${s.members.length} of 8)`} right={s.canInvite ? <Pill label="Invite" onPress={() => invite(s)} /> : undefined} />
+      <CardHead title={`Members (${s.members.length} of ${s.squad.max ?? 8})`} right={s.canInvite ? <Pill label="Invite" onPress={() => invite(s)} /> : undefined} />
       <View style={styles.memberGrid}>
         {s.members.map((m) => (
           <View key={m.id} style={styles.member}>
             <Face s={s} id={m.id} size={44} />
             <Text style={styles.memberName}>{m.id === s.me ? `${m.name} (You)` : m.name}</Text>
-            <Text style={styles.resMeta}>{`${m.scores.week} questions this week`}</Text>
+            {s.squad.offBoard?.includes(m.id) ? null : <Text style={styles.resMeta}>{`${m.scores.week} questions this week`}</Text>}
           </View>
         ))}
       </View>
-      <Text style={styles.small}>{`Squads hold 5 to 8 learners. ${s.squad.moderator} is the teacher moderator.`}</Text>
+      <Text style={styles.small}>{[s.squad.max ? `This squad holds up to ${s.squad.max} learners.` : 'Squads hold 5 to 8 learners.', s.squad.moderator && `${s.squad.moderator} is the teacher moderator.`].filter(Boolean).join(' ')}</Text>
     </View>
   );
 }
 
 export function Settings({ s }: { s: SquadState }) {
-  const [on, setOn] = useState<readonly string[]>(['chat', 'sessions']);
-  const rows = [
-    { key: 'chat', label: 'New chat messages', hint: 'A quiet badge, no sound after 8 PM' },
-    { key: 'sessions', label: 'Study session reminders', hint: '15 minutes before each session' },
+  const rows: readonly { key: Notice; label: string; hint: string }[] = [
+    { key: 'chat', label: 'New chat messages', hint: s.real ? 'One quiet badge until you read them' : 'A quiet badge, no sound after 8 PM' },
+    { key: 'sessions', label: 'Study session reminders', hint: s.real ? '15 minutes before each session you ask to be reminded of' : '15 minutes before each session' },
     { key: 'goal', label: 'Weekly goal summary', hint: 'Every Sunday evening' },
   ];
   return (
     <View style={[styles.card, styles.pad]}>
       <CardHead title="Squad Settings" />
       {rows.map((r) => {
-        const v = on.includes(r.key);
+        const v = s.notice(r.key);
         return (
-          <Pressable key={r.key} style={styles.setting} onPress={() => setOn((x) => (v ? x.filter((k) => k !== r.key) : [...x, r.key]))} accessibilityRole="switch" accessibilityState={{ checked: v }}>
+          <Pressable key={r.key} style={styles.setting} onPress={() => void s.setNotice(r.key)} accessibilityRole="switch" accessibilityState={{ checked: v }}>
             <View style={styles.flex}>
               <Text style={styles.taskTitle}>{r.label}</Text>
               <Text style={styles.resMeta}>{r.hint}</Text>
@@ -410,7 +411,7 @@ export function Settings({ s }: { s: SquadState }) {
       })}
       <View style={styles.safety}>
         <Icon name="shield" size={16} color={GREEN} />
-        <Text style={styles.safetyText}>{`Chat is moderated by ${s.squad.moderator}. Phone numbers, email addresses, outside links and unkind words are held back before they are posted.`}</Text>
+        <Text style={styles.safetyText}>{`${s.squad.moderator ? `Chat is moderated by ${s.squad.moderator}.` : NOBODY_MODERATES} Phone numbers, email addresses, outside links and unkind words are held back before they are posted.`}</Text>
       </View>
       {s.canInvite ? <Text style={styles.small}>{`Join code: ${s.squad.code}`}</Text> : null}
     </View>

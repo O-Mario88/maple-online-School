@@ -14,7 +14,7 @@ import { paperHref } from '@/features/learner/subjects/topic-workspace';
 import { mock } from '@/mock';
 import { iconArt } from '@/mock/icon-art';
 
-import { GoalCard, Tabs } from './SquadCards';
+import { GoalCard, Members, StreakCard, Tabs } from './SquadCards';
 import { SquadChat } from './SquadChat';
 import { bySubject, NoSquadYet, SquadDiscover } from './SquadDiscover';
 import { SquadSide } from './SquadSide';
@@ -200,6 +200,27 @@ describe('a squad its teacher made', () => {
   it('shows an empty bar where no goal is set', async () => {
     await render(<Card />);
     expect(screen.getByTestId('goal-bar')).toHaveStyle({ width: '0%' });
+  });
+
+  // Finding F-62: "Moderated by .", "Squad Streak 0 days. Great consistency, squad!" and "0 days left".
+  it('says only what is so', async () => {
+    const bare = { ...room.squads[0], moderator: '', max: 5, offBoard: ['daniel'], goal: { ...room.squads[0].goal, daysLeft: 1 }, streak: { days: 0, week: ['missed', 'done', 'today', 'next', 'next', 'next', 'next'] as const } };
+    function All() {
+      const s = useSquad(room, bare);
+      return (
+        <>
+          <GoalCard room={room} s={s} />
+          <StreakCard room={room} s={s} />
+          <Members s={s} />
+          <SquadChat s={s} onAttach={() => undefined} />
+        </>
+      );
+    }
+    await render(<All />);
+    for (const words of ['1 day left', '0 days', 'Practise together to start one.', 'Members (1 of 5)', 'This squad holds up to 5 learners.']) expect(screen.getByText(words)).toBeTruthy();
+    expect(screen.getByText(/^No teacher looks after this squad yet, so its chat is closed\./)).toBeTruthy();
+    expect(screen.getByLabelText('Mon: missed')).toBeTruthy();
+    for (const untrue of [/Great consistency/, /Moderated by/, /questions this week$/]) expect(screen.queryByText(untrue)).toBeNull();
   });
 
   it('puts each message under the day it was sent', async () => {
