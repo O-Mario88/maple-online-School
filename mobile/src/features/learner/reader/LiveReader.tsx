@@ -19,7 +19,6 @@ import { IconSize, Maple, Space } from '@/constants/maple';
 import { Radius, Type } from '@/constants/theme';
 import type { IconName } from '@/lib/icons';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
-import { DESIGN_DATA } from '@/lib/mock';
 import { useHoldReaderFocus } from '@/lib/reader-focus';
 import { frameBody } from '@/features/learner/home/frameBody';
 
@@ -43,9 +42,9 @@ interface ReadingProps extends LiveReaderProps {
   reading: LiveReading;
 }
 
-/** The teacher's questions about the pages, only in builds with the design's data until Edwin approves them. */
+/** The teacher's questions about the pages (approved by Edwin, 25 Dec 2026). */
 function PageQuestions({ b, reading }: { b: LiveBook; reading: LiveReading }) {
-  return DESIGN_DATA ? <BookQuestions item={b.id} title={b.title} level={b.level} page={reading.page} pages={reading.pages} onGo={reading.turnTo} /> : null;
+  return <BookQuestions item={b.id} title={b.title} level={b.level} page={reading.page} pages={reading.pages} onGo={reading.turnTo} />;
 }
 
 const toLibrary = () => router.push('/learn/library');

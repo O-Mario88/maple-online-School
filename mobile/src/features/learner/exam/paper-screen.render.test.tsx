@@ -56,7 +56,6 @@ const SOLUTION = {
 let mockPapers: { id: number }[] = [{ id: 7 }];
 const mockKeep = jest.fn(async (_: unknown): Promise<{ solutions: { n: number; solution: typeof SOLUTION }[] }> => ({ solutions: [] }));
 let mockResume: ApiPaper['resume'] = null;
-let mockDesign = false;
 let mockQuery: Record<string, string> = {};
 const mockStart = jest.fn((_: number, then: { onSuccess: (seconds: number) => void }) => then.onSuccess(5400));
 const mockAnswer = jest.fn(async ({ n, option }: { id: number; n: number; option: number; mode: string }): Promise<{ n: number; option: number; correct: boolean | null; solution: typeof SOLUTION | null }> => ({ n, option, correct: option === 2, solution: SOLUTION }));
@@ -64,9 +63,6 @@ const mockAnswer = jest.fn(async ({ n, option }: { id: number; n: number; option
 jest.mock('@/lib/mock', () => ({
   mockData: () => null,
   MOCK_DATA: false,
-  get DESIGN_DATA() {
-    return mockDesign;
-  },
 }));
 jest.mock('@/lib/access/access-context', () => ({ useAccess: () => ({ hasFeature: () => true }) }));
 jest.mock('@/lib/learning/queries', () => ({
@@ -92,6 +88,13 @@ const draw = () =>
     </SafeAreaProvider>,
   );
 
+/** Draws the paper and chooses to practise. */
+const practise = async () => {
+  const drawn = await draw();
+  await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+  return drawn;
+};
+
 describe('the exam simulator on a practice paper from the API', () => {
   beforeEach(() => {
     mockPapers = [{ id: 7 }];
@@ -99,19 +102,18 @@ describe('the exam simulator on a practice paper from the API', () => {
     mockKeep.mockImplementation(async () => ({ solutions: [] }));
     mockAnswer.mockClear();
     mockResume = null;
-    mockDesign = false;
     mockQuery = {};
   });
 
   it('opens the newest paper on its first question', async () => {
-    await draw();
+    await practise();
     expect(screen.getByText('UCE Math - 2023 Paper 1')).toBeTruthy();
     expect(screen.getByText('Question 1 of 2')).toBeTruthy();
     expect(screen.getByText('Question 1: find AC.')).toBeTruthy();
   });
 
   it('marks an answer only once it is checked, then keeps it', async () => {
-    await draw();
+    await practise();
     await fireEvent.press(screen.getByRole('radio', { name: /^B\. 8 cm/ }));
     expect(screen.queryByText(/Correct Answer/)).toBeNull();
     expect(screen.getByText('0 of 2 answered • 0 correct • 0 incorrect')).toBeTruthy();
@@ -127,12 +129,12 @@ describe('the exam simulator on a practice paper from the API', () => {
   });
 
   it('cannot check before an option is chosen', async () => {
-    await draw();
+    await practise();
     expect(screen.getByRole('button', { name: 'Check Answer' }).props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
   });
 
   it('opens the worked solution only after the answer is checked, expanding it in place', async () => {
-    await draw();
+    await practise();
     expect(screen.queryByText(/Teacher Walkthrough/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'See the Worked Solution' })).toBeNull();
     expect(screen.queryByText('AC² = AB² + BC²')).toBeNull();
@@ -146,7 +148,7 @@ describe('the exam simulator on a practice paper from the API', () => {
   });
 
   it('closes the worked solution again on the next question until that one is checked', async () => {
-    await draw();
+    await practise();
     await fireEvent.press(screen.getByRole('radio', { name: /^C\. 10 cm/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Check Answer' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'See the Worked Solution' }));
@@ -156,7 +158,7 @@ describe('the exam simulator on a practice paper from the API', () => {
   });
 
   it('keeps the submitted attempt, with the checked answers', async () => {
-    await draw();
+    await practise();
     await fireEvent.press(screen.getByRole('radio', { name: /^C\. 10 cm/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Check Answer' }));
     await screen.findByText(/Correct Answer/);
@@ -169,7 +171,7 @@ describe('the exam simulator on a practice paper from the API', () => {
     mockAnswer.mockImplementationOnce(async () => {
       throw new Error('offline');
     });
-    await draw();
+    await practise();
     await fireEvent.press(screen.getByRole('radio', { name: /^C\. 10 cm/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Check Answer' }));
     expect(await screen.findByText('Your answer could not be marked. Check your connection and try again.')).toBeTruthy();
@@ -180,7 +182,7 @@ describe('the exam simulator on a practice paper from the API', () => {
 
   it('opens every solution the server sends once the paper is submitted', async () => {
     mockKeep.mockImplementation(async () => ({ solutions: [1, 2].map((n) => ({ n, solution: SOLUTION })) }));
-    await draw();
+    await practise();
     await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Next question' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'See the Worked Solution' }));
@@ -191,16 +193,16 @@ describe('the exam simulator on a practice paper from the API', () => {
     mockKeep.mockImplementation(async () => {
       throw new Error('offline');
     });
-    await draw();
+    await practise();
     await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
     expect(await screen.findByText('Your result could not be saved to your practice history.')).toBeTruthy();
   });
 
   it('keeps an unfinished attempt with where the learner was when they leave part-way, and nothing before an answer', async () => {
-    const first = await draw();
+    const first = await practise();
     await first.unmount();
     expect(mockKeep).not.toHaveBeenCalled();
-    const second = await draw();
+    const second = await practise();
     await fireEvent.press(screen.getByRole('radio', { name: /^A\. 7 cm/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Check Answer' }));
     await screen.findByText(/Correct Answer/);
@@ -225,7 +227,6 @@ describe('a timed mock', () => {
     mockAnswer.mockImplementation(async ({ n, option }) => ({ n, option, correct: null, solution: null }));
     mockStart.mockClear();
     mockResume = { mode: 'mock', current: 1, answers: {}, flagged: [], seconds_left: 600 };
-    mockDesign = false;
     mockQuery = {};
   });
 
@@ -256,18 +257,17 @@ describe('a timed mock', () => {
     expect(await screen.findByText('Your answer could not be kept. Check your connection and choose it again.')).toBeTruthy();
   });
 
-  it('is offered only where the design is being shown', async () => {
+  it('is offered beside practice on every paper', async () => {
     mockResume = null;
-    mockQuery = { sit: '' };
     await draw();
-    expect(screen.queryByText('Timed mock')).toBeNull();
-    expect(screen.getByText('Question 1 of 2')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start practice' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start timed mock' })).toBeTruthy();
+    expect(screen.queryByText('Question 1 of 2')).toBeNull();
   });
 
   it('starts on the server\'s clock once chosen', async () => {
     mockResume = null;
-    mockDesign = true;
-    mockQuery = { sit: '', id: '7' };
+    mockQuery = { id: '7' };
     await draw();
     await fireEvent.press(screen.getByRole('button', { name: 'Start timed mock' }));
     expect(mockStart.mock.calls[0][0]).toBe(7);

@@ -13,7 +13,6 @@ import { Maple } from '@/constants/maple';
 import { RefScale } from '@/features/public/home/RefScale';
 import { API_URL } from '@/lib/api/client';
 import { recordRoomOpened } from '@/lib/lessons/room';
-import { DESIGN_DATA } from '@/lib/mock';
 
 import { useClassQuiz } from './ClassQuiz';
 import { hostFromApi, pickHostSession } from './host-data';
@@ -28,8 +27,7 @@ export function LiveHost() {
   const id = named ?? (sessions.data ? pickHostSession(sessions.data, new Date()) : null);
   const host = useHostConsole(id);
   const endClass = useEndClass(id);
-  // Awaits Edwin's approval, so builds without the design's data keep the card as it is.
-  const quiz = useClassQuiz(DESIGN_DATA ? id : null);
+  const quiz = useClassQuiz(id);
   const { wide } = useShell();
   const { width } = useWindowDimensions();
 

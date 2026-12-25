@@ -10,7 +10,7 @@ import {
   LiveTeacherAssignmentsHubScreen,
   SampleTeacherAssignmentsHubScreen,
 } from '@/features/teacher/assignments/TeacherAssignmentsHubScreen';
-import { DESIGN_DATA, MOCK_DATA, mockData } from '@/lib/mock';
+import { mockData } from '@/lib/mock';
 
 /** A whole positive id from the address, or null. */
 function idParam(raw: string | undefined): number | null {
@@ -34,9 +34,6 @@ export default function NewAssignmentScreen() {
     tab?: string;
     form?: string;
   }>();
-
-  // The project form with the final defence's question, which waits for Edwin's approval: real data, design builds only.
-  if (type === 'project' && form === 'defence' && DESIGN_DATA && !MOCK_DATA) return <ActivityBuilder editing={idParam(activity)} kind="project" />;
 
   if (!mock) {
     if (type === 'integration' && form !== 'bases') return <LiveActivityForm editing={idParam(activity)} startTab={tabOf(tab)} />;

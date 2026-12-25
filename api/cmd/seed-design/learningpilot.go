@@ -28,11 +28,16 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	accountapi "github.com/O-Mario88/maple-online-School/api/internal/account"
 	"github.com/O-Mario88/maple-online-School/api/internal/classsquads"
 	"github.com/O-Mario88/maple-online-School/api/internal/curriculum/syllabus"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerlesson"
+	"github.com/O-Mario88/maple-online-School/api/internal/learning"
+	"github.com/O-Mario88/maple-online-School/api/internal/lessons"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
+	"github.com/O-Mario88/maple-online-School/api/internal/livesessions"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 	"github.com/O-Mario88/maple-online-School/api/internal/subjects"
@@ -176,6 +181,12 @@ func newPilot(s *seeder) (*pilot, error) {
 	accountapi.NewHandler(s.pool, auth.RequireUser).WithSquadChat(true).Mount(r)
 	// A learner says there what they have done of the study their teacher set.
 	studyrecs.NewHandler(s.pool, auth.RequireUser, nil).Mount(r)
+	// The teacher sets an assignment there, and asks in a lesson's video, a live class and a book, where learners answer.
+	learning.NewHandler(learning.NewPostgresStore(s.pool), ids, auth.RequireUser).Mount(r)
+	lessons.NewHandler(lessons.NewPostgresStore(s.pool), auth.RequireUser).Mount(r)
+	livesessions.NewHandler(livesessions.NewPostgresStore(s.pool), access.NewLiveAllowance(s.pool), auth.RequireUser).Mount(r)
+	learnerlesson.NewHandler(s.pool, auth.RequireUser).Mount(r)
+	library.NewHandler(library.NewPostgresStore(s.pool), auth.RequireUser, library.Files{Blobs: mediaBlobs(), Links: library.FileSigner(key)}).Mount(r)
 	p := &pilot{s: s, api: r, tokens: tokens, assessor: map[int64]int64{}}
 	var err error
 	for code, a := range map[string]*pilotActivity{pilotTaskCode: &p.task, pilotTransferCode: &p.transfer, pilotEarlierCode: &p.earlier} {

@@ -465,8 +465,10 @@ func (a *activityPageSeed) squadProject(t squadTask, due string) error {
 	if _, err := does(first, http.MethodPost, fmt.Sprintf("milestones/%d/submit/", milestone), map[string]any{"text": "Each of us has a part, and we meet on Friday to put them together."}); err != nil {
 		return err
 	}
-	_, err = does(first, http.MethodPost, "final/submit/", map[string]any{"text": squadReport})
-	return err
+	if _, err = does(first, http.MethodPost, "final/submit/", map[string]any{"text": squadReport}); err != nil {
+		return err
+	}
+	return a.defend(t, does)
 }
 
 // squadReport is the report the Business Arithmetic squad handed in; its figures are the activity page's own.

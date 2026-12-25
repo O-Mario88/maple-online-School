@@ -12,7 +12,6 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Badge, Banner, Button, ErrorText, Loading, Type } from '@/components/ui';
-import { DESIGN_DATA } from '@/lib/mock';
 
 import { st } from './ActivityWorkspace';
 import { ATTEMPT_STATUS, DIFFICULTY, type Drafts, type ExercisePractice, followUps, missingLine, toAnswers } from './exercise';
@@ -169,8 +168,7 @@ function Marked({ subjectKey, practice }: { subjectKey: string; practice: Exerci
         />
       ))}
       <ErrorText message={selfCheck.error?.message} />
-      {/* Where this stands waits for Edwin's approval, so only builds with the design's data draw it. */}
-      {DESIGN_DATA ? <ThinkAgain attempt={attempt} questions={practice.exercise.questions} busy={think.isPending} onSave={(thought) => think.mutate(thought)} /> : null}
+      <ThinkAgain attempt={attempt} questions={practice.exercise.questions} busy={think.isPending} onSave={(thought) => think.mutate(thought)} />
       <ErrorText message={think.error?.message} />
     </View>
   );

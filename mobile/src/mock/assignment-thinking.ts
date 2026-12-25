@@ -1,6 +1,6 @@
 /**
- * The learning steps on the two sample assignments, for the design build's `?steps=guided`. The approved pages draw
- * without them until Edwin approves where they stand.
+ * The learning steps on the two sample assignments, for the design build's `?steps=guided`. An assignment
+ * has them only where its teacher asked for them, so the sample draws without them otherwise.
  */
 const step = <K extends string>(key: K, label: string, prompt: string, open = true) => ({ key, label, prompt, open });
 

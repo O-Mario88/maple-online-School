@@ -3,7 +3,7 @@
  * Opens as a centered floating dialog over the Assignments Hub (/teach/assignments)
  * with sticky header, scrollable 2-column builder form, and sticky Save Draft / Publish footer.
  */
-import { type Href, router, useLocalSearchParams } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
@@ -16,7 +16,6 @@ import { useTopicOutcomes } from '@/features/teacher/activities/activities-api';
 import type { Submitted } from '@/lib/api/use-submit';
 import { toggled } from '@/lib/curriculum/alignment';
 import { useProgramme } from '@/lib/curriculum/queries';
-import { DESIGN_DATA } from '@/lib/mock';
 import { toast } from '@/lib/toast';
 
 import type { SavedAssignment } from './assignment-builder-api';
@@ -104,12 +103,6 @@ export function CreateAssignmentModal({
   );
 }
 
-/** Drawn in the design build at `?steps` until Edwin approves the control. */
-function useOffersSteps(): boolean {
-  const { steps } = useLocalSearchParams<{ steps?: string }>();
-  return DESIGN_DATA && steps !== undefined;
-}
-
 function CreateAssignmentDialogBody({
   seed,
   classes,
@@ -129,7 +122,6 @@ function CreateAssignmentDialogBody({
   const [title, setTitle] = useState(seed?.title ?? '');
   const [instructions, setInstructions] = useState(seed?.instructions ?? '');
   const [steps, setSteps] = useState<StepsChoice>(NO_STEPS);
-  const offersSteps = useOffersSteps();
   const [duePreset, setDuePreset] = useState<DuePreset>('one_week');
   const [dueTime, setDueTime] = useState<DueTimeChoice>('23:59');
   const [attachments, setAttachments] = useState<AssignmentAttachment[]>([...(seed?.attachments ?? [])]);
@@ -442,7 +434,7 @@ function CreateAssignmentDialogBody({
                 placeholder="Explain what learners should solve, show, or upload..."
               />
 
-              {offersSteps ? <LearningStepsCard choice={steps} onChange={setSteps} /> : null}
+              <LearningStepsCard choice={steps} onChange={setSteps} />
 
               {/* Uganda NCDC Curriculum Alignment Picker */}
               {allProgClasses.length > 0 ? (

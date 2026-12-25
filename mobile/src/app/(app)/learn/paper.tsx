@@ -18,7 +18,7 @@ import { RefScale } from '@/features/public/home/RefScale';
 import { useAccess } from '@/lib/access/access-context';
 import { API_URL } from '@/lib/api/client';
 import { type SittingPlace, useAnswerPracticeQuestion, usePracticePaper, usePracticePapers, useRecordPracticeAttempt, useStartMock } from '@/lib/learning/queries';
-import { DESIGN_DATA, MOCK_DATA, mockData } from '@/lib/mock';
+import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -254,20 +254,7 @@ function Phone({ exam, s, onWatch, keepFailed }: { exam: Exam; s: ExamState; onW
 /** Inventory 22: the living past-paper exam simulator with a countdown, navigator, instant marking, the official scheme and teacher walkthroughs. */
 export default function PaperScreen() {
   const mock = useMemo(() => mockData(), []);
-  const { id } = useLocalSearchParams<{ id?: string }>();
-  const offersMock = useOffersMock();
-  if (!mock || (offersMock && id && !MOCK_DATA)) return <LivePaper />;
-  if (offersMock) return <SampleSitting exam={mock.learner.examSimulator} />;
-  return <ExamView exam={mock.learner.examSimulator} />;
-}
-
-/**
- * The choice between practice and a timed mock waits for Edwin's approval: until then it is drawn only at ?sit in
- * builds with the design's data, and a real build opens every paper as practice.
- */
-function useOffersMock(): boolean {
-  const { sit } = useLocalSearchParams<{ sit?: string }>();
-  return DESIGN_DATA && sit !== undefined;
+  return mock ? <SampleSitting exam={mock.learner.examSimulator} /> : <LivePaper />;
 }
 
 /** The sample paper's length, shown on the choice. */
@@ -288,13 +275,12 @@ function LivePaper() {
   const open = paperToOpen(id, papers.data ?? []);
   const paper = usePracticePaper(open);
   const record = useRecordPracticeAttempt();
-  const offersMock = useOffersMock();
   const startMock = useStartMock();
   // How this sitting is taken, settled once: the paper read again after submitting has no sitting to pick up.
   const [sitting, setSitting] = useState<{ mode: 'practice' | 'mock'; seconds?: number } | null>(null);
   // A paper kept from an earlier visit may miss the sitting left since, so it waits to be read again.
   const data = paper.isFetchedAfterMount ? paper.data : undefined;
-  if (data && !sitting && (data.resume || !offersMock)) setSitting({ mode: data.resume?.mode ?? 'practice' });
+  if (data?.resume && !sitting) setSitting({ mode: data.resume.mode ?? 'practice' });
   const exam = useMemo(() => {
     if (!data || !sitting) return null;
     const read = examFromPaper(data, API_URL);
