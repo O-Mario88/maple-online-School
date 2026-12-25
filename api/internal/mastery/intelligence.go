@@ -235,7 +235,7 @@ func (h *Handler) engagementOf(ctx context.Context, learner, class, subject int6
 		  (SELECT count(*) FROM lesson_note_reads r WHERE r.user_id = $1 AND r.lesson_id IN (SELECT id FROM les) AND r.read_at BETWEEN $3 AND $4)
 		  + (SELECT count(*) FROM resources_contentengagement g JOIN resources_contentitem i ON i.id = g.content_item_id
 		     WHERE g.student_id = $1 AND i.content_type = 'notes' AND g.last_accessed BETWEEN $3 AND $4 AND ($5 = 0 OR i.subject_id = $5)),
-		  (SELECT count(*) FROM study_squad_messages m WHERE m.sender_user_id = $1 AND m.created_at BETWEEN $3 AND $4)`,
+		  (SELECT count(*) FROM study_squad_messages m WHERE m.sender_user_id = $1 AND m.activity_id IS NULL AND m.created_at BETWEEN $3 AND $4)`,
 		learner, class, since, until, subject,
 	).Scan(&e.Minutes, &e.VideosDone, &e.VideosTotal, &e.LiveAttended, &e.LiveHeld, &e.Books, &e.Notes, &e.Squad)
 	if err != nil {

@@ -14,7 +14,7 @@ func accountWorld(t *testing.T) *testkit.World {
 	t.Helper()
 	w := testkit.New(t)
 	r := chi.NewRouter()
-	NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	NewHandler(w.Pool, w.Auth.RequireUser).WithSquadChat(true).Mount(r)
 	w.Router = r
 	return w
 }

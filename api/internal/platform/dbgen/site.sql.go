@@ -69,7 +69,8 @@ type SiteFiguresRow struct {
 
 // The homepage's and about page's figures, counted: active learners, verified teachers, verified
 // schools, the countries active people and schools are in, and the books and resources Maple holds
-// (counted as SiteReach counts them).
+// (counted as SiteReach counts them). Each adds what Maple counted before its records began, brought forward
+// (maple_brought_forward, page 'site').
 func (q *Queries) SiteFigures(ctx context.Context) (SiteFiguresRow, error) {
 	row := q.db.QueryRow(ctx, siteFigures)
 	var i SiteFiguresRow
@@ -100,7 +101,7 @@ type SiteReachRow struct {
 	Resources int64
 }
 
-// The sign-in and sign-up panel's figures, counted: active learners, verified schools, and the books
+// The sign-in and sign-up panel's figures, counted (with what Maple counted before its records began, D-14): active learners, verified schools, and the books
 // and resources Maple holds (published, approved library items and published past papers).
 func (q *Queries) SiteReach(ctx context.Context) (SiteReachRow, error) {
 	row := q.db.QueryRow(ctx, siteReach)

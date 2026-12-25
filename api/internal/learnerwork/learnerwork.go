@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"time"
@@ -262,10 +263,8 @@ func (h *Handler) saveDraft(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "The draft must be your answers.")
 		return
 	}
-	if in.AnswersData == nil {
-		in.AnswersData = map[string]json.RawMessage{}
-	}
-	body, err := json.Marshal(in.AnswersData)
+	// A draft becomes the hand-in, so it keeps nothing only the server may say about the work.
+	body, err := json.Marshal(LearnerAnswers(in.AnswersData))
 	if err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "The draft must be your answers.")
 		return
@@ -291,4 +290,20 @@ func (h *Handler) saveDraft(w http.ResponseWriter, r *http.Request) {
 func fail(w http.ResponseWriter, what string, err error) {
 	slog.Error(what, "err", err)
 	httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
+}
+
+// serverAnswerKeys are fields of a submission's answers that only the server may write: a learner who sends one is
+// saying something about their own work that is not theirs to say.
+var serverAnswerKeys = []string{"ai_suggested_score", "avatar_key"}
+
+// LearnerAnswers is what a learner sent as their answers, without any field only the server may write. Every route
+// that stores answers or a draft a learner sent as they stand passes them through here.
+func LearnerAnswers(sent map[string]json.RawMessage) map[string]json.RawMessage {
+	kept := make(map[string]json.RawMessage, len(sent))
+	for key, value := range sent {
+		if !slices.Contains(serverAnswerKeys, key) {
+			kept[key] = value
+		}
+	}
+	return kept
 }

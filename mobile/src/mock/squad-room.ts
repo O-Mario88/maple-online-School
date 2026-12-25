@@ -1,6 +1,8 @@
 /**
  * Sample study squads for the Squad Room: 5–8 learners each, a shared weekly goal,
  * a streak, a leaderboard, a moderated chat, study sessions, resources and tasks.
+ * Each squad belongs to one of the learner's S3 classes, has that class's one subject and is
+ * moderated by its teacher (Edwin, 24 December 2026).
  * "Today" is Saturday 31 Oct 2026, so upcoming sessions fall in the next week.
  */
 import { photos } from './photos';
@@ -26,7 +28,7 @@ const week: DayMark[] = ['done', 'done', 'done', 'done', 'done', 'today', 'next'
 const mathsCrew = {
   id: 'o-level-maths-crew',
   name: 'O-Level Maths Crew',
-  level: 'O-Level',
+  level: 'S3',
   subject: 'Mathematics',
   icon: f('sq-maths'),
   code: 'MATH-6K2Q',
@@ -85,8 +87,9 @@ const squads: Squad[] = [
   small({
     id: 'science-explorers',
     name: 'Science Explorers',
-    level: 'O-Level',
+    level: 'S3',
     subject: 'Biology',
+    moderator: 'Ms. Nambasa',
     icon: f('sq-science'),
     tagline: 'Curious minds exploring living things, one experiment at a time.',
     members: ['aisha', 'daniel', 'ruth', 'james', 'peter', 'grace', 'sarah'],
@@ -96,8 +99,9 @@ const squads: Squad[] = [
   small({
     id: 'exam-ready-2026',
     name: 'Exam Ready 2026',
-    level: 'Senior 4',
-    subject: 'UCE Revision',
+    level: 'S3',
+    subject: 'English',
+    moderator: 'Mr. Okello',
     icon: f('sq-exam'),
     tagline: 'Past papers every week until the UCE exams.',
     members: ['james', 'daniel', 'grace', 'michael', 'sarah', 'aisha', 'ruth', 'peter'],
@@ -107,7 +111,7 @@ const squads: Squad[] = [
   small({
     id: 'stem-girls',
     name: 'STEM Girls',
-    level: 'O-Level',
+    level: 'S3',
     subject: 'Physics',
     icon: f('sq-stem'),
     tagline: 'Girls who build, code and solve together.',
@@ -121,6 +125,12 @@ export const squadRoom = {
   me: 'daniel',
   people,
   squads,
+  /** The squads of the learner's classes, their own among them: what the Discover Squads tab lists by subject. */
+  discover: [
+    ...squads.map((q) => ({ id: q.id, name: q.name, level: q.level, subject: q.subject, icon: q.icon, members: q.members.length, max: 8, mine: true })),
+    { id: 'equation-solvers', name: 'Equation Solvers', level: 'S3', subject: 'Mathematics', icon: f('sq-maths'), members: 3, max: 8, mine: false },
+    { id: 'life-science-circle', name: 'Life Science Circle', level: 'S3', subject: 'Biology', icon: f('sq-science'), members: 3, max: 8, mine: false },
+  ],
   headerIcon: f('squads'),
   icons: {
     target: f('target'),

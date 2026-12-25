@@ -163,6 +163,9 @@ import IdCardGlyph from 'lucide-react-native/icons/id-card';
 import PrinterGlyph from 'lucide-react-native/icons/printer';
 import TicketGlyph from 'lucide-react-native/icons/ticket';
 import TimerGlyph from 'lucide-react-native/icons/timer';
+import HistoryGlyph from 'lucide-react-native/icons/rotate-ccw-clock';
+import DraftingCompassGlyph from 'lucide-react-native/icons/drafting-compass';
+import HangUpGlyph from 'lucide-react-native/icons/phone-off';
 import Trash2Glyph from 'lucide-react-native/icons/trash';
 import TriangleAlertGlyph from 'lucide-react-native/icons/triangle-alert';
 import TrophyGlyph from 'lucide-react-native/icons/trophy';
@@ -191,6 +194,15 @@ import CloudDownloadGlyph from 'lucide-react-native/icons/cloud-download';
 import CalendarDaysGlyph from 'lucide-react-native/icons/calendar-days';
 import PuzzleGlyph from 'lucide-react-native/icons/puzzle';
 import SproutGlyph from 'lucide-react-native/icons/sprout';
+import SaveGlyph from 'lucide-react-native/icons/save';
+import TruckGlyph from 'lucide-react-native/icons/truck';
+import ClipboardCheckGlyph from 'lucide-react-native/icons/clipboard-check';
+import CoinsGlyph from 'lucide-react-native/icons/coins';
+import ReplyGlyph from 'lucide-react-native/icons/reply';
+import PushPinGlyph from 'lucide-react-native/icons/pin';
+import CompassGlyph from 'lucide-react-native/icons/compass';
+import GripGlyph from 'lucide-react-native/icons/grip-vertical';
+import NetworkGlyph from 'lucide-react-native/icons/network';
 import type { LucideIcon } from 'lucide-react-native';
 
 import { MathsGlyph } from '@/components/maths-glyph';
@@ -218,6 +230,15 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   calendar: { glyph: CalendarGlyph },
   clipboard: { glyph: ClipboardListGlyph },
   copy: { glyph: CopyGlyph },
+  save: { glyph: SaveGlyph },
+  truck: { glyph: TruckGlyph },
+  clipboardCheck: { glyph: ClipboardCheckGlyph },
+  coins: { glyph: CoinsGlyph },
+  reply: { glyph: ReplyGlyph },
+  pushPin: { glyph: PushPinGlyph },
+  network: { glyph: NetworkGlyph },
+  compass: { glyph: CompassGlyph },
+  grip: { glyph: GripGlyph },
   check: { glyph: CircleCheckGlyph },
   alert: { glyph: TriangleAlertGlyph },
   info: { glyph: InfoGlyph },
@@ -289,6 +310,9 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   volumeOff: { glyph: VolumeXGlyph },
   captions: { glyph: CaptionsGlyph },
   timer: { glyph: TimerGlyph },
+  history: { glyph: HistoryGlyph },
+  draftingCompass: { glyph: DraftingCompassGlyph },
+  hangUp: { glyph: HangUpGlyph },
   bookmark: { glyph: BookmarkGlyph },
   bookmarkOn: { glyph: BookmarkGlyph, filled: true },
   undo: { glyph: Undo2Glyph },

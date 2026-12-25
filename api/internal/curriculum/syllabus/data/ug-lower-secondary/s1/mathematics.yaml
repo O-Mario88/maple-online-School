@@ -1,0 +1,1246 @@
+# S1 Mathematics: the NCDC Lower Secondary Curriculum Mathematics Syllabus (2019, ISBN 978-9970-00-111-8), Senior One
+# (pp. 16–28), imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3;
+# docs/learning-framework.md). Each topic keeps the syllabus's term, periods (as its programme planner on p. 13 sets
+# them), theme (as its strand), competency and learning outcomes with their kinds and printed pages; the suggested
+# activities and assessment strategy are Maple's short summaries of the syllabus's own, and each Activity of
+# Integration and project is Maple's. What the book prints unevenly is kept as follows:
+#   - The detailed pages restart topic numbers within a theme; topics are numbered 1–14 as the programme planner does.
+#   - Topic 1's outcomes are bulleted, not lettered; they are lettered a–d in the order printed.
+#   - Reflection is given 10 periods on its own page and 12 in the planner, whose total of 180 needs 12.
+#   - The planner calls topic 11 "Equation of lines and curves"; its own page, kept here, says "Equations of Lines".
+#   - Algebra 1's page prints the theme Geometry and Measures; the planner's Patterns and Algebra is kept.
+#   - Rectangular Cartesian Coordinates and Business Arithmetic are kept under the themes both places print
+#     (Numbers; Geometry and Measures).
+#   - Values and attitudes are printed as "v/a", read as v.
+# Business Arithmetic's item is the pilot of docs/learning-framework.md: its criteria carry marks (20 in all) and it
+# has a second part, which a learner meets only after handing in the first answer.
+# It also has a transfer task, Which printer for the programmes?: a follow-up task on the same two outcomes that no
+# learner finds in their lists until a teacher schedules it for them.
+# Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S1
+subject: Mathematics
+source: ncdc-lsc-mathematics-2019
+
+topics:
+  - code: s1-math-01
+    name: Number Bases
+    term: 1
+    periods: 15
+    strand: Numbers
+    pages: "16"
+    competency: The learner uses decimal place value to develop understanding of numbers written in other bases.
+    outcomes:
+      - {code: s1-math-01-a, kinds: [k], text: "Identify numbers in any base using an abacus."}
+      - {code: s1-math-01-b, kinds: [u], text: "Convert numbers from one base to another."}
+      - {code: s1-math-01-c, kinds: [u, s], text: "Manipulate numbers in different bases with respect to all four operations."}
+      - {code: s1-math-01-d, kinds: [u], text: "Identify place value in different bases."}
+    activities:
+      - Play matching games that pair a number in base two with the same number in base ten.
+      - Imagine a world that counts with eight digits and work out how its arithmetic would go.
+      - Make counters from numbered strips threaded through card and use them to show numbers in different bases.
+    assessment:
+      - Watch groups identify place values on an abacus and convert between bases, and how they work together.
+      - Ask a learner to explain how they found a place value or made a conversion.
+      - Have learners complete addition and multiplication tables in different bases.
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Counting eggs in sixes
+      situation: A poultry farmer packs eggs 6 to a tray, 6 trays to a carton and 6 cartons to a crate. She writes each day's collection as four digits for crates, cartons, trays and loose eggs, so Monday's 2345 means 2 crates, 3 cartons, 4 trays and 5 eggs. Tuesday's record is 1532. A buyer wants the two days' eggs counted in ordinary numbers, and the farmer wants to know whether her way of writing them can be added directly.
+      support: The two records, 2345 and 1532, and the packing rule of sixes.
+      tasks:
+        - Explain what each digit of Monday's record stands for, and why no digit can be 6 or more.
+        - Change both records to base ten and find the two days' total.
+        - Add the two records in base six, showing each carry, and check the answer against your base ten total.
+      output: A worked page for the farmer with the two conversions, the base six addition and one sentence saying whether her records can be added directly.
+      materials: Paper, pencil and counters or bottle tops for grouping in sixes.
+      minutes: 60
+      evidence: [data_calculations, written_report]
+      outcomes: [s1-math-01-b, s1-math-01-c, s1-math-01-d]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [life-skills]
+      objective: Reads, converts and adds numbers written in base six in a packing problem.
+      teacher_notes: "Place values are 216, 36, 6 and 1. Monday is 569 eggs and Tuesday 416, a total of 985. In base six 2345 + 1532 = 4321, which is 985 in base ten. Accept any clear way of showing the carries."
+      grid:
+        relevance:
+          three: "Explains the digits, converts both records and adds them in base six for the farmer and the buyer."
+          two: "Does two of the three parts, or leaves the farmer's question unanswered."
+          one: "Works with the digits as if they were base ten."
+        accuracy:
+          three: "Place values, both conversions, the base six sum and the check are all correct."
+          two: "One conversion or one carry is wrong."
+          one: "Most values are wrong."
+        coherence:
+          three: "The working runs in order and each carry can be followed."
+          two: "The answers are right but steps are missing."
+          one: "Numbers are written without working."
+        excellence: "Shows why the largest digit in base six is 5, or checks the sum a second way."
+      criteria:
+        - name: Converts between bases
+          outcome: s1-math-01-b
+          evidence: The two conversions
+          further_practice: The records are read as base ten numbers.
+          developing: One record is converted correctly.
+          demonstrating: Both records are converted correctly with the place values shown.
+        - name: Adds in base six
+          outcome: s1-math-01-c
+          evidence: The base six addition
+          further_practice: The digits are added without carrying in sixes.
+          developing: The addition carries in sixes with one slip.
+          demonstrating: The sum is correct in base six and agrees with the base ten total.
+        - name: Explains place value
+          outcome: s1-math-01-d
+          evidence: The explanation of the digits
+          further_practice: The digits are not linked to crates, cartons, trays and eggs.
+          developing: The places are named without their values.
+          demonstrating: Each digit is given its value and the limit on digits is explained.
+
+  - code: s1-math-02
+    name: Working with Integers
+    term: 1
+    periods: 15
+    strand: Numbers
+    pages: "17"
+    competency: The learner carries out calculations with positive and negative integers.
+    outcomes:
+      - {code: s1-math-02-a, kinds: [u, s], text: "Identify, read and write natural numbers as numerals and words in million, billion and trillion."}
+      - {code: s1-math-02-b, kinds: [u], text: "Differentiate between natural numbers and whole numbers or integers."}
+      - {code: s1-math-02-c, kinds: [k], text: "Identify directed numbers."}
+      - {code: s1-math-02-d, kinds: [u, s], text: "Use directed numbers (limited to integers) in real-life situations."}
+      - {code: s1-math-02-e, kinds: [u], text: "Use the hierarchy of operations to carry out the four mathematical operations on integers."}
+      - {code: s1-math-02-f, kinds: [k, u], text: "Identify even, odd, prime and composite numbers."}
+      - {code: s1-math-02-g, kinds: [k, u, s], text: "Find the prime factorisation of any number."}
+      - {code: s1-math-02-h, kinds: [k, u], text: "Relate common factors with HCF and multiples with LCM."}
+      - {code: s1-math-02-i, kinds: [k, u, s, v], text: "Work out and use divisibility tests of some numbers."}
+    activities:
+      - Order numbers and place them on a number line.
+      - Use directed numbers for temperature, heights above and below sea level and floors of a building.
+      - Shade multiples on a 1 to 100 square and find tests for multiples of 2, 3, 5, 9 and 10.
+      - Investigate the factors of 1 to 30, finding the numbers with two factors and those with an odd number of factors.
+      - Make whole numbers with exactly four 4s, recording each calculation correctly.
+      - Find the prime factorisation of an integer.
+    assessment:
+      - Watch groups read and write large numbers in words and tell natural numbers from whole numbers.
+      - Ask for the greatest even and least odd number that can be made from four digit cards.
+      - Ask how many hundreds make one million.
+      - Have learners factorise two numbers into primes and use the result to find their HCF and LCM.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [hard-work, honesty]
+    issues: [socio-economic, life-skills]
+    integration:
+      title: Prize packs and a prize fund
+      situation: The prefects are preparing end-of-term prizes. They have 84 exercise books and 126 pens and want the greatest number of identical packs with nothing left over. Two suppliers call at the school, one every 12 days and one every 18 days, and both came today. The prize fund held UGX 150,000, the prefects ordered prizes costing UGX 210,000, and UGX 95,000 then came in from a cake sale.
+      support: The numbers of books and pens, the suppliers' visiting days and the three amounts of money.
+      tasks:
+        - Write 84 and 126 as products of primes and use them to find how many packs can be made and what goes in each.
+        - Find after how many days the two suppliers next call on the same day, and explain your method.
+        - Use positive and negative numbers to show the fund after the order and after the cake sale, and say what a negative balance means.
+      output: A one-page note to the head prefect with the number of packs, the day both suppliers return and the state of the fund.
+      materials: Paper and pencil; a number line for the fund.
+      minutes: 60
+      evidence: [data_calculations, written_report]
+      outcomes: [s1-math-02-d, s1-math-02-g, s1-math-02-h]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [socio-economic]
+      objective: Uses prime factors, HCF, LCM and directed numbers to plan prizes and a fund.
+      teacher_notes: "84 = 2 × 2 × 3 × 7 and 126 = 2 × 3 × 3 × 7, so the HCF is 42: 42 packs of 2 books and 3 pens. The LCM of 12 and 18 is 36 days. The fund goes 150,000 − 210,000 = −60,000 (the fund owes 60,000), then −60,000 + 95,000 = 35,000."
+      grid:
+        relevance:
+          three: "Answers all three of the prefects' questions with the numbers given."
+          two: "Answers two of the three, or answers a different question for one."
+          one: "Calculates with the numbers without linking them to packs, visits or the fund."
+        accuracy:
+          three: "The prime factors, 42 packs, 36 days and both balances are correct."
+          two: "One of the results is wrong."
+          one: "Most results are wrong."
+        coherence:
+          three: "Each answer follows from working that is set out in order."
+          two: "Answers are given with parts of the working missing."
+          one: "Working and answers cannot be matched."
+        excellence: "Explains why the HCF fits the packs and the LCM fits the visits, or shows the fund on a number line."
+      criteria:
+        - name: Uses directed numbers for the fund
+          outcome: s1-math-02-d
+          evidence: The fund's two balances
+          further_practice: The order is subtracted the wrong way round or the negative balance is ignored.
+          developing: The balances are right but the negative one is not explained.
+          demonstrating: Both balances are right and the negative balance is explained as money owed.
+        - name: Finds prime factorisations
+          outcome: s1-math-02-g
+          evidence: The factor work for 84 and 126
+          further_practice: Factors are listed but not primes.
+          developing: One number is factorised correctly.
+          demonstrating: Both numbers are written as products of primes.
+        - name: Chooses and finds the HCF and LCM
+          outcome: s1-math-02-h
+          evidence: The packs and the suppliers' day
+          further_practice: The HCF and LCM are mixed up or not found.
+          developing: One of the two is found and used correctly.
+          demonstrating: The HCF gives the packs and the LCM gives the day, each with a reason.
+
+  - code: s1-math-03
+    name: Fractions, Percentages and Decimals
+    term: 1
+    periods: 15
+    strand: Numbers
+    pages: "18"
+    competency: The learner understands and uses fractions, decimals and percentages.
+    outcomes:
+      - {code: s1-math-03-a, kinds: [k], text: "Describe different types of fractions."}
+      - {code: s1-math-03-b, kinds: [k, s], text: "Convert improper fractions to mixed numbers and vice versa."}
+      - {code: s1-math-03-c, kinds: [u, s], text: "Work out problems from real-life situations."}
+      - {code: s1-math-03-d, kinds: [u, s], text: "Add, subtract, divide and multiply decimals."}
+      - {code: s1-math-03-e, kinds: [u, s], text: "Convert fractions to decimals and vice versa."}
+      - {code: s1-math-03-f, kinds: [u], text: "Identify and classify decimals into terminating, non-terminating and recurring decimals."}
+      - {code: s1-math-03-g, kinds: [u, s], text: "Convert recurring decimals into fractions."}
+      - {code: s1-math-03-h, kinds: [u, s], text: "Convert fractions and decimals into percentages and vice versa."}
+      - {code: s1-math-03-i, kinds: [s], text: "Calculate a percentage of a given quantity."}
+      - {code: s1-math-03-j, kinds: [u, s, v], text: "Work out real-life problems involving percentages."}
+    activities:
+      - Fold paper strips to model fractions and find equivalent fractions and decimals.
+      - Order fractions and place them on a number line.
+      - Treat decimals as fractions with powers of ten below the line and percentages as fractions out of 100.
+      - Play games that match fractions, decimals and percentages, and find percentages in everyday life.
+      - Use a calculator to find which fractions give terminating decimals and which give recurring ones.
+      - Work out ways of changing decimals to fractions, and solve problems that mix all three.
+    assessment:
+      - Listen as learners explain to their group how to form the least number from digit cards and a decimal point.
+      - Ask how many hundredths there are in 1, 0.1, 10 and 30.
+      - Ask learners to compare two test scores out of different totals and justify which is better.
+      - Watch whether learners listen to, learn from and add to each other's explanations.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [hard-work, social-responsibility]
+    issues: [socio-economic, life-skills]
+    integration:
+      title: Sharing out the bean harvest
+      situation: A family has harvested 480 kg of beans. The mother wants three eighths kept for food, the father says 0.25 of the harvest must be kept as seed, and the eldest daughter has agreed to sell 30% to a trader at UGX 3,500 a kilogram. Whatever is left will go to relatives. The family cannot tell whether the plan uses more beans than they have.
+      support: The harvest of 480 kg, the three shares as a fraction, a decimal and a percentage, and the trader's price.
+      tasks:
+        - Write the three shares as percentages and find what percentage is left for relatives.
+        - Find how many kilograms go to food, seed, sale and relatives, and check that they make 480 kg.
+        - Find the money from the sale and advise the family whether the plan works.
+      output: A table of the four shares in percentages and kilograms, the sale money and two sentences of advice.
+      materials: Paper and pencil; a calculator may be used for checking.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s1-math-03-h, s1-math-03-i, s1-math-03-j]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [socio-economic]
+      objective: Compares shares given as a fraction, a decimal and a percentage and uses them on a real quantity.
+      teacher_notes: "The shares are 37.5%, 25% and 30%, a total of 92.5%, leaving 7.5% for relatives. In kilograms: 180 for food, 120 for seed, 144 for sale and 36 for relatives. The sale brings UGX 504,000. The plan works because the shares come to less than the whole."
+      grid:
+        relevance:
+          three: "Gives every share as a percentage and a weight, the sale money and advice on the plan."
+          two: "Leaves out one share, the sale money or the advice."
+          one: "Works on the numbers without answering the family's question."
+        accuracy:
+          three: "The four percentages, four weights and the sale money are correct and the weights total 480 kg."
+          two: "One percentage or weight is wrong."
+          one: "Most values are wrong."
+        coherence:
+          three: "A clear table with working that shows how each value was found."
+          two: "Values are correct but the working is incomplete."
+          one: "Values are scattered with no working."
+        excellence: "Checks the plan a second way, or says what would happen if the shares came to more than 100%."
+      criteria:
+        - name: Converts to percentages
+          outcome: s1-math-03-h
+          evidence: The shares as percentages
+          further_practice: The fraction and decimal are not changed to percentages.
+          developing: One of the two is changed correctly.
+          demonstrating: Both are changed correctly and the remaining percentage is found.
+        - name: Finds a percentage of a quantity
+          outcome: s1-math-03-i
+          evidence: The four weights
+          further_practice: The weights are not found from the percentages.
+          developing: Some weights are correct.
+          demonstrating: All four weights are correct and total 480 kg.
+        - name: Solves the family's problem
+          outcome: s1-math-03-j
+          evidence: The sale money and the advice
+          further_practice: No advice is given, or it does not use the results.
+          developing: The sale money is found but the advice does not say whether the plan works.
+          demonstrating: The sale money is correct and the advice says why the plan works.
+
+  - code: s1-math-04
+    name: Rectangular Cartesian Coordinates in 2 Dimensions
+    term: 1
+    periods: 15
+    strand: Numbers
+    pages: "19"
+    competency: The learner plots and interprets points in a range of contexts.
+    outcomes:
+      - {code: s1-math-04-a, kinds: [k, s], text: "Draw and label the Cartesian plane."}
+      - {code: s1-math-04-b, kinds: [k], text: "Identify the x-axis and the y-axis."}
+      - {code: s1-math-04-c, kinds: [k, s], text: "Read and plot points on the Cartesian plane or coordinate grid."}
+      - {code: s1-math-04-d, kinds: [k, u, s], text: "Complete shapes on a coordinate grid."}
+      - {code: s1-math-04-e, kinds: [u, s, v], text: "Choose and use an appropriate scale for a bivariate data set."}
+    activities:
+      - In pairs, play four in a line on a coordinate grid and record the points plotted.
+      - Draw shapes on a grid from the coordinates of one or more of their corners.
+      - Collect two measurements from each classmate, such as height and head circumference, and plot a scatter graph.
+    assessment:
+      - Watch how learners share information and work together on the questions.
+      - Ask questions that are answered by reading a scatter graph of height against age.
+      - Give two corners of a square and ask for every possible pair of other corners.
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    values: [hard-work]
+    issues: [environment]
+    integration:
+      title: A plan of the school garden
+      situation: The agriculture club is drawing a plan of its rectangular garden on a grid where 1 unit is 1 metre. Three corner posts are at A(2, 1), B(8, 1) and C(8, 5); the fourth has been pulled out. The club also measured a bean plant each week and wants a graph of its growth.
+      support: "The three corner points, and the plant's height in centimetres after weeks 1 to 6: 4, 9, 15, 22, 28 and 35."
+      tasks:
+        - Draw and label the axes, plot A, B and C and find the coordinates of the missing post D.
+        - Mark the point where a tap would be at the centre of the garden and give the garden's length and width.
+        - Choose a scale for each axis and plot the plant's height against its age, saying why you chose that scale.
+      output: Two labelled grids, one with the garden and one with the growth graph, and the answers written beside them.
+      materials: Squared or graph paper, a ruler and a pencil.
+      minutes: 60
+      evidence: [data_calculations, observations]
+      outcomes: [s1-math-04-c, s1-math-04-d, s1-math-04-e]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [environment]
+      objective: Plots points, completes a shape and chooses scales for a set of paired data.
+      teacher_notes: "D is (2, 5). The garden is 6 m long and 4 m wide and its centre is (5, 3). A scale such as 2 cm to one week and 2 cm to 5 cm of height fits the page; accept any scale that uses most of the paper and is easy to read."
+      grid:
+        relevance:
+          three: "Completes the garden, places the tap and draws the growth graph with a chosen scale."
+          two: "Completes the garden or the graph fully and the other in part."
+          one: "Plots points without completing the garden or the graph."
+        accuracy:
+          three: "All points are plotted correctly, and D, the centre and the sides are right."
+          two: "One or two points are misplaced or x and y are swapped once."
+          one: "Most points are misplaced."
+        coherence:
+          three: "Axes are labelled, scales are even and stated, and the answers sit beside the grids."
+          two: "A label or scale is missing."
+          one: "Axes are unlabelled and the scale changes along an axis."
+        excellence: "Describes how the plant grew from the graph, or finds the garden's area and perimeter."
+      criteria:
+        - name: Plots and reads points
+          outcome: s1-math-04-c
+          evidence: The plotted points
+          further_practice: Points are plotted with x and y swapped.
+          developing: Most points are right.
+          demonstrating: Every point is plotted and read correctly.
+        - name: Completes the shape
+          outcome: s1-math-04-d
+          evidence: The garden with D and the tap
+          further_practice: D is not found.
+          developing: D is found but the centre or sides are wrong.
+          demonstrating: D, the centre and the length and width are all correct.
+        - name: Chooses a scale
+          outcome: s1-math-04-e
+          evidence: The growth graph
+          further_practice: The scale is uneven or does not fit the data.
+          developing: The scale fits but is not stated or explained.
+          demonstrating: The scale is even, stated, fits the data and is explained.
+
+  - code: s1-math-05
+    name: Geometric Construction Skills
+    term: 2
+    periods: 12
+    strand: Geometry and Measures
+    pages: "20"
+    competency: The learner uses the angle properties of lines and shapes to solve problems.
+    outcomes:
+      - {code: s1-math-05-a, kinds: [k, s], text: "Draw perpendicular and parallel lines."}
+      - {code: s1-math-05-b, kinds: [u, s], text: "Construct perpendiculars, angle bisectors, mediators and parallel lines."}
+      - {code: s1-math-05-c, kinds: [u, s], text: "Use a pair of compasses and a ruler to construct special angles (60°, 45°)."}
+      - {code: s1-math-05-d, kinds: [u], text: "Describe a locus."}
+      - {code: s1-math-05-e, kinds: [k, u], text: "Relate parallel lines, perpendicular bisector, angle bisector, straight line and a circle as loci."}
+      - {code: s1-math-05-f, kinds: [u], text: "Draw polygons."}
+      - {code: s1-math-05-g, kinds: [s], text: "Measure lengths and angles."}
+      - {code: s1-math-05-h, kinds: [u, s, v], text: "Construct geometrical figures such as triangle, square, rectangle, rhombus and parallelogram."}
+    activities:
+      - Find perpendicular and parallel lines in the surroundings.
+      - Outdoors, use string and markers to make loci, such as points the same distance from one point, from two points or from a line.
+      - Construct polygons and geometric designs with geometric instruments.
+    assessment:
+      - Watch whether learners choose the right instruments and can tell drawing from constructing.
+      - Ask learners to describe the steps for constructing an angle.
+      - Have learners construct a list of angles with compasses, ruler and pencil only.
+      - Have learners construct an accurate square and regular hexagon.
+    skills: [critical-thinking, creativity, cooperation]
+    values: [hard-work]
+    issues: [environment, life-skills]
+    integration:
+      title: Where to sink the borehole
+      situation: Two villages, Akor and Bala, stand 800 m apart on a straight road. A new borehole must be the same distance from both villages so that neither walks further, and the driller says the water is best exactly 500 m from Akor. The village leaders want a plan that shows every place the borehole could go.
+      support: The distance between the villages, the two conditions and a scale of 1 cm to 100 m.
+      tasks:
+        - Draw the road to scale and construct the line of all points that are the same distance from the two villages, naming this locus.
+        - Construct the locus of points 500 m from Akor and mark each place that meets both conditions.
+        - Measure how far each place is from the road and from Bala, and say what you would tell the leaders.
+      output: An accurate construction with its arcs left in, the possible sites marked, and a short note for the leaders.
+      materials: Plain paper, a ruler, a pair of compasses and a sharp pencil.
+      minutes: 60
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s1-math-05-b, s1-math-05-e, s1-math-05-g]
+      skills: [critical-thinking, creativity]
+      issues: [environment]
+      objective: Constructs a perpendicular bisector and a circle as loci and measures from the construction.
+      teacher_notes: "The road is 8 cm on the plan. The first locus is the perpendicular bisector (mediator) of the road; the second is a circle of radius 5 cm about Akor. They meet at two points, one each side of the road, each 3 cm from the road (300 m) and 5 cm (500 m) from Bala. Allow 1 mm and 1° of error. Construction arcs must be visible."
+      grid:
+        relevance:
+          three: "Constructs both loci, marks both sites and tells the leaders what the plan shows."
+          two: "Constructs both loci but marks one site, or gives no note."
+          one: "Draws the road and guesses a site without construction."
+        accuracy:
+          three: "The scale, the bisector and the circle are accurate and both sites are 300 m from the road."
+          two: "The construction is right but a measurement is out by more than 2 mm."
+          one: "The loci are drawn by eye or to the wrong scale."
+        coherence:
+          three: "Arcs are left in, points are labelled and the note follows from the drawing."
+          two: "Labels or arcs are partly missing."
+          one: "The drawing cannot be followed."
+        excellence: "Explains why there are exactly two sites, or what happens if the water were 400 m or 300 m from Akor."
+      criteria:
+        - name: Constructs the mediator
+          outcome: s1-math-05-b
+          evidence: The perpendicular bisector with its arcs
+          further_practice: The line is drawn by measuring, without compasses.
+          developing: Arcs are used but the line is not at right angles through the midpoint.
+          demonstrating: The bisector is constructed accurately with arcs shown.
+        - name: Names and uses the loci
+          outcome: s1-math-05-e
+          evidence: The two loci and the sites
+          further_practice: The conditions are not shown as a line and a circle.
+          developing: One locus is right.
+          demonstrating: Both loci are right, named, and their two meeting points are marked.
+        - name: Measures from the construction
+          outcome: s1-math-05-g
+          evidence: The distances given
+          further_practice: Distances are not measured or the scale is not used.
+          developing: Distances are measured but one is changed to metres wrongly.
+          demonstrating: Both distances are measured and given correctly in metres.
+
+  - code: s1-math-06
+    name: Sequence and Patterns
+    term: 2
+    periods: 12
+    strand: Patterns and Algebra
+    pages: "21"
+    competency: The learner explores number patterns and sequences.
+    outcomes:
+      - {code: s1-math-06-a, kinds: [k, u], text: "Recognise and generate number patterns."}
+      - {code: s1-math-06-b, kinds: [u], text: "Explain how to generate a sequence."}
+      - {code: s1-math-06-c, kinds: [k, s], text: "Use number machines to generate a sequence."}
+      - {code: s1-math-06-d, kinds: [k, u, s], text: "Describe a general rule when a pattern is given."}
+      - {code: s1-math-06-e, kinds: [u, s], text: "Determine terms in a sequence."}
+    activities:
+      - Find different ways of continuing a sequence and explain how each is generated.
+      - Shade multiples on a 1 to 100 square, describe the patterns and find the position of a given multiple.
+      - Put the counting numbers through a number machine to generate a sequence.
+    assessment:
+      - Watch groups draw two double machines that give different sequences with the same first number, and how willingly they work together.
+      - Ask for the first terms of a machine's sequence and a formula for its nth term.
+      - Ask whether shaded multiples can make horizontal lines on a number square, with a reason.
+      - Have learners draw a double machine for a given sequence.
+    skills: [critical-thinking, creativity, communication]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Seats at the parents' meeting
+      situation: For a parents' meeting the school joins square tables end to end in one long row. One table seats 4 people, two joined tables seat 6 and three seat 8. Sixty parents are expected and the caretaker needs to know how many tables to carry out.
+      support: A sketch of one, two and three tables in a row with the seats marked.
+      tasks:
+        - Continue the pattern to five tables and explain how each number of seats comes from the one before.
+        - Write a rule for the seats at any number of tables and use it for 10 tables.
+        - Find the fewest tables that seat 60 parents and explain your answer to the caretaker.
+      output: A table of tables and seats, the rule in words and symbols, and the number of tables to carry out.
+      materials: Paper and pencil; matchsticks or bottle tops to model the tables.
+      minutes: 40
+      evidence: [data_calculations, written_report]
+      outcomes: [s1-math-06-b, s1-math-06-d, s1-math-06-e]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Describes a growing pattern by a general rule and uses the rule to find terms.
+      teacher_notes: "The seats are 4, 6, 8, 10, 12: each new table adds 2. For n tables the seats are 2n + 2, so 10 tables seat 22. 2n + 2 = 60 gives n = 29 tables. Accept the rule in words if it is correct for every n."
+      grid:
+        relevance:
+          three: "Continues the pattern, gives a rule for any number of tables and answers the caretaker."
+          two: "Continues the pattern and gives a rule but does not answer the caretaker."
+          one: "Lists numbers without a rule."
+        accuracy:
+          three: "The terms, the rule, 22 seats and 29 tables are correct."
+          two: "The rule is right but one use of it is wrong."
+          one: "The rule does not fit the pattern."
+        coherence:
+          three: "The table, the rule and the answer follow one another clearly."
+          two: "The answer is right but the link to the rule is not shown."
+          one: "The working is not ordered."
+        excellence: "Explains from the sketch why the rule is 2n + 2, or finds the rule for tables joined another way."
+      criteria:
+        - name: Explains how the sequence grows
+          outcome: s1-math-06-b
+          evidence: The continued pattern and its explanation
+          further_practice: The pattern is not continued correctly.
+          developing: The pattern is continued without saying how.
+          demonstrating: The pattern is continued and the step of 2 is explained.
+        - name: Gives a general rule
+          outcome: s1-math-06-d
+          evidence: The rule
+          further_practice: No rule is given.
+          developing: The rule works only from one term to the next.
+          demonstrating: The rule gives the seats for any number of tables.
+        - name: Finds terms
+          outcome: s1-math-06-e
+          evidence: The answers for 10 tables and 60 parents
+          further_practice: Neither answer is found.
+          developing: One answer is correct.
+          demonstrating: Both answers are correct and come from the rule.
+
+  - code: s1-math-07
+    name: Bearings
+    term: 2
+    periods: 12
+    strand: Geometry and Measures
+    pages: "22"
+    competency: The learner uses compass points, bearings and scale drawings.
+    outcomes:
+      - {code: s1-math-07-a, kinds: [k], text: "Know the compass points."}
+      - {code: s1-math-07-b, kinds: [u, s], text: "Describe the direction of a place from a given point using compass points."}
+      - {code: s1-math-07-c, kinds: [k, s], text: "Describe the bearing of a place from a given point."}
+      - {code: s1-math-07-d, kinds: [u, s], text: "Apply bearings in real-life situations."}
+      - {code: s1-math-07-e, kinds: [k, u], text: "Choose and use an appropriate scale to make an accurate drawing."}
+      - {code: s1-math-07-f, kinds: [u, v], text: "Differentiate between a sketch and a scale drawing."}
+    activities:
+      - Match compass points with bearings.
+      - Make a scale drawing of the classroom or the school.
+      - Work out the angle turned through between two compass points.
+      - Follow a journey of several legs given by distances and bearings, and find the final bearing and distance from the start by scale drawing, stating the scale.
+    assessment:
+      - Have groups discuss and explain how they will find a distance and a bearing between two ships from a scale drawing.
+      - Watch how learners communicate, share information and respect each other while they work.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [hard-work, respect]
+    issues: [environment, life-skills]
+    integration:
+      title: A direct path to the health centre
+      situation: From the school gate the trading centre is 3 km away on a bearing of 090°. The health centre is 4 km from the trading centre on a bearing of 000°. Sick learners are now walked through the trading centre. The parents' committee is asking whether a direct footpath from the school to the health centre would be worth clearing.
+      support: The two distances and bearings, and a note that north is up the page.
+      tasks:
+        - Make a sketch, then an accurate scale drawing of the three places, stating your scale and saying how the two drawings differ.
+        - Use the drawing to find the distance and bearing of the health centre from the school, and the bearing of the school from the health centre.
+        - Tell the committee how much walking the path would save.
+      output: A sketch, a scale drawing with its scale and north line, and a short answer for the committee.
+      materials: Plain paper, a ruler, a protractor and a pencil.
+      minutes: 60
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s1-math-07-c, s1-math-07-d, s1-math-07-e]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [environment]
+      objective: Finds a distance and bearings from a scale drawing of a real journey.
+      teacher_notes: "With 2 cm to 1 km the legs are 6 cm and 8 cm. The direct distance is 5 km and the bearing of the health centre from the school is about 037°; the back bearing is about 217°. The path saves 2 km each way. Allow 2° and 0.1 km. Bearings must have three figures."
+      grid:
+        relevance:
+          three: "Gives the scale drawing, the distance, both bearings and an answer for the committee."
+          two: "Finds the distance and one bearing, or gives no answer for the committee."
+          one: "Draws a sketch only."
+        accuracy:
+          three: "The drawing is to scale and the distance and bearings are within the allowed error."
+          two: "One measurement is outside the allowed error or a bearing is measured from the wrong line."
+          one: "Bearings are not measured clockwise from north."
+        coherence:
+          three: "North lines, labels and the scale are shown and the answer follows from the drawing."
+          two: "A north line, label or the scale is missing."
+          one: "The drawing cannot be read."
+        excellence: "Checks the distance by another method, or explains why the back bearing differs by 180°."
+      criteria:
+        - name: States bearings
+          outcome: s1-math-07-c
+          evidence: The two bearings
+          further_practice: Bearings are not measured clockwise from north.
+          developing: One bearing is correct or the figures are not written as three digits.
+          demonstrating: Both bearings are correct and written with three figures.
+        - name: Applies bearings to the journey
+          outcome: s1-math-07-d
+          evidence: The answer for the committee
+          further_practice: The drawing is not used to answer the question.
+          developing: The direct distance is found but the saving is not.
+          demonstrating: The direct distance and the saving are correct and explained.
+        - name: Draws to scale
+          outcome: s1-math-07-e
+          evidence: The scale drawing
+          further_practice: No scale is used.
+          developing: A scale is used but not stated, or one leg is wrong.
+          demonstrating: A sensible scale is stated and both legs are drawn accurately.
+
+  - code: s1-math-08
+    name: General and Angle Properties of Geometric Figures
+    term: 2
+    periods: 12
+    strand: Geometry and Measures
+    pages: "23"
+    competency: The learner uses the angle properties of lines and shapes to solve problems.
+    outcomes:
+      - {code: s1-math-08-a, kinds: [k], text: "Identify different angles."}
+      - {code: s1-math-08-b, kinds: [k, u, s], text: "Solve problems involving angles at a point, on a straight line, on a transversal and parallel lines."}
+      - {code: s1-math-08-c, kinds: [k, u], text: "Know and use the angle sum of a triangle."}
+      - {code: s1-math-08-d, kinds: [u, s], text: "State and use angle properties of polygons when solving problems."}
+    activities:
+      - Identify acute, obtuse and reflex angles.
+      - Draw parallel lines and a transversal and find alternate, corresponding and supplementary angles.
+      - Add a second transversal to find the angle sum of a triangle.
+      - Arrange three identical isosceles triangles into a trapezium and find its equal sides and angles.
+      - Find the angle sum of a polygon by splitting it into triangles, and from it the interior and exterior angles of regular polygons.
+    assessment:
+      - Ask for the angle turned through between compass directions, clockwise and anticlockwise.
+      - Ask how many sides a regular polygon has for a given exterior angle.
+      - Give some interior angles of a polygon and ask for the others.
+      - Watch how learners work together and their attitude to the task.
+    skills: [critical-thinking, creativity, cooperation]
+    values: [hard-work, respect]
+    issues: [life-skills]
+    integration:
+      title: Tiles for the hall and a truss for its roof
+      situation: The school is finishing a new hall. A tiler has been offered floor tiles shaped as regular hexagons and others shaped as regular pentagons, and needs to know which will cover a floor with no gaps. The carpenter is making a roof truss shaped as an isosceles triangle whose two equal sides each meet the horizontal beam at 35°, and needs the angle to cut at the top.
+      support: Sketches of a regular hexagon, a regular pentagon and the truss with its two 35° angles.
+      tasks:
+        - Find the interior angle of each tile from the angle sum of its polygon.
+        - Use angles at a point to decide which tile covers a floor without gaps, and what gap the other leaves.
+        - Find the angle at the top of the truss and the angle between a sloping side and the beam extended.
+      output: A page of working with labelled sketches and a line of advice each for the tiler and the carpenter.
+      materials: Paper, pencil and a ruler; cut-out tiles may be used to check.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s1-math-08-b, s1-math-08-c, s1-math-08-d]
+      skills: [critical-thinking, creativity]
+      issues: [life-skills]
+      objective: Uses angle sums of polygons and triangles and angles at a point to solve building problems.
+      teacher_notes: "Hexagon: angle sum 720°, interior angle 120°; three meet at a point to make 360°, so hexagons fit. Pentagon: angle sum 540°, interior angle 108°; three make 324° and leave a gap of 36°, and four overlap. Truss: top angle 180° − 35° − 35° = 110°; the angle between a sloping side and the beam extended is 145°."
+      grid:
+        relevance:
+          three: "Advises the tiler and the carpenter from the angles found."
+          two: "Finds the angles but advises only one of them."
+          one: "Measures the sketches instead of using angle properties."
+        accuracy:
+          three: "120°, 108°, the 36° gap, 110° and 145° are all correct."
+          two: "One value is wrong."
+          one: "Most values are wrong."
+        coherence:
+          three: "Each answer names the angle property used."
+          two: "Answers are right but properties are named only sometimes."
+          one: "Answers are given without reasons."
+        excellence: "Finds another regular polygon that covers a floor, or shows why no others do."
+      criteria:
+        - name: Uses angles at a point and on a line
+          outcome: s1-math-08-b
+          evidence: The tiling decision and the angle on the beam
+          further_practice: The angles around a point are not added.
+          developing: The tiling decision is right but the gap or the 145° is not found.
+          demonstrating: The decision, the gap and the 145° are right, each with its property.
+        - name: Uses the angle sum of a triangle
+          outcome: s1-math-08-c
+          evidence: The top angle of the truss
+          further_practice: The angle is not found from 180°.
+          developing: The method is right with a slip.
+          demonstrating: The top angle is 110° with the property stated.
+        - name: Uses angle properties of polygons
+          outcome: s1-math-08-d
+          evidence: The interior angles of the tiles
+          further_practice: The angle sums are not found.
+          developing: One interior angle is correct.
+          demonstrating: Both angle sums and both interior angles are correct.
+
+  - code: s1-math-09
+    name: Data Collection and Presentation
+    term: 2
+    periods: 12
+    strand: Data and Probability
+    pages: "24"
+    competency: The learner collects and presents different sorts of data.
+    outcomes:
+      - {code: s1-math-09-a, kinds: [k, u], text: "Understand the differences between types of data."}
+      - {code: s1-math-09-b, kinds: [k, u, s, v], text: "Collect and represent simple data from the local environment using a tally chart, bar chart (bars do not touch), pie chart and line graph."}
+    activities:
+      - Tell qualitative data from quantitative data, and discrete data from continuous data.
+      - Try different ways of representing the same data and note what each cannot show.
+      - Collect data for a purpose, such as solving a problem or testing a claim.
+      - Interpret charts and graphs.
+    assessment:
+      - Give two learners' opposing claims about a class and a list of measurements, and have learners sort the data in a tally chart, represent it suitably and decide who was right, with a reason.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [honesty, social-responsibility]
+    issues: [health, citizenship]
+    integration:
+      title: How does our class get to school?
+      situation: The head teacher has money for one improvement, a bicycle shed or a safer crossing for walkers, and has asked Senior One for evidence. A survey of 40 learners found that 22 walk, 8 cycle, 6 come by boda boda and 4 by taxi. The class also noted how many minutes each learner takes to arrive.
+      support: The survey results for the 40 learners and the two improvements being considered.
+      tasks:
+        - Say what type of data the way of travelling is and what type the minutes taken are, with a reason for each.
+        - Show the ways of travelling in a tally chart, a bar chart and a pie chart, giving the angle of each sector.
+        - Recommend one improvement to the head teacher, using your charts and saying one thing the survey does not tell you.
+      output: The three charts on one sheet and a short recommendation to the head teacher.
+      materials: Paper, a ruler, a pair of compasses, a protractor and a pencil.
+      minutes: 80
+      evidence: [observations, data_calculations, recommended_solution]
+      outcomes: [s1-math-09-a, s1-math-09-b]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [health, citizenship]
+      objective: Represents survey data in three ways and uses it to support a recommendation.
+      teacher_notes: "The way of travelling is qualitative; the minutes are quantitative and continuous. Pie chart angles: walk 198°, cycle 72°, boda boda 54°, taxi 36°. Bars must not touch. Either improvement can be recommended if the argument uses the data; most learners walk, so the crossing serves more of them. The survey does not show, for example, how many would cycle if there were a shed."
+      grid:
+        relevance:
+          three: "Names the types of data, draws all three charts and makes a recommendation from them."
+          two: "Draws the charts but the recommendation does not use them, or one chart is missing."
+          one: "Lists the numbers without charts."
+        accuracy:
+          three: "The tallies, bar heights and all four angles are correct, and the bars do not touch."
+          two: "One angle or bar is wrong."
+          one: "The charts do not match the data."
+        coherence:
+          three: "Charts have titles, labels and a key, and the recommendation follows from them."
+          two: "A title, label or key is missing."
+          one: "Charts are unlabelled."
+        excellence: "Says which chart shows the data best and why, or proposes a further question for the survey."
+      criteria:
+        - name: Tells types of data apart
+          outcome: s1-math-09-a
+          evidence: The answer on types of data
+          further_practice: The two types are not told apart.
+          developing: The types are named without reasons.
+          demonstrating: Both types are named correctly with reasons.
+        - name: Represents the data
+          outcome: s1-math-09-b
+          evidence: The three charts
+          further_practice: The charts do not match the survey.
+          developing: Two of the three charts are correct.
+          demonstrating: All three charts are correct and fully labelled.
+
+  - code: s1-math-10
+    name: Reflection
+    term: 3
+    periods: 12
+    strand: Geometry and Measures
+    pages: "24"
+    competency: The learner reflects shapes in a range of contexts and identifies lines of symmetry.
+    outcomes:
+      - {code: s1-math-10-a, kinds: [k], text: "Identify lines of symmetry for different figures."}
+      - {code: s1-math-10-b, kinds: [u, s], text: "Reflect shapes and objects."}
+      - {code: s1-math-10-c, kinds: [u, s], text: "Apply reflection in the Cartesian plane."}
+    activities:
+      - Find every line of symmetry in the capital letters and in the digits.
+      - Use a mirror to reflect objects in a given line.
+      - Reflect a shape drawn on a grid in each axis and in the lines y = x and y = −x, and see what happens to its coordinates.
+    assessment:
+      - Give groups an object and its image on the Cartesian plane and have them find the equation of the line of reflection.
+      - Have each group explain to the others how it did the task.
+      - Watch how groups communicate, learn from each other and present their work.
+    skills: [critical-thinking, creativity, communication]
+    values: [creativity, respect]
+    issues: [life-skills]
+    integration:
+      title: A pattern for a kitenge
+      situation: A tailor wants a repeating motif for a kitenge and has started with one triangle whose corners are P(1, 1), Q(4, 1) and R(4, 3) on a grid. She wants the triangle repeated by reflection so that the finished motif looks the same on both sides of each axis, and she needs the corner points to give the printer.
+      support: The three corner points of the first triangle and a grid from −5 to 5 on both axes.
+      tasks:
+        - Plot the triangle and reflect it in the y-axis, then reflect both triangles in the x-axis, listing the corners of every image.
+        - Say what happens to the coordinates of a point in each reflection.
+        - Draw every line of symmetry of the finished motif and say how many it has.
+      output: The finished motif on a grid, a table of the corners of all four triangles and the lines of symmetry marked.
+      materials: Squared paper, a ruler, a pencil and coloured pencils.
+      minutes: 60
+      evidence: [observations, data_calculations]
+      outcomes: [s1-math-10-a, s1-math-10-b, s1-math-10-c]
+      skills: [critical-thinking, creativity]
+      issues: [life-skills]
+      objective: Reflects a shape in both axes and identifies the symmetry of the result.
+      teacher_notes: "In the y-axis the images are (−1, 1), (−4, 1) and (−4, 3): the x-coordinate changes sign. In the x-axis they are (1, −1), (4, −1) and (4, −3), and for the second triangle (−1, −1), (−4, −1) and (−4, −3): the y-coordinate changes sign. The motif has two lines of symmetry, the two axes."
+      grid:
+        relevance:
+          three: "Gives the printer the motif, all the corner points and the lines of symmetry."
+          two: "Completes the reflections but leaves out the table or the lines of symmetry."
+          one: "Copies or slides the triangle instead of reflecting it."
+        accuracy:
+          three: "All nine image points and both lines of symmetry are correct."
+          two: "One image or one line of symmetry is wrong."
+          one: "Most images are wrong."
+        coherence:
+          three: "Each triangle is labelled and the table matches the drawing."
+          two: "Labels are partly missing."
+          one: "The drawing and the table do not match."
+        excellence: "Also reflects the triangle in the line y = x and says what that does to the coordinates."
+      criteria:
+        - name: Identifies lines of symmetry
+          outcome: s1-math-10-a
+          evidence: The lines of symmetry of the motif
+          further_practice: No line of symmetry is found.
+          developing: One of the two is found, or a wrong line is added.
+          demonstrating: Both lines are drawn and counted correctly.
+        - name: Reflects the shape
+          outcome: s1-math-10-b
+          evidence: The drawn images
+          further_practice: The images are not mirror images.
+          developing: One reflection is drawn correctly.
+          demonstrating: All three images are drawn correctly.
+        - name: Uses coordinates in reflection
+          outcome: s1-math-10-c
+          evidence: The table of corners and the rule
+          further_practice: Image points are not given as coordinates.
+          developing: The points are right but no rule is given.
+          demonstrating: The points are right and the change of sign is described for each axis.
+
+  - code: s1-math-11
+    name: Equations of Lines
+    term: 3
+    periods: 12
+    strand: Patterns and Algebra
+    pages: "25"
+    competency: The learner understands and uses linear equations and their graphs.
+    outcomes:
+      - {code: s1-math-11-a, kinds: [k, s], text: "Form linear equations with given points."}
+      - {code: s1-math-11-b, kinds: [u, s], text: "Draw the graph of a line given its equation."}
+    activities:
+      - In pairs, play four in a line on a coordinate grid and find the equation of each straight line of points.
+      - Plot y = mx + c for different values of m and c and describe what each does to the line.
+      - Find out how to make parallel lines and how to make a line steeper.
+    assessment:
+      - Watch groups make a triangle from three straight lines and give their equations.
+      - Give two sides of a parallelogram as equations and ask for two more lines to complete it.
+      - Ask for at least five lines through one given point.
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    values: [hard-work]
+    issues: [socio-economic, life-skills]
+    integration:
+      title: Which boda boda rider is cheaper?
+      situation: Two boda boda riders wait at the school gate. Rider A's fares are UGX 2,000 for 2 km, UGX 3,000 for 4 km and UGX 4,000 for 6 km. Rider B has no starting charge and his fare follows y = 800x, where x is the distance in kilometres and y the fare in shillings. Learners travel different distances and want to know which rider to choose.
+      support: Rider A's three fares and Rider B's equation.
+      tasks:
+        - Plot Rider A's fares, show that they lie on a straight line and find its equation.
+        - Draw the graph of Rider B's fares on the same axes.
+        - Use the graphs to say which rider is cheaper for 2 km and for 6 km, and the distance at which they cost the same.
+      output: One graph with both lines labelled, Rider A's equation and advice for learners who live near and far.
+      materials: Graph paper, a ruler and a pencil.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s1-math-11-a, s1-math-11-b]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [socio-economic]
+      objective: Forms the equation of a line from points and draws a line from its equation to compare two charges.
+      teacher_notes: "Rider A: y = 500x + 1,000, a starting charge of UGX 1,000 and UGX 500 a kilometre. For 2 km B is cheaper (1,600 against 2,000); for 6 km A is cheaper (4,000 against 4,800). The lines cross at about 3.3 km, where both charge about UGX 2,670. Accept readings from the graph within one small square."
+      grid:
+        relevance:
+          three: "Gives Rider A's equation, both lines and advice for near and far learners."
+          two: "Draws both lines but gives no equation or no advice."
+          one: "Compares single fares without the graph."
+        accuracy:
+          three: "The equation, both lines, the two comparisons and the crossing distance are correct."
+          two: "One of them is wrong."
+          one: "The lines do not match the fares."
+        coherence:
+          three: "Axes, scales and lines are labelled and the advice refers to the graph."
+          two: "Labels are partly missing."
+          one: "The graph cannot be read."
+        excellence: "Explains what the gradient and the intercept of each line mean for a passenger."
+      criteria:
+        - name: Forms an equation from points
+          outcome: s1-math-11-a
+          evidence: Rider A's equation
+          further_practice: No equation is formed.
+          developing: The charge per kilometre or the starting charge is found, but not both.
+          demonstrating: The equation is correct and checked against the three fares.
+        - name: Draws a line from its equation
+          outcome: s1-math-11-b
+          evidence: Rider B's line and the readings from the graph
+          further_practice: The line is not drawn from the equation.
+          developing: The line is right but the readings are not.
+          demonstrating: The line is right and the comparisons and crossing point are read correctly.
+
+  - code: s1-math-12
+    name: Algebra 1
+    term: 3
+    periods: 12
+    strand: Patterns and Algebra
+    pages: "26–27"
+    competency: The learner forms and uses simple algebraic expressions.
+    outcomes:
+      - {code: s1-math-12-a, kinds: [u], text: "Use letters to represent numbers."}
+      - {code: s1-math-12-b, kinds: [u], text: "Write statements in algebraic form."}
+      - {code: s1-math-12-c, kinds: [u, s], text: "Simplify algebraic expressions."}
+      - {code: s1-math-12-d, kinds: [u, s], text: "Evaluate algebraic expressions by substituting numerical values."}
+      - {code: s1-math-12-e, kinds: [u, s, v], text: "Manipulate simple algebraic equations in one variable and solve them."}
+    activities:
+      - Use number machines and write the expression each one gives.
+      - Solve a word problem about buying items at two prices for a known total.
+      - In groups, find an unknown length in a triangle from its perimeter.
+      - Make up think-of-a-number puzzles.
+      - See why the same thing must be done to both sides of an equation, using the picture of a balance.
+    assessment:
+      - Watch each group's participation, presentation and methods as it discusses.
+      - Ask for missing inputs and outputs of double number machines.
+      - Have learners solve equations with the unknown on one side and on both sides.
+      - Give a think-of-a-number story and ask for the equation and its solution.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [hard-work]
+    issues: [socio-economic, life-skills]
+    integration:
+      title: Fencing the vegetable plot
+      situation: The school's vegetable plot is a rectangle whose length is 3 m more than twice its width. Goats keep getting in, and the bursar has bought 66 m of wire fence that must go all the way round with none left over. The fence cost UGX 4,500 a metre. The farm manager needs the plot's width and length, and the bursar wants the cost checked.
+      support: The rule for the plot's length, the 66 m of fence and the price per metre.
+      tasks:
+        - Let the width be w metres and write the length and the perimeter in terms of w, simplifying the perimeter.
+        - Form an equation from the 66 m of fence, solve it and give the width and length.
+        - Find what the fence cost, and how much fence a plot 8 m wide would need.
+      output: A page of working that ends with the plot's width and length, the cost of the fence and the fence needed for the smaller plot.
+      materials: Paper and pencil.
+      minutes: 40
+      evidence: [data_calculations, written_report]
+      outcomes: [s1-math-12-b, s1-math-12-c, s1-math-12-e]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [socio-economic]
+      objective: Writes, simplifies and solves a linear equation from a real situation.
+      teacher_notes: "Length = 2w + 3. Perimeter = 2(w + 2w + 3) = 6w + 6. 6w + 6 = 66 gives w = 10, so the plot is 10 m by 23 m. The fence cost 66 × 4,500 = UGX 297,000. A plot 8 m wide needs 6 × 8 + 6 = 54 m."
+      grid:
+        relevance:
+          three: "Gives the width, the length, the cost and the fence for the smaller plot."
+          two: "Finds the width and length but leaves out the cost or the smaller plot."
+          one: "Finds numbers by guessing without an expression or equation."
+        accuracy:
+          three: "The expressions, the solution, the cost and 54 m are correct."
+          two: "One of them is wrong."
+          one: "The equation does not fit the plot."
+        coherence:
+          three: "Each line of working follows from the one before and the letter is explained."
+          two: "The answer is right but steps are missing."
+          one: "The working cannot be followed."
+        excellence: "Checks the solution in the plot, or finds the plot's area."
+      criteria:
+        - name: Writes the statements in algebra
+          outcome: s1-math-12-b
+          evidence: The expressions for the length and perimeter
+          further_practice: No expression is written.
+          developing: The length is written but the perimeter is not.
+          demonstrating: The length and the perimeter are both written in terms of w.
+        - name: Simplifies the expression
+          outcome: s1-math-12-c
+          evidence: The simplified perimeter
+          further_practice: The perimeter is not simplified.
+          developing: Like terms are collected with a slip.
+          demonstrating: The perimeter is simplified to 6w + 6.
+        - name: Solves the equation
+          outcome: s1-math-12-e
+          evidence: The solution and its use
+          further_practice: No equation is formed.
+          developing: The equation is formed but solved with a slip.
+          demonstrating: The equation is solved correctly and the width and length are given.
+
+  - code: s1-math-13
+    name: Business Arithmetic
+    term: 3
+    periods: 12
+    strand: Geometry and Measures
+    pages: "27"
+    competency: The learner understands and applies business arithmetic.
+    outcomes:
+      - {code: s1-math-13-a, kinds: [u, s], text: "Describe and calculate profit (including all expenses incurred), loss, commission, interest, insurance and discount."}
+      - {code: s1-math-13-b, kinds: [u], text: "Express profit or loss as a percentage."}
+      - {code: s1-math-13-c, kinds: [k, s, v], text: "Solve simple interest problems."}
+    activities:
+      - Write their own definitions of profit, loss, commission, interest, insurance and discount, and how each is calculated.
+      - Discuss what causes losses and why insurance is needed.
+      - Set up imaginary shops in class, fix cost and selling prices and work out the profit on each item sold.
+      - Compare shop offers, such as two for the price of one, a third off, and a discount taken before or after tax.
+      - Find a price before a sale from the sale price and the percentage taken off.
+    assessment:
+      - Watch whether learners work with integrity and a positive attitude, and how they present their work.
+      - Ask for a monthly bill from a weekly amount for each of many learners and a price per pack.
+      - Give a price marked up by a percentage and then discounted, and ask for the marked price and the cost price.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [honesty, integrity, hard-work]
+    issues: [socio-economic, life-skills]
+    integration:
+      title: Maize or beans?
+      situation: You have UGX 400,000 and must choose one product to trade, maize or beans. You buy whole bags only and pay for the bags and their transport before you sell anything. Assume you sell every bag you buy, up to the number of bags customers want, and that there are no other expenses.
+      support: "For each bag of maize: buying price UGX 80,000, transport UGX 5,000, selling price UGX 100,000; customers want at most 5 bags. For each bag of beans: buying price UGX 100,000, transport UGX 10,000, selling price UGX 130,000; customers want at most 3 bags."
+      tasks:
+        - Work out how many bags of each product you can buy, what you would spend and what you would receive.
+        - Compare the two products by total profit and by profit as a percentage of the money spent.
+        - Recommend one product, and state one assumption you would investigate before trading and how you would check it.
+      output: A comparison of the two products with your calculations, your recommendation and the assumption you would check.
+      materials: Paper and pencil; a calculator may be used for the percentages.
+      minutes: 80
+      evidence: [written_report, data_calculations, recommended_solution]
+      outcomes: [s1-math-13-a, s1-math-13-b]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [socio-economic]
+      objective: Compares two ways of trading by profit and by percentage return, within limits on money and demand, and justifies a choice.
+      teacher_notes: "The number of bags is the smaller of what customers want and the whole bags the money pays for at the full cost of a bag (price plus transport). Profit is sales less everything spent. Return is profit divided by the money spent, times 100, to two decimal places. Maize: 4 bags, UGX 340,000 spent, UGX 400,000 received, profit UGX 60,000, return 17.65%. Beans: 3 bags, UGX 330,000 spent, UGX 390,000 received, profit UGX 60,000, return 18.18%. The profits are equal; beans leave more cash unspent and give the higher return. Accept a reasoned case for maize if it acknowledges these results and says what further evidence would justify it. Do not reward an invented fact about demand. Do not penalise the same carried-forward error twice."
+      grid:
+        relevance:
+          three: "Keeps to the money, whole bags and demand, compares both measures and recommends a product."
+          two: "Compares the products but breaks one limit or uses one measure only."
+          one: "Compares buying or selling prices without working out a trade."
+        accuracy:
+          three: "Bags, spending, receipts, profits and both percentages are correct."
+          two: "One value is wrong, or a correct method carries one earlier error."
+          one: "Transport is left out, or most values are wrong."
+        coherence:
+          three: "The method is the same for both products and the recommendation follows from the figures."
+          two: "The figures are right but the recommendation does not refer to them."
+          one: "Figures and recommendation are unconnected."
+        excellence: "Notes that the profits are equal and weighs the higher return and the cash left over against it."
+      criteria:
+        - name: Keeps to the limits
+          marks: 3
+          evidence: The numbers of bags bought
+          further_practice: Buys part bags, more than customers want or more than the money pays for.
+          developing: Keeps to two of the three limits.
+          demonstrating: Pays for bags and transport first, buys whole bags and stays within demand.
+        - name: Explains a method that works for both
+          marks: 3
+          evidence: The explanation of the comparison
+          further_practice: No method is explained, or a different one is used for each product.
+          developing: A method is used for both products but not explained.
+          demonstrating: One method is explained and applied in the same way to both products.
+        - name: Calculates spending and profit
+          marks: 6
+          outcome: s1-math-13-a
+          evidence: The calculations for each product
+          further_practice: Profit is taken from prices per bag without transport.
+          developing: Spending and profit are right for one product.
+          demonstrating: Bags, spending, receipts and profit are right for both products.
+        - name: Compares profit with percentage return
+          marks: 4
+          outcome: s1-math-13-b
+          evidence: The percentages and the judgement
+          further_practice: A selling price or a profit alone is quoted.
+          developing: The equal profits are recognised without comparing the returns.
+          demonstrating: Both measures are compared correctly and the choice is justified by them.
+        - name: Names an assumption to check
+          marks: 2
+          evidence: The assumption and how to check it
+          further_practice: No assumption is named, or a fact is invented.
+          developing: A relevant uncertainty is named with no way to check it.
+          demonstrating: A relevant uncertainty is named with a sensible way to check it.
+        - name: Responds to a changed condition
+          marks: 2
+          second_part: true
+          evidence: The answer to the second part
+          further_practice: The first recommendation is repeated without new working.
+          developing: The affected calculation is revised but the decision is not explained.
+          demonstrating: The affected calculation is revised correctly and the decision is explained.
+      second_part:
+        prompt: The transport of beans has gone up to UGX 15,000 a bag. Everything else is as it was. Work out what changes, then say whether you keep your recommendation or change it, and why.
+        teacher_notes: "Only beans change. Three bags now cost UGX 345,000 (115,000 a bag), still bring UGX 390,000, and the profit falls to UGX 45,000, a return of about 13.04%. Maize is unchanged at UGX 60,000 and 17.65%, so maize now gives both the higher profit and the higher return. Full credit revises the bean figures and explains the decision; a learner who first chose maize keeps it and says why it is now clearly the better choice. Do not penalise again an error carried forward from the first answer. The first answer stays as it was handed in."
+    transfer:
+      title: Which printer for the programmes?
+      situation: Your school's drama club will sell printed programmes at its show for UGX 2,000 each, and expects to sell 120. Two printers have offered to print them, and the club pays the printer before the show.
+      support: "Printer A charges UGX 30,000 to set up the job and then UGX 1,000 for each programme. Printer B charges UGX 1,300 for each programme and nothing to set up."
+      tasks:
+        - Decide which printer the club should use for 120 programmes if it sells them all, and show how you decided.
+        - The club now thinks it will print and sell only 80. Say whether your choice changes, and show why.
+        - Write what the club should find out before it orders.
+      output: Your working for both printers at each number of programmes, your choice each time, and what the club should find out.
+      materials: Paper and pencil; a calculator may be used for the percentages.
+      minutes: 40
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s1-math-13-a, s1-math-13-b]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [socio-economic]
+      objective: Chooses between two ways of meeting a cost by profit and by percentage return, and sees that the choice depends on the number sold.
+      teacher_notes: "This task follows Maize or beans? and is done alone: give no hints on method and do not let the learner look at their earlier work. Return is profit divided by the money spent, times 100. At 120 programmes the club receives UGX 240,000. Printer A costs UGX 150,000: profit UGX 90,000, return 60%. Printer B costs UGX 156,000: profit UGX 84,000, return 53.85%. A is better on both. At 80 programmes the club receives UGX 160,000. Printer A costs UGX 110,000: profit UGX 50,000, return 45.45%. Printer B costs UGX 104,000: profit UGX 56,000, return 53.85%. B is now better on both, and B's return is the same at any number. The two cost the same at 100 programmes; a learner who finds this has gone beyond what is asked. Do not penalise the same carried-forward error twice."
+      grid:
+        relevance:
+          three: "Compares both printers at both numbers and chooses each time."
+          two: "Compares both printers at one number only, or chooses without comparing."
+          one: "Compares the prices per programme without working out a cost."
+        accuracy:
+          three: "Costs, profits and percentages are correct for both printers at both numbers."
+          two: "One value is wrong, or a correct method carries one earlier error."
+          one: "The setting-up charge is left out, or most values are wrong."
+        coherence:
+          three: "The same method is used throughout and each choice follows from the figures."
+          two: "The figures are right but a choice does not refer to them."
+          one: "Figures and choices are unconnected."
+        excellence: "Explains why the better printer changes with the number sold."
+      criteria:
+        - name: Calculates cost and profit for each printer
+          outcome: s1-math-13-a
+          evidence: The calculations for each printer
+          further_practice: The setting-up charge is left out, or only a cost per programme is compared.
+          developing: Cost and profit are right for one printer, or at one number of programmes.
+          demonstrating: Cost, money received and profit are right for both printers at both numbers.
+        - name: Compares by percentage return
+          outcome: s1-math-13-b
+          evidence: The percentages and the choice
+          further_practice: No percentage is worked out.
+          developing: A percentage is worked out for one printer, or the choice does not use it.
+          demonstrating: Profit as a percentage of the money spent is right for both and the choice uses it.
+        - name: Sees that the choice depends on the number sold
+          evidence: The answer for 80 programmes
+          further_practice: The first choice is repeated without new working.
+          developing: The figures for 80 are worked out but the choice is not reconsidered.
+          demonstrating: The figures for 80 are worked out and the change of choice is explained.
+        - name: Says what the club should find out
+          evidence: What the club should find out
+          further_practice: Nothing is named, or a fact is invented.
+          developing: Something relevant is named without saying why it matters.
+          demonstrating: Something relevant is named, such as how many will really sell, with why it matters to the choice.
+
+  - code: s1-math-14
+    name: Time and Time Tables
+    term: 3
+    periods: 12
+    strand: Geometry and Measures
+    pages: "28"
+    competency: The learner understands and uses time.
+    outcomes:
+      - {code: s1-math-14-a, kinds: [k, u, s], text: "Identify and use units of time."}
+      - {code: s1-math-14-b, kinds: [u, s], text: "Use and interpret different representations of time."}
+      - {code: s1-math-14-c, kinds: [u, s, v], text: "Apply the understanding of time in a range of relevant real-life contexts."}
+    activities:
+      - Use the S1 timetable to find the time spent in school, in lessons and on each subject.
+      - Read as much as possible from a bus timetable.
+      - Plan a journey and write its itinerary on the 24-hour clock.
+      - Use a calendar to find how many months start on the same day of the week, and whether that is so every year.
+      - Work out their age in seconds and the date of their next million-second celebration.
+    assessment:
+      - Give a bus timetable with arrival and departure times and ask where the bus starts and ends, how long the journey and the stops take, the latest time to leave home for a stop, a time on the 12-hour clock, and whether a journey in the other direction is possible, with a reason.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [hard-work, social-responsibility]
+    issues: [life-skills]
+    integration:
+      title: A timetable for the museum trip
+      situation: Senior One is going to the museum. The bus leaves school at 07:45 and the journey takes 2 hours 35 minutes each way. The museum tour lasts 1 hour 45 minutes and is followed by 50 minutes for lunch before the bus returns. Parents have been promised that learners will be back by 4:00 p.m., and the teacher needs a timetable to send home.
+      support: The leaving time, the length of the journey, the tour and lunch, and the promised time of return.
+      tasks:
+        - Write the trip's timetable on the 24-hour clock, from leaving school to arriving back.
+        - Give the arrival time back at school on the 12-hour clock and say whether the promise to parents is kept, and by how much.
+        - Find the total time away from school in hours and minutes and in minutes.
+      output: A timetable for parents with every time, the total time away and one sentence on the promise.
+      materials: Paper and pencil; a clock face may be used.
+      minutes: 40
+      evidence: [data_calculations, written_report]
+      outcomes: [s1-math-14-a, s1-math-14-b, s1-math-14-c]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [life-skills]
+      objective: Adds lengths of time, changes between clocks and units and plans a real journey.
+      teacher_notes: "Arrive at the museum 10:20; tour ends 12:05; lunch ends 12:55; back at school 15:30, which is 3:30 p.m., 30 minutes before the promised time. The time away is 7 hours 45 minutes, or 465 minutes."
+      grid:
+        relevance:
+          three: "Gives parents a full timetable, the total time away and the answer on the promise."
+          two: "Gives the timetable but leaves out the total or the promise."
+          one: "Adds the times without making a timetable."
+        accuracy:
+          three: "Every time, the 12-hour time, the 30 minutes to spare and both totals are correct."
+          two: "One time or total is wrong."
+          one: "Hours and minutes are added as if there were 100 minutes in an hour."
+        coherence:
+          three: "The timetable is in order and each time follows from the one before."
+          two: "Times are right but not set out as a timetable."
+          one: "The times cannot be followed."
+        excellence: "Says what should change if the bus left 40 minutes late, so that the promise is still kept."
+      criteria:
+        - name: Uses units of time
+          outcome: s1-math-14-a
+          evidence: The total time away in both forms
+          further_practice: Hours and minutes are not changed correctly.
+          developing: The total is right in one form.
+          demonstrating: The total is right in hours and minutes and in minutes.
+        - name: Uses both clocks
+          outcome: s1-math-14-b
+          evidence: The 24-hour timetable and the 12-hour arrival time
+          further_practice: The two clocks are mixed up.
+          developing: The timetable is right but the 12-hour time is not.
+          demonstrating: The timetable and the 12-hour time are both right.
+        - name: Plans the trip
+          outcome: s1-math-14-c
+          evidence: The answer on the promise
+          further_practice: The promise is not checked.
+          developing: The promise is checked but the time to spare is not given.
+          demonstrating: The promise is checked and the 30 minutes to spare is given.
+
+projects:
+  - code: s1-math-project-1
+    title: A stall for the school open day
+    driving_question: "What could our class sell at the open day to make a fair profit?"
+    type: entrepreneurship
+    problem: The class wants to raise money at the school open day but does not know what to sell, how many to make or what price is fair. Plan a stall, cost it fully, run a small trial and report the profit or loss.
+    background: A profit is what is left after every expense, and a percentage shows it against the money put in. Prices in the local market can be found by asking.
+    delivers: A costed plan, a record of the trial sale, a profit or loss statement with percentages and a reflection.
+    materials: Exercise books for records, a calculator, and the materials for the product chosen.
+    weeks: 4
+    objectives:
+      - Find the local prices of the materials and of similar products.
+      - Cost the product fully, including transport and anything borrowed or hired.
+      - Set a selling price and predict the profit and its percentage.
+      - Run a small trial, record what was sold and compare the result with the prediction.
+    safety: Handle money in pairs and record it at once. Follow the school's rules on food hygiene if food is sold.
+    reflection: Which cost did you first leave out or get wrong, and how did it change your profit?
+    topics: [s1-math-03, s1-math-13]
+    outcomes: [s1-math-03-j, s1-math-13-a, s1-math-13-b]
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    issues: [socio-economic, life-skills]
+    objective: Plans and costs a small sale and reports its profit or loss as an amount and a percentage.
+    teacher_notes: Groups plan one stall; assess each learner's own costing and records. A loss honestly reported and explained meets the criteria.
+    milestones:
+      - {title: "Find out", description: "Ask for local prices and record them with where they came from.", evidence: research_notes}
+      - {title: "Cost and price", description: "Cost the product fully, set a price and predict the profit.", evidence: data_calculations}
+      - {title: "Trial sale", description: "Sell a small number and record every sale and expense.", evidence: progress_report}
+      - {title: "Present", description: "Present the profit or loss and what you would change.", evidence: presentation_notes}
+    criteria:
+      - name: Uses percentages to judge the plan
+        outcome: s1-math-03-j
+        evidence: The plan and the report
+        further_practice: No percentage is used.
+        developing: A percentage is worked out but not used to judge the plan.
+        demonstrating: Percentages are worked out correctly and used to judge the plan.
+      - name: Calculates profit or loss with every expense
+        outcome: s1-math-13-a
+        evidence: The costing and the sales record
+        further_practice: Profit is taken as the selling price or leaves out expenses.
+        developing: Most expenses are included.
+        demonstrating: Every expense is included and the profit or loss is correct.
+      - name: Expresses the result as a percentage
+        outcome: s1-math-13-b
+        evidence: The profit or loss statement
+        further_practice: The result is given as an amount only.
+        developing: A percentage is given but of the wrong amount.
+        demonstrating: The profit or loss is correctly given as a percentage of the money spent.
+
+  - code: s1-math-project-2
+    title: Where does a school day go?
+    driving_question: "How do learners in our class spend a school day, and what could give them more time to study?"
+    type: research
+    problem: Learners often say there is no time to study. Collect data on how the class spends a school day, from waking to sleeping, present it and suggest one change the school or families could make.
+    background: Time can be recorded on the 12-hour or 24-hour clock and added in hours and minutes. Survey data can be sorted in a tally chart and shown in bar charts and pie charts.
+    delivers: A data sheet, charts of how the day is spent, a short report with one suggestion and a reflection.
+    materials: A survey sheet, a ruler, a pair of compasses, a protractor and squared paper.
+    weeks: 3
+    objectives:
+      - Design a sheet for recording the start and end of each part of the day.
+      - Collect a day's record from at least ten classmates.
+      - Work out the time spent on each part and present it in suitable charts.
+      - Suggest one change and say what the data shows in its support.
+    safety: Keep classmates' records private and use no names in the report.
+    reflection: What did your data show that you did not expect, and how sure are you of it?
+    topics: [s1-math-09, s1-math-14]
+    outcomes: [s1-math-09-b, s1-math-14-c]
+    skills: [critical-thinking, communication, mathematics-ict]
+    issues: [life-skills, health]
+    objective: Collects and presents data on time and uses it to support a suggestion.
+    teacher_notes: Each learner collects and presents their own data. Check that times are subtracted correctly across the hour.
+    milestones:
+      - {title: "Plan the survey", description: "Design the record sheet and say who will be asked.", evidence: research_notes}
+      - {title: "Collect", description: "Collect the day's records and tally them.", evidence: observation_records}
+      - {title: "Work out and draw", description: "Find the time on each part of the day and draw the charts.", evidence: data_calculations}
+      - {title: "Present", description: "Present the charts and the suggestion.", evidence: presentation_notes}
+    criteria:
+      - name: Collects and represents data
+        outcome: s1-math-09-b
+        evidence: The data sheet and the charts
+        further_practice: The data is not sorted or the charts do not match it.
+        developing: The data is sorted and one chart is correct.
+        demonstrating: The data is sorted and shown in suitable, correctly drawn charts.
+      - name: Applies time to a real question
+        outcome: s1-math-14-c
+        evidence: The times worked out and the suggestion
+        further_practice: Lengths of time are not worked out correctly.
+        developing: The times are right but the suggestion does not use them.
+        demonstrating: The times are right and the suggestion is supported by them.

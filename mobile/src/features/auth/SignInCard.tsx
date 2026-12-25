@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Button, ErrorText, Field, PageTitle } from '@/components/ui';
+import { PageTitle } from '@/components/ui/page-title';
+import { Button, ErrorText, Field } from '@/components/ui/primitives';
 import { Brand } from '@/features/public/palette';
 import { useAuth, useStartFree } from '@/lib/auth/auth-context';
 import type { IconName } from '@/lib/icons';

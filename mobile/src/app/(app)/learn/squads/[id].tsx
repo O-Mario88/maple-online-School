@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, ErrorText, Loading } from '@/components/ui';
 import { Maple } from '@/constants/maple';
 import { adaptSquadRoom, useLearnerSquads } from '@/features/learner/records-api';
+import { LiveSquadRoom } from '@/features/learner/squad/LiveSquadRoom';
 import { NoSquad, SquadRoom } from '@/features/learner/squad/SquadRoom';
 import { mockData } from '@/lib/mock';
 
@@ -24,7 +25,7 @@ function LiveSquadDetail({ id }: { id: string }) {
   // As in the design: a squad the learner isn't in is one we couldn't find.
   const squad = adapted.room.squads?.find((q) => q.id === id);
   if (!squad) return <NoSquad />;
-  return <SquadRoom key={squad.id} room={adapted.room} squad={squad} avatar={adapted.avatar} />;
+  return <LiveSquadRoom key={squad.id} room={adapted.room} squad={squad} avatar={adapted.avatar} />;
 }
 
 /** One study squad's room, by its id. */

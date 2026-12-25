@@ -253,11 +253,8 @@ export const photos = {
     'thumb-4': require('@/assets/images/mock/proj-thumb-4.jpg') as Photo,
     'thumb-5': require('@/assets/images/mock/proj-thumb-5.jpg') as Photo,
     'water-filter': require('@/assets/images/mock/project-water-filter.jpg') as Photo,
-    'thumb-water-filter': require('@/assets/images/mock/assign-proj-water-filter.jpg') as Photo,
     'solar-oven': require('@/assets/images/mock/project-solar-oven.jpg') as Photo,
-    'thumb-solar-oven': require('@/assets/images/mock/assign-proj-solar-oven.jpg') as Photo,
     'nursery-garden': require('@/assets/images/mock/project-nursery-garden.jpg') as Photo,
-    'thumb-nursery-garden': require('@/assets/images/mock/assign-proj-nursery.jpg') as Photo,
   } as Readonly<Record<string, Photo>>,
   /** Learner home (sidebar) reference: hero (text and cards removed), sidebar kid, quick-action icons, course and book thumbnails, teachers, badges. */
   learnerHome: {
@@ -322,6 +319,19 @@ export const photos = {
     'thumb-2': require('@/assets/images/mock/fb-thumb-2.jpg') as Photo,
     'thumb-3': require('@/assets/images/mock/fb-thumb-3.jpg') as Photo,
     'video': require('@/assets/images/mock/fb-walkthrough.jpg') as Photo,
+  } as Readonly<Record<string, Photo>>,
+  /** Learner's activity page (Edwin's mockups of 24 Dec 2026): the hero drawing, the table's pictures, faces and lesson thumbnails. */
+  activity: {
+    'hero-stall': require('@/assets/images/mock/act-hero-stall.png') as Photo,
+    'maize': require('@/assets/images/mock/act-maize.png') as Photo,
+    'beans': require('@/assets/images/mock/act-beans.png') as Photo,
+    'teacher-kato': require('@/assets/images/mock/act-teacher-kato.jpg') as Photo,
+    'face-amina': require('@/assets/images/mock/act-face-amina.jpg') as Photo,
+    'face-joel': require('@/assets/images/mock/act-face-joel.jpg') as Photo,
+    'face-kato': require('@/assets/images/mock/act-face-kato.jpg') as Photo,
+    'thumb-costs': require('@/assets/images/mock/act-thumb-costs.jpg') as Photo,
+    'thumb-profit': require('@/assets/images/mock/act-thumb-profit.jpg') as Photo,
+    'book-arithmetic': require('@/assets/images/mock/act-book-arithmetic.png') as Photo,
   } as Readonly<Record<string, Photo>>,
   /** Assignment workspace reference: the diagram and graph cut from it, two pages of workings and Maple's own worksheet. */
   work: {
@@ -578,6 +588,14 @@ export const photos = {
     chatAmina: require('@/assets/images/mock/host-chat-amina.png') as Photo,
     chatDaniel: require('@/assets/images/mock/host-chat-daniel.png') as Photo,
     chatSarah: require('@/assets/images/mock/host-chat-sarah.png') as Photo,
+  },
+  /** The teacher's Study Squads mockups: the live session's cameras, each cut above its printed name. */
+  squadLive: {
+    teacher: require('@/assets/images/mock/squad-live-teacher.jpg') as Photo,
+    amina: require('@/assets/images/mock/squad-live-amina.jpg') as Photo,
+    joel: require('@/assets/images/mock/squad-live-joel.jpg') as Photo,
+    grace: require('@/assets/images/mock/squad-live-grace.jpg') as Photo,
+    daniel: require('@/assets/images/mock/squad-live-daniel.jpg') as Photo,
   },
   /** Course builder reference: the course thumbnail, the lesson video still and the content-block icons. */
   courseBuilder: {

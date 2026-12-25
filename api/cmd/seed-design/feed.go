@@ -131,7 +131,7 @@ func (s *seeder) feedPeople() (feedPeople, error) {
 		return p, fmt.Errorf("the demo school admin's school: %w", err)
 	}
 	rows, err := s.pool.Query(s.ctx, `SELECT DISTINCT e.student_id FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id
-		WHERE c.institution_id = $1 AND c.class_level_id = $2 AND e.student_id <> $3 AND e.status = 'active' ORDER BY e.student_id LIMIT $4`, p.school, p.level, p.learner, learnerRows)
+		WHERE c.institution_id = $1 AND c.class_level_id = $2 AND e.student_id <> $3 AND e.status = 'active' ORDER BY e.student_id`, p.school, p.level, p.learner)
 	if err != nil {
 		return p, err
 	}
@@ -144,6 +144,12 @@ func (s *seeder) feedPeople() (feedPeople, error) {
 		p.classmates = append(p.classmates, id)
 	}
 	rows.Close()
+	standIns, err := s.squadStandIns()
+	if err != nil {
+		return p, err
+	}
+	p.classmates = standInsLast(p.classmates, standIns)
+	p.classmates = p.classmates[:min(len(p.classmates), learnerRows)]
 	if len(p.classmates) < 2 {
 		return p, fmt.Errorf("the demo learner needs two classmates, found %d", len(p.classmates))
 	}

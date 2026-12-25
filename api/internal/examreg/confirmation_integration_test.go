@@ -35,7 +35,7 @@ func TestTheConfirmationWaitsForTheBoardsEvidenceAndListsTheCandidatesPapers(t *
 		"no papers":           {},
 		"a paper with no day": {{"subject": "ENG", "name": "English", "sits_on": "", "starts": "09:00", "minutes": 180}},
 		"a clock past 24":     {{"subject": "ENG", "name": "English", "sits_on": day(10), "starts": "25:00", "minutes": 180}},
-		"another year's day":  {{"subject": "ENG", "name": "English", "sits_on": "2031-05-10", "starts": "09:00", "minutes": 180}},
+		"another year's day":  {{"subject": "ENG", "name": "English", "sits_on": fmt.Sprintf("%d-05-10", s.year+1), "starts": "09:00", "minutes": 180}},
 		"the same paper twice": {{"subject": "ENG", "name": "English", "sits_on": day(10), "starts": "09:00", "minutes": 180},
 			{"subject": "ENG", "name": "English", "sits_on": day(11), "starts": "09:00", "minutes": 180}},
 	} {

@@ -213,7 +213,7 @@ interface TapProps {
   label?: string;
   /** What happens when it is pressed, read after its name on iOS and Android. */
   hint?: string;
-  role?: 'button' | 'link' | 'tab' | 'checkbox' | 'radio';
+  role?: 'button' | 'link' | 'tab' | 'checkbox' | 'radio' | 'switch';
   selected?: boolean;
   /** A checkbox's or radio button's state, read out by screen readers. */
   checked?: boolean;

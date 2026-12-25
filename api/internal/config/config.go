@@ -38,6 +38,9 @@ type Config struct {
 	// the app on it draws every sample page from the database. Only on a database named *_design, and
 	// never in production.
 	DesignPages bool
+	// SquadChat opens the chat of study squads (SQUAD_CHAT_OPEN). Off by default: learners read their squad but
+	// nothing they write is stored, until the class's teacher has a screen to look after the squad on.
+	SquadChat bool
 	// MediaDir is the folder uploaded images live in (profile photos, class pictures). Development
 	// defaults to .local/media; production must name a folder on a disk that persists.
 	MediaDir string
@@ -99,6 +102,7 @@ func Load() (Config, error) {
 		AppURL:            env("APP_URL", "http://localhost:8081"),
 		Finance:           Finance{WebhookSecret: []byte(os.Getenv("FINANCE_WEBHOOK_SECRET")), Sandbox: envBool("FINANCE_SANDBOX")},
 		DesignPages:       envBool("DESIGN_PAGES"),
+		SquadChat:         envBool("SQUAD_CHAT_OPEN"),
 		MediaDir:          os.Getenv("MEDIA_DIR"),
 		IntelligenceURL:   env("INTELLIGENCE_URL", "http://localhost:8091"),
 		ArchiveDir:        os.Getenv("ARCHIVE_DIR"),

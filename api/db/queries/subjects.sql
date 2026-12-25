@@ -65,6 +65,7 @@ WITH places AS (
            (SELECT t.topic_id FROM learning_activity_topics t WHERE t.activity_id = a.id ORDER BY t.topic_id LIMIT 1) AS topic_id
     FROM learning_activities a
     WHERE a.status = 'published' AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
+      AND NOT a.follow_up_only AND learning_activity_reaches(a.id, sqlc.arg(learner_id))
     UNION ALL
     SELECT e.class_level_id, e.subject_id, 'exercise', e.published_at, e.id, e.topic_id
     FROM exercises e

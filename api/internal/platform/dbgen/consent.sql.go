@@ -114,42 +114,11 @@ type DecideConsentRequestParams struct {
 }
 
 func (q *Queries) DecideConsentRequest(ctx context.Context, arg DecideConsentRequestParams) (int64, error) {
-	result, err := q.db.Exec(ctx, decideConsentRequest,
-		arg.Decision,
-		arg.TermsVersion,
-		arg.ID,
-	)
+	result, err := q.db.Exec(ctx, decideConsentRequest, arg.Decision, arg.TermsVersion, arg.ID)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
-}
-
-const setGuardianPermissions = `-- name: SetGuardianPermissions :exec
-INSERT INTO guardian_permissions (learner_id, video_off, message_teachers, leaderboards, consent_request_id)
-VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (learner_id) DO UPDATE SET video_off = EXCLUDED.video_off, message_teachers = EXCLUDED.message_teachers,
-    leaderboards = EXCLUDED.leaderboards, consent_request_id = EXCLUDED.consent_request_id, set_at = now()
-`
-
-type SetGuardianPermissionsParams struct {
-	LearnerID        int64
-	VideoOff         bool
-	MessageTeachers  bool
-	Leaderboards     bool
-	ConsentRequestID pgtype.Int8
-}
-
-// What the guardian who agreed allows (migration 00363); a later consent replaces an earlier one's choices.
-func (q *Queries) SetGuardianPermissions(ctx context.Context, arg SetGuardianPermissionsParams) error {
-	_, err := q.db.Exec(ctx, setGuardianPermissions,
-		arg.LearnerID,
-		arg.VideoOff,
-		arg.MessageTeachers,
-		arg.Leaderboards,
-		arg.ConsentRequestID,
-	)
-	return err
 }
 
 const guardianStatus = `-- name: GuardianStatus :one
@@ -197,6 +166,33 @@ WHERE learner_id = $1 AND decided_at IS NULL AND replaced_at IS NULL
 
 func (q *Queries) ReplaceOpenConsentRequests(ctx context.Context, learnerID int64) error {
 	_, err := q.db.Exec(ctx, replaceOpenConsentRequests, learnerID)
+	return err
+}
+
+const setGuardianPermissions = `-- name: SetGuardianPermissions :exec
+INSERT INTO guardian_permissions (learner_id, video_off, message_teachers, leaderboards, consent_request_id)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (learner_id) DO UPDATE SET video_off = EXCLUDED.video_off, message_teachers = EXCLUDED.message_teachers,
+    leaderboards = EXCLUDED.leaderboards, consent_request_id = EXCLUDED.consent_request_id, set_at = now()
+`
+
+type SetGuardianPermissionsParams struct {
+	LearnerID        int64
+	VideoOff         bool
+	MessageTeachers  bool
+	Leaderboards     bool
+	ConsentRequestID pgtype.Int8
+}
+
+// What the guardian who agreed allows (migration 00363); a later consent replaces an earlier one's choices.
+func (q *Queries) SetGuardianPermissions(ctx context.Context, arg SetGuardianPermissionsParams) error {
+	_, err := q.db.Exec(ctx, setGuardianPermissions,
+		arg.LearnerID,
+		arg.VideoOff,
+		arg.MessageTeachers,
+		arg.Leaderboards,
+		arg.ConsentRequestID,
+	)
 	return err
 }
 

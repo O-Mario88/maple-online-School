@@ -94,6 +94,8 @@ type classInput struct {
 	tries      []dbgen.SupportExerciseTriesRow
 	activities []dbgen.SupportActivitiesRow
 	attempts   []dbgen.SupportAttemptsRow
+	// notGiven is the learners each activity was never given to.
+	notGiven map[learnerOutcome]bool
 }
 
 func (h *Handler) classSupport(w http.ResponseWriter, r *http.Request) {
@@ -175,6 +177,14 @@ func (h *Handler) classInputOf(ctx context.Context, id int64) (classInput, error
 	}
 	if in.attempts, err = h.q.SupportAttempts(ctx, dbgen.SupportAttemptsParams{ActivityIds: activities, LearnerIds: learners}); err != nil {
 		return in, fmt.Errorf("attempts: %w", err)
+	}
+	notGiven, err := h.q.SupportNotGiven(ctx, dbgen.SupportNotGivenParams{ActivityIds: activities, LearnerIds: learners})
+	if err != nil {
+		return in, fmt.Errorf("who the work was given to: %w", err)
+	}
+	in.notGiven = make(map[learnerOutcome]bool, len(notGiven))
+	for _, n := range notGiven {
+		in.notGiven[learnerOutcome{n.LearnerID, n.ActivityID}] = true
 	}
 	return in, nil
 }
@@ -301,12 +311,16 @@ func completionOf(in classInput, per []LearnerSupport) []ActivityCompletion {
 	out := []ActivityCompletion{}
 	for _, a := range in.activities {
 		ac := ActivityCompletion{Ref: Ref{ID: a.ID, Title: a.Title, Kind: a.Kind}, SubjectName: subjects[a.SubjectID], DueAt: tsPtr(a.DueAt),
-			Learners: len(per), Returned: []Person{}, NotHandedIn: []Person{}}
+			Returned: []Person{}, NotHandedIn: []Person{}}
 		if ac.SubjectName == "" {
 			ac.SubjectName = in.class.SubjectName
 		}
 		for i := range per {
 			l, key := &per[i], learnerOutcome{per[i].Learner.ID, a.ID}
+			if in.notGiven[key] {
+				continue
+			}
+			ac.Learners++
 			switch {
 			case returned[key]:
 				ac.Returned, l.Returned = append(ac.Returned, l.Learner), l.Returned+1

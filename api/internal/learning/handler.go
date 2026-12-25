@@ -14,6 +14,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerwork"
 )
 
 // Paging is one page of a list.
@@ -334,9 +335,8 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose the assignment you're submitting.")
 		return
 	}
-	if req.AnswersData == nil {
-		req.AnswersData = map[string]json.RawMessage{}
-	}
+	// A hand-in keeps what the learner wrote and nothing only the server may say about it.
+	req.AnswersData = learnerwork.LearnerAnswers(req.AnswersData)
 	a, err := h.store.GetAssessment(r.Context(), sc, req.Assessment, true, false)
 	if errors.Is(err, ErrNotFound) {
 		writeNotFound(w)

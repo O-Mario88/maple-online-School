@@ -9,6 +9,8 @@ import {
   tabBar,
 } from '@/lib/navigation';
 
+import { isUnbuiltPath } from '@/lib/unbuilt';
+
 import { TEACHER_PHONE_TABS } from './TeacherTabBar';
 
 const APP_DIR = path.resolve(__dirname, '../../../app/(app)');
@@ -45,7 +47,7 @@ function discoverStaticTeachRoutes(dir: string, prefix = '/teach'): string[] {
     } else if (entry.name.endsWith('.tsx')) {
       const stem = entry.name.replace(/\.tsx$/, '');
       const route = stem === 'index' ? prefix : `${prefix}/${stem}`;
-      if (!SUB_ROUTES.has(route)) out.push(route);
+      if (!SUB_ROUTES.has(route) && !isUnbuiltPath(route)) out.push(route);
     }
   }
   return out.sort();

@@ -38,6 +38,7 @@ ORDER BY s.name, tp."order", tp.id, tc.id;
 SELECT DISTINCT ON (ev.learner_id, ev.competency_id) ev.learner_id, ev.competency_id, ev.level
 FROM competency_evidence ev
 WHERE ev.learner_id = ANY(sqlc.arg(learner_ids)::bigint[]) AND ev.competency_id = ANY(sqlc.arg(outcome_ids)::bigint[])
+  AND ev.superseded_at IS NULL
 ORDER BY ev.learner_id, ev.competency_id, ev.recorded_at DESC, ev.id DESC;
 
 -- name: SupportExercises :many
@@ -66,9 +67,18 @@ SELECT a.id, a.kind, a.title, a.subject_id, a.due_at, (a.origin <> 'maple')::boo
        COALESCE((SELECT array_agg(t.topic_id ORDER BY t.topic_id) FROM learning_activity_topics t WHERE t.activity_id = a.id), '{}')::bigint[] AS topic_ids
 FROM learning_activities a
 WHERE a.class_level_id = sqlc.arg(class_level_id) AND a.status = 'published' AND a.kind IN ('integration', 'project', 'practical')
+  AND NOT a.follow_up_only AND (a.opens_at IS NULL OR a.opens_at <= now())
   AND (sqlc.narg(subject_id)::bigint IS NULL OR a.subject_id = sqlc.narg(subject_id))
   AND (a.origin = 'maple' OR a.institution_id = sqlc.arg(school_id))
 ORDER BY a.due_at NULLS LAST, a.id;
+
+-- name: SupportNotGiven :many
+-- The learners each activity was not given to, for work given to a class, to squads or to chosen learners, so that
+-- nobody is counted as missing work they were never set.
+SELECT a.id AS activity_id, l.learner_id::bigint AS learner_id
+FROM learning_activities a
+CROSS JOIN unnest(sqlc.arg(learner_ids)::bigint[]) AS l(learner_id)
+WHERE a.id = ANY(sqlc.arg(activity_ids)::bigint[]) AND a.audience <> 'level' AND NOT learning_activity_given(a.id, l.learner_id);
 
 -- name: SupportAttempts :many
 -- Where each learner stands on the activities: their own attempt (its status, and whether they handed it in), and for

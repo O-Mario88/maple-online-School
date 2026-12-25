@@ -96,7 +96,7 @@ func TestATeacherPreviewsThenPublishesOnlyToLearnersTheyTeach(t *testing.T) {
 	}
 	eligible, excluded := prev["eligible"].([]any), prev["excluded"].([]any)
 	if len(eligible) != 1 || num(eligible[0].(map[string]any)["learner"]) != s.learner || len(excluded) != 1 ||
-		excluded[0].(map[string]any)["reason"] != "You don't teach this learner." {
+		excluded[0].(map[string]any)["reason"] != notInYourClasses {
 		t.Fatalf("only the taught learner is eligible, and the other is explained: %v", prev)
 	}
 	if code, _ := s.w.Call(s.teacher, http.MethodPost, teacherURL, s.rec([]int64{s.learner}, nil)); code != http.StatusBadRequest {
@@ -264,5 +264,35 @@ func TestAnApprovedParentGetsAPracticalWayToHelpAndCannotFinishTheWork(t *testin
 	}
 	if code, _ := s.w.Call(s.parent, http.MethodPost, fmt.Sprintf("%s%d/finished/", support, num(pub["id"])), nil); code != http.StatusBadRequest {
 		t.Errorf("there is no parent action that finishes the work: %d", code)
+	}
+}
+
+// The audit of 24 December 2026 (F-16) posted account ids from other schools and other roles to the preview and was
+// told each one's full name. A teacher learns nothing about an account they do not teach: not its name, not its
+// workload, and not whether it exists, is active or is a learner at all.
+func TestAPreviewNamesOnlyLearnersTheTeacherTeaches(t *testing.T) {
+	s := newWorld(t)
+	elsewhere := s.w.School("Another School")
+	theirTeacher := s.w.Person("teacher", "subject_teacher", elsewhere)
+	theirLearner := s.w.Person("student", "student", elsewhere)
+	s.w.Enrol(s.w.Class(elsewhere, theirTeacher), theirLearner)
+	const nobody = int64(987654321)
+	notTaught := []int64{s.stranger, theirLearner, theirTeacher, s.parent, nobody}
+	code, prev := s.w.Call(s.teacher, http.MethodPost, teacherURL+"preview/", s.rec(append([]int64{s.learner}, notTaught...), nil))
+	if code != http.StatusOK {
+		t.Fatalf("preview: %d %v", code, prev)
+	}
+	eligible, excluded := prev["eligible"].([]any), prev["excluded"].([]any)
+	if len(eligible) != 1 || eligible[0].(map[string]any)["name"] == "" {
+		t.Fatalf("the taught learner is eligible and named: %v", eligible)
+	}
+	if len(excluded) != len(notTaught) {
+		t.Fatalf("excluded = %v, want one line for each of %v", excluded, notTaught)
+	}
+	for _, e := range excluded {
+		line := e.(map[string]any)
+		if line["name"] != "" || num(line["workload_minutes"]) != 0 || line["reason"] != notInYourClasses {
+			t.Errorf("an account the teacher does not teach is described: %v", line)
+		}
 	}
 }

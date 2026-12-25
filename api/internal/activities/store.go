@@ -23,12 +23,22 @@ var (
 	errNotFound = errors.New("not found")
 	// errForbidden is a person who may not write activities at all.
 	errForbidden = errors.New("forbidden")
+	// errStale is a save that names a revision of the learner's work older than the one stored.
+	errStale = errors.New("stale revision")
+	// errBadRevision is an If-Match that is not a revision number.
+	errBadRevision = errors.New("unreadable revision")
 )
 
 // assessorRoles are the school roles that write and assess activities: leaders and teachers, not the registrar.
 var assessorRoles = append(append([]string{}, roles.Leaders...), roles.Teachers...)
 
-type store struct{ pool *pgxpool.Pool }
+type store struct {
+	pool *pgxpool.Pool
+	// photos links people to their pictures; nil where the service signs none.
+	photos PhotoLinks
+	// squadChat is whether learners may write in a squad's discussion; it starts closed (see WithSquadChat).
+	squadChat bool
+}
 
 func (s *store) teachingSchools(ctx context.Context, user int64) ([]int64, error) {
 	ids, err := dbgen.New(s.pool).TeachingSchoolIDs(ctx, dbgen.TeachingSchoolIDsParams{UserID: user, Roles: assessorRoles})
@@ -206,16 +216,33 @@ func insertActivity(ctx context.Context, q *dbgen.Queries, in ActivityInput, who
 	if err := groupsNeedASchool(in, who); err != nil {
 		return 0, err
 	}
+	prompt, notes := secondPartText(in)
+	situation, detail, err := pageJSON(in)
+	if err != nil {
+		return 0, err
+	}
+	guidance, err := guidanceJSON(in.Guidance)
+	if err != nil {
+		return 0, err
+	}
 	id, err := q.CreateActivity(ctx, dbgen.CreateActivityParams{Kind: in.Kind, Title: in.Title, Framing: in.Framing, VersionID: version,
 		ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TermID: pgInt8(in.TermID), Scenario: in.Scenario,
 		SupportingInfo: in.SupportingInfo, Tasks: in.Tasks, ExpectedOutput: in.ExpectedOutput, Materials: in.Materials,
 		Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes, RubricID: rubric,
 		Origin: who.origin, InstitutionID: school, AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt),
-		Status: statusOf(in), CreatedBy: author, ConstructID: pgInt8(in.ConstructID)})
+		Status: statusOf(in), CreatedBy: author, ConstructID: pgInt8(in.ConstructID), SecondPartPrompt: prompt, SecondPartNotes: notes,
+		FollowUpOnly: in.followUpOnly(), SituationTable: situation, HeroPicture: in.HeroPicture, SecondPartDetail: detail,
+		LearningGoals: in.LearningGoals, Discussion: in.Discussion, GuidanceDraft: guidance})
 	if err != nil {
 		return 0, fmt.Errorf("create activity: %w", err)
 	}
+	if err := publishWith(ctx, q, id, in, author); err != nil {
+		return 0, err
+	}
 	if err := linkCurriculum(ctx, q, id, in); err != nil {
+		return 0, err
+	}
+	if err := saveForm(ctx, q, id, in, who, author); err != nil {
 		return 0, err
 	}
 	return id, writeBrief(ctx, q, id, in)
@@ -233,7 +260,20 @@ func (s *store) replace(ctx context.Context, user identity.User, id int64, in Ac
 		if cur.Started {
 			return bad("Learners have started this activity, so it can't be rewritten. Archive it and write a new one.")
 		}
-		if err := rewriteActivity(ctx, q, id, cur, in); err != nil {
+		before, err := loadActivity(ctx, q, id)
+		if err != nil {
+			return err
+		}
+		if err := keepsSquads(ctx, q, before, in); err != nil {
+			return err
+		}
+		if err := rewriteActivity(ctx, q, id, cur, in, int8Of(user.ID)); err != nil {
+			return err
+		}
+		if err := publishWith(ctx, q, id, in, pgtype.Int8{Int64: user.ID, Valid: true}); err != nil {
+			return err
+		}
+		if err := formSquadTeams(ctx, q, id); err != nil {
 			return err
 		}
 		out, err = loadActivity(ctx, q, id)
@@ -244,9 +284,15 @@ func (s *store) replace(ctx context.Context, user identity.User, id int64, in Ac
 
 // rewriteActivity replaces a locked activity's content, rubric criteria and curriculum mapping; it keeps its kind and
 // owner.
-func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.LockActivityRow, in ActivityInput) error {
+func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.LockActivityRow, in ActivityInput, by pgtype.Int8) error {
 	if cur.Kind != in.Kind {
 		return bad("An activity keeps its kind. Write a new one instead.")
+	}
+	if in.FollowUpOnly != nil && *in.FollowUpOnly != cur.FollowUpOnly {
+		return bad("A follow-up task stays one, and a class activity stays one. Write a new activity instead.")
+	}
+	if cur.FollowUpOnly && in.Guidance != nil && prompted(in.Guidance.Mode) {
+		return errPromptedFollowUp
 	}
 	who := owner{origin: cur.Origin, school: cur.InstitutionID.Int64}
 	if err := groupsNeedASchool(in, who); err != nil {
@@ -274,17 +320,31 @@ func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.
 	if err := addCriteria(ctx, q, cur.RubricID, in.Rubric.Criteria); err != nil {
 		return err
 	}
+	prompt, notes := secondPartText(in)
+	situation, detail, err := pageJSON(in)
+	if err != nil {
+		return err
+	}
+	guidance, err := guidanceJSON(in.Guidance)
+	if err != nil {
+		return err
+	}
 	if err := q.UpdateActivity(ctx, dbgen.UpdateActivityParams{ID: id, Title: in.Title, Framing: in.Framing, VersionID: version,
 		ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TermID: pgInt8(in.TermID), Scenario: in.Scenario,
 		SupportingInfo: in.SupportingInfo, Tasks: in.Tasks, ExpectedOutput: in.ExpectedOutput, Materials: in.Materials,
 		Minutes: pgInt4(in.Minutes), EvidenceKinds: in.EvidenceKinds, TeacherNotes: in.TeacherNotes,
-		AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt), Status: statusOf(in), ConstructID: pgInt8(in.ConstructID)}); err != nil {
+		AllowRevision: in.Revision(), DueAt: pgTime(in.DueAt), Status: statusOf(in), ConstructID: pgInt8(in.ConstructID),
+		SecondPartPrompt: prompt, SecondPartNotes: notes, SituationTable: situation, HeroPicture: in.HeroPicture, LearningGoals: in.LearningGoals,
+		SecondPartDetail: detail, Discussion: in.Discussion, GuidanceDraft: guidance}); err != nil {
 		return fmt.Errorf("update activity: %w", err)
 	}
 	if err := clearCurriculum(ctx, q, id); err != nil {
 		return err
 	}
 	if err := linkCurriculum(ctx, q, id, in); err != nil {
+		return err
+	}
+	if err := saveForm(ctx, q, id, in, who, by); err != nil {
 		return err
 	}
 	return writeBrief(ctx, q, id, in)
@@ -297,6 +357,12 @@ func (s *store) archive(ctx context.Context, user identity.User, id int64) (Acti
 		q := dbgen.New(tx)
 		if _, err := s.lockManaged(ctx, q, user, id); err != nil {
 			return err
+		}
+		// A learner who has the task still to do as a follow-up could no longer open it.
+		if waiting, err := q.FollowUpsToDo(ctx, id); err != nil {
+			return fmt.Errorf("follow-ups to do: %w", err)
+		} else if waiting {
+			return bad("A learner still has this task to do as a follow-up. Cancel that follow-up first.")
 		}
 		if err := q.SetActivityStatus(ctx, dbgen.SetActivityStatusParams{ID: id, Status: "archived"}); err != nil {
 			return fmt.Errorf("archive activity: %w", err)
@@ -331,7 +397,8 @@ func addCriteria(ctx context.Context, q *dbgen.Queries, rubric int64, criteria [
 	for i, c := range criteria {
 		if err := q.AddRubricCriterion(ctx, dbgen.AddRubricCriterionParams{RubricID: rubric, Position: int16(i + 1), Name: c.Name,
 			CompetencyID: pgInt8(c.CompetencyID), Evidence: c.Evidence, FurtherPractice: c.Descriptors.FurtherPractice,
-			Developing: c.Descriptors.Developing, Demonstrating: c.Descriptors.Demonstrating, MaxMarks: pgInt2(c.MaxMarks)}); err != nil {
+			Developing: c.Descriptors.Developing, Demonstrating: c.Descriptors.Demonstrating, MaxMarks: pgInt2(c.MaxMarks),
+			SecondPart: c.SecondPart, Part: c.Part}); err != nil {
 			return fmt.Errorf("add criterion: %w", err)
 		}
 	}
@@ -397,7 +464,7 @@ func (s *store) list(ctx context.Context, user identity.User) ([]StaffSummary, e
 	out := make([]StaffSummary, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, StaffSummary{ID: r.ID, Kind: r.Kind, Title: r.Title, Status: r.Status, Origin: r.Origin, ClassName: r.ClassName,
-			SubjectName: r.SubjectName, SchoolName: r.SchoolName, UpdatedAt: r.UpdatedAt.Time, Waiting: r.Waiting})
+			SubjectName: r.SubjectName, SchoolName: r.SchoolName, UpdatedAt: r.UpdatedAt.Time, Waiting: r.Waiting, FollowUpOnly: r.FollowUpOnly, TotalMarks: marksOf(r.TotalMarks)})
 	}
 	return out, nil
 }
@@ -415,7 +482,7 @@ func (s *store) waiting(ctx context.Context, user identity.User) ([]WaitingAttem
 	out := make([]WaitingAttempt, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, WaitingAttempt{ID: r.ID, Activity: r.ActivityID, Kind: r.Kind, Title: r.Title, ClassName: r.ClassName, SubjectName: r.SubjectName,
-			Learner: r.LearnerID, LearnerName: r.LearnerName, SubmittedAt: timePtr(r.SubmittedAt), Submissions: r.Submissions})
+			Learner: r.LearnerID, LearnerName: r.LearnerName, SubmittedAt: timePtr(r.SubmittedAt), Submissions: r.Submissions, TotalMarks: marksOf(r.TotalMarks)})
 	}
 	return out, nil
 }
@@ -439,7 +506,9 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	}
 	work, err := attemptOf(ctx, q, dbgen.ActivityAttempt{ID: r.ID, ActivityID: r.ActivityID, LearnerID: r.LearnerID, Status: r.Status,
 		Plan: r.Plan, Response: r.Response, Evidence: r.Evidence, SelfAssessment: r.SelfAssessment, Reflection: r.Reflection,
-		Submissions: r.Submissions, StartedAt: r.StartedAt, SavedAt: r.SavedAt, SubmittedAt: r.SubmittedAt})
+		Submissions: r.Submissions, StartedAt: r.StartedAt, SavedAt: r.SavedAt, SubmittedAt: r.SubmittedAt, Revision: r.Revision,
+		Understanding: r.Understanding, GuidanceID: r.GuidanceID, SecondResponse: r.SecondResponse, SecondSubmittedAt: r.SecondSubmittedAt,
+		Work: r.Work, SecondAnswers: r.SecondAnswers})
 	if err != nil {
 		return StaffAttempt{}, err
 	}
@@ -447,7 +516,41 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	if err != nil {
 		return StaffAttempt{}, err
 	}
-	return StaffAttempt{Attempt: work, Learner: r.LearnerID, LearnerName: r.LearnerName, Activity: activity}, nil
+	record, err := assessmentRecords(ctx, q, r.ID, activity.TotalMarks)
+	if err != nil {
+		return StaffAttempt{}, err
+	}
+	guidance, err := loadGuidance(ctx, q, r.GuidanceID)
+	if err != nil {
+		return StaffAttempt{}, err
+	}
+	followUps, err := loadFollowUps(ctx, q, dbgen.FollowUpsParams{SourceAttemptID: int8Of(r.ID)})
+	if err != nil {
+		return StaffAttempt{}, err
+	}
+	lines, err := working(ctx, q, work)
+	if err != nil {
+		return StaffAttempt{}, err
+	}
+	plan, err := planOf(ctx, q, r.ID)
+	if err != nil {
+		return StaffAttempt{}, err
+	}
+	out := StaffAttempt{Attempt: work, Learner: r.LearnerID, LearnerName: r.LearnerName, Activity: activity, Guidance: guidance,
+		Assessments: record, FollowUps: followUps, Working: lines, FollowUpPlan: plan}
+	if out.History, err = workHistory(ctx, q, work, r.LearnerName, record); err != nil {
+		return StaffAttempt{}, err
+	}
+	if activity.FollowUpOnly {
+		of, err := loadFollowUps(ctx, q, dbgen.FollowUpsParams{WorkAttemptID: int8Of(r.ID)})
+		if err != nil {
+			return StaffAttempt{}, err
+		}
+		if len(of) > 0 {
+			out.FollowUpOf = &of[0]
+		}
+	}
+	return out, nil
 }
 
 // assess records a teacher's assessment of submitted work. Assessed work records competency evidence for each
@@ -494,7 +597,7 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 		if err != nil {
 			return fmt.Errorf("add assessment: %w", err)
 		}
-		if err := recordResults(ctx, q, x, work, in, assessor); err != nil {
+		if err := recordResults(ctx, q, x, work, in, assessor, pgtype.Timestamptz{}); err != nil {
 			return err
 		}
 		if err := q.SetAttemptStatus(ctx, dbgen.SetAttemptStatusParams{ID: id, Status: in.Outcome}); err != nil {
@@ -511,7 +614,10 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 	return out, err
 }
 
-func recordResults(ctx context.Context, q *dbgen.Queries, assessment int64, work StaffAttempt, in AssessmentInput, assessor pgtype.Int8) error {
+// recordResults keeps an assessment's level on each criterion and, for assessed work, competency evidence on each
+// criterion that assesses an outcome and the event that tells Python of it. recorded is when the evidence stands:
+// now for a first assessment (not valid), and for a correction the time of the evidence it replaces.
+func recordResults(ctx context.Context, q *dbgen.Queries, assessment int64, work StaffAttempt, in AssessmentInput, assessor pgtype.Int8, recorded pgtype.Timestamptz) error {
 	outcomeOf := make(map[int64]*int64, len(work.Activity.Rubric.Criteria))
 	for _, c := range work.Activity.Rubric.Criteria {
 		outcomeOf[c.ID] = c.CompetencyID
@@ -526,9 +632,14 @@ func recordResults(ctx context.Context, q *dbgen.Queries, assessment int64, work
 			continue
 		}
 		if err := q.AddCompetencyEvidence(ctx, dbgen.AddCompetencyEvidenceParams{LearnerID: work.Learner, CompetencyID: *outcome,
-			Level: r.Level, SourceKind: evidenceSource[work.Activity.Kind], SourceID: assessment, VerifiedBy: assessor}); err != nil {
+			Level: r.Level, SourceKind: evidenceSource[work.Activity.Kind], SourceID: assessment, VerifiedBy: assessor, RecordedAt: recorded}); err != nil {
 			return fmt.Errorf("competency evidence: %w", err)
 		}
+	}
+	// The event Python counts independence from, committed with the assessment it describes; returned work is no
+	// evidence and a project is a team's work, so neither has one.
+	if err := q.AddActivityAssessedEvent(ctx, assessment); err != nil {
+		return fmt.Errorf("assessment event: %w", err)
 	}
 	return nil
 }

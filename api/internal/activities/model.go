@@ -5,6 +5,7 @@
 package activities
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strconv"
@@ -30,10 +31,12 @@ var evidenceNames = map[string]string{
 	"recommended_solution": "recommended solution",
 	"analysis":             "analysis",
 	"conclusion":           "conclusion",
+	"comparison_table":     "comparison table",
+	"research_report":      "research report",
 }
 
 // evidenceOrder is the order the kinds are shown in.
-var evidenceOrder = []string{"written_report", "observations", "data_calculations", "analysis", "conclusion", "recommended_solution"}
+var evidenceOrder = []string{"written_report", "observations", "data_calculations", "comparison_table", "analysis", "conclusion", "research_report", "recommended_solution"}
 
 const (
 	maxTitle        = 200
@@ -82,6 +85,10 @@ type CriterionInput struct {
 	Evidence     string      `json:"evidence"`
 	Descriptors  Descriptors `json:"descriptors"`
 	MaxMarks     *int16      `json:"max_marks"`
+	// SecondPart marks a criterion that assesses the activity's second part (second_part.go).
+	SecondPart bool `json:"second_part"`
+	// Part is the step of the work it marks (understand, plan, solve or reflect), or "" for the whole.
+	Part string `json:"part"`
 }
 
 // RubricInput is an activity's rubric as a teacher writes it.
@@ -125,7 +132,35 @@ type ActivityInput struct {
 	// ConstructID is the assessment construct an S5–S6 Activity of Integration assesses, one of its topics' (NR12).
 	ConstructID *int64      `json:"construct_id"`
 	Rubric      RubricInput `json:"rubric"`
-	Publish     bool        `json:"publish"`
+	// SecondPart is a changed condition the learner meets after handing in their first answer; none is null.
+	SecondPart *SecondPartInput `json:"second_part"`
+	// Situation is the situation's figures as a table, and HeroPicture one of Maple's pictures for the head of the
+	// learner's activity page; an activity without them sends null and "".
+	Situation   *Situation `json:"situation"`
+	HeroPicture string     `json:"hero_picture"`
+	// LearningGoals are what the learner will learn, a few short lines in the teacher's own words for the activity
+	// page's card; an edit keeps only what it sends.
+	LearningGoals []string `json:"learning_goals"`
+	// Discussion is the collaboration policy: when the activity's study squads may discuss it (after_hand_in, open
+	// or closed). Left out, a new activity is discussed after hand-in and an edit keeps what is stored.
+	Discussion string `json:"discussion"`
+	// FollowUpOnly makes this a follow-up task: kept out of learners' lists, met only by a learner a teacher
+	// schedules it for. It is settled when the activity is written; left out, an edit keeps what is stored.
+	FollowUpOnly *bool `json:"follow_up_only"`
+	// Guidance is the support the work has, as the teacher's activity form writes it with the activity: a draft keeps
+	// it, and publishing the activity publishes it. Left out, an edit keeps what is stored.
+	Guidance *GuidanceInput `json:"guidance"`
+	// Settings, TeacherGuide, TaskDetails and Form are the rest of what the teacher's activity form writes (form.go).
+	Settings     *Settings         `json:"settings"`
+	TeacherGuide *TeacherGuide     `json:"teacher_guide"`
+	TaskDetails  []TaskDetailInput `json:"task_details"`
+	Form         json.RawMessage   `json:"form"`
+	// Format is what an Activity of Integration is set as (formats in form.go); "" is an Activity of Integration by
+	// name. Left out, an edit keeps what is stored.
+	Format *string `json:"format"`
+	// FollowUpRule is what should follow the activity once it is marked (follow_up_rule.go).
+	FollowUpRule *FollowUpRule `json:"follow_up_rule"`
+	Publish      bool          `json:"publish"`
 }
 
 // Revision says whether learners may improve and resubmit; they may unless the teacher says otherwise.
@@ -172,6 +207,30 @@ func CheckActivity(in ActivityInput) (ActivityInput, error) {
 		return in, bad("Only an Activity of Integration assesses a construct.")
 	}
 	in.Rubric = rubric
+	if in, err = checkSecondPart(in, kind); err != nil {
+		return in, err
+	}
+	if in.Situation, err = checkSituation(in.Situation); err != nil {
+		return in, err
+	}
+	if in.HeroPicture, err = checkPicture(in.HeroPicture); err != nil {
+		return in, err
+	}
+	if in.LearningGoals, err = checkLearningGoals(in.LearningGoals); err != nil {
+		return in, err
+	}
+	if in.Discussion, err = checkDiscussion(in.Discussion); err != nil {
+		return in, err
+	}
+	if in.followUpOnly() && kind == KindProject {
+		return in, bad("Only an Activity of Integration or a practical can be a follow-up task.")
+	}
+	if in.Guidance, err = checkFormGuidance(in); err != nil {
+		return in, err
+	}
+	if in, err = checkForm(in); err != nil {
+		return in, err
+	}
 	if kind == KindProject {
 		project, err := checkProject(*in.Project)
 		if err != nil {
@@ -273,6 +332,8 @@ func checkCriterion(c CriterionInput, outcomes []int64) (CriterionInput, error) 
 		return c, bad("Keep each level's description under %d characters.", maxDescriptor)
 	case c.MaxMarks != nil && (*c.MaxMarks < 1 || *c.MaxMarks > maxCriterionMks):
 		return c, bad("Marks for a criterion run from 1 to %d.", maxCriterionMks)
+	case c.Part != "" && (c.SecondPart || !slices.Contains(stepKeys, c.Part)):
+		return c, bad("A criterion marks one step, the second part, or the whole of the work.")
 	case c.CompetencyID != nil && !slices.Contains(outcomes, *c.CompetencyID):
 		return c, bad("A criterion can assess only one of the activity's learning outcomes.")
 	}
@@ -303,15 +364,28 @@ type EvidenceEntry struct {
 
 // AttemptInput is the learner's work: plan, response, evidence and their own view of each criterion.
 type AttemptInput struct {
+	// Understanding is the learner's answer to the Understand step: what the task asks and which limits matter.
+	// A client that sends none leaves the stored answer as it is.
+	Understanding  *string                  `json:"understanding"`
 	Plan           string                   `json:"plan"`
 	Response       string                   `json:"response"`
 	Evidence       map[string]EvidenceEntry `json:"evidence"`
 	SelfAssessment map[string]string        `json:"self_assessment"`
+	// Work is the first answer step by step, as the activity page takes it. With it the server writes understanding,
+	// plan and response itself, in words, and ignores any that are sent.
+	Work *Work `json:"work"`
 }
 
 // CheckAttempt cleans a learner's work: evidence only of the activity's kinds, a view only of its criteria.
 func CheckAttempt(in AttemptInput, kinds []string, criteria []int64) (AttemptInput, error) {
 	in.Plan, in.Response = strings.TrimSpace(in.Plan), strings.TrimSpace(in.Response)
+	if in.Understanding != nil {
+		text := strings.TrimSpace(*in.Understanding)
+		if len(text) > maxPlan {
+			return in, bad("Keep what you understand under %d characters.", maxPlan)
+		}
+		in.Understanding = &text
+	}
 	switch {
 	case len(in.Plan) > maxPlan:
 		return in, bad("Keep your plan under %d characters.", maxPlan)
@@ -462,3 +536,6 @@ func uniqueIDs(ids []int64) []int64 {
 	slices.Sort(out)
 	return slices.Compact(out)
 }
+
+// followUpOnly says whether the input asks for a follow-up task.
+func (in ActivityInput) followUpOnly() bool { return in.FollowUpOnly != nil && *in.FollowUpOnly }

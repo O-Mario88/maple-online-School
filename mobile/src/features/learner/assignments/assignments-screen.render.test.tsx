@@ -21,6 +21,7 @@ jest.mock('@/features/learner/assignments/work-api', () => ({
       { id: '41', title: 'Sharing fractions', subject: 'P6 · Mathematics · Fractions', due: 'Fri 18 Dec · 23:59', state: 'due', max: 20, kind: 'assignment', stepsDone: 0, stepsTotal: 0 },
       { id: '42', title: 'Plant cells', subject: 'P6 · Science', due: 'Sat · 16:00', state: 'draft', max: 20, kind: 'assignment', stepsDone: 1, stepsTotal: 3 },
       { id: '43', title: 'Long division', subject: 'P6 · Mathematics', due: 'Marked last week', state: 'graded', max: 20, score: 17, kind: 'assignment', stepsDone: 3, stepsTotal: 3 },
+      { id: '44', title: 'Fractions topic check', subject: 'P6 · Mathematics', due: 'Marked 10 Dec', state: 'graded', max: 100, score: 90, kind: 'quiz', stepsDone: 0, stepsTotal: 0 },
     ],
     isPending: false,
     isSuccess: true,
@@ -110,6 +111,21 @@ describe('Assignments on the API', () => {
     expect(screen.queryByText('P6 · Mathematics · Fractions')).toBeNull();
     await fireEvent.press(screen.getByText('Plant cells'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/assignments/[id]', params: { id: '42' } });
+  });
+
+  it('lists everything first, and the Filter narrows it to assignments, topic checks or one subject', async () => {
+    await draw();
+    expect(screen.getByText('All  4')).toBeTruthy();
+    expect(screen.getByText('Fractions topic check')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Filter' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Assignments' }));
+    expect(screen.queryByText('Fractions topic check')).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Topic checks' }));
+    expect(screen.queryByText('Long division')).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Everything' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Science' }));
+    expect(screen.queryByText('Long division')).toBeNull();
+    expect(screen.getByText('All  1')).toBeTruthy();
   });
 
   it('opens marked work at its feedback', async () => {

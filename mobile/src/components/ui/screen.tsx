@@ -5,34 +5,20 @@
 import { router } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useContext } from 'react';
-import { Pressable, type StyleProp, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
 import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { Breakpoints, Spacing, type Theme, Type } from '@/constants/theme';
+import { Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
-import { createAppContext } from '@/lib/dev-context';
 import { PAGE_GUTTER, PAGE_GUTTER_PHONE, PAGE_MAX_WIDTH, PAGE_TOP } from '@/lib/layout';
-import { PageScale, pageTitleType } from '@/lib/page-scale';
 import { useSwitcher } from '@/lib/switcher-context';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { ShellContext, useLaptopPage, useShell } from './page-title';
 
-export interface ShellState {
-  /** True inside the signed-in app shell (sidebar or tab bar). */
-  inShell: boolean;
-  /** True when the sidebar is showing. */
-  wide: boolean;
-  /** Width left for the page beside the sidebar; unset means the whole window. */
-  contentWidth?: number;
-}
-
-export const ShellContext = createAppContext<ShellState>('SHELL', { inShell: false, wide: false });
-
-export function useShell(): ShellState {
-  return useContext(ShellContext);
-}
+export { PageTitle, ShellContext, type ShellState, usePageTitle, useShell } from './page-title';
 
 /** The width a page has to lay out in: the window, less the sidebar when one is showing. */
 export function useContentWidth(): number {
@@ -147,38 +133,6 @@ export function ModeButton({ onDark = false }: { onDark?: boolean }) {
       </Text>
       <Icon name="swap" size={15} color={onDark ? theme.sidebarText : theme.accentText} />
     </Pressable>
-  );
-}
-
-/**
- * Whether a page draws the standard's laptop sizes. A page outside the app shell has no sidebar to tell it which,
- * so it follows the window.
- */
-function useLaptopPage(): boolean {
-  const { wide, inShell } = useShell();
-  const { width } = useWindowDimensions();
-  return inShell ? wide : width >= Breakpoints.wide;
-}
-
-/**
- * The Accounting page's title for a page that writes its own heading: 32 on a laptop and 27 on a phone on screen,
- * bold, whatever scale the page is drawn at (a page inside `RefScale` is laid out at one width and scaled). Put it
- * last in the title's style; it has no colour.
- */
-export function usePageTitle(): TextStyle {
-  return pageTitleType(useLaptopPage(), useContext(PageScale));
-}
-
-/**
- * A page's heading (its h1) in the Accounting page's title type. It reads the page's scale where it is drawn, so a
- * page that wraps itself in a scaled frame writes its title with this instead of `usePageTitle()`.
- */
-export function PageTitle({ style, lines, children }: { style?: StyleProp<TextStyle>; lines?: number; children: ReactNode }) {
-  const type = usePageTitle();
-  return (
-    <Text style={[style, type]} numberOfLines={lines} {...PAGE_TITLE}>
-      {children}
-    </Text>
   );
 }
 

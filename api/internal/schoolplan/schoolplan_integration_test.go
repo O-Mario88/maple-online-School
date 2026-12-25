@@ -54,7 +54,7 @@ func setup(t *testing.T) world {
 	s.registrar = w.Person("teacher", "registrar", s.school)
 	s.teacher = w.Person("teacher", "subject_teacher", s.school)
 	exec(t, w, `INSERT INTO scheduling_academicterm (start_date, end_date, is_active, institution_id, name)
-		VALUES (current_date - 30, current_date + 60, true, $1, 'Term 3 2026')`, s.school)
+		VALUES ((now() AT TIME ZONE 'Africa/Kampala')::date - 30, (now() AT TIME ZONE 'Africa/Kampala')::date + 60, true, $1, 'Term 3 2026')`, s.school)
 	s.launch, s.growth, s.enterprise = fmt.Sprintf("t%d-launch", s.school), fmt.Sprintf("t%d-growth", s.school), fmt.Sprintf("t%d-enterprise", s.school)
 	t.Cleanup(func() {
 		ctx := context.Background()
@@ -87,8 +87,8 @@ func setup(t *testing.T) world {
 	}
 	exec(t, w, `INSERT INTO access_subscriptions (payer, school_id, trial_start, plan_id, plan_version, paid_until, tier, billing,
 			started_on, renews_on, reference, pay_method, billing_contact, billing_email, tin)
-		VALUES ('school', $1, current_date - 200, $2, '2026-11', current_date + 60, 'premium', 'Termly', current_date - 200,
-			current_date + 60, 'SCH-'||lpad(($1::bigint % 1000000)::text, 6, '0'), 'bank_transfer', 'Mr. James Kato', 'accounts@school.example', '1000-2345-67')`,
+		VALUES ('school', $1, (now() AT TIME ZONE 'Africa/Kampala')::date - 200, $2, '2026-11', (now() AT TIME ZONE 'Africa/Kampala')::date + 60, 'premium', 'Termly', (now() AT TIME ZONE 'Africa/Kampala')::date - 200,
+			(now() AT TIME ZONE 'Africa/Kampala')::date + 60, 'SCH-'||lpad(($1::bigint % 1000000)::text, 6, '0'), 'bank_transfer', 'Mr. James Kato', 'accounts@school.example', '1000-2345-67')`,
 		s.school, s.growth)
 	return s
 }
@@ -97,12 +97,12 @@ func setup(t *testing.T) world {
 func invoice(t *testing.T, s world, school int64, number, period string, paid bool) {
 	t.Helper()
 	id := scalar[int64](t, s.World, `INSERT INTO maple_invoices (number, kind, customer, issued_on, due_on, school_id, period)
-		VALUES ($1, 'Institution', 'Plan School', current_date - 40, current_date - 26, $2, $3) RETURNING id`, number, school, period)
+		VALUES ($1, 'Institution', 'Plan School', (now() AT TIME ZONE 'Africa/Kampala')::date - 40, (now() AT TIME ZONE 'Africa/Kampala')::date - 26, $2, $3) RETURNING id`, number, school, period)
 	exec(t, s.World, `INSERT INTO maple_invoice_lines (invoice_id, position, description, qty, unit_price_minor)
 		VALUES ($1, 1, 'Maple Growth', 1, 3500000)`, id)
 	if paid {
 		exec(t, s.World, `INSERT INTO maple_invoice_payments (invoice_id, receipt, amount_minor, method, paid_on)
-			VALUES ($1, 'RCT-'||to_char(current_date, 'YYYYMMDD')||'-'||right($2, 3)||'-1', 3500000, 'Bank Transfer', current_date - 30)`, id, number)
+			VALUES ($1, 'RCT-'||to_char((now() AT TIME ZONE 'Africa/Kampala')::date, 'YYYYMMDD')||'-'||right($2, 3)||'-1', 3500000, 'Bank Transfer', (now() AT TIME ZONE 'Africa/Kampala')::date - 30)`, id, number)
 	}
 }
 

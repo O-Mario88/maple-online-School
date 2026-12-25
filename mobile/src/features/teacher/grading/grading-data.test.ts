@@ -11,7 +11,9 @@ import {
   RACE_DEFS,
   RUBRIC_DEFS,
   rubricFor,
+  startsScored,
   sumRubric,
+  UNSCORED_BAND,
 } from './grading-data';
 
 describe('teacher grading speed-grader helpers', () => {
@@ -172,5 +174,71 @@ describe('the board and the other teacher samples', () => {
 
     expect(typed).toMatchObject({ solution: 'Area', files: [{ name: 'Pages.pdf', sizeBytes: 900, path: '/p' }] });
     expect(fromApi(page({})).submissions[0].handIn).toBeNull();
+  });
+});
+
+/**
+ * The audit of 24 December 2026 (F-49) found every unmarked hand-in opening already scored at 78 of
+ * 100 with Save ready: the starting share the sample is drawn with had been left in the real page.
+ * A mark is the teacher's judgement, so work nobody has marked opens with nothing scored.
+ */
+describe('work nobody has marked yet', () => {
+  const unmarked = (over: Record<string, unknown> = {}) =>
+    fromApi({
+      assignments: [{ id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0 }],
+      active_assignment: { id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0 },
+      counts: { to_grade: 1, graded: 0, total: 1 },
+      submissions: [
+        {
+          id: 7,
+          assessment_id: 1,
+          student_id: 3,
+          student_name: 'Amina K.',
+          student_email: 'amina@example.test',
+          avatar_url: '',
+          status: 'needs_review',
+          submitted_at: '2026-12-24T08:00:00Z',
+          filename: '',
+          answer_text: 'My answers.',
+          solution: '',
+          final_answer: '',
+          graph: '',
+          code: '',
+          code_language: '',
+          files: [],
+          steps: [],
+          score: null,
+          suggested_score: null,
+          max_score: 100,
+          feedback: '',
+          graded_at: null,
+          rubric_scores: {},
+          quick_comments: [],
+          ...over,
+        },
+      ],
+    }).submissions[0];
+
+  it('opens with every criterion at nothing and is not yet scored', () => {
+    const sub = unmarked();
+    expect(initialRubricFor(sub)).toEqual({ correctness: 0, method: 0, communication: 0, presentation: 0 });
+    expect(startsScored(sub)).toBe(false);
+    expect(UNSCORED_BAND).toEqual({ label: 'Not scored yet', tone: 'neutral' });
+  });
+
+  it('opens on a suggestion or a mark the server holds, which the teacher may then keep or change', () => {
+    const suggested = unmarked({ status: 'ai_scored', suggested_score: 64 });
+    expect(sumRubric(initialRubricFor(suggested))).toBe(64);
+    expect(startsScored(suggested)).toBe(true);
+    const marked = unmarked({ status: 'graded', score: 0 });
+    expect(sumRubric(initialRubricFor(marked))).toBe(0);
+    expect(startsScored(marked)).toBe(true);
+  });
+
+  it('leaves the sample as the design draws it, 78 of 100 on the paper waiting for review', () => {
+    const [waiting] = fromMock(speedGrader).submissions;
+    expect(waiting.status).toBe('needs_review');
+    expect(initialRubricFor(waiting)).toEqual({ correctness: 31, method: 23, communication: 16, presentation: 8 });
+    expect(startsScored(waiting)).toBe(true);
   });
 });

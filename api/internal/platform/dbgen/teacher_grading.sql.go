@@ -128,10 +128,13 @@ SELECT
     COALESCE(g.teacher_feedback, '')::text AS teacher_feedback,
     g.graded_at,
     COALESCE(g.rubric_scores, '{}'::jsonb) AS rubric_scores,
-    COALESCE(g.quick_comments, '[]'::jsonb) AS quick_comments
+    COALESCE(g.quick_comments, '[]'::jsonb) AS quick_comments,
+    -- A suggestion is the server's own record, never a field of the hand-in; -1 where there is none.
+    COALESCE(ms.suggested_score, -1)::int AS suggested_score
 FROM assessments_submission s
 JOIN accounts_user u ON u.id = s.student_id
 LEFT JOIN grading_graderecord g ON g.submission_id = s.id
+LEFT JOIN marking_suggestions ms ON ms.submission_id = s.id
 WHERE s.assessment_id = $1
 ORDER BY
     CASE WHEN g.id IS NULL THEN 0 ELSE 1 END ASC,
@@ -154,6 +157,7 @@ type ListAssignmentSubmissionsForGradingRow struct {
 	GradedAt        pgtype.Timestamptz
 	RubricScores    []byte
 	QuickComments   []byte
+	SuggestedScore  int32
 }
 
 // Papers to mark first, each group in the order the papers reached Maple.
@@ -182,6 +186,7 @@ func (q *Queries) ListAssignmentSubmissionsForGrading(ctx context.Context, asses
 			&i.GradedAt,
 			&i.RubricScores,
 			&i.QuickComments,
+			&i.SuggestedScore,
 		); err != nil {
 			return nil, err
 		}

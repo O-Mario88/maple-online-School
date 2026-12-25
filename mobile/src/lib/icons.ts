@@ -85,6 +85,9 @@ export const ICON_NAMES = [
   'volumeOff',
   'captions',
   'timer',
+  'history',
+  'draftingCompass',
+  'hangUp',
   'bookmark',
   'bookmarkOn',
   'undo',
@@ -202,6 +205,15 @@ export const ICON_NAMES = [
   'copy',
   'wifi',
   'rise',
+  'save',
+  'truck',
+  'clipboardCheck',
+  'coins',
+  'reply',
+  'pushPin',
+  'network',
+  'compass',
+  'grip',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

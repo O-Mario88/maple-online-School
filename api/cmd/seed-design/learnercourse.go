@@ -258,6 +258,11 @@ func learnerCourseFromExport(raw json.RawMessage, art map[string]iconArt) (learn
 			out.assets[squadFacesKey] = s.Squad.Faces.Path
 		}
 		out.squadMembers = s.Squad.More
+		// The squad's members are learners of the class: one who is not in the class cannot read its squad.
+		if _, pictured := out.assets[squadFacesKey]; pictured && squadFaceCount+out.squadMembers > out.cohort-1 {
+			return learnerCourseSeed{}, fmt.Errorf("the course's squad has %d members and the class only %d other learners",
+				squadFaceCount+out.squadMembers, out.cohort-1)
+		}
 	}
 	out.classmates, err = classmateLessons(figures, out.cohort, s.ProgressBreakdown.Completed)
 	if err != nil {

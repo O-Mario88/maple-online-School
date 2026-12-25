@@ -20,7 +20,12 @@ SELECT a.id, a.kind, a.title, a.framing, a.curriculum_version_id, a.class_level_
        r.id AS rubric_id, r.title AS rubric_title, r.objective AS rubric_objective, r.origin AS rubric_origin,
        r.moderation_status AS rubric_moderation, r.score_grid AS rubric_score_grid, r.bases AS rubric_bases,
        learning_activity_outcomes_verified(a.id)::boolean AS outcomes_verified,
-       a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name
+       a.construct_id, coalesce(k.number, 0)::int AS construct_number, coalesce(k.name, '')::text AS construct_name,
+       a.second_part_prompt, a.second_part_notes, a.follow_up_only, a.situation_table, a.hero_picture, a.second_part_detail,
+       a.learning_goals, a.discussion, a.guidance_draft, a.purpose, a.difficulty, a.participation, a.opens_at, a.audience,
+       a.audience_class_id, a.teacher_guide, a.task_details, a.form, a.format,
+       coalesce((SELECT array_agg(r.squad_id ORDER BY r.squad_id) FROM learning_activity_squads r WHERE r.activity_id = a.id), '{}')::bigint[] AS audience_squads,
+       coalesce((SELECT array_agg(r.learner_id ORDER BY r.learner_id) FROM learning_activity_learners r WHERE r.activity_id = a.id), '{}')::bigint[] AS audience_learners
 FROM learning_activities a
 LEFT JOIN curriculum_assessment_constructs k ON k.id = a.construct_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
@@ -73,6 +78,27 @@ type ActivityByIDRow struct {
 	ConstructID         pgtype.Int8
 	ConstructNumber     int32
 	ConstructName       string
+	SecondPartPrompt    string
+	SecondPartNotes     string
+	FollowUpOnly        bool
+	SituationTable      []byte
+	HeroPicture         string
+	SecondPartDetail    []byte
+	LearningGoals       []string
+	Discussion          string
+	GuidanceDraft       []byte
+	Purpose             string
+	Difficulty          string
+	Participation       string
+	OpensAt             pgtype.Timestamptz
+	Audience            string
+	AudienceClassID     pgtype.Int8
+	TeacherGuide        []byte
+	TaskDetails         []byte
+	Form                []byte
+	Format              string
+	AudienceSquads      []int64
+	AudienceLearners    []int64
 }
 
 func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, error) {
@@ -119,6 +145,27 @@ func (q *Queries) ActivityByID(ctx context.Context, id int64) (ActivityByIDRow, 
 		&i.ConstructID,
 		&i.ConstructNumber,
 		&i.ConstructName,
+		&i.SecondPartPrompt,
+		&i.SecondPartNotes,
+		&i.FollowUpOnly,
+		&i.SituationTable,
+		&i.HeroPicture,
+		&i.SecondPartDetail,
+		&i.LearningGoals,
+		&i.Discussion,
+		&i.GuidanceDraft,
+		&i.Purpose,
+		&i.Difficulty,
+		&i.Participation,
+		&i.OpensAt,
+		&i.Audience,
+		&i.AudienceClassID,
+		&i.TeacherGuide,
+		&i.TaskDetails,
+		&i.Form,
+		&i.Format,
+		&i.AudienceSquads,
+		&i.AudienceLearners,
 	)
 	return i, err
 }
@@ -149,6 +196,175 @@ func (q *Queries) ActivityClassFit(ctx context.Context, arg ActivityClassFitPara
 	row := q.db.QueryRow(ctx, activityClassFit, arg.SubjectID, arg.ClassLevelID)
 	var i ActivityClassFitRow
 	err := row.Scan(&i.VersionID, &i.Offers)
+	return i, err
+}
+
+const activityClassQueue = `-- name: ActivityClassQueue :many
+SELECT DISTINCT ON (u.id) u.id AS learner_id, COALESCE(NULLIF(u.full_name, ''), u.email)::text AS learner_name,
+       COALESCE(u.photo_key, '')::text AS picture, c.id AS class_id, c.title::text AS class_name,
+       COALESCE((SELECT s.title FROM classes_class s
+                 JOIN classes_classenrollment se ON se.enrolled_class_id = s.id AND se.status = 'active'
+                 WHERE s.is_stream AND s.institution_id = c.institution_id AND s.class_level_id = c.class_level_id
+                   AND se.student_id = u.id
+                 ORDER BY s.id LIMIT 1), '')::text AS stream,
+       at.id AS attempt_id, COALESCE(at.status, '')::text AS attempt_status, COALESCE(at.submissions, 0)::int AS submissions,
+       at.submitted_at,
+       -- The marks given, or -1 where the work is not assessed or was assessed by level alone.
+       COALESCE((SELECT sum(ac.marks)
+                 FROM activity_assessments x JOIN activity_assessment_criteria ac ON ac.assessment_id = x.id
+                 WHERE at.status = 'assessed' AND x.outcome = 'assessed'
+                   AND x.id = (SELECT max(y.id) FROM activity_assessments y WHERE y.attempt_id = at.id AND y.superseded_at IS NULL)), -1)::int AS score,
+       EXISTS (SELECT 1 FROM activity_follow_ups f
+               WHERE f.source_attempt_id = at.id AND f.status = 'scheduled' AND f.opens_at <= now())::boolean AS follow_up_owed
+FROM classes_class c
+JOIN institutions_institutionsubject offered ON offered.id = c.institution_subject_id
+JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.status = 'active'
+JOIN accounts_user u ON u.id = e.student_id
+LEFT JOIN activity_attempts at ON at.activity_id = $1 AND at.learner_id = u.id AND at.status <> 'in_progress'
+WHERE c.institution_id = ANY($2::bigint[])
+  AND c.class_level_id = $3 AND offered.subject_id = $4
+  AND learning_activity_given($1, u.id)
+ORDER BY u.id, c.id
+LIMIT 1000
+`
+
+type ActivityClassQueueParams struct {
+	Activity   int64
+	Schools    []int64
+	ClassLevel int64
+	Subject    int64
+}
+
+type ActivityClassQueueRow struct {
+	LearnerID     int64
+	LearnerName   string
+	Picture       string
+	ClassID       int64
+	ClassName     string
+	Stream        string
+	AttemptID     pgtype.Int8
+	AttemptStatus string
+	Submissions   int32
+	SubmittedAt   pgtype.Timestamptz
+	Score         int32
+	FollowUpOwed  bool
+}
+
+// Every learner the activity is given to with a place today in a class of its level and subject, at the schools given, with the
+// work they have handed in for the activity (a draft is theirs alone and is not read), the marks of the assessment
+// that stands, and whether a follow-up of the work has opened and is still owed. A learner in two such classes is
+// listed once, through the class made first. stream is the learner's stream at that level in that school today (the
+// one made first, should the records hold two), or ” for a learner in none.
+func (q *Queries) ActivityClassQueue(ctx context.Context, arg ActivityClassQueueParams) ([]ActivityClassQueueRow, error) {
+	rows, err := q.db.Query(ctx, activityClassQueue,
+		arg.Activity,
+		arg.Schools,
+		arg.ClassLevel,
+		arg.Subject,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ActivityClassQueueRow{}
+	for rows.Next() {
+		var i ActivityClassQueueRow
+		if err := rows.Scan(
+			&i.LearnerID,
+			&i.LearnerName,
+			&i.Picture,
+			&i.ClassID,
+			&i.ClassName,
+			&i.Stream,
+			&i.AttemptID,
+			&i.AttemptStatus,
+			&i.Submissions,
+			&i.SubmittedAt,
+			&i.Score,
+			&i.FollowUpOwed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const activityClassSquad = `-- name: ActivityClassSquad :one
+SELECT s.id, s.slug, s.name,
+       (SELECT count(*)::int FROM study_squad_standing_members m WHERE m.squad_id = s.id) AS members
+FROM study_squads s
+WHERE s.class_id = $1
+  AND EXISTS (SELECT 1 FROM study_squad_standing_members m WHERE m.squad_id = s.id AND m.user_id = $2)
+ORDER BY EXISTS (SELECT 1 FROM learning_activity_topics t WHERE t.activity_id = $3 AND t.topic_id = s.topic_id) DESC, s.id
+LIMIT 1
+`
+
+type ActivityClassSquadParams struct {
+	Class    pgtype.Int8
+	Learner  int64
+	Activity int64
+}
+
+type ActivityClassSquadRow struct {
+	ID      int64
+	Slug    string
+	Name    string
+	Members int32
+}
+
+// The class's study squad that takes up an activity, for a learner who is in it today (00375's rule of who is in a
+// squad). A learner may be in several of the class's: the one that studies a topic of the activity comes first.
+func (q *Queries) ActivityClassSquad(ctx context.Context, arg ActivityClassSquadParams) (ActivityClassSquadRow, error) {
+	row := q.db.QueryRow(ctx, activityClassSquad, arg.Class, arg.Learner, arg.Activity)
+	var i ActivityClassSquadRow
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.Members,
+	)
+	return i, err
+}
+
+const activityClassTeacher = `-- name: ActivityClassTeacher :one
+SELECT u.id, u.full_name::text AS name, COALESCE(s.handle, '')::text AS page,
+       COALESCE(NULLIF(s.avatar_asset, ''), NULLIF(u.photo_key, ''), '')::text AS picture
+FROM classes_class c
+JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.student_id = $1 AND e.status = 'active'
+JOIN accounts_user u ON u.id = c.teacher_id
+LEFT JOIN teacher_storefronts s ON s.user_id = u.id AND s.published
+WHERE c.id = $2
+LIMIT 1
+`
+
+type ActivityClassTeacherParams struct {
+	Learner int64
+	Class   int64
+}
+
+type ActivityClassTeacherRow struct {
+	ID      int64
+	Name    string
+	Page    string
+	Picture string
+}
+
+// The teacher of a class the learner has an active place in, for the activity page's teacher card: their name, and
+// the handle of their public page when it is published (where a learner may write to them), and the picture kept
+// for them among the site's own: their published page's, or their account's ("" for none).
+func (q *Queries) ActivityClassTeacher(ctx context.Context, arg ActivityClassTeacherParams) (ActivityClassTeacherRow, error) {
+	row := q.db.QueryRow(ctx, activityClassTeacher, arg.Learner, arg.Class)
+	var i ActivityClassTeacherRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Page,
+		&i.Picture,
+	)
 	return i, err
 }
 
@@ -280,6 +496,40 @@ func (q *Queries) ActivityIDsOnTopic(ctx context.Context, topicID int64) ([]int6
 	return items, nil
 }
 
+const activitySquadFaces = `-- name: ActivitySquadFaces :many
+SELECT m.avatar_asset::text AS face
+FROM study_squad_standing_members m
+WHERE m.squad_id = $1 AND m.avatar_asset <> ''
+ORDER BY m.sort_order, m.user_id
+LIMIT $2
+`
+
+type ActivitySquadFacesParams struct {
+	Squad int64
+	Faces int32
+}
+
+// The pictures of a squad's members, for the faces on the activity page's squad card.
+func (q *Queries) ActivitySquadFaces(ctx context.Context, arg ActivitySquadFacesParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, activitySquadFaces, arg.Squad, arg.Faces)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var face string
+		if err := rows.Scan(&face); err != nil {
+			return nil, err
+		}
+		items = append(items, face)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const activityTermFits = `-- name: ActivityTermFits :one
 SELECT EXISTS (SELECT 1 FROM scheduling_academicterm WHERE id = $1 AND institution_id = $2)::bool
 `
@@ -370,23 +620,28 @@ func (q *Queries) AddActivityTopics(ctx context.Context, arg AddActivityTopicsPa
 
 const addAssessment = `-- name: AddAssessment :one
 INSERT INTO activity_assessments (attempt_id, assessor_id, outcome, feedback, score_relevance, score_accuracy,
-                                  score_coherence, score_excellence, basis_scores)
+                                  score_coherence, score_excellence, basis_scores, supersedes_id, correction_reason,
+                                  correction_kind)
 VALUES ($1, $2, $3, $4, $5,
         $6, $7, $8,
-        CASE WHEN cardinality($9::smallint[]) > 0 THEN $9::smallint[] END)
+        CASE WHEN cardinality($9::smallint[]) > 0 THEN $9::smallint[] END,
+        $10, $11, $12)
 RETURNING id
 `
 
 type AddAssessmentParams struct {
-	AttemptID       int64
-	AssessorID      pgtype.Int8
-	Outcome         string
-	Feedback        string
-	ScoreRelevance  pgtype.Int2
-	ScoreAccuracy   pgtype.Int2
-	ScoreCoherence  pgtype.Int2
-	ScoreExcellence pgtype.Int2
-	BasisScores     []int16
+	AttemptID        int64
+	AssessorID       pgtype.Int8
+	Outcome          string
+	Feedback         string
+	ScoreRelevance   pgtype.Int2
+	ScoreAccuracy    pgtype.Int2
+	ScoreCoherence   pgtype.Int2
+	ScoreExcellence  pgtype.Int2
+	BasisScores      []int16
+	SupersedesID     pgtype.Int8
+	CorrectionReason string
+	CorrectionKind   string
 }
 
 func (q *Queries) AddAssessment(ctx context.Context, arg AddAssessmentParams) (int64, error) {
@@ -400,6 +655,9 @@ func (q *Queries) AddAssessment(ctx context.Context, arg AddAssessmentParams) (i
 		arg.ScoreCoherence,
 		arg.ScoreExcellence,
 		arg.BasisScores,
+		arg.SupersedesID,
+		arg.CorrectionReason,
+		arg.CorrectionKind,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -431,8 +689,9 @@ func (q *Queries) AddAssessmentCriterion(ctx context.Context, arg AddAssessmentC
 }
 
 const addCompetencyEvidence = `-- name: AddCompetencyEvidence :exec
-INSERT INTO competency_evidence (learner_id, competency_id, level, source_kind, source_id, verified_by)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO competency_evidence (learner_id, competency_id, level, source_kind, source_id, verified_by, recorded_at)
+VALUES ($1, $2, $3, $4, $5, $6,
+        coalesce($7::timestamptz, now()))
 `
 
 type AddCompetencyEvidenceParams struct {
@@ -442,8 +701,10 @@ type AddCompetencyEvidenceParams struct {
 	SourceKind   string
 	SourceID     int64
 	VerifiedBy   pgtype.Int8
+	RecordedAt   pgtype.Timestamptz
 }
 
+// recorded_at is given only for a correction, whose evidence stands at the time of the evidence it replaces.
 func (q *Queries) AddCompetencyEvidence(ctx context.Context, arg AddCompetencyEvidenceParams) error {
 	_, err := q.db.Exec(ctx, addCompetencyEvidence,
 		arg.LearnerID,
@@ -452,15 +713,58 @@ func (q *Queries) AddCompetencyEvidence(ctx context.Context, arg AddCompetencyEv
 		arg.SourceKind,
 		arg.SourceID,
 		arg.VerifiedBy,
+		arg.RecordedAt,
 	)
 	return err
 }
 
+const addGuidance = `-- name: AddGuidance :one
+INSERT INTO activity_guidance (activity_id, version, framework_id, mode, understand_prompt, plan_prompt, solve_prompt,
+                               reflect_prompt, playbook_allowed, published_by, detail)
+SELECT $1, coalesce(max(g.version), 0) + 1, $2, $3, $4,
+       $5, $6, $7, $8, $9,
+       $10
+FROM activity_guidance g WHERE g.activity_id = $1
+RETURNING id
+`
+
+type AddGuidanceParams struct {
+	ActivityID       int64
+	FrameworkID      int64
+	Mode             string
+	UnderstandPrompt string
+	PlanPrompt       string
+	SolvePrompt      string
+	ReflectPrompt    string
+	PlaybookAllowed  bool
+	PublishedBy      pgtype.Int8
+	Detail           []byte
+}
+
+// The activity's next version of guidance. The caller holds the activity's row lock, so versions never collide.
+func (q *Queries) AddGuidance(ctx context.Context, arg AddGuidanceParams) (int64, error) {
+	row := q.db.QueryRow(ctx, addGuidance,
+		arg.ActivityID,
+		arg.FrameworkID,
+		arg.Mode,
+		arg.UnderstandPrompt,
+		arg.PlanPrompt,
+		arg.SolvePrompt,
+		arg.ReflectPrompt,
+		arg.PlaybookAllowed,
+		arg.PublishedBy,
+		arg.Detail,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const addRubricCriterion = `-- name: AddRubricCriterion :exec
 INSERT INTO assessment_rubric_criteria (rubric_id, position, name, competency_id, evidence, descriptor_further_practice,
-    descriptor_developing, descriptor_demonstrating, max_marks)
+    descriptor_developing, descriptor_demonstrating, max_marks, second_part, part)
 VALUES ($1, $2, $3, $4, $5,
-    $6, $7, $8, $9)
+    $6, $7, $8, $9, $10, $11)
 `
 
 type AddRubricCriterionParams struct {
@@ -473,6 +777,8 @@ type AddRubricCriterionParams struct {
 	Developing      string
 	Demonstrating   string
 	MaxMarks        pgtype.Int2
+	SecondPart      bool
+	Part            string
 }
 
 func (q *Queries) AddRubricCriterion(ctx context.Context, arg AddRubricCriterionParams) error {
@@ -486,13 +792,42 @@ func (q *Queries) AddRubricCriterion(ctx context.Context, arg AddRubricCriterion
 		arg.Developing,
 		arg.Demonstrating,
 		arg.MaxMarks,
+		arg.SecondPart,
+		arg.Part,
+	)
+	return err
+}
+
+const addWorkComment = `-- name: AddWorkComment :exec
+INSERT INTO activity_work_comments (attempt_id, submission, part, line, author_id, body)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type AddWorkCommentParams struct {
+	AttemptID  int64
+	Submission int32
+	Part       string
+	Line       int16
+	AuthorID   pgtype.Int8
+	Body       string
+}
+
+func (q *Queries) AddWorkComment(ctx context.Context, arg AddWorkCommentParams) error {
+	_, err := q.db.Exec(ctx, addWorkComment,
+		arg.AttemptID,
+		arg.Submission,
+		arg.Part,
+		arg.Line,
+		arg.AuthorID,
+		arg.Body,
 	)
 	return err
 }
 
 const assessableAttempt = `-- name: AssessableAttempt :one
 SELECT at.id, at.activity_id, at.learner_id, at.status, at.plan, at.response, at.evidence, at.self_assessment, at.reflection,
-       at.submissions, at.started_at, at.saved_at, at.submitted_at, u.full_name::text AS learner_name
+       at.submissions, at.started_at, at.saved_at, at.submitted_at, at.revision, at.understanding, at.guidance_id,
+       at.second_response, at.second_submitted_at, at.work, at.second_answers, u.full_name::text AS learner_name
 FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN accounts_user u ON u.id = at.learner_id
@@ -517,20 +852,27 @@ type AssessableAttemptParams struct {
 }
 
 type AssessableAttemptRow struct {
-	ID             int64
-	ActivityID     int64
-	LearnerID      int64
-	Status         string
-	Plan           string
-	Response       string
-	Evidence       []byte
-	SelfAssessment []byte
-	Reflection     string
-	Submissions    int32
-	StartedAt      pgtype.Timestamptz
-	SavedAt        pgtype.Timestamptz
-	SubmittedAt    pgtype.Timestamptz
-	LearnerName    string
+	ID                int64
+	ActivityID        int64
+	LearnerID         int64
+	Status            string
+	Plan              string
+	Response          string
+	Evidence          []byte
+	SelfAssessment    []byte
+	Reflection        string
+	Submissions       int32
+	StartedAt         pgtype.Timestamptz
+	SavedAt           pgtype.Timestamptz
+	SubmittedAt       pgtype.Timestamptz
+	Revision          int32
+	Understanding     string
+	GuidanceID        pgtype.Int8
+	SecondResponse    string
+	SecondSubmittedAt pgtype.Timestamptz
+	Work              []byte
+	SecondAnswers     []byte
+	LearnerName       string
 }
 
 // An attempt the teacher may assess, whatever its status, with its learner's name.
@@ -551,6 +893,13 @@ func (q *Queries) AssessableAttempt(ctx context.Context, arg AssessableAttemptPa
 		&i.StartedAt,
 		&i.SavedAt,
 		&i.SubmittedAt,
+		&i.Revision,
+		&i.Understanding,
+		&i.GuidanceID,
+		&i.SecondResponse,
+		&i.SecondSubmittedAt,
+		&i.Work,
+		&i.SecondAnswers,
 		&i.LearnerName,
 	)
 	return i, err
@@ -590,6 +939,148 @@ func (q *Queries) AssessmentCriteria(ctx context.Context, assessmentID int64) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const attemptAssessments = `-- name: AttemptAssessments :many
+SELECT x.id, x.outcome, x.feedback, x.assessed_at, coalesce(u.full_name, '')::text AS assessor_name,
+       x.correction_reason, x.correction_kind, (x.superseded_at IS NOT NULL)::boolean AS superseded,
+       COALESCE((SELECT sum(ac.marks) FROM activity_assessment_criteria ac WHERE ac.assessment_id = x.id AND x.outcome = 'assessed'), -1)::int AS score
+FROM activity_assessments x LEFT JOIN accounts_user u ON u.id = x.assessor_id
+WHERE x.attempt_id = $1 ORDER BY x.assessed_at, x.id
+`
+
+type AttemptAssessmentsRow struct {
+	ID               int64
+	Outcome          string
+	Feedback         string
+	AssessedAt       pgtype.Timestamptz
+	AssessorName     string
+	CorrectionReason string
+	CorrectionKind   string
+	Superseded       bool
+	Score            int32
+}
+
+// Every assessment made of an attempt, the first one first: work returned, work assessed, and each correction with
+// its reason. superseded marks one a correction replaced.
+// score is the marks it gave, or -1 where it gave none (work returned, or assessed by level alone).
+func (q *Queries) AttemptAssessments(ctx context.Context, attemptID int64) ([]AttemptAssessmentsRow, error) {
+	rows, err := q.db.Query(ctx, attemptAssessments, attemptID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AttemptAssessmentsRow{}
+	for rows.Next() {
+		var i AttemptAssessmentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Outcome,
+			&i.Feedback,
+			&i.AssessedAt,
+			&i.AssessorName,
+			&i.CorrectionReason,
+			&i.CorrectionKind,
+			&i.Superseded,
+			&i.Score,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const attemptSubmissions = `-- name: AttemptSubmissions :many
+SELECT number, revision, understanding, plan, response, evidence, self_assessment, submitted_at, work
+FROM activity_submissions WHERE attempt_id = $1 ORDER BY number
+`
+
+type AttemptSubmissionsRow struct {
+	Number         int32
+	Revision       int32
+	Understanding  string
+	Plan           string
+	Response       string
+	Evidence       []byte
+	SelfAssessment []byte
+	SubmittedAt    pgtype.Timestamptz
+	Work           []byte
+}
+
+// Every hand-in of an attempt, the first one first.
+func (q *Queries) AttemptSubmissions(ctx context.Context, attemptID int64) ([]AttemptSubmissionsRow, error) {
+	rows, err := q.db.Query(ctx, attemptSubmissions, attemptID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AttemptSubmissionsRow{}
+	for rows.Next() {
+		var i AttemptSubmissionsRow
+		if err := rows.Scan(
+			&i.Number,
+			&i.Revision,
+			&i.Understanding,
+			&i.Plan,
+			&i.Response,
+			&i.Evidence,
+			&i.SelfAssessment,
+			&i.SubmittedAt,
+			&i.Work,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const audienceFits = `-- name: AudienceFits :one
+SELECT EXISTS (SELECT 1 FROM classes_class c LEFT JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
+               WHERE c.id = $1 AND c.institution_id = $2::bigint AND c.class_level_id = $3
+                 AND (o.id IS NULL OR o.subject_id = $4))::bool AS class,
+       (SELECT count(*) FROM study_squads s WHERE s.id = ANY($5::bigint[]) AND s.class_id = $1
+           AND s.ended_at IS NULL)::int AS squads,
+       (SELECT count(*) FROM classes_classenrollment e WHERE e.student_id = ANY($6::bigint[])
+           AND e.enrolled_class_id = $1 AND e.status = 'active')::int AS learners
+`
+
+type AudienceFitsParams struct {
+	ClassID      int64
+	School       int64
+	ClassLevelID int64
+	SubjectID    int64
+	SquadIds     []int64
+	LearnerIds   []int64
+}
+
+type AudienceFitsRow struct {
+	Class    bool
+	Squads   int32
+	Learners int32
+}
+
+// Whether a class is the school's own at the activity's level (and on its subject, where the class has one), and how
+// many of the chosen squads and learners are the class's today.
+func (q *Queries) AudienceFits(ctx context.Context, arg AudienceFitsParams) (AudienceFitsRow, error) {
+	row := q.db.QueryRow(ctx, audienceFits,
+		arg.ClassID,
+		arg.School,
+		arg.ClassLevelID,
+		arg.SubjectID,
+		arg.SquadIds,
+		arg.LearnerIds,
+	)
+	var i AudienceFitsRow
+	err := row.Scan(&i.Class, &i.Squads, &i.Learners)
+	return i, err
 }
 
 const clearActivityCompetencies = `-- name: ClearActivityCompetencies :exec
@@ -672,42 +1163,79 @@ func (q *Queries) CountActivityTopicsFit(ctx context.Context, arg CountActivityT
 	return column_1, err
 }
 
+const countWorkComments = `-- name: CountWorkComments :one
+SELECT count(*)::int FROM activity_work_comments
+WHERE attempt_id = $1 AND submission = $2 AND part = $3 AND line = $4
+`
+
+type CountWorkCommentsParams struct {
+	AttemptID  int64
+	Submission int32
+	Part       string
+	Line       int16
+}
+
+func (q *Queries) CountWorkComments(ctx context.Context, arg CountWorkCommentsParams) (int32, error) {
+	row := q.db.QueryRow(ctx, countWorkComments,
+		arg.AttemptID,
+		arg.Submission,
+		arg.Part,
+		arg.Line,
+	)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const createActivity = `-- name: CreateActivity :one
 INSERT INTO learning_activities (kind, title, framing, curriculum_version_id, class_level_id, subject_id, term_id, scenario,
     supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, rubric_id, origin,
-    institution_id, allow_revision, due_at, status, published_at, created_by, construct_id)
+    institution_id, allow_revision, due_at, status, published_at, created_by, construct_id, second_part_prompt, second_part_notes, follow_up_only,
+    situation_table, hero_picture, second_part_detail, learning_goals, discussion, guidance_draft)
 VALUES ($1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10, $11,
     $12, $13, $14, $15, $16,
     $17, $18, $19, $20, $21,
-    CASE WHEN $21::text = 'published' THEN now() END, $22, $23)
+    CASE WHEN $21::text = 'published' THEN now() END, $22, $23,
+    $24, $25, $26,
+    $27, $28, $29, $30,
+    coalesce(NULLIF($31::text, ''), 'after_hand_in'), $32)
 RETURNING id
 `
 
 type CreateActivityParams struct {
-	Kind           string
-	Title          string
-	Framing        string
-	VersionID      int64
-	ClassLevelID   int64
-	SubjectID      int64
-	TermID         pgtype.Int8
-	Scenario       string
-	SupportingInfo string
-	Tasks          []string
-	ExpectedOutput string
-	Materials      string
-	Minutes        pgtype.Int4
-	EvidenceKinds  []string
-	TeacherNotes   string
-	RubricID       int64
-	Origin         string
-	InstitutionID  pgtype.Int8
-	AllowRevision  bool
-	DueAt          pgtype.Timestamptz
-	Status         string
-	CreatedBy      pgtype.Int8
-	ConstructID    pgtype.Int8
+	Kind             string
+	Title            string
+	Framing          string
+	VersionID        int64
+	ClassLevelID     int64
+	SubjectID        int64
+	TermID           pgtype.Int8
+	Scenario         string
+	SupportingInfo   string
+	Tasks            []string
+	ExpectedOutput   string
+	Materials        string
+	Minutes          pgtype.Int4
+	EvidenceKinds    []string
+	TeacherNotes     string
+	RubricID         int64
+	Origin           string
+	InstitutionID    pgtype.Int8
+	AllowRevision    bool
+	DueAt            pgtype.Timestamptz
+	Status           string
+	CreatedBy        pgtype.Int8
+	ConstructID      pgtype.Int8
+	SecondPartPrompt string
+	SecondPartNotes  string
+	FollowUpOnly     bool
+	SituationTable   []byte
+	HeroPicture      string
+	SecondPartDetail []byte
+	LearningGoals    []string
+	Discussion       string
+	GuidanceDraft    []byte
 }
 
 func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) (int64, error) {
@@ -735,6 +1263,15 @@ func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) 
 		arg.Status,
 		arg.CreatedBy,
 		arg.ConstructID,
+		arg.SecondPartPrompt,
+		arg.SecondPartNotes,
+		arg.FollowUpOnly,
+		arg.SituationTable,
+		arg.HeroPicture,
+		arg.SecondPartDetail,
+		arg.LearningGoals,
+		arg.Discussion,
+		arg.GuidanceDraft,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -782,10 +1319,74 @@ func (q *Queries) DeleteRubricCriteria(ctx context.Context, rubricID int64) erro
 	return err
 }
 
+const guidanceByID = `-- name: GuidanceByID :one
+SELECT g.id, g.version, g.mode, g.understand_prompt, g.plan_prompt, g.solve_prompt, g.reflect_prompt, g.playbook_allowed,
+       g.published_at, g.detail, f.key AS framework_key, f.version AS framework_version,
+       f.understand_label, f.plan_label, f.solve_label, f.reflect_label
+FROM activity_guidance g JOIN learning_frameworks f ON f.id = g.framework_id
+WHERE g.id = $1
+`
+
+type GuidanceByIDRow struct {
+	ID               int64
+	Version          int32
+	Mode             string
+	UnderstandPrompt string
+	PlanPrompt       string
+	SolvePrompt      string
+	ReflectPrompt    string
+	PlaybookAllowed  bool
+	PublishedAt      pgtype.Timestamptz
+	Detail           []byte
+	FrameworkKey     string
+	FrameworkVersion int32
+	UnderstandLabel  string
+	PlanLabel        string
+	SolveLabel       string
+	ReflectLabel     string
+}
+
+func (q *Queries) GuidanceByID(ctx context.Context, id int64) (GuidanceByIDRow, error) {
+	row := q.db.QueryRow(ctx, guidanceByID, id)
+	var i GuidanceByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.Version,
+		&i.Mode,
+		&i.UnderstandPrompt,
+		&i.PlanPrompt,
+		&i.SolvePrompt,
+		&i.ReflectPrompt,
+		&i.PlaybookAllowed,
+		&i.PublishedAt,
+		&i.Detail,
+		&i.FrameworkKey,
+		&i.FrameworkVersion,
+		&i.UnderstandLabel,
+		&i.PlanLabel,
+		&i.SolveLabel,
+		&i.ReflectLabel,
+	)
+	return i, err
+}
+
+const keepSubmission = `-- name: KeepSubmission :exec
+INSERT INTO activity_submissions (attempt_id, number, revision, understanding, plan, response, evidence, self_assessment, submitted_at, work)
+SELECT at.id, at.submissions, at.revision, at.understanding, at.plan, at.response, at.evidence, at.self_assessment, at.submitted_at, at.work
+FROM activity_attempts at WHERE at.id = $1
+`
+
+// Keeps the work as it was just handed in (SubmitAttempt first): the hand-in's number, the attempt's revision and
+// everything the learner wrote.
+func (q *Queries) KeepSubmission(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, keepSubmission, id)
+	return err
+}
+
 const latestAssessment = `-- name: LatestAssessment :one
 SELECT x.id, x.outcome, x.feedback, x.assessed_at, coalesce(u.full_name, '')::text AS assessor_name,
        x.score_relevance, x.score_accuracy, x.score_coherence, x.score_excellence,
-       coalesce(x.basis_scores, '{}')::smallint[] AS basis_scores
+       coalesce(x.basis_scores, '{}')::smallint[] AS basis_scores, (x.supersedes_id IS NOT NULL)::boolean AS corrected
 FROM activity_assessments x LEFT JOIN accounts_user u ON u.id = x.assessor_id
 WHERE x.attempt_id = $1 ORDER BY x.assessed_at DESC, x.id DESC LIMIT 1
 `
@@ -801,8 +1402,10 @@ type LatestAssessmentRow struct {
 	ScoreCoherence  pgtype.Int2
 	ScoreExcellence pgtype.Int2
 	BasisScores     []int16
+	Corrected       bool
 }
 
+// The assessment that stands: the newest. A correction is newer than the assessment it replaces.
 func (q *Queries) LatestAssessment(ctx context.Context, attemptID int64) (LatestAssessmentRow, error) {
 	row := q.db.QueryRow(ctx, latestAssessment, attemptID)
 	var i LatestAssessmentRow
@@ -817,7 +1420,26 @@ func (q *Queries) LatestAssessment(ctx context.Context, attemptID int64) (Latest
 		&i.ScoreCoherence,
 		&i.ScoreExcellence,
 		&i.BasisScores,
+		&i.Corrected,
 	)
+	return i, err
+}
+
+const latestGuidance = `-- name: LatestGuidance :one
+SELECT g.id, (SELECT count(*) FROM activity_guidance x WHERE x.activity_id = g.activity_id)::int AS versions
+FROM activity_guidance g WHERE g.activity_id = $1 ORDER BY g.version DESC LIMIT 1
+`
+
+type LatestGuidanceRow struct {
+	ID       int64
+	Versions int32
+}
+
+// The activity's newest guidance, with how many versions there have been.
+func (q *Queries) LatestGuidance(ctx context.Context, activityID int64) (LatestGuidanceRow, error) {
+	row := q.db.QueryRow(ctx, latestGuidance, activityID)
+	var i LatestGuidanceRow
+	err := row.Scan(&i.ID, &i.Versions)
 	return i, err
 }
 
@@ -829,6 +1451,7 @@ LEFT JOIN activity_attempts at ON at.activity_id = a.id AND at.learner_id = $1
 WHERE a.kind = $2 AND a.class_level_id = $3 AND a.subject_id = $4
   AND (a.status = 'published' OR (a.status = 'archived' AND at.id IS NOT NULL))
   AND (a.origin = 'maple' OR a.institution_id = ANY($5::bigint[]))
+  AND NOT a.follow_up_only AND learning_activity_reaches(a.id, $1)
 ORDER BY a.published_at DESC NULLS LAST, a.id DESC
 `
 
@@ -854,6 +1477,7 @@ type LearnerActivitiesRow struct {
 }
 
 // A class and subject's activities of one kind the learner may see, with their attempt's status (” before they start).
+// A follow-up task is never among them: a learner meets one through their follow-ups (follow_ups.sql).
 func (q *Queries) LearnerActivities(ctx context.Context, arg LearnerActivitiesParams) ([]LearnerActivitiesRow, error) {
 	rows, err := q.db.Query(ctx, learnerActivities,
 		arg.LearnerID,
@@ -892,7 +1516,7 @@ func (q *Queries) LearnerActivities(ctx context.Context, arg LearnerActivitiesPa
 }
 
 const learnerAttempt = `-- name: LearnerAttempt :one
-SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at FROM activity_attempts WHERE activity_id = $1 AND learner_id = $2
+SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at, revision, guidance_id, understanding, second_response, second_submitted_at, work, second_answers FROM activity_attempts WHERE activity_id = $1 AND learner_id = $2
 `
 
 type LearnerAttemptParams struct {
@@ -917,6 +1541,13 @@ func (q *Queries) LearnerAttempt(ctx context.Context, arg LearnerAttemptParams) 
 		&i.StartedAt,
 		&i.SavedAt,
 		&i.SubmittedAt,
+		&i.Revision,
+		&i.GuidanceID,
+		&i.Understanding,
+		&i.SecondResponse,
+		&i.SecondSubmittedAt,
+		&i.Work,
+		&i.SecondAnswers,
 	)
 	return i, err
 }
@@ -928,6 +1559,10 @@ SELECT EXISTS (
       AND (a.status = 'published' OR (a.status = 'archived' AND EXISTS (
           SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id AND at.learner_id = $5)))
       AND (a.origin = 'maple' OR a.institution_id = ANY($6::bigint[]))
+      AND ((NOT a.follow_up_only AND learning_activity_reaches(a.id, $5))
+           OR EXISTS (SELECT 1 FROM activity_follow_ups f WHERE f.activity_id = a.id AND f.learner_id = $5
+                        AND f.status <> 'cancelled' AND f.opens_at <= now())
+           OR EXISTS (SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id AND at.learner_id = $5))
 )::bool
 `
 
@@ -940,6 +1575,8 @@ type LearnerMayOpenParams struct {
 	Schools      []int64
 }
 
+// A follow-up task opens only to a learner it is scheduled for, once its window has opened; a learner who started
+// one keeps reading their work if the follow-up is cancelled afterwards.
 func (q *Queries) LearnerMayOpen(ctx context.Context, arg LearnerMayOpenParams) (bool, error) {
 	row := q.db.QueryRow(ctx, learnerMayOpen,
 		arg.ID,
@@ -979,7 +1616,7 @@ func (q *Queries) LearnerSchoolIDs(ctx context.Context, userID int64) ([]int64, 
 }
 
 const lockActivity = `-- name: LockActivity :one
-SELECT a.kind, a.status, a.origin, a.institution_id, a.rubric_id,
+SELECT a.kind, a.status, a.origin, a.institution_id, a.rubric_id, a.follow_up_only, cardinality(a.tasks)::int AS tasks,
        EXISTS (SELECT 1 FROM activity_attempts at WHERE at.activity_id = a.id)::bool AS started
 FROM learning_activities a WHERE a.id = $1 FOR UPDATE
 `
@@ -990,6 +1627,8 @@ type LockActivityRow struct {
 	Origin        string
 	InstitutionID pgtype.Int8
 	RubricID      int64
+	FollowUpOnly  bool
+	Tasks         int32
 	Started       bool
 }
 
@@ -1002,13 +1641,15 @@ func (q *Queries) LockActivity(ctx context.Context, id int64) (LockActivityRow, 
 		&i.Origin,
 		&i.InstitutionID,
 		&i.RubricID,
+		&i.FollowUpOnly,
+		&i.Tasks,
 		&i.Started,
 	)
 	return i, err
 }
 
 const lockAttempt = `-- name: LockAttempt :one
-SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at FROM activity_attempts WHERE activity_id = $1 AND learner_id = $2 FOR UPDATE
+SELECT id, activity_id, learner_id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at, submitted_at, revision, guidance_id, understanding, second_response, second_submitted_at, work, second_answers FROM activity_attempts WHERE activity_id = $1 AND learner_id = $2 FOR UPDATE
 `
 
 type LockAttemptParams struct {
@@ -1033,6 +1674,13 @@ func (q *Queries) LockAttempt(ctx context.Context, arg LockAttemptParams) (Activ
 		&i.StartedAt,
 		&i.SavedAt,
 		&i.SubmittedAt,
+		&i.Revision,
+		&i.GuidanceID,
+		&i.Understanding,
+		&i.SecondResponse,
+		&i.SecondSubmittedAt,
+		&i.Work,
+		&i.SecondAnswers,
 	)
 	return i, err
 }
@@ -1046,6 +1694,22 @@ func (q *Queries) LockAttemptByID(ctx context.Context, id int64) (string, error)
 	var status string
 	err := row.Scan(&status)
 	return status, err
+}
+
+const publishedFramework = `-- name: PublishedFramework :one
+
+SELECT id FROM learning_frameworks
+WHERE institution_id IS NULL AND key = 'maple-think' AND locale = 'en' AND status = 'published'
+ORDER BY version DESC LIMIT 1
+`
+
+// An activity's guidance (docs/learning-framework.md, section 4, steps 4 and 5): published in versions, never changed.
+// Maple's framework in force: the newest published version.
+func (q *Queries) PublishedFramework(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, publishedFramework)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
 }
 
 const recordConstructs = `-- name: RecordConstructs :many
@@ -1175,7 +1839,7 @@ func (q *Queries) RecordScores(ctx context.Context, arg RecordScoresParams) ([]R
 
 const rubricCriteria = `-- name: RubricCriteria :many
 SELECT c.id, c.position, c.name, c.competency_id, coalesce(tc.description, '')::text AS competency, c.evidence,
-       c.descriptor_further_practice, c.descriptor_developing, c.descriptor_demonstrating, c.max_marks
+       c.descriptor_further_practice, c.descriptor_developing, c.descriptor_demonstrating, c.max_marks, c.second_part, c.part
 FROM assessment_rubric_criteria c LEFT JOIN curriculum_topiccompetency tc ON tc.id = c.competency_id
 WHERE c.rubric_id = $1 ORDER BY c.position
 `
@@ -1191,6 +1855,8 @@ type RubricCriteriaRow struct {
 	DescriptorDeveloping      string
 	DescriptorDemonstrating   string
 	MaxMarks                  pgtype.Int2
+	SecondPart                bool
+	Part                      string
 }
 
 func (q *Queries) RubricCriteria(ctx context.Context, rubricID int64) ([]RubricCriteriaRow, error) {
@@ -1213,6 +1879,8 @@ func (q *Queries) RubricCriteria(ctx context.Context, rubricID int64) ([]RubricC
 			&i.DescriptorDeveloping,
 			&i.DescriptorDemonstrating,
 			&i.MaxMarks,
+			&i.SecondPart,
+			&i.Part,
 		); err != nil {
 			return nil, err
 		}
@@ -1224,33 +1892,84 @@ func (q *Queries) RubricCriteria(ctx context.Context, rubricID int64) ([]RubricC
 	return items, nil
 }
 
+const saveActivityForm = `-- name: SaveActivityForm :exec
+UPDATE learning_activities SET form = $1, format = coalesce($2, format) WHERE id = $3
+`
+
+type SaveActivityFormParams struct {
+	Form   []byte
+	Format pgtype.Text
+	ID     int64
+}
+
+func (q *Queries) SaveActivityForm(ctx context.Context, arg SaveActivityFormParams) error {
+	_, err := q.db.Exec(ctx, saveActivityForm, arg.Form, arg.Format, arg.ID)
+	return err
+}
+
+const saveActivitySettings = `-- name: SaveActivitySettings :exec
+UPDATE learning_activities SET purpose = $1, difficulty = $2, participation = $3,
+    opens_at = $4, audience = $5, audience_class_id = $6
+WHERE id = $7
+`
+
+type SaveActivitySettingsParams struct {
+	Purpose       string
+	Difficulty    string
+	Participation string
+	OpensAt       pgtype.Timestamptz
+	Audience      string
+	ClassID       pgtype.Int8
+	ID            int64
+}
+
+func (q *Queries) SaveActivitySettings(ctx context.Context, arg SaveActivitySettingsParams) error {
+	_, err := q.db.Exec(ctx, saveActivitySettings,
+		arg.Purpose,
+		arg.Difficulty,
+		arg.Participation,
+		arg.OpensAt,
+		arg.Audience,
+		arg.ClassID,
+		arg.ID,
+	)
+	return err
+}
+
 const saveAttempt = `-- name: SaveAttempt :exec
-UPDATE activity_attempts SET plan = $1, response = $2, evidence = $3,
-    self_assessment = $4, saved_at = now()
-WHERE id = $5
+UPDATE activity_attempts SET understanding = $1, plan = $2, response = $3,
+    evidence = $4, self_assessment = $5, work = $6, saved_at = now(),
+    revision = revision + 1
+WHERE id = $7
 `
 
 type SaveAttemptParams struct {
+	Understanding  string
 	Plan           string
 	Response       string
 	Evidence       []byte
 	SelfAssessment []byte
+	Work           []byte
 	ID             int64
 }
 
+// Every change the learner makes to their work counts as a revision of it. work is the same work step by step, for
+// work written on the activity page; null for work written as plain text.
 func (q *Queries) SaveAttempt(ctx context.Context, arg SaveAttemptParams) error {
 	_, err := q.db.Exec(ctx, saveAttempt,
+		arg.Understanding,
 		arg.Plan,
 		arg.Response,
 		arg.Evidence,
 		arg.SelfAssessment,
+		arg.Work,
 		arg.ID,
 	)
 	return err
 }
 
 const saveReflection = `-- name: SaveReflection :exec
-UPDATE activity_attempts SET reflection = $1, saved_at = now() WHERE id = $2
+UPDATE activity_attempts SET reflection = $1, saved_at = now(), revision = revision + 1 WHERE id = $2
 `
 
 type SaveReflectionParams struct {
@@ -1260,6 +1979,82 @@ type SaveReflectionParams struct {
 
 func (q *Queries) SaveReflection(ctx context.Context, arg SaveReflectionParams) error {
 	_, err := q.db.Exec(ctx, saveReflection, arg.Reflection, arg.ID)
+	return err
+}
+
+const saveSecondPart = `-- name: SaveSecondPart :exec
+UPDATE activity_attempts SET second_response = $1, second_answers = $2, saved_at = now(),
+    revision = revision + 1
+WHERE id = $3
+`
+
+type SaveSecondPartParams struct {
+	Response string
+	Answers  []byte
+	ID       int64
+}
+
+// The learner's answer to the activity's second part, which counts as a revision of their work like any change.
+func (q *Queries) SaveSecondPart(ctx context.Context, arg SaveSecondPartParams) error {
+	_, err := q.db.Exec(ctx, saveSecondPart, arg.Response, arg.Answers, arg.ID)
+	return err
+}
+
+const saveTaskDetails = `-- name: SaveTaskDetails :exec
+UPDATE learning_activities SET task_details = $1 WHERE id = $2
+`
+
+type SaveTaskDetailsParams struct {
+	Details []byte
+	ID      int64
+}
+
+func (q *Queries) SaveTaskDetails(ctx context.Context, arg SaveTaskDetailsParams) error {
+	_, err := q.db.Exec(ctx, saveTaskDetails, arg.Details, arg.ID)
+	return err
+}
+
+const saveTeacherGuide = `-- name: SaveTeacherGuide :exec
+UPDATE learning_activities SET teacher_guide = $1 WHERE id = $2
+`
+
+type SaveTeacherGuideParams struct {
+	Guide []byte
+	ID    int64
+}
+
+func (q *Queries) SaveTeacherGuide(ctx context.Context, arg SaveTeacherGuideParams) error {
+	_, err := q.db.Exec(ctx, saveTeacherGuide, arg.Guide, arg.ID)
+	return err
+}
+
+const setActivityLearners = `-- name: SetActivityLearners :exec
+WITH gone AS (DELETE FROM learning_activity_learners WHERE activity_id = $1 AND NOT learner_id = ANY($2::bigint[]))
+INSERT INTO learning_activity_learners (activity_id, learner_id) SELECT $1, unnest($2::bigint[]) ON CONFLICT DO NOTHING
+`
+
+type SetActivityLearnersParams struct {
+	ActivityID int64
+	Ids        []int64
+}
+
+func (q *Queries) SetActivityLearners(ctx context.Context, arg SetActivityLearnersParams) error {
+	_, err := q.db.Exec(ctx, setActivityLearners, arg.ActivityID, arg.Ids)
+	return err
+}
+
+const setActivitySquads = `-- name: SetActivitySquads :exec
+WITH gone AS (DELETE FROM learning_activity_squads WHERE activity_id = $1 AND NOT squad_id = ANY($2::bigint[]))
+INSERT INTO learning_activity_squads (activity_id, squad_id) SELECT $1, unnest($2::bigint[]) ON CONFLICT DO NOTHING
+`
+
+type SetActivitySquadsParams struct {
+	ActivityID int64
+	Ids        []int64
+}
+
+func (q *Queries) SetActivitySquads(ctx context.Context, arg SetActivitySquadsParams) error {
+	_, err := q.db.Exec(ctx, setActivitySquads, arg.ActivityID, arg.Ids)
 	return err
 }
 
@@ -1293,9 +2088,42 @@ func (q *Queries) SetAttemptStatus(ctx context.Context, arg SetAttemptStatusPara
 	return err
 }
 
+const setWorkMark = `-- name: SetWorkMark :exec
+INSERT INTO activity_work_marks (attempt_id, submission, part, line, highlighted, mark, marked_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (attempt_id, submission, part, line)
+DO UPDATE SET highlighted = EXCLUDED.highlighted, mark = EXCLUDED.mark, marked_by = EXCLUDED.marked_by, marked_at = now()
+`
+
+type SetWorkMarkParams struct {
+	AttemptID   int64
+	Submission  int32
+	Part        string
+	Line        int16
+	Highlighted bool
+	Mark        pgtype.Text
+	MarkedBy    pgtype.Int8
+}
+
+// Marks a line of a hand-in, replacing what the line carried.
+func (q *Queries) SetWorkMark(ctx context.Context, arg SetWorkMarkParams) error {
+	_, err := q.db.Exec(ctx, setWorkMark,
+		arg.AttemptID,
+		arg.Submission,
+		arg.Part,
+		arg.Line,
+		arg.Highlighted,
+		arg.Mark,
+		arg.MarkedBy,
+	)
+	return err
+}
+
 const staffActivities = `-- name: StaffActivities :many
 SELECT a.id, a.kind, a.title, a.status, a.origin, cl.name::text AS class_name, s.name::text AS subject_name,
-       coalesce(i.name, '')::text AS school_name, a.updated_at,
+       coalesce(i.name, '')::text AS school_name, a.updated_at, a.follow_up_only,
+       -- What it is marked out of, or -1 where no criterion carries marks.
+       coalesce((SELECT sum(c.max_marks) FROM assessment_rubric_criteria c WHERE c.rubric_id = a.rubric_id), -1)::int AS total_marks,
        (CASE a.kind WHEN 'project' THEN
             (SELECT count(*) FROM project_teams t WHERE t.activity_id = a.id
                AND (t.status IN ('proposal_submitted', 'final_submitted')
@@ -1317,16 +2145,18 @@ type StaffActivitiesParams struct {
 }
 
 type StaffActivitiesRow struct {
-	ID          int64
-	Kind        string
-	Title       string
-	Status      string
-	Origin      string
-	ClassName   string
-	SubjectName string
-	SchoolName  string
-	UpdatedAt   pgtype.Timestamptz
-	Waiting     int64
+	ID           int64
+	Kind         string
+	Title        string
+	Status       string
+	Origin       string
+	ClassName    string
+	SubjectName  string
+	SchoolName   string
+	UpdatedAt    pgtype.Timestamptz
+	FollowUpOnly bool
+	TotalMarks   int32
+	Waiting      int64
 }
 
 // A school's activities and projects for its teaching staff, Maple's for platform admins, newest first, with how
@@ -1351,6 +2181,8 @@ func (q *Queries) StaffActivities(ctx context.Context, arg StaffActivitiesParams
 			&i.SubjectName,
 			&i.SchoolName,
 			&i.UpdatedAt,
+			&i.FollowUpOnly,
+			&i.TotalMarks,
 			&i.Waiting,
 		); err != nil {
 			return nil, err
@@ -1364,7 +2196,9 @@ func (q *Queries) StaffActivities(ctx context.Context, arg StaffActivitiesParams
 }
 
 const startAttempt = `-- name: StartAttempt :exec
-INSERT INTO activity_attempts (activity_id, learner_id) VALUES ($1, $2)
+INSERT INTO activity_attempts (activity_id, learner_id, guidance_id)
+VALUES ($1, $2,
+        (SELECT g.id FROM activity_guidance g WHERE g.activity_id = $1 ORDER BY g.version DESC LIMIT 1))
 ON CONFLICT (activity_id, learner_id) DO NOTHING
 `
 
@@ -1373,19 +2207,107 @@ type StartAttemptParams struct {
 	LearnerID  int64
 }
 
+// New work is pinned to the activity's newest guidance (none where the activity has none); work already started
+// keeps what it has.
 func (q *Queries) StartAttempt(ctx context.Context, arg StartAttemptParams) error {
 	_, err := q.db.Exec(ctx, startAttempt, arg.ActivityID, arg.LearnerID)
 	return err
 }
 
 const submitAttempt = `-- name: SubmitAttempt :exec
-UPDATE activity_attempts SET status = 'submitted', submitted_at = now(), saved_at = now(), submissions = submissions + 1
+UPDATE activity_attempts SET status = 'submitted', submitted_at = now(), saved_at = now(), submissions = submissions + 1,
+    revision = revision + 1
 WHERE id = $1
 `
 
 func (q *Queries) SubmitAttempt(ctx context.Context, id int64) error {
 	_, err := q.db.Exec(ctx, submitAttempt, id)
 	return err
+}
+
+const submitSecondPart = `-- name: SubmitSecondPart :exec
+UPDATE activity_attempts SET second_submitted_at = now(), saved_at = now(), revision = revision + 1 WHERE id = $1
+`
+
+// Hands in the second part, which locks it. The work's status stays as it is: the first answer is already with the
+// teacher.
+func (q *Queries) SubmitSecondPart(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, submitSecondPart, id)
+	return err
+}
+
+const supersedeAssessment = `-- name: SupersedeAssessment :exec
+UPDATE activity_assessments SET superseded_at = now() WHERE id = $1 AND superseded_at IS NULL
+`
+
+// Marks an assessment replaced by a correction; it stays on record.
+func (q *Queries) SupersedeAssessment(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, supersedeAssessment, id)
+	return err
+}
+
+const supersedeEvidence = `-- name: SupersedeEvidence :one
+WITH replaced AS (
+    UPDATE competency_evidence SET superseded_at = now()
+    WHERE source_kind = $1 AND source_id = $2 AND superseded_at IS NULL
+    RETURNING recorded_at
+)
+SELECT min(recorded_at)::timestamptz AS recorded_at FROM replaced
+`
+
+type SupersedeEvidenceParams struct {
+	SourceKind string
+	SourceID   int64
+}
+
+// Stops an assessment's competency evidence counting, and answers with when it was first recorded so that the
+// corrected evidence can stand at the same time (null when the assessment recorded none).
+func (q *Queries) SupersedeEvidence(ctx context.Context, arg SupersedeEvidenceParams) (pgtype.Timestamptz, error) {
+	row := q.db.QueryRow(ctx, supersedeEvidence, arg.SourceKind, arg.SourceID)
+	var recorded_at pgtype.Timestamptz
+	err := row.Scan(&recorded_at)
+	return recorded_at, err
+}
+
+const taskResources = `-- name: TaskResources :many
+SELECT i.id::text AS id, i.title::text AS title, i.content_type::text AS content_type
+FROM resources_contentitem i
+WHERE i.id::text = ANY($1::text[]) AND i.publication_status = 'published' AND i.archived_at IS NULL
+  AND i.content_type <> 'teacher_guide'
+  AND (i.visibility_scope = 'global' OR (i.visibility_scope = 'institution' AND i.owner_institution_id = $2))
+`
+
+type TaskResourcesParams struct {
+	Ids    []string
+	School pgtype.Int8
+}
+
+type TaskResourcesRow struct {
+	ID          string
+	Title       string
+	ContentType string
+}
+
+// Library items a task may carry: published, still in the library, and open to the learners of the activity's school
+// (or to everyone, for Maple's own). A teacher's guide is never one.
+func (q *Queries) TaskResources(ctx context.Context, arg TaskResourcesParams) ([]TaskResourcesRow, error) {
+	rows, err := q.db.Query(ctx, taskResources, arg.Ids, arg.School)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TaskResourcesRow{}
+	for rows.Next() {
+		var i TaskResourcesRow
+		if err := rows.Scan(&i.ID, &i.Title, &i.ContentType); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const teachingSchoolIDs = `-- name: TeachingSchoolIDs :many
@@ -1432,30 +2354,43 @@ UPDATE learning_activities SET title = $1, framing = $2, curriculum_version_id =
     expected_output = $10, materials = $11, minutes = $12,
     evidence_kinds = $13, teacher_notes = $14, allow_revision = $15,
     due_at = $16, status = $17, construct_id = $18,
+    second_part_prompt = $19, second_part_notes = $20,
+    situation_table = $21, hero_picture = $22,
+    second_part_detail = $23, learning_goals = $24,
+    discussion = coalesce(NULLIF($25::text, ''), discussion),
+    guidance_draft = coalesce($26, guidance_draft),
     published_at = CASE WHEN $17::text = 'published' THEN coalesce(published_at, now()) END, updated_at = now()
-WHERE id = $19
+WHERE id = $27
 `
 
 type UpdateActivityParams struct {
-	Title          string
-	Framing        string
-	VersionID      int64
-	ClassLevelID   int64
-	SubjectID      int64
-	TermID         pgtype.Int8
-	Scenario       string
-	SupportingInfo string
-	Tasks          []string
-	ExpectedOutput string
-	Materials      string
-	Minutes        pgtype.Int4
-	EvidenceKinds  []string
-	TeacherNotes   string
-	AllowRevision  bool
-	DueAt          pgtype.Timestamptz
-	Status         string
-	ConstructID    pgtype.Int8
-	ID             int64
+	Title            string
+	Framing          string
+	VersionID        int64
+	ClassLevelID     int64
+	SubjectID        int64
+	TermID           pgtype.Int8
+	Scenario         string
+	SupportingInfo   string
+	Tasks            []string
+	ExpectedOutput   string
+	Materials        string
+	Minutes          pgtype.Int4
+	EvidenceKinds    []string
+	TeacherNotes     string
+	AllowRevision    bool
+	DueAt            pgtype.Timestamptz
+	Status           string
+	ConstructID      pgtype.Int8
+	SecondPartPrompt string
+	SecondPartNotes  string
+	SituationTable   []byte
+	HeroPicture      string
+	SecondPartDetail []byte
+	LearningGoals    []string
+	Discussion       string
+	GuidanceDraft    []byte
+	ID               int64
 }
 
 func (q *Queries) UpdateActivity(ctx context.Context, arg UpdateActivityParams) error {
@@ -1478,6 +2413,14 @@ func (q *Queries) UpdateActivity(ctx context.Context, arg UpdateActivityParams) 
 		arg.DueAt,
 		arg.Status,
 		arg.ConstructID,
+		arg.SecondPartPrompt,
+		arg.SecondPartNotes,
+		arg.SituationTable,
+		arg.HeroPicture,
+		arg.SecondPartDetail,
+		arg.LearningGoals,
+		arg.Discussion,
+		arg.GuidanceDraft,
 		arg.ID,
 	)
 	return err
@@ -1510,7 +2453,9 @@ func (q *Queries) UpdateRubric(ctx context.Context, arg UpdateRubricParams) erro
 
 const waitingAttempts = `-- name: WaitingAttempts :many
 SELECT at.id, at.activity_id, a.kind, a.title, cl.name::text AS class_name, s.name::text AS subject_name, at.learner_id,
-       u.full_name::text AS learner_name, at.submitted_at, at.submissions
+       u.full_name::text AS learner_name, at.submitted_at, at.submissions,
+       -- What it is marked out of, or -1 where no criterion carries marks.
+       coalesce((SELECT sum(c.max_marks) FROM assessment_rubric_criteria c WHERE c.rubric_id = a.rubric_id), -1)::int AS total_marks
 FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
@@ -1532,6 +2477,11 @@ ORDER BY at.submitted_at, at.id
 LIMIT 200
 `
 
+type WaitingAttemptsParams struct {
+	Schools  []int64
+	Assessor int64
+}
+
 type WaitingAttemptsRow struct {
 	ID          int64
 	ActivityID  int64
@@ -1543,11 +2493,7 @@ type WaitingAttemptsRow struct {
 	LearnerName string
 	SubmittedAt pgtype.Timestamptz
 	Submissions int32
-}
-
-type WaitingAttemptsParams struct {
-	Schools  []int64
-	Assessor int64
+	TotalMarks  int32
 }
 
 // Submitted attempts of Activities of Integration and practicals a teacher may assess, oldest first (a project's
@@ -1572,6 +2518,99 @@ func (q *Queries) WaitingAttempts(ctx context.Context, arg WaitingAttemptsParams
 			&i.LearnerName,
 			&i.SubmittedAt,
 			&i.Submissions,
+			&i.TotalMarks,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const workComments = `-- name: WorkComments :many
+SELECT c.id, c.part, c.line, c.body, COALESCE(u.full_name, '')::text AS author_name, c.created_at
+FROM activity_work_comments c LEFT JOIN accounts_user u ON u.id = c.author_id
+WHERE c.attempt_id = $1 AND c.submission = $2
+ORDER BY c.id
+`
+
+type WorkCommentsParams struct {
+	AttemptID  int64
+	Submission int32
+}
+
+type WorkCommentsRow struct {
+	ID         int64
+	Part       string
+	Line       int16
+	Body       string
+	AuthorName string
+	CreatedAt  pgtype.Timestamptz
+}
+
+// The teacher's comments on the lines of one hand-in of an attempt, the first written first.
+func (q *Queries) WorkComments(ctx context.Context, arg WorkCommentsParams) ([]WorkCommentsRow, error) {
+	rows, err := q.db.Query(ctx, workComments, arg.AttemptID, arg.Submission)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []WorkCommentsRow{}
+	for rows.Next() {
+		var i WorkCommentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Part,
+			&i.Line,
+			&i.Body,
+			&i.AuthorName,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const workMarks = `-- name: WorkMarks :many
+SELECT part, line, highlighted, mark FROM activity_work_marks
+WHERE attempt_id = $1 AND submission = $2
+`
+
+type WorkMarksParams struct {
+	AttemptID  int64
+	Submission int32
+}
+
+type WorkMarksRow struct {
+	Part        string
+	Line        int16
+	Highlighted bool
+	Mark        pgtype.Text
+}
+
+// The teacher's marks on the lines of one hand-in of an attempt.
+func (q *Queries) WorkMarks(ctx context.Context, arg WorkMarksParams) ([]WorkMarksRow, error) {
+	rows, err := q.db.Query(ctx, workMarks, arg.AttemptID, arg.Submission)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []WorkMarksRow{}
+	for rows.Next() {
+		var i WorkMarksRow
+		if err := rows.Scan(
+			&i.Part,
+			&i.Line,
+			&i.Highlighted,
+			&i.Mark,
 		); err != nil {
 			return nil, err
 		}

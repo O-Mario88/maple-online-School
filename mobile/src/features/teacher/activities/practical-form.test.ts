@@ -86,7 +86,7 @@ describe('a practical in Create Assignment', () => {
 });
 
 const criteria: RubricCriterion[] = [
-  { id: 11, position: 1, name: 'Records the readings', competency_id: null, competency: '', evidence: '', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: null },
+  { id: 11, position: 1, name: 'Records the readings', competency_id: null, competency: '', evidence: '', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: null, second_part: false, part: '' as const },
 ];
 
 describe('verifying a practical in Marking', () => {

@@ -58,7 +58,7 @@ export function CalendarTab({ s, onOpen, today }: TabProps & { today: Date }) {
           empty="No campus yet. Add the school’s main campus."
           rows={s.campuses.map((c) => ({
             key: String(c.id),
-            label: `${c.name}. Open to change it`,
+            hint: `${c.name}. Open to change it`,
             onPress: () => onOpen('campus', c.id),
             cells: [c.is_main ? `${c.name} · Main` : c.name, c.district || '—', `${labelOf(SCHOOL_TYPES, c.school_type)} · ${labelOf(BOARDING, c.boarding)}`, c.enrolled, <StatePill key="s" label={c.is_active ? 'Active' : 'Inactive'} tone={c.is_active ? 'green' : 'grey'} />],
           }))}
@@ -70,7 +70,7 @@ export function CalendarTab({ s, onOpen, today }: TabProps & { today: Date }) {
           empty="No academic year yet."
           rows={s.years.map((y) => ({
             key: String(y.id),
-            label: `Academic year ${y.name}. Open to change it`,
+            hint: `Academic year ${y.name}. Open to change it`,
             onPress: () => onOpen('year', y.id),
             cells: [y.name, longDate(y.start_date), longDate(y.end_date), y.terms, <StatePill key="s" label={titled(y.status)} tone={YEAR_TONES[y.status]} />],
           }))}
@@ -84,7 +84,7 @@ export function CalendarTab({ s, onOpen, today }: TabProps & { today: Date }) {
             const done = termProgress(t.start_date, t.end_date, today);
             return {
               key: String(t.id),
-              label: `${t.name}. Open to change it`,
+              hint: `${t.name}. Open to change it`,
               onPress: () => onOpen('term', t.id),
               cells: [
                 t.name,
@@ -119,7 +119,7 @@ export function StreamsTab({ s, onOpen, phone }: TabProps & { phone?: boolean })
         minWidth={820}
         rows={rows.map((x) => ({
           key: String(x.id),
-          label: `${x.name}. Open to change it`,
+          hint: `${x.name}. Open to change it`,
           onPress: () => onOpen('stream', x.id),
           cells: [
             x.name,

@@ -82,10 +82,16 @@ export const schoolsPage: SchoolsPage = {
       className: 'S1',
       subject: 'Mathematics',
       topics: [
-        { position: 1, title: 'Number Bases', objectives: ['Convert numbers between base ten and other bases'] },
-        { position: 2, title: 'Working with Integers', objectives: ['Add, subtract, multiply and divide positive and negative numbers'] },
-        { position: 3, title: 'Fractions, Decimals and Percentages', objectives: ['Convert between fractions, decimals and percentages'] },
-        { position: 4, title: 'Algebraic Expressions', objectives: ['Simplify and evaluate algebraic expressions'] },
+        // Senior One Mathematics' first four topics and each one's first learning outcome, as the syllabus the
+        // curriculum is imported from has them (api internal/curriculum/syllabus, ug-lower-secondary s1/mathematics).
+        { position: 1, title: 'Number Bases', objectives: ['Identify numbers in any base using an abacus.'] },
+        {
+          position: 2,
+          title: 'Working with Integers',
+          objectives: ['Identify, read and write natural numbers as numerals and words in million, billion and trillion.'],
+        },
+        { position: 3, title: 'Fractions, Percentages and Decimals', objectives: ['Describe different types of fractions.'] },
+        { position: 4, title: 'Rectangular Cartesian Coordinates in 2 Dimensions', objectives: ['Draw and label the Cartesian plane.'] },
       ],
     },
   ],

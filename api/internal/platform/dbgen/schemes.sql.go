@@ -87,6 +87,7 @@ SELECT a.id::text AS ref, a.title, a.kind AS detail
 FROM learning_activities a
 WHERE a.class_level_id = $1 AND a.subject_id = $2 AND a.status = 'published'
   AND (a.origin = 'maple' OR a.institution_id = $3)
+  AND NOT a.follow_up_only
 ORDER BY a.kind, a.title
 LIMIT 100
 `

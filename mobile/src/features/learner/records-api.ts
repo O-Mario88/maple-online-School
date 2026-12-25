@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
-import type { Picture } from '@/components/picture';
+import { iconArt, type Picture } from '@/components/picture';
 import type { Page } from '@/features/learner/projects/useProjects';
-import type { Room } from '@/features/learner/squad/useSquad';
+import type { Room, SquadLive } from '@/features/learner/squad/useSquad';
 import { API_URL, session } from '@/lib/api/client';
 
 async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
@@ -209,11 +210,13 @@ export interface ApiLearnerSquadsResponse {
     /** Mates who switched the squad leaderboard off: no points, not on the board. */
     offBoard?: string[];
     activity: { questions: number; sessions: number; resources: number; messages: number };
-    chat: { id: string; who: string; time: string; text: string; image?: string; voice?: number; reactions: Record<string, number> }[];
+    chat: { id: string; who: string; time: string; sent?: string; text: string; image?: string; voice?: number; reactions: Record<string, number> }[];
     sessions: { id: string; when: string; title: string; going: string[]; count: number; live: boolean; icon: string }[];
     resources: { id: string; title: string; meta: string; by: string; kind: 'pdf' | 'video' | 'link' | 'sheet' }[];
     tasks: { db_id?: number; id: string; title: string; who: string; due: string; done: boolean }[];
   }[];
+  /** The squads of the classes the learner is in, their own among them: each one's size, never who is in it. */
+  discover?: { id: string; name: string; level: string; subject: string; icon: string; members: number; max: number; mine: boolean }[];
 }
 
 export function adaptSquadRoom(raw: ApiLearnerSquadsResponse): { room: Room; avatar: Picture } {
@@ -226,39 +229,42 @@ export function adaptSquadRoom(raw: ApiLearnerSquadsResponse): { room: Room; ava
     people,
     squads: (raw.squads ?? []).map((sq) => ({
       ...sq,
-      icon: pic(sq.icon) as unknown as number,
+      // A squad its teacher made has no picture of its own.
+      icon: (sq.icon ? pic(sq.icon) : iconArt('people', 'blue')) as unknown as number,
       chat: sq.chat.map((c) => ({
         ...c,
         image: c.image ? (pic(c.image) as unknown as number) : undefined,
       })),
       sessions: sq.sessions.map((s) => ({
         ...s,
-        icon: pic(s.icon) as unknown as number,
+        icon: iconArt('calendar', 'blue') as unknown as number,
       })),
     })),
+    discover: (raw.discover ?? []).map((d) => ({ ...d, icon: (d.icon ? pic(d.icon) : iconArt('people', 'blue')) as unknown as number })),
+    // Interface icons are vectors, the ones the design's table (mock/icon-art.ts) names for its crops.
     headerIcon: learnerAsset('sq-squads.png') as unknown as number,
     icons: {
-      target: learnerAsset('sq-target.png') as unknown as number,
-      flame: learnerAsset('sq-flame.png') as unknown as number,
-      trophy: learnerAsset('sq-trophy.png') as unknown as number,
-      chat: learnerAsset('sq-chat.png') as unknown as number,
-      medal: learnerAsset('sq-medal.png') as unknown as number,
-      crown: learnerAsset('sq-crown.png') as unknown as number,
-      calendar: learnerAsset('sq-cal-head.png') as unknown as number,
-      resources: learnerAsset('sq-res-head.png') as unknown as number,
+      target: iconArt('target', 'blue') as unknown as number,
+      flame: iconArt('bolt', 'amber') as unknown as number,
+      trophy: iconArt('trophy', 'amber') as unknown as number,
+      chat: iconArt('chat', 'blue') as unknown as number,
+      medal: iconArt('award', 'amber') as unknown as number,
+      crown: iconArt('crown', 'amber') as unknown as number,
+      calendar: iconArt('calendar', 'blue') as unknown as number,
+      resources: iconArt('folder', 'blue') as unknown as number,
       hero: learnerAsset('sq-hero.jpg') as unknown as number,
     },
     resourceIcons: {
-      pdf: learnerAsset('sq-res-pdf.png') as unknown as number,
-      video: learnerAsset('sq-res-video.png') as unknown as number,
-      link: learnerAsset('sq-res-link.png') as unknown as number,
-      sheet: learnerAsset('sq-res-sheet.png') as unknown as number,
+      pdf: iconArt('doc', 'red') as unknown as number,
+      video: iconArt('video', 'teal') as unknown as number,
+      link: iconArt('link', 'blue') as unknown as number,
+      sheet: iconArt('grid', 'green') as unknown as number,
     },
     activityIcons: {
-      questions: learnerAsset('sq-act-questions.png') as unknown as number,
-      sessions: learnerAsset('sq-act-sessions.png') as unknown as number,
-      resources: learnerAsset('sq-act-resources.png') as unknown as number,
-      messages: learnerAsset('sq-act-messages.png') as unknown as number,
+      questions: iconArt('help', 'blue') as unknown as number,
+      sessions: iconArt('video', 'teal') as unknown as number,
+      resources: iconArt('folder', 'amber') as unknown as number,
+      messages: iconArt('chat', 'green') as unknown as number,
     },
   };
   return { room, avatar: pic(raw.avatar) };
@@ -269,4 +275,39 @@ export function useLearnerSquads() {
     queryKey: ['learner', 'squads'],
     queryFn: () => apiJson<ApiLearnerSquadsResponse>('/api/v1/learner/squads/'),
   });
+}
+
+type ApiSquadMessage = ApiLearnerSquadsResponse['squads'][number]['chat'][number];
+
+/** What a report from the squad's menu says: the menu has no box to write in. */
+const MENU_REPORT = "Reported from the squad's menu, with no message chosen.";
+
+/**
+ * The squad page's calls to the API: send a message, tick a task, report a problem. A sent message joins the
+ * squad's chat as the server stored it; a refusal rejects with the server's reason.
+ */
+export function useSquadLive(slug: string, tasks: readonly { id: string; db_id?: number }[]): SquadLive {
+  const qc = useQueryClient();
+  return useMemo<SquadLive>(() => {
+    const base = `/api/v1/learner/squads/${encodeURIComponent(slug)}`;
+    return {
+      send: async (text) => {
+        const { held, ...stored } = await apiJson<Omit<ApiSquadMessage, 'reactions'> & { held?: boolean }>(`${base}/messages/`, { method: 'POST', body: JSON.stringify({ body: text }) });
+        if (held) return { held: true };
+        qc.setQueryData<ApiLearnerSquadsResponse>(['learner', 'squads'], (old) =>
+          old ? { ...old, squads: old.squads.map((q) => (q.id === slug ? { ...q, chat: [...q.chat, { ...stored, reactions: {} }] } : q)) } : old,
+        );
+        return { held: false };
+      },
+      setTask: async (id, done) => {
+        const record = tasks.find((t) => t.id === id)?.db_id;
+        if (!record) throw new Error('This task cannot be ticked yet.');
+        await apiJson<{ id: number; done: boolean }>(`${base}/tasks/${record}/`, { method: 'PATCH', body: JSON.stringify({ done }) });
+      },
+      report: async () => {
+        const out = await apiJson<{ id: number; notified: boolean }>(`${base}/reports/`, { method: 'POST', body: JSON.stringify({ reason: MENU_REPORT }) });
+        return { notified: out.notified };
+      },
+    };
+  }, [qc, slug, tasks]);
 }

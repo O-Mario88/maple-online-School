@@ -64,7 +64,7 @@ export function StructureMatrix({ s, level, onLevel, onMap, onSubject, phone }: 
         empty={query ? 'No subject matches your search.' : 'No subjects are mapped to these classes yet. Use Map Subject to add one.'}
         rows={m.rows.map((r) => ({
           key: String(r.id),
-          label: `${r.title}. Open to change it`,
+          hint: `${r.title}. Open to change it`,
           onPress: () => onSubject(r.id),
           cells: [r.title, r.department, ...r.cells.map((c) => <CellPill key={c.id} status={c.status} />), <Text key="periods" style={st.periods}>{r.periods}</Text>, <StandingPill key="standing" standing={r.standing.key} label={r.standing.label} />],
         }))}

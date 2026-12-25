@@ -6,6 +6,8 @@ Strictly analytical (no operational auth or direct operational database writes):
 - POST /v1/mastery/events
 - POST /v1/mastery/policy/validate
 - POST /v1/study/rank (deterministic study-plan ranking, study_plan.py)
+- POST /v1/learning/independence (independence measures from assessed activity work, independence.py)
+- POST /v1/squads/groups (suggested study squads from assessed work, squad_groups.py)
 """
 
 from __future__ import annotations
@@ -50,8 +52,10 @@ from .engagement import (
 from .events import MasteryEventProcessor
 from .mastery_engine import evaluate_learner_intelligence
 from .growth import handle_engagement_payload
+from .independence import handle_independence_payload
 from .regions import handle_regions_payload
 from .retention import handle_retention_payload
+from .squad_groups import handle_groups_payload
 from .study_plan import handle_rank_payload
 
 
@@ -310,6 +314,16 @@ def make_handler(processor: MasteryEventProcessor):
 
             if self.path == "/v1/study/rank":
                 code, out = handle_rank_payload(body)
+                self._send(HTTPStatus(code), out)
+                return
+
+            if self.path == "/v1/learning/independence":
+                code, out = handle_independence_payload(body)
+                self._send(HTTPStatus(code), out)
+                return
+
+            if self.path == "/v1/squads/groups":
+                code, out = handle_groups_payload(body)
                 self._send(HTTPStatus(code), out)
                 return
 

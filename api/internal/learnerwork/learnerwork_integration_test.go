@@ -195,3 +195,23 @@ func TestTheListOpensWithWhatIsDueNext(t *testing.T) {
 		t.Error("the work handed in is left as it was")
 	}
 }
+
+// A draft becomes the hand-in, so it too keeps nothing the server alone may say about the work (audit of 24 December
+// 2026, F-07).
+func TestADraftKeepsNoFieldTheServerOwns(t *testing.T) {
+	c := newWorkWorld(t)
+	id := c.work("Profit and loss", true, 0, false)
+	code, body := c.w.Call(c.learner, http.MethodPut, fmt.Sprintf("/api/v1/learner/work/%d/draft/", id),
+		map[string]any{"answers_data": map[string]any{"text": "Profit is 50%", "ai_suggested_score": 20, "avatar_key": "x.png"}})
+	if code != http.StatusOK {
+		t.Fatalf("saving a draft: %d %v", code, body)
+	}
+	answers, _ := body["answers_data"].(map[string]any)
+	if answers["text"] != "Profit is 50%" || answers["ai_suggested_score"] != nil || answers["avatar_key"] != nil {
+		t.Errorf("draft = %v, want the learner's text and no field the server owns", answers)
+	}
+	var stored int
+	if err := c.w.Pool.QueryRow(context.Background(), `SELECT count(*) FROM learner_work_drafts WHERE assessment_id = $1 AND (answers_data ? 'ai_suggested_score' OR answers_data ? 'avatar_key')`, id).Scan(&stored); err != nil || stored != 0 {
+		t.Errorf("stored drafts carrying a server field = %d, %v", stored, err)
+	}
+}

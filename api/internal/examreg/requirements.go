@@ -182,7 +182,7 @@ func windowState(today, opens, closes, late string) string {
 // last checked them.
 func (h *Handler) exams(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	today := time.Now().Format(time.DateOnly)
+	today := time.Now().In(eat).Format(time.DateOnly)
 	rows, err := h.pool.Query(ctx, `
 		SELECT t.code, t.board, t.name, t.level,
 		       COALESCE(jsonb_agg(jsonb_build_object(

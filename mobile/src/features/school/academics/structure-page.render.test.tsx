@@ -20,7 +20,7 @@ describe('the school’s Academic Structure page', () => {
   it('opens on the design: seven tiles, the O-Level matrix and the side cards', async () => {
     await draw();
     expect(screen.getByText('Academics')).toBeTruthy();
-    expect(screen.getByLabelText('Subjects Matrix: 24. Uganda CBC Mapped')).toBeTruthy();
+    expect(screen.getByText('Uganda CBC Mapped')).toBeTruthy();
     expect(screen.getByText('Subjects & Grade Stream Matrix')).toBeTruthy();
     expect(screen.getByText('Mathematics (MTC-101)')).toBeTruthy();
     expect(screen.getByText('Agriculture (AGR-304)')).toBeTruthy();
@@ -50,10 +50,10 @@ describe('the school’s Academic Structure page', () => {
 
   it('opens a tab from its tile', async () => {
     await draw();
-    await fireEvent.press(screen.getByLabelText('Grade Streams: 14. P4–S6 Streams'));
+    await fireEvent.press(screen.getByText('P4–S6 Streams'));
     expect(screen.getAllByText('Grade Streams').length).toBeGreaterThan(1);
     expect(screen.getByText('S5 PCM')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('Campuses: 2. Main & Annex · Active'));
+    await fireEvent.press(screen.getByText('Main & Annex · Active'));
     expect(screen.getByText('Annex Campus')).toBeTruthy();
     expect(screen.getByText('Terms / Semesters of 2026')).toBeTruthy();
   });
@@ -64,7 +64,7 @@ describe('the school’s Academic Structure page', () => {
     await fireEvent.press(screen.getByText('Campus'));
     await fireEvent.changeText(screen.getByLabelText('Campus name'), 'Hill View Campus');
     await fireEvent.press(screen.getByRole('button', { name: 'Add Campus' }));
-    expect(await screen.findByLabelText('Campuses: 3. Main + 2 more · Active')).toBeTruthy();
+    expect(await screen.findByText('Main + 2 more · Active')).toBeTruthy();
   });
 
   it('refuses a year whose last day is not after its first', async () => {
@@ -82,7 +82,7 @@ describe('the school’s Academic Structure page', () => {
     await draw();
     await fireEvent.press(screen.getByText('Academic Year: 2026'));
     expect(screen.getByText('Academic Year: 2025')).toBeTruthy();
-    expect(screen.getByLabelText('Terms / Semesters: 0. None running')).toBeTruthy();
+    expect(screen.getByText('None running')).toBeTruthy();
   });
   it('imports Maple’s template from Add Academic Unit, for the level that lacks a rubric', async () => {
     await draw();

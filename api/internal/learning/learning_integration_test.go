@@ -574,3 +574,45 @@ func TestTeachersCanListOnlyTheWorkTheySet(t *testing.T) {
 		t.Fatalf("?mine=1 count: want 1, got %v", own["count"])
 	}
 }
+
+// A hand-in keeps what the learner wrote and nothing the server alone may say about it. The audit of 24 December 2026
+// (F-07) handed in a wrong answer with ai_suggested_score beside it and the teacher's queue showed the work as scored.
+func TestAHandInKeepsNoFieldTheServerOwns(t *testing.T) {
+	w := newWorld(t)
+	school := w.school("Hand-in School")
+	teacher := w.person("teacher", "subject_teacher", school)
+	student := w.person("student", "student", school)
+	space := w.class(teacher, school, student)
+	code, created := w.call(teacher, http.MethodPost, assessmentsURL, setFor(map[string]any{
+		"title": "Profit and loss", "instructions": "Work out the profit.", "type": "assignment", "max_score": "20", "is_published": true,
+	}, space))
+	if code != http.StatusCreated {
+		t.Fatalf("create: %d %v", code, created)
+	}
+	code, sub := w.call(student, http.MethodPost, submissionsURL, map[string]any{
+		"assessment":   idOf(created),
+		"answers_data": map[string]any{"text": "Profit is 50%", "ai_suggested_score": 20, "avatar_key": "teacher-grading/amina.png"},
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("submit: %d %v", code, sub)
+	}
+	var kept map[string]any
+	var raw []byte
+	if err := w.pool.QueryRow(context.Background(), `SELECT answers_data FROM assessments_submission WHERE id = $1`, idOf(sub)).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &kept); err != nil {
+		t.Fatal(err)
+	}
+	if kept["text"] != "Profit is 50%" {
+		t.Errorf("the learner's own answer was not kept: %v", kept)
+	}
+	for _, key := range []string{"ai_suggested_score", "avatar_key"} {
+		if _, ok := kept[key]; ok {
+			t.Errorf("the hand-in kept %q, which only the server may write", key)
+		}
+	}
+	if answers, _ := sub["answers_data"].(map[string]any); answers["ai_suggested_score"] != nil {
+		t.Errorf("the answer to the hand-in still carries the score: %v", answers)
+	}
+}

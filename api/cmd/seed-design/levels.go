@@ -174,6 +174,11 @@ func (s *seeder) practiceLearner(name, email string, school int64) (int64, error
 	} else {
 		email = emailFor(name + " practice")
 	}
+	return s.practiceAccount(name, email, password, school)
+}
+
+// practiceAccount makes a learner of the practice school with the email and stored password given.
+func (s *seeder) practiceAccount(name, email, password string, school int64) (int64, error) {
 	id, err := s.scalar(`INSERT INTO accounts_user (password, is_superuser, email, full_name, country_code, role,
 		  whatsapp_opt_in, is_active, is_staff, date_joined, email_verified, verified_at)
 		VALUES ($1, false, $2, $3, 'UG', 'student', false, true, false, now(), true, now()) RETURNING id`, password, email, name)
@@ -197,6 +202,14 @@ func (s *seeder) practiceSubjectFor(subjects map[string]*practiceSubject, code s
 	}
 	n := len(subjects)
 	name := fmt.Sprintf("Tr. %s %s", practiceFirstNames[(n*3+1)%len(practiceFirstNames)], practiceLastNames[(n+3)%len(practiceLastNames)])
+	// The activity page's sample is set by the school's Mathematics teacher, who has the name the sample gives them.
+	if code == pilotSubjectCode {
+		page, err := activityPageFromExport(s.pages)
+		if err != nil {
+			return nil, err
+		}
+		name = page.Teacher.Name
+	}
 	email := fmt.Sprintf("teacher.%s@%s", strings.ToLower(code), designEmailDomain)
 	id, err := s.scalar(`INSERT INTO accounts_user (password, is_superuser, email, full_name, country_code, role,
 		  whatsapp_opt_in, is_active, is_staff, date_joined, email_verified, verified_at)

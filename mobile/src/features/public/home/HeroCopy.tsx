@@ -11,7 +11,7 @@ import type { Landing } from './types';
 import { Maple } from '@/constants/maple';
 import { MOCK_DATA } from '@/lib/mock';
 import { isServed } from '@/lib/served';
-import { PageTitle } from '@/components/ui';
+import { PageTitle } from '@/components/ui/page-title';
 
 /** Each curriculum chip's width in the reference, in order. */
 const CHIP_WIDTHS = [117, 87, 100, 100, 103, 122] as const;

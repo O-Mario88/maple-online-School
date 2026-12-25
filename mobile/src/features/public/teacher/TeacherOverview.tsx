@@ -21,9 +21,9 @@ const MAX_STARS = 5;
 export const OVERVIEW_ITEMS = 2;
 const AVATAR_TINTS = [TINTS.blue, TINTS.purple, TINTS.green, TINTS.amber] as const;
 
-/** The teacher's first name, without a title ("Ms. Sarah Kimani" → "Sarah"). */
+/** The teacher's first name, without a title ("Ms. Sarah Kimani" and "Mr Daniel Kato" give "Sarah" and "Daniel"). */
 export function firstName(name: string): string {
-  return name.replace(/^(Mr|Ms|Mrs|Dr)\.\s*/, '').split(' ')[0];
+  return name.trim().replace(/^(Mr|Ms|Mrs|Miss|Dr|Tr|Prof)\.?\s+/, '').split(' ')[0];
 }
 
 /** The mockup's icon for a topic chip. */

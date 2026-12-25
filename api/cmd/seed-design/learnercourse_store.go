@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/classsquads"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
@@ -311,7 +312,8 @@ func storeCourseFiles(ctx context.Context, tx pgx.Tx, blobs media.Blobs, k cours
 }
 
 // storeCourseSquad makes the cohort's study squad: the first members pictured from the sample's strip
-// of faces, then the rest; the design learner hasn't joined.
+// of faces, then the rest; the design learner hasn't joined. Its members are the class's enrolled classmates
+// (learnerCourseFromExport refuses a squad bigger than the class).
 func storeCourseSquad(ctx context.Context, tx pgx.Tx, appRoot string, k courseClass, c learnerCourseSeed, mates []int64) error {
 	if _, ok := c.assets[squadFacesKey]; ok && len(mates) < squadFaceCount+c.squadMembers {
 		return fmt.Errorf("the squad needs %d members, there are %d", squadFaceCount+c.squadMembers, len(mates))
@@ -326,8 +328,9 @@ func storeCourseSquad(ctx context.Context, tx pgx.Tx, appRoot string, k courseCl
 	}
 	slug := slugOf(c.title) + "-cohort"
 	var squad int64
-	if err := tx.QueryRow(ctx, `INSERT INTO study_squads (slug, name, join_code, class_id, subject, level_label) VALUES ($1, $2, $1, $3, $4, $5) RETURNING id`,
-		slug, courseSquadName, k.class, c.subject, c.level).Scan(&squad); err != nil {
+	if err := tx.QueryRow(ctx, `INSERT INTO study_squads (slug, name, join_code, class_id, subject, level_label, max_members, rules, chat, moderator_id)
+		SELECT $1, $2, $1, $3, $4, $5, $6, $7, 'open', teacher_id FROM classes_class WHERE id = $3 RETURNING id`,
+		slug, courseSquadName, k.class, c.subject, c.level, squadFaceCount+c.squadMembers, classsquads.UsualRules).Scan(&squad); err != nil {
 		return fmt.Errorf("the course's squad: %w", err)
 	}
 	members := squadFaceCount + c.squadMembers
@@ -341,9 +344,12 @@ func storeCourseSquad(ctx context.Context, tx pgx.Tx, appRoot string, k courseCl
 			}
 			avatar = site.AssetURL(key)
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name, avatar_asset, sort_order)
-			SELECT $1, u.id, 'u' || u.id, split_part(u.full_name, ' ', 1), $3, $4 FROM accounts_user u WHERE u.id = $2`,
-			squad, mate, avatar, i); err != nil {
+		// Test scores, so the squad's leaderboard has something to rank (see testSquadScore).
+		week, month := testSquadScore(i)
+		if _, err := tx.Exec(ctx, `INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name, avatar_asset, sort_order,
+			    week_score, month_score)
+			SELECT $1, u.id, 'u' || u.id, split_part(u.full_name, ' ', 1), $3, $4, $5, $6 FROM accounts_user u WHERE u.id = $2`,
+			squad, mate, avatar, i, week, month); err != nil {
 			return fmt.Errorf("a squad member: %w", err)
 		}
 	}

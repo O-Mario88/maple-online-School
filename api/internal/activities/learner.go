@@ -15,6 +15,8 @@ type Place struct {
 	Learner    int64
 	ClassLevel int64
 	Subject    int64
+	// Class is the learner's class the subject is read through; 0 for a subject no class of theirs covers.
+	Class int64
 }
 
 func (s *store) learnerSchools(ctx context.Context, learner int64) ([]int64, error) {
@@ -61,29 +63,54 @@ func (s *store) mayOpen(ctx context.Context, q *dbgen.Queries, p Place, id int64
 	if !ok {
 		return errNotFound
 	}
+	// Work a learner is in the middle of a follow-up of is put away until they hand the task in.
+	held, err := q.FollowUpHolds(ctx, dbgen.FollowUpHoldsParams{LearnerID: p.Learner, ActivityID: id})
+	if err != nil {
+		return fmt.Errorf("follow-up holds: %w", err)
+	}
+	if held {
+		return errHeld
+	}
 	return nil
 }
 
-// view is the activity as the learner opens it (never the teacher instructions) with their attempt.
+// view is the activity as the learner opens it with their attempt: never the teacher instructions, and the second
+// part only once their first answer is handed in (forLearner).
 func (s *store) view(ctx context.Context, q *dbgen.Queries, p Place, id int64) (LearnerView, error) {
 	a, err := loadActivity(ctx, q, id)
 	if err != nil {
 		return LearnerView{}, err
 	}
-	a.TeacherNotes = ""
-	out := LearnerView{Activity: a}
+	out := LearnerView{Activity: forLearner(a, false)}
+	if err := s.people(ctx, q, p, &out); err != nil {
+		return LearnerView{}, err
+	}
 	row, err := q.LearnerAttempt(ctx, dbgen.LearnerAttemptParams{ActivityID: id, LearnerID: p.Learner})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return out, nil
+		// Not started: the guidance the work would start on.
+		out.Squad = squadCard(out.Squad, a, nil)
+		out.Guidance, _, err = latestGuidance(ctx, q, id)
+		return out, err
 	}
 	if err != nil {
 		return LearnerView{}, fmt.Errorf("learner attempt: %w", err)
+	}
+	out.Squad = squadCard(out.Squad, a, &row)
+	out.Activity = forLearner(a, row.Submissions >= 1)
+	// Started: the guidance the work started on, whatever has been published since.
+	if out.Guidance, err = loadGuidance(ctx, q, row.GuidanceID); err != nil {
+		return LearnerView{}, err
 	}
 	work, err := attemptOf(ctx, q, row)
 	if err != nil {
 		return LearnerView{}, err
 	}
 	out.Attempt = &work
+	if row.Status == followUpAssessed {
+		if out.FollowUpPlan, err = learnerPlan(ctx, q, row.ID); err != nil {
+			return LearnerView{}, err
+		}
+	}
 	return out, nil
 }
 
@@ -139,13 +166,21 @@ func (s *store) start(ctx context.Context, p Place, id int64) (LearnerView, erro
 	return s.change(ctx, p, id, func(*dbgen.Queries, Activity, dbgen.ActivityAttempt) error { return nil })
 }
 
-// save keeps the learner's draft.
-func (s *store) save(ctx context.Context, p Place, id int64, in AttemptInput) (LearnerView, error) {
+// save keeps the learner's draft. read is the revision the device last read, or nil from a client that sends none:
+// when the stored work has moved on since, another device saved first and this save is refused, so it replaces nothing.
+func (s *store) save(ctx context.Context, p Place, id int64, in AttemptInput, read *int32) (LearnerView, error) {
 	return s.change(ctx, p, id, func(q *dbgen.Queries, a Activity, work dbgen.ActivityAttempt) error {
 		if err := editable(work); err != nil {
 			return err
 		}
-		in, err := CheckAttempt(in, a.EvidenceKinds, criterionIDs(a.Rubric.Criteria))
+		if read != nil && *read != work.Revision {
+			return errStale
+		}
+		steps, err := stepsOf(&in, a, work)
+		if err != nil {
+			return err
+		}
+		in, err = CheckAttempt(in, a.EvidenceKinds, criterionIDs(a.Rubric.Criteria))
 		if err != nil {
 			return err
 		}
@@ -157,14 +192,38 @@ func (s *store) save(ctx context.Context, p Place, id int64, in AttemptInput) (L
 		if err != nil {
 			return err
 		}
-		if err := q.SaveAttempt(ctx, dbgen.SaveAttemptParams{ID: work.ID, Plan: in.Plan, Response: in.Response, Evidence: evidence, SelfAssessment: views}); err != nil {
+		understanding := work.Understanding
+		if in.Understanding != nil {
+			understanding = *in.Understanding
+		}
+		if err := q.SaveAttempt(ctx, dbgen.SaveAttemptParams{ID: work.ID, Understanding: understanding, Plan: in.Plan, Response: in.Response, Evidence: evidence, SelfAssessment: views, Work: steps}); err != nil {
 			return fmt.Errorf("save attempt: %w", err)
 		}
 		return nil
 	})
 }
 
-// submit hands in the saved work once it holds every expected kind of evidence.
+// stepsOf cleans the step-by-step work in a save and writes it into the save's text fields in words, so everything
+// that reads the work as text reads this work. It answers the steps as they are stored: nil for work written as plain
+// text. Work that was written in steps stays in steps: a plain save would leave its steps and its text saying
+// different things.
+func stepsOf(in *AttemptInput, a Activity, stored dbgen.ActivityAttempt) ([]byte, error) {
+	if in.Work == nil {
+		if len(stored.Work) > 0 {
+			return nil, bad("This work is written in steps. Open it on the activity's page to change it.")
+		}
+		return nil, nil
+	}
+	w, err := checkWork(*in.Work, len(a.Tasks))
+	if err != nil {
+		return nil, err
+	}
+	understanding, plan, response := workText(w, a.Tasks)
+	in.Understanding, in.Plan, in.Response = &understanding, plan, response
+	return marshal(w)
+}
+
+// submit hands in the saved work once it is ready: every expected kind of evidence, or an answer to every task.
 func (s *store) submit(ctx context.Context, p Place, id int64) (LearnerView, error) {
 	return s.change(ctx, p, id, func(q *dbgen.Queries, a Activity, work dbgen.ActivityAttempt) error {
 		if err := editable(work); err != nil {
@@ -174,11 +233,28 @@ func (s *store) submit(ctx context.Context, p Place, id int64) (LearnerView, err
 		if err != nil {
 			return err
 		}
-		if err := ReadyToSubmit(AttemptInput{Evidence: saved.Evidence}, a.EvidenceKinds); err != nil {
+		// Step-by-step work is ready when each task is answered: the answers are its evidence. Work written as plain
+		// text is ready when it holds every kind of evidence the activity expects.
+		if saved.Work != nil {
+			var g *Guidance
+			if g, err = loadGuidance(ctx, q, work.GuidanceID); err == nil {
+				err = workReady(*saved.Work, g)
+			}
+		} else {
+			err = ReadyToSubmit(AttemptInput{Evidence: saved.Evidence}, a.EvidenceKinds)
+		}
+		if err != nil {
 			return err
 		}
 		if err := q.SubmitAttempt(ctx, work.ID); err != nil {
 			return fmt.Errorf("submit attempt: %w", err)
+		}
+		if err := q.KeepSubmission(ctx, work.ID); err != nil {
+			return fmt.Errorf("keep the hand-in: %w", err)
+		}
+		// A follow-up's task handed in completes the follow-up, late if its window has passed.
+		if err := q.CompleteFollowUp(ctx, dbgen.CompleteFollowUpParams{AttemptID: int8Of(work.ID), LearnerID: p.Learner, ActivityID: id}); err != nil {
+			return fmt.Errorf("complete follow-up: %w", err)
 		}
 		return nil
 	})

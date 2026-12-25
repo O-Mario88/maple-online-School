@@ -201,11 +201,11 @@ func (h *Handler) outcomesFirstDemonstrated(ctx context.Context, child int64, si
 	rows, err := h.pool.Query(ctx, `
 		WITH latest AS (
 		    SELECT DISTINCT ON (competency_id) competency_id, level FROM competency_evidence
-		    WHERE learner_id = $1 AND recorded_at < $3
+		    WHERE learner_id = $1 AND recorded_at < $3 AND superseded_at IS NULL
 		    ORDER BY competency_id, recorded_at DESC, id DESC
 		), first AS (
 		    SELECT competency_id, min(recorded_at) AS at FROM competency_evidence
-		    WHERE learner_id = $1 AND level = 'demonstrating' GROUP BY competency_id
+		    WHERE learner_id = $1 AND level = 'demonstrating' AND superseded_at IS NULL GROUP BY competency_id
 		)
 		SELECT COALESCE(s.name, '')::text, tc.description
 		FROM latest

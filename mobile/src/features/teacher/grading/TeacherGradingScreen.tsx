@@ -49,8 +49,10 @@ import {
   initialRubricFor,
   QUICK_COMMENTS,
   rubricFor,
+  startsScored,
   statusLabel,
   sumRubric,
+  UNSCORED_BAND,
   type GradingStatus,
   type GradingSubmission,
   type GradingViewModel,
@@ -308,7 +310,8 @@ interface BoardProps {
   ) => Promise<void>;
 }
 
-function TeacherSpeedGraderBoard({
+/** The marking board itself, drawn by the real page and by the sample; exported so its rules can be tested. */
+export function TeacherSpeedGraderBoard({
   vm,
   embedded = false,
   initialSubmissionId,
@@ -337,6 +340,8 @@ function TeacherSpeedGraderBoard({
         rubric: Record<string, number>;
         feedback: string;
         quickSelected: Record<string, boolean>;
+        /** False while the work has no score: nothing to save yet. */
+        scored: boolean;
       }
     >
   >({});
@@ -366,6 +371,7 @@ function TeacherSpeedGraderBoard({
         rubric: {} as Record<string, number>,
         feedback: '',
         quickSelected: {} as Record<string, boolean>,
+        scored: false,
       };
     }
     const existing = drafts[currentSub.id];
@@ -376,10 +382,11 @@ function TeacherSpeedGraderBoard({
       rubric: initialRubricFor(currentSub),
       feedback: currentSub.feedback,
       quickSelected: quickMap,
+      scored: startsScored(currentSub),
     };
   }, [currentSub, drafts]);
 
-  const { rubric, feedback, quickSelected } = activeDraft;
+  const { rubric, feedback, quickSelected, scored } = activeDraft;
 
   const updateDraft = (
     updater: (cur: typeof activeDraft) => typeof activeDraft,
@@ -395,12 +402,14 @@ function TeacherSpeedGraderBoard({
   const criteria = rubricFor(currentSub);
   const maxes = useMemo(() => criterionMaxes(maxScore, criteria), [maxScore, criteria]);
   const totalScore = sumRubric(rubric);
-  const band = gradeBand(totalScore, maxScore);
+  // Work has no total and no band until it has a score: a mark is the teacher's to give.
+  const band = scored ? gradeBand(totalScore, maxScore) : UNSCORED_BAND;
+  const totalText = scored ? String(totalScore) : '–';
 
   function adjustCriterion(key: string, delta: number) {
     updateDraft((cur) => {
       const nextVal = Math.min(maxes[key], Math.max(0, (cur.rubric[key] ?? 0) + delta * (maxes[key] > SMALL_CRITERION ? 2 : 1)));
-      return { ...cur, rubric: { ...cur.rubric, [key]: nextVal } };
+      return { ...cur, rubric: { ...cur.rubric, [key]: nextVal }, scored: true };
     });
   }
 
@@ -433,7 +442,7 @@ function TeacherSpeedGraderBoard({
   }
 
   async function handleSave(advanceNext: boolean) {
-    if (!currentSub) return;
+    if (!currentSub || !scored) return;
     setSaveError(null);
     const chosenQuick = Object.entries(quickSelected)
       .filter(([, on]) => on)
@@ -769,7 +778,7 @@ function TeacherSpeedGraderBoard({
                     {currentSub.steps.length > 0
                       ? ` · ${currentSub.steps.length} worked step${currentSub.steps.length === 1 ? '' : 's'}`
                       : ''}
-                    {` · Rubric total ${totalScore}/${maxScore}`}
+                    {scored ? ` · Rubric total ${totalScore}/${maxScore}` : ' · Rubric total not scored yet'}
                   </Type>
                   <View style={styles.paperFooterActions}>
                     <Button
@@ -801,7 +810,7 @@ function TeacherSpeedGraderBoard({
                       <Type role="meta">Total Score</Type>
                       <View style={styles.scoreNumberRow}>
                         <Type role="pageTitle" heading={false}>
-                          {totalScore}
+                          {totalText}
                         </Type>
                         <Type role="meta">/ {maxScore}</Type>
                       </View>
@@ -903,6 +912,7 @@ function TeacherSpeedGraderBoard({
                     label="Save & Next Student"
                     icon="check"
                     busy={busy}
+                    disabled={!scored}
                     onPress={() => void handleSave(true)}
                   />
                   <Button
@@ -910,6 +920,7 @@ function TeacherSpeedGraderBoard({
                     variant="secondary"
                     compact
                     busy={busy}
+                    disabled={!scored}
                     onPress={() => void handleSave(false)}
                   />
                 </View>
@@ -930,7 +941,7 @@ function TeacherSpeedGraderBoard({
               <View style={styles.flexOne}>
                 <Type role="meta">{vm.activeAssignment?.title}</Type>
                 <Type role="sectionTitle">
-                  {totalScore} / {maxScore}
+                  {totalText} / {maxScore}
                 </Type>
               </View>
               <Badge label={band.label} tone={band.tone} />

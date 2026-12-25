@@ -170,9 +170,18 @@ func NewHandler(pool *pgxpool.Pool, catalogue Catalogue, requireUser func(http.H
 	return &Handler{pool: pool, q: dbgen.New(pool), catalogue: catalogue, activities: activities.New(pool), requireUser: requireUser}
 }
 
+// WithSquadChat opens (or keeps closed) writing in a study squad's discussion of an activity; it starts closed.
+func (h *Handler) WithSquadChat(open bool) *Handler {
+	h.activities.WithSquadChat(open)
+	return h
+}
+
 // WithMedia lets the handler sign links to uploads and people's photos.
 func (h *Handler) WithMedia(files *media.PhotoLinks) *Handler {
 	h.files = files
+	if files != nil {
+		h.activities.WithPhotos(files.Links)
+	}
 	return h
 }
 
@@ -317,7 +326,11 @@ func (h *Handler) place(w http.ResponseWriter, r *http.Request) (activities.Plac
 		notFound(w)
 		return activities.Place{}, false
 	}
-	return activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject}, true
+	place := activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject}
+	if s.Class != nil {
+		place.Class = *s.Class
+	}
+	return place, true
 }
 
 // build is the learner's context and subjects; with counts, each subject's catalogue items they may see.
@@ -491,7 +504,7 @@ func (h *Handler) withPractice(ctx context.Context, learnerID int64, subjects []
 			levels, ids = append(levels, p.level), append(ids, p.subject)
 		}
 	}
-	rows, err := h.q.LearnerSubjectPractice(ctx, dbgen.LearnerSubjectPracticeParams{LevelIds: levels, SubjectIds: ids, Schools: schools})
+	rows, err := h.q.LearnerSubjectPractice(ctx, dbgen.LearnerSubjectPracticeParams{LearnerID: learnerID, LevelIds: levels, SubjectIds: ids, Schools: schools})
 	if err != nil {
 		return nil, fmt.Errorf("count the subjects' practice: %w", err)
 	}

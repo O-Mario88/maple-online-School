@@ -19720,7 +19720,7 @@ export interface paths {
         put?: never;
         /**
          * Join the study squad of one of the learner's classes
-         * @description Adds the learner to the class's study squad (?class=); joining again changes nothing. Learners only; 404 when the learner isn't actively in the class or it has no squad.
+         * @description Adds the learner to the class's study squad (?class=) where the class has one; joining again changes nothing. Learners only; 404 when the learner isn't actively in the class or it has no squad; 403 (removed) when the class's teacher or a school leader took the learner out of the squad, until they put them back; 409 (placed_by_teacher) where the class's teacher made several squads, because the teacher places the learners, and 409 (full) where the squad has its teacher's maximum.
          */
         post: {
             parameters: {
@@ -19748,6 +19748,15 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description The class has several study squads and its teacher places the learners (placed_by_teacher), or its one squad holds no more learners (full). */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -20658,7 +20667,7 @@ export interface paths {
         };
         /**
          * An Activity of Integration in one of the signed-in learner's subjects
-         * @description A published Activity of Integration of the learner's class and subject (docs/curriculum-cbc.md §9, part 5a), Maple's or their school's, without the teacher's notes, with the learner's attempt (null before they start) and its latest assessment once a teacher has returned or assessed it. An archived activity opens only to a learner who started it, to read. 404 when the subject or activity isn't theirs. Learners only.
+         * @description A published Activity of Integration of the learner's class and subject (docs/curriculum-cbc.md §9, part 5a), Maple's or their school's, without the teacher's notes, with the learner's attempt (null before they start) and its latest assessment once a teacher has returned or assessed it. An archived activity opens only to a learner who started it, to read. 404 when the subject or activity isn't theirs. Learners only. A follow-up task opens only to a learner it is scheduled for, once its window has opened (404 before that and to anyone else). While a learner is doing a follow-up inside its window, the work it follows is put away: this and the attempt endpoints of that work answer 409 follow_up_in_progress until the task is handed in.
          */
         get: {
             parameters: {
@@ -20683,6 +20692,60 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description The learner is doing a follow-up of this work (follow_up_in_progress) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/follow-ups/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in learner's follow-ups in one of their subjects
+         * @description The follow-ups scheduled for the learner in the subject that have opened and are not cancelled, the oldest first: the task to do, the activity whose work it follows, the window, whether it is open, completed, completed late or missed, and its result once the task is assessed. A follow-up that has not opened is not listed. The task is opened and done through the activity endpoints. Learners only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The follow-ups */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["ActivityFollowUp"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
             };
         };
         put?: never;
@@ -20703,12 +20766,15 @@ export interface paths {
         get?: never;
         /**
          * Save the learner's work on an Activity of Integration
-         * @description Keeps the plan, response, written evidence of the activity's kinds and the learner's own view of each criterion (further_practice, developing or demonstrating). The learner's own view is never competency evidence. Only work in progress or returned for improvement can change.
+         * @description Keeps the plan, response, written evidence of the activity's kinds and the learner's own view of each criterion (further_practice, developing or demonstrating). The learner's own view is never competency evidence. Only work in progress or returned for improvement can change. If-Match carries the attempt's revision as the device last read it; when the stored work has moved on, another device saved first, so the save answers 412 and changes nothing. A client that sends no If-Match saves over whatever is stored.
          */
         put: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The attempt's revision as last read (0 for work just started) */
+                    "If-Match"?: string;
+                };
                 path: {
                     key: string;
                     activity: number;
@@ -20733,6 +20799,15 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description Another device saved first (stale_revision); open the work again and retry */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         /**
@@ -20782,12 +20857,15 @@ export interface paths {
         put?: never;
         /**
          * Hand in the learner's work on an Activity of Integration
-         * @description Hands in the saved work once it holds every expected kind of evidence.
+         * @description Hands in the saved work once it holds every expected kind of evidence, and keeps a copy of it as handed in (handed_in). Sent again with the same Idempotency-Key, as a retry after a lost answer is, it answers as it first did and hands in nothing more.
          */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description One key per intent (one press of Send, kept for its retries). A repeat with the same key gets the first answer instead of saving again; the same key with a different request is refused (422). */
+                    "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                };
                 path: {
                     key: string;
                     activity: number;
@@ -20797,6 +20875,118 @@ export interface paths {
             requestBody?: never;
             responses: {
                 /** @description The activity with the submitted attempt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerActivity"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/activities/{activity}/attempt/second-part/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the learner's answer to an activity's second part
+         * @description An activity may carry a second part: a changed condition the learner meets only after their first answer is handed in. This keeps their answer to it. 404 for an activity without one and until the first answer is handed in. 400 once the second part is handed in or the work is assessed. A second part that asks questions (second_part.detail) takes answers, one for each question in order, and the server writes second_response from them; one that is its prompt alone takes response. If-Match carries the attempt's revision as for a draft; a stale one answers 412 and changes nothing. The first answer is not changed by it.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The attempt's revision as last read */
+                    "If-Match"?: string;
+                };
+                path: {
+                    key: string;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        response?: string;
+                        answers?: components["schemas"]["ActivityPartAnswer"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description The activity with the attempt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerActivity"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description Another device saved first (stale_revision); open the work again and retry */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/activities/{activity}/attempt/second-part/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand in the learner's answer to an activity's second part
+         * @description Hands in the saved answer to the second part, which locks it; the work's status stays as it is. 400 when nothing is written, when it is already handed in or when the work is assessed; 404 as for saving it. Sent again with the same Idempotency-Key it answers as it first did.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description One key per intent (one press of Send, kept for its retries). A repeat with the same key gets the first answer instead of saving again; the same key with a different request is refused (422). */
+                    "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    key: string;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The activity with the attempt */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -20861,6 +21051,108 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/activities/{activity}/discussion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The learner's study squad's discussion of an activity
+         * @description The Discussion tab of the learner's activity page. The discussion belongs to the learner's study squad in the class they read the activity through, and is kept in the squad's own messages, so the class's teacher and the school's leaders read and moderate it with the class-squads routes. Who is sent it follows the activity's discussion policy and the learner's own work, checked on every request: work assessed alone (after_hand_in) is discussed only once the learner has handed in everything it asks; an activity discussed while it is worked on (open) is open from the start, closes while the learner answers a second part, and opens again once that is handed in; a follow-up task and an activity whose policy is closed have none. While it is closed to the learner, closed says why and no message, pinned question or member is sent. A learner still working is never sent what was written for learners who have handed in. 404 for a learner with no squad in the class.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The discussion */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityDiscussion"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/activities/{activity}/discussion/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write in the squad's discussion of an activity
+         * @description The server holds every message to the squads' safety rule itself (no phone numbers, email addresses, outside links or unkind words; 500 characters), whatever the app checked: 400 held_back with the reason. 403 discussion_closed while the discussion is closed to the learner, with the reason; 403 chat_closed where the API was started without squad chat (SQUAD_CHAT_OPEN), in which case learners read but do not write. A reply sits under the message that began its thread; a reply to the pinned message begins a thread of its own. 404 for a reply to a message that is not in this discussion, was taken out, or was written for learners who have handed in while the writer has not.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                        /**
+                         * Format: int64
+                         * @description The message this one answers
+                         */
+                        reply_to?: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The message as written */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityDiscussionMessage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -21902,7 +22194,7 @@ export interface paths {
         get?: never;
         /**
          * Keep the learner's own contribution and their view of each criterion
-         * @description Each member's own; the view is never competency evidence.
+         * @description Each member's own; the view is never competency evidence. One still missing when the team hands in may be written until the learner is assessed; one that was handed in can't be changed.
          */
         put: {
             parameters: {
@@ -22415,6 +22707,666 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/attempts/{id}/assessment/correction/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct the assessment of work already assessed
+         * @description Whoever may assess the work may correct its assessment, and must say why. The correction is a new assessment that replaces the one before it: that one stays on record (assessments) marked superseded, and its competency evidence stops counting. The corrected evidence stands at the time the first was recorded, so progress and reports count each outcome once, at the corrected level. 400 unless the work is assessed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityCorrectionInput"];
+                };
+            };
+            responses: {
+                /** @description The work with its corrected assessment */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/attempts/{id}/working/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a line of a learner's working
+         * @description Highlights a line of the working of handed-in work, and ticks or crosses it, or clears either; what is sent replaces what the line carried. The marks are stored apart from the learner's work, which is never changed, and belong to the hand-in they were made on: work handed in again starts unmarked and the earlier marks stay on record. Whoever may assess the work may mark it. No learner is sent the marks. 400 for a draft and for a line the working does not have.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityLineMarkInput"];
+                };
+            };
+            responses: {
+                /** @description The work with its marks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/attempts/{id}/working/comments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comment on a line of a learner's working
+         * @description Adds a teacher's comment to a line of the working of handed-in work, up to 20 to a line. Kept as the marks are: apart from the learner's work, with the hand-in it was made on, and sent to no learner.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityLineCommentInput"];
+                };
+            };
+            responses: {
+                /** @description The work with its marks */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/attempts/{id}/follow-ups/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Schedule an independent follow-up for a piece of assessed work
+         * @description Some days after a piece of work is assessed, its learner does a different task on an outcome it was assessed on, on their own, and the result is reported apart from the first work (docs/learning-framework.md). Whoever may assess the work may schedule it. The work must be an assessed Activity of Integration or practical that is not itself a follow-up. The task (activity_id) must be a published follow-up task (follow_up_only) of the same class and subject, Maple's or the learner's school's, that assesses an outcome the work's rubric assesses, that the learner has neither started nor been given, and whose guidance is not guided. The window is counted from the day the work was handed in: it opens on day 14 unless opens_at says otherwise (at once when that day has passed), never before day 7 or after day 60, and is due 7 days after it opens unless due_at says otherwise, between 1 and 14 days. One follow-up of a purpose stands for a piece of work; a cancelled one leaves room for another. The learner is told nothing until it opens.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityFollowUpInput"];
+                };
+            };
+            responses: {
+                /** @description The work with its follow-ups */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/attempts/{id}/follow-ups/tasks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The follow-up tasks a piece of work could take
+         * @description The published follow-up tasks of the work's class and subject that assess an outcome its rubric assesses and are new to its learner, for whoever may assess the work.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The tasks, by title */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["ActivityFollowUpRef"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/attempts/{id}/independence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A learner's independence on the outcomes a piece of work assesses
+         * @description What Maple's analytics last worked out about the work's learner on each learning outcome the work's rubric assesses, for whoever may assess the work: how often their first attempts without prompts succeeded, how they did on unfamiliar follow-up tasks and on delayed checks, on work revised after it was returned, and how many follow-ups that fell due were handed in. Every measure carries its numerator, denominator and definition, and one with nothing to divide by is insufficient_evidence, never zero. They are worked out after an assessment is recorded, so awaiting is true while one is still to be counted and refreshed_at says when they were last worked out (null before the first time, when an outcome's measures are null too). They run beside the learner's levels and marks and never change them. Work assessed before 24 December 2026 is not counted.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The measures */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityIndependence"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/follow-ups/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a follow-up that is still to be done
+         * @description Whoever may assess the first work may cancel its follow-up, saying why. 400 without a reason, and once the follow-up is completed or cancelled. The learner no longer finds it; work they had started on the task stays theirs to read. Another follow-up may then be scheduled.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The first work with its follow-ups */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/follow-ups/{id}/reschedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a follow-up that is still to be done to another day
+         * @description Whoever may assess the first work may move its follow-up. It opens at the start of the day in East Africa Time and keeps the length of its window. 400 for a day that has passed, a day under a week after the first work was handed in (a day, for a follow-up a plan set) or over sixty days after it, a follow-up that is completed or cancelled, and one whose task the learner has started.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        on: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The first work with its follow-ups */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/follow-ups/{id}/decision/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record what the teacher decides once a follow-up task is assessed
+         * @description Whoever may assess the first work may decide. The decision is kept with who made it and when, and the work's history tells it. It is made once. 400 for a decision that is not one of the six, a follow-up whose task is not yet assessed, a cancelled follow-up, and a follow-up already decided.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "confirm_proficiency" | "schedule_retention" | "continue_intervention" | "assign_advanced" | "individual_support" | "request_evidence";
+                    };
+                };
+            };
+            responses: {
+                /** @description The first work with its follow-ups */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/attempts/{id}/follow-up-plan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the Schedule follow-up panel opens with, for a piece of assessed work
+         * @description For whoever may assess the work. The gap is read from the assessment that stands: the learner, the subject and topics, the marks as a percentage, and the outcome assessed lowest. The candidates are what fits the gap and this learner may use, in the server's order: library items on a topic of the activity or aligned to an outcome its rubric assesses (published, Maple's or of a school the learner is in; a teacher's guide is never offered), exercises on them, the learner's own squad for the subject, and the unseen follow-up tasks the work could take. plan is the plan that stands, a draft or a scheduled one. 400 for work not yet assessed, for work that is itself a follow-up and for a kind of work that takes no follow-up. 404 for anyone who may not assess the work, the learner included.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The gap */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityFollowUpPlanView"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Keep a follow-up plan as a draft
+         * @description Nothing reaches the learner. A draft may be unfinished: only its lengths, its choices and its dates are checked. 400 where the work already has a scheduled plan.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityFollowUpPlanInput"];
+                };
+            };
+            responses: {
+                /** @description The gap */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityFollowUpPlanView"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/attempts/{id}/follow-up-plan/schedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Schedule a follow-up plan
+         * @description In one step: each resource chosen is set in the learner's study plan as a study recommendation (required where the plan is compulsory, due on the deadline, with the success criteria, the message to the learner and the guidance for the parent), and the unseen task, if one is chosen, becomes the work's independent follow-up, opening on the reassessment day for seven days. The retention review is a day on the plan. The rules of a study recommendation hold: only a teacher of a class the learner is in sets study, so a colleague who may assess the work but does not teach the learner is refused with 400. 400 too for no resource, no success criterion, days out of order (start, deadline, reassessment on or after the deadline and at least a day after the hand-in, retention review last), a resource not among the candidates, and a second plan while one stands. The learner is told only where notices has notify_learner.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityFollowUpPlanInput"];
+                };
+            };
+            responses: {
+                /** @description The work with its plan and follow-ups */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/follow-up-plans/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a scheduled follow-up plan, or one item of it
+         * @description With ref, the one item still to be done is called off and the rest of the plan stands; without it, everything still to be done is called off and the plan is kept as cancelled with the reason. What the learner has done stays on record and nothing cancelled is counted against them. 400 without a reason, for a draft, for a plan already cancelled, and for an item the plan does not have or that is no longer to be done.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                        /** @description One item to cancel; left out */
+                        ref?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The work with its plan and follow-ups */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/follow-up-plans/{id}/reschedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move one item of a scheduled follow-up plan to another day
+         * @description A study item's day to be done by, the day the unseen task opens (its window keeps its length; refused once the learner has started it), or the retention review. 400 for a day that has passed, a cancelled or finished item, and a plan that is not scheduled.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        ref: string;
+                        /** Format: date */
+                        on: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The work with its plan and follow-ups */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/{id}/": {
         parameters: {
             query?: never;
@@ -22498,7 +23450,7 @@ export interface paths {
         put?: never;
         /**
          * Archive an Activity of Integration
-         * @description Closes it to new work; learners who started keep their work to read.
+         * @description Closes it to new work; learners who started keep their work to read. 400 for a follow-up task a learner still has to do: cancel that follow-up first.
          */
         post: {
             parameters: {
@@ -22520,8 +23472,531 @@ export interface paths {
                         "application/json": components["schemas"]["Activity"];
                     };
                 };
+                400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{id}/submissions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The class's submissions for an activity, for the teacher's marking workspace
+         * @description Every learner of the signed-in teacher's schools with a place today in a class of the activity's level and subject, each with where their work stands; a learner who has left the class is not listed. The server works the standing out on every read. A draft is the learner's own until it is handed in and is never named: such a learner stands at not_handed_in, or missing once the activity's due date has passed. A school's activity is read by that school's teachers; Maple's by the teachers of any school, each for their own learners. 404 for anyone else.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The activity and its learners */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityClassQueue"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/form/classes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The classes the caller can write an activity for
+         * @description The caller's own classes on a subject, at schools where they teach today. Staff only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Their classes, by school, level and subject */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["ActivityFormClass"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/form/classes/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * Everything the activity form offers for one of the caller's classes
+         * @description The curriculum's topics, outcomes and generic skills for the class and its subject, the class's squads and learners, the library items a task may carry, and the follow-up tasks a rule may name. Each list holds only what saving the activity accepts.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The choices */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityFormChoices"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/templates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in teacher's own activity templates, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The templates, without their forms */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["ActivityTemplate"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Keep an activity form as a template
+         * @description A template is no activity. Nobody but its teacher reads it, and it is checked when an activity is written from it. For a school's teachers and Maple's platform admins, up to 200 each.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityTemplateInput"];
+                };
+            };
+            responses: {
+                /** @description The template */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityTemplate"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/templates/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one of your own templates with its form */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The template */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityTemplate"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Remove one of your own templates */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            removed: boolean;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{id}/follow-up-rule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set what should follow an activity
+         * @description For whoever may manage the activity, also once learners have started it.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityFollowUpRuleInput"];
+                };
+            };
+            responses: {
+                /** @description The activity */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Activity"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{id}/follow-up-candidates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who an activity's follow-up rule proposes, and why
+         * @description For whoever reads the activity's submissions. Every learner whose work is assessed, with the reasons the rule proposes them and how much work they have to do. Reading it schedules nothing.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The learners */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityFollowUpCandidates"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /**
+         * Confirm the learners who receive the follow-up
+         * @description Schedules the rule's task for the work of every learner named, or for none of them: the first who cannot take it is named with why. The same checks as scheduling one follow-up apply, and the first mark never changes.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityFollowUpConfirm"];
+                };
+            };
+            responses: {
+                /** @description The learners as they now stand */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityFollowUpCandidates"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{id}/guidance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read an activity's guidance
+         * @description The guidance new work starts on (null where the activity has none) and how many versions there have been, for whoever may manage the activity.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The guidance */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffActivityGuidance"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /**
+         * Publish a new version of an activity's guidance
+         * @description How much support the work has (guided, independent or exam) and, for guided work, a prompt for any of the four steps Understand, Plan, Solve and Reflect. Each publication is a new version and earlier ones never change: a learner who has started stays on the version they started with, and a learner who starts later gets the newest. Only guided work has prompts, and work under exam conditions is done without notes. For an Activity of Integration or a practical that is not archived, by whoever may manage it. A follow-up task takes independent or exam, never guided.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ActivityGuidanceInput"];
+                };
+            };
+            responses: {
+                /** @description The version published */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityGuidance"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{id}/discussions/{squad}/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write, as the class's teacher, in a squad's discussion of an activity
+         * @description Only the teacher of the squad's class writes here, and only where that class reads the activity (its level and subject, and its school's own activity or Maple's) and the activity's discussion is not closed: every other caller gets 404. The text is held to the squads' safety rule (400 held_back). pin puts the message at the top of the discussion in place of the last one pinned for the same learners; a reply cannot be pinned. The message is for learners who have handed in, unless while_working is sent on an activity discussed while it is worked on (open); a reply is read by whoever reads the message it answers. Staff read the discussion, take a message out and decide what was reported with the class-squads routes.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                        /** Format: int64 */
+                        reply_to?: number | null;
+                        pin?: boolean;
+                        while_working?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The message as written */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityDiscussionMessage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                429: components["responses"]["TooManyRequests"];
             };
         };
         delete?: never;
@@ -53281,7 +54756,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The learner's study squads, their messages and tasks */
+        /**
+         * The learner's study squads, their messages and tasks
+         * @description A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. Writing in a squad and ticking its tasks ask the same. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -53308,6 +54786,7 @@ export interface paths {
                             squads: {
                                 [key: string]: unknown;
                             }[];
+                            discover: components["schemas"]["DiscoverSquad"][];
                         };
                     };
                 };
@@ -53331,7 +54810,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Write in a study squad */
+        /**
+         * Write in a study squad
+         * @description A squad's chat is open only where somebody looks after it: the squad belongs to a class, whose teacher and school leaders read it, and the API was started with squad chat on (SQUAD_CHAT_OPEN; off by default until the teacher's screen exists). Otherwise a member is refused with chat_closed and the reason, and nothing is stored.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -53358,12 +54840,17 @@ export interface paths {
                         "application/json": {
                             id: string;
                             who: string;
+                            /** @description Its time of day in Uganda */
                             time: string;
+                            /** Format: date-time */
+                            sent: string;
                             text: string;
+                            /** @description The message carries a link: nobody in the squad sees it until a moderator keeps it */
+                            held: boolean;
                         };
                     };
                 };
-                /** @description Message body is required. (missing_body) */
+                /** @description Message body is required. (missing_body); the message is held back, with the reason for the writer: a phone number, an email address, unkind words or over 500 characters (held_back) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -53373,7 +54860,7 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                /** @description You are not a member of this study squad. (forbidden) */
+                /** @description You are not a member of this study squad. (forbidden); the squad's chat is closed, with the reason for the writer (chat_closed) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -53456,6 +54943,2294 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/v1/learner/squads/{slug}/reports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report a problem in a study squad to the people who look after it
+         * @description A member reports a message, or the squad itself when message_id is left out. The class's teacher is sent a notice that carries neither the report nor the message; the report is read only by the class's teacher and the school's leaders, never by other members. Reporting the same thing again while the first report is open returns that report (200).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The message's id as the squad's chat gives it */
+                        message_id?: string;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Already reported and still open */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            /** @description Whether the squad has a teacher who was told; false in a squad that belongs to no class */
+                            notified: boolean;
+                        };
+                    };
+                };
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            /** @description Whether the squad has a teacher who was told; false in a squad that belongs to no class */
+                            notified: boolean;
+                        };
+                    };
+                };
+                /** @description Say what is wrong, in up to 500 characters. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description You are not a member of this study squad. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description That message isn't in this squad. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The study squads a teacher or school leader looks after
+         * @description The running squads of the classes the caller teaches, of those a teacher made them the co-moderator of and, for a school's leaders, of every class at their school: each with its topic, the learners in it today, its messages, its open reports, the state of its chat and what the chat still needs. classes are the ones to choose from: those the caller teaches one subject to, and those whose squads they look after, the ones with squads first. Anyone else gets empty lists.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            squads: components["schemas"]["ClassSquad"][];
+                            classes: {
+                                /** Format: int64 */
+                                id: number;
+                                /** @description The stream all its learners are in, else its level */
+                                name: string;
+                                subject: string;
+                                /** @description Whether the caller teaches it, and so may make squads of it */
+                                own: boolean;
+                                /** @description The class's teacher */
+                                teacher: string;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /**
+         * The class's teacher makes a study squad for the class's one subject
+         * @description A study squad is made by the teacher of a class, for the one subject that class teaches: the subject is the class's (the school's own name for it, else the curriculum's, else the one a teacher's own class space names) and is never sent. The squad studies one topic of the class's curriculum towards outcomes of that topic, and starts with at least two learners, listed in the order sent; each must have a place in the class today and may be in other squads of the class. The name passes the squads' safety rule. The squad's chat starts closed. Only the class's teacher may: every other caller, a school's leader included, gets 404. Written to the school's activity log.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClassSquadSettings"] & {
+                        /** Format: int64 */
+                        class_id: number;
+                        /** Format: int64 */
+                        topic_id: number;
+                        outcome_ids: number[];
+                        learner_ids: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad as made */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description A setting is missing or wrong, the topic or an outcome is not the class's, too few or too many learners, a learner sent twice or without a place in the class, or a class that teaches no one subject. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such class among those the caller teaches. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The class already has a squad of that name. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/members/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The class's teacher places more of the class's learners in one of its study squads
+         * @description Each learner must have a place in the class today. One already in this squad stays as they are; one who was taken out is put back. Only the class's teacher may: every other caller gets 404. Written to the school's activity log.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        learner_ids: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad with its learners */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description No learner, one sent twice, or one without a place in the class. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those of the caller's classes. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The squad holds no more learners. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A class's study squad as the people who look after it read it
+         * @description Everyone who joined, by name, with whether they have a place in the class today and whether they were taken out; the latest 200 messages, oldest first, including those taken out (kept as the school's evidence); what the squad is for, how it runs, and what its chat still needs. Only the class's teacher, the squad's co-moderator and the school's leaders may read it: every other caller, a member of the squad included, gets 404.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/resources/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a study squad studies from, and what its teacher may still give it
+         * @description The library is what is published for the class's subject and level, Maple's own or the school's, the class's own lessons that were held and recorded, and past papers mapped to that subject and level; what is on the squad's topic comes first. Never a teacher's guide. A resource that leaves the library leaves the squad.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadStudy"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * The class's teacher gives the squad something from its library
+         * @description Giving what the squad already has changes nothing. At most 30 at a time. The squad's learners see it on their Squad page. Written to the squad's log and the school's.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        ref: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadStudy"];
+                    };
+                };
+                /** @description It is not in this class's library. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description The caller does not teach the squad's class. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The squad has 30 already. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/resources/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The class's teacher takes a resource back from the squad */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        ref: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadStudy"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description The caller does not teach the squad's class, or the squad does not have it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/progress/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Each learner's own marked work before the squad and since
+         * @description Marked activity work on the squad's outcomes, or on its topic's where it names none. The squad begins for a learner on the later of its first day and the day they joined. Work done alone is taken over later work done with help. Never a group's mark. Beside it stands how each took part, which is never a mark: the messages that stand, and their own parts of the squad's group work. Time online and reactions are not counted. Learners never read it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            learners: components["schemas"]["ClassSquadProgress"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * The class's teacher changes how a study squad runs
+         * @description Every setting is sent. The maximum can't be less than the learners who are in the squad. Only the class's teacher may: every other caller gets 404. Written to the squad's log and the school's.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClassSquadSettings"];
+                };
+            };
+            responses: {
+                /** @description The squad as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description A setting is missing or wrong; the detail says which. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such running study squad among those of the caller's classes. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The class already has a squad of that name. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/moderate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Become a study squad's moderator
+         * @description The class's teacher, or the co-moderator they named, takes responsibility for the squad's chat. A chat whose moderator leaves the class or the school takes no more messages.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The squad as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such running study squad among those the caller looks after. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/chat/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open, pause or close a study squad's chat
+         * @description A squad's chat starts closed. Only the class's teacher opens it, once everything in the squad's setup is done (every other caller gets 404). Whoever looks after the squad may pause or close it, and says why. The reason is kept in the squad's own log and not in the school's.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        chat: "open" | "paused" | "closed";
+                        /** @description Needed to pause or close */
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description No such state, or no reason. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such running study squad among those the caller looks after. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The set-up is not done; the detail names the first thing missing (setup_incomplete). Or a closed chat was asked to pause (conflict). */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/end/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The class's teacher ends a study squad
+         * @description Its chat closes and its learners no longer see it. Its record is kept, and the squads' log still shows it. Only the class's teacher may.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description Say why, in up to 300 characters. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such running study squad among those of the caller's classes. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/members/{learner}/role/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The class's teacher gives a learner a role in a study squad
+         * @description An empty role takes it away.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        role: components["schemas"]["ClassSquadRole"];
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description No such role. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such running study squad, or the learner is not in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/members/{learner}/mute/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a learner writing in a study squad for some days
+         * @description The learner may still read. The mute lasts through today and the days given after it; 0 lets them write again. Whoever looks after the squad may.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {integer} */
+                        days: 0 | 1 | 3 | 7;
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description Not one of the lengths offered. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such running study squad, or the learner is not in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/members/{learner}/move/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The class's teacher moves a learner to another study squad of the class
+         * @description Taken out of this squad and placed in the other, or neither.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        to: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description The other squad is not of the same class. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such running study squad, or the learner is not in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The other squad holds no more learners. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/groups/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The class's teacher shares the class out into study squads
+         * @description Every group becomes a squad, or none does. Each works towards all its topic's outcomes, starts today and has the rules the class's latest squad has (Maple's own for its first). Only the class's teacher may.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        class_id: number;
+                        max_members: number;
+                        groups: {
+                            name: string;
+                            /** Format: int64 */
+                            topic_id: number;
+                            learner_ids: number[];
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The squads made */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            squad_ids: number[];
+                        };
+                    };
+                };
+                /** @description A group is wrong; the detail says how. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such class among those the caller teaches. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The class already has a squad of that name. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/roster/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a teacher makes a study squad of a class from
+         * @description The class's learners, the topics of its curriculum with their outcomes, the colleagues who may help moderate, and the rules to start from. Only the class's teacher may read it.
+         */
+        get: {
+            parameters: {
+                query: {
+                    class: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadRoster"];
+                    };
+                };
+                /** @description No class was named. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such class among those the caller teaches. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/groups/suggest/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * How a class could be shared out into study squads for one topic
+         * @description A proposal for the class's teacher alone, who changes it and sends it to groups/; nothing is stored. mixed, gaps, revision and recommended are worked out by Maple's Python analytics from each learner's latest verified level on the topic's outcomes, sent without names or accounts; random and project are by chance. When the work can't be compared the class is shared out evenly and each reason says so. Every learner in the class is placed once, and the squads' sizes differ by at most one.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        class_id: number;
+                        /** @enum {string} */
+                        method: "random" | "mixed" | "gaps" | "project" | "revision" | "recommended";
+                        /** Format: int64 */
+                        topic_id: number;
+                        max_members: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description even: the work could not be compared
+                             * @enum {string}
+                             */
+                            by: "python-rules" | "chance" | "even";
+                            groups: {
+                                name: string;
+                                /** @description For the teacher alone; empty where chance chose. It counts learners and never names them */
+                                why: string;
+                                learner_ids: number[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description The method, topic or size does not fit the class, with the reason. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a class the caller teaches. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/tasks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The group work of the study squads a teacher or school leader looks after
+         * @description Each is a class group project given to a squad, which is one of the project's teams, so it is marked where every project is. A draft has no team and its learners see nothing of it. The team is the squad's learners on the day it was given or published; who joins later is not in it. The first due comes first.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tasks: components["schemas"]["ClassSquadTask"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/tasks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The group projects a study squad may still be given
+         * @description Those written at the class's school for its subject and level, drafts too, that the squad doesn't have.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            projects: {
+                                /** Format: int64 */
+                                id: number;
+                                title: string;
+                                /** @enum {string} */
+                                status: "draft" | "published";
+                                group_size: number;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * The class's teacher gives a study squad a group project
+         * @description The squad's learners who are in the class that day become a team, with the responsibilities they have in the squad, and are told; for a draft, that happens when it is published. While a squad has it the project stays group work for the same class and subject. Only the class's teacher may. Written to the squad's log and the school's.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        activity_id: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description Not a group project of the class, or the squad does not fit it, with the reason. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a study squad of a class the caller teaches. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The squad has it already, or its settings switch group work off. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/tasks/{activity}/remind/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The class's teacher asks a learner for their own part of the group work
+         * @description The learner alone is told, at most once a day.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        learner_id: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSquadDetail"];
+                    };
+                };
+                /** @description No learner was named. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a learner of this work, or not a squad of a class the caller teaches. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Their part is in, they were reminded in the last day, or they have left the class. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/log/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What happened in the study squads a teacher or school leader looks after
+         * @description The latest first, over 120 days and up to 1,000 events, with squads that have ended. Reasons are the words staff gave. Anyone else gets an empty list.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            events: components["schemas"]["ClassSquadEvent"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/messages/{message}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a message out of a class study squad
+         * @description Learners no longer see the message; it is kept, with who took it out and why, for the people who look after the squad. Written to the school's activity log without the message or the reason. A case that waits on the message is decided as remove. Asking again changes nothing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    message: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
+                /** @description Explain your decision in the private note, up to 1,000 characters. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after, or no such message in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The headteacher or deputy decides, or has decided, about this message. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/members/{learner}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a learner out of a class study squad
+         * @description The learner no longer reads or writes in the squad and cannot join it again by themselves; what they wrote stays. Written to the school's activity log without the reason.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
+                /** @description Say why, in a few words, up to 300 characters. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after, or the learner never joined it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/members/{learner}/restore/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a learner back in a class study squad
+         * @description Undoes taking the learner out. Written to the school's activity log.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after, or the learner never joined it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The squad holds no more learners. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/cases/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The moderation queue of the squads a teacher or school leader looks after
+         * @description One case for each message learners reported, however many did, one for the squad itself when no message was named, one for each message held because it carries a link, and one for each message staff escalated. The cases that wait come first, then the latest decided, up to 200, squads that have ended included. Who reported is never sent. A report of what staff wrote goes to the headteacher and deputies, already escalated, and is not listed for its writer. thread is up to ten messages on each side of the one the case is about. Anyone else gets an empty list.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            cases: components["schemas"]["ClassSquadCase"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/cases/{case}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide a case
+         * @description keep shows the message to the squad, remove takes it out, escalate hides it and tells the school's headteacher and deputies, who alone then decide it. remove and escalate need a private note. Written to the school's activity log without the note.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    case: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "keep" | "remove" | "escalate";
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
+                /** @description An unknown decision, no private note where one is needed, or a case about the whole squad has no message to remove. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such case among those of the squads the caller looks after. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The case is decided, the headteacher or deputy decides it now, or the school has nobody else to escalate to. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write in a class study squad's own room as staff
+         * @description Only the class's teacher and the squad's co-moderator write here, whether or not the chat is open to learners. The text is held to the squads' safety rule.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                        };
+                    };
+                };
+                /** @description The message is held back, with the reason. (held_back) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller guides. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/messages/{message}/restore/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a message back
+         * @description The squad sees the message again. A case that waits on it is decided as keep. Asking again changes nothing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    message: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after, or no such message in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The headteacher or deputy decides, or has decided, about this message. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/messages/{message}/escalate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Escalate a message
+         * @description Opens a case about the message, or takes the one that waits, and escalates it as cases/{case}/decide/ does.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    message: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
+                /** @description Explain your decision in the private note. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after, or no such message in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The case is escalated already, or the school has nobody else to escalate to. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/messages/{message}/pin/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pin or unpin a message
+         * @description Only the class's teacher and the squad's co-moderator may, on a message of the squad's own room that learners can read.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    message: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        pinned: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
+                /** @description Say what to change. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after, or no such message in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/messages/{message}/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark an explanation as correct, or take the mark away
+         * @description Only the class's teacher and the squad's co-moderator may, on a message of the squad's own room that learners can read. Marking a message correct takes away its correction.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    message: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        verified: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
+                /** @description Say what to change. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after, or no such message in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/messages/{message}/correct/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write a correction under a message
+         * @description Only the class's teacher and the squad's co-moderator may, on a message of the squad's own room that learners can read. An empty text takes the correction away; a correction takes away the mark that the message is correct.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    message: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
+                /** @description The correction is held back, with the reason. (held_back) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such study squad among those the caller looks after, or no such message in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/shared/classroom/{slug}/": {
@@ -55888,6 +59663,311 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @enum {string} */
+        ClassSquadChat: "open" | "paused" | "closed";
+        /** @enum {string} */
+        ClassSquadRole: "" | "Coordinator" | "Researcher" | "Analyst" | "Presenter" | "Reviewer";
+        ClassSquadFace: {
+            /** Format: int64 */
+            learner_id: number;
+            name: string;
+            photo: string;
+        };
+        ClassSquadResource: {
+            /** @description item: or lesson: and its id, or paper: and its board, subject and year */
+            ref: string;
+            /** @enum {string} */
+            kind: "book" | "video" | "lesson" | "paper";
+            title: string;
+            detail: string;
+        };
+        ClassSquadStudy: {
+            resources: components["schemas"]["ClassSquadResource"][];
+            library: components["schemas"]["ClassSquadResource"][];
+        };
+        /** @description One piece of a learner's marked work; null while there is none */
+        ClassSquadWork: {
+            task: string;
+            marks: number;
+            max: number;
+            /**
+             * @description Work whose discussion was open while it was done counts as helped
+             * @enum {string}
+             */
+            support: "alone" | "helped" | "unknown";
+        } | null;
+        ClassSquadTask: {
+            /** Format: int64 */
+            squad_id: number;
+            /** Format: int64 */
+            activity_id: number;
+            /**
+             * Format: int64
+             * @description The project's team; 0 for a draft
+             */
+            team_id: number;
+            title: string;
+            brief: string;
+            /**
+             * @description marked: every learner has been assessed
+             * @enum {string}
+             */
+            status: "draft" | "in_progress" | "submitted" | "marked";
+            /** Format: date-time */
+            due_at: string | null;
+            /** Format: date-time */
+            submitted_at: string | null;
+            /** @description The squad's own report; empty until it is handed in */
+            report: string;
+            parts: (components["schemas"]["ClassSquadFace"] & {
+                role: string;
+                /** @description What the learner says they did; empty while it is missing */
+                contribution: string;
+                /** @description Reminded in the last day */
+                reminded: boolean;
+            })[];
+        };
+        ClassSquadProgress: components["schemas"]["ClassSquadFace"] & {
+            before: components["schemas"]["ClassSquadWork"];
+            after: components["schemas"]["ClassSquadWork"];
+            /** @description Messages the learner wrote in the squad that stand; none a teacher took down or is holding */
+            messages: number;
+            /** @description Their own parts of the squad's group work they have written */
+            parts_done: number;
+            /** @description The published group work they have a part in */
+            parts_given: number;
+        };
+        /** @description What a squad's chat needs before it may open, as the server finds it on each read */
+        ClassSquadSetup: {
+            class_active: boolean;
+            /** @description At least two learners of the class are in it */
+            learners_verified: boolean;
+            /** @description The moderator's name; empty when nobody moderates it, or they have left the class */
+            moderator: string;
+            rules_set: boolean;
+            reporting: boolean;
+            /** @description This server takes squad messages and checks each before it is stored */
+            server_moderation: boolean;
+            permissions: boolean;
+        };
+        ClassSquadSettings: {
+            name: string;
+            description?: string;
+            objective: string;
+            /** @description At most 12 for a new squad; one that was larger keeps its size */
+            max_members: number;
+            /** @description YYYY-MM-DD */
+            starts_on: string;
+            /** @description YYYY-MM-DD, after the start; empty for no end */
+            ends_on?: string;
+            /** Format: int64 */
+            co_moderator_id?: number | null;
+            rules: string;
+            allow_files?: boolean;
+            allow_video?: boolean;
+            allow_group_work?: boolean;
+        };
+        ClassSquad: {
+            /** Format: int64 */
+            id: number;
+            slug: string;
+            name: string;
+            subject: string;
+            /** Format: int64 */
+            class_id: number;
+            class_title: string;
+            topic: string;
+            members: number;
+            messages: number;
+            /** @description Cases of the moderation queue that wait for a decision */
+            open_cases: number;
+            chat: components["schemas"]["ClassSquadChat"];
+            setup: components["schemas"]["ClassSquadSetup"];
+            people: components["schemas"]["ClassSquadFace"][];
+        };
+        ClassSquadRoster: {
+            /** Format: int64 */
+            class_id: number;
+            learners: components["schemas"]["ClassSquadFace"][];
+            topics: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** @description 0 when the curriculum names none */
+                term: number;
+                outcomes: {
+                    /** Format: int64 */
+                    id: number;
+                    text: string;
+                }[];
+            }[];
+            co_moderators: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            }[];
+            rules: string;
+        };
+        ClassSquadEvent: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            squad_id: number;
+            squad: string;
+            /** Format: int64 */
+            class_id: number;
+            squad_ended: boolean;
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            kind: "squad_created" | "squad_ended" | "settings_changed" | "member_added" | "member_removed" | "member_muted" | "member_unmuted" | "chat_opened" | "chat_paused" | "chat_closed" | "message_removed" | "message_restored" | "case_decided" | "file_shared" | "task_assigned" | "task_submitted" | "session_ended";
+            by: string;
+            photo: string;
+            by_learner: boolean;
+            from_chat: string;
+            to_chat: string;
+            reason: string;
+            /**
+             * Format: int64
+             * @description The case a decision was about
+             */
+            case_id: number | null;
+        };
+        /**
+         * @description held: hidden from the squad until a moderator decides
+         * @enum {string}
+         */
+        ClassSquadMessageState: "shown" | "held" | "removed";
+        ClassSquadCase: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            squad_id: number;
+            squad: string;
+            /** Format: int64 */
+            class_id: number;
+            /**
+             * Format: int64
+             * @description Null for a report about the squad itself
+             */
+            message_id: number | null;
+            /**
+             * @description What opened it: learners' reports, a held link or file, or staff escalating a message
+             * @enum {string}
+             */
+            kind: "report" | "link" | "file" | "staff";
+            /** Format: date-time */
+            opened_at: string;
+            /** @description What the learners who reported it wrote, without who they are */
+            reasons: string[];
+            escalated: {
+                /** Format: date-time */
+                at: string;
+                by: string;
+                note: string;
+            } | null;
+            decided: {
+                /** @enum {string} */
+                decision: "keep" | "remove";
+                /** Format: date-time */
+                at: string;
+                by: string;
+                note: string;
+            } | null;
+            /** @description Whether the caller may decide it now */
+            may_decide: boolean;
+            thread: {
+                /** Format: int64 */
+                id: number;
+                /** Format: int64 */
+                learner_id: number | null;
+                name: string;
+                photo: string;
+                staff: boolean;
+                /** Format: date-time */
+                sent_at: string;
+                text: string;
+                state: components["schemas"]["ClassSquadMessageState"];
+                /** @description The message the case is about */
+                flagged: boolean;
+            }[];
+        };
+        /** @description A class's study squad as the people who look after it read it */
+        ClassSquadDetail: {
+            /** Format: int64 */
+            id: number;
+            slug: string;
+            name: string;
+            /** @description The one subject the squad's class teaches */
+            subject: string;
+            /** Format: int64 */
+            class_id: number;
+            class_title: string;
+            chat: components["schemas"]["ClassSquadChat"];
+            setup: components["schemas"]["ClassSquadSetup"];
+            settings: components["schemas"]["ClassSquadSettings"] & {
+                /** @description The co-moderator's name, or empty */
+                co_moderator: string;
+            };
+            /** @description Null for a squad made before squads had topics */
+            topic: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            } | null;
+            outcomes: string[];
+            members: {
+                /** Format: int64 */
+                learner_id: number;
+                name: string;
+                /** Format: date-time */
+                joined_at: string;
+                in_class: boolean;
+                photo: string;
+                role: components["schemas"]["ClassSquadRole"];
+                /** @description The last day they may not write, YYYY-MM-DD; empty when they may */
+                muted_until: string;
+                removed: {
+                    /** Format: date-time */
+                    at: string;
+                    by: string;
+                    reason: string;
+                } | null;
+            }[];
+            messages: {
+                /** Format: int64 */
+                id: number;
+                /**
+                 * Format: int64
+                 * @description Whoever wrote it
+                 */
+                learner_id: number | null;
+                name: string;
+                /** Format: date-time */
+                sent_at: string;
+                text: string;
+                /**
+                 * Format: int64
+                 * @description The activity whose discussion the message belongs to; null for the squad's own room
+                 */
+                activity_id: number | null;
+                /** @description Written by staff */
+                staff: boolean;
+                photo: string;
+                state: components["schemas"]["ClassSquadMessageState"];
+                pinned: boolean;
+                /** @description Marked by the teacher as a correct explanation */
+                verified: boolean;
+                /** @description The teacher's correction, or empty */
+                correction: string;
+                removed: {
+                    /** Format: date-time */
+                    at: string;
+                    by: string;
+                    reason: string;
+                } | null;
+            }[];
+        };
+        /** @enum {string} */
         CommandUserAction: "suspend" | "reactivate" | "reset-password" | "sign-out" | "resend-verification" | "verify-email" | "verify-founder" | "flag" | "review" | "make-admin" | "remove-admin" | "approve-role" | "decline-role";
         CommandUserRow: {
             /** Format: int64 */
@@ -57687,10 +61767,15 @@ export interface components {
          */
         ActivityLevel: "further_practice" | "developing" | "demonstrating";
         /**
-         * @description An Activity of Integration asks for written_report, data_calculations, observations or recommended_solution; a practical for observations, data_calculations, analysis or conclusion.
+         * @description An Activity of Integration asks for written_report, data_calculations, observations, recommended_solution, comparison_table or research_report; a practical for observations, data_calculations, analysis or conclusion.
          * @enum {string}
          */
-        ActivityEvidenceKind: "written_report" | "data_calculations" | "observations" | "recommended_solution" | "analysis" | "conclusion";
+        ActivityEvidenceKind: "written_report" | "data_calculations" | "observations" | "recommended_solution" | "analysis" | "conclusion" | "comparison_table" | "research_report";
+        /**
+         * @description What an Activity of Integration is set as; it is worked and marked the same whatever it is called. "" is an Activity of Integration by name
+         * @enum {string}
+         */
+        ActivityFormat: "" | "research" | "case_study" | "book_report" | "video" | "past_paper" | "group_assignment";
         /** @description A practical's brief (§30). On the activity, tasks are the procedure and materials what learners need. A supervised practical is assessed only once a teacher records how they saw it done. */
         PracticalBrief: {
             objectives: string[];
@@ -57737,6 +61822,9 @@ export interface components {
             /** Format: int64 */
             id: number;
             position: number;
+            /** @description Assesses the activity's second part; a learner's page leaves these out until their first answer is handed in */
+            second_part: boolean;
+            part: components["schemas"]["ActivityCriterionPart"];
             name: string;
             /** Format: int64 */
             competency_id: number | null;
@@ -57750,8 +61838,38 @@ export interface components {
         Activity: {
             /** Format: int64 */
             id: number;
+            format: components["schemas"]["ActivityFormat"];
+            discussion: components["schemas"]["ActivityDiscussionPolicy"];
+            /** @description The guidance as the teacher's form last held it, for staff; always null in a learner's page */
+            guidance_draft: components["schemas"]["ActivityGuidanceInput"] | null;
+            /** @description Whom the activity is given to and when it opens, for staff; always null in a learner's page */
+            settings: components["schemas"]["ActivitySettings"] | null;
+            /** @description What the teacher marks against, for staff; null for none, and always null in a learner's page */
+            teacher_guide: components["schemas"]["ActivityTeacherGuide"] | null;
+            /** @description The teacher's form as it was last left, for staff; it decides nothing, and is always null in a learner's page */
+            form: {
+                [key: string]: unknown;
+            } | null;
+            /** @description What each task in order asks for and carries; empty where no task has any */
+            task_details: components["schemas"]["ActivityTaskDetail"][];
+            /** @description What the teacher says should follow the activity, for staff; null for nothing, and always null in a learner's page */
+            follow_up_rule: components["schemas"]["ActivityFollowUpRule"] | null;
+            /** @description Whether the activity has a second part. A learner reads this from the start, so their page can show a locked Part 2; what the second part asks stays out of second_part until their first answer is handed in */
+            has_second_part: boolean;
+            /** @description What both parts together are marked out of; null where no criterion carries marks. A learner reads it from the start, though the second part's criteria are left out of rubric until then */
+            total_marks: number | null;
+            /** @description The situation's figures as a table for the learner's activity page; null for an activity without one */
+            situation: components["schemas"]["ActivitySituation"] | null;
+            /** @description One of Maple's pictures (under /api/v1/site/assets/) for the head of the learner's activity page; "" for none */
+            hero_picture: string;
+            /** @description What the learner will learn, a few short lines in the teacher's own words for the card on the learner's activity page; empty where the teacher wrote none, and the page then shows the outcomes the activity assesses */
+            learning_goals: string[];
+            /** @description A follow-up task: in no learner's list, met only by a learner a teacher schedules it for */
+            follow_up_only: boolean;
             /** @enum {string} */
             kind: "integration" | "project" | "practical";
+            /** @description A changed condition the learner meets after handing in their first answer. Null for an activity without one, and in a learner's page until their first answer is handed in; a learner never gets its teacher_notes. */
+            second_part: components["schemas"]["ActivitySecondPart"] | null;
             /** @description The assessment construct an S5–S6 Activity of Integration assesses, one of its topics' (NR12), or null. */
             construct: {
                 /** Format: int64 */
@@ -57833,7 +61951,166 @@ export interface components {
                 bases: components["schemas"]["ActivityBasis"][];
             };
         };
+        ActivitySecondPart: {
+            /** @description What the second part asks */
+            prompt: string;
+            /** @description For staff; always "" in a learner's page */
+            teacher_notes: string;
+            /** @description The condition that changed and the questions the second part asks, as the activity page draws them; null for a second part that is its prompt alone */
+            detail: components["schemas"]["ActivitySecondPartDetail"] | null;
+        };
+        /** @description An activity's situation as a table: each column is a thing compared and each row one fact about each of them. A row has exactly one cell for each column. */
+        ActivitySituation: {
+            /** @description The heading over the rows' names, such as Business details */
+            title: string;
+            columns: {
+                label: string;
+                /** @description One of Maple's pictures (under /api/v1/site/assets/); "" for none */
+                picture: string;
+            }[];
+            rows: {
+                label: string;
+                /** @description The row's name where the table is drawn narrow; the label when left out */
+                short: string;
+                cells: components["schemas"]["ActivitySituationCell"][];
+            }[];
+        };
+        /** @description An amount of money (amount and currency) or a few words (text), never both */
+        ActivitySituationCell: {
+            /** Format: int64 */
+            amount?: number;
+            currency?: string;
+            text?: string;
+        };
+        ActivitySecondPartDetail: {
+            title: string;
+            intro: string;
+            /** @description The heading over the questions */
+            heading: string;
+            /** @description The note under the copy of the situation's table */
+            table_note: string;
+            /**
+             * @description The kind of thinking it asks for
+             * @enum {string}
+             */
+            challenge: "" | "condition" | "constraint" | "resource" | "alternative" | "error" | "defend" | "assumption" | "compare" | "context" | "design";
+            /** @description How long it should take */
+            minutes: number | null;
+            /** @description Whether the learner's page works out the change as a percentage; otherwise learners work it out themselves */
+            show_percent: boolean;
+            /** @description Whether the learner's squad may talk the second part over once the first answer is handed in */
+            squad_before: boolean;
+            /** @description The one figure of the situation that changes; null when the change is not one figure */
+            change: {
+                label: string;
+                currency: string;
+                /** Format: int64 */
+                from: number;
+                /** Format: int64 */
+                to: number;
+                picture: string;
+                /** @description What the figure is for, such as per bag */
+                per: string;
+            } | null;
+            questions: components["schemas"]["ActivityPartQuestion"][];
+        };
+        /** @description A question of a second part. text takes words; figures takes a short value for each of its fields; choice takes one of its options and the reason for it. */
+        ActivityPartQuestion: {
+            /** @enum {string} */
+            kind: "text" | "figures" | "choice";
+            prompt: string;
+            placeholder: string;
+            /** @description The figures a figures question asks for (1 to 6); empty for the other kinds */
+            fields: {
+                key: string;
+                label: string;
+            }[];
+            /** @description The answers a choice question offers (2 to 6); empty for the other kinds */
+            options: string[];
+        };
+        /** @description A learner's answer to one question of a second part; the server keeps only what the question asks and answers all three, an unused one as "" or an empty object */
+        ActivityPartAnswer: {
+            text: string;
+            /** @description Keyed by the question's field keys */
+            figures: {
+                [key: string]: string;
+            };
+            choice: string;
+        };
+        /** @description A learner's first answer step by step, as the activity page takes it. The server writes the same work into the attempt's understanding, plan and response in words, so the teacher's marking page and each kept hand-in read it as text. A change of approach is recorded, never marked down. The boxes are bounded (Understand 1,500 characters each; why and prediction 1,000 each; a plan step 150, up to 10 of them; an answer 2,000; a note on a change 500; a look-back answer 600). Every part is sent and every part is answered, an empty one as "" or an empty list. */
+        ActivityWork: {
+            /**
+             * @description The step the learner is on
+             * @enum {string}
+             */
+            step: "understand" | "plan" | "solve" | "reflect";
+            understand: {
+                /** @description What the learner is being asked to do */
+                task: string;
+                /** @description Which information matters */
+                information: string;
+            };
+            plan: {
+                strategies: ("table" | "diagram" | "parts" | "backwards" | "formula" | "compare" | "simpler" | "own")[];
+                why: string;
+                steps: string[];
+                prediction: string;
+            };
+            solve: {
+                /** @description An answer for each of the activity's tasks in order; "" for one not answered yet */
+                answers: string[];
+                changes: {
+                    not_working: string;
+                    /** @enum {string} */
+                    strategy: "table" | "diagram" | "parts" | "backwards" | "formula" | "compare" | "simpler" | "own";
+                    why: string;
+                }[];
+                checks: ("answered" | "reasoning" | "calculations" | "units" | "sense")[];
+            };
+            /** @description The learner's look back before handing in, keyed by sense, assumptions, evidence and prediction */
+            reflect: {
+                [key: string]: string;
+            };
+        };
         ActivityInput: {
+            /** @description The support the work has. A draft keeps it (guidance_draft), and publishing the activity publishes it as the next version unless nothing changed. Left out, an edit keeps what is stored. */
+            guidance?: components["schemas"]["ActivityGuidanceInput"] | null;
+            /** @description Whom the activity is given to and when it opens. Left out, a new activity goes to everyone at its class level and an edit keeps what is stored */
+            settings?: components["schemas"]["ActivitySettings"];
+            /** @description What the teacher marks against. Left out, an edit keeps what is stored */
+            teacher_guide?: components["schemas"]["ActivityTeacherGuide"];
+            /** @description For each task in order, one of the activity's outcomes and an item its learners may open in the library. Left out, an edit keeps what is stored */
+            task_details?: {
+                /** Format: int64 */
+                competency_id?: number | null;
+                /** @description A library item's id, or "" for none */
+                resource_id?: string;
+            }[];
+            /** @description Only for an Activity of Integration. Left out, an edit keeps what is stored */
+            format?: components["schemas"]["ActivityFormat"];
+            /** @description The teacher's form as it was left */
+            form?: {
+                [key: string]: unknown;
+            } | null;
+            /** @description What should follow the activity. Left out, an edit keeps what is stored; on false takes it away. A draft may hold one that is not finished */
+            follow_up_rule?: components["schemas"]["ActivityFollowUpRuleInput"];
+            /** @description Writes a follow-up task: an Activity of Integration or a practical kept out of learners' lists, which a teacher schedules for a learner whose work is assessed. Settled when the activity is written: left out, a new activity is a class activity and a rewrite keeps what is stored; a rewrite that changes it is refused. */
+            follow_up_only?: boolean;
+            /** @description A second part for an Activity of Integration or a practical. It needs what it asks (prompt), at least one criterion marked second_part and at least one criterion left for the first answer. Fixed once a learner starts, as the task is. */
+            second_part?: {
+                prompt: string;
+                teacher_notes?: string;
+                /** @description The condition that changed and the second part's questions (1 to 8) for the learner's activity page; left out, the second part is its prompt alone */
+                detail?: components["schemas"]["ActivitySecondPartDetail"] | null;
+            } | null;
+            /** @description The situation's figures as a table for the learner's activity page; left out for none */
+            situation?: components["schemas"]["ActivitySituation"] | null;
+            /** @description One of Maple's pictures (under /api/v1/site/assets/) for the head of the learner's activity page */
+            hero_picture?: string;
+            /** @description What the learner will learn, up to 6 short lines in the teacher's own words; blank lines are dropped, and an edit keeps only what it sends */
+            learning_goals?: string[];
+            /** @description When the activity's study squads may discuss it. Left out, a new activity is discussed after hand-in and an edit keeps what is stored */
+            discussion?: components["schemas"]["ActivityDiscussionPolicy"];
             /**
              * @description Defaults to integration; can't change once written
              * @enum {string}
@@ -57890,6 +62167,9 @@ export interface components {
                     evidence?: string;
                     descriptors: components["schemas"]["ActivityDescriptors"];
                     max_marks?: number | null;
+                    /** @description Assesses the activity's second part; refused when the activity has none */
+                    second_part?: boolean;
+                    part?: components["schemas"]["ActivityCriterionPart"];
                 }[];
             };
             publish?: boolean;
@@ -57897,6 +62177,10 @@ export interface components {
         ActivitySummary: {
             /** Format: int64 */
             id: number;
+            /** @description A follow-up task, which learners do not find in their lists */
+            follow_up_only: boolean;
+            /** @description What it is marked out of; null for work assessed by level alone */
+            total_marks: number | null;
             /** @enum {string} */
             kind: "integration" | "project" | "practical";
             title: string;
@@ -58206,10 +62490,27 @@ export interface components {
             comment?: string;
         };
         ActivityAttempt: {
+            /** @description The first answer step by step, for work written on the activity page; null for work written as plain text. understanding, plan and response hold the same work in words */
+            work: components["schemas"]["ActivityWork"] | null;
+            /** @description The answer to each question of a second part that asks questions, in order; empty otherwise. second_response holds the same in words */
+            second_answers: components["schemas"]["ActivityPartAnswer"][];
+            /** @description The learner's answer to the activity's second part; "" until they write one */
+            second_response: string;
+            /**
+             * Format: date-time
+             * @description When the second part was handed in
+             */
+            second_handed_in_at: string | null;
             /** Format: int64 */
             id: number;
+            /** @description The learner's answer to the Understand step: what the task asks and which limits matter */
+            understanding: string;
             /** @enum {string} */
             status: "in_progress" | "submitted" | "returned" | "assessed";
+            /** @description Counts the learner's changes to this work; sent back in If-Match when saving */
+            revision: number;
+            /** @description The work as it was each time it was handed in, the first time first. Improving returned work changes the attempt, never these. Work handed in and returned before these were kept has none for those times. */
+            handed_in: components["schemas"]["ActivitySubmission"][];
             /** @description How a teacher saw a practical done; null until one is recorded, and for any other kind */
             verification: components["schemas"]["PracticalVerification"] | null;
             plan: string;
@@ -58235,6 +62536,8 @@ export interface components {
             assessment: {
                 /** @enum {string} */
                 outcome: "assessed" | "returned";
+                /** @description True when this assessment replaced an earlier one of the same work */
+                corrected: boolean;
                 feedback: string;
                 /** Format: date-time */
                 assessed_at: string;
@@ -58251,8 +62554,490 @@ export interface components {
         LearnerActivity: {
             activity: components["schemas"]["Activity"];
             attempt: components["schemas"]["ActivityAttempt"] | null;
+            /** @description The support for this work: the version the learner started on or, before they start, the one they would start on. Null for an activity without guidance and for work started before it had any. */
+            guidance: components["schemas"]["ActivityGuidance"] | null;
+            /** @description The teacher of the class the learner reads the activity through, for the page's teacher card. Null for a subject no class of theirs covers. */
+            teacher: components["schemas"]["ActivityPageTeacher"] | null;
+            /** @description The class's study squad, for a learner who is in it today. Null where the class has none or the learner is not in it. */
+            squad: components["schemas"]["ActivityPageSquad"] | null;
+            /** @description What the teacher scheduled to follow the assessed work. Null until they schedule a plan; a draft or a cancelled plan is never told. */
+            follow_up_plan: components["schemas"]["LearnerFollowUpPlan"] | null;
+        };
+        /** @description A follow-up plan as its learner reads it: what to do and the teacher's words to them, never the teacher's own notes, the parent's guidance or the retention day. */
+        LearnerFollowUpPlan: {
+            /** @description The teacher's words to the learner */
+            message: string;
+            /** @description The skill the plan works on, at the level the assessment that stands gave */
+            skill: {
+                name: string;
+                /** @enum {string} */
+                level: "further_practice" | "developing" | "demonstrating";
+            } | null;
+            items: components["schemas"]["LearnerFollowUpPlanItem"][];
+        };
+        LearnerFollowUpPlanItem: {
+            /** @enum {string} */
+            kind: "video" | "book" | "exercise" | "squad" | "task";
+            /** @description Its name; "" for the unseen task until the day it opens */
+            title: string;
+            /** @description The day it is to be done by, or the day the task opens; "" where it has none */
+            on: string;
+            /** @enum {string} */
+            status: "scheduled" | "in_progress" | "submitted" | "completed" | "assessed" | "overdue";
+            minutes: number | null;
+            /** @description What opens it: a library item's or an exercise's id, a squad's address, or the task's activity once it has opened; "" where the learner cannot open it */
+            target: string;
+            /**
+             * Format: int64
+             * @description The study recommendation that set it; null for the task
+             */
+            study: number | null;
+        };
+        ActivityPageTeacher: {
+            name: string;
+            /** @description A link to the teacher's picture, or "" when they have none: the photo they uploaded, else the picture of their published page, else the one their account holds among the site's own. */
+            photo: string;
+            /** @description The handle of the teacher's published public page */
+            page: string;
+        };
+        ActivityPageSquad: {
+            slug: string;
+            name: string;
+            /** @description Everyone in the squad today, the learner included. */
+            members: number;
+            /** @description Pictures of up to six members; none in the discussion's own read. */
+            faces: string[];
+            /** @description Why the squad's discussion of this activity is not open to the learner as their work stands, in words the page shows; "" when it is open to them. */
+            discussion_closed: string;
+        };
+        /**
+         * @description The teacher's collaboration policy for an activity. after_hand_in (the default) is work assessed alone: a learner's squad discusses it only once the learner has handed in everything it asks. open lets a squad talk while it works on the first answer; a second part is still answered alone. closed is no discussion.
+         * @enum {string}
+         */
+        ActivityDiscussionPolicy: "after_hand_in" | "open" | "closed";
+        ActivityDiscussion: {
+            squad: components["schemas"]["ActivityPageSquad"];
+            /** @description Why the discussion is not open to the learner; "" when it is. While closed, pinned is null and messages and members are empty. */
+            closed: string;
+            /** @description Why the learner may read but not write; "" when they may write. */
+            write_closed: string;
+            /** @description The message the class's teacher pinned last among those the learner may read. It is not also in messages. */
+            pinned: components["schemas"]["ActivityDiscussionMessage"] | null;
+            /** @description The messages that began a thread, oldest first, each with its replies; the latest 300 messages in all. */
+            messages: components["schemas"]["ActivityDiscussionMessage"][];
+            /** @description Everyone in the squad today, as the squad names and pictures them. No account id is sent. */
+            members: {
+                name: string;
+                photo: string;
+            }[];
+        };
+        ActivityDiscussionMessage: {
+            /** Format: int64 */
+            id: number;
+            /** @description A member by the name the squad shows, the class's teacher by their own. */
+            author: string;
+            /** @description A link to the writer's picture, or "". */
+            photo: string;
+            /** @description Written by the class's teacher */
+            teacher: boolean;
+            /** @description Written by the caller */
+            mine: boolean;
+            /** Format: date-time */
+            sent_at: string;
+            text: string;
+            /** @description The messages written under this one, oldest first; a reply has none of its own. */
+            replies: components["schemas"]["ActivityDiscussionMessage"][];
+        };
+        /** @description One published version of an activity's guidance. It holds nothing a learner may not read. */
+        ActivityGuidance: {
+            /** @description Counts the activity's versions of guidance from 1 */
+            binding_version: number;
+            /** @description The learning framework's key, such as maple-think */
+            framework: string;
+            framework_version: number;
+            mode: components["schemas"]["ActivitySupportMode"];
+            /** @description The framework's four steps in order */
+            steps: components["schemas"]["ActivityGuidanceStep"][];
+            /** @description Whether the learner may open their own notes while working */
+            playbook_allowed: boolean;
+            /** @description The strategies the Plan step offers; empty where the learner finds one unaided */
+            strategies: components["schemas"]["ActivityStrategy"][];
+            /** @description Whether a chosen strategy needs its reason before hand-in */
+            explain_strategy: boolean;
+            /** @description What the learner may tick before handing in */
+            checks: components["schemas"]["ActivityCheck"][];
+            /** @description A prompt for each task in order, "" for none; may be shorter than the tasks */
+            task_prompts: string[];
+            /** @description The question asked with the teacher's feedback; "" for the page's own */
+            after_marking: string;
+            /** Format: date-time */
+            published_at: string;
+        };
+        ActivityGuidanceStep: {
+            /** @enum {string} */
+            key: "understand" | "plan" | "solve" | "reflect";
+            label: string;
+            /** @description The teacher's prompts for the step as one text; empty for work without prompts */
+            prompt: string;
+            prompts: string[];
+            /** @description Whether the step needs a response before hand-in */
+            required: boolean;
+            /** @description Whether the step may be shown on a photographed notebook page */
+            photos: boolean;
+            /**
+             * @description When the step opens; Reflect opens with the teacher's feedback where the guidance was not written in detail
+             * @enum {string}
+             */
+            availability: "always" | "after_return_or_assessment";
+        };
+        /**
+         * @description guided: prompts are shown. light: prompts stay folded until the learner opens them. structured: prompts are shown for work led step by step. independent: no prompts. exam: no prompts and no notes. Only independent and exam work counts as independent.
+         * @enum {string}
+         */
+        ActivitySupportMode: "guided" | "light" | "structured" | "independent" | "exam";
+        /** @enum {string} */
+        ActivityStrategy: "table" | "diagram" | "parts" | "backwards" | "formula" | "compare" | "simpler" | "own";
+        /** @enum {string} */
+        ActivityCheck: "answered" | "reasoning" | "calculations" | "units" | "sense";
+        /** @description Guidance as the teacher's activity form writes it, for an Activity of Integration. Prompts are kept in the teacher's draft whatever the level of support, and left out of what is published for work without prompts. */
+        ActivityGuidanceDetail: {
+            /** @description Any of understand, plan, solve and reflect */
+            steps?: {
+                [key: string]: {
+                    prompts?: string[];
+                    required?: boolean;
+                    photos?: boolean;
+                };
+            };
+            strategies?: components["schemas"]["ActivityStrategy"][];
+            explain_strategy?: boolean;
+            checks?: components["schemas"]["ActivityCheck"][];
+            task_prompts?: string[];
+            after_marking?: string;
+        };
+        /**
+         * @description The step of the work a criterion marks, or "" for the whole of it
+         * @enum {string}
+         */
+        ActivityCriterionPart: "" | "understand" | "plan" | "solve" | "reflect";
+        ActivityAudience: {
+            /**
+             * @description Everyone at the class level in the school, one class, chosen study squads of a class, or chosen learners of a class
+             * @enum {string}
+             */
+            to: "level" | "class" | "squads" | "learners";
+            /**
+             * Format: int64
+             * @description The class
+             */
+            class_id: number | null;
+            squad_ids: number[];
+            learner_ids: number[];
+        };
+        ActivityFormNamed: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        ActivityFormClass: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** @description The one stream all its learners are in; "" where they come from several or none */
+            stream: string;
+            /** Format: int64 */
+            class_level_id: number;
+            /** @description Such as S1 */
+            level: string;
+            /** @description Such as Lower Secondary */
+            education_level: string;
+            country: string;
+            /** Format: int64 */
+            institution_id: number;
+            institution: string;
+            /** Format: int64 */
+            subject_id: number;
+            subject: string;
+            learners: number;
+            /** @description The curriculum assesses the subject by constructs (Advanced Secondary), so its Activities of Integration are scored on bases of assessment */
+            by_constructs: boolean;
+        };
+        ActivityFormOutcome: {
+            /** Format: int64 */
+            id: number;
+            text: string;
+            /** Format: int64 */
+            subtopic_id: number | null;
+        };
+        ActivityFormTopic: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description 0 where the curriculum names none */
+            term: number;
+            /** @description Whether it comes from a syllabus Maple holds */
+            verified: boolean;
+            /** @description The generic skills the syllabus builds with it */
+            skills: number[];
+            subtopics: components["schemas"]["ActivityFormNamed"][];
+            outcomes: components["schemas"]["ActivityFormOutcome"][];
+        };
+        ActivityFormTask: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            minutes: number | null;
+            /** @description Null where it is marked by level alone */
+            marks: number | null;
+            /** @description The outcomes it is marked on; a rule needs one the activity is marked on too */
+            outcomes: number[];
+        };
+        ActivityFormChoices: {
+            class: components["schemas"]["ActivityFormClass"];
+            topics: components["schemas"]["ActivityFormTopic"][];
+            skills: components["schemas"]["ActivityFormNamed"][];
+            squads: components["schemas"]["ActivityFormNamed"][];
+            learners: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                photo: string;
+            }[];
+            resources: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                kind: string;
+            }[];
+            follow_up_tasks: components["schemas"]["ActivityFormTask"][];
+        };
+        ActivitySettings: {
+            /** @enum {string} */
+            purpose: "regular" | "diagnostic" | "practice" | "follow_up" | "reassessment" | "retention" | "extension" | "examination";
+            /** @enum {string} */
+            difficulty: "" | "foundation" | "intermediate" | "advanced";
+            /** @enum {string} */
+            participation: "individual" | "group";
+            /**
+             * Format: date-time
+             * @description When learners first meet it; null for as soon as it is published
+             */
+            opens_at: string | null;
+            audience: components["schemas"]["ActivityAudience"];
+        };
+        /** @description What the teacher marks against. It is never sent to a learner */
+        ActivityTeacherGuide: {
+            /** @description The response to look for at any of understand, plan, solve and reflect */
+            expected: {
+                [key: string]: string;
+            };
+            results: {
+                label: string;
+                value: string;
+            }[];
+            conclusions: string;
+            misconceptions: string[];
+            /** @description Other valid methods earn the marks */
+            other_methods: boolean;
+            /** @description Partly correct work earns part of the marks */
+            part_marks: boolean;
+        };
+        ActivityTaskDetail: {
+            /** Format: int64 */
+            competency_id: number | null;
+            /** @description A library item the learner may open while doing the task; null for none, or once it has left the library */
+            resource: {
+                id: string;
+                title: string;
+                kind: string;
+            } | null;
+        };
+        /**
+         * @description Whether the learner can use it in a new setting, can now do it alone, or still can after a time
+         * @enum {string}
+         */
+        ActivityFollowUpPurpose: "transfer" | "reassessment" | "retention";
+        ActivityFollowUpRuleInput: {
+            /** @description False takes the rule away */
+            on: boolean;
+            /**
+             * Format: int64
+             * @description A follow-up task (follow_up_only) of the same class and subject, on an outcome the activity is marked on. Needed, and published, once the activity is
+             */
+            task_id?: number | null;
+            /** @description Left out, reassessment */
+            purpose?: components["schemas"]["ActivityFollowUpPurpose"];
+            /** @description Left out, independent */
+            category?: components["schemas"]["ActivityFollowUpCategory"];
+            /** @description Left out, manual */
+            receivers?: components["schemas"]["ActivityFollowUpReceivers"];
+            /** @description Proposes a learner whose marks are under this percentage; null for no such rule */
+            below?: number | null;
+            rules?: components["schemas"]["ActivityFollowUpRuleKey"][];
+            /** @description Whether a follow-up done well proposes a check again later */
+            retention?: boolean;
+        };
+        /** @enum {string} */
+        ActivityFollowUpCategory: "remedial" | "reinforcement" | "corrective" | "independent" | "transfer" | "retention" | "enrichment" | "collaborative";
+        /**
+         * @description How learners come to be proposed: the teacher picks them, their marked work on this activity meets below or one of rules, or all their assessed work on its outcomes says so
+         * @enum {string}
+         */
+        ActivityFollowUpReceivers: "manual" | "performance" | "recommended";
+        /** @enum {string} */
+        ActivityFollowUpRuleKey: "understanding" | "strategy" | "calculation" | "reflection" | "part2" | "independent" | "repeated" | "proficient";
+        /** @description What should follow the activity once it is marked. It proposes learners; it never assigns */
+        ActivityFollowUpRule: {
+            /** @description Always true where there is a rule */
+            on: boolean;
+            /**
+             * Format: int64
+             * @description The follow-up task it proposes; null while none is chosen
+             */
+            task_id: number | null;
+            purpose: components["schemas"]["ActivityFollowUpPurpose"];
+            category: components["schemas"]["ActivityFollowUpCategory"];
+            receivers: components["schemas"]["ActivityFollowUpReceivers"];
+            /** @description Proposes a learner whose marks are under this percentage; null for no such rule */
+            below: number | null;
+            rules: components["schemas"]["ActivityFollowUpRuleKey"][];
+            /** @description Whether a follow-up done well proposes a check again later */
+            retention: boolean;
+        };
+        ActivityFollowUpCandidates: {
+            rule: components["schemas"]["ActivityFollowUpRule"] | null;
+            /** @description The task the rule proposes; null while none is chosen */
+            task: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                kind: string;
+                minutes: number | null;
+            } | null;
+            /** @description How many learners' work is assessed */
+            assessed: number;
+            /** @description How many learners' work waits to be assessed */
+            to_assess: number;
+            /** @description Every learner whose work is assessed, those the rule proposes first */
+            candidates: components["schemas"]["ActivityFollowUpCandidate"][];
+            /** @description Criteria at least half of five or more assessed pieces of work were low on. A sign to look at the question, the marking guide and the teaching first */
+            shared: {
+                criterion: string;
+                learners: number;
+                of: number;
+            }[];
+        };
+        ActivityFollowUpCandidate: {
+            /** Format: int64 */
+            attempt_id: number;
+            /** Format: int64 */
+            learner: number;
+            name: string;
+            photo: string;
+            class_name: string;
+            stream: string;
+            /** @description Null where the work was assessed by level alone */
+            score: number | null;
+            max: number | null;
+            /** @description Why the rule proposes the learner; empty for one it does not */
+            reasons: {
+                /** @enum {string} */
+                rule: "below" | "understanding" | "strategy" | "calculation" | "reflection" | "part2" | "independent" | "repeated" | "latest" | "proficient" | "retention";
+                detail: string;
+                /** @description What Maple suggests the teacher does */
+                action: string;
+            }[];
+            /** @description Whether a follow-up of the rule's purpose already stands for the work */
+            scheduled: boolean;
+            /** @description How many pieces of work with a day still to come the learner has to do: follow-ups, activities, assignments and study set by a teacher */
+            open_work: number;
+        };
+        ActivityFollowUpConfirm: {
+            attempt_ids: number[];
+            /**
+             * Format: int64
+             * @description Left out, the rule's task
+             */
+            activity_id?: number;
+            /** @description Left out, the rule's purpose */
+            purpose?: components["schemas"]["ActivityFollowUpPurpose"];
+            /**
+             * Format: date-time
+             * @description Left out, 14 days after the work was handed in, or now when that has passed
+             */
+            opens_at?: string;
+            /**
+             * Format: date-time
+             * @description Left out, 7 days after it opens
+             */
+            due_at?: string;
+        };
+        ActivityTemplateInput: {
+            title: string;
+            /** @enum {string} */
+            kind: "integration" | "project" | "practical";
+            /** @description The teacher's form as they left it */
+            form: {
+                [key: string]: unknown;
+            };
+        };
+        ActivityTemplate: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** @enum {string} */
+            kind: "integration" | "project" | "practical";
+            /** Format: date-time */
+            created_at: string;
+            /** @description Left out of the list */
+            form?: {
+                [key: string]: unknown;
+            };
+        };
+        ActivityGuidanceInput: {
+            mode: components["schemas"]["ActivitySupportMode"];
+            /** @description A prompt for any of understand, plan, solve and reflect; only for work with prompts, and not beside detail */
+            prompts?: {
+                [key: string]: string;
+            };
+            /** @description Refused as true for exam */
+            playbook_allowed?: boolean;
+            detail?: components["schemas"]["ActivityGuidanceDetail"] | null;
+        };
+        StaffActivityGuidance: {
+            /** @description The guidance new work starts on */
+            current: components["schemas"]["ActivityGuidance"] | null;
+            versions: number;
+        };
+        /** @description One hand-in of an attempt, kept as the learner made it */
+        ActivitySubmission: {
+            /** @description The steps as they were handed in; null for work written as plain text */
+            work: components["schemas"]["ActivityWork"] | null;
+            /** @description 1 for the first hand-in, 2 for the next */
+            number: number;
+            /** @description The attempt's revision when it was handed in */
+            revision: number;
+            understanding: string;
+            plan: string;
+            response: string;
+            /** @description Keyed by evidence kind */
+            evidence: {
+                [key: string]: {
+                    text: string;
+                };
+            };
+            /** @description The learner's own view, keyed by criterion id; never competency evidence */
+            self_assessment: {
+                [key: string]: components["schemas"]["ActivityLevel"];
+            };
+            /** Format: date-time */
+            submitted_at: string;
         };
         ActivityAttemptInput: {
+            /** @description The first answer step by step, from the activity page. With it the server writes understanding, plan and response itself and ignores any that are sent, and the work is ready to hand in once it says what is asked and answers every task (no other evidence is asked for). Work saved in steps stays in steps: a later save without work is refused. */
+            work?: components["schemas"]["ActivityWork"];
+            /** @description Left out by a client without the Understand step; the stored answer then stays */
+            understanding?: string;
             plan?: string;
             response?: string;
             evidence?: {
@@ -58280,12 +63065,435 @@ export interface components {
             /** Format: date-time */
             submitted_at: string | null;
             submissions: number;
+            /** @description What it is marked out of; null for work assessed by level alone */
+            total_marks: number | null;
+        };
+        ActivityClassQueue: {
+            activity: components["schemas"]["Activity"];
+            /** @description The learners, by class, then by name */
+            results: components["schemas"]["ActivityQueueRow"][];
+        };
+        /** @description One study squad of a class the learner has a place in. It says how many learners are in the squad, never who. */
+        DiscoverSquad: {
+            /** @description The squad's slug, as the learner's own squads are named */
+            id: string;
+            name: string;
+            /** @description The class's level, such as S3 */
+            level: string;
+            subject: string;
+            /** @description The squad's picture, or "" where it has none */
+            icon: string;
+            members: number;
+            /** @description How many learners the squad may hold */
+            max: number;
+            /** @description Whether the learner is in this squad */
+            mine: boolean;
+        };
+        ActivityQueueRow: {
+            /** Format: int64 */
+            learner: number;
+            name: string;
+            /** @description A link to the learner's picture, or "" for none */
+            photo: string;
+            /** Format: int64 */
+            class_id: number;
+            class_name: string;
+            /** @description The learner's stream at the activity's level in that school, such as Senior 1 East, or "" where they are in none */
+            stream: string;
+            /**
+             * @description Where the work stands: nothing handed in (missing once the due date has passed), handed in and waiting to be marked, handed in again after being returned, returned for improvement, assessed, or assessed with a follow-up that has opened and the learner still owes.
+             * @enum {string}
+             */
+            status: "not_handed_in" | "missing" | "awaiting" | "resubmitted" | "returned" | "assessed" | "follow_up";
+            /**
+             * Format: int64
+             * @description The work to open; null until something is handed in
+             */
+            attempt_id: number | null;
+            /** @description How many times the work has been handed in */
+            submissions: number;
+            /** Format: date-time */
+            submitted_at: string | null;
+            /** @description The marks the assessment that stands gives; null until assessed with marks */
+            score: number | null;
+            /** @description What the activity is marked out of; null wherever score is */
+            max: number | null;
+        };
+        /** @description One line of a learner's working, with the teacher's marks on it. The line's text is the learner's and is never changed. */
+        ActivityWorkingLine: {
+            /** @description Where the line is: the answer to one of the activity's tasks (solve.0, solve.1, …) or the plain-text answer (response) */
+            part: string;
+            /** @description Counts the part's lines that are not blank */
+            line: number;
+            /** @description The place of the task answered among the activity's tasks */
+            task: number | null;
+            text: string;
+            highlighted: boolean;
+            /** @enum {string|null} */
+            mark: "tick" | "cross" | null;
+            comments: {
+                /** Format: int64 */
+                id: number;
+                text: string;
+                author_name: string;
+                /** Format: date-time */
+                written_at: string;
+            }[];
+        };
+        ActivityLineMarkInput: {
+            part: string;
+            line: number;
+            highlighted: boolean;
+            /** @enum {string|null} */
+            mark: "tick" | "cross" | null;
+        };
+        ActivityLineCommentInput: {
+            part: string;
+            line: number;
+            text: string;
         };
         StaffActivityAttempt: components["schemas"]["ActivityAttempt"] & {
+            /** @description The teacher's follow-up plan for the work, the one that stands, else the last one cancelled; null where it never had one */
+            follow_up_plan: components["schemas"]["ActivityFollowUpPlan"] | null;
+            /** @description What happened to the work, the first event first, read from the records */
+            history: components["schemas"]["ActivityHistoryEvent"][];
+            /** @description The working of the current hand-in line by line, with the teacher's marks on it; empty for work never handed in. No learner is sent it. */
+            working: components["schemas"]["ActivityWorkingLine"][];
+            /** @description The follow-ups scheduled for this work, cancelled ones too, the first one first */
+            follow_ups: components["schemas"]["StaffActivityFollowUp"][];
+            /** @description The follow-up this work was done for; null for work that follows nothing */
+            follow_up_of: components["schemas"]["StaffActivityFollowUp"] | null;
             /** Format: int64 */
             learner: number;
             learner_name: string;
             activity: components["schemas"]["Activity"];
+            /** @description The support the learner did this work with; null for work done without any */
+            guidance: components["schemas"]["ActivityGuidance"] | null;
+            /** @description Every assessment made of the work, the first one first; never sent to the learner */
+            assessments: components["schemas"]["ActivityAssessmentRecord"][];
+        };
+        ActivityHistoryEvent: {
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            kind: "submitted" | "resubmitted" | "second_part" | "returned" | "assessed" | "corrected" | "plan_scheduled" | "plan_cancelled" | "follow_up_scheduled" | "follow_up_cancelled" | "study_cancelled" | "study_done" | "follow_up_completed" | "follow_up_assessed" | "follow_up_decided";
+            /** @description Who did it */
+            by: string;
+            /** @description The task or resource it was about, or the reason a correction or a cancelled plan gave; "" otherwise */
+            title: string;
+            /** @description The marks an assessment or correction gave */
+            score: number | null;
+            max: number | null;
+        };
+        ActivityFollowUpPlanInput: {
+            subtopic?: string;
+            /** @description The difficulty the teacher identified */
+            difficulty?: string;
+            intervention?: string;
+            kinds?: ("video_lesson" | "recorded_lesson" | "book" | "exercise" | "assignment" | "past_paper" | "practical" | "study_squad" | "individual_tutoring" | "oral_assessment" | "independent_reassessment" | "retention_assessment" | "real_life_challenge")[];
+            /** @enum {string} */
+            priority?: "low" | "normal" | "high";
+            compulsory?: boolean;
+            /** @description The candidates chosen, each by its ref; at most one task */
+            resources?: string[];
+            /** Format: date */
+            starts_on?: string | null;
+            /**
+             * Format: date
+             * @description The completion deadline of the study
+             */
+            due_on?: string | null;
+            /**
+             * Format: date
+             * @description The day the unseen task opens; needed with a task and only with one
+             */
+            reassess_on?: string | null;
+            /** Format: date */
+            retention_on?: string | null;
+            success_criteria?: string[];
+            learner_message?: string;
+            parent_guidance?: string;
+            notices?: ("notify_learner" | "learner_calendar" | "learning_plan" | "teacher_queue" | "notify_parent" | "squad_session")[];
+        };
+        ActivityFollowUpPlan: components["schemas"]["ActivityFollowUpPlanInput"] & {
+            /** Format: int64 */
+            id: number;
+            /**
+             * @description finished: a scheduled plan with no study or task left to be done, which gave way to the next plan
+             * @enum {string}
+             */
+            status: "draft" | "scheduled" | "cancelled" | "finished";
+            /** @description What the plan set once scheduled, in the plan's order; empty for a draft */
+            items: {
+                /** @description The ref of the candidate, or "retention" for the retention review */
+                ref: string;
+                /** @enum {string} */
+                kind: "video" | "book" | "exercise" | "squad" | "task" | "retention";
+                title: string;
+                /** @description The day it is to be done by, or the day the task opens; "" where it has none */
+                on: string;
+                /** @enum {string} */
+                status: "scheduled" | "in_progress" | "submitted" | "completed" | "assessed" | "cancelled" | "upcoming" | "overdue";
+                minutes: number | null;
+            }[];
+            /** Format: date-time */
+            scheduled_at: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            cancel_reason: string;
+        };
+        ActivityFollowUpPlanView: {
+            gap: {
+                learner_name: string;
+                subject: string;
+                topics: string[];
+                /** @description The marks the standing assessment gave */
+                percent: number | null;
+                /** @description The outcome the work was assessed lowest on */
+                outcome: {
+                    /** Format: int64 */
+                    competency_id: number;
+                    description: string;
+                    /** @enum {string} */
+                    level: "further_practice" | "developing" | "demonstrating";
+                } | null;
+            };
+            candidates: {
+                /** @description item:<uuid>, exercise:<id>, squad:<id> or task:<id> */
+                ref: string;
+                /** @enum {string} */
+                kind: "video" | "book" | "exercise" | "squad" | "task";
+                title: string;
+                /** @description The minutes it will be set for: its own length, or fifteen where nothing says; null for a task with no time given */
+                minutes: number | null;
+                /** @description What ties it to the gap */
+                why: string;
+            }[];
+            plan: components["schemas"]["ActivityFollowUpPlan"] | null;
+        };
+        ActivityIndependence: {
+            /** @description The evidence the measures rest on, read from the records and not from the analytics: the learner's own activity work at the same school on an outcome the open work assesses, then each follow-up still to be done, the earliest first. A draft and a cancelled follow-up are not listed. */
+            work: {
+                /**
+                 * Format: int64
+                 * @description Null for a follow-up not yet handed in
+                 */
+                attempt_id: number | null;
+                title: string;
+                /**
+                 * @description What the work was started with; unknown stays unknown
+                 * @enum {string}
+                 */
+                support: "guided" | "independent" | "exam" | "unknown";
+                follow_up: boolean;
+                /** @enum {string} */
+                status: "submitted" | "returned" | "assessed" | "scheduled";
+                /** Format: date */
+                handed_in_on: string | null;
+                /** @description The marks that stand out of the marks carried; null until assessed and where assessed by level alone */
+                percent: number | null;
+            }[];
+            /** @description The rules the measures were worked out with, or "" before the first time */
+            calculation_version: string;
+            /**
+             * Format: date-time
+             * @description When they were last worked out
+             */
+            refreshed_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the newest assessment counted was recorded
+             */
+            current_to: string | null;
+            /** @description An assessment of the learner's is still to be counted */
+            awaiting: boolean;
+            outcomes: {
+                /** Format: int64 */
+                competency_id: number;
+                description: string;
+                /** @description How much assessed work there is on the outcome, by the support it was done with */
+                evidence: {
+                    assessed: number;
+                    /** @description Done on independent or exam guidance */
+                    independent: number;
+                    guided: number;
+                    /** @description Done on an activity that declared no support; it is never counted as independent */
+                    unknown: number;
+                } | null;
+                /** Format: date */
+                last_evidence_on: string | null;
+                measures: {
+                    independent_success: components["schemas"]["IndependenceMeasure"];
+                    transfer: components["schemas"]["IndependenceMeasure"];
+                    retention: components["schemas"]["IndependenceMeasure"];
+                    strategy_recovery: components["schemas"]["IndependenceMeasure"];
+                    follow_up_coverage: components["schemas"]["IndependenceMeasure"];
+                } | null;
+                /** @description Two different tasks done without prompts succeeded on separate dates, one of them an unfamiliar follow-up task handed in at least 7 days after the work it follows. It describes what was observed and is not a classification of the learner. */
+                independent_application_observed: boolean;
+            }[];
+        };
+        IndependenceMeasure: {
+            numerator: number;
+            denominator: number;
+            /** @description Null when there is nothing to divide by */
+            rate: number | null;
+            /** @enum {string} */
+            status: "measured" | "insufficient_evidence";
+            /** @description What is counted */
+            definition: string;
+            /** @description Retention only: how far back delayed checks are counted */
+            window_days?: number;
+            /** @description Follow-up coverage only: how many of those handed in were late */
+            late?: number;
+        };
+        ActivityFollowUpInput: {
+            /**
+             * Format: int64
+             * @description The follow-up task
+             */
+            activity_id: number;
+            /** @description Left out, transfer */
+            purpose?: components["schemas"]["ActivityFollowUpPurpose"];
+            /**
+             * Format: date-time
+             * @description Left out, 14 days after the work was handed in, or now when that has passed
+             */
+            opens_at?: string;
+            /**
+             * Format: date-time
+             * @description Left out, 7 days after it opens
+             */
+            due_at?: string;
+        };
+        ActivityFollowUpRef: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** @enum {string} */
+            kind: "integration" | "practical";
+        };
+        /** @description A follow-up as its learner reads it once it has opened */
+        ActivityFollowUp: {
+            /** Format: int64 */
+            id: number;
+            purpose: components["schemas"]["ActivityFollowUpPurpose"];
+            /** @description The task to do */
+            activity: components["schemas"]["ActivityFollowUpRef"];
+            /** @description The activity whose work it follows */
+            source: components["schemas"]["ActivityFollowUpRef"];
+            /** Format: date-time */
+            opens_at: string;
+            /** Format: date-time */
+            due_at: string;
+            /**
+             * @description scheduled before its window opens, open inside it, missed once it has passed with nothing handed in, completed when the task was handed in inside the window and completed_late when after it, cancelled when a teacher called it off. A learner is never sent a scheduled or cancelled one.
+             * @enum {string}
+             */
+            status: "scheduled" | "open" | "completed" | "completed_late" | "missed" | "cancelled";
+            /** Format: date-time */
+            completed_at: string | null;
+            /** @description How the task was assessed, apart from the first work; null until it is */
+            result: {
+                /** Format: date-time */
+                assessed_at: string;
+                /** @description Each outcome both pieces of work assessed */
+                outcomes: {
+                    /** Format: int64 */
+                    competency_id: number;
+                    description: string;
+                    /**
+                     * @description On the follow-up task
+                     * @enum {string}
+                     */
+                    level: "further_practice" | "developing" | "demonstrating";
+                    /**
+                     * @description On the first work
+                     * @enum {string}
+                     */
+                    first_level: "further_practice" | "developing" | "demonstrating";
+                }[];
+            } | null;
+        };
+        StaffActivityFollowUp: components["schemas"]["ActivityFollowUp"] & {
+            /** @description The task read beside the first work once the task is assessed: the marks each assessment that stands gave, with the support each was done with, and each criterion both rubrics name. Null until then and where either assessment gave no marks. The two are like for like only where the support was alike. */
+            comparison: {
+                first: components["schemas"]["ActivityComparedWork"];
+                follow_up: components["schemas"]["ActivityComparedWork"];
+                criteria: {
+                    name: string;
+                    first_percent: number;
+                    follow_up_percent: number;
+                }[];
+            } | null;
+            /**
+             * @description What the teacher decided once the task was assessed; empty until they decide
+             * @enum {string}
+             */
+            decision: "" | "confirm_proficiency" | "schedule_retention" | "continue_intervention" | "assign_advanced" | "individual_support" | "request_evidence";
+            /** Format: date-time */
+            decided_at: string | null;
+            /** @description True where a teacher's follow-up plan set it; the plan lists it among its items */
+            planned: boolean;
+            /**
+             * Format: int64
+             * @description The work it follows
+             */
+            source_attempt_id: number;
+            /**
+             * Format: int64
+             * @description The learner's work on the task, once they start it
+             */
+            attempt_id: number | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            cancel_reason: string;
+        };
+        /** @description One side of a follow-up's comparison */
+        ActivityComparedWork: {
+            marks: number;
+            max: number;
+            percent: number;
+            /**
+             * @description The support the work was done with
+             * @enum {string}
+             */
+            support: "guided" | "independent" | "exam" | "unknown";
+        };
+        ActivityAssessmentRecord: {
+            correction_kind: components["schemas"]["ActivityCorrectionKind"];
+            /** @description The marks it gave; null where it gave none (work returned */
+            score: number | null;
+            /** @description What the activity is marked out of; null wherever score is */
+            max: number | null;
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            outcome: "assessed" | "returned";
+            feedback: string;
+            /** Format: date-time */
+            assessed_at: string;
+            assessor_name: string;
+            /** @description Why it corrects the assessment before it; empty unless it is a correction */
+            correction_reason: string;
+            /** @description True once a correction has replaced it */
+            superseded: boolean;
+        };
+        /**
+         * @description What kind of error a correction corrects, as the teacher's marking workspace lists them: a marking error, a wrong total, a valid alternative solution overlooked, a wrong reading of the rubric, evidence verified afterwards, a moderation adjustment, a wrong competency level, or another. "" for one of no named kind.
+         * @enum {string}
+         */
+        ActivityCorrectionKind: "" | "marking_error" | "total_miscalculated" | "valid_alternative" | "rubric_interpretation" | "missing_evidence" | "moderation" | "competency_level" | "other";
+        ActivityCorrectionInput: {
+            kind?: components["schemas"]["ActivityCorrectionKind"];
+            /** @description The teacher's explanation of the correction */
+            reason: string;
+            feedback?: string;
+            criteria: components["schemas"]["ActivityCriterionResult"][];
+            /** @description The output's score on the activity's grid; needed where the activity has one */
+            scores?: components["schemas"]["ActivityGridScores"] | null;
+            /** @description A score from 1 to 4 for each basis of assessment, in order, where the activity has bases */
+            basis_scores?: number[];
         };
         ActivityAssessmentInput: {
             /** @enum {string} */

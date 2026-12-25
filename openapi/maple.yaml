@@ -7100,8 +7100,11 @@ paths:
     post:
       summary: Join the study squad of one of the learner's classes
       description: >-
-        Adds the learner to the class's study squad (?class=); joining again changes nothing. Learners only;
-        404 when the learner isn't actively in the class or it has no squad.
+        Adds the learner to the class's study squad (?class=) where the class has one; joining again changes nothing.
+        Learners only; 404 when the learner isn't actively in the class or it has no squad; 403 (removed) when the
+        class's teacher or a school leader took the learner out of the squad, until they put them back; 409
+        (placed_by_teacher) where the class's teacher made several squads, because the teacher places the learners, and
+        409 (full) where the squad has its teacher's maximum.
       parameters:
         - { name: class, in: query, required: true, schema: { type: integer, format: int64 } }
       responses:
@@ -7114,6 +7117,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "The class has several study squads and its teacher places the learners (placed_by_teacher), or its one squad holds no more learners (full).", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/learner/work/:
     get:
       summary: The signed-in learner's Assignments list
@@ -7443,12 +7447,40 @@ paths:
         A published Activity of Integration of the learner's class and subject (docs/curriculum-cbc.md §9, part 5a),
         Maple's or their school's, without the teacher's notes, with the learner's attempt (null before they start)
         and its latest assessment once a teacher has returned or assessed it. An archived activity opens only to a
-        learner who started it, to read. 404 when the subject or activity isn't theirs. Learners only.
+        learner who started it, to read. 404 when the subject or activity isn't theirs. Learners only. A follow-up
+        task opens only to a learner it is scheduled for, once its window has opened (404 before that and to anyone
+        else). While a learner is doing a follow-up inside its window, the work it follows is put away: this and the
+        attempt endpoints of that work answer 409 follow_up_in_progress until the task is handed in.
       parameters:
         - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
         - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
       responses:
         "200": { description: The activity, content: { application/json: { schema: { $ref: "#/components/schemas/LearnerActivity" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The learner is doing a follow-up of this work (follow_up_in_progress)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/learner/subjects/{key}/follow-ups/:
+    get:
+      summary: The signed-in learner's follow-ups in one of their subjects
+      description: >-
+        The follow-ups scheduled for the learner in the subject that have opened and are not cancelled, the oldest
+        first: the task to do, the activity whose work it follows, the window, whether it is open, completed,
+        completed late or missed, and its result once the task is assessed. A follow-up that has not opened is not
+        listed. The task is opened and done through the activity endpoints. Learners only.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+      responses:
+        "200":
+          description: The follow-ups
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/ActivityFollowUp" } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/subjects/{key}/activities/{activity}/attempt/:
@@ -7468,10 +7500,16 @@ paths:
       description: >-
         Keeps the plan, response, written evidence of the activity's kinds and the learner's own view of each
         criterion (further_practice, developing or demonstrating). The learner's own view is never competency
-        evidence. Only work in progress or returned for improvement can change.
+        evidence. Only work in progress or returned for improvement can change. If-Match carries the attempt's
+        revision as the device last read it; when the stored work has moved on, another device saved first, so the
+        save answers 412 and changes nothing. A client that sends no If-Match saves over whatever is stored.
       parameters:
         - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
         - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+        - name: If-Match
+          in: header
+          description: The attempt's revision as last read (0 for work just started)
+          schema: { type: string }
       requestBody:
         required: true
         content:
@@ -7482,15 +7520,74 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "412":
+          description: Another device saved first (stale_revision); open the work again and retry
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/learner/subjects/{key}/activities/{activity}/attempt/submit/:
     post:
       summary: Hand in the learner's work on an Activity of Integration
-      description: Hands in the saved work once it holds every expected kind of evidence.
+      description: >-
+        Hands in the saved work once it holds every expected kind of evidence, and keeps a copy of it as handed in
+        (handed_in). Sent again with the same Idempotency-Key, as a retry after a lost answer is, it answers as it
+        first did and hands in nothing more.
       parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
         - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
         - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
       responses:
         "200": { description: The activity with the submitted attempt, content: { application/json: { schema: { $ref: "#/components/schemas/LearnerActivity" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/activities/{activity}/attempt/second-part/:
+    put:
+      summary: Save the learner's answer to an activity's second part
+      description: >-
+        An activity may carry a second part: a changed condition the learner meets only after their first answer is
+        handed in. This keeps their answer to it. 404 for an activity without one and until the first answer is
+        handed in. 400 once the second part is handed in or the work is assessed. A second part that asks
+        questions (second_part.detail) takes answers, one for each question in order, and the server writes
+        second_response from them; one that is its prompt alone takes response. If-Match carries the attempt's revision as for a draft; a stale one answers 412 and changes
+        nothing. The first answer is not changed by it.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+        - name: If-Match
+          in: header
+          description: The attempt's revision as last read
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                response: { type: string, maxLength: 8000 }
+                answers:
+                  type: array
+                  items: { $ref: "#/components/schemas/ActivityPartAnswer" }
+      responses:
+        "200": { description: The activity with the attempt, content: { application/json: { schema: { $ref: "#/components/schemas/LearnerActivity" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "412":
+          description: Another device saved first (stale_revision); open the work again and retry
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/learner/subjects/{key}/activities/{activity}/attempt/second-part/submit/:
+    post:
+      summary: Hand in the learner's answer to an activity's second part
+      description: >-
+        Hands in the saved answer to the second part, which locks it; the work's status stays as it is. 400 when
+        nothing is written, when it is already handed in or when the work is assessed; 404 as for saving it. Sent
+        again with the same Idempotency-Key it answers as it first did.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The activity with the attempt, content: { application/json: { schema: { $ref: "#/components/schemas/LearnerActivity" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -7515,6 +7612,57 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/activities/{activity}/discussion/:
+    get:
+      summary: The learner's study squad's discussion of an activity
+      description: >-
+        The Discussion tab of the learner's activity page. The discussion belongs to the learner's study squad in the
+        class they read the activity through, and is kept in the squad's own messages, so the class's teacher and the
+        school's leaders read and moderate it with the class-squads routes. Who is sent it follows the activity's
+        discussion policy and the learner's own work, checked on every request: work assessed alone (after_hand_in)
+        is discussed only once the learner has handed in everything it asks; an activity discussed while it is worked
+        on (open) is open from the start, closes while the learner answers a second part, and opens again once that
+        is handed in; a follow-up task and an activity whose policy is closed have none. While it is closed to the
+        learner, closed says why and no message, pinned question or member is sent. A learner still working is never
+        sent what was written for learners who have handed in. 404 for a learner with no squad in the class.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The discussion, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityDiscussion" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/subjects/{key}/activities/{activity}/discussion/messages/:
+    post:
+      summary: Write in the squad's discussion of an activity
+      description: >-
+        The server holds every message to the squads' safety rule itself (no phone numbers, email addresses, outside
+        links or unkind words; 500 characters), whatever the app checked: 400 held_back with the reason. 403
+        discussion_closed while the discussion is closed to the learner, with the reason; 403 chat_closed where the
+        API was started without squad chat (SQUAD_CHAT_OPEN), in which case learners read but do not write. A reply
+        sits under the message that began its thread; a reply to the pinned message begins a thread of its own. 404
+        for a reply to a message that is not in this discussion, was taken out, or was written for learners who have
+        handed in while the writer has not.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^(class|subject)-[1-9][0-9]*$" } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, maxLength: 500 }
+                reply_to: { type: integer, format: int64, nullable: true, description: The message this one answers }
+      responses:
+        "201": { description: The message as written, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityDiscussionMessage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /api/v1/learner/projects/:
     get:
       summary: The signed-in learner's projects across their subjects
@@ -7912,7 +8060,7 @@ paths:
   /api/v1/learner/subjects/{key}/projects/{activity}/contribution/:
     put:
       summary: Keep the learner's own contribution and their view of each criterion
-      description: Each member's own; the view is never competency evidence.
+      description: Each member's own; the view is never competency evidence. One still missing when the team hands in may be written until the learner is assessed; one that was handed in can't be changed.
       parameters:
         - { $ref: "#/components/parameters/SubjectKey" }
         - { $ref: "#/components/parameters/ProjectActivity" }
@@ -8130,6 +8278,308 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/attempts/{id}/assessment/correction/:
+    post:
+      summary: Correct the assessment of work already assessed
+      description: >-
+        Whoever may assess the work may correct its assessment, and must say why. The correction is a new assessment
+        that replaces the one before it: that one stays on record (assessments) marked superseded, and its competency
+        evidence stops counting. The corrected evidence stands at the time the first was recorded, so progress and
+        reports count each outcome once, at the corrected level. 400 unless the work is assessed.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityCorrectionInput" }
+      responses:
+        "201": { description: The work with its corrected assessment, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityAttempt" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/attempts/{id}/working/:
+    put:
+      summary: Mark a line of a learner's working
+      description: >-
+        Highlights a line of the working of handed-in work, and ticks or crosses it, or clears either; what is
+        sent replaces what the line carried. The marks are stored apart from the learner's work, which is never
+        changed, and belong to the hand-in they were made on: work handed in again starts unmarked and the earlier
+        marks stay on record. Whoever may assess the work may mark it. No learner is sent the marks. 400 for a
+        draft and for a line the working does not have.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityLineMarkInput" }
+      responses:
+        "200": { description: The work with its marks, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityAttempt" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/attempts/{id}/working/comments/:
+    post:
+      summary: Comment on a line of a learner's working
+      description: >-
+        Adds a teacher's comment to a line of the working of handed-in work, up to 20 to a line. Kept as the marks
+        are: apart from the learner's work, with the hand-in it was made on, and sent to no learner.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityLineCommentInput" }
+      responses:
+        "201": { description: The work with its marks, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityAttempt" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/attempts/{id}/follow-ups/:
+    post:
+      summary: Schedule an independent follow-up for a piece of assessed work
+      description: >-
+        Some days after a piece of work is assessed, its learner does a different task on an outcome it was assessed
+        on, on their own, and the result is reported apart from the first work (docs/learning-framework.md). Whoever
+        may assess the work may schedule it. The work must be an assessed Activity of Integration or practical that
+        is not itself a follow-up. The task (activity_id) must be a published follow-up task (follow_up_only) of the
+        same class and subject, Maple's or the learner's school's, that assesses an outcome the work's rubric
+        assesses, that the learner has neither started nor been given, and whose guidance is not guided. The window
+        is counted from the day the work was handed in: it opens on day 14 unless opens_at says otherwise (at once
+        when that day has passed), never before day 7 or after day 60, and is due 7 days after it opens unless
+        due_at says otherwise, between 1 and 14 days. One follow-up of a purpose stands for a piece of work; a
+        cancelled one leaves room for another. The learner is told nothing until it opens.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityFollowUpInput" }
+      responses:
+        "201": { description: The work with its follow-ups, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityAttempt" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/attempts/{id}/follow-ups/tasks/:
+    get:
+      summary: The follow-up tasks a piece of work could take
+      description: >-
+        The published follow-up tasks of the work's class and subject that assess an outcome its rubric assesses and
+        are new to its learner, for whoever may assess the work.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The tasks, by title
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/ActivityFollowUpRef" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/attempts/{id}/independence/:
+    get:
+      summary: A learner's independence on the outcomes a piece of work assesses
+      description: >-
+        What Maple's analytics last worked out about the work's learner on each learning outcome the work's rubric
+        assesses, for whoever may assess the work: how often their first attempts without prompts succeeded, how
+        they did on unfamiliar follow-up tasks and on delayed checks, on work revised after it was returned, and how
+        many follow-ups that fell due were handed in. Every measure carries its numerator, denominator and
+        definition, and one with nothing to divide by is insufficient_evidence, never zero. They are worked out
+        after an assessment is recorded, so awaiting is true while one is still to be counted and refreshed_at says
+        when they were last worked out (null before the first time, when an outcome's measures are null too). They
+        run beside the learner's levels and marks and never change them. Work assessed before 24 December 2026 is
+        not counted.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The measures, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityIndependence" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/follow-ups/{id}/cancel/:
+    post:
+      summary: Cancel a follow-up that is still to be done
+      description: >-
+        Whoever may assess the first work may cancel its follow-up, saying why. 400 without a reason, and once the
+        follow-up is completed or cancelled. The learner no longer finds it; work they had started on the task stays
+        theirs to read. Another follow-up may then be scheduled.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        "200": { description: The first work with its follow-ups, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityAttempt" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/follow-ups/{id}/reschedule/:
+    post:
+      summary: Move a follow-up that is still to be done to another day
+      description: >-
+        Whoever may assess the first work may move its follow-up. It opens at the start of the day in East Africa
+        Time and keeps the length of its window. 400 for a day that has passed, a day under a week after the first
+        work was handed in (a day, for a follow-up a plan set) or over sixty days after it, a follow-up that is
+        completed or cancelled, and one whose task the learner has started.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: ["on"]
+              properties:
+                "on": { type: string, format: date }
+      responses:
+        "200": { description: The first work with its follow-ups, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityAttempt" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/follow-ups/{id}/decision/:
+    post:
+      summary: Record what the teacher decides once a follow-up task is assessed
+      description: >-
+        Whoever may assess the first work may decide. The decision is kept with who made it and when, and the work's
+        history tells it. It is made once. 400 for a decision that is not one of the six, a follow-up whose task is
+        not yet assessed, a cancelled follow-up, and a follow-up already decided.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [confirm_proficiency, schedule_retention, continue_intervention, assign_advanced, individual_support, request_evidence]
+      responses:
+        "200": { description: The first work with its follow-ups, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityAttempt" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/attempts/{id}/follow-up-plan/:
+    get:
+      summary: What the Schedule follow-up panel opens with, for a piece of assessed work
+      description: >-
+        For whoever may assess the work. The gap is read from the assessment that stands: the learner, the subject
+        and topics, the marks as a percentage, and the outcome assessed lowest. The candidates are what fits the gap
+        and this learner may use, in the server's order: library items on a topic of the activity or aligned to an
+        outcome its rubric assesses (published, Maple's or of a school the learner is in; a teacher's guide is never
+        offered), exercises on them, the learner's own squad for the subject, and the unseen follow-up tasks the work
+        could take. plan is the plan that stands, a draft or a scheduled one. 400 for work not yet assessed, for work
+        that is itself a follow-up and for a kind of work that takes no follow-up. 404 for anyone who may not assess
+        the work, the learner included.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The gap, the candidates and the plan, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityFollowUpPlanView" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      summary: Keep a follow-up plan as a draft
+      description: >-
+        Nothing reaches the learner. A draft may be unfinished: only its lengths, its choices and its dates are
+        checked. 400 where the work already has a scheduled plan.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ActivityFollowUpPlanInput" } } }
+      responses:
+        "200": { description: The gap, the candidates and the draft, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityFollowUpPlanView" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/attempts/{id}/follow-up-plan/schedule/:
+    post:
+      summary: Schedule a follow-up plan
+      description: >-
+        In one step: each resource chosen is set in the learner's study plan as a study recommendation (required
+        where the plan is compulsory, due on the deadline, with the success criteria, the message to the learner
+        and the guidance for the parent), and the unseen task, if one is chosen, becomes the work's independent
+        follow-up, opening on the reassessment day for seven days. The retention review is a day on the plan. The
+        rules of a study recommendation hold: only a teacher of a class the learner is in sets study, so a colleague
+        who may assess the work but does not teach the learner is refused with 400. 400 too for no resource, no
+        success criterion, days out of order (start, deadline, reassessment on or after the deadline and at least a
+        day after the hand-in, retention review last), a resource not among the candidates, and a second plan while
+        one stands. The learner is told only where notices has notify_learner.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ActivityFollowUpPlanInput" } } }
+      responses:
+        "201": { description: The work with its plan and follow-ups, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityAttempt" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/follow-up-plans/{id}/cancel/:
+    post:
+      summary: Cancel a scheduled follow-up plan, or one item of it
+      description: >-
+        With ref, the one item still to be done is called off and the rest of the plan stands; without it,
+        everything still to be done is called off and the plan is kept as cancelled with the reason. What the learner
+        has done stays on record and nothing cancelled is counted against them. 400 without a reason, for a draft,
+        for a plan already cancelled, and for an item the plan does not have or that is no longer to be done.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 500 }
+                ref: { type: string, description: One item to cancel; left out, the whole plan is cancelled }
+      responses:
+        "200": { description: The work with its plan and follow-ups, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityAttempt" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/follow-up-plans/{id}/reschedule/:
+    post:
+      summary: Move one item of a scheduled follow-up plan to another day
+      description: >-
+        A study item's day to be done by, the day the unseen task opens (its window keeps its length; refused once
+        the learner has started it), or the retention review. 400 for a day that has passed, a cancelled or finished
+        item, and a plan that is not scheduled.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ref, "on"]
+              properties:
+                ref: { type: string }
+                "on": { type: string, format: date }
+      responses:
+        "200": { description: The work with its plan and follow-ups, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityAttempt" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/activities/{id}/:
     get:
       summary: An Activity of Integration the signed-in teacher or platform admin writes
@@ -8157,13 +8607,212 @@ paths:
   /api/v1/activities/{id}/archive/:
     post:
       summary: Archive an Activity of Integration
-      description: Closes it to new work; learners who started keep their work to read.
+      description: >-
+        Closes it to new work; learners who started keep their work to read. 400 for a follow-up task a learner
+        still has to do: cancel that follow-up first.
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
       responses:
         "200": { description: The activity, content: { application/json: { schema: { $ref: "#/components/schemas/Activity" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/{id}/submissions/:
+    get:
+      summary: The class's submissions for an activity, for the teacher's marking workspace
+      description: >-
+        Every learner of the signed-in teacher's schools with a place today in a class of the activity's level and
+        subject, each with where their work stands; a learner who has left the class is not listed. The server
+        works the standing out on every read. A draft is the learner's own until it is handed in and is never
+        named: such a learner stands at not_handed_in, or missing once the activity's due date has passed. A
+        school's activity is read by that school's teachers; Maple's by the teachers of any school, each for their
+        own learners. 404 for anyone else.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The activity and its learners, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityClassQueue" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/form/classes/:
+    get:
+      summary: The classes the caller can write an activity for
+      description: "The caller's own classes on a subject, at schools where they teach today. Staff only."
+      responses:
+        "200":
+          description: Their classes, by school, level and subject
+          content:
+            application/json:
+              schema: { type: object, required: [results], properties: { results: { type: array, items: { $ref: "#/components/schemas/ActivityFormClass" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/activities/form/classes/{id}/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: Everything the activity form offers for one of the caller's classes
+      description: >-
+        The curriculum's topics, outcomes and generic skills for the class and its subject, the class's squads and
+        learners, the library items a task may carry, and the follow-up tasks a rule may name. Each list holds only
+        what saving the activity accepts.
+      responses:
+        "200": { description: The choices, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityFormChoices" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/templates/:
+    get:
+      summary: The signed-in teacher's own activity templates, newest first
+      responses:
+        "200":
+          description: The templates, without their forms
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/ActivityTemplate" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Keep an activity form as a template
+      description: A template is no activity. Nobody but its teacher reads it, and it is checked when an activity is written from it. For a school's teachers and Maple's platform admins, up to 200 each.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityTemplateInput" }
+      responses:
+        "201": { description: The template, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityTemplate" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/activities/templates/{id}/:
+    get:
+      summary: Read one of your own templates with its form
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The template, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityTemplate" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Remove one of your own templates
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: Removed
+          content: { application/json: { schema: { type: object, required: [removed], properties: { removed: { type: boolean } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/{id}/follow-up-rule/:
+    put:
+      summary: Set what should follow an activity
+      description: For whoever may manage the activity, also once learners have started it.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityFollowUpRuleInput" }
+      responses:
+        "200": { description: The activity, content: { application/json: { schema: { $ref: "#/components/schemas/Activity" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/{id}/follow-up-candidates/:
+    get:
+      summary: Who an activity's follow-up rule proposes, and why
+      description: >-
+        For whoever reads the activity's submissions. Every learner whose work is assessed, with the reasons the rule
+        proposes them and how much work they have to do. Reading it schedules nothing.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The learners, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityFollowUpCandidates" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      summary: Confirm the learners who receive the follow-up
+      description: >-
+        Schedules the rule's task for the work of every learner named, or for none of them: the first who cannot take
+        it is named with why. The same checks as scheduling one follow-up apply, and the first mark never changes.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityFollowUpConfirm" }
+      responses:
+        "201": { description: The learners as they now stand, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityFollowUpCandidates" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/{id}/guidance/:
+    get:
+      summary: Read an activity's guidance
+      description: The guidance new work starts on (null where the activity has none) and how many versions there have been, for whoever may manage the activity.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The guidance, content: { application/json: { schema: { $ref: "#/components/schemas/StaffActivityGuidance" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      summary: Publish a new version of an activity's guidance
+      description: >-
+        How much support the work has (guided, independent or exam) and, for guided work, a prompt for any of the four
+        steps Understand, Plan, Solve and Reflect. Each publication is a new version and earlier ones never change: a
+        learner who has started stays on the version they started with, and a learner who starts later gets the
+        newest. Only guided work has prompts, and work under exam conditions is done without notes. For an Activity
+        of Integration or a practical that is not archived, by whoever may manage it. A follow-up task takes
+        independent or exam, never guided.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityGuidanceInput" }
+      responses:
+        "201": { description: The version published, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityGuidance" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/{id}/discussions/{squad}/messages/:
+    post:
+      summary: Write, as the class's teacher, in a squad's discussion of an activity
+      description: >-
+        Only the teacher of the squad's class writes here, and only where that class reads the activity (its level
+        and subject, and its school's own activity or Maple's) and the activity's discussion is not closed: every
+        other caller gets 404. The text is held to the squads' safety rule (400 held_back). pin puts the message at
+        the top of the discussion in place of the last one pinned for the same learners; a reply cannot be pinned.
+        The message is for learners who have handed in, unless while_working is sent on an activity discussed while
+        it is worked on (open); a reply is read by whoever reads the message it answers. Staff read the discussion,
+        take a message out and decide what was reported with the class-squads routes.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, maxLength: 500 }
+                reply_to: { type: integer, format: int64, nullable: true }
+                pin: { type: boolean }
+                while_working: { type: boolean }
+      responses:
+        "201": { description: The message as written, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityDiscussionMessage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /api/v1/activities/projects/:
     get:
       summary: Project teams waiting for the signed-in teacher
@@ -18331,14 +18980,16 @@ paths:
   /api/v1/learner/squads/:
     get:
       summary: "The learner's study squads, their messages and tasks"
+      description: "A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. Writing in a squad and ticking its tasks ask the same. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it."
       responses:
         "200":
           description: OK
-          content: { application/json: { schema: { type: object, required: [me, avatar, people, squads], properties: { me: { type: string }, avatar: { type: string }, people: { type: object, additionalProperties: { type: object, additionalProperties: {} } }, squads: { type: array, items: { type: object, additionalProperties: {} } } } } } }
+          content: { application/json: { schema: { type: object, required: [me, avatar, people, squads, discover], properties: { me: { type: string }, avatar: { type: string }, people: { type: object, additionalProperties: { type: object, additionalProperties: {} } }, squads: { type: array, items: { type: object, additionalProperties: {} } }, discover: { type: array, items: { $ref: "#/components/schemas/DiscoverSquad" } } } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/learner/squads/{slug}/messages/:
     post:
       summary: "Write in a study squad"
+      description: "A squad's chat is open only where somebody looks after it: the squad belongs to a class, whose teacher and school leaders read it, and the API was started with squad chat on (SQUAD_CHAT_OPEN; off by default until the teacher's screen exists). Otherwise a member is refused with chat_closed and the reason, and nothing is stored."
       parameters:
         - { name: slug, in: path, required: true, schema: { type: string } }
       requestBody:
@@ -18347,10 +18998,10 @@ paths:
       responses:
         "201":
           description: Created
-          content: { application/json: { schema: { type: object, required: [id, who, time, text], properties: { id: { type: string }, who: { type: string }, time: { type: string }, text: { type: string } } } } }
-        "400": { description: "Message body is required. (missing_body)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+          content: { application/json: { schema: { type: object, required: [id, who, time, sent, text, held], properties: { id: { type: string }, who: { type: string }, time: { type: string, description: "Its time of day in Uganda" }, sent: { type: string, format: date-time }, text: { type: string }, held: { type: boolean, description: "The message carries a link: nobody in the squad sees it until a moderator keeps it" } } } } }
+        "400": { description: "Message body is required. (missing_body); the message is held back, with the reason for the writer: a phone number, an email address, unkind words or over 500 characters (held_back)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { description: "You are not a member of this study squad. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: "You are not a member of this study squad. (forbidden); the squad's chat is closed, with the reason for the writer (chat_closed)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/learner/squads/{slug}/tasks/{taskId}/:
     patch:
       summary: "Tick or untick a study squad's task"
@@ -18367,6 +19018,473 @@ paths:
         "400": { description: "Invalid task id. (invalid_task); Send a valid task update. (invalid_json)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: "Task not found or you are not a squad member. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learner/squads/{slug}/reports/:
+    post:
+      summary: "Report a problem in a study squad to the people who look after it"
+      description: "A member reports a message, or the squad itself when message_id is left out. The class's teacher is sent a notice that carries neither the report nor the message; the report is read only by the class's teacher and the school's leaders, never by other members. Reporting the same thing again while the first report is open returns that report (200)."
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { message_id: { type: string, description: "The message's id as the squad's chat gives it" }, reason: { type: string, maxLength: 500 } } } } }
+      responses:
+        "200": { description: "Already reported and still open", content: { application/json: { schema: { type: object, required: [id, notified], properties: { id: { type: integer, format: int64 }, notified: { type: boolean, description: "Whether the squad has a teacher who was told; false in a squad that belongs to no class" } } } } } }
+        "201": { description: Created, content: { application/json: { schema: { type: object, required: [id, notified], properties: { id: { type: integer, format: int64 }, notified: { type: boolean, description: "Whether the squad has a teacher who was told; false in a squad that belongs to no class" } } } } } }
+        "400": { description: "Say what is wrong, in up to 500 characters. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "You are not a member of this study squad. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "That message isn't in this squad. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/:
+    get:
+      summary: "The study squads a teacher or school leader looks after"
+      description: "The running squads of the classes the caller teaches, of those a teacher made them the co-moderator of and, for a school's leaders, of every class at their school: each with its topic, the learners in it today, its messages, its open reports, the state of its chat and what the chat still needs. classes are the ones to choose from: those the caller teaches one subject to, and those whose squads they look after, the ones with squads first. Anyone else gets empty lists."
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, required: [squads, classes], properties: { squads: { type: array, items: { $ref: "#/components/schemas/ClassSquad" } }, classes: { type: array, items: { type: object, required: [id, name, subject, own, teacher], properties: { id: { type: integer, format: int64 }, name: { type: string, description: "The stream all its learners are in, else its level" }, subject: { type: string }, own: { type: boolean, description: "Whether the caller teaches it, and so may make squads of it" }, teacher: { type: string, description: "The class's teacher" } } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      summary: "The class's teacher makes a study squad for the class's one subject"
+      description: "A study squad is made by the teacher of a class, for the one subject that class teaches: the subject is the class's (the school's own name for it, else the curriculum's, else the one a teacher's own class space names) and is never sent. The squad studies one topic of the class's curriculum towards outcomes of that topic, and starts with at least two learners, listed in the order sent; each must have a place in the class today and may be in other squads of the class. The name passes the squads' safety rule. The squad's chat starts closed. Only the class's teacher may: every other caller, a school's leader included, gets 404. Written to the school's activity log."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/ClassSquadSettings"
+                - type: object
+                  required: [class_id, topic_id, outcome_ids, learner_ids]
+                  properties:
+                    class_id: { type: integer, format: int64 }
+                    topic_id: { type: integer, format: int64 }
+                    outcome_ids: { type: array, minItems: 1, items: { type: integer, format: int64 } }
+                    learner_ids: { type: array, minItems: 2, maxItems: 12, items: { type: integer, format: int64 } }
+      responses:
+        "201": { description: The squad as made, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadDetail" } } } }
+        "400": { description: "A setting is missing or wrong, the topic or an outcome is not the class's, too few or too many learners, a learner sent twice or without a place in the class, or a class that teaches no one subject. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such class among those the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The class already has a squad of that name. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/members/:
+    post:
+      summary: "The class's teacher places more of the class's learners in one of its study squads"
+      description: "Each learner must have a place in the class today. One already in this squad stays as they are; one who was taken out is put back. Only the class's teacher may: every other caller gets 404. Written to the school's activity log."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [learner_ids], properties: { learner_ids: { type: array, minItems: 1, maxItems: 60, items: { type: integer, format: int64 } } } }
+      responses:
+        "200": { description: The squad with its learners, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadDetail" } } } }
+        "400": { description: "No learner, one sent twice, or one without a place in the class. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those of the caller's classes. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The squad holds no more learners. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/:
+    get:
+      summary: "A class's study squad as the people who look after it read it"
+      description: "Everyone who joined, by name, with whether they have a place in the class today and whether they were taken out; the latest 200 messages, oldest first, including those taken out (kept as the school's evidence); what the squad is for, how it runs, and what its chat still needs. Only the class's teacher, the squad's co-moderator and the school's leaders may read it: every other caller, a member of the squad included, gets 404."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClassSquadDetail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/resources/:
+    get:
+      summary: "What a study squad studies from, and what its teacher may still give it"
+      description: "The library is what is published for the class's subject and level, Maple's own or the school's, the class's own lessons that were held and recorded, and past papers mapped to that subject and level; what is on the squad's topic comes first. Never a teacher's guide. A resource that leaves the library leaves the squad."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadStudy" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      summary: "The class's teacher gives the squad something from its library"
+      description: "Giving what the squad already has changes nothing. At most 30 at a time. The squad's learners see it on their Squad page. Written to the squad's log and the school's."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [ref], properties: { ref: { type: string, maxLength: 80 } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadStudy" } } } }
+        "400": { description: "It is not in this class's library. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "The caller does not teach the squad's class. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The squad has 30 already. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/resources/remove/:
+    post:
+      summary: "The class's teacher takes a resource back from the squad"
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [ref], properties: { ref: { type: string, maxLength: 80 } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadStudy" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "The caller does not teach the squad's class, or the squad does not have it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/progress/:
+    get:
+      summary: "Each learner's own marked work before the squad and since"
+      description: "Marked activity work on the squad's outcomes, or on its topic's where it names none. The squad begins for a learner on the later of its first day and the day they joined. Work done alone is taken over later work done with help. Never a group's mark. Beside it stands how each took part, which is never a mark: the messages that stand, and their own parts of the squad's group work. Time online and reactions are not counted. Learners never read it."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [learners], properties: { learners: { type: array, items: { $ref: "#/components/schemas/ClassSquadProgress" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/settings/:
+    put:
+      summary: "The class's teacher changes how a study squad runs"
+      description: "Every setting is sent. The maximum can't be less than the learners who are in the squad. Only the class's teacher may: every other caller gets 404. Written to the squad's log and the school's."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadSettings" } } }
+      responses:
+        "200": { description: The squad as it now is, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadDetail" } } } }
+        "400": { description: "A setting is missing or wrong; the detail says which. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such running study squad among those of the caller's classes. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The class already has a squad of that name. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/moderate/:
+    post:
+      summary: "Become a study squad's moderator"
+      description: "The class's teacher, or the co-moderator they named, takes responsibility for the squad's chat. A chat whose moderator leaves the class or the school takes no more messages."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The squad as it now is, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadDetail" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such running study squad among those the caller looks after. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/chat/:
+    post:
+      summary: "Open, pause or close a study squad's chat"
+      description: "A squad's chat starts closed. Only the class's teacher opens it, once everything in the squad's setup is done (every other caller gets 404). Whoever looks after the squad may pause or close it, and says why. The reason is kept in the squad's own log and not in the school's."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [chat], properties: { chat: { type: string, enum: [open, paused, closed] }, reason: { type: string, maxLength: 300, description: Needed to pause or close } } } } }
+      responses:
+        "200": { description: The squad as it now is, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadDetail" } } } }
+        "400": { description: "No such state, or no reason. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such running study squad among those the caller looks after. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The set-up is not done; the detail names the first thing missing (setup_incomplete). Or a closed chat was asked to pause (conflict).", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/end/:
+    post:
+      summary: "The class's teacher ends a study squad"
+      description: "Its chat closes and its learners no longer see it. Its record is kept, and the squads' log still shows it. Only the class's teacher may."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, maxLength: 300 } } } } }
+      responses:
+        "200": { description: The squad as it now is, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadDetail" } } } }
+        "400": { description: "Say why, in up to 300 characters. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such running study squad among those of the caller's classes. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/members/{learner}/role/:
+    post:
+      summary: "The class's teacher gives a learner a role in a study squad"
+      description: "An empty role takes it away."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: learner, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [role], properties: { role: { $ref: "#/components/schemas/ClassSquadRole" } } } } }
+      responses:
+        "200": { description: The squad as it now is, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadDetail" } } } }
+        "400": { description: "No such role. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such running study squad, or the learner is not in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/members/{learner}/mute/:
+    post:
+      summary: "Stop a learner writing in a study squad for some days"
+      description: "The learner may still read. The mute lasts through today and the days given after it; 0 lets them write again. Whoever looks after the squad may."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: learner, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [days], properties: { days: { type: integer, enum: [0, 1, 3, 7] } } } } }
+      responses:
+        "200": { description: The squad as it now is, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadDetail" } } } }
+        "400": { description: "Not one of the lengths offered. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such running study squad, or the learner is not in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/members/{learner}/move/:
+    post:
+      summary: "The class's teacher moves a learner to another study squad of the class"
+      description: "Taken out of this squad and placed in the other, or neither."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: learner, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [to], properties: { to: { type: integer, format: int64 } } } } }
+      responses:
+        "200": { description: The squad as it now is, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadDetail" } } } }
+        "400": { description: "The other squad is not of the same class. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such running study squad, or the learner is not in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The other squad holds no more learners. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/groups/:
+    post:
+      summary: "The class's teacher shares the class out into study squads"
+      description: "Every group becomes a squad, or none does. Each works towards all its topic's outcomes, starts today and has the rules the class's latest squad has (Maple's own for its first). Only the class's teacher may."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [class_id, max_members, groups], properties: { class_id: { type: integer, format: int64 }, max_members: { type: integer, minimum: 2, maximum: 12 }, groups: { type: array, minItems: 1, maxItems: 30, items: { type: object, required: [name, topic_id, learner_ids], properties: { name: { type: string, maxLength: 80 }, topic_id: { type: integer, format: int64 }, learner_ids: { type: array, minItems: 2, maxItems: 12, items: { type: integer, format: int64 } } } } } } } } }
+      responses:
+        "201": { description: The squads made, content: { application/json: { schema: { type: object, required: [squad_ids], properties: { squad_ids: { type: array, items: { type: integer, format: int64 } } } } } } }
+        "400": { description: "A group is wrong; the detail says how. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such class among those the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The class already has a squad of that name. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/roster/:
+    get:
+      summary: "What a teacher makes a study squad of a class from"
+      description: "The class's learners, the topics of its curriculum with their outcomes, the colleagues who may help moderate, and the rules to start from. Only the class's teacher may read it."
+      parameters:
+        - { name: class, in: query, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadRoster" } } } }
+        "400": { description: "No class was named. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such class among those the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/groups/suggest/:
+    post:
+      summary: "How a class could be shared out into study squads for one topic"
+      description: "A proposal for the class's teacher alone, who changes it and sends it to groups/; nothing is stored. mixed, gaps, revision and recommended are worked out by Maple's Python analytics from each learner's latest verified level on the topic's outcomes, sent without names or accounts; random and project are by chance. When the work can't be compared the class is shared out evenly and each reason says so. Every learner in the class is placed once, and the squads' sizes differ by at most one."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [class_id, method, topic_id, max_members], properties: { class_id: { type: integer, format: int64 }, method: { type: string, enum: [random, mixed, gaps, project, revision, recommended] }, topic_id: { type: integer, format: int64 }, max_members: { type: integer, minimum: 2, maximum: 12 } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [by, groups], properties: { by: { type: string, enum: [python-rules, chance, even], description: "even: the work could not be compared" }, groups: { type: array, items: { type: object, required: [name, why, learner_ids], properties: { name: { type: string }, why: { type: string, description: "For the teacher alone; empty where chance chose. It counts learners and never names them" }, learner_ids: { type: array, items: { type: integer, format: int64 } } } } } } } } } }
+        "400": { description: "The method, topic or size does not fit the class, with the reason. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Not a class the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/tasks/:
+    get:
+      summary: "The group work of the study squads a teacher or school leader looks after"
+      description: "Each is a class group project given to a squad, which is one of the project's teams, so it is marked where every project is. A draft has no team and its learners see nothing of it. The team is the squad's learners on the day it was given or published; who joins later is not in it. The first due comes first."
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [tasks], properties: { tasks: { type: array, items: { $ref: "#/components/schemas/ClassSquadTask" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/class-squads/{squad}/tasks/:
+    get:
+      summary: "The group projects a study squad may still be given"
+      description: "Those written at the class's school for its subject and level, drafts too, that the squad doesn't have."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [projects], properties: { projects: { type: array, items: { type: object, required: [id, title, status, group_size], properties: { id: { type: integer, format: int64 }, title: { type: string }, status: { type: string, enum: [draft, published] }, group_size: { type: integer } } } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      summary: "The class's teacher gives a study squad a group project"
+      description: "The squad's learners who are in the class that day become a team, with the responsibilities they have in the squad, and are told; for a draft, that happens when it is published. While a squad has it the project stays group work for the same class and subject. Only the class's teacher may. Written to the squad's log and the school's."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [activity_id], properties: { activity_id: { type: integer, format: int64 } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadDetail" } } } }
+        "400": { description: "Not a group project of the class, or the squad does not fit it, with the reason. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Not a study squad of a class the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The squad has it already, or its settings switch group work off. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/tasks/{activity}/remind/:
+    post:
+      summary: "The class's teacher asks a learner for their own part of the group work"
+      description: "The learner alone is told, at most once a day."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: activity, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [learner_id], properties: { learner_id: { type: integer, format: int64 } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ClassSquadDetail" } } } }
+        "400": { description: "No learner was named. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Not a learner of this work, or not a squad of a class the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "Their part is in, they were reminded in the last day, or they have left the class. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/log/:
+    get:
+      summary: "What happened in the study squads a teacher or school leader looks after"
+      description: "The latest first, over 120 days and up to 1,000 events, with squads that have ended. Reasons are the words staff gave. Anyone else gets an empty list."
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [events], properties: { events: { type: array, items: { $ref: "#/components/schemas/ClassSquadEvent" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/class-squads/{squad}/messages/{message}/remove/:
+    post:
+      summary: "Take a message out of a class study squad"
+      description: "Learners no longer see the message; it is kept, with who took it out and why, for the people who look after the squad. Written to the school's activity log without the message or the reason. A case that waits on the message is decided as remove. Asking again changes nothing."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: message, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, maxLength: 1000 } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { type: boolean } } } } } }
+        "400": { description: "Explain your decision in the private note, up to 1,000 characters. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after, or no such message in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The headteacher or deputy decides, or has decided, about this message. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/members/{learner}/remove/:
+    post:
+      summary: "Take a learner out of a class study squad"
+      description: "The learner no longer reads or writes in the squad and cannot join it again by themselves; what they wrote stays. Written to the school's activity log without the reason."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: learner, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, maxLength: 300 } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { type: boolean } } } } } }
+        "400": { description: "Say why, in a few words, up to 300 characters. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after, or the learner never joined it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/members/{learner}/restore/:
+    post:
+      summary: "Put a learner back in a class study squad"
+      description: "Undoes taking the learner out. Written to the school's activity log."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: learner, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { type: boolean } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after, or the learner never joined it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The squad holds no more learners. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/cases/:
+    get:
+      summary: "The moderation queue of the squads a teacher or school leader looks after"
+      description: "One case for each message learners reported, however many did, one for the squad itself when no message was named, one for each message held because it carries a link, and one for each message staff escalated. The cases that wait come first, then the latest decided, up to 200, squads that have ended included. Who reported is never sent. A report of what staff wrote goes to the headteacher and deputies, already escalated, and is not listed for its writer. thread is up to ten messages on each side of the one the case is about. Anyone else gets an empty list."
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [cases], properties: { cases: { type: array, items: { $ref: "#/components/schemas/ClassSquadCase" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/class-squads/cases/{case}/decide/:
+    post:
+      summary: "Decide a case"
+      description: "keep shows the message to the squad, remove takes it out, escalate hides it and tells the school's headteacher and deputies, who alone then decide it. remove and escalate need a private note. Written to the school's activity log without the note."
+      parameters:
+        - { name: case, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [decision], properties: { decision: { type: string, enum: [keep, remove, escalate] }, note: { type: string, maxLength: 1000 } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { type: boolean } } } } } }
+        "400": { description: "An unknown decision, no private note where one is needed, or a case about the whole squad has no message to remove. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such case among those of the squads the caller looks after. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The case is decided, the headteacher or deputy decides it now, or the school has nobody else to escalate to. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/messages/:
+    post:
+      summary: "Write in a class study squad's own room as staff"
+      description: "Only the class's teacher and the squad's co-moderator write here, whether or not the chat is open to learners. The text is held to the squads' safety rule."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [text], properties: { text: { type: string, maxLength: 500 } } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: integer, format: int64 } } } } } }
+        "400": { description: "The message is held back, with the reason. (held_back)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller guides. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/messages/{message}/restore/:
+    post:
+      summary: "Put a message back"
+      description: "The squad sees the message again. A case that waits on it is decided as keep. Asking again changes nothing."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: message, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { type: boolean } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after, or no such message in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The headteacher or deputy decides, or has decided, about this message. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/messages/{message}/escalate/:
+    post:
+      summary: "Escalate a message"
+      description: "Opens a case about the message, or takes the one that waits, and escalates it as cases/{case}/decide/ does."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: message, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [note], properties: { note: { type: string, maxLength: 1000 } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { type: boolean } } } } } }
+        "400": { description: "Explain your decision in the private note. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after, or no such message in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The case is escalated already, or the school has nobody else to escalate to. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/messages/{message}/pin/:
+    post:
+      summary: "Pin or unpin a message"
+      description: "Only the class's teacher and the squad's co-moderator may, on a message of the squad's own room that learners can read."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: message, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [pinned], properties: { pinned: { type: boolean } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { type: boolean } } } } } }
+        "400": { description: "Say what to change. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after, or no such message in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/messages/{message}/verify/:
+    post:
+      summary: "Mark an explanation as correct, or take the mark away"
+      description: "Only the class's teacher and the squad's co-moderator may, on a message of the squad's own room that learners can read. Marking a message correct takes away its correction."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: message, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [verified], properties: { verified: { type: boolean } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { type: boolean } } } } } }
+        "400": { description: "Say what to change. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after, or no such message in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/{squad}/messages/{message}/correct/:
+    post:
+      summary: "Write a correction under a message"
+      description: "Only the class's teacher and the squad's co-moderator may, on a message of the squad's own room that learners can read. An empty text takes the correction away; a correction takes away the mark that the message is correct."
+      parameters:
+        - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: message, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [text], properties: { text: { type: string, maxLength: 500 } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { type: boolean } } } } } }
+        "400": { description: "The correction is held back, with the reason. (held_back)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such study squad among those the caller looks after, or no such message in it. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/shared/classroom/{slug}/:
     get:
       summary: "A live classroom's page: the class, who is in it and its chat"
@@ -18982,6 +20100,158 @@ components:
       description: The project's groups and the learners who may join them
       content: { application/json: { schema: { $ref: "#/components/schemas/ProjectGroups" } } }
   schemas:
+    ClassSquadChat:
+      type: string
+      enum: [open, paused, closed]
+    ClassSquadRole:
+      type: string
+      enum: ["", Coordinator, Researcher, Analyst, Presenter, Reviewer]
+    ClassSquadFace:
+      type: object
+      required: [learner_id, name, photo]
+      properties: { learner_id: { type: integer, format: int64 }, name: { type: string }, photo: { type: string } }
+    ClassSquadResource:
+      type: object
+      required: [ref, kind, title, detail]
+      properties: { ref: { type: string, description: "item: or lesson: and its id, or paper: and its board, subject and year" }, kind: { type: string, enum: [book, video, lesson, paper] }, title: { type: string }, detail: { type: string } }
+    ClassSquadStudy:
+      type: object
+      required: [resources, library]
+      properties: { resources: { type: array, items: { $ref: "#/components/schemas/ClassSquadResource" } }, library: { type: array, items: { $ref: "#/components/schemas/ClassSquadResource" } } }
+    ClassSquadWork:
+      description: "One piece of a learner's marked work; null while there is none"
+      type: object
+      nullable: true
+      required: [task, marks, max, support]
+      properties: { task: { type: string }, marks: { type: integer }, max: { type: integer }, support: { type: string, enum: [alone, helped, unknown], description: "Work whose discussion was open while it was done counts as helped" } }
+    ClassSquadTask:
+      type: object
+      required: [squad_id, activity_id, team_id, title, brief, status, due_at, submitted_at, report, parts]
+      properties:
+        squad_id: { type: integer, format: int64 }
+        activity_id: { type: integer, format: int64 }
+        team_id: { type: integer, format: int64, description: The project's team; 0 for a draft }
+        title: { type: string }
+        brief: { type: string }
+        status: { type: string, enum: [draft, in_progress, submitted, marked], description: "marked: every learner has been assessed" }
+        due_at: { type: [string, "null"], format: date-time }
+        submitted_at: { type: [string, "null"], format: date-time }
+        report: { type: string, description: The squad's own report; empty until it is handed in }
+        parts:
+          type: array
+          items:
+            allOf: [{ $ref: "#/components/schemas/ClassSquadFace" }, { type: object, required: [role, contribution, reminded], properties: { role: { type: string }, contribution: { type: string, description: What the learner says they did; empty while it is missing }, reminded: { type: boolean, description: Reminded in the last day } } }]
+    ClassSquadProgress:
+      allOf: [{ $ref: "#/components/schemas/ClassSquadFace" }, { type: object, required: [before, after, messages, parts_done, parts_given], properties: { before: { $ref: "#/components/schemas/ClassSquadWork" }, after: { $ref: "#/components/schemas/ClassSquadWork" }, messages: { type: integer, description: "Messages the learner wrote in the squad that stand; none a teacher took down or is holding" }, parts_done: { type: integer, description: "Their own parts of the squad's group work they have written" }, parts_given: { type: integer, description: "The published group work they have a part in" } } }]
+    ClassSquadSetup:
+      description: "What a squad's chat needs before it may open, as the server finds it on each read"
+      type: object
+      required: [class_active, learners_verified, moderator, rules_set, reporting, server_moderation, permissions]
+      properties:
+        class_active: { type: boolean }
+        learners_verified: { type: boolean, description: At least two learners of the class are in it }
+        moderator: { type: string, description: "The moderator's name; empty when nobody moderates it, or they have left the class" }
+        rules_set: { type: boolean }
+        reporting: { type: boolean }
+        server_moderation: { type: boolean, description: This server takes squad messages and checks each before it is stored }
+        permissions: { type: boolean }
+    ClassSquadSettings:
+      type: object
+      required: [name, objective, max_members, starts_on, rules]
+      properties:
+        name: { type: string, maxLength: 80 }
+        description: { type: string, maxLength: 500 }
+        objective: { type: string, maxLength: 500 }
+        max_members: { type: integer, minimum: 2, maximum: 60, description: "At most 12 for a new squad; one that was larger keeps its size" }
+        starts_on: { type: string, description: YYYY-MM-DD }
+        ends_on: { type: string, description: "YYYY-MM-DD, after the start; empty for no end" }
+        co_moderator_id: { type: integer, format: int64, nullable: true }
+        rules: { type: string, maxLength: 2000 }
+        allow_files: { type: boolean }
+        allow_video: { type: boolean }
+        allow_group_work: { type: boolean }
+    ClassSquad:
+      type: object
+      required: [id, slug, name, subject, class_id, class_title, topic, members, messages, open_cases, chat, setup, people]
+      properties:
+        id: { type: integer, format: int64 }
+        slug: { type: string }
+        name: { type: string }
+        subject: { type: string }
+        class_id: { type: integer, format: int64 }
+        class_title: { type: string }
+        topic: { type: string }
+        members: { type: integer }
+        messages: { type: integer }
+        open_cases: { type: integer, description: "Cases of the moderation queue that wait for a decision" }
+        chat: { $ref: "#/components/schemas/ClassSquadChat" }
+        setup: { $ref: "#/components/schemas/ClassSquadSetup" }
+        people: { type: array, items: { $ref: "#/components/schemas/ClassSquadFace" } }
+    ClassSquadRoster:
+      type: object
+      required: [class_id, learners, topics, co_moderators, rules]
+      properties:
+        class_id: { type: integer, format: int64 }
+        learners: { type: array, items: { $ref: "#/components/schemas/ClassSquadFace" } }
+        topics: { type: array, items: { type: object, required: [id, name, term, outcomes], properties: { id: { type: integer, format: int64 }, name: { type: string }, term: { type: integer, description: 0 when the curriculum names none }, outcomes: { type: array, items: { type: object, required: [id, text], properties: { id: { type: integer, format: int64 }, text: { type: string } } } } } } }
+        co_moderators: { type: array, items: { type: object, required: [id, name], properties: { id: { type: integer, format: int64 }, name: { type: string } } } }
+        rules: { type: string }
+    ClassSquadEvent:
+      type: object
+      required: [id, squad_id, squad, class_id, squad_ended, at, kind, by, photo, by_learner, from_chat, to_chat, reason, case_id]
+      properties:
+        id: { type: integer, format: int64 }
+        squad_id: { type: integer, format: int64 }
+        squad: { type: string }
+        class_id: { type: integer, format: int64 }
+        squad_ended: { type: boolean }
+        at: { type: string, format: date-time }
+        kind: { type: string, enum: [squad_created, squad_ended, settings_changed, member_added, member_removed, member_muted, member_unmuted, chat_opened, chat_paused, chat_closed, message_removed, message_restored, case_decided, file_shared, task_assigned, task_submitted, session_ended] }
+        by: { type: string }
+        photo: { type: string }
+        by_learner: { type: boolean }
+        from_chat: { type: string }
+        to_chat: { type: string }
+        reason: { type: string }
+        case_id: { type: integer, format: int64, nullable: true, description: "The case a decision was about" }
+    ClassSquadMessageState:
+      type: string
+      enum: [shown, held, removed]
+      description: "held: hidden from the squad until a moderator decides"
+    ClassSquadCase:
+      type: object
+      required: [id, squad_id, squad, class_id, message_id, kind, opened_at, reasons, escalated, decided, may_decide, thread]
+      properties:
+        id: { type: integer, format: int64 }
+        squad_id: { type: integer, format: int64 }
+        squad: { type: string }
+        class_id: { type: integer, format: int64 }
+        message_id: { type: integer, format: int64, nullable: true, description: "Null for a report about the squad itself" }
+        kind: { type: string, enum: [report, link, file, staff], description: "What opened it: learners' reports, a held link or file, or staff escalating a message" }
+        opened_at: { type: string, format: date-time }
+        reasons: { type: array, items: { type: string }, description: "What the learners who reported it wrote, without who they are" }
+        escalated: { type: object, nullable: true, required: [at, by, note], properties: { at: { type: string, format: date-time }, by: { type: string }, note: { type: string } } }
+        decided: { type: object, nullable: true, required: [decision, at, by, note], properties: { decision: { type: string, enum: [keep, remove] }, at: { type: string, format: date-time }, by: { type: string }, note: { type: string } } }
+        may_decide: { type: boolean, description: "Whether the caller may decide it now" }
+        thread: { type: array, items: { type: object, required: [id, learner_id, name, photo, staff, sent_at, text, state, flagged], properties: { id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64, nullable: true }, name: { type: string }, photo: { type: string }, staff: { type: boolean }, sent_at: { type: string, format: date-time }, text: { type: string }, state: { $ref: "#/components/schemas/ClassSquadMessageState" }, flagged: { type: boolean, description: "The message the case is about" } } } }
+    ClassSquadDetail:
+      description: "A class's study squad as the people who look after it read it"
+      type: object
+      required: [id, slug, name, subject, class_id, class_title, chat, setup, settings, topic, outcomes, members, messages]
+      properties:
+        id: { type: integer, format: int64 }
+        slug: { type: string }
+        name: { type: string }
+        subject: { type: string, description: "The one subject the squad's class teaches" }
+        class_id: { type: integer, format: int64 }
+        class_title: { type: string }
+        chat: { $ref: "#/components/schemas/ClassSquadChat" }
+        setup: { $ref: "#/components/schemas/ClassSquadSetup" }
+        settings: { allOf: [{ $ref: "#/components/schemas/ClassSquadSettings" }, { type: object, required: [co_moderator], properties: { co_moderator: { type: string, description: "The co-moderator's name, or empty" } } }] }
+        topic: { type: object, nullable: true, required: [id, name], description: "Null for a squad made before squads had topics", properties: { id: { type: integer, format: int64 }, name: { type: string } } }
+        outcomes: { type: array, items: { type: string } }
+        members: { type: array, items: { type: object, required: [learner_id, name, joined_at, in_class, photo, role, muted_until, removed], properties: { learner_id: { type: integer, format: int64 }, name: { type: string }, joined_at: { type: string, format: date-time }, in_class: { type: boolean }, photo: { type: string }, role: { $ref: "#/components/schemas/ClassSquadRole" }, muted_until: { type: string, description: "The last day they may not write, YYYY-MM-DD; empty when they may" }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
+        messages: { type: array, items: { type: object, required: [id, learner_id, name, photo, sent_at, text, activity_id, staff, state, pinned, verified, correction, removed], properties: { id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64, nullable: true, description: Whoever wrote it }, name: { type: string }, sent_at: { type: string, format: date-time }, text: { type: string }, activity_id: { type: integer, format: int64, nullable: true, description: "The activity whose discussion the message belongs to; null for the squad's own room" }, staff: { type: boolean, description: "Written by staff" }, photo: { type: string }, state: { $ref: "#/components/schemas/ClassSquadMessageState" }, pinned: { type: boolean }, verified: { type: boolean, description: "Marked by the teacher as a correct explanation" }, correction: { type: string, description: "The teacher's correction, or empty" }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
     CommandUserAction:
       type: string
       enum: [suspend, reactivate, reset-password, sign-out, resend-verification, verify-email, verify-founder, flag, review, make-admin, remove-admin, approve-role, decline-role]
@@ -20585,9 +21855,14 @@ components:
     ActivityEvidenceKind:
       type: string
       description: >-
-        An Activity of Integration asks for written_report, data_calculations, observations or recommended_solution;
+        An Activity of Integration asks for written_report, data_calculations, observations, recommended_solution,
+        comparison_table or research_report;
         a practical for observations, data_calculations, analysis or conclusion.
-      enum: [written_report, data_calculations, observations, recommended_solution, analysis, conclusion]
+      enum: [written_report, data_calculations, observations, recommended_solution, analysis, conclusion, comparison_table, research_report]
+    ActivityFormat:
+      type: string
+      description: What an Activity of Integration is set as; it is worked and marked the same whatever it is called. "" is an Activity of Integration by name
+      enum: ["", research, case_study, book_report, video, past_paper, group_assignment]
     PracticalBrief:
       type: object
       description: >-
@@ -20634,10 +21909,12 @@ components:
         demonstrating: { type: string, maxLength: 500 }
     ActivityCriterion:
       type: object
-      required: [id, position, name, competency_id, competency, evidence, descriptors, max_marks]
+      required: [id, position, name, competency_id, competency, evidence, descriptors, max_marks, second_part, part]
       properties:
         id: { type: integer, format: int64 }
         position: { type: integer }
+        second_part: { type: boolean, description: "Assesses the activity's second part; a learner's page leaves these out until their first answer is handed in" }
+        part: { $ref: "#/components/schemas/ActivityCriterionPart" }
         name: { type: string }
         competency_id: { type: integer, format: int64, nullable: true }
         competency: { type: string, description: "The outcome's words, or \"\" without one" }
@@ -20652,10 +21929,53 @@ components:
       required: [id, kind, title, framing, class_level_id, class_name, subject_id, subject_name, term_id, term_name,
         scenario, supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, origin,
         school_id, school_name, author_name, allow_revision, due_at, status, published_at, updated_at,
-        outcomes_verified, topics, outcomes, elements, rubric, construct, project, practical]
+        outcomes_verified, topics, outcomes, elements, rubric, construct, second_part, follow_up_only, project, practical,
+        has_second_part, total_marks, situation, hero_picture, learning_goals, discussion, guidance_draft, settings, teacher_guide, form, task_details, follow_up_rule, format]
       properties:
         id: { type: integer, format: int64 }
+        format: { $ref: "#/components/schemas/ActivityFormat" }
+        discussion: { $ref: "#/components/schemas/ActivityDiscussionPolicy" }
+        guidance_draft:
+          nullable: true
+          description: The guidance as the teacher's form last held it, for staff; always null in a learner's page
+          allOf: [{ $ref: "#/components/schemas/ActivityGuidanceInput" }]
+        settings:
+          nullable: true
+          description: Whom the activity is given to and when it opens, for staff; always null in a learner's page
+          allOf: [{ $ref: "#/components/schemas/ActivitySettings" }]
+        teacher_guide:
+          nullable: true
+          description: What the teacher marks against, for staff; null for none, and always null in a learner's page
+          allOf: [{ $ref: "#/components/schemas/ActivityTeacherGuide" }]
+        form: { type: object, nullable: true, additionalProperties: true, description: "The teacher's form as it was last left, for staff; it decides nothing, and is always null in a learner's page" }
+        task_details:
+          type: array
+          description: What each task in order asks for and carries; empty where no task has any
+          items: { $ref: "#/components/schemas/ActivityTaskDetail" }
+        follow_up_rule:
+          nullable: true
+          description: What the teacher says should follow the activity, for staff; null for nothing, and always null in a learner's page
+          allOf: [{ $ref: "#/components/schemas/ActivityFollowUpRule" }]
+        has_second_part: { type: boolean, description: "Whether the activity has a second part. A learner reads this from the start, so their page can show a locked Part 2; what the second part asks stays out of second_part until their first answer is handed in" }
+        total_marks: { type: integer, nullable: true, description: "What both parts together are marked out of; null where no criterion carries marks. A learner reads it from the start, though the second part's criteria are left out of rubric until then" }
+        situation:
+          nullable: true
+          description: The situation's figures as a table for the learner's activity page; null for an activity without one
+          allOf: [{ $ref: "#/components/schemas/ActivitySituation" }]
+        hero_picture: { type: string, description: "One of Maple's pictures (under /api/v1/site/assets/) for the head of the learner's activity page; \"\" for none" }
+        learning_goals:
+          type: array
+          items: { type: string }
+          description: What the learner will learn, a few short lines in the teacher's own words for the card on the learner's activity page; empty where the teacher wrote none, and the page then shows the outcomes the activity assesses
+        follow_up_only: { type: boolean, description: "A follow-up task: in no learner's list, met only by a learner a teacher schedules it for" }
         kind: { type: string, enum: [integration, project, practical] }
+        second_part:
+          nullable: true
+          description: >-
+            A changed condition the learner meets after handing in their first answer. Null for an activity without
+            one, and in a learner's page until their first answer is handed in; a learner never gets its
+            teacher_notes.
+          allOf: [{ $ref: "#/components/schemas/ActivitySecondPart" }]
         construct:
           type: object
           nullable: true
@@ -20742,10 +22062,234 @@ components:
               type: array
               description: The bases of assessment an S5–S6 Activity of Integration is scored on; empty for any other.
               items: { $ref: "#/components/schemas/ActivityBasis" }
+    ActivitySecondPart:
+      type: object
+      required: [prompt, teacher_notes, detail]
+      properties:
+        prompt: { type: string, maxLength: 2000, description: What the second part asks }
+        teacher_notes: { type: string, maxLength: 2000, description: "For staff; always \"\" in a learner's page" }
+        detail:
+          nullable: true
+          description: The condition that changed and the questions the second part asks, as the activity page draws them; null for a second part that is its prompt alone
+          allOf: [{ $ref: "#/components/schemas/ActivitySecondPartDetail" }]
+    ActivitySituation:
+      type: object
+      description: >-
+        An activity's situation as a table: each column is a thing compared and each row one fact about each of them.
+        A row has exactly one cell for each column.
+      required: [title, columns, rows]
+      properties:
+        title: { type: string, maxLength: 120, description: "The heading over the rows' names, such as Business details" }
+        columns:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            type: object
+            required: [label, picture]
+            properties:
+              label: { type: string, maxLength: 120 }
+              picture: { type: string, description: "One of Maple's pictures (under /api/v1/site/assets/); \"\" for none" }
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 12
+          items:
+            type: object
+            required: [label, short, cells]
+            properties:
+              label: { type: string, maxLength: 120 }
+              short: { type: string, maxLength: 120, description: "The row's name where the table is drawn narrow; the label when left out" }
+              cells:
+                type: array
+                items: { $ref: "#/components/schemas/ActivitySituationCell" }
+    ActivitySituationCell:
+      type: object
+      description: An amount of money (amount and currency) or a few words (text), never both
+      properties:
+        amount: { type: integer, format: int64, minimum: 0 }
+        currency: { type: string, maxLength: 8 }
+        text: { type: string, maxLength: 60 }
+    ActivitySecondPartDetail:
+      type: object
+      required: [title, intro, heading, table_note, change, questions, challenge, minutes, show_percent, squad_before]
+      properties:
+        title: { type: string, maxLength: 120 }
+        intro: { type: string, maxLength: 400 }
+        heading: { type: string, maxLength: 120, description: The heading over the questions }
+        table_note: { type: string, maxLength: 120, description: The note under the copy of the situation's table }
+        challenge: { type: string, enum: ["", condition, constraint, resource, alternative, error, defend, assumption, compare, context, design], description: The kind of thinking it asks for }
+        minutes: { type: integer, minimum: 1, nullable: true, description: How long it should take }
+        show_percent: { type: boolean, description: Whether the learner's page works out the change as a percentage; otherwise learners work it out themselves }
+        squad_before: { type: boolean, description: Whether the learner's squad may talk the second part over once the first answer is handed in }
+        change:
+          type: object
+          nullable: true
+          description: The one figure of the situation that changes; null when the change is not one figure
+          required: [label, currency, from, to, picture, per]
+          properties:
+            label: { type: string, maxLength: 120 }
+            currency: { type: string, maxLength: 8 }
+            from: { type: integer, format: int64, minimum: 0 }
+            to: { type: integer, format: int64, minimum: 0 }
+            picture: { type: string }
+            per: { type: string, maxLength: 60, description: "What the figure is for, such as per bag" }
+        questions:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items: { $ref: "#/components/schemas/ActivityPartQuestion" }
+    ActivityPartQuestion:
+      type: object
+      description: >-
+        A question of a second part. text takes words; figures takes a short value for each of its fields; choice
+        takes one of its options and the reason for it.
+      required: [kind, prompt, placeholder, fields, options]
+      properties:
+        kind: { type: string, enum: [text, figures, choice] }
+        prompt: { type: string, maxLength: 400 }
+        placeholder: { type: string, maxLength: 120 }
+        fields:
+          type: array
+          description: The figures a figures question asks for (1 to 6); empty for the other kinds
+          items:
+            type: object
+            required: [key, label]
+            properties:
+              key: { type: string, maxLength: 40 }
+              label: { type: string, maxLength: 120 }
+        options:
+          type: array
+          description: The answers a choice question offers (2 to 6); empty for the other kinds
+          items: { type: string, maxLength: 60 }
+    ActivityPartAnswer:
+      type: object
+      description: A learner's answer to one question of a second part; the server keeps only what the question asks and answers all three, an unused one as "" or an empty object
+      required: [text, figures, choice]
+      properties:
+        text: { type: string, maxLength: 2000 }
+        figures:
+          type: object
+          description: Keyed by the question's field keys
+          additionalProperties: { type: string, maxLength: 40 }
+        choice: { type: string }
+    ActivityWork:
+      type: object
+      description: >-
+        A learner's first answer step by step, as the activity page takes it. The server writes the same work into
+        the attempt's understanding, plan and response in words, so the teacher's marking page and each kept hand-in
+        read it as text. A change of approach is recorded, never marked down. The boxes are bounded (Understand 1,500
+        characters each; why and prediction 1,000 each; a plan step 150, up to 10 of them; an answer 2,000; a note on
+        a change 500; a look-back answer 600).
+        Every part is sent and every part is answered, an empty one as "" or an empty list.
+      required: [step, understand, plan, solve, reflect]
+      properties:
+        step: { type: string, enum: [understand, plan, solve, reflect], description: The step the learner is on }
+        understand:
+          type: object
+          required: [task, information]
+          properties:
+            task: { type: string, description: What the learner is being asked to do }
+            information: { type: string, description: Which information matters }
+        plan:
+          type: object
+          required: [strategies, why, steps, prediction]
+          properties:
+            strategies:
+              type: array
+              items: { type: string, enum: [table, diagram, parts, backwards, formula, compare, simpler, own] }
+            why: { type: string }
+            steps: { type: array, maxItems: 12, items: { type: string } }
+            prediction: { type: string }
+        solve:
+          type: object
+          required: [answers, changes, checks]
+          properties:
+            answers: { type: array, description: "An answer for each of the activity's tasks in order; \"\" for one not answered yet", items: { type: string } }
+            changes:
+              type: array
+              maxItems: 10
+              items:
+                type: object
+                required: [not_working, strategy, why]
+                properties:
+                  not_working: { type: string }
+                  strategy: { type: string, enum: [table, diagram, parts, backwards, formula, compare, simpler, own] }
+                  why: { type: string }
+            checks:
+              type: array
+              items: { type: string, enum: [answered, reasoning, calculations, units, sense] }
+        reflect:
+          type: object
+          description: "The learner's look back before handing in, keyed by sense, assumptions, evidence and prediction"
+          additionalProperties: { type: string }
     ActivityInput:
       type: object
       required: [title, class_level_id, subject_id]
       properties:
+        guidance:
+          nullable: true
+          description: >-
+            The support the work has. A draft keeps it (guidance_draft), and publishing the activity publishes it as
+            the next version unless nothing changed. Left out, an edit keeps what is stored.
+          allOf: [{ $ref: "#/components/schemas/ActivityGuidanceInput" }]
+        settings:
+          description: Whom the activity is given to and when it opens. Left out, a new activity goes to everyone at its class level and an edit keeps what is stored
+          allOf: [{ $ref: "#/components/schemas/ActivitySettings" }]
+        teacher_guide:
+          description: What the teacher marks against. Left out, an edit keeps what is stored
+          allOf: [{ $ref: "#/components/schemas/ActivityTeacherGuide" }]
+        task_details:
+          type: array
+          maxItems: 10
+          description: For each task in order, one of the activity's outcomes and an item its learners may open in the library. Left out, an edit keeps what is stored
+          items:
+            type: object
+            properties:
+              competency_id: { type: integer, format: int64, nullable: true }
+              resource_id: { type: string, description: "A library item's id, or \"\" for none" }
+        format:
+          description: Only for an Activity of Integration. Left out, an edit keeps what is stored
+          allOf: [{ $ref: "#/components/schemas/ActivityFormat" }]
+        form: { type: object, nullable: true, additionalProperties: true, description: The teacher's form as it was left, kept with the draft and never read for any rule }
+        follow_up_rule:
+          description: What should follow the activity. Left out, an edit keeps what is stored; on false takes it away. A draft may hold one that is not finished
+          allOf: [{ $ref: "#/components/schemas/ActivityFollowUpRuleInput" }]
+        follow_up_only:
+          type: boolean
+          description: >-
+            Writes a follow-up task: an Activity of Integration or a practical kept out of learners' lists, which a
+            teacher schedules for a learner whose work is assessed. Settled when the activity is written: left out,
+            a new activity is a class activity and a rewrite keeps what is stored; a rewrite that changes it is
+            refused.
+        second_part:
+          nullable: true
+          description: >-
+            A second part for an Activity of Integration or a practical. It needs what it asks (prompt), at least one
+            criterion marked second_part and at least one criterion left for the first answer. Fixed once a learner
+            starts, as the task is.
+          type: object
+          required: [prompt]
+          properties:
+            prompt: { type: string, maxLength: 2000 }
+            teacher_notes: { type: string, maxLength: 2000 }
+            detail:
+              nullable: true
+              description: The condition that changed and the second part's questions (1 to 8) for the learner's activity page; left out, the second part is its prompt alone
+              allOf: [{ $ref: "#/components/schemas/ActivitySecondPartDetail" }]
+        situation:
+          nullable: true
+          description: The situation's figures as a table for the learner's activity page; left out for none
+          allOf: [{ $ref: "#/components/schemas/ActivitySituation" }]
+        hero_picture: { type: string, maxLength: 300, description: "One of Maple's pictures (under /api/v1/site/assets/) for the head of the learner's activity page" }
+        learning_goals:
+          type: array
+          maxItems: 6
+          items: { type: string, maxLength: 120 }
+          description: What the learner will learn, up to 6 short lines in the teacher's own words; blank lines are dropped, and an edit keeps only what it sends
+        discussion:
+          description: When the activity's study squads may discuss it. Left out, a new activity is discussed after hand-in and an edit keeps what is stored
+          allOf: [{ $ref: "#/components/schemas/ActivityDiscussionPolicy" }]
         kind: { type: string, enum: [integration, project, practical], description: Defaults to integration; can't change once written }
         project:
           nullable: true
@@ -20813,12 +22357,16 @@ components:
                   evidence: { type: string, maxLength: 500 }
                   descriptors: { $ref: "#/components/schemas/ActivityDescriptors" }
                   max_marks: { type: integer, minimum: 1, maximum: 100, nullable: true }
+                  second_part: { type: boolean, description: "Assesses the activity's second part; refused when the activity has none" }
+                  part: { $ref: "#/components/schemas/ActivityCriterionPart" }
         publish: { type: boolean }
     ActivitySummary:
       type: object
-      required: [id, kind, title, status, origin, class_name, subject_name, school_name, updated_at, waiting]
+      required: [id, kind, title, status, origin, class_name, subject_name, school_name, updated_at, waiting, follow_up_only, total_marks]
       properties:
         id: { type: integer, format: int64 }
+        follow_up_only: { type: boolean, description: "A follow-up task, which learners do not find in their lists" }
+        total_marks: { type: integer, nullable: true, description: "What it is marked out of; null for work assessed by level alone" }
         kind: { type: string, enum: [integration, project, practical] }
         title: { type: string }
         status: { type: string, enum: [draft, published, archived] }
@@ -21050,11 +22598,32 @@ components:
         comment: { type: string, maxLength: 1000 }
     ActivityAttempt:
       type: object
-      required: [id, status, plan, response, evidence, self_assessment, reflection, submissions, started_at, saved_at,
-        submitted_at, assessment, verification]
+      required: [id, status, revision, understanding, plan, response, evidence, self_assessment, reflection, submissions,
+        started_at, saved_at, submitted_at, assessment, verification, handed_in, second_response, second_handed_in_at,
+        work, second_answers]
       properties:
+        work:
+          nullable: true
+          description: The first answer step by step, for work written on the activity page; null for work written as plain text. understanding, plan and response hold the same work in words
+          allOf: [{ $ref: "#/components/schemas/ActivityWork" }]
+        second_answers:
+          type: array
+          description: The answer to each question of a second part that asks questions, in order; empty otherwise. second_response holds the same in words
+          items: { $ref: "#/components/schemas/ActivityPartAnswer" }
+        second_response: { type: string, description: "The learner's answer to the activity's second part; \"\" until they write one" }
+        second_handed_in_at: { type: string, format: date-time, nullable: true, description: When the second part was handed in, which locks it }
         id: { type: integer, format: int64 }
+        understanding: { type: string, description: "The learner's answer to the Understand step: what the task asks and which limits matter" }
         status: { type: string, enum: [in_progress, submitted, returned, assessed] }
+        revision:
+          type: integer
+          description: Counts the learner's changes to this work; sent back in If-Match when saving
+        handed_in:
+          type: array
+          description: >-
+            The work as it was each time it was handed in, the first time first. Improving returned work changes the
+            attempt, never these. Work handed in and returned before these were kept has none for those times.
+          items: { $ref: "#/components/schemas/ActivitySubmission" }
         verification:
           nullable: true
           description: How a teacher saw a practical done; null until one is recorded, and for any other kind
@@ -21081,9 +22650,10 @@ components:
         assessment:
           type: object
           nullable: true
-          required: [outcome, feedback, assessed_at, assessor_name, criteria, scores, basis_scores, bases]
+          required: [outcome, feedback, assessed_at, assessor_name, criteria, corrected, scores, basis_scores, bases]
           properties:
             outcome: { type: string, enum: [assessed, returned] }
+            corrected: { type: boolean, description: True when this assessment replaced an earlier one of the same work }
             feedback: { type: string }
             assessed_at: { type: string, format: date-time }
             assessor_name: { type: string }
@@ -21104,15 +22674,483 @@ components:
               allOf: [{ $ref: "#/components/schemas/ActivityBasesResult" }]
     LearnerActivity:
       type: object
-      required: [activity, attempt]
+      required: [activity, attempt, guidance, teacher, squad, follow_up_plan]
       properties:
         activity: { $ref: "#/components/schemas/Activity" }
         attempt:
           nullable: true
           allOf: [{ $ref: "#/components/schemas/ActivityAttempt" }]
+        guidance:
+          nullable: true
+          description: >-
+            The support for this work: the version the learner started on or, before they start, the one they would
+            start on. Null for an activity without guidance and for work started before it had any.
+          allOf: [{ $ref: "#/components/schemas/ActivityGuidance" }]
+        teacher:
+          nullable: true
+          description: >-
+            The teacher of the class the learner reads the activity through, for the page's teacher card. Null for a
+            subject no class of theirs covers.
+          allOf: [{ $ref: "#/components/schemas/ActivityPageTeacher" }]
+        squad:
+          nullable: true
+          description: >-
+            The class's study squad, for a learner who is in it today. Null where the class has none or the learner is
+            not in it.
+          allOf: [{ $ref: "#/components/schemas/ActivityPageSquad" }]
+        follow_up_plan:
+          nullable: true
+          description: >-
+            What the teacher scheduled to follow the assessed work. Null until they schedule a plan; a draft or a
+            cancelled plan is never told.
+          allOf: [{ $ref: "#/components/schemas/LearnerFollowUpPlan" }]
+    LearnerFollowUpPlan:
+      type: object
+      description: >-
+        A follow-up plan as its learner reads it: what to do and the teacher's words to them, never the teacher's own
+        notes, the parent's guidance or the retention day.
+      required: [message, skill, items]
+      properties:
+        message: { type: string, description: The teacher's words to the learner, or "" }
+        skill:
+          nullable: true
+          type: object
+          description: The skill the plan works on, at the level the assessment that stands gave
+          required: [name, level]
+          properties:
+            name: { type: string }
+            level: { type: string, enum: [further_practice, developing, demonstrating] }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/LearnerFollowUpPlanItem" }
+    LearnerFollowUpPlanItem:
+      type: object
+      required: [kind, title, "on", status, minutes, target, study]
+      properties:
+        kind: { type: string, enum: [video, book, exercise, squad, task] }
+        title: { type: string, description: 'Its name; "" for the unseen task until the day it opens' }
+        "on": { type: string, description: 'The day it is to be done by, or the day the task opens; "" where it has none' }
+        status: { type: string, enum: [scheduled, in_progress, submitted, completed, assessed, overdue] }
+        minutes: { type: integer, nullable: true }
+        target: { type: string, description: "What opens it: a library item's or an exercise's id, a squad's address, or the task's activity once it has opened; \"\" where the learner cannot open it" }
+        study: { type: integer, format: int64, nullable: true, description: The study recommendation that set it; null for the task }
+    ActivityPageTeacher:
+      type: object
+      required: [name, photo, page]
+      properties:
+        name: { type: string }
+        photo: { type: string, description: "A link to the teacher's picture, or \"\" when they have none: the photo they uploaded, else the picture of their published page, else the one their account holds among the site's own." }
+        page: { type: string, description: The handle of the teacher's published public page, where a learner may write to them, or "". }
+    ActivityPageSquad:
+      type: object
+      required: [slug, name, members, faces, discussion_closed]
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        members: { type: integer, description: "Everyone in the squad today, the learner included." }
+        faces: { type: array, items: { type: string }, description: "Pictures of up to six members; none in the discussion's own read." }
+        discussion_closed: { type: string, description: "Why the squad's discussion of this activity is not open to the learner as their work stands, in words the page shows; \"\" when it is open to them." }
+    ActivityDiscussionPolicy:
+      type: string
+      enum: [after_hand_in, open, closed]
+      description: >-
+        The teacher's collaboration policy for an activity. after_hand_in (the default) is work assessed alone: a
+        learner's squad discusses it only once the learner has handed in everything it asks. open lets a squad talk
+        while it works on the first answer; a second part is still answered alone. closed is no discussion.
+    ActivityDiscussion:
+      type: object
+      required: [squad, closed, write_closed, pinned, messages, members]
+      properties:
+        squad: { $ref: "#/components/schemas/ActivityPageSquad" }
+        closed: { type: string, description: "Why the discussion is not open to the learner; \"\" when it is. While closed, pinned is null and messages and members are empty." }
+        write_closed: { type: string, description: "Why the learner may read but not write; \"\" when they may write." }
+        pinned:
+          nullable: true
+          description: The message the class's teacher pinned last among those the learner may read. It is not also in messages.
+          allOf: [{ $ref: "#/components/schemas/ActivityDiscussionMessage" }]
+        messages: { type: array, items: { $ref: "#/components/schemas/ActivityDiscussionMessage" }, description: "The messages that began a thread, oldest first, each with its replies; the latest 300 messages in all." }
+        members:
+          type: array
+          description: Everyone in the squad today, as the squad names and pictures them. No account id is sent.
+          items: { type: object, required: [name, photo], properties: { name: { type: string }, photo: { type: string } } }
+    ActivityDiscussionMessage:
+      type: object
+      required: [id, author, photo, teacher, mine, sent_at, text, replies]
+      properties:
+        id: { type: integer, format: int64 }
+        author: { type: string, description: "A member by the name the squad shows, the class's teacher by their own." }
+        photo: { type: string, description: "A link to the writer's picture, or \"\"." }
+        teacher: { type: boolean, description: Written by the class's teacher }
+        mine: { type: boolean, description: Written by the caller }
+        sent_at: { type: string, format: date-time }
+        text: { type: string }
+        replies: { type: array, items: { $ref: "#/components/schemas/ActivityDiscussionMessage" }, description: "The messages written under this one, oldest first; a reply has none of its own." }
+    ActivityGuidance:
+      type: object
+      description: One published version of an activity's guidance. It holds nothing a learner may not read.
+      required: [binding_version, framework, framework_version, mode, steps, playbook_allowed, published_at, strategies, explain_strategy, checks, task_prompts, after_marking]
+      properties:
+        binding_version: { type: integer, description: Counts the activity's versions of guidance from 1 }
+        framework: { type: string, description: "The learning framework's key, such as maple-think" }
+        framework_version: { type: integer }
+        mode: { $ref: "#/components/schemas/ActivitySupportMode" }
+        steps:
+          type: array
+          description: The framework's four steps in order
+          items: { $ref: "#/components/schemas/ActivityGuidanceStep" }
+        playbook_allowed: { type: boolean, description: Whether the learner may open their own notes while working }
+        strategies: { type: array, items: { $ref: "#/components/schemas/ActivityStrategy" }, description: The strategies the Plan step offers; empty where the learner finds one unaided }
+        explain_strategy: { type: boolean, description: Whether a chosen strategy needs its reason before hand-in }
+        checks: { type: array, items: { $ref: "#/components/schemas/ActivityCheck" }, description: What the learner may tick before handing in }
+        task_prompts: { type: array, items: { type: string }, description: "A prompt for each task in order, \"\" for none; may be shorter than the tasks" }
+        after_marking: { type: string, description: "The question asked with the teacher's feedback; \"\" for the page's own" }
+        published_at: { type: string, format: date-time }
+    ActivityGuidanceStep:
+      type: object
+      required: [key, label, prompt, availability, prompts, required, photos]
+      properties:
+        key: { type: string, enum: [understand, plan, solve, reflect] }
+        label: { type: string }
+        prompt: { type: string, description: "The teacher's prompts for the step as one text; empty for work without prompts" }
+        prompts: { type: array, items: { type: string } }
+        required: { type: boolean, description: Whether the step needs a response before hand-in }
+        photos: { type: boolean, description: Whether the step may be shown on a photographed notebook page }
+        availability:
+          type: string
+          enum: [always, after_return_or_assessment]
+          description: When the step opens; Reflect opens with the teacher's feedback where the guidance was not written in detail
+    ActivitySupportMode:
+      type: string
+      enum: [guided, light, structured, independent, exam]
+      description: >-
+        guided: prompts are shown. light: prompts stay folded until the learner opens them. structured: prompts are
+        shown for work led step by step. independent: no prompts. exam: no prompts and no notes. Only independent
+        and exam work counts as independent.
+    ActivityStrategy:
+      type: string
+      enum: [table, diagram, parts, backwards, formula, compare, simpler, own]
+    ActivityCheck:
+      type: string
+      enum: [answered, reasoning, calculations, units, sense]
+    ActivityGuidanceDetail:
+      type: object
+      description: >-
+        Guidance as the teacher's activity form writes it, for an Activity of Integration. Prompts are kept in the
+        teacher's draft whatever the level of support, and left out of what is published for work without prompts.
+      properties:
+        steps:
+          type: object
+          description: Any of understand, plan, solve and reflect
+          additionalProperties:
+            type: object
+            properties:
+              prompts: { type: array, maxItems: 6, items: { type: string, maxLength: 300 } }
+              required: { type: boolean }
+              photos: { type: boolean }
+        strategies: { type: array, items: { $ref: "#/components/schemas/ActivityStrategy" } }
+        explain_strategy: { type: boolean }
+        checks: { type: array, items: { $ref: "#/components/schemas/ActivityCheck" } }
+        task_prompts: { type: array, maxItems: 10, items: { type: string, maxLength: 300 } }
+        after_marking: { type: string, maxLength: 300 }
+    ActivityCriterionPart:
+      type: string
+      enum: ["", understand, plan, solve, reflect]
+      description: The step of the work a criterion marks, or "" for the whole of it
+    ActivityAudience:
+      type: object
+      required: [to, class_id, squad_ids, learner_ids]
+      properties:
+        to: { type: string, enum: [level, class, squads, learners], description: "Everyone at the class level in the school, one class, chosen study squads of a class, or chosen learners of a class" }
+        class_id: { type: integer, format: int64, nullable: true, description: The class, for anything but a whole level }
+        squad_ids: { type: array, maxItems: 500, items: { type: integer, format: int64 } }
+        learner_ids: { type: array, maxItems: 500, items: { type: integer, format: int64 } }
+    ActivityFormNamed:
+      type: object
+      required: [id, name]
+      properties: { id: { type: integer, format: int64 }, name: { type: string } }
+    ActivityFormClass:
+      type: object
+      required: [id, title, stream, class_level_id, level, education_level, country, institution_id, institution, subject_id, subject, learners, by_constructs]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        stream: { type: string, description: "The one stream all its learners are in; \"\" where they come from several or none" }
+        class_level_id: { type: integer, format: int64 }
+        level: { type: string, description: Such as S1 }
+        education_level: { type: string, description: Such as Lower Secondary }
+        country: { type: string }
+        institution_id: { type: integer, format: int64 }
+        institution: { type: string }
+        subject_id: { type: integer, format: int64 }
+        subject: { type: string }
+        learners: { type: integer }
+        by_constructs: { type: boolean, description: "The curriculum assesses the subject by constructs (Advanced Secondary), so its Activities of Integration are scored on bases of assessment" }
+    ActivityFormOutcome:
+      type: object
+      required: [id, text, subtopic_id]
+      properties:
+        id: { type: integer, format: int64 }
+        text: { type: string }
+        subtopic_id: { type: integer, format: int64, nullable: true }
+    ActivityFormTopic:
+      type: object
+      required: [id, name, term, verified, skills, subtopics, outcomes]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        term: { type: integer, description: 0 where the curriculum names none }
+        verified: { type: boolean, description: Whether it comes from a syllabus Maple holds }
+        skills: { type: array, items: { type: integer, format: int64 }, description: The generic skills the syllabus builds with it }
+        subtopics: { type: array, items: { $ref: "#/components/schemas/ActivityFormNamed" } }
+        outcomes: { type: array, items: { $ref: "#/components/schemas/ActivityFormOutcome" } }
+    ActivityFormTask:
+      type: object
+      required: [id, title, minutes, marks, outcomes]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        minutes: { type: integer, nullable: true }
+        marks: { type: integer, nullable: true, description: Null where it is marked by level alone }
+        outcomes: { type: array, items: { type: integer, format: int64 }, description: The outcomes it is marked on; a rule needs one the activity is marked on too }
+    ActivityFormChoices:
+      type: object
+      required: [class, topics, skills, squads, learners, resources, follow_up_tasks]
+      properties:
+        class: { $ref: "#/components/schemas/ActivityFormClass" }
+        topics: { type: array, items: { $ref: "#/components/schemas/ActivityFormTopic" } }
+        skills: { type: array, items: { $ref: "#/components/schemas/ActivityFormNamed" } }
+        squads: { type: array, items: { $ref: "#/components/schemas/ActivityFormNamed" } }
+        learners:
+          type: array
+          items: { type: object, required: [id, name, photo], properties: { id: { type: integer, format: int64 }, name: { type: string }, photo: { type: string } } }
+        resources:
+          type: array
+          items: { type: object, required: [id, title, kind], properties: { id: { type: string, format: uuid }, title: { type: string }, kind: { type: string } } }
+        follow_up_tasks: { type: array, items: { $ref: "#/components/schemas/ActivityFormTask" } }
+    ActivitySettings:
+      type: object
+      required: [purpose, difficulty, participation, opens_at, audience]
+      properties:
+        purpose: { type: string, enum: [regular, diagnostic, practice, follow_up, reassessment, retention, extension, examination] }
+        difficulty: { type: string, enum: ["", foundation, intermediate, advanced] }
+        participation: { type: string, enum: [individual, group] }
+        opens_at: { type: string, format: date-time, nullable: true, description: When learners first meet it; null for as soon as it is published }
+        audience: { $ref: "#/components/schemas/ActivityAudience" }
+    ActivityTeacherGuide:
+      type: object
+      description: What the teacher marks against. It is never sent to a learner
+      required: [expected, results, conclusions, misconceptions, other_methods, part_marks]
+      properties:
+        expected:
+          type: object
+          description: The response to look for at any of understand, plan, solve and reflect
+          additionalProperties: { type: string, maxLength: 1000 }
+        results:
+          type: array
+          maxItems: 12
+          items:
+            type: object
+            required: [label, value]
+            properties:
+              label: { type: string, maxLength: 120 }
+              value: { type: string, maxLength: 120 }
+        conclusions: { type: string, maxLength: 2000 }
+        misconceptions: { type: array, maxItems: 12, items: { type: string, maxLength: 300 } }
+        other_methods: { type: boolean, description: Other valid methods earn the marks }
+        part_marks: { type: boolean, description: Partly correct work earns part of the marks }
+    ActivityTaskDetail:
+      type: object
+      required: [competency_id, resource]
+      properties:
+        competency_id: { type: integer, format: int64, nullable: true }
+        resource:
+          type: object
+          nullable: true
+          description: A library item the learner may open while doing the task; null for none, or once it has left the library
+          required: [id, title, kind]
+          properties:
+            id: { type: string }
+            title: { type: string }
+            kind: { type: string }
+    ActivityFollowUpPurpose:
+      type: string
+      enum: [transfer, reassessment, retention]
+      description: Whether the learner can use it in a new setting, can now do it alone, or still can after a time
+    ActivityFollowUpRuleInput:
+      type: object
+      required: [on]
+      properties:
+        on: { type: boolean, description: False takes the rule away }
+        task_id: { type: integer, format: int64, nullable: true, description: "A follow-up task (follow_up_only) of the same class and subject, on an outcome the activity is marked on. Needed, and published, once the activity is" }
+        purpose: { allOf: [{ $ref: "#/components/schemas/ActivityFollowUpPurpose" }], description: "Left out, reassessment" }
+        category: { allOf: [{ $ref: "#/components/schemas/ActivityFollowUpCategory" }], description: "Left out, independent" }
+        receivers: { allOf: [{ $ref: "#/components/schemas/ActivityFollowUpReceivers" }], description: "Left out, manual" }
+        below: { type: integer, minimum: 1, maximum: 100, nullable: true, description: Proposes a learner whose marks are under this percentage; null for no such rule }
+        rules: { type: array, items: { $ref: "#/components/schemas/ActivityFollowUpRuleKey" } }
+        retention: { type: boolean, description: Whether a follow-up done well proposes a check again later }
+    ActivityFollowUpCategory:
+      type: string
+      enum: [remedial, reinforcement, corrective, independent, transfer, retention, enrichment, collaborative]
+    ActivityFollowUpReceivers:
+      type: string
+      enum: [manual, performance, recommended]
+      description: "How learners come to be proposed: the teacher picks them, their marked work on this activity meets below or one of rules, or all their assessed work on its outcomes says so"
+    ActivityFollowUpRuleKey:
+      type: string
+      enum: [understanding, strategy, calculation, reflection, part2, independent, repeated, proficient]
+    ActivityFollowUpRule:
+      type: object
+      description: What should follow the activity once it is marked. It proposes learners; it never assigns
+      required: [on, task_id, purpose, category, receivers, below, rules, retention]
+      properties:
+        on: { type: boolean, description: Always true where there is a rule }
+        task_id: { type: integer, format: int64, nullable: true, description: The follow-up task it proposes; null while none is chosen }
+        purpose: { $ref: "#/components/schemas/ActivityFollowUpPurpose" }
+        category: { $ref: "#/components/schemas/ActivityFollowUpCategory" }
+        receivers: { $ref: "#/components/schemas/ActivityFollowUpReceivers" }
+        below: { type: integer, nullable: true, description: Proposes a learner whose marks are under this percentage; null for no such rule }
+        rules: { type: array, items: { $ref: "#/components/schemas/ActivityFollowUpRuleKey" } }
+        retention: { type: boolean, description: Whether a follow-up done well proposes a check again later }
+    ActivityFollowUpCandidates:
+      type: object
+      required: [rule, task, assessed, to_assess, candidates, shared]
+      properties:
+        rule: { nullable: true, allOf: [{ $ref: "#/components/schemas/ActivityFollowUpRule" }] }
+        task:
+          type: object
+          nullable: true
+          description: The task the rule proposes; null while none is chosen
+          required: [id, title, kind, minutes]
+          properties:
+            id: { type: integer, format: int64 }
+            title: { type: string }
+            kind: { type: string }
+            minutes: { type: integer, nullable: true }
+        assessed: { type: integer, description: How many learners' work is assessed }
+        to_assess: { type: integer, description: How many learners' work waits to be assessed }
+        candidates:
+          type: array
+          description: Every learner whose work is assessed, those the rule proposes first
+          items: { $ref: "#/components/schemas/ActivityFollowUpCandidate" }
+        shared:
+          type: array
+          description: Criteria at least half of five or more assessed pieces of work were low on. A sign to look at the question, the marking guide and the teaching first
+          items:
+            type: object
+            required: [criterion, learners, of]
+            properties:
+              criterion: { type: string }
+              learners: { type: integer }
+              of: { type: integer }
+    ActivityFollowUpCandidate:
+      type: object
+      required: [attempt_id, learner, name, photo, class_name, stream, score, max, reasons, scheduled, open_work]
+      properties:
+        attempt_id: { type: integer, format: int64 }
+        learner: { type: integer, format: int64 }
+        name: { type: string }
+        photo: { type: string }
+        class_name: { type: string }
+        stream: { type: string }
+        score: { type: integer, nullable: true, description: Null where the work was assessed by level alone }
+        max: { type: integer, nullable: true }
+        reasons:
+          type: array
+          description: Why the rule proposes the learner; empty for one it does not
+          items:
+            type: object
+            required: [rule, detail, action]
+            properties:
+              rule: { type: string, enum: [below, understanding, strategy, calculation, reflection, part2, independent, repeated, latest, proficient, retention] }
+              detail: { type: string }
+              action: { type: string, description: What Maple suggests the teacher does }
+        scheduled: { type: boolean, description: Whether a follow-up of the rule's purpose already stands for the work }
+        open_work: { type: integer, description: "How many pieces of work with a day still to come the learner has to do: follow-ups, activities, assignments and study set by a teacher" }
+    ActivityFollowUpConfirm:
+      type: object
+      required: [attempt_ids]
+      properties:
+        attempt_ids: { type: array, minItems: 1, maxItems: 200, items: { type: integer, format: int64 } }
+        activity_id: { type: integer, format: int64, description: "Left out, the rule's task" }
+        purpose: { allOf: [{ $ref: "#/components/schemas/ActivityFollowUpPurpose" }], description: "Left out, the rule's purpose" }
+        opens_at: { type: string, format: date-time, description: "Left out, 14 days after the work was handed in, or now when that has passed" }
+        due_at: { type: string, format: date-time, description: "Left out, 7 days after it opens" }
+    ActivityTemplateInput:
+      type: object
+      required: [title, kind, form]
+      properties:
+        title: { type: string, maxLength: 200 }
+        kind: { type: string, enum: [integration, project, practical] }
+        form: { type: object, additionalProperties: true, description: The teacher's form as they left it }
+    ActivityTemplate:
+      type: object
+      required: [id, title, kind, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        kind: { type: string, enum: [integration, project, practical] }
+        created_at: { type: string, format: date-time }
+        form: { type: object, additionalProperties: true, description: Left out of the list }
+    ActivityGuidanceInput:
+      type: object
+      required: [mode]
+      properties:
+        mode: { $ref: "#/components/schemas/ActivitySupportMode" }
+        prompts:
+          type: object
+          description: A prompt for any of understand, plan, solve and reflect; only for work with prompts, and not beside detail
+          additionalProperties: { type: string, maxLength: 300 }
+        playbook_allowed: { type: boolean, description: Refused as true for exam }
+        detail:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/ActivityGuidanceDetail" }]
+    StaffActivityGuidance:
+      type: object
+      required: [current, versions]
+      properties:
+        current:
+          nullable: true
+          description: The guidance new work starts on
+          allOf: [{ $ref: "#/components/schemas/ActivityGuidance" }]
+        versions: { type: integer }
+    ActivitySubmission:
+      type: object
+      description: One hand-in of an attempt, kept as the learner made it
+      required: [number, revision, understanding, plan, response, evidence, self_assessment, submitted_at, work]
+      properties:
+        work:
+          nullable: true
+          description: The steps as they were handed in; null for work written as plain text
+          allOf: [{ $ref: "#/components/schemas/ActivityWork" }]
+        number: { type: integer, description: "1 for the first hand-in, 2 for the next" }
+        revision: { type: integer, description: The attempt's revision when it was handed in }
+        understanding: { type: string }
+        plan: { type: string }
+        response: { type: string }
+        evidence:
+          type: object
+          description: Keyed by evidence kind
+          additionalProperties:
+            type: object
+            required: [text]
+            properties:
+              text: { type: string }
+        self_assessment:
+          type: object
+          description: The learner's own view, keyed by criterion id; never competency evidence
+          additionalProperties: { $ref: "#/components/schemas/ActivityLevel" }
+        submitted_at: { type: string, format: date-time }
     ActivityAttemptInput:
       type: object
       properties:
+        work:
+          description: >-
+            The first answer step by step, from the activity page. With it the server writes understanding, plan and
+            response itself and ignores any that are sent, and the work is ready to hand in once it says what is
+            asked and answers every task (no other evidence is asked for). Work saved in steps stays in steps: a
+            later save without work is refused.
+          allOf: [{ $ref: "#/components/schemas/ActivityWork" }]
+        understanding: { type: string, maxLength: 4000, description: Left out by a client without the Understand step; the stored answer then stays }
         plan: { type: string, maxLength: 4000 }
         response: { type: string, maxLength: 20000 }
         evidence:
@@ -21127,7 +23165,7 @@ components:
           additionalProperties: { $ref: "#/components/schemas/ActivityLevel" }
     WaitingActivityAttempt:
       type: object
-      required: [id, activity, kind, title, class_name, subject_name, learner, learner_name, submitted_at, submissions]
+      required: [id, activity, kind, title, class_name, subject_name, learner, learner_name, submitted_at, submissions, total_marks]
       properties:
         id: { type: integer, format: int64 }
         activity: { type: integer, format: int64 }
@@ -21139,15 +23177,430 @@ components:
         learner_name: { type: string }
         submitted_at: { type: string, format: date-time, nullable: true }
         submissions: { type: integer }
+        total_marks: { type: integer, nullable: true, description: "What it is marked out of; null for work assessed by level alone" }
+    ActivityClassQueue:
+      type: object
+      required: [activity, results]
+      properties:
+        activity: { $ref: "#/components/schemas/Activity" }
+        results:
+          type: array
+          description: The learners, by class, then by name
+          items: { $ref: "#/components/schemas/ActivityQueueRow" }
+    DiscoverSquad:
+      type: object
+      description: "One study squad of a class the learner has a place in. It says how many learners are in the squad, never who."
+      required: [id, name, level, subject, icon, members, max, mine]
+      properties:
+        id: { type: string, description: "The squad's slug, as the learner's own squads are named" }
+        name: { type: string }
+        level: { type: string, description: "The class's level, such as S3" }
+        subject: { type: string }
+        icon: { type: string, description: "The squad's picture, or \"\" where it has none" }
+        members: { type: integer }
+        max: { type: integer, description: "How many learners the squad may hold" }
+        mine: { type: boolean, description: "Whether the learner is in this squad" }
+    ActivityQueueRow:
+      type: object
+      required: [learner, name, photo, class_id, class_name, stream, status, attempt_id, submissions, submitted_at, score, max]
+      properties:
+        learner: { type: integer, format: int64 }
+        name: { type: string }
+        photo: { type: string, description: 'A link to the learner''s picture, or "" for none' }
+        class_id: { type: integer, format: int64 }
+        class_name: { type: string }
+        stream: { type: string, description: 'The learner''s stream at the activity''s level in that school, such as Senior 1 East, or "" where they are in none' }
+        status:
+          type: string
+          enum: [not_handed_in, missing, awaiting, resubmitted, returned, assessed, follow_up]
+          description: >-
+            Where the work stands: nothing handed in (missing once the due date has passed), handed in and waiting
+            to be marked, handed in again after being returned, returned for improvement, assessed, or assessed
+            with a follow-up that has opened and the learner still owes.
+        attempt_id: { type: integer, format: int64, nullable: true, description: The work to open; null until something is handed in }
+        submissions: { type: integer, description: How many times the work has been handed in }
+        submitted_at: { type: string, format: date-time, nullable: true }
+        score: { type: integer, nullable: true, description: The marks the assessment that stands gives; null until assessed with marks }
+        max: { type: integer, nullable: true, description: What the activity is marked out of; null wherever score is }
+    ActivityWorkingLine:
+      type: object
+      description: One line of a learner's working, with the teacher's marks on it. The line's text is the learner's and is never changed.
+      required: [part, line, task, text, highlighted, mark, comments]
+      properties:
+        part: { type: string, description: "Where the line is: the answer to one of the activity's tasks (solve.0, solve.1, …) or the plain-text answer (response)" }
+        line: { type: integer, description: Counts the part's lines that are not blank, from 0 }
+        task: { type: integer, nullable: true, description: The place of the task answered among the activity's tasks, from 0; null for the plain-text answer }
+        text: { type: string }
+        highlighted: { type: boolean }
+        mark: { type: string, enum: [tick, cross], nullable: true }
+        comments:
+          type: array
+          items:
+            type: object
+            required: [id, text, author_name, written_at]
+            properties:
+              id: { type: integer, format: int64 }
+              text: { type: string }
+              author_name: { type: string }
+              written_at: { type: string, format: date-time }
+    ActivityLineMarkInput:
+      type: object
+      required: [part, line, highlighted, mark]
+      properties:
+        part: { type: string }
+        line: { type: integer }
+        highlighted: { type: boolean }
+        mark: { type: string, enum: [tick, cross], nullable: true }
+    ActivityLineCommentInput:
+      type: object
+      required: [part, line, text]
+      properties:
+        part: { type: string }
+        line: { type: integer }
+        text: { type: string, minLength: 1, maxLength: 500 }
     StaffActivityAttempt:
       allOf:
         - { $ref: "#/components/schemas/ActivityAttempt" }
         - type: object
-          required: [learner, learner_name, activity]
+          required: [learner, learner_name, activity, guidance, assessments, follow_ups, follow_up_of, working, follow_up_plan, history]
           properties:
+            follow_up_plan:
+              nullable: true
+              description: The teacher's follow-up plan for the work, the one that stands, else the last one cancelled; null where it never had one
+              allOf: [{ $ref: "#/components/schemas/ActivityFollowUpPlan" }]
+            history:
+              type: array
+              description: What happened to the work, the first event first, read from the records
+              items: { $ref: "#/components/schemas/ActivityHistoryEvent" }
+            working:
+              type: array
+              description: >-
+                The working of the current hand-in line by line, with the teacher's marks on it; empty for work
+                never handed in. No learner is sent it.
+              items: { $ref: "#/components/schemas/ActivityWorkingLine" }
+            follow_ups:
+              type: array
+              description: The follow-ups scheduled for this work, cancelled ones too, the first one first
+              items: { $ref: "#/components/schemas/StaffActivityFollowUp" }
+            follow_up_of:
+              nullable: true
+              description: The follow-up this work was done for; null for work that follows nothing
+              allOf: [{ $ref: "#/components/schemas/StaffActivityFollowUp" }]
             learner: { type: integer, format: int64 }
             learner_name: { type: string }
             activity: { $ref: "#/components/schemas/Activity" }
+            guidance:
+              nullable: true
+              description: The support the learner did this work with; null for work done without any
+              allOf: [{ $ref: "#/components/schemas/ActivityGuidance" }]
+            assessments:
+              type: array
+              description: Every assessment made of the work, the first one first; never sent to the learner
+              items: { $ref: "#/components/schemas/ActivityAssessmentRecord" }
+    ActivityHistoryEvent:
+      type: object
+      required: [at, kind, by, title, score, max]
+      properties:
+        at: { type: string, format: date-time }
+        kind:
+          type: string
+          enum: [submitted, resubmitted, second_part, returned, assessed, corrected, plan_scheduled, plan_cancelled, follow_up_scheduled, follow_up_cancelled, study_cancelled, study_done, follow_up_completed, follow_up_assessed, follow_up_decided]
+        by: { type: string, description: Who did it, the learner or the teacher }
+        title: { type: string, description: 'The task or resource it was about, or the reason a correction or a cancelled plan gave; "" otherwise' }
+        score: { type: integer, nullable: true, description: The marks an assessment or correction gave }
+        max: { type: integer, nullable: true }
+    ActivityFollowUpPlanInput:
+      type: object
+      properties:
+        subtopic: { type: string, maxLength: 200 }
+        difficulty: { type: string, maxLength: 500, description: The difficulty the teacher identified }
+        intervention: { type: string, maxLength: 500 }
+        kinds:
+          type: array
+          items:
+            type: string
+            enum: [video_lesson, recorded_lesson, book, exercise, assignment, past_paper, practical, study_squad, individual_tutoring, oral_assessment, independent_reassessment, retention_assessment, real_life_challenge]
+        priority: { type: string, enum: [low, normal, high] }
+        compulsory: { type: boolean }
+        resources:
+          type: array
+          maxItems: 12
+          description: The candidates chosen, each by its ref; at most one task
+          items: { type: string }
+        starts_on: { type: string, format: date, nullable: true }
+        due_on: { type: string, format: date, nullable: true, description: The completion deadline of the study }
+        reassess_on: { type: string, format: date, nullable: true, description: The day the unseen task opens; needed with a task and only with one }
+        retention_on: { type: string, format: date, nullable: true }
+        success_criteria: { type: array, maxItems: 10, items: { type: string, maxLength: 200 } }
+        learner_message: { type: string, maxLength: 1000 }
+        parent_guidance: { type: string, maxLength: 1000 }
+        notices:
+          type: array
+          items: { type: string, enum: [notify_learner, learner_calendar, learning_plan, teacher_queue, notify_parent, squad_session] }
+    ActivityFollowUpPlan:
+      allOf:
+        - { $ref: "#/components/schemas/ActivityFollowUpPlanInput" }
+        - type: object
+          required: [id, status, subtopic, difficulty, intervention, kinds, priority, compulsory, resources, starts_on, due_on, reassess_on, retention_on, success_criteria, learner_message, parent_guidance, notices, items, scheduled_at, cancelled_at, cancel_reason]
+          properties:
+            id: { type: integer, format: int64 }
+            status: { type: string, enum: [draft, scheduled, cancelled, finished], description: "finished: a scheduled plan with no study or task left to be done, which gave way to the next plan" }
+            items:
+              type: array
+              description: What the plan set once scheduled, in the plan's order; empty for a draft
+              items:
+                type: object
+                required: [ref, kind, title, "on", status, minutes]
+                properties:
+                  ref: { type: string, description: 'The ref of the candidate, or "retention" for the retention review' }
+                  kind: { type: string, enum: [video, book, exercise, squad, task, retention] }
+                  title: { type: string }
+                  "on": { type: string, description: 'The day it is to be done by, or the day the task opens; "" where it has none' }
+                  status: { type: string, enum: [scheduled, in_progress, submitted, completed, assessed, cancelled, upcoming, overdue] }
+                  minutes: { type: integer, nullable: true }
+            scheduled_at: { type: string, format: date-time, nullable: true }
+            cancelled_at: { type: string, format: date-time, nullable: true }
+            cancel_reason: { type: string }
+    ActivityFollowUpPlanView:
+      type: object
+      required: [gap, candidates, plan]
+      properties:
+        gap:
+          type: object
+          required: [learner_name, subject, topics, percent, outcome]
+          properties:
+            learner_name: { type: string }
+            subject: { type: string }
+            topics: { type: array, items: { type: string } }
+            percent: { type: integer, nullable: true, description: The marks the standing assessment gave, of what the activity carries }
+            outcome:
+              type: object
+              nullable: true
+              description: The outcome the work was assessed lowest on
+              required: [competency_id, description, level]
+              properties:
+                competency_id: { type: integer, format: int64 }
+                description: { type: string }
+                level: { type: string, enum: [further_practice, developing, demonstrating] }
+        candidates:
+          type: array
+          items:
+            type: object
+            required: [ref, kind, title, minutes, why]
+            properties:
+              ref: { type: string, description: 'item:<uuid>, exercise:<id>, squad:<id> or task:<id>' }
+              kind: { type: string, enum: [video, book, exercise, squad, task] }
+              title: { type: string }
+              minutes: { type: integer, nullable: true, description: 'The minutes it will be set for: its own length, or fifteen where nothing says; null for a task with no time given' }
+              why: { type: string, description: What ties it to the gap }
+        plan:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/ActivityFollowUpPlan" }]
+    ActivityIndependence:
+      type: object
+      required: [calculation_version, refreshed_at, current_to, awaiting, outcomes, work]
+      properties:
+        work:
+          type: array
+          description: >-
+            The evidence the measures rest on, read from the records and not from the analytics: the learner's own
+            activity work at the same school on an outcome the open work assesses, then each follow-up still to be
+            done, the earliest first. A draft and a cancelled follow-up are not listed.
+          items:
+            type: object
+            required: [attempt_id, title, support, follow_up, status, handed_in_on, percent]
+            properties:
+              attempt_id: { type: integer, format: int64, nullable: true, description: Null for a follow-up not yet handed in }
+              title: { type: string }
+              support: { type: string, enum: [guided, independent, exam, unknown], description: What the work was started with; unknown stays unknown }
+              follow_up: { type: boolean }
+              status: { type: string, enum: [submitted, returned, assessed, scheduled] }
+              handed_in_on: { type: string, format: date, nullable: true }
+              percent: { type: integer, nullable: true, description: The marks that stand out of the marks carried; null until assessed and where assessed by level alone }
+        calculation_version: { type: string, description: 'The rules the measures were worked out with, or "" before the first time' }
+        refreshed_at: { type: string, format: date-time, nullable: true, description: When they were last worked out }
+        current_to: { type: string, format: date-time, nullable: true, description: When the newest assessment counted was recorded }
+        awaiting: { type: boolean, description: An assessment of the learner's is still to be counted }
+        outcomes:
+          type: array
+          items:
+            type: object
+            required: [competency_id, description, evidence, last_evidence_on, measures, independent_application_observed]
+            properties:
+              competency_id: { type: integer, format: int64 }
+              description: { type: string }
+              evidence:
+                nullable: true
+                description: How much assessed work there is on the outcome, by the support it was done with
+                type: object
+                required: [assessed, independent, guided, unknown]
+                properties:
+                  assessed: { type: integer }
+                  independent: { type: integer, description: Done on independent or exam guidance }
+                  guided: { type: integer }
+                  unknown: { type: integer, description: "Done on an activity that declared no support; it is never counted as independent" }
+              last_evidence_on: { type: string, format: date, nullable: true }
+              measures:
+                nullable: true
+                type: object
+                required: [independent_success, transfer, retention, strategy_recovery, follow_up_coverage]
+                properties:
+                  independent_success: { $ref: "#/components/schemas/IndependenceMeasure" }
+                  transfer: { $ref: "#/components/schemas/IndependenceMeasure" }
+                  retention: { $ref: "#/components/schemas/IndependenceMeasure" }
+                  strategy_recovery: { $ref: "#/components/schemas/IndependenceMeasure" }
+                  follow_up_coverage: { $ref: "#/components/schemas/IndependenceMeasure" }
+              independent_application_observed:
+                type: boolean
+                description: >-
+                  Two different tasks done without prompts succeeded on separate dates, one of them an unfamiliar
+                  follow-up task handed in at least 7 days after the work it follows. It describes what was observed
+                  and is not a classification of the learner.
+    IndependenceMeasure:
+      type: object
+      required: [numerator, denominator, rate, status, definition]
+      properties:
+        numerator: { type: integer }
+        denominator: { type: integer }
+        rate: { type: number, nullable: true, description: Null when there is nothing to divide by }
+        status: { type: string, enum: [measured, insufficient_evidence] }
+        definition: { type: string, description: What is counted, in words }
+        window_days: { type: integer, description: "Retention only: how far back delayed checks are counted" }
+        late: { type: integer, description: "Follow-up coverage only: how many of those handed in were late" }
+    ActivityFollowUpInput:
+      type: object
+      required: [activity_id]
+      properties:
+        activity_id: { type: integer, format: int64, description: The follow-up task }
+        purpose: { allOf: [{ $ref: "#/components/schemas/ActivityFollowUpPurpose" }], description: "Left out, transfer" }
+        opens_at: { type: string, format: date-time, description: "Left out, 14 days after the work was handed in, or now when that has passed" }
+        due_at: { type: string, format: date-time, description: "Left out, 7 days after it opens" }
+    ActivityFollowUpRef:
+      type: object
+      required: [id, title, kind]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        kind: { type: string, enum: [integration, practical] }
+    ActivityFollowUp:
+      type: object
+      description: A follow-up as its learner reads it once it has opened
+      required: [id, purpose, activity, source, opens_at, due_at, status, completed_at, result]
+      properties:
+        id: { type: integer, format: int64 }
+        purpose: { $ref: "#/components/schemas/ActivityFollowUpPurpose" }
+        activity: { allOf: [{ $ref: "#/components/schemas/ActivityFollowUpRef" }], description: The task to do }
+        source: { allOf: [{ $ref: "#/components/schemas/ActivityFollowUpRef" }], description: The activity whose work it follows }
+        opens_at: { type: string, format: date-time }
+        due_at: { type: string, format: date-time }
+        status:
+          type: string
+          enum: [scheduled, open, completed, completed_late, missed, cancelled]
+          description: >-
+            scheduled before its window opens, open inside it, missed once it has passed with nothing handed in,
+            completed when the task was handed in inside the window and completed_late when after it, cancelled when
+            a teacher called it off. A learner is never sent a scheduled or cancelled one.
+        completed_at: { type: string, format: date-time, nullable: true }
+        result:
+          nullable: true
+          description: How the task was assessed, apart from the first work; null until it is
+          type: object
+          required: [assessed_at, outcomes]
+          properties:
+            assessed_at: { type: string, format: date-time }
+            outcomes:
+              type: array
+              description: Each outcome both pieces of work assessed
+              items:
+                type: object
+                required: [competency_id, description, level, first_level]
+                properties:
+                  competency_id: { type: integer, format: int64 }
+                  description: { type: string }
+                  level: { type: string, enum: [further_practice, developing, demonstrating], description: On the follow-up task }
+                  first_level: { type: string, enum: [further_practice, developing, demonstrating], description: On the first work }
+    StaffActivityFollowUp:
+      allOf:
+        - { $ref: "#/components/schemas/ActivityFollowUp" }
+        - type: object
+          required: [source_attempt_id, attempt_id, cancelled_at, cancel_reason, planned, comparison, decision, decided_at]
+          properties:
+            comparison:
+              nullable: true
+              description: >-
+                The task read beside the first work once the task is assessed: the marks each assessment that stands
+                gave, with the support each was done with, and each criterion both rubrics name. Null until then and
+                where either assessment gave no marks. The two are like for like only where the support was alike.
+              type: object
+              required: [first, follow_up, criteria]
+              properties:
+                first: { $ref: "#/components/schemas/ActivityComparedWork" }
+                follow_up: { $ref: "#/components/schemas/ActivityComparedWork" }
+                criteria:
+                  type: array
+                  items:
+                    type: object
+                    required: [name, first_percent, follow_up_percent]
+                    properties:
+                      name: { type: string }
+                      first_percent: { type: integer }
+                      follow_up_percent: { type: integer }
+            decision:
+              type: string
+              enum: ["", confirm_proficiency, schedule_retention, continue_intervention, assign_advanced, individual_support, request_evidence]
+              description: What the teacher decided once the task was assessed; empty until they decide
+            decided_at: { type: string, format: date-time, nullable: true }
+            planned: { type: boolean, description: "True where a teacher's follow-up plan set it; the plan lists it among its items" }
+            source_attempt_id: { type: integer, format: int64, description: The work it follows }
+            attempt_id: { type: integer, format: int64, nullable: true, description: "The learner's work on the task, once they start it" }
+            cancelled_at: { type: string, format: date-time, nullable: true }
+            cancel_reason: { type: string }
+    ActivityComparedWork:
+      type: object
+      description: One side of a follow-up's comparison
+      required: [marks, max, percent, support]
+      properties:
+        marks: { type: integer }
+        max: { type: integer }
+        percent: { type: integer }
+        support: { type: string, enum: [guided, independent, exam, unknown], description: The support the work was done with }
+    ActivityAssessmentRecord:
+      type: object
+      required: [id, outcome, feedback, assessed_at, assessor_name, correction_reason, correction_kind, superseded, score, max]
+      properties:
+        correction_kind: { $ref: "#/components/schemas/ActivityCorrectionKind" }
+        score: { type: integer, nullable: true, description: The marks it gave; null where it gave none (work returned, or assessed by level alone) }
+        max: { type: integer, nullable: true, description: What the activity is marked out of; null wherever score is }
+        id: { type: integer, format: int64 }
+        outcome: { type: string, enum: [assessed, returned] }
+        feedback: { type: string }
+        assessed_at: { type: string, format: date-time }
+        assessor_name: { type: string }
+        correction_reason: { type: string, description: Why it corrects the assessment before it; empty unless it is a correction }
+        superseded: { type: boolean, description: True once a correction has replaced it }
+    ActivityCorrectionKind:
+      type: string
+      enum: ["", marking_error, total_miscalculated, valid_alternative, rubric_interpretation, missing_evidence, moderation, competency_level, other]
+      description: >-
+        What kind of error a correction corrects, as the teacher's marking workspace lists them: a marking error, a
+        wrong total, a valid alternative solution overlooked, a wrong reading of the rubric, evidence verified
+        afterwards, a moderation adjustment, a wrong competency level, or another. "" for one of no named kind.
+    ActivityCorrectionInput:
+      type: object
+      required: [reason, criteria]
+      properties:
+        kind: { $ref: "#/components/schemas/ActivityCorrectionKind" }
+        reason: { type: string, minLength: 1, maxLength: 500, description: The teacher's explanation of the correction }
+        feedback: { type: string, maxLength: 5000 }
+        criteria: { type: array, items: { $ref: "#/components/schemas/ActivityCriterionResult" } }
+        scores:
+          nullable: true
+          description: The output's score on the activity's grid; needed where the activity has one
+          allOf: [{ $ref: "#/components/schemas/ActivityGridScores" }]
+        basis_scores:
+          type: array
+          description: A score from 1 to 4 for each basis of assessment, in order, where the activity has bases
+          items: { type: integer, minimum: 1, maximum: 4 }
     ActivityAssessmentInput:
       type: object
       required: [outcome, criteria]

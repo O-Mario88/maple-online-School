@@ -35,7 +35,7 @@ each one).
 | Kind | Documents | Level | Use |
 |---|---|---|---|
 | Curriculum framework | Lower Secondary Curriculum Framework (2019, already held); Early Childhood Learning Framework (2005) | S1–S4; Nursery | Lower Secondary framework already in use. ECD not used: Nursery is out of scope. |
-| Lower Secondary syllabuses (mainstream, 2019) | Agriculture, Arabic, Art and Design, Biology, Chemistry, Nutrition and Food Technology, General Science, History and Political Education (2019, reissued June 2023), ICT, Physical Education, Physics, Technology and Design | S1–S4 | Official topics, competencies and outcomes (N3) |
+| Lower Secondary syllabuses (mainstream, 2019) | Agriculture, Arabic, Art and Design, Biology, Chemistry, Nutrition and Food Technology, General Science, History and Political Education (2019, reissued June 2023), ICT, Mathematics (2019, ISBN 978-9970-00-111-8, taken from NCDC's website on 24 Dec 2026), Physical Education, Physics, Technology and Design | S1–S4 | Official topics, competencies and outcomes (N3). Mathematics: Senior One imported, S2–S4 to follow. |
 | Lower Secondary Accelerated Education Programme syllabuses | Levels 1–2: 2019 (Biology, Chemistry, CRE, English, Geography, History, Mathematics, Physics); revised 2023 (Biology, Chemistry, CRE, English, Geography, History, ICT, Mathematics, Physical Education, Physics) | Out-of-school learners | Not the S1–S4 class syllabus (NR1) |
 | Lower Secondary assessment | Sample assessment items S1–S2 (2022): Biology, English, General Science, ICT, Literature, Mathematics, Nutrition and Food Technology, Physical Education, Physics, Technology and Design, and one more set; Guidelines on Project-Based Learning (2024) | S1–S2 | Activity of Integration item format and Project Work standards (N4) |
 | Lower Secondary textbooks | S1 prototypes: Agriculture, Biology, CRE, Geography, General Science, Nutrition and Food Technology, Technology and Design; teacher's guides: Biology, Geography, Physics; S4 History and Political Education learner's book (2021); Textbook Specification | S1–S4 | How Maple's own books and teacher guides are built (N6) |
@@ -48,7 +48,7 @@ each one).
 
 ### What the library does not hold
 
-- **Lower Secondary, mainstream:** English, Mathematics, Geography, CRE and IRE, Entrepreneurship, Kiswahili,
+- **Lower Secondary, mainstream:** English, Geography, CRE and IRE, Entrepreneurship, Kiswahili,
   Literature in English, Performing Arts, Local Languages and the foreign languages.
 - **Lower Secondary assessment:** the Lower Secondary assessment framework and UNEB's Uganda Certificate of
   Education (UCE) guidelines.
@@ -88,7 +88,7 @@ Primary follows Lower Secondary at primary level.
 
 | # | Where | The question | Maple's handling until decided |
 |---|---|---|---|
-| NR1 | Lower Secondary English, Mathematics, Geography, CRE | Only the Accelerated Education Programme syllabuses are held for these. They compress S1–S4 into two levels for out-of-school learners. | Not imported as the S1–S4 syllabus. The mainstream syllabuses are requested. The AEP books may be used to check topic names. |
+| NR1 | Lower Secondary English, Mathematics, Geography, CRE | Only the Accelerated Education Programme syllabuses are held for these. They compress S1–S4 into two levels for out-of-school learners. | Not imported as the S1–S4 syllabus. The mainstream syllabuses are requested. The AEP books may be used to check topic names. Mathematics is settled: the mainstream syllabus (2019) came from NCDC's website on 24 Dec 2026, and Senior One is imported from it (migration 00370; `s1/mathematics.yaml`), with S2–S4 to follow. |
 | NR2 | Advanced Assessment Framework, p. 11 | The text says each basis is scored out of five on a five-level scale. The rubric (Table 2) and worked examples (pp. 15–16) score 4 to 1, with the maximum four times the number of bases. | Maple follows the rubric and the worked examples (4 to 1). |
 | NR3 | Advanced Assessment Framework, Table 4 | The "optimised range" for six bases overlaps and exceeds the maximum (Outstanding 21–26 of 24). | Maple uses the plain range of scores column. |
 | NR4 | History and Political Education | The 2019 syllabus was reissued in June 2023. | The 2023 issue is the source. |

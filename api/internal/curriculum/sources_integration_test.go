@@ -88,10 +88,15 @@ func TestEachLevelListsTheNCDCDocumentsItHoldsAndAwaits(t *testing.T) {
 	if got := subjectsWith(lower, "framework", "verified"); len(got) != 1 {
 		t.Errorf("the 2019 framework is Lower Secondary's framework: %v", got)
 	}
-	if want, got := []string{"AGR", "ARA", "ART", "BIO", "CHE", "GSC", "HPE", "ICT", "NFT", "PE", "PHY", "TD"}, subjectsWith(lower, "syllabus", "verified"); !slices.Equal(got, want) {
-		t.Errorf("the twelve mainstream 2019 syllabuses held: want %v, got %v", want, got)
+	if want, got := []string{"AGR", "ARA", "ART", "BIO", "CHE", "GSC", "HPE", "ICT", "MATH", "NFT", "PE", "PHY", "TD"}, subjectsWith(lower, "syllabus", "verified"); !slices.Equal(got, want) {
+		t.Errorf("the thirteen mainstream 2019 syllabuses held, Mathematics since 24 Dec 2026: want %v, got %v", want, got)
 	}
-	for _, code := range []string{"ENG", "MATH", "GEO", "ENT", "KIS", "LIT", "PA", "LL"} {
+	for _, s := range lower {
+		if s["code"] == "ncdc-lsc-mathematics-2019" && (s["isbn"] != "978-9970-00-111-8" || s["year"] != float64(2019)) {
+			t.Errorf("the Mathematics syllabus carries its year and ISBN: %v", s)
+		}
+	}
+	for _, code := range []string{"ENG", "GEO", "ENT", "KIS", "LIT", "PA", "LL"} {
 		if !slices.Contains(subjectsWith(lower, "syllabus", "awaiting"), code) {
 			t.Errorf("the mainstream %s syllabus is awaited", code)
 		}

@@ -173,6 +173,16 @@ export const Pen = {
   grey: '#596880',
 } as const;
 
+/** The tinted tiles that mark a study squad's subject and an event's kind (Edwin's mockups of 24 Dec 2026); each icon reads at 4.5:1 on its tint. */
+export const MarkTile = {
+  green: { bg: '#E3F5EA', fg: '#0F7A38' },
+  purple: { bg: '#EEE9FC', fg: '#6D28D9' },
+  peach: { bg: '#FDEBDD', fg: '#B45309' },
+  blue: { bg: '#E4EEFB', fg: '#2D4A6E' },
+  gold: { bg: '#FBF1DC', fg: '#8A5206' },
+  red: { bg: '#FDECEE', fg: '#B42318' },
+} as const;
+
 /** 4px spacing scale. */
 export const Space = {
   xxs: 4,

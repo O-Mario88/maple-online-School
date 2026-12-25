@@ -1,6 +1,6 @@
 import { Image, type Picture } from '@/components/picture';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -8,7 +8,7 @@ import { Bar } from '@/features/learner/dashboard/DashParts';
 import type { IconName } from '@/lib/icons';
 
 import { Face } from './SquadChat';
-import { type Room, type SquadState, type SquadTab, TABS } from './useSquad';
+import { resourceHref, type Room, type SquadState, type SquadTab, TABS } from './useSquad';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Palette } from '@/constants/palette';
@@ -20,7 +20,7 @@ const BODY = Maple.body;
 const BLUE = Maple.blue;
 const GREEN = Maple.successText;
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
-const TAB_ICON: Record<SquadTab, IconName> = { Overview: 'grid', Chat: 'chat', 'Study Sessions': 'calendar', Resources: 'folder', Tasks: 'check', Members: 'people', Settings: 'settings' };
+const TAB_ICON: Record<SquadTab, IconName> = { Overview: 'grid', Chat: 'chat', 'Study Sessions': 'calendar', Resources: 'folder', Tasks: 'check', Members: 'people', Settings: 'settings', 'Discover Squads': 'search' };
 
 export const invite = (s: SquadState) =>
   Share.share({ message: `Join my study squad "${s.squad.name}" on Maple with the code ${s.squad.code}. A teacher moderates the chat.` }).catch(() => undefined);
@@ -55,10 +55,12 @@ export function Hero({ room, s, phone = false }: { room: Room; s: SquadState; ph
         </View>
         {phone ? null : (
           <View style={styles.heroBtns}>
-            <Pressable style={styles.inviteBtn} onPress={() => invite(s)} accessibilityRole="button">
-              <Icon name="people" size={15} color={BLUE} />
-              <Text style={styles.inviteText}>Invite</Text>
-            </Pressable>
+            {s.canInvite ? (
+              <Pressable style={styles.inviteBtn} onPress={() => invite(s)} accessibilityRole="button">
+                <Icon name="people" size={15} color={BLUE} />
+                <Text style={styles.inviteText}>Invite</Text>
+              </Pressable>
+            ) : null}
             <View>
               <Pressable style={styles.moreBtn} onPress={() => setMenu(!menu)} accessibilityRole="button" accessibilityLabel="Squad options" accessibilityState={{ expanded: menu }}>
                 <Icon name="more" size={16} color={INK} />
@@ -81,7 +83,7 @@ export function Hero({ room, s, phone = false }: { room: Room; s: SquadState; ph
                     style={styles.menuItem}
                     onPress={() => {
                       setMenu(false);
-                      s.toast('Thanks. Ms. Achieng will review the squad chat.');
+                      void s.report();
                     }}
                     accessibilityRole="menuitem">
                     <Text style={styles.menuText}>Report a problem</Text>
@@ -102,10 +104,12 @@ export function Hero({ room, s, phone = false }: { room: Room; s: SquadState; ph
             ))}
             {s.squad.members.length > 4 ? <Text style={styles.morePeople}>{`+${s.squad.members.length - 4}`}</Text> : null}
           </View>
-          <Pressable style={styles.inviteBtnP} onPress={() => invite(s)} accessibilityRole="button">
-            <Icon name="people" size={15} color={Maple.surface} />
-            <Text style={styles.inviteTextP}>Invite</Text>
-          </Pressable>
+          {s.canInvite ? (
+            <Pressable style={styles.inviteBtnP} onPress={() => invite(s)} accessibilityRole="button">
+              <Icon name="people" size={15} color={Maple.surface} />
+              <Text style={styles.inviteTextP}>Invite</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -113,9 +117,15 @@ export function Hero({ room, s, phone = false }: { room: Room; s: SquadState; ph
 }
 
 export function Tabs({ s, phone = false }: { s: SquadState; phone?: boolean }) {
-  const list: readonly SquadTab[] = phone ? ['Overview', 'Chat', 'Tasks', 'Members'] : TABS;
+  const list: readonly SquadTab[] = phone ? ['Overview', 'Chat', 'Tasks', 'Members', 'Discover Squads'] : TABS;
+  const row = useRef<ComponentRef<typeof ScrollView>>(null);
+  const last = s.tab === list[list.length - 1];
+  // The last tab is also opened from the menu and from a link, when it may stand outside a phone's width.
+  useEffect(() => {
+    if (last) row.current?.scrollToEnd({ animated: false });
+  }, [last]);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.tabs, phone && styles.tabsP]} style={styles.tabsBar} accessibilityRole="tablist">
+    <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.tabs, phone && styles.tabsP]} style={styles.tabsBar} accessibilityRole="tablist">
       {list.map((t) => {
         const on = s.tab === t;
         return (
@@ -146,7 +156,7 @@ export function GoalCard({ room, s, phone = false }: { room: Room; s: SquadState
       </View>
       <View style={styles.goalBarRow}>
         <View style={styles.flex}>
-          <Bar value={g.done / g.target} color={Maple.successText} track={Maple.blueSelected} height={phone ? 7 : 12} />
+          <Bar testID="goal-bar" value={g.done / g.target} color={Maple.successText} track={Maple.blueSelected} height={phone ? 7 : 12} />
           {phone ? null : <Text style={styles.goalCount}>{`${g.done} / ${g.target}`}</Text>}
         </View>
         {phone ? (
@@ -325,7 +335,7 @@ export function Resources({ room, s }: { room: Room; s: SquadState }) {
             <Pressable style={[styles.dl, s.downloaded(r.id) && styles.dlOn]} onPress={() => s.download(r.id, r.title)} accessibilityRole="button" accessibilityLabel={s.downloaded(r.id) ? `${r.title} saved` : `Download ${r.title}`}>
               <Icon name={s.downloaded(r.id) ? 'check' : 'download'} size={15} color={s.downloaded(r.id) ? GREEN : BLUE} />
             </Pressable>
-            <Pressable onPress={() => router.push('/learn/library')} accessibilityRole="button" accessibilityLabel={`Open ${r.title} in the library`} hitSlop={8}>
+            <Pressable onPress={() => router.push(resourceHref(r.id))} accessibilityRole="button" accessibilityLabel={`Open ${r.title}`} hitSlop={8}>
               <Icon name="more" size={15} color={BODY} />
             </Pressable>
           </View>
@@ -343,7 +353,7 @@ export function Tasks({ s }: { s: SquadState }) {
         {s.squad.tasks.map((t) => {
           const on = s.taskDone(t.id);
           return (
-            <Pressable key={t.id} style={styles.task} onPress={() => s.toggleTask(t.id)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
+            <Pressable key={t.id} style={styles.task} onPress={() => void s.toggleTask(t.id)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
               <View style={[styles.box, on && styles.boxOn]}>{on ? <Icon name="check" size={12} color={Maple.surface} /> : null}</View>
               <View style={styles.flex}>
                 <Text style={[styles.taskTitle, on && styles.taskDone]}>{t.title}</Text>
@@ -360,7 +370,7 @@ export function Tasks({ s }: { s: SquadState }) {
 export function Members({ s }: { s: SquadState }) {
   return (
     <View style={[styles.card, styles.pad]}>
-      <CardHead title={`Members (${s.members.length} of 8)`} right={<Pill label="Invite" onPress={() => invite(s)} />} />
+      <CardHead title={`Members (${s.members.length} of 8)`} right={s.canInvite ? <Pill label="Invite" onPress={() => invite(s)} /> : undefined} />
       <View style={styles.memberGrid}>
         {s.members.map((m) => (
           <View key={m.id} style={styles.member}>
@@ -403,7 +413,7 @@ export function Settings({ s }: { s: SquadState }) {
         <Icon name="shield" size={16} color={GREEN} />
         <Text style={styles.safetyText}>{`Chat is moderated by ${s.squad.moderator}. Phone numbers, email addresses, outside links and unkind words are held back before they are posted.`}</Text>
       </View>
-      <Text style={styles.small}>{`Join code: ${s.squad.code}`}</Text>
+      {s.canInvite ? <Text style={styles.small}>{`Join code: ${s.squad.code}`}</Text> : null}
     </View>
   );
 }

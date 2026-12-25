@@ -1,7 +1,7 @@
 /** What the Assignments page works out from the learner's work and subjects: its filters, banner and subject cards. */
 import type { WorkRow, WorkState } from './work-data';
 
-/** Which kinds of work the list shows. Topic checks fill up quickly once marked, so they are chosen from the Filter. */
+/** Which kinds of work the list shows: everything at first; the Filter leaves marked topic checks out, or shows only checks. */
 export type KindFilter = 'assignments' | 'checks' | 'all';
 
 export interface WorkFilter {

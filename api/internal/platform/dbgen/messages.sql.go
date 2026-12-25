@@ -361,7 +361,8 @@ type MessageContactsRow struct {
 	Role     string
 }
 
-// Staff a learner's family can write to: their teachers and their school's leaders.
+// Staff a learner's family can write to: their teachers and their school's leaders, each person once, as their
+// teacher if they teach the learner, else by their senior leader role (audit D-32).
 func (q *Queries) MessageContacts(ctx context.Context, arg MessageContactsParams) ([]MessageContactsRow, error) {
 	rows, err := q.db.Query(ctx, messageContacts, arg.Student, arg.LeaderRoles)
 	if err != nil {
@@ -380,6 +381,18 @@ func (q *Queries) MessageContacts(ctx context.Context, arg MessageContactsParams
 		return nil, err
 	}
 	return items, nil
+}
+
+const messagingOff = `-- name: MessagingOff :one
+SELECT EXISTS (SELECT 1 FROM guardian_permissions WHERE learner_id = $1 AND NOT message_teachers)
+`
+
+// A learner whose parent or guardian switched "Message teachers" off on /consent (migration 00363).
+func (q *Queries) MessagingOff(ctx context.Context, learnerID int64) (bool, error) {
+	row := q.db.QueryRow(ctx, messagingOff, learnerID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const pageTeacher = `-- name: PageTeacher :one
@@ -724,16 +737,4 @@ func (q *Queries) UpsertThreadState(ctx context.Context, arg UpsertThreadStatePa
 	var i UpsertThreadStateRow
 	err := row.Scan(&i.Starred, &i.Archived, &i.LastReadAt)
 	return i, err
-}
-
-const messagingOff = `-- name: MessagingOff :one
-SELECT EXISTS (SELECT 1 FROM guardian_permissions WHERE learner_id = $1 AND NOT message_teachers)
-`
-
-// A learner whose parent or guardian switched "Message teachers" off on /consent (migration 00363).
-func (q *Queries) MessagingOff(ctx context.Context, learnerID int64) (bool, error) {
-	row := q.db.QueryRow(ctx, messagingOff, learnerID)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
 }

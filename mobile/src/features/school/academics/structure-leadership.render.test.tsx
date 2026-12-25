@@ -33,15 +33,15 @@ describe('the leadership parts under the Academic Structure', () => {
 
   it('opens a stream’s delivery from its form, and the curriculum from a subject’s', async () => {
     await render(<StructureDesk a={schoolAdmin} />);
-    await fireEvent.press(screen.getByLabelText('Grade Streams: 14. P4–S6 Streams'));
-    await fireEvent.press(screen.getByLabelText('S3 West. Open to change it'));
+    await fireEvent.press(screen.getByText('P4–S6 Streams'));
+    await fireEvent.press(screen.getByHintText('S3 West. Open to change it'));
     await fireEvent.press(screen.getByText('Inspect curriculum delivery'));
     expect(screen.getByText('S3 West · Curriculum Delivery')).toBeTruthy();
     expect(screen.queryByText('Save Stream')).toBeNull();
     await fireEvent.press(screen.getAllByLabelText('Close')[0]);
     expect(screen.queryByText('S3 West · Curriculum Delivery')).toBeNull();
-    await fireEvent.press(screen.getByLabelText('Subjects Matrix: 24. Uganda CBC Mapped'));
-    await fireEvent.press(screen.getByLabelText('Mathematics (MTC-101). Open to change it'));
+    await fireEvent.press(screen.getByText('Uganda CBC Mapped'));
+    await fireEvent.press(screen.getByHintText('Mathematics (MTC-101). Open to change it'));
     await fireEvent.press(screen.getByText('Open the curriculum'));
     expect(mockPush).toHaveBeenCalledWith('/curriculum');
   });
@@ -55,9 +55,9 @@ describe('the leadership parts under the Academic Structure', () => {
     await fireEvent.press(screen.getByLabelText('By class'));
     // A long table opens on its first rows.
     expect(screen.getByText('Showing 8 of 28 classes')).toBeTruthy();
-    expect(screen.queryByLabelText('Open Biology’s curriculum delivery')).toBeNull();
+    expect(screen.queryByHintText('Open Biology’s curriculum delivery')).toBeNull();
     await fireEvent.press(screen.getByText('Show all 28 classes'));
-    await fireEvent.press(screen.getByLabelText('Open Biology’s curriculum delivery'));
+    await fireEvent.press(screen.getByHintText('Open Biology’s curriculum delivery'));
     expect(screen.getByText('Biology · Curriculum Delivery')).toBeTruthy();
     expect(screen.getByText('S3 · Biology · Ms. Nambasa · 4 learners')).toBeTruthy();
     expect(screen.getByText('2 of 3 · 2 lessons held')).toBeTruthy();
@@ -69,7 +69,7 @@ describe('the leadership parts under the Academic Structure', () => {
     const manageCounsellors = jest.fn();
     await render(<StructureLeadership data={sample} actions={{ openClass, manageProgramme, manageCounsellors }} wide />);
     await fireEvent.press(screen.getByText('Show all 28 classes'));
-    await fireEvent.press(screen.getByLabelText('Open Biology’s curriculum delivery'));
+    await fireEvent.press(screen.getByHintText('Open Biology’s curriculum delivery'));
     expect(openClass).toHaveBeenCalledWith(11);
     expect(screen.queryByText('Biology · Curriculum Delivery')).toBeNull();
     await fireEvent.press(screen.getByText('Manage Programme'));

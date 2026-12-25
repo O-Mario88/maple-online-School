@@ -6,12 +6,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { HomeHeroDesktop, HomeHeroPhone } from '@/features/public/HomeHero';
 import { HomeNav } from '@/features/public/HomeNav';
-import { LiveStrip } from '@/features/public/LiveStrip';
 import { RefScale } from '@/features/public/home/RefScale';
 import { HOME_CONTENT } from '@/features/public/home/content';
 import { usePublicLiveClasses } from '@/features/public/home/live-classes';
 import { useSiteHome } from '@/features/public/home/site-home';
-import { Loading } from '@/components/ui';
+import { Loading } from '@/components/ui/primitives';
 import type { Landing } from '@/features/public/home/types';
 import { mockData } from '@/lib/mock';
 import { PUBLIC_PREVIEWS } from '@/lib/public-previews';
@@ -19,6 +18,8 @@ import { LightOnly } from '@/hooks/use-theme';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 
+/** The live classes come from the API after the page opens, so their strip loads then too. */
+const LiveStrip = lazy(() => import('@/features/public/LiveStrip').then((m) => ({ default: m.LiveStrip })));
 /** The sample lesson sits below the hero and live classes, so it loads after the page (its own script on the web). */
 const TryLesson = lazy(() => import('@/features/public/TryLesson').then((m) => ({ default: m.TryLesson })));
 
@@ -74,7 +75,11 @@ export default function WelcomeScreen() {
           {desktop ? (
             <RefScale width={width}>
               <HomeHeroDesktop landing={landing} />
-              {hasLive ? <LiveStrip classes={landing.liveClasses} /> : null}
+              {hasLive ? (
+                <Suspense fallback={null}>
+                  <LiveStrip classes={landing.liveClasses} />
+                </Suspense>
+              ) : null}
               <View style={styles.deskGap} />
               <Suspense fallback={null}>
                 <TryLesson lesson={landing.sampleLesson} />
@@ -83,7 +88,11 @@ export default function WelcomeScreen() {
           ) : (
             <View style={[styles.column, { width: column }]}>
               <HomeHeroPhone landing={landing} width={column} />
-              {hasLive ? <LiveStrip classes={landing.liveClasses} phone /> : null}
+              {hasLive ? (
+                <Suspense fallback={null}>
+                  <LiveStrip classes={landing.liveClasses} phone />
+                </Suspense>
+              ) : null}
               <View style={styles.phoneGap} />
               <Suspense fallback={null}>
                 <TryLesson lesson={landing.sampleLesson} phone />

@@ -82,22 +82,25 @@ export function SideNav({ heading, items, active }: { heading?: string; items: r
   return (
     <View style={styles.side} role="navigation" accessibilityLabel="Main menu">
       {heading ? <Text style={styles.sideHeading}>{heading}</Text> : null}
-      {items.filter((n) => may(n.href)).map((n) => {
-        const on = n.label === active;
-        return (
-          <Pressable
-            key={n.label}
-            style={({ hovered }) => [styles.sideItem, on && styles.sideItemOn, hovered && !on && styles.sideItemHover]}
-            onPress={() => openMenuPage(n.href as never)}
-            accessibilityRole="menuitem"
-            accessibilityState={{ selected: on }}
-            aria-current={on ? 'page' : undefined}
-            accessibilityLabel={n.label}>
-            <Icon name={n.icon} size={21} color={on ? BLUE : BODY} />
-            <Text style={[styles.sideText, on && styles.sideTextOn]}>{n.label}</Text>
-          </Pressable>
-        );
-      })}
+      {/* A menu item is only read as one inside a menu. */}
+      <View style={styles.sideMenu} role="menu" aria-label="Pages" testID="side-menu">
+        {items.filter((n) => may(n.href)).map((n) => {
+          const on = n.label === active;
+          return (
+            <Pressable
+              key={n.label}
+              style={({ hovered }) => [styles.sideItem, on && styles.sideItemOn, hovered && !on && styles.sideItemHover]}
+              onPress={() => openMenuPage(n.href as never)}
+              accessibilityRole="menuitem"
+              accessibilityState={{ selected: on }}
+              aria-current={on ? 'page' : undefined}
+              accessibilityLabel={n.label}>
+              <Icon name={n.icon} size={21} color={on ? BLUE : BODY} />
+              <Text style={[styles.sideText, on && styles.sideTextOn]}>{n.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -545,6 +548,7 @@ const styles = StyleSheet.create({
   placeText: { fontSize: 14, fontWeight: '600', color: NAVY, flexShrink: 1 },
   body: { flexDirection: 'row', flex: 1 },
   side: { width: 214, paddingTop: 24, paddingHorizontal: 14, gap: 4, borderRightWidth: 1, borderColor: LINE, backgroundColor: Overlay.whiteA55 },
+  sideMenu: { gap: 4 },
   sideHeading: { marginBottom: 6, marginLeft: 14, fontSize: 17, fontWeight: '800', color: NAVY },
   sideItem: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 48, paddingHorizontal: 14, borderRadius: 12 },
   sideItemOn: { backgroundColor: SELECT },

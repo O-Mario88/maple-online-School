@@ -260,11 +260,11 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 			resp.Counts.Graded++
 		} else {
 			resp.Counts.ToGrade++
-			if parsed.aiSuggested != nil {
+			// Only the server's own record makes work "AI scored"; nothing the hand-in says about itself does.
+			if sr.SuggestedScore >= 0 {
 				status = "ai_scored"
-				suggested = parsed.aiSuggested
-				v := *parsed.aiSuggested
-				score = &v
+				v, shown := int(sr.SuggestedScore), int(sr.SuggestedScore)
+				suggested, score = &v, &shown
 			} else if sr.TotalScore >= 0 {
 				v := int(math.Round(sr.TotalScore))
 				suggested = &v
@@ -470,7 +470,6 @@ type parsedAnswer struct {
 	answerText   string
 	filename     string
 	avatarKey    string
-	aiSuggested  *int
 	steps        []AnswerStep
 	solution     string
 	finalAnswer  string
@@ -512,12 +511,6 @@ func parseAnswersData(raw []byte) parsedAnswer {
 	if rawFiles, ok := m["files"]; ok {
 		if err := json.Unmarshal(rawFiles, &out.files); err != nil {
 			slog.Error("teacher grading: read a hand-in's files", "err", err)
-		}
-	}
-	if rawSug, ok := m["ai_suggested_score"]; ok {
-		var n int
-		if json.Unmarshal(rawSug, &n) == nil && n >= 0 {
-			out.aiSuggested = &n
 		}
 	}
 	if rawSteps, ok := m["steps"]; ok {

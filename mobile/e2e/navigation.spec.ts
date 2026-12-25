@@ -146,10 +146,11 @@ test('the teacher top bar and signed-in person stay put across the teacher pages
 
   const route: readonly [string, string][] = [
     ['Classes', '/teach/class-spaces'],
+    // The design build shows Study Squads after Classes; the bar holds seven pages, so Students is under More there.
+    ['Squads', '/teach/squads'],
     ['Assignments', '/teach/assignments'],
     ['Messages', '/messages'],
     ['Schedule', '/teach/calendar'],
-    ['Students', '/teach/learners'],
     ['Home', '/'],
   ];
   for (const [item, path] of route) {
