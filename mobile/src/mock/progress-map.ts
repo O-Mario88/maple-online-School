@@ -68,7 +68,7 @@ const maths: SkillTree = {
  * first, then the outcomes his teacher marked as needing work, furthest from Demonstrating first.
  */
 const mathsFeedback: Feedback = {
-  summary: "You've mastered 3 of 13 key skills in Mathematics. Linear Algebra is going well. Focus next on Quadratic Equations.",
+  summary: "You've shown 3 of 13 key skills in Mathematics in marked work. Linear Algebra is going well. Focus next on Quadratic Equations.",
   recommendations: [
     {
       id: 'topic-quadratic-equations',
@@ -101,7 +101,7 @@ const pair = (first: string, last: string): SkillTree => ({
 });
 /** Feedback on a subject with no marked work yet. */
 const fresh = (subject: string, first: string): Feedback => ({
-  summary: `You've mastered 0 of 2 key skills in ${subject}. Start with ${first}: your first marked work will show here.`,
+  summary: `You've shown 0 of 2 key skills in ${subject} in marked work. Start with ${first}: your first marked work will show here.`,
   recommendations: [],
 });
 

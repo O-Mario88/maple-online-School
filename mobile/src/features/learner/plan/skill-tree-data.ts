@@ -80,8 +80,9 @@ const NEXT_STEPS = 3;
 const NEEDS_WORK: readonly CbcLevel[] = ['further_practice', 'developing'];
 
 /**
- * Feedback on the learner's progress in a subject: what they have mastered, the topic going best, and what to do
- * next: the mastery engine's recommendations first, then the learning outcomes a teacher marked as needing work.
+ * Feedback on the learner's progress in a subject: what they have shown in marked work (one good piece of work is not
+ * yet mastery, so it is not called that), the topic going best, and what to do next: the mastery engine's
+ * recommendations first, then the learning outcomes a teacher marked as needing work.
  */
 function feedbackOf(
   api: MasteryIntelligence,
@@ -122,7 +123,7 @@ function feedbackOf(
     return c.done > 0 && c.total > 0 ? c.done / c.total : 0;
   };
   const best = [...topics].sort((a, b) => ratio(b) - ratio(a))[0];
-  const parts = [`${learner ? `${learner} has` : "You've"} mastered ${done} of ${total} key skills in ${name}.`];
+  const parts = [`${learner ? `${learner} has` : "You've"} shown ${done} of ${total} key skills in ${name} in marked work.`];
   if (best && ratio(best) >= 0.5) parts.push(`${best.topic_name} is going well.`);
   const next = recommendations[0]?.pick;
   const focus = next && topics.find((t) => t.topic_id === (next.topic ?? next.id))?.topic_name;

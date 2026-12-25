@@ -103,7 +103,7 @@ describe("the learner's skill tree from the mastery API", () => {
       recommendations: [{ subject_key: 'maths', topic_id: '2', topic_name: 'Fractions', priority: 1, steps: ['Watch the video', 'Complete a fresh exercise set on Fractions'], estimated_minutes: 25 }],
     } as unknown as MasteryIntelligence;
     const [maths] = skillTreeSubjects(mastery, outcomes);
-    expect(maths.feedback.summary).toBe("You've mastered 3 of 9 key skills in Mathematics. Numbers is going well. Focus next on Fractions.");
+    expect(maths.feedback.summary).toBe("You've shown 3 of 9 key skills in Mathematics in marked work. Numbers is going well. Focus next on Fractions.");
     expect(maths.feedback.recommendations).toEqual([
       { id: 'topic-2', text: 'Complete a fresh exercise set on Fractions', detail: 'Fractions · about 25 min', state: 'review', pick: { id: '2' } },
       { id: 'outcome-7', text: 'Practise: Simplify expressions', detail: 'Algebra · Further practice', state: 'struggling', pick: { id: 'outcome-7', topic: '3' } },
@@ -114,15 +114,15 @@ describe("the learner's skill tree from the mastery API", () => {
   it('says so when there is nothing to recommend yet', () => {
     const bare = { ...api, topics: api.topics.map((t) => ({ ...t, mastered_skills: 0, weighted_mastery_score: null })), subject_matrix: [subject('maths', 'Mathematics', 0, 9)] } as MasteryIntelligence;
     const [maths] = skillTreeSubjects(bare);
-    expect(maths.feedback).toEqual({ summary: "You've mastered 0 of 9 key skills in Mathematics. Start with Numbers: your first marked work will show here.", recommendations: [] });
+    expect(maths.feedback).toEqual({ summary: "You've shown 0 of 9 key skills in Mathematics in marked work. Start with Numbers: your first marked work will show here.", recommendations: [] });
   });
 
   it("names the learner when their teacher or parent reads the feedback", () => {
     const [maths] = skillTreeSubjects(api, {}, 'Daniel');
-    expect(maths.feedback.summary).toBe('Daniel has mastered 3 of 9 key skills in Mathematics. Numbers is going well. Keep practising to keep these skills strong.');
+    expect(maths.feedback.summary).toBe('Daniel has shown 3 of 9 key skills in Mathematics in marked work. Numbers is going well. Keep practising to keep these skills strong.');
     const bare = { ...api, topics: api.topics.map((t) => ({ ...t, mastered_skills: 0, weighted_mastery_score: null })), subject_matrix: [subject('maths', 'Mathematics', 0, 9)] } as MasteryIntelligence;
     expect(skillTreeSubjects(bare, {}, 'Daniel')[0].feedback.summary).toBe(
-      "Daniel has mastered 0 of 9 key skills in Mathematics. Start with Numbers: Daniel's first marked work will show here.",
+      "Daniel has shown 0 of 9 key skills in Mathematics in marked work. Start with Numbers: Daniel's first marked work will show here.",
     );
   });
 
