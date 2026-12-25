@@ -1,32 +1,37 @@
 /**
  * The learner's Digital Library (Edwin's audit, 23 Dec 2026): the Accounting page's heading, which Edwin made every
- * page's standard the same day, the reader's tools, Continue reading first, what their teachers set, then Explore books. It lays out on the width it has, with no fixed
- * reference canvas, so nothing overlaps or breaks at any width; cards keep a minimum width and the grid drops a
- * column instead of squeezing them.
+ * page's standard the same day, the reader's tools, Continue reading and what to study next, then the books in the
+ * bookshop layout Edwin chose on 25 Dec 2026, without its prices: grouped lists in a left column (his shelves,
+ * collections, subjects and their topics, classes, formats) beside tabs and wide cards. It lays out on the width it
+ * has, with no fixed reference canvas; on a phone the left column opens from Subjects and filters.
  */
 import { router } from 'expo-router';
-import { type ComponentRef, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type ComponentRef, type ReactNode, useMemo, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { useContentWidth, useShell } from '@/components/ui';
-import { ControlHeight, Maple, TypeScale } from '@/constants/maple';
+import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { PickMenu } from '@/features/command/users-growth/PickMenu';
 import { PageHead } from '@/features/school/kit/AdminKit';
 import { PAGE_GUTTER, PAGE_GUTTER_PHONE, PAGE_MAX_WIDTH, PAGE_TOP } from '@/lib/layout';
-import { paginate, sortBooks, type SortKey } from '@/lib/library/explore';
+import { type CatalogueTab, tabOrder } from '@/lib/library/catalogue';
+import { paginate } from '@/lib/library/explore';
 import type { ShelfBook } from '@/lib/library/hub';
+import { filterBooks } from '@/lib/library/shelf';
 import type { StudyCard } from '@/lib/library/recommend';
 import { prefersReducedMotion } from '@/lib/motion';
 
 import { type Hub, useShelf } from '../useShelf';
-import { type CollectionsApi, SaveToBox, StudyCollections } from './Collections';
-import { ContinueReading, SectionHead } from './ContinueReading';
-import { COLUMN_GAP, ExploreBooks, GRID_GAP, pageSizeFor } from './ExploreBooks';
-import { FILTER_COLUMN, FilterColumn, FilterSheet } from './FilterSheet';
+import { ALL_BOOKS, BROWSE_COLUMN, BrowseColumn, SHELF_NAMES, type Shelves, type ShelfView } from './BrowseColumn';
+import { Catalogue, COLUMN_GAP, GRID_GAP, pageSizeFor } from './Catalogue';
+import { type CollectionsApi, SaveToBox } from './Collections';
+import { ContinueReading } from './ContinueReading';
+import { FilterSheet } from './FilterSheet';
+import { LibrarySearch } from './LibrarySearch';
 import { Recommendations } from './Recommendations';
-import { CARD_MIN_WIDTH, ResourceCard } from './ResourceCard';
+import { CARD_MIN_WIDTH, type CardLayout } from './ResourceCard';
 
 /** A phone page's space above its title; wider screens use the Accounting page's PAGE_TOP. */
 const TOP_PHONE = 16;
@@ -88,43 +93,6 @@ function ReadingTools({ hub, onMyBooks }: { hub: Hub; onMyBooks: () => void }) {
   );
 }
 
-/** The most books a shelf row shows. */
-const SHELF_MAX = 10;
-
-interface ShelfProps {
-  title: string;
-  note: string;
-  books: readonly ShelfBook[];
-  onSave?: (b: ShelfBook) => void;
-  choosesWhere?: boolean;
-  collected?: (id: string) => boolean;
-  /** A link at the end of the head, such as every past paper. */
-  more?: { label: string; href: string };
-}
-
-/** A row of books under a heading; none draws nothing. */
-function Shelf({ title, note, books, onSave, choosesWhere, collected, more }: ShelfProps) {
-  if (books.length === 0) return null;
-  return (
-    <View style={styles.section}>
-      <SectionHead title={title}>
-        <Text style={styles.note}>{note}</Text>
-        {more ? (
-          <Pressable onPress={() => router.push(more.href as never)} accessibilityRole="link" accessibilityLabel={more.label} style={styles.more}>
-            <Text style={styles.moreText}>{more.label}</Text>
-            <Icon name="arrowRight" size={14} color={Maple.navy} />
-          </Pressable>
-        ) : null}
-      </SectionHead>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pickRow}>
-        {books.slice(0, SHELF_MAX).map((b) => (
-          <ResourceCard key={b.id} b={b} width={CARD_MIN_WIDTH + 24} onOpen={openShelfBook} onSave={onSave} choosesWhere={choosesWhere} collected={collected?.(b.id)} />
-        ))}
-      </ScrollView>
-    </View>
-  );
-}
-
 /** Practice papers for the learner's own classes (every class's for anyone without one), newest first. */
 export function examPapers(hub: Hub): ShelfBook[] {
   const own = hub.ownLevels;
@@ -140,6 +108,9 @@ export function headingLine(crumbs: readonly string[], firstName?: string): stri
   return where.length > 0 ? `${greeting} Books for ${where.join(', ')}.` : greeting;
 }
 
+/** How many of the most read books carry the ribbon. */
+const MOST_READ_RIBBONS = 3;
+
 export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [], onStudyOpened, collections: kept }: LibraryPageProps) {
   const s = useShelf(hub, start);
   // A collection counts and shows only the books the learner can still see in the library.
@@ -152,38 +123,45 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [],
   const window = useContentWidth();
   const pad = wide ? PAGE_GUTTER : PAGE_GUTTER_PHONE;
   const inner = Math.max(CARD_MIN_WIDTH, Math.min(window, PAGE_MAX_WIDTH) - pad * 2);
-  // The filters take a column at the left of the books when two cards still fit beside it (Edwin, 25 Dec 2026).
-  const column = wide && inner >= FILTER_COLUMN + COLUMN_GAP + CARD_MIN_WIDTH * 2 + GRID_GAP;
-  const booksWidth = column ? inner - FILTER_COLUMN - COLUMN_GAP : inner;
-  const [sort, setSort] = useState<SortKey>('recommended');
+  // The subjects and filters take a column at the left of the books when a card still fits beside it (Edwin, 25 Dec).
+  const column = wide && inner >= BROWSE_COLUMN + COLUMN_GAP + CARD_MIN_WIDTH;
+  const booksWidth = column ? inner - BROWSE_COLUMN - COLUMN_GAP : inner;
+  const [tab, setTab] = useState<CatalogueTab>('for-you');
+  const [layout, setLayout] = useState<CardLayout>('grid');
+  const [view, setView] = useState<ShelfView>(ALL_BOOKS);
   const [page, setPage] = useState(1);
-  const [savedOnly, setSavedOnly] = useState(false);
-  const [filters, setFilters] = useState(false);
-  const [openCollection, setOpenCollection] = useState<number>();
+  const [browsing, setBrowsing] = useState(false);
   const [saving, setSaving] = useState<string>();
   const scroll = useRef<ComponentRef<typeof PageScroll>>(null);
-  const exploreY = useRef(0);
+  const booksY = useRef(0);
 
-  const progress = useMemo(() => new Map(hub.continue.map((c) => [c.id, c.progress])), [hub.continue]);
-  const opened = collections?.list.find((c) => c.id === openCollection);
-  const shown = useMemo(() => {
-    // An open collection shows every book in it, whatever class or subject the shelf is set to.
-    const base = opened ? hub.books.filter((b) => opened.items.includes(b.id)) : s.results;
-    return sortBooks(savedOnly ? base.filter((b) => b.saved) : base, sort, hub.recommended);
-  }, [s.results, hub.books, savedOnly, opened, sort, hub.recommended]);
-  const inCollection = useMemo(() => new Set(collections?.list.flatMap((c) => c.items) ?? []), [collections?.list]);
-  // With collections, a book's save button asks where to keep it; without, it adds to My Books at once.
+  const shelves: Shelves = {
+    saved: hub.books.filter((b) => b.saved),
+    teacher: s.pick(hub.teacherPicks),
+    exams: examPapers(hub),
+    finished: s.pick(hub.completed.map((c) => c.id)),
+  };
+  const opened = view.kind === 'collection' ? collections?.list.find((c) => c.id === view.id) : undefined;
+  // A shelf keeps all of its books whatever class is chosen; the other filters and the search still narrow it.
+  const onShelf = (books: readonly ShelfBook[]) =>
+    filterBooks(books, { subject: s.subject, topic: s.topic, query: s.query, types: s.types, languages: s.languages, publishers: s.publishers });
+  const base = view.kind === 'all' ? s.results : onShelf(view.kind === 'collection' ? hub.books.filter((b) => opened?.items.includes(b.id)) : shelves[view.kind]);
+  const shown = tabOrder(base, tab, { started: hub.continue.map((c) => c.id), teacherPicks: hub.teacherPicks, recommended: hub.recommended });
+  const progress = new Map(hub.continue.map((c) => [c.id, c.progress]));
+  const mostRead = hub.popular.slice(0, MOST_READ_RIBBONS);
+  const ribbonOf = (id: string) => (hub.teacherPicks.includes(id) ? 'Teacher’s pick' : mostRead.includes(id) ? 'Most read' : undefined);
+  const inCollection = new Set(collections?.list.flatMap((c) => c.items) ?? []);
+  // With collections, a book's heart asks where to keep it; without, it adds to My Books at once.
   const choosesWhere = (collections?.list.length ?? 0) > 0;
   const keep = choosesWhere ? (b: ShelfBook) => setSaving(b.id) : onSave;
-  const collected = (id: string) => inCollection.has(id);
   const savingBook = saving ? s.byId(saving) : undefined;
-  const paged = paginate(shown, page, pageSizeFor(booksWidth));
-  const toExplore = () => scroll.current?.scrollTo({ y: exploreY.current, animated: !prefersReducedMotion() });
+  const paged = paginate(shown, page, pageSizeFor(booksWidth, layout));
+  const toBooks = () => scroll.current?.scrollTo({ y: booksY.current, animated: !prefersReducedMotion() });
   const turn = (p: number) => {
     setPage(p);
-    toExplore();
+    toBooks();
   };
-  // Any change of filter starts the results from their first page.
+  // Any change of shelf, tab or filter starts the results from their first page.
   const first = <T,>(fn: (v: T) => void) => (v: T) => {
     setPage(1);
     fn(v);
@@ -191,6 +169,8 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [],
   const shelf = {
     ...s,
     setLevel: first(s.setLevel),
+    setSubject: first(s.setSubject),
+    setTopic: first(s.setTopic),
     chooseSubject: first(s.chooseSubject),
     chooseTopic: first(s.chooseTopic),
     chooseType: first(s.chooseType),
@@ -207,12 +187,16 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [],
       s.reset();
     },
   };
+  const chooseView = first(setView);
   const clear = () => {
     setPage(1);
-    setSavedOnly(false);
-    setOpenCollection(undefined);
+    setView(ALL_BOOKS);
     s.reset();
   };
+  const shelfChip = view.kind === 'all' ? undefined : { label: view.kind === 'collection' ? (opened?.name ?? 'Collection') : SHELF_NAMES[view.kind], remove: () => chooseView(ALL_BOOKS) };
+  const browse = (search?: ReactNode) => (
+    <BrowseColumn hub={hub} s={shelf} view={view} onView={chooseView} shelves={shelves} collections={collections} search={search} />
+  );
 
   return (
     <PageScroll ref={scroll} style={styles.bg} keyboardShouldPersistTaps="handled">
@@ -228,64 +212,47 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [],
             <ReadingTools
               hub={hub}
               onMyBooks={() => {
-                setPage(1);
-                setSavedOnly(true);
-                toExplore();
+                chooseView({ kind: 'saved' });
+                toBooks();
               }}
             />
           }
         />
         <Recommendations cards={study} width={inner} wide={wide} byId={s.byId} onOpenBook={openBook} onOpened={onStudyOpened} onSave={onSave} />
-        <Shelf title="Set by your teachers" note="Reading your teachers chose for your classes" books={s.pick(hub.teacherPicks)} onSave={keep} choosesWhere={choosesWhere} collected={collected} />
-        <Shelf
-          title="Prepare for your exams"
-          note="Past papers and practice for your class"
-          books={examPapers(hub)}
-          onSave={keep}
-          choosesWhere={choosesWhere}
-          collected={collected}
-          more={{ label: 'All past papers', href: '/learn/past-papers' }}
-        />
-        <Shelf title="Read again" note="Books you finished, to review and remember" books={s.pick(hub.completed.map((c) => c.id))} onSave={keep} choosesWhere={choosesWhere} collected={collected} />
-        {collections ? (
-          <StudyCollections
-            api={collections}
-            open={openCollection}
-            onOpen={(id) => {
-              setPage(1);
-              setOpenCollection(id);
-              toExplore();
-            }}
-          />
-        ) : null}
         <View
+          style={column ? styles.withColumn : undefined}
           onLayout={(e) => {
-            exploreY.current = e.nativeEvent.layout.y;
+            booksY.current = e.nativeEvent.layout.y;
           }}>
-          <ExploreBooks
-            hub={hub}
+          {column ? (
+            <View style={styles.column} role="group" accessibilityLabel="Browse the library">
+              {browse(<LibrarySearch query={s.query} onQuery={shelf.setQuery} fill={false} />)}
+            </View>
+          ) : null}
+          <Catalogue
             s={shelf}
             paged={paged}
-            sort={sort}
-            onSort={first(setSort)}
+            tab={tab}
+            onTab={first(setTab)}
+            layout={layout}
+            onLayout={first(setLayout)}
             onPage={turn}
-            savedOnly={savedOnly}
-            onSavedOnly={first(setSavedOnly)}
+            shelf={shelfChip}
             onClear={clear}
-            onMoreFilters={column ? undefined : () => setFilters(true)}
-            column={column ? <FilterColumn hub={hub} s={shelf} /> : undefined}
+            onBrowse={column ? undefined : () => setBrowsing(true)}
             width={booksWidth}
-            wide={wide}
             progressOf={(id) => progress.get(id)}
+            ribbonOf={ribbonOf}
             onOpen={openShelfBook}
             onSave={keep}
             choosesWhere={choosesWhere}
-            collected={collected}
-            collection={opened ? { label: opened.name, remove: () => setOpenCollection(undefined) } : undefined}
+            collected={(id) => inCollection.has(id)}
           />
         </View>
       </View>
-      <FilterSheet hub={hub} s={shelf} open={filters && !column} onClose={() => setFilters(false)} showing={shown.length} />
+      <FilterSheet hub={hub} s={shelf} open={browsing && !column} onClose={() => setBrowsing(false)} showing={shown.length}>
+        {browse()}
+      </FilterSheet>
       {savingBook && collections ? <SaveToBox book={savingBook} api={collections} onSave={onSave} onClose={() => setSaving(undefined)} /> : null}
     </PageScroll>
   );
@@ -294,12 +261,9 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [],
 const styles = StyleSheet.create({
   bg: { backgroundColor: Maple.canvas },
   page: { width: '100%', maxWidth: PAGE_MAX_WIDTH, alignSelf: 'center', gap: 28, paddingBottom: 110 },
-  section: { gap: 14 },
-  note: { ...TypeScale.meta, color: Maple.secondary },
+  withColumn: { flexDirection: 'row', alignItems: 'flex-start', gap: COLUMN_GAP },
+  column: { width: BROWSE_COLUMN, padding: Space.md, paddingTop: Space.md, borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   tools: { flexDirection: 'row' },
   toolsButton: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
   toolsText: { ...TypeScale.label, fontWeight: '600', color: Maple.navy },
-  pickRow: { gap: GRID_GAP },
-  more: { minHeight: ControlHeight.touch, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  moreText: { ...TypeScale.label, fontWeight: '600', color: Maple.navy },
 });

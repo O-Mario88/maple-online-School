@@ -210,14 +210,14 @@ describe('the Library for a teacher', () => {
   });
 
   // D-42: the subject pages are a learner's own, so choosing a subject here shows its resources on this page.
-  it("narrows Explore books to a subject chosen in the toolbar, without leaving the page", async () => {
+  it("narrows the books to a subject chosen in the subject list, without leaving the page", async () => {
     mockRole = 'teacher';
     mockPush.mockClear();
     const maths: LibraryItem = { ...BOOK, id: 'm1', title: 'Basic Algebra', subject_name: 'Mathematics', class_level_name: '' };
     mockHub = libraryHubFrom({ items: [{ ...BOOK, class_level_name: '' }, maths], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
     await draw();
     expect(screen.getByText('1–2 of 2 books')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Subject: All subjects' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Subjects and filters' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Social Studies' }));
     expect(mockPush).not.toHaveBeenCalled();
     expect(screen.getByText('1–1 of 1 book')).toBeTruthy();
@@ -235,7 +235,8 @@ describe('the Library for a Senior 3 learner', () => {
     expect(screen.getByRole('header', { name: 'Digital Library' })).toBeTruthy();
     expect(screen.getByText('Find your next read, Test. Books for Uganda CBC, Senior 3.')).toBeTruthy();
     expect(screen.queryByText(/DIGITAL LIBRARY {2}\//)).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Class: Senior 3' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Subjects and filters' }));
+    expect(screen.getByRole('button', { name: 'Senior 3' })).toHaveProp('accessibilityState', expect.objectContaining({ selected: true }));
     expect(screen.getByRole('button', { name: 'Senior 4' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Primary 7' })).toBeNull();
   });
@@ -258,7 +259,8 @@ describe('the Library for a Senior 3 learner', () => {
   });
 });
 
-// Edwin (25 Dec 2026): on a laptop or tablet the filters sit in a column at the left of Explore books, not in a pop-up.
+// Edwin (25 Dec 2026): on a laptop or tablet the subjects and filters sit in a column at the left of the books, not in
+// a pop-up, as in the bookshop layout he chose.
 describe('the Library filters', () => {
   const drawAt = (contentWidth: number) =>
     render(
@@ -277,17 +279,17 @@ describe('the Library filters', () => {
 
   it.each([1400, 820])('sit in a column beside the books on a page %i wide', async (width) => {
     await drawAt(width);
-    expect(screen.getByRole('header', { name: 'Filters' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Subjects' })).toBeTruthy();
     expect(screen.getByText('Resource type')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /More filters/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Subjects and filters' })).toBeNull();
     await fireEvent.press(screen.getByRole('checkbox', { name: /^Videos/ }));
     expect(screen.getByRole('button', { name: 'Remove the filter Videos' })).toBeTruthy();
   });
 
-  it('open from More filters on a phone', async () => {
+  it('open from Subjects and filters on a phone', async () => {
     await draw();
     expect(screen.queryByText('Resource type')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: /More filters/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Subjects and filters' }));
     expect(screen.getByText('Resource type')).toBeTruthy();
   });
 });
@@ -358,7 +360,7 @@ describe('the Library recommendations', () => {
 describe('the Library exam and review shelves', () => {
   const paper = (id: string, title: string, level: string) => ({ ...BOOK, id, title, content_type: 'past_paper', class_level_name: level });
 
-  it('shows practice papers for the learner’s own class under Prepare for your exams, with a link to every past paper', async () => {
+  it('lists practice papers for the learner’s own class under Past papers for your class, with a link to every past paper', async () => {
     mockRole = 'student';
     mockHub = libraryHubFrom({
       items: [BOOK, paper('p1', 'S2 Social Studies Paper 2024', 'S2'), paper('p2', 'S4 Physics Paper 2024', 'S4')],
@@ -369,22 +371,107 @@ describe('the Library exam and review shelves', () => {
     });
     mockPush.mockClear();
     await draw();
-    expect(screen.getByRole('heading', { name: 'Prepare for your exams' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Subjects and filters' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Past papers for your class/ }));
     expect(screen.getAllByText('S2 Social Studies Paper 2024').length).toBeGreaterThan(0);
     expect(screen.queryByText('S4 Physics Paper 2024')).toBeNull();
+    expect(screen.queryByText('Our Environment')).toBeNull();
     await fireEvent.press(screen.getByRole('link', { name: 'All past papers' }));
     expect(mockPush).toHaveBeenCalledWith('/learn/past-papers');
   });
 
-  it('shows the books the learner finished under Read again, and neither shelf when there is nothing for it', async () => {
+  it('lists the books the learner finished under Read again, and neither shelf when there is nothing for it', async () => {
     const hub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
     mockHub = hub;
     await draw();
-    expect(screen.queryByRole('heading', { name: 'Read again' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Prepare for your exams' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Subjects and filters' }));
+    expect(screen.queryByRole('button', { name: /^Read again/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Past papers for your class/ })).toBeNull();
     mockHub = { ...hub, completed: [{ id: 'b1', on: '2 Dec 2026', thumb: null }] };
     await draw();
-    expect(screen.getByRole('heading', { name: 'Read again' })).toBeTruthy();
-    expect(screen.getByText('Books you finished, to review and remember')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Subjects and filters' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Read again/ }));
+    expect(screen.getByRole('button', { name: 'Remove the filter Read again' })).toBeTruthy();
+  });
+});
+
+// Edwin, 25 Dec 2026: the library in the layout of the bookshop picture he chose, without prices, and a click opens the
+// book or the notes reader at once.
+describe('the Library catalogue', () => {
+  const newer: LibraryItem = { ...BOOK, id: 'b2', title: 'Map Reading', subject_name: 'Geography', class_level_name: '', published_at: '2026-12-01T09:00:00Z', created_at: '2026-12-01T09:00:00Z' };
+  const both = () => libraryHubFrom({ items: [{ ...BOOK, class_level_name: '' }, newer], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+  const order = () => screen.getAllByRole('link', { name: /^(Our Environment|Map Reading),/ }).map((l) => String(l.props.accessibilityLabel).split(',')[0]);
+  beforeEach(() => {
+    mockRole = 'student';
+    mockParams = {};
+    mockPush.mockClear();
+  });
+
+  it('opens on For You, and New Releases puts the newest first', async () => {
+    mockHub = both();
+    await draw();
+    expect(screen.getByRole('tab', { name: 'For You' })).toHaveProp('accessibilityState', expect.objectContaining({ selected: true }));
+    expect(order()).toEqual(['Our Environment', 'Map Reading']);
+    await fireEvent.press(screen.getByRole('tab', { name: 'New Releases' }));
+    expect(order()).toEqual(['Map Reading', 'Our Environment']);
+    expect(screen.getByRole('tab', { name: 'Most Read' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Top Rated' })).toBeTruthy();
+  });
+
+  it('shows the books as a grid or as a list with more about each', async () => {
+    mockHub = both();
+    await draw();
+    expect(screen.getByRole('button', { name: 'Show as a grid' })).toHaveProp('accessibilityState', expect.objectContaining({ selected: true }));
+    expect(screen.queryByText('Sarah N.')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show as a list' }));
+    expect(screen.getByRole('button', { name: 'Show as a list' })).toHaveProp('accessibilityState', expect.objectContaining({ selected: true }));
+    expect(screen.getAllByText('Sarah N.').length).toBe(2);
+  });
+
+  it('names no price and has no cart: the open button opens the reader at once', async () => {
+    mockHub = both();
+    await draw();
+    expect(screen.queryByText(/UGX|USh|\$|cart/i)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Read Our Environment' }));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/library/[id]', params: { id: 'b1' } });
+  });
+
+  it('opens notes in the reader from Read notes', async () => {
+    const notes: LibraryItem = { ...BOOK, id: 'n1', title: 'Cell notes', content_type: 'notes', class_level_name: '' };
+    mockHub = libraryHubFrom({ items: [notes], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+    await draw();
+    await fireEvent.press(screen.getByRole('button', { name: 'Read notes Cell notes' }));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/library/[id]', params: { id: 'n1' } });
+  });
+
+  it('rates each book in stars, and says when nobody has yet', async () => {
+    const rated: LibraryItem = { ...BOOK, id: 'r1', title: 'Rated Book', class_level_name: '', rating: 4.6, views: 1200 };
+    mockHub = libraryHubFrom({ items: [rated, { ...BOOK, class_level_name: '' }], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+    await draw();
+    expect(screen.getByLabelText('Rated 4.6 out of 5, 1.2K views')).toBeTruthy();
+    expect(screen.getByText('Not yet rated')).toBeTruthy();
+  });
+
+  it('marks a book their teacher set on its cover, and My Books keeps to the books they saved', async () => {
+    const saved: LibraryItem = { ...newer, saved: true };
+    mockHub = libraryHubFrom({ items: [{ ...BOOK, class_level_name: '' }, saved], continueReading: [], assigned: [{ item: 'b1' } as never], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+    await draw();
+    expect(screen.getByText('Teacher’s pick')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Subjects and filters' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^My Books/ }));
+    expect(order()).toEqual(['Map Reading']);
+    await fireEvent.press(screen.getByRole('button', { name: /^Set by your teachers/ }));
+    expect(order()).toEqual(['Our Environment']);
+  });
+
+  it('lists a chosen subject’s topics under it, and a topic narrows the books', async () => {
+    const soils: LibraryItem = { ...BOOK, id: 's1', title: 'Soils', class_level_name: '', topic_name: 'Soil' };
+    mockHub = libraryHubFrom({ items: [{ ...BOOK, class_level_name: '', topic_name: 'Weather' }, soils], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+    await draw();
+    await fireEvent.press(screen.getByRole('button', { name: 'Subjects and filters' }));
+    expect(screen.queryByRole('button', { name: 'Soil' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Social Studies' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Soil' }));
+    expect(screen.getByText('1–1 of 1 book')).toBeTruthy();
   });
 });

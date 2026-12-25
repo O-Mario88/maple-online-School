@@ -12,7 +12,7 @@ import type { ShelfBook } from '@/lib/library/hub';
 import type { StudyCard } from '@/lib/library/recommend';
 
 import { SectionHead } from './ContinueReading';
-import { GRID_GAP } from './ExploreBooks';
+import { GRID_GAP } from './Catalogue';
 
 /** The narrowest a recommendation card is drawn. */
 const CARD_MIN = 300;

@@ -10,8 +10,6 @@ import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple
 import { PickMenu } from '@/features/command/users-growth/PickMenu';
 import type { ShelfBook } from '@/lib/library/hub';
 
-import { SectionHead } from './ContinueReading';
-
 export interface StudyCollection {
   id: number;
   name: string;
@@ -30,7 +28,6 @@ export interface CollectionsApi {
 /** The longest name the API takes. */
 const NAME_MAX = 60;
 const BOX_WIDTH = 420;
-const CARD_WIDTH = 220;
 
 const books = (n: number) => `${n} ${n === 1 ? 'book' : 'books'}`;
 const reason = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Please try again.');
@@ -149,47 +146,44 @@ interface StudyCollectionsProps {
   onOpen: (id: number) => void;
 }
 
-/** The learner's collections in a row, with Create collection; each opens its books in Explore books. */
+/** The learner's collections as a list in the library's left column, with Create collection; each opens its books. */
 export function StudyCollections({ api, open, onOpen }: StudyCollectionsProps) {
   const [editing, setEditing] = useState<Editing>(null);
   const close = () => setEditing(null);
   return (
     <View style={styles.section}>
-      <SectionHead title="Study collections">
-        <Pressable onPress={() => setEditing({ kind: 'make' })} style={styles.create} accessibilityRole="button" accessibilityLabel="Create collection">
-          <Icon name="plus" size={14} color={Maple.navy} />
-          <Text style={styles.createText}>Create collection</Text>
-        </Pressable>
-      </SectionHead>
-      <Text style={styles.note}>Group books for a goal, such as UCE revision.</Text>
-      {api.list.length > 0 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-          {api.list.map((c) => (
-            <View key={c.id} style={[styles.card, open === c.id && styles.cardOpen]}>
-              <Pressable onPress={() => onOpen(c.id)} style={styles.cardMain} accessibilityRole="button" accessibilityLabel={`Open ${c.name}`} accessibilityState={{ selected: open === c.id }}>
-                <Icon name="library" size={18} color={Maple.blue} />
-                <View style={styles.cardText}>
-                  <Text style={styles.cardTitle} numberOfLines={2}>
-                    {c.name}
-                  </Text>
-                  <Text style={styles.meta}>{books(c.items.length)}</Text>
-                </View>
-              </Pressable>
-              <PickMenu
-                label={`Change ${c.name}`}
-                picks={[
-                  { key: 'rename', label: 'Rename' },
-                  { key: 'delete', label: 'Delete' },
-                ]}
-                onPick={(k) => setEditing(k === 'rename' ? { kind: 'rename', c } : { kind: 'delete', c })}>
-                <View style={styles.more}>
-                  <Icon name="more" size={16} color={Maple.navy} />
-                </View>
-              </PickMenu>
+      <Text style={styles.title} role="heading">
+        Study collections
+      </Text>
+      {api.list.length === 0 ? <Text style={styles.note}>Group books for a goal, such as UCE revision.</Text> : null}
+      {api.list.map((c) => (
+        <View key={c.id} style={[styles.item, open === c.id && styles.itemOpen]}>
+          <Pressable onPress={() => onOpen(c.id)} style={styles.itemMain} accessibilityRole="button" accessibilityLabel={`Open ${c.name}`} accessibilityState={{ selected: open === c.id }}>
+            <Icon name="library" size={16} color={open === c.id ? Maple.navy : Maple.blue} />
+            <View style={styles.itemText}>
+              <Text style={[styles.itemName, open === c.id && styles.itemNameOpen]} numberOfLines={1}>
+                {c.name}
+              </Text>
+              <Text style={styles.meta}>{books(c.items.length)}</Text>
             </View>
-          ))}
-        </ScrollView>
-      ) : null}
+          </Pressable>
+          <PickMenu
+            label={`Change ${c.name}`}
+            picks={[
+              { key: 'rename', label: 'Rename' },
+              { key: 'delete', label: 'Delete' },
+            ]}
+            onPick={(k) => setEditing(k === 'rename' ? { kind: 'rename', c } : { kind: 'delete', c })}>
+            <View style={styles.more}>
+              <Icon name="more" size={16} color={Maple.navy} />
+            </View>
+          </PickMenu>
+        </View>
+      ))}
+      <Pressable onPress={() => setEditing({ kind: 'make' })} style={styles.create} accessibilityRole="button" accessibilityLabel="Create collection">
+        <Icon name="plus" size={14} color={Maple.blue} />
+        <Text style={styles.createText}>Create collection</Text>
+      </Pressable>
       {editing?.kind === 'make' ? <NameBox onSubmit={api.make} onClose={close} /> : null}
       {editing?.kind === 'rename' ? <NameBox start={editing.c.name} onSubmit={(name) => api.rename(editing.c.id, name)} onClose={close} /> : null}
       {editing?.kind === 'delete' ? <DeleteBox c={editing.c} onDelete={() => api.remove(editing.c.id)} onClose={close} /> : null}
@@ -239,18 +233,19 @@ export function SaveToBox({ book, api, onSave, onClose }: SaveToBoxProps) {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: Space.sm },
-  note: { ...TypeScale.meta, marginTop: -6, color: Maple.secondary },
-  create: { minHeight: ControlHeight.touch, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  createText: { ...TypeScale.label, fontWeight: '600', color: Maple.navy },
-  row: { gap: Space.sm },
-  card: { width: CARD_WIDTH, flexDirection: 'row', alignItems: 'center', borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
-  cardOpen: { borderColor: Maple.blue },
-  cardMain: { flex: 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingVertical: Space.sm, paddingLeft: Space.md },
-  cardText: { flex: 1, gap: 2 },
-  cardTitle: { ...TypeScale.cardTitle, color: Maple.navy },
-  meta: { ...TypeScale.meta, color: Maple.secondary },
-  more: { width: ControlHeight.touch, height: ControlHeight.touch, alignItems: 'center', justifyContent: 'center' },
+  section: { gap: 2 },
+  title: { ...TypeScale.label, marginBottom: 4, paddingHorizontal: Space.xs, fontWeight: '700', color: Maple.navy },
+  note: { ...TypeScale.meta, paddingHorizontal: Space.xs, color: Maple.secondary },
+  create: { minHeight: ControlHeight.compact, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: Space.xs },
+  createText: { ...TypeScale.meta, fontWeight: '600', color: Maple.blue },
+  item: { flexDirection: 'row', alignItems: 'center', borderRadius: Radii.control },
+  itemOpen: { backgroundColor: Maple.blueSelected },
+  itemMain: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: Space.xs, paddingHorizontal: Space.xs },
+  itemText: { flex: 1, minWidth: 0 },
+  itemName: { ...TypeScale.bodySecondary, color: Maple.body },
+  itemNameOpen: { fontWeight: '700', color: Maple.navy },
+  meta: { ...TypeScale.meta, fontSize: 12, color: Maple.secondary },
+  more: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   page: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Space.md, backgroundColor: Maple.overlay },
   box: { width: '100%', maxWidth: BOX_WIDTH, maxHeight: '80%', borderRadius: Radii.card, overflow: 'hidden', backgroundColor: Maple.surface },
   boxHead: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingLeft: Space.md, paddingRight: Space.sm, paddingVertical: Space.sm, borderBottomWidth: 1, borderBottomColor: Maple.border },

@@ -95,10 +95,14 @@ const draw = (collections: CollectionsApi, onSave = jest.fn()) =>
     </SafeAreaProvider>,
   );
 
+// On a phone the collections sit with the subjects behind Subjects and filters; on a laptop, in the left column.
+const browse = () => fireEvent.press(screen.getByRole('button', { name: 'Subjects and filters' }));
+
 describe('the library’s study collections', () => {
   test('with none yet, the section says what a collection is for, and Create collection makes one by name', async () => {
     const c = api([]);
     await draw(c);
+    await browse();
     expect(screen.getByRole('heading', { name: 'Study collections' })).toBeTruthy();
     expect(screen.getByText('Group books for a goal, such as UCE revision.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Create collection' }));
@@ -112,6 +116,7 @@ describe('the library’s study collections', () => {
   test('a name the API refuses keeps the box open with its reason', async () => {
     const c = { ...api([]), make: jest.fn(() => Promise.reject(new Error('You already have a collection with that name.'))) };
     await draw(c);
+    await browse();
     await fireEvent.press(screen.getByRole('button', { name: 'Create collection' }));
     await fireEvent.changeText(screen.getByLabelText('Collection name'), 'UCE revision');
     await fireEvent.press(screen.getByRole('button', { name: 'Create' }));
@@ -122,6 +127,7 @@ describe('the library’s study collections', () => {
   test('opening a collection shows only its books, with a chip to leave it', async () => {
     // b9 is no longer in the learner's library, so it is neither counted nor shown.
     await draw(api([{ id: 7, name: 'UCE revision', items: ['b2', 'b9'] }]));
+    await browse();
     expect(screen.getByText('1 book')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Open UCE revision' }));
     expect(screen.getByText('1–1 of 1 book')).toBeTruthy();
@@ -134,6 +140,7 @@ describe('the library’s study collections', () => {
     const onSave = jest.fn();
     const c = api([{ id: 7, name: 'UCE revision', items: ['b2'] }]);
     await draw(c, onSave);
+    await browse();
     await fireEvent.press(screen.getAllByRole('button', { name: 'Save Cells and Tissues' })[0]);
     expect(screen.getByTestId('save-to-box')).toBeTruthy();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'UCE revision' }));
@@ -145,6 +152,7 @@ describe('the library’s study collections', () => {
   test('without collections, the save button still adds to My Books at once', async () => {
     const onSave = jest.fn();
     await draw(api([]), onSave);
+    await browse();
     await fireEvent.press(screen.getAllByRole('button', { name: 'Save Cells and Tissues to My Books' })[0]);
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ id: 'b1' }));
     expect(screen.queryByTestId('save-to-box')).toBeNull();
@@ -153,6 +161,7 @@ describe('the library’s study collections', () => {
   test('a collection is renamed in the same box, and deleted only after saying its books stay', async () => {
     const c = api([{ id: 7, name: 'UCE revision', items: [] }]);
     await draw(c);
+    await browse();
     await fireEvent.press(screen.getByRole('button', { name: 'Change UCE revision' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Rename' }));
     await fireEvent.changeText(screen.getByLabelText('Collection name'), 'Mock exams');

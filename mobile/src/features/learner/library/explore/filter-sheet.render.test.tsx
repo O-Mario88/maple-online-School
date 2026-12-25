@@ -1,4 +1,4 @@
-/** More filters opens as a small box in the middle of the page, like every pop-up drawer (Edwin, 25 Dec 2026). */
+/** Subjects and filters opens as a small box in the middle of the page, like every pop-up drawer (Edwin, 25 Dec 2026). */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, type ViewStyle } from 'react-native';
 
@@ -22,7 +22,7 @@ const shelf = {
 
 const styleOf = (id: string) => StyleSheet.flatten<ViewStyle>(screen.getByTestId(id).props.style) ?? {};
 
-describe('the More filters box', () => {
+describe('the Subjects and filters box', () => {
   const onClose = jest.fn();
 
   beforeEach(async () => {
