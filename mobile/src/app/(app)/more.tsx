@@ -1,239 +1,76 @@
-import { type Href, router, usePathname } from 'expo-router';
+import { usePathname } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useWindowDimensions } from '@/lib/window-size';
 
-import { Icon } from '@/components/icon';
+import { MoreMenu, type MoreSection } from '@/components/shell/MoreMenu';
 import { useOptionalPortalMenu } from '@/components/shell/use-teacher-menu';
-import { Badge, Card, Row, Screen } from '@/components/ui';
-import { Spacing, type Theme, Type } from '@/constants/theme';
 import { SignInAComputer } from '@/features/auth/quick/SignInAComputer';
-import {
-  buildVisibleCommandNav,
-  resolveActiveCommandItem,
-} from '@/features/command/navigation/command-navigation';
-import {
-  toggleCommandGroup,
-  useCommandNavState,
-} from '@/features/command/navigation/command-navigation-state';
-import {
-  buildVisibleSchoolNav,
-  resolveActiveSchoolItem,
-} from '@/features/school/navigation/school-navigation';
-import {
-  toggleSchoolGroup,
-  useSchoolNavState,
-} from '@/features/school/navigation/school-navigation-state';
-import { useStyles } from '@/hooks/use-styles';
+import { buildVisibleCommandNav } from '@/features/command/navigation/command-navigation';
+import { buildVisibleSchoolNav } from '@/features/school/navigation/school-navigation';
 import { useOptionalCanOpen } from '@/lib/access/use-role';
 import { DESIGN_DATA } from '@/lib/mock';
-import { PORTAL_LABELS, phoneTabSlots, tabBar } from '@/lib/navigation';
+import type { NavItem, Portal } from '@/lib/navigation';
 import { usePortal } from '@/lib/portal-context';
 
-/** Grouped, expandable Platform Admin menu for mobile & tablet drawer, consuming the single authoritative registry. */
-function CommandAdminMoreMenu() {
-  const { styles, theme } = useStyles(makeStyles);
-  const pathname = usePathname();
-  const may = useOptionalCanOpen();
-  const navState = useCommandNavState();
-  const visible = useMemo(
-    () => buildVisibleCommandNav({ design: DESIGN_DATA, showUnavailable: false, may: may ?? undefined }),
-    [may],
-  );
-  const active = useMemo(() => resolveActiveCommandItem(pathname), [pathname]);
+/** The role under the person's name on the More page. */
+const ROLE_LINE: Readonly<Record<Portal, string>> = {
+  learner: 'Learner',
+  teacher: 'Teacher',
+  parent: 'Parent',
+  school: 'School admin',
+  command: 'Maple Command',
+};
 
-  return (
-    <Screen title="Administration Menu" subtitle="Maple Command & Platform Finance">
-      <Card>
-        {visible.topItems.map((item) => (
-          <Row
-            key={item.id}
-            icon={item.icon}
-            title={item.label}
-            badge={active?.item.id === item.id ? <Badge label="Active" tone="accent" /> : undefined}
-            onPress={() => router.navigate(item.href as Href)}
-          />
-        ))}
-      </Card>
-      {visible.groups.map((entry) => {
-        const expanded = Boolean(navState.expandedGroups[entry.group.id]) || active?.groupId === entry.group.id;
-        return (
-          <Card key={entry.group.id}>
-            <Pressable
-              style={styles.groupHead}
-              onPress={() => toggleCommandGroup(entry.group.id)}
-              accessibilityRole="button"
-              accessibilityState={{ expanded }}
-              accessibilityLabel={`${entry.group.label} group`}>
-              <Icon name={entry.group.icon} size={18} color={theme.accentText} />
-              <Text style={styles.groupTitle}>{entry.group.label}</Text>
-              <Icon name={expanded ? 'chevronDown' : 'chevronRight'} size={16} color={theme.textSecondary} />
-            </Pressable>
-            {expanded ? (
-              <View style={styles.groupBody}>
-                {entry.subsections
-                  ? entry.subsections.map((sub) => (
-                      <View key={sub.subsection.id} style={styles.subWrap}>
-                        <Text style={styles.subHead}>{sub.subsection.label}</Text>
-                        {sub.items.map((item) => (
-                          <Row
-                            key={item.id}
-                            icon={item.icon}
-                            title={item.label}
-                            badge={active?.item.id === item.id ? <Badge label="Active" tone="accent" /> : undefined}
-                            onPress={() => router.navigate(item.href as Href)}
-                          />
-                        ))}
-                      </View>
-                    ))
-                  : entry.items.map((item) => (
-                      <Row
-                        key={item.id}
-                        icon={item.icon}
-                        title={item.label}
-                        badge={active?.item.id === item.id ? <Badge label="Active" tone="accent" /> : undefined}
-                        onPress={() => router.navigate(item.href as Href)}
-                      />
-                    ))}
-              </View>
-            ) : null}
-          </Card>
-        );
-      })}
-      {DESIGN_DATA ? null : <SignInAComputer />}
-    </Screen>
-  );
+type Row = { id: string; label: string; icon: MoreSection['rows'][number]['icon']; href: string };
+const rows = (items: readonly Row[]) => items.map((i) => ({ key: i.id, label: i.label, icon: i.icon, href: i.href }));
+
+/** Maple Command's whole menu from its one registry: the top pages, then each group open under its name. */
+function commandSections(may: ((href: string) => boolean) | null): MoreSection[] {
+  const nav = buildVisibleCommandNav({ design: DESIGN_DATA, showUnavailable: false, may: may ?? undefined });
+  return [
+    { rows: rows(nav.topItems) },
+    ...nav.groups.map((g) => ({
+      title: g.group.label,
+      rows: rows(g.subsections ? g.subsections.flatMap((s) => s.items) : g.items),
+    })),
+  ];
 }
 
-/** Grouped, expandable Institution Admin menu for mobile & tablet, consuming the single authoritative school registry. */
-function SchoolAdminMoreMenu() {
-  const { styles, theme } = useStyles(makeStyles);
-  const pathname = usePathname();
-  const may = useOptionalCanOpen();
-  const navState = useSchoolNavState();
-  const visible = useMemo(
-    () => buildVisibleSchoolNav({ showUnavailable: false, may: may ?? undefined }),
-    [may],
-  );
-  const active = useMemo(() => resolveActiveSchoolItem(pathname), [pathname]);
-
-  return (
-    <Screen title="School Administration" subtitle="All permitted school management pages">
-      <Card>
-        {visible.topItems.map((item) => (
-          <Row
-            key={item.id}
-            icon={item.icon}
-            title={item.label}
-            badge={active?.item.id === item.id ? <Badge label="Active" tone="accent" /> : undefined}
-            onPress={() => router.navigate(item.href as Href)}
-          />
-        ))}
-      </Card>
-      {visible.groups.map((entry) => {
-        const expanded =
-          Boolean(navState.expandedGroups[entry.group.id]) || active?.groupId === entry.group.id;
-        return (
-          <Card key={entry.group.id}>
-            <Pressable
-              style={styles.groupHead}
-              onPress={() => toggleSchoolGroup(entry.group.id)}
-              accessibilityRole="button"
-              accessibilityState={{ expanded }}
-              accessibilityLabel={`${entry.group.label} group`}>
-              <Icon name={entry.group.icon} size={18} color={theme.accentText} />
-              <Text style={styles.groupTitle}>{entry.group.label}</Text>
-              <Icon name={expanded ? 'chevronDown' : 'chevronRight'} size={16} color={theme.textSecondary} />
-            </Pressable>
-            {expanded ? (
-              <View style={styles.groupBody}>
-                {entry.items.map((item) => (
-                  <Row
-                    key={item.id}
-                    icon={item.icon}
-                    title={item.label}
-                    badge={active?.item.id === item.id ? <Badge label="Active" tone="accent" /> : undefined}
-                    onPress={() => router.navigate(item.href as Href)}
-                  />
-                ))}
-              </View>
-            ) : null}
-          </Card>
-        );
-      })}
-      {visible.standaloneItems.length > 0 ? (
-        <Card>
-          {visible.standaloneItems.map((item) => (
-            <Row
-              key={item.id}
-              icon={item.icon}
-              title={item.label}
-              badge={active?.item.id === item.id ? <Badge label="Active" tone="accent" /> : undefined}
-              onPress={() => router.navigate(item.href as Href)}
-            />
-          ))}
-        </Card>
-      ) : null}
-      {DESIGN_DATA ? null : <SignInAComputer />}
-    </Screen>
-  );
+/** A school's whole menu from its one registry: the top pages, each group under its name, then the rest. */
+function schoolSections(may: ((href: string) => boolean) | null): MoreSection[] {
+  const nav = buildVisibleSchoolNav({ showUnavailable: false, may: may ?? undefined });
+  return [
+    { rows: rows(nav.topItems) },
+    ...nav.groups.map((g) => ({ title: g.group.label, rows: rows(g.items) })),
+    { rows: rows(nav.standaloneItems) },
+  ];
 }
 
-/** On phones: everything in the portal's menu that the tab bar can't fit. */
+/** Any other portal's menu: the ungrouped pages first, then each named group (More last) under its name. */
+function portalSections(items: readonly NavItem[]): MoreSection[] {
+  const toRow = (i: NavItem) => ({ key: i.key, label: i.label, icon: i.icon, href: i.href });
+  const groups = new Map<string, NavItem[]>();
+  for (const i of items) if (i.group) groups.set(i.group, [...(groups.get(i.group) ?? []), i]);
+  const named = [...groups.entries()].sort(([a], [b]) => Number(a === 'More') - Number(b === 'More'));
+  return [
+    { rows: items.filter((i) => !i.group).map(toRow) },
+    ...named.map(([title, list]) => ({ title, rows: list.map(toRow) })),
+  ];
+}
+
+/**
+ * On phones: the whole of the portal's menu, in the look Edwin chose on 30 Dec 2026 (MoreMenu). Every portal shows
+ * every page its menu holds, so this page is the one place to reach any of them.
+ */
 export default function MoreScreen() {
   const { portal } = usePortal();
+  const path = usePathname();
+  const may = useOptionalCanOpen();
   // A teacher's list keeps to the workspace they chose and what their roles there carry, like the menu.
-  const all = useOptionalPortalMenu(portal);
-  // Lists what this phone's tab bar has no room for (the bar fits more tabs on a wider phone).
-  const { width } = useWindowDimensions();
-  if (portal === 'command') {
-    return <CommandAdminMoreMenu />;
-  }
-  if (portal === 'school') {
-    return <SchoolAdminMoreMenu />;
-  }
-  const { tabs } = tabBar(all, phoneTabSlots(width));
-  const rest = all.filter((i) => !tabs.includes(i));
-  return (
-    <Screen title="More" subtitle={`Everything in ${PORTAL_LABELS[portal]}`}>
-      {/* The rest of the portal's menu, so it is the page's navigation landmark (audit D-41). */}
-      <View role="navigation" accessibilityLabel="More">
-        <Card>
-          {rest.map((i) => (
-            <Row key={i.key} icon={i.icon} title={i.label} onPress={() => router.navigate(i.href as Href)} />
-          ))}
-        </Card>
-      </View>
-      {DESIGN_DATA ? null : <SignInAComputer />}
-    </Screen>
-  );
-}
-
-function makeStyles(t: Theme) {
-  return StyleSheet.create({
-    groupHead: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: Spacing.two,
-      minHeight: 44,
-    },
-    groupTitle: {
-      ...Type.bodyStrong,
-      color: t.text,
-      flex: 1,
-    },
-    groupBody: {
-      marginTop: Spacing.one,
-      gap: Spacing.one,
-    },
-    subWrap: {
-      marginTop: Spacing.two,
-      gap: Spacing.one,
-    },
-    subHead: {
-      ...Type.overline,
-      color: t.textSecondary,
-      paddingHorizontal: Spacing.one,
-    },
-  });
+  const items = useOptionalPortalMenu(portal);
+  const sections = useMemo(() => {
+    if (portal === 'command') return commandSections(may);
+    if (portal === 'school') return schoolSections(may);
+    return portalSections(items);
+  }, [portal, may, items]);
+  return <MoreMenu role={ROLE_LINE[portal]} sections={sections} path={path} footer={DESIGN_DATA ? null : <SignInAComputer />} />;
 }
