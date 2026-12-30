@@ -268,7 +268,8 @@ export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper) {
 export type Compass = ReturnType<typeof useCompass>;
 
 /** Saves the learner's Career Compass whenever what they keep changes, never just for opening it. */
-function useKeep(keeper: CompassKeeper | undefined, now: Parameters<typeof mineOf>[0]) {
+/** Saves the learner's Career Compass whenever what they keep in it changes. */
+export function useKeep(keeper: CompassKeeper | undefined, now: Parameters<typeof mineOf>[0]) {
   const mine = mineOf(now);
   const body = JSON.stringify(mine);
   const last = useRef(body);

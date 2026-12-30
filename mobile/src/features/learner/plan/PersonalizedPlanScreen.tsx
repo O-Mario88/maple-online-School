@@ -37,7 +37,6 @@ import { studentWork } from '@/lib/learning/work';
 import { useLearnerMastery } from '@/lib/mastery/queries';
 import { skillsSummary } from '@/lib/mastery/readiness';
 import { mockData } from '@/lib/mock';
-import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 
 import {
@@ -836,10 +835,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
             <Button
               label="Save Plan"
               size="compact"
-              onPress={() => {
-                p.setAdjusting(false);
-                toast('Your personalized learning plan is updated.');
-              }}
+              onPress={p.save}
             />
           </View>
         </View>
