@@ -134,9 +134,9 @@ func readCurrentPass(ctx context.Context, tx pgx.Tx, learner int64) (currentPass
 	return c, nil
 }
 
-// paidAfter is whether the pass is paid beyond today.
-func (c currentPass) paidAfter(today time.Time) bool {
-	return c.hasPass && c.paidUntil.Valid && c.paidUntil.Time.After(today)
+// stillPaid is whether the pass is paid for today: its last paid day counts, as it does everywhere the plan is read.
+func (c currentPass) stillPaid(today time.Time) bool {
+	return c.hasPass && c.paidUntil.Valid && !c.paidUntil.Time.Before(today)
 }
 
 // orderPass records a pass to collect, or schedules a cheaper one for the renewal date.
@@ -161,7 +161,7 @@ func (h *Handler) orderPass(ctx context.Context, tx pgx.Tx, learner int64, in pa
 	if err != nil {
 		return passOrder{}, err
 	}
-	if current.paidAfter(h.today()) && plan.MonthlyMinor < current.monthly {
+	if current.stillPaid(h.today()) && plan.MonthlyMinor < current.monthly {
 		if _, err := tx.Exec(ctx, `UPDATE access_subscriptions SET next_plan_id = $2, next_billing = $3, updated_at = now() WHERE id = $1`,
 			current.id, in.Plan, in.Billing); err != nil {
 			return passOrder{}, fmt.Errorf("schedule the cheaper pass: %w", err)
@@ -230,7 +230,7 @@ func (h *Handler) grantPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, o 
 	}
 	today := h.today()
 	start := today
-	if current.paidAfter(today) {
+	if current.stillPaid(today) {
 		start = current.paidUntil.Time
 	}
 	paid := start.AddDate(0, access.CycleMonths(o.billing), 0)

@@ -17047,6 +17047,25 @@ paths:
         "400": { description: Not a pass on sale to learners, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { description: Not one of the learner's saved methods, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/access/extension/:
+    post:
+      summary: Ask Maple for a short extension of a free month or plan (a ticket in Command's Support & Escalations)
+      description: Asking again while the ticket is open returns that ticket instead of opening another. A school's plan is asked about by its staff.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [payer], properties: { payer: { type: string, enum: [learner, teacher, school] } } }
+      responses:
+        "200":
+          description: The account's open ask, already made
+          content: { application/json: { schema: { type: object, required: [ticket_ref], properties: { ticket_ref: { type: string } } } } }
+        "201":
+          description: A new ticket in Support & Escalations
+          content: { application/json: { schema: { type: object, required: [ticket_ref], properties: { ticket_ref: { type: string } } } } }
+        "400": { description: Not a plan Maple sells, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/access/auto-renew/:
     post:
       summary: A learner turns their pass's auto-renew off (it stays until its paid days end) or on again

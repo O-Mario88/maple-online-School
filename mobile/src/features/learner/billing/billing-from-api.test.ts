@@ -37,7 +37,7 @@ describe('billingFromApi', () => {
     const hub = billingFromApi(input);
     expect(hub.learner).toBe('Daniel');
     expect(hub.today).toBe('31 Oct 2026');
-    expect(hub.current).toEqual({ plan: 'pro', cycle: 'monthly', renews: '15 Nov 2026', autoRenew: true, next: null });
+    expect(hub.current).toEqual({ plan: 'pro', standing: 'paid', cycle: 'monthly', renews: '15 Nov 2026', autoRenew: true, next: null });
     expect(hub.plans.map((p) => [p.id, p.name, p.title, p.monthly, p.popular])).toEqual([
       ['basic', 'Basic', 'Maple Basic', 60000, false],
       ['pro', 'Pro Study Pass', 'Maple Pro Study Pass', 90000, true],
@@ -76,5 +76,21 @@ describe('billingFromApi', () => {
     expect(billingFromApi(input).current.next).toBeNull();
     const next = billingFromApi({ ...input, access: { ...input.access, next_plan: 'basic', next_billing: 'Termly' } });
     expect(next.current.next).toEqual({ plan: 'basic', cycle: 'term' });
+  });
+
+  // Fault A60: an ended free month was shown as the Pro pass, active until a past day.
+  test('an ended free month is no pass, and a free month opens the top plan', () => {
+    const month = { payer: 'learner' as const, trial_start: '2026-10-01', trial_ends: '2026-11-01', days_left: 0, plans: [] } satisfies Partial<BillingInput['access']>;
+    const ended = billingFromApi({ ...input, access: { ...month, phase: 'locked' } });
+    expect(ended.current).toMatchObject({ plan: '', standing: 'ended', renews: '1 Nov 2026', next: null });
+    expect(ended.included).toEqual([]);
+    const trial = billingFromApi({ ...input, access: { ...month, phase: 'trial', days_left: 3 } });
+    expect(trial.current).toMatchObject({ plan: '', standing: 'trial' });
+    expect(trial.included).toEqual(['All core subjects', 'Live classes']);
+  });
+
+  test('a pass whose days have ended keeps its name and the day it ended', () => {
+    const lapsed = billingFromApi({ ...input, access: { ...input.access, phase: 'locked', paid_until: undefined, next_plan: 'basic', next_billing: 'Monthly' } });
+    expect(lapsed.current).toMatchObject({ plan: 'pro', standing: 'ended', renews: '15 Nov 2026', next: null });
   });
 });

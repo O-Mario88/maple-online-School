@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { pageContentWidth } from '@/lib/layout';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -101,7 +102,9 @@ function Phone({ s }: { s: BillingState }) {
 }
 
 function BillingView({ hub, ops }: { hub: Hub; ops?: BillingOps }) {
-  const s = useBilling(hub, ops);
+  // The Plans page sends the plan chosen there, and its payment opens here.
+  const { plan } = useLocalSearchParams<{ plan?: string }>();
+  const s = useBilling(hub, ops, ops ? plan : undefined);
   const { wide } = useShell();
   const width = useContentWidth();
   return (

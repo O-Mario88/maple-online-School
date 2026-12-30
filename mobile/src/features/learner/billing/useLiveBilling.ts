@@ -62,7 +62,7 @@ function useBillingRecords() {
 function useBillingOps(): BillingOps {
   const client = useQueryClient();
   return useMemo<BillingOps>(() => {
-    const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ['billing'] }), client.invalidateQueries({ queryKey: ['study-credits'] })]);
+    const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ['billing'] }), client.invalidateQueries({ queryKey: ['study-credits'] }), client.invalidateQueries({ queryKey: ['access'] })]);
     return {
       topUp: async (amount: number, method: Method | undefined) => {
         if (!method) throw new Error('Add a mobile money number to pay with first.');

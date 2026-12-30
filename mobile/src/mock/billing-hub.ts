@@ -14,7 +14,7 @@ export type MethodKind = 'card' | 'mtn' | 'airtel';
 export const billingHub = {
   learner: 'Daniel',
   today: '31 Oct 2026',
-  current: { plan: 'pro' as PlanId, cycle: 'monthly' as Cycle, renews: '15 Nov 2026', autoRenew: true },
+  current: { plan: 'pro' as PlanId, standing: 'paid' as const, cycle: 'monthly' as Cycle, renews: '15 Nov 2026', autoRenew: true },
   plans: [
     {
       id: 'basic' as PlanId,

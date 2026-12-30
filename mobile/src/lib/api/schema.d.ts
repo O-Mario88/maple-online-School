@@ -46969,6 +46969,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/access/extension/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Maple for a short extension of a free month or plan (a ticket in Command's Support & Escalations)
+         * @description Asking again while the ticket is open returns that ticket instead of opening another. A school's plan is asked about by its staff.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        payer: "learner" | "teacher" | "school";
+                    };
+                };
+            };
+            responses: {
+                /** @description The account's open ask, already made */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ticket_ref: string;
+                        };
+                    };
+                };
+                /** @description A new ticket in Support & Escalations */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ticket_ref: string;
+                        };
+                    };
+                };
+                /** @description Not a plan Maple sells */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/access/auto-renew/": {
         parameters: {
             query?: never;

@@ -7,6 +7,7 @@ import { useAccess } from '@/lib/access/access-context';
 import { type PaywallState, paywallCopy } from '@/lib/access/paywall-copy';
 import { dayLabel, planOverride } from '@/lib/access/trial';
 import { formatMoney } from '@/lib/finance/fees';
+import { askForExtension } from '@/lib/access/extension';
 import { mockData } from '@/lib/mock';
 import { PORTAL_LABELS } from '@/lib/navigation';
 import { usePortal } from '@/lib/portal-context';
@@ -68,9 +69,19 @@ export function usePricing() {
   const modeBody = current ? 'Carry on with everything in your plan.' : 'Browse, explore and use free resources while you decide.';
   const popular = a.plans.find((p) => p.popular)?.id ?? a.plans[0]?.id ?? '';
   const [chosen, setChosen] = useState(needed?.id ?? popular);
-  const pay = (planId: string) => toast(`${a.pay(planId)} Everything is open again.`);
+  const pay = (planId: string) => {
+    if (sample) return toast(`${a.pay(planId)} Everything is open again.`);
+    // Nothing is paid on this page: a learner pays on Billing, a school on its own Subscription page.
+    if (a.payer === 'learner') return router.push({ pathname: '/learn/billing', params: { plan: planId } });
+    if (a.payer === 'school') return router.push('/admin/subscription' as Href);
+    toast('Paying for a teacher plan isn’t open yet. Nothing has been charged.');
+  };
   const browseFree = () => router.replace((learner ? '/learn/explore' : '/') as Href);
-  const extension = () => toast('We’ve asked for a short extension. You’ll hear back by email within a day.');
+  const extension = async () => {
+    if (sample) return toast('We’ve asked for a short extension. You’ll hear back by email within a day.');
+    if (!a.payer) return;
+    toast(await askForExtension(a.payer));
+  };
   return {
     copy: paywallCopy(state),
     plans: a.plans,

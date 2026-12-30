@@ -80,7 +80,7 @@ function PayDialog({ s, what }: { s: BillingState; what: PayFor }) {
       <Pressable style={[styles.primary, s.paying && styles.busy]} onPress={() => s.pay(what)} disabled={s.paying} accessibilityRole="button">
         <Text style={styles.primaryText}>{s.paying ? 'Waiting for confirmation…' : `Pay ${ugx(p.amount)}`}</Text>
       </Pressable>
-      <Text style={styles.fine}>Design preview on sample data: no real payment is made.</Text>
+      {s.preview ? <Text style={styles.fine}>Design preview on sample data: no real payment is made.</Text> : null}
     </Frame>
   );
 }
@@ -105,16 +105,20 @@ function ManageDialog({ s }: { s: BillingState }) {
   const last = s.purchases.find((r) => r.title.startsWith(s.currentPlan.name)) ?? s.purchases[0];
   return (
     <Frame title="Manage Plan" onClose={s.close}>
-      <Text style={styles.text}>{`${s.currentPlan.title} • ${ugx(planPrice(s.currentPlan.monthly, s.current.cycle).total)} ${CYCLES[s.current.cycle].unit}`}</Text>
-      <Pressable style={styles.row} onPress={s.toggleRenew} accessibilityRole="switch" accessibilityState={{ checked: s.current.autoRenew }}>
-        <View style={styles.flex}>
-          <Text style={styles.optTitle}>Auto-renew</Text>
-          <Text style={styles.optSub}>{s.current.autoRenew ? `Renews on ${s.current.renews}` : `Stops after ${s.current.renews}`}</Text>
-        </View>
-        <View style={[styles.switch, s.current.autoRenew && styles.switchOn]}>
-          <View style={[styles.knob, s.current.autoRenew && styles.knobOn]} />
-        </View>
-      </Pressable>
+      <Text style={styles.text}>{`${s.words.title} • ${ugx(s.words.price)} ${s.words.unit}`}</Text>
+      {s.current.standing === 'paid' ? (
+        <Pressable style={styles.row} onPress={s.toggleRenew} accessibilityRole="switch" accessibilityState={{ checked: s.current.autoRenew }}>
+          <View style={styles.flex}>
+            <Text style={styles.optTitle}>Auto-renew</Text>
+            <Text style={styles.optSub}>{s.current.autoRenew ? `Renews on ${s.current.renews}` : `Stops after ${s.current.renews}`}</Text>
+          </View>
+          <View style={[styles.switch, s.current.autoRenew && styles.switchOn]}>
+            <View style={[styles.knob, s.current.autoRenew && styles.knobOn]} />
+          </View>
+        </Pressable>
+      ) : (
+        <Text style={styles.optSub}>{s.words.when}</Text>
+      )}
       <Pressable style={styles.row} onPress={() => s.open({ kind: 'compare' })} accessibilityRole="button">
         <Text style={[styles.optTitle, styles.flex]}>Change plan or billing cycle</Text>
         <Icon name="chevronRight" size={14} color={BODY} />
@@ -167,7 +171,7 @@ function CompareDialog({ s }: { s: BillingState }) {
       <View style={styles.tRow}>
         <View style={styles.tLabel} />
         {s.hub.plans.map((p) => {
-          const current = s.current.plan === p.id && s.current.cycle === s.cycleTab;
+          const current = s.isCurrent(p.id, s.cycleTab);
           return (
             <View key={p.id} style={styles.tCell}>
               <Pressable style={[styles.tBtn, current && styles.tBtnOn]} disabled={current} onPress={() => s.choose(p.id, s.cycleTab)} accessibilityRole="button" accessibilityLabel={current ? `${p.name} is your plan` : `Choose ${p.name}`}>

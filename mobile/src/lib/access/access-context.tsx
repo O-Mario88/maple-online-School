@@ -31,7 +31,7 @@ interface AccessValue {
   pending?: boolean;
   plans: readonly PayPlan[];
   payWith: string;
-  /** Pay for a plan: everything Maple's opens again for a month. */
+  /** Pay for a plan in the design build: everything Maple's opens again for a month. */
   pay: (planId: string) => string;
   /** Why this page won't open, or null. */
   lockFor: (path: string, courseId?: string) => Lock | null;
@@ -90,10 +90,10 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   const pay = useCallback(
     (planId: string) => {
       if (!payer) return '';
-      // A real account's plan is paid through the payments connector; nothing is marked paid here.
-      if (!sample) return 'Paying for a plan opens once mobile money is connected. Nothing has been charged.';
+      // Only the design build marks a plan paid here; a real account pays on its Billing page.
+      if (!sample) return '';
       const until = trialEnd(today);
-      const chosen = sample?.plans[payer].find((x) => x.id === planId);
+      const chosen = sample.plans[payer].find((x) => x.id === planId);
       setPaid((p) => ({ ...p, [payer]: { until, tier: chosen?.tier } }));
       return `${chosen?.name ?? 'Your plan'} is paid until ${dayLabel(until)}.`;
     },

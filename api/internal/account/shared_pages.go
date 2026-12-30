@@ -109,6 +109,7 @@ func (h *Handler) mountSharedPages(r chi.Router) {
 		r.Post(pathSharedConcerns, h.postSharedConcern)
 		r.Post(pathSharedClassroom+"{slug}/chat/", h.postClassroomChat)
 		r.Post(pathWhatsAppSupport, h.postWhatsAppSupport)
+		r.Post(pathExtension, h.postExtension)
 	})
 }
 

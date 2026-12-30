@@ -24,9 +24,12 @@ const (
 	// whatsAppSLAHours is how soon support answers, as the help page promises.
 	whatsAppSLAHours = 1
 	maxRequester     = 120
+	// platformTenant is who a ticket is for when no school is asking.
+	platformTenant = "Platform"
 )
 
-type whatsAppAsk struct {
+// supportAsk answers an ask with the ticket it opened, or the one already open.
+type supportAsk struct {
 	TicketRef string `json:"ticket_ref"`
 }
 
@@ -68,29 +71,40 @@ func (h *Handler) postWhatsAppSupport(w http.ResponseWriter, r *http.Request) {
 	if created {
 		code = http.StatusCreated
 	}
-	httpx.WriteJSON(w, code, whatsAppAsk{TicketRef: ref})
+	httpx.WriteJSON(w, code, supportAsk{TicketRef: ref})
 }
 
 // openWhatsAppTicket opens the ticket and its first message, and answers its reference.
 func openWhatsAppTicket(ctx context.Context, tx pgx.Tx, user identity.User, phone string) (string, error) {
+	return openTicket(ctx, tx, user, ticketIn{prefix: "WA", subject: "Asked to chat on WhatsApp", category: whatsAppCategory, tenant: platformTenant,
+		slaHours: whatsAppSLAHours, body: fmt.Sprintf("%s asked to chat with support on WhatsApp. Message them at %s.", requesterName(user), phone)})
+}
+
+// ticketIn is a ticket an account opens for itself in Command's Support & Escalations.
+type ticketIn struct {
+	prefix, subject, category, tenant, body string
+	slaHours                                int
+}
+
+// openTicket opens the ticket and its first message, and answers its reference.
+func openTicket(ctx context.Context, tx pgx.Tx, user identity.User, in ticketIn) (string, error) {
 	var id int64
 	if err := tx.QueryRow(ctx, `SELECT nextval(pg_get_serial_sequence('command_support_tickets', 'id'))`).Scan(&id); err != nil {
 		return "", fmt.Errorf("number the ticket: %w", err)
 	}
-	ref := fmt.Sprintf("WA-%d", id)
+	ref := fmt.Sprintf("%s-%d", in.prefix, id)
 	name := requesterName(user)
-	body := fmt.Sprintf("%s asked to chat with support on WhatsApp. Message them at %s.", name, phone)
 	now := time.Now()
 	if _, err := tx.Exec(ctx, `INSERT INTO command_support_tickets (
 			id, ref, position, subject, category, requester, email, tenant, priority, status, created_at, sla_hours, level, description
 		) VALUES ($1, $2, COALESCE((SELECT MAX(position) FROM command_support_tickets), 0) + 1,
-			'Asked to chat on WhatsApp', $3, $4, $5, 'Platform', 'Medium', 'Open', $6, $7, 'L1', $8)`,
-		id, ref, whatsAppCategory, name, strings.TrimSpace(user.Email), now, whatsAppSLAHours, body); err != nil {
-		return "", fmt.Errorf("open the WhatsApp ticket: %w", err)
+			$3, $4, $5, $6, $7, 'Medium', 'Open', $8, $9, 'L1', $10)`,
+		id, ref, in.subject, in.category, name, strings.TrimSpace(user.Email), in.tenant, now, in.slaHours, in.body); err != nil {
+		return "", fmt.Errorf("open the %s ticket: %w", in.prefix, err)
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO command_support_messages (ticket_id, position, at, author, body) VALUES ($1, 1, $2, $3, $4)`,
-		id, now, name, body); err != nil {
-		return "", fmt.Errorf("the WhatsApp ticket's message: %w", err)
+		id, now, name, in.body); err != nil {
+		return "", fmt.Errorf("the %s ticket's message: %w", in.prefix, err)
 	}
 	return ref, nil
 }

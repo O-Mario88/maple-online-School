@@ -37,12 +37,17 @@ export interface PurchaseRow {
   icon: Picture;
 }
 
+export type Standing = 'paid' | 'trial' | 'ended';
+
 /** Everything the page draws: the design's sample (mock/billing-hub.ts) or the API's (billing-from-api.ts). */
 export interface Hub {
   learner: string;
   today: string;
-  /** next is a cheaper pass waiting for the renewal date. */
-  current: { plan: string; cycle: Cycle; renews: string; autoRenew: boolean; next?: { plan: Plan['id']; cycle: Cycle } | null };
+  /**
+   * The pass they hold, or '' where they have never paid for one. standing says whether its days are paid for, whether
+   * they are in their free month, or whether either has ended; renews is that day. next is a cheaper pass waiting for it.
+   */
+  current: { plan: string; standing: Standing; cycle: Cycle; renews: string; autoRenew: boolean; next?: { plan: Plan['id']; cycle: Cycle } | null };
   plans: readonly Plan[];
   included: readonly string[];
   credits: { balance: number; cap: number; packs: readonly { amount: number }[] };
@@ -74,14 +79,46 @@ export type PayFor = { type: 'credits'; pack: number } | { type: 'plan'; plan: P
 export type Dialog = { kind: 'pay'; what: PayFor } | { kind: 'switch'; plan: Plan['id']; cycle: Cycle } | { kind: 'manage' } | { kind: 'compare' } | { kind: 'method' } | { kind: 'receipt'; id: string } | null;
 
 const TOAST_MS = 2800;
+const ADD_A_NUMBER = 'Add a mobile money number to pay with first.';
+
+/** A pass's place in the list: the passes come cheapest first, so a lower place is a downgrade. */
+const rankOf = (hub: Hub, id: Plan['id']) => hub.plans.findIndex((p) => p.id === id);
+/** Whether this is the pass they are paying for now. One that has ended can be bought again. */
+const isHeld = (current: Hub['current'], id: Plan['id'], cycle: Cycle) => current.standing === 'paid' && current.plan === id && current.cycle === cycle;
+
+/** What choosing a pass opens: a downgrade waits for the renewal date while days are paid for; anything else is paid now. */
+export function choiceDialog(hub: Hub, current: Hub['current'], id: Plan['id'], cycle: Cycle): Dialog {
+  if (rankOf(hub, id) < 0 || isHeld(current, id, cycle)) return null;
+  if (current.standing === 'paid' && rankOf(hub, id) < rankOf(hub, current.plan)) return { kind: 'switch', plan: id, cycle };
+  return { kind: 'pay', what: { type: 'plan', plan: id, cycle } };
+}
+
+/** The current plan in words: what it is, what it costs, and what its date means. */
+export function currentWords(hub: Hub, current: Hub['current']) {
+  const held = hub.plans.find((p) => p.id === current.plan);
+  const ended = current.standing === 'ended';
+  const month = CYCLES.monthly.unit;
+  const plan =
+    held && current.standing !== 'trial'
+      ? { title: held.title, about: held.long, price: planPrice(held.monthly, current.cycle).total, unit: CYCLES[current.cycle].unit }
+      : { title: 'Your free month', about: ended ? 'Your first month with everything on Maple open.' : 'Everything on Maple is open until your free month ends.', price: 0, unit: month };
+  if (ended) return { ...plan, chip: 'Ended', on: false, when: `Ended on ${current.renews}` };
+  if (current.standing === 'trial') return { ...plan, chip: 'Free month', on: true, when: `Free until ${current.renews}` };
+  return current.autoRenew
+    ? { ...plan, chip: 'Active', on: true, when: `Next renewal: ${current.renews}` }
+    : { ...plan, chip: `Ends ${current.renews}`, on: false, when: `Active until ${current.renews}` };
+}
+
 /** A short pause so the payment feels like it is being confirmed with the provider. */
 const PAY_MS = 1200;
 
 /**
- * The Billing & Subscriptions page state. With ops (the live page) every button calls the API and the records
+ * The Billing & Subscriptions page state. wanted is a pass chosen on the Plans page, whose payment opens first. With ops (the live page) every button calls the API and the records
  * shown are the hub's; without (the design build on sample data) payments are simulated.
  */
-export function useBilling(hub: Hub, ops?: BillingOps) {
+export function useBilling(hub: Hub, ops?: BillingOps, wanted?: string) {
+  const asked = wanted ? choiceDialog(hub, hub.current, wanted, 'monthly') : null;
+  const needsMethod = asked?.kind === 'pay' && hub.methods.length === 0;
   const [cycleTab, setCycleTab] = useState<Cycle>('monthly');
   const [samplePending, setPending] = useState<{ plan: Plan['id']; cycle: Cycle } | null>(null);
   const [sampleBalance, setBalance] = useState(hub.credits.balance);
@@ -94,19 +131,19 @@ export function useBilling(hub: Hub, ops?: BillingOps) {
   const purchases = ops ? hub.purchases : samplePurchases;
   const current = ops ? hub.current : sampleCurrent;
   const pending = ops ? (hub.current.next ?? null) : samplePending;
-  const [dialog, setDialog] = useState<Dialog>(null);
+  const [dialog, setDialog] = useState<Dialog>(needsMethod ? { kind: 'method' } : asked);
+  /** The payment a missing method held up: it opens once a number is saved. */
+  const [held, setHeld] = useState<Dialog>(needsMethod ? asked : null);
   const [chosen, setPayWith] = useState<string | null>(null);
   const payWith = chosen && methods.some((m) => m.id === chosen) ? chosen : (methods.find((m) => m.primary)?.id ?? methods[0]?.id ?? '');
   const [paying, setPaying] = useState(false);
   const [phoneTab, setPhoneTab] = useState<PhoneTab>('overview');
   const [allPurchases, setAllPurchases] = useState(false);
-  const [toastText, setToastText] = useState<string | null>(null);
+  const [toastText, setToastText] = useState<string | null>(needsMethod ? ADD_A_NUMBER : null);
   const toast = (m: string) => {
     setToastText(m);
     setTimeout(() => setToastText((t) => (t === m ? null : t)), TOAST_MS);
   };
-  /** A pass's place in the list: the passes come cheapest first, so a lower place is a downgrade. */
-  const rank = (id: Plan['id']) => hub.plans.findIndex((p) => p.id === id);
   const plan = (id: Plan['id']) => hub.plans.find((p) => p.id === id) ?? hub.plans[1];
   const method = (id: string): Method | undefined => methods.find((m) => m.id === id) ?? methods[0];
   /** Runs one API call, showing its answer or what went wrong. */
@@ -127,6 +164,13 @@ export function useBilling(hub: Hub, ops?: BillingOps) {
     const p = plan(what.plan);
     return { title: `${p.name} (${CYCLES[what.cycle].label})`, amount: planPrice(p.monthly, what.cycle).total, icon: hub.icons.pass };
   };
+  /** Paying needs a saved method: without one, adding a number comes first and the payment opens after it. */
+  const show = (d: Dialog) => {
+    const waits = d?.kind === 'pay' && methods.length === 0;
+    setHeld(waits ? d : null);
+    setDialog(waits ? { kind: 'method' } : d);
+    if (waits) toast(ADD_A_NUMBER);
+  };
   const record = (title: string, amount: number, icon: Picture) =>
     setPurchases((list) => [{ id: `r-${1043 + list.length - hub.purchases.length}`, title, amount, date: hub.today, method: method(payWith)?.label ?? '', icon }, ...list]);
 
@@ -135,6 +179,10 @@ export function useBilling(hub: Hub, ops?: BillingOps) {
     cycleTab,
     setCycleTab,
     current,
+    words: currentWords(hub, current),
+    isCurrent: (id: Plan['id'], cycle: Cycle) => isHeld(current, id, cycle),
+    /** The design build pays nothing; the live page never says so. */
+    preview: !ops,
     currentPlan: plan(current.plan),
     pending,
     plan,
@@ -149,25 +197,11 @@ export function useBilling(hub: Hub, ops?: BillingOps) {
     purchase: (id: string) => purchases.find((p) => p.id === id),
     dialog,
     close: () => {
-      if (!paying) setDialog(null);
+      if (!paying) show(null);
     },
-    /** Paying needs a saved method: without one, adding a number comes first. */
-    open: (d: Dialog) => {
-      if (d?.kind === 'pay' && methods.length === 0) {
-        setDialog({ kind: 'method' });
-        toast('Add a mobile money number to pay with first.');
-        return;
-      }
-      setDialog(d);
-    },
-    /** Choosing a plan: an upgrade (or a longer cycle) is paid now; a downgrade waits for the renewal date. */
+    open: show,
     choose: (id: Plan['id'], cycle: Cycle) => {
-      if (id === current.plan && cycle === current.cycle) return;
-      if (rank(id) < rank(current.plan)) setDialog({ kind: 'switch', plan: id, cycle });
-      else if (methods.length === 0) {
-        setDialog({ kind: 'method' });
-        toast('Add a mobile money number to pay with first.');
-      } else setDialog({ kind: 'pay', what: { type: 'plan', plan: id, cycle } });
+      if (!isHeld(current, id, cycle)) show(choiceDialog(hub, current, id, cycle));
     },
     confirmSwitch: (id: Plan['id'], cycle: Cycle) => {
       if (ops) {
@@ -201,7 +235,7 @@ export function useBilling(hub: Hub, ops?: BillingOps) {
         record(p.title, p.amount, p.icon);
         if (what.type === 'credits') setBalance((b) => b + hub.credits.packs[what.pack].amount);
         else {
-          setCurrent((c) => ({ ...c, plan: what.plan, cycle: what.cycle, autoRenew: true }));
+          setCurrent((c) => ({ ...c, plan: what.plan, standing: 'paid', cycle: what.cycle, autoRenew: true }));
           setPending(null);
         }
         setPaying(false);
@@ -240,12 +274,16 @@ export function useBilling(hub: Hub, ops?: BillingOps) {
       if (ops && m.kind !== 'card') {
         const kind = m.kind;
         void call(() => ops.addMethod(kind, m.sub)).then((ok) => {
-          if (ok) setDialog(null);
+          if (ok) {
+            setDialog(held);
+            setHeld(null);
+          }
         });
         return;
       }
       setMethods((list) => [...list, m]);
-      setDialog(null);
+      setDialog(held);
+      setHeld(null);
       toast(`${m.label} added`);
     },
     phoneTab,
