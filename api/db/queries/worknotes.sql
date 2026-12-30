@@ -57,3 +57,87 @@ LEFT JOIN LATERAL (
     ORDER BY (c.id = a.audience_class_id) DESC NULLS LAST, c.id
     LIMIT 1) own ON true
 WHERE at.id = sqlc.arg(attempt);
+
+-- name: ActivitySetDetails :one
+SELECT a.title, a.kind, a.due_at, (cardinality(a.tasks) > 0)::boolean AS has_tasks,
+       COALESCE((SELECT u.full_name FROM accounts_user u
+                 WHERE u.id = COALESCE((SELECT p.set_by FROM project_settings p WHERE p.activity_id = a.id AND a.origin = 'maple' ORDER BY p.set_at DESC LIMIT 1), a.created_by)), '')::text AS teacher
+FROM learning_activities a WHERE a.id = $1;
+
+-- name: TellActivitySet :execrows
+-- Each learner the activity is set for who has not been told of it, and each of their approved parents once for each child.
+-- {key} in the learner's link is the subject as their own pages name it.
+WITH theirs AS (
+    SELECT DISTINCT e.student_id FROM classes_classenrollment e
+    JOIN classes_class c ON c.id = e.enrolled_class_id
+    JOIN learning_activities a ON a.id = sqlc.arg(activity_id)
+    WHERE e.status = 'active'
+      AND (c.institution_id = a.institution_id OR EXISTS (SELECT 1 FROM project_settings p WHERE p.activity_id = a.id AND p.class_id = c.id))
+), told AS (
+    INSERT INTO learning_activity_told (activity_id, learner_id)
+    SELECT sqlc.arg(activity_id), t.student_id FROM theirs t WHERE learning_activity_set_for(sqlc.arg(activity_id), t.student_id)
+    ON CONFLICT DO NOTHING
+    RETURNING learner_id
+)
+INSERT INTO inbox_notifications (user_id, kind, title, body, link)
+SELECT t.learner_id, 'assignment', 'New work: ' || sqlc.arg(work)::text, sqlc.arg(body)::text,
+       replace(sqlc.arg(learner_link)::text, '{key}', learner_subject_key(t.learner_id, a.class_level_id, a.subject_id))
+FROM told t JOIN learning_activities a ON a.id = sqlc.arg(activity_id)
+UNION ALL
+SELECT DISTINCT pp.user_id, 'assignment', 'New work for ' || split_part(u.full_name, ' ', 1) || ': ' || sqlc.arg(work)::text,
+       sqlc.arg(body)::text, sqlc.arg(parent_link)::text || t.learner_id
+FROM told t
+JOIN accounts_user u ON u.id = t.learner_id
+JOIN accounts_studentprofile sp ON sp.user_id = t.learner_id
+JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
+JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id;
+
+-- name: ActivitiesJustOpened :many
+-- Published activities whose opening time came within the last day: their learners are told now, not when they were saved.
+SELECT id FROM learning_activities
+WHERE status = 'published' AND NOT follow_up_only AND opens_at <= sqlc.arg(now)::timestamptz
+  AND opens_at > sqlc.arg(now)::timestamptz - interval '1 day'
+ORDER BY opens_at, id;
+
+-- name: ClaimOpenedFollowUps :many
+-- Independent checks that have opened and whose learner has not been told, each claimed once.
+UPDATE activity_follow_ups f SET told_at = sqlc.arg(now)::timestamptz
+FROM learning_activities a
+WHERE a.id = f.activity_id AND f.id IN (
+    SELECT w.id FROM activity_follow_ups w
+    WHERE w.status = 'scheduled' AND w.told_at IS NULL AND w.opens_at <= sqlc.arg(now)::timestamptz AND w.due_at > sqlc.arg(now)::timestamptz
+    ORDER BY w.opens_at, w.id LIMIT sqlc.arg(batch) FOR UPDATE SKIP LOCKED)
+RETURNING f.learner_id, f.activity_id, f.due_at, a.title, a.kind, (cardinality(a.tasks) > 0)::boolean AS has_tasks,
+          COALESCE(learner_subject_key(f.learner_id, a.class_level_id, a.subject_id), 'subject-' || a.subject_id)::text AS subject_key;
+
+-- name: TellReadingSet :exec
+-- Each learner of a class a library item is about to be shared with, unless they already have it on the same terms, and, where
+-- the teacher requires it, their approved parents. It runs before the item is assigned.
+WITH reached AS (
+    SELECT DISTINCT e.student_id FROM classes_classenrollment e
+    WHERE e.enrolled_class_id = sqlc.arg(class_id) AND e.status = 'active'
+      AND NOT EXISTS (SELECT 1 FROM resources_contentassignment x
+                      WHERE x.content_item_id = sqlc.arg(item_id) AND x.student_id = e.student_id AND x.assigned_by_type = 'teacher'
+                        AND x.is_active AND x.assignment_type = sqlc.arg(assignment_type)::text
+                        AND x.due_date IS NOT DISTINCT FROM sqlc.narg(due_date)::timestamptz)
+), item AS (
+    SELECT i.id, i.title, c.title AS class_title,
+           COALESCE((SELECT u.full_name FROM accounts_user u WHERE u.id = sqlc.arg(teacher)), 'Your teacher') AS teacher
+    FROM resources_contentitem i JOIN classes_class c ON c.id = sqlc.arg(class_id) WHERE i.id = sqlc.arg(item_id)
+), words AS (
+    SELECT i.id, i.title, i.teacher || CASE sqlc.arg(assignment_type)::text WHEN 'required' THEN ' set this for ' ELSE ' recommended this to ' END
+           || i.class_title || '.' || sqlc.arg(finish)::text AS body FROM item i
+)
+INSERT INTO inbox_notifications (user_id, kind, title, body, link)
+SELECT r.student_id, 'assignment', CASE sqlc.arg(assignment_type)::text WHEN 'required' THEN 'New work: ' ELSE 'Recommended: ' END || w.title,
+       w.body, '/learn/library/' || w.id
+FROM reached r CROSS JOIN words w
+UNION ALL
+SELECT DISTINCT pp.user_id, 'assignment', 'New work for ' || split_part(u.full_name, ' ', 1) || ': ' || w.title, w.body,
+       sqlc.arg(parent_link)::text || r.student_id
+FROM reached r CROSS JOIN words w
+JOIN accounts_user u ON u.id = r.student_id
+JOIN accounts_studentprofile sp ON sp.user_id = r.student_id
+JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
+JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+WHERE sqlc.arg(assignment_type)::text = 'required';

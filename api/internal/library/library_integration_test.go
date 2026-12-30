@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
@@ -266,6 +267,17 @@ func TestClassReadingLists(t *testing.T) {
 	if code != http.StatusOK || res["assigned"] != float64(2) {
 		t.Fatalf("share: %d %v", code, res)
 	}
+	// The class and the parents of its learners are told, and sharing it again on the same terms tells nobody.
+	s.w.Call(s.teacher, http.MethodPost, share, map[string]any{"class": class, "due_date": due, "note": "Read before Friday"})
+	for name, user := range map[string]int64{"the learner": s.student, "a classmate": classmate, "the learner's parent": parent} {
+		if n := s.w.Notes(user, "assignment"); n != 1 {
+			t.Errorf("%s was told %d times that the class has reading, want once", name, n)
+		}
+	}
+	listed, err := learnerwork.Everything(context.Background(), s.w.Pool, s.student)
+	if err != nil || len(listed) != 1 || listed[0].Kind != "reading" || listed[0].DueAt == nil || listed[0].Link != "/learn/library/"+item {
+		t.Errorf("required reading is on the learner's list with its day: %+v %v", listed, err)
+	}
 
 	if code, _ := s.w.Call(s.student, http.MethodGet, itemsURL+item+"/", nil); code != http.StatusOK {
 		t.Errorf("a shared item is visible to the class: %d", code)
@@ -285,6 +297,9 @@ func TestClassReadingLists(t *testing.T) {
 	s.w.Call(s.student, http.MethodPost, progressURL, map[string]any{"item": item, "completion": 0, "new_visit": true})
 	if code, res := s.w.Call(s.student, http.MethodPost, progressURL, finished); code != http.StatusOK || res["completion_basis"] != "said" {
 		t.Errorf("a web page the learner says they finished: %d %v", code, res)
+	}
+	if left, err := learnerwork.Everything(context.Background(), s.w.Pool, s.student); err != nil || len(left) != 0 {
+		t.Errorf("reading that is finished is still to do: %+v %v", left, err)
 	}
 	_, list := s.w.Call(s.teacher, http.MethodGet, "/api/v1/library/classes/"+itoa(class)+"/reading-list/", nil)
 	rows, _ := list["results"].([]any)

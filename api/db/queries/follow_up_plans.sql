@@ -80,7 +80,10 @@ ORDER BY f.id;
 UPDATE activity_follow_ups SET plan_id = sqlc.arg(plan_id) WHERE id = sqlc.arg(id);
 
 -- name: MoveFollowUp :exec
-UPDATE activity_follow_ups SET opens_at = sqlc.arg(opens_at), due_at = sqlc.arg(due_at) WHERE id = sqlc.arg(id);
+-- Moved to a later day, the learner is told again when it opens.
+UPDATE activity_follow_ups SET told_at = CASE WHEN sqlc.arg(opens_at)::timestamptz > now() THEN NULL ELSE told_at END,
+       opens_at = sqlc.arg(opens_at), due_at = sqlc.arg(due_at)
+WHERE id = sqlc.arg(id);
 
 -- name: PlanGap :one
 -- What the plan's gap reads from the work: the learner, the subject, and the marks the standing assessment gave.

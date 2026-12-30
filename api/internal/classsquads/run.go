@@ -195,14 +195,21 @@ func (h *Handler) setRole(w http.ResponseWriter, r *http.Request) {
 		if !slices.Contains(memberRoles, in.Role) {
 			return invalid("Choose Coordinator, Researcher, Analyst, Presenter, Reviewer or no role.")
 		}
-		done, err := tx.Exec(ctx, `UPDATE study_squad_members SET role = $3 WHERE squad_id = $1 AND user_id = $2 AND removed_at IS NULL`, sq.id, learner, in.Role)
-		if err != nil {
-			return fmt.Errorf("set a learner's role: %w", err)
-		}
-		if done.RowsAffected() == 0 {
+		var before string
+		err := tx.QueryRow(ctx, `SELECT role FROM study_squad_members WHERE squad_id = $1 AND user_id = $2 AND removed_at IS NULL FOR UPDATE`, sq.id, learner).Scan(&before)
+		if errors.Is(err, pgx.ErrNoRows) {
 			return errNotFound
 		}
-		return nil
+		if err != nil {
+			return fmt.Errorf("read a learner's role: %w", err)
+		}
+		if before == in.Role {
+			return nil
+		}
+		if _, err := tx.Exec(ctx, `UPDATE study_squad_members SET role = $3 WHERE squad_id = $1 AND user_id = $2`, sq.id, learner, in.Role); err != nil {
+			return fmt.Errorf("set a learner's role: %w", err)
+		}
+		return tellRole(ctx, tx, sq, learner, in.Role)
 	})
 }
 

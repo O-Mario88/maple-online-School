@@ -187,7 +187,9 @@ func (q *Queries) LockPlan(ctx context.Context, id int64) (ActivityFollowUpPlan,
 }
 
 const moveFollowUp = `-- name: MoveFollowUp :exec
-UPDATE activity_follow_ups SET opens_at = $1, due_at = $2 WHERE id = $3
+UPDATE activity_follow_ups SET told_at = CASE WHEN $1::timestamptz > now() THEN NULL ELSE told_at END,
+       opens_at = $1, due_at = $2
+WHERE id = $3
 `
 
 type MoveFollowUpParams struct {
@@ -196,6 +198,7 @@ type MoveFollowUpParams struct {
 	ID      int64
 }
 
+// Moved to a later day, the learner is told again when it opens.
 func (q *Queries) MoveFollowUp(ctx context.Context, arg MoveFollowUpParams) error {
 	_, err := q.db.Exec(ctx, moveFollowUp, arg.OpensAt, arg.DueAt, arg.ID)
 	return err

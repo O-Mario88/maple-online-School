@@ -12,12 +12,11 @@ import { Image } from '@/components/picture';
 import { Button, Chip, ChipRow, ErrorText, Type, useShell } from '@/components/ui';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import { Maple, Radii, Space } from '@/constants/maple';
+import { useHomeWork } from '@/features/learner/assignments/work-api';
 import { useSubjectLibrary } from '@/features/learner/subjects/subjects-api';
 import { API_URL } from '@/lib/api/client';
 import { useInbox } from '@/lib/inbox/queries';
 import { PAGE_CONTENT_MAX_WIDTH } from '@/lib/layout';
-import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/queries';
-import { studentWork } from '@/lib/learning/work';
 import { useLessons, useLiveSessions, useOpenLiveRoom } from '@/lib/lessons/queries';
 import { useMySubjectMarks } from '@/lib/reports/queries';
 
@@ -174,9 +173,7 @@ export function SampleDashboard({ d }: { d: LearnerDashboard }) {
 export function LiveDashboard({ firstName }: { firstName: string }) {
   const now = useMemo(() => new Date(), []);
   const home = useLearnerHome();
-  const assignments = useAssignments();
-  const submissions = useSubmissions();
-  const grades = useGrades();
+  const work = useHomeWork();
   const sessions = useLiveSessions();
   const lessons = useLessons();
   const marks = useMySubjectMarks();
@@ -189,7 +186,7 @@ export function LiveDashboard({ firstName }: { firstName: string }) {
     {
       firstName,
       home: home.data,
-      work: studentWork(assignments.data ?? [], submissions.data ?? [], grades.data ?? []),
+      work: work.data ?? [],
       sessions: sessions.data ?? [],
       lessons: lessons.data ?? [],
       marks: marks.data ?? [],

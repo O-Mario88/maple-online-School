@@ -311,6 +311,7 @@ type ActivityFollowUp struct {
 	Decision        string
 	DecidedBy       pgtype.Int8
 	DecidedAt       pgtype.Timestamptz
+	ToldAt          pgtype.Timestamptz
 }
 
 type ActivityFollowUpPlan struct {
@@ -3741,6 +3742,12 @@ type LearningActivityLearner struct {
 type LearningActivitySquad struct {
 	ActivityID int64
 	SquadID    int64
+}
+
+type LearningActivityTold struct {
+	ActivityID int64
+	LearnerID  int64
+	ToldAt     pgtype.Timestamptz
 }
 
 type LearningActivityTopic struct {

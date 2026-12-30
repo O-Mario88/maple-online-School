@@ -640,6 +640,30 @@ func (q *Queries) CoMembers(ctx context.Context, activityID int64) ([]CoMembersR
 	return items, nil
 }
 
+const coPatronIDs = `-- name: CoPatronIDs :many
+SELECT user_id FROM co_curricular_patrons WHERE activity_id = $1 ORDER BY user_id
+`
+
+func (q *Queries) CoPatronIDs(ctx context.Context, activityID int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, coPatronIDs, activityID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var user_id int64
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const coPlacedLearners = `-- name: CoPlacedLearners :many
 SELECT DISTINCT mb.learner_id
 FROM co_curricular_members mb
@@ -1207,6 +1231,24 @@ func (q *Queries) DeleteCoTurn(ctx context.Context, arg DeleteCoTurnParams) (int
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const hasCoRecord = `-- name: HasCoRecord :one
+SELECT EXISTS (SELECT 1 FROM co_curricular_records
+               WHERE activity_id = $1 AND learner_id = $2 AND term_id = $3)::boolean
+`
+
+type HasCoRecordParams struct {
+	ActivityID int64
+	LearnerID  int64
+	TermID     int64
+}
+
+func (q *Queries) HasCoRecord(ctx context.Context, arg HasCoRecordParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasCoRecord, arg.ActivityID, arg.LearnerID, arg.TermID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const patronActivities = `-- name: PatronActivities :many

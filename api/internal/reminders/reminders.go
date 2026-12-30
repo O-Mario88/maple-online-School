@@ -25,6 +25,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 	"github.com/O-Mario88/maple-online-School/api/internal/squadweek"
+	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
 
 const (
@@ -222,7 +223,7 @@ func (s *PostgresStore) Deliver(ctx context.Context, now time.Time) (int, error)
 	return sent, err
 }
 
-// Run delivers due class reminders and study reminders every interval until ctx ends.
+// Run delivers due class reminders, word of work that has opened and study reminders every interval until ctx ends.
 func (s *PostgresStore) Run(ctx context.Context, every time.Duration) {
 	tick := time.NewTicker(every)
 	defer tick.Stop()
@@ -236,6 +237,11 @@ func (s *PostgresStore) Run(ctx context.Context, every time.Duration) {
 			slog.Error("squads' weeks", "err", err)
 		} else if n > 0 {
 			slog.Info("squads' weeks sent", "count", n)
+		}
+		if n, err := worknotes.TellOpened(ctx, s.pool, time.Now()); err != nil {
+			slog.Error("work that opened", "err", err)
+		} else if n > 0 {
+			slog.Info("independent checks opened", "count", n)
 		}
 		if n, err := s.DeliverStudy(ctx, time.Now()); err != nil {
 			slog.Error("study reminders", "err", err)

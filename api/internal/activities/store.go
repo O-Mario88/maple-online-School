@@ -16,6 +16,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
+	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
 
 const platformAdminRole = "admin"
@@ -234,6 +235,9 @@ func (s *store) create(ctx context.Context, user identity.User, in ActivityInput
 		if err != nil {
 			return err
 		}
+		if err := worknotes.ActivitySet(ctx, q, id); err != nil {
+			return err
+		}
 		out, err = loadActivity(ctx, q, id)
 		return err
 	})
@@ -328,6 +332,9 @@ func (s *store) replace(ctx context.Context, user identity.User, id int64, in Ac
 			return err
 		}
 		if err := formSquadTeams(ctx, q, id); err != nil {
+			return err
+		}
+		if err := worknotes.ActivitySet(ctx, q, id); err != nil {
 			return err
 		}
 		out, err = loadActivity(ctx, q, id)

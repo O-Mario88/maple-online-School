@@ -148,8 +148,8 @@ func TestATeamIsToldOfEachReview(t *testing.T) {
 	review("needs_work")
 	review("accepted")
 	for _, who := range []int64{p.learner, p.ruth} {
-		if n := p.scalar(`SELECT count(DISTINCT title) FROM inbox_notifications WHERE user_id = $1 AND link LIKE '%project=' || $2::bigint`, who, p.id); n != 4 {
-			t.Errorf("learner %d was told %d things, want the group, the approval and both reviews", who, n)
+		if n := p.scalar(`SELECT count(DISTINCT title) FROM inbox_notifications WHERE user_id = $1 AND link LIKE '%project=' || $2::bigint`, who, p.id); n != 5 {
+			t.Errorf("learner %d was told %d things, want the project set, the group, the approval and both reviews", who, n)
 		}
 	}
 }

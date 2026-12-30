@@ -233,6 +233,19 @@ func TestAPatronKeepsAttendanceAndTheTermsRecord(t *testing.T) {
 	_, page := w.Call(head, http.MethodPost, fmt.Sprintf("/api/v1/schools/%d/co-curricular/", school), club(w, patron))
 	activity := int64(activityNamed(page, "Environment Club")["id"].(float64))
 	base := fmt.Sprintf("/api/v1/co-curricular/%d/", activity)
+	// Each is told once: a patron when they are named, not when the club is saved again.
+	told := func(when string, who int64, want int) {
+		t.Helper()
+		if n := w.Notes(who, "school"); n != want {
+			t.Errorf("%s: told %d times, want %d", when, n, want)
+		}
+	}
+	programme := fmt.Sprintf("/api/v1/schools/%d/co-curricular/%d/", school, activity)
+	told("named patron", patron, 1)
+	w.Call(head, http.MethodPut, programme, club(w, patron, colleague))
+	told("still a patron", patron, 1)
+	told("named beside them", colleague, 1)
+	w.Call(head, http.MethodPut, programme, club(w, patron))
 
 	code, mine := w.Call(patron, http.MethodGet, "/api/v1/teacher/co-curricular/", nil)
 	if code != http.StatusOK || !slices.Contains(ids(list(mine, "activities")), activity) {
@@ -270,6 +283,7 @@ func TestAPatronKeepsAttendanceAndTheTermsRecord(t *testing.T) {
 	if code, b := join(learner); code != http.StatusCreated {
 		t.Fatalf("the patron places a learner: %d %v", code, b)
 	}
+	told("placed in the club", learner, 1)
 	for name, who := range map[string]int64{"a learner in a class it is not open to": s3, "another school's learner": outsider, "a member again": learner, "a teacher": colleague} {
 		if code, b := join(who); code != http.StatusBadRequest {
 			t.Errorf("%s is refused: %d %v", name, code, b)
@@ -313,6 +327,8 @@ func TestAPatronKeepsAttendanceAndTheTermsRecord(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("the patron writes the term's record: %d %v", code, detail)
 	}
+	w.Call(patron, http.MethodPut, recordPath, record)
+	told("the term's record written and corrected", learner, 2)
 	members := list(detail, "members")
 	if len(members) != 1 {
 		t.Fatalf("one member: %v", members)

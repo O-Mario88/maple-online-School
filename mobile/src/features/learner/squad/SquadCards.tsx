@@ -377,6 +377,7 @@ export function Members({ s }: { s: SquadState }) {
           <View key={m.id} style={styles.member}>
             <Face s={s} id={m.id} size={44} />
             <Text style={styles.memberName}>{m.id === s.me ? `${m.name} (You)` : m.name}</Text>
+            {s.squad.roles?.[m.id] ? <Text style={styles.resMeta}>{s.squad.roles[m.id]}</Text> : null}
             {s.squad.offBoard?.includes(m.id) ? null : <Text style={styles.resMeta}>{`${m.scores.week} questions this week`}</Text>}
           </View>
         ))}

@@ -3,6 +3,7 @@
  * its class, subject and topic, then when it is due, when it was handed in or when it was marked.
  */
 import type { components } from '@/lib/api/schema';
+import type { WorkItem } from '@/lib/learning/work';
 import { schoolDay, shortDate, timeOfDay } from '@/lib/format/dates';
 
 export type ApiWork = components['schemas']['LearnerWork'];
@@ -14,8 +15,10 @@ export interface WorkRow {
   readonly title: string;
   /** Class level, subject and topic: "S3 · Mathematics · Quadratic Equations". */
   readonly subject: string;
-  /** assignment, quiz (a topic check), test, exam or exercise. */
+  /** assignment, quiz (a topic check), test, exam, exercise, activity, practical, project or reading. */
   readonly kind: string;
+  /** Where work that isn't an assignment opens; an assignment has its own page. */
+  readonly link?: string;
   /** When: "Fri · 16:00", "Fri 18 Dec · 23:59" past this week, "Tomorrow · 08:00", "Submitted Mon", "Marked last week". */
   readonly due: string;
   readonly state: WorkState;
@@ -71,9 +74,24 @@ function when(w: ApiWork, now: Date): string {
   }
 }
 
+const HOME_STATE: Record<WorkState, WorkItem['state']> = { due: 'todo', draft: 'todo', submitted: 'submitted', graded: 'graded' };
+
+/** The list as the learner's home counts it and shows its first few: a draft is still to do. */
+export function homeWork(rows: readonly ApiWork[]): WorkItem[] {
+  return rows.map((w) => ({
+    assessmentId: w.id,
+    title: w.title,
+    state: HOME_STATE[w.state],
+    maxScore: String(w.max_score),
+    dueAt: w.due_at,
+    ...(w.link ? { link: w.link } : {}),
+  }));
+}
+
 export function workFromApi(rows: readonly ApiWork[], now: Date = new Date()): WorkRow[] {
   return rows.map((w) => ({
-    id: String(w.id),
+    // Only an assignment goes by its number: reading has none, and an activity's is another kind of number.
+    id: w.link || String(w.id),
     title: w.title,
     subject: [w.level, w.subject, w.topic].filter(Boolean).join(' · '),
     kind: w.kind,
@@ -82,6 +100,7 @@ export function workFromApi(rows: readonly ApiWork[], now: Date = new Date()): W
     max: w.max_score,
     stepsDone: w.steps_done,
     stepsTotal: w.steps_total,
+    ...(w.link ? { link: w.link } : {}),
     ...(w.state === 'graded' && w.score !== null ? { score: w.score } : {}),
   }));
 }

@@ -159,7 +159,8 @@ export function useActivityWork(key: string, activity: number) {
   const read = ['learner', 'subjects', key, 'activities', activity];
   const settle = (view: LearnerActivity) => {
     client.setQueryData(read, view);
-    return client.invalidateQueries({ queryKey: ['learner', 'subjects', key], exact: true });
+    // The Assignments list and the home say where this work stands.
+    return Promise.all([client.invalidateQueries({ queryKey: ['learner', 'subjects', key], exact: true }), client.invalidateQueries({ queryKey: ['learner', 'work'] })]);
   };
   const start = useMutation({
     mutationFn: async (): Promise<LearnerActivity> => {

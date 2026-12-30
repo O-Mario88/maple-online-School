@@ -256,7 +256,10 @@ func (h *Handler) createActivity(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		return setLinks(ctx, q, id, v)
+		if err := setLinks(ctx, q, id, v); err != nil {
+			return err
+		}
+		return tellPatrons(ctx, q, v, nil)
 	})
 }
 
@@ -283,13 +286,20 @@ func (h *Handler) updateActivity(w http.ResponseWriter, r *http.Request) {
 		if n == 0 {
 			return errNoActivity
 		}
+		before, err := q.CoPatronIDs(ctx, id)
+		if err != nil {
+			return err
+		}
 		if err := q.ClearCoActivityClasses(ctx, id); err != nil {
 			return err
 		}
 		if err := q.ClearCoPatrons(ctx, id); err != nil {
 			return err
 		}
-		return setLinks(ctx, q, id, v)
+		if err := setLinks(ctx, q, id, v); err != nil {
+			return err
+		}
+		return tellPatrons(ctx, q, v, before)
 	})
 }
 

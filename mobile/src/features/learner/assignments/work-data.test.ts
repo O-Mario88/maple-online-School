@@ -1,10 +1,11 @@
-import { workFromApi, type ApiWork } from './work-data';
+import { homeWork, workFromApi, type ApiWork } from './work-data';
 
 // Wed 16 Dec 2026, 10:00 in Kampala.
 const NOW = new Date('2026-12-16T07:00:00Z');
 
 const base: ApiWork = {
   id: 1,
+  link: '',
   title: 'S3 Quadratic Equations — Activity of Integration',
   kind: 'assignment',
   level: 'S3',
@@ -34,6 +35,19 @@ describe('the Assignments rows from the API', () => {
       stepsDone: 0,
       stepsTotal: 0,
     });
+  });
+
+  it('names an activity and required reading by where they open, so neither is taken for an assignment', () => {
+    const activity = { ...base, id: -229, kind: 'activity', link: '/learn/assignments/activity/class-112/229' };
+    const reading = { ...base, id: 0, kind: 'reading', link: '/learn/library/08ac' };
+    expect(workFromApi([activity, reading], NOW).map((w) => [w.id, w.link])).toEqual([
+      [activity.link, activity.link],
+      [reading.link, reading.link],
+    ]);
+    expect(homeWork([activity, { ...base, state: 'draft' }]).map((w) => [w.state, w.link])).toEqual([
+      ['todo', activity.link],
+      ['todo', undefined],
+    ]);
   });
 
   it('writes tomorrow and today as words', () => {

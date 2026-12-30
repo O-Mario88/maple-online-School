@@ -52,9 +52,9 @@ function SubjectTile({ subject }: { subject: string }) {
 
 export const openWork = (w: WorkRow) =>
   router.push(
-    w.state === 'graded'
-      ? { pathname: '/learn/assignments/[id]/feedback', params: { id: w.id } }
-      : { pathname: '/learn/assignments/[id]', params: { id: w.id } },
+    w.link
+      ? (w.link as Href)
+      : { pathname: w.state === 'graded' ? '/learn/assignments/[id]/feedback' : '/learn/assignments/[id]', params: { id: w.id } },
   );
 
 /** Steps as joined circles, ticked as far as they are done: white on the banner, green on a card. */

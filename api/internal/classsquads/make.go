@@ -244,6 +244,11 @@ func place(ctx context.Context, tx pgx.Tx, sq squadRef, learners []int64, chosen
 	if len(added) == 0 {
 		return added, nil
 	}
+	if !chosen {
+		if err := tellPlaced(ctx, tx, sq, added); err != nil {
+			return nil, err
+		}
+	}
 	if _, err := tx.Exec(ctx, `UPDATE study_squad_invitations SET status = 'withdrawn', answered_at = now()
 		WHERE squad_id = $1 AND learner_id = ANY($2) AND status = 'open'`, sq.id, added); err != nil {
 		return nil, fmt.Errorf("settle the learners' invitations: %w", err)

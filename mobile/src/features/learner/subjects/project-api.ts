@@ -74,7 +74,7 @@ function useProjectChange<T>(key: string, project: number, send: (input: T) => P
     },
     onSuccess: (view: ProjectView) => {
       client.setQueryData(viewKey(key, project), view);
-      return Promise.all([client.invalidateQueries({ queryKey: ['learner', 'subjects', key], exact: true }), client.invalidateQueries({ queryKey: LIST })]);
+      return Promise.all([client.invalidateQueries({ queryKey: ['learner', 'subjects', key], exact: true }), client.invalidateQueries({ queryKey: LIST }), client.invalidateQueries({ queryKey: ['learner', 'work'] })]);
     },
   });
 }

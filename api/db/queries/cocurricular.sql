@@ -325,3 +325,10 @@ ORDER BY name, r.student_id;
 
 -- name: CoSchoolName :one
 SELECT name FROM institutions_institution WHERE id = $1;
+
+-- name: HasCoRecord :one
+SELECT EXISTS (SELECT 1 FROM co_curricular_records
+               WHERE activity_id = sqlc.arg(activity_id) AND learner_id = sqlc.arg(learner_id) AND term_id = sqlc.arg(term_id))::boolean;
+
+-- name: CoPatronIDs :many
+SELECT user_id FROM co_curricular_patrons WHERE activity_id = $1 ORDER BY user_id;

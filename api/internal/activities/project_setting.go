@@ -9,10 +9,12 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
 
 // errSetAlready is a project another teacher set for the class, who marks it.
@@ -81,12 +83,20 @@ func (s *store) setProject(ctx context.Context, user identity.User, id, class in
 	if err != nil {
 		return ProjectSetting{}, fmt.Errorf("the class to set the project for: %w", err)
 	}
-	at, err := q.SetProject(ctx, dbgen.SetProjectParams{ActivityID: id, ClassID: class, SetBy: user.ID})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return ProjectSetting{}, errSetAlready
-	}
+	var at pgtype.Timestamptz
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
+		var err error
+		if at, err = q.SetProject(ctx, dbgen.SetProjectParams{ActivityID: id, ClassID: class, SetBy: user.ID}); errors.Is(err, pgx.ErrNoRows) {
+			return errSetAlready
+		}
+		if err != nil {
+			return fmt.Errorf("set the project: %w", err)
+		}
+		return worknotes.ActivitySet(ctx, q, id)
+	})
 	if err != nil {
-		return ProjectSetting{}, fmt.Errorf("set the project: %w", err)
+		return ProjectSetting{}, err
 	}
 	return ProjectSetting{ActivityID: id, ClassID: c.ID, ClassName: c.Title, SetAt: at.Time}, nil
 }

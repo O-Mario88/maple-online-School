@@ -46,9 +46,7 @@ func Set(ctx context.Context, q *dbgen.Queries, assessment int64) error {
 	if d.Teacher != "" {
 		body = d.Teacher + " set this work."
 	}
-	if d.DueAt.Valid {
-		body += " Hand it in by " + d.DueAt.Time.In(eastAfrica).Format("Mon 2 Jan, 3:04 PM") + "."
-	}
+	body += handInBy(d.DueAt)
 	if err := q.AddWorkSetNotifications(ctx, dbgen.AddWorkSetNotificationsParams{
 		AssessmentID: assessment, Work: d.Title, Body: body, LearnerLink: workLink(assessment), ParentLink: parentWorkLink,
 	}); err != nil {

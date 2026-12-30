@@ -8,7 +8,7 @@
  * - Right rail: Curriculum Planning Hub, This Week's Teaching (live 7-day strip + timeline),
  *   and My Teaching Tasks (live pending work).
  */
-import { type Href, router } from 'expo-router';
+import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -79,7 +79,8 @@ import {
   type WeekScheduleSlot,
 } from './class-spaces-data';
 
-type HubTab = 'overview' | 'classes' | 'planning' | 'curriculum' | 'cocurricular' | 'counselling' | 'resources' | 'reports';
+const HUB_TABS = ['overview', 'classes', 'planning', 'curriculum', 'cocurricular', 'counselling', 'resources', 'reports'] as const;
+type HubTab = (typeof HUB_TABS)[number];
 
 const SORT_ORDER: readonly SortMode[] = ['recent', 'students', 'coverage', 'name'];
 
@@ -491,7 +492,9 @@ function TeacherClassesHub({
   const page = useStandardPage();
   const { wide } = useShell();
 
-  const [hubTab, setHubTab] = useState<HubTab>('overview');
+  // A notice names the tab it is about.
+  const { tab: asked } = useLocalSearchParams<{ tab?: string }>();
+  const [hubTab, setHubTab] = useState<HubTab>(HUB_TABS.find((t) => t === asked) ?? 'overview');
   const patronOf = usePatronActivities(liveMode).data?.length ?? 0;
   const [statusTab, setStatusTab] = useState<StatusFilterTab>('all');
   const [query, setQuery] = useState('');

@@ -90,7 +90,10 @@ func (h *Handler) addMember(w http.ResponseWriter, r *http.Request) {
 		if err == nil && n == 0 {
 			err = bad("That learner is already a member.")
 		}
-		return 0, err
+		if err != nil {
+			return 0, err
+		}
+		return 0, tellLearner(ctx, q, in.LearnerID, "You are in "+a.Name, "Your school placed you in it. Open your portfolio to see it.")
 	})
 }
 
@@ -246,10 +249,17 @@ func (h *Handler) saveRecord(w http.ResponseWriter, r *http.Request) {
 		if in.Leadership != nil && *in.Leadership != "" {
 			leadership = pgtype.Text{String: *in.Leadership, Valid: true}
 		}
-		return in.TermID, q.SaveCoRecord(ctx, dbgen.SaveCoRecordParams{ActivityID: a.ID, LearnerID: learner, TermID: in.TermID,
+		written, err := q.HasCoRecord(ctx, dbgen.HasCoRecordParams{ActivityID: a.ID, LearnerID: learner, TermID: in.TermID})
+		if err != nil {
+			return 0, err
+		}
+		if err := q.SaveCoRecord(ctx, dbgen.SaveCoRecordParams{ActivityID: a.ID, LearnerID: learner, TermID: in.TermID,
 			Attendance: in.Attendance, Participation: in.Participation, Interest: in.Interest, Teamwork: in.Teamwork,
 			Initiative: in.Initiative, Leadership: leadership, Skills: in.Skills, Conduct: in.Conduct,
-			Comment: strings.TrimSpace(in.Comment), AssessedBy: user8(user)})
+			Comment: strings.TrimSpace(in.Comment), AssessedBy: user8(user)}); err != nil || written {
+			return in.TermID, err
+		}
+		return in.TermID, tellLearner(ctx, q, learner, "Your record in "+a.Name+" is written", "Open your portfolio to read how you did this term.")
 	})
 }
 

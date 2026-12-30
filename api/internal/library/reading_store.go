@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
 
 // Share is a request to put an item on a class's reading list.
@@ -91,6 +92,9 @@ func (s *PostgresStore) ShareWithClass(ctx context.Context, sh Share) (int64, er
 		due := pgtype.Timestamptz{}
 		if sh.Due != nil {
 			due = pgtype.Timestamptz{Time: *sh.Due, Valid: true}
+		}
+		if err := worknotes.ReadingSet(ctx, q, worknotes.Reading{Item: itemID, Class: sh.Class, Teacher: sh.By, Type: kind, Due: due}); err != nil {
+			return err
 		}
 		assigned, err = q.AssignItemToClass(ctx, dbgen.AssignItemToClassParams{
 			AssignmentType: kind, Note: sh.Note, DueDate: due, AssignedBy: pgtype.Int8{Int64: sh.By, Valid: true},

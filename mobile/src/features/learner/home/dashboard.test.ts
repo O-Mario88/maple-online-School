@@ -122,6 +122,8 @@ describe('the learner’s home from the API', () => {
       ['Quadratic Equations – Problem Set 2', 'submitted', null],
     ]);
     expect(d.work[0].href).toEqual({ pathname: '/learn/assignments/[id]', params: { id: '1' } });
+    const activity = { ...work(-229, 'Sharing water', 'todo', null), link: '/learn/assignments/activity/class-112/229' };
+    expect(dashboardFromApi({ ...sources, work: [activity] }, '', NOW).work[0]).toMatchObject({ id: activity.link, href: activity.link });
   });
 
   test('the next live class, joinable from 15 minutes before it starts', () => {

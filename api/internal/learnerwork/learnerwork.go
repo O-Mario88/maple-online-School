@@ -1,5 +1,5 @@
 // Package learnerwork serves a learner's Assignments list: every published piece of work set for a class they
-// are in, with its class level, subject and topic (as the teacher aligned it, else its class and topic) and where
+// are in, the activities and reading set for them, with its class level, subject and topic (as the teacher aligned it, else its class and topic) and where
 // the learner stands on it (due, a draft kept on Maple,
 // handed in or marked), and the drafts themselves.
 package learnerwork
@@ -51,6 +51,8 @@ type Work struct {
 	// StepsDone and StepsTotal count the learner's own checklist for the work; both are 0 until they open it.
 	StepsDone  int `json:"steps_done"`
 	StepsTotal int `json:"steps_total"`
+	// Link is where work that isn't an assignment opens; "" for an assignment, which has its own page.
+	Link string `json:"link"`
 }
 
 // Handler serves the list and the drafts.
@@ -95,7 +97,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	out, err := ForLearner(r.Context(), h.pool, user.ID)
+	out, err := Everything(r.Context(), h.pool, user.ID)
 	if err != nil {
 		fail(w, "list the learner's work", err)
 		return

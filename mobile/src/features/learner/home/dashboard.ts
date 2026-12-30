@@ -204,11 +204,11 @@ export function dashboardFromApi(src: DashboardSources, base: string, now: Date)
     marked: src.work.filter((w) => w.state === 'graded').length,
     upcoming: upcomingThisWeek(src, now),
     work: src.work.slice(0, ROWS).map((w) => ({
-      id: String(w.assessmentId),
+      id: w.link ?? String(w.assessmentId),
       title: w.title,
       due: w.state === 'todo' ? dueLabel(w.dueAt, now) : null,
       state: w.state,
-      href: { pathname: '/learn/assignments/[id]', params: { id: String(w.assessmentId) } },
+      href: w.link ? (w.link as Href) : { pathname: '/learn/assignments/[id]', params: { id: String(w.assessmentId) } },
     })),
     live: nextLive(src.sessions, now),
     liveArt: pic(home?.photos.live),

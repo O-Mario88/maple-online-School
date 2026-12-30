@@ -7198,7 +7198,8 @@ paths:
     get:
       summary: The signed-in learner's Assignments list
       description: >-
-        Every published piece of work set for a class the learner is actively in (or a class space they joined):
+        Every published piece of work set for a class the learner is actively in (or a class space they joined), with the
+        activities, practicals and projects set for them or begun, open independent checks, and required reading with a due date:
         work still open (due or a draft) soonest due first, then handed-in and marked work latest first, with its class level, subject and topic and where the learner stands on it. Learners only.
       responses:
         "200":
@@ -22709,11 +22710,12 @@ components:
                     started: { type: boolean, description: Attended for less than the recordings' length. }
     LearnerWork:
       type: object
-      required: [id, title, kind, level, subject, topic, due_at, max_score, state, draft_saved_at, submitted_at, score, marked_at, steps_done, steps_total]
+      required: [id, title, kind, level, subject, topic, due_at, max_score, state, draft_saved_at, submitted_at, score, marked_at, steps_done, steps_total, link]
       properties:
-        id: { type: integer, format: int64 }
+        id: { type: integer, format: int64, description: "An assignment's number, minus an activity's number, or 0 for reading, which goes by its link." }
         title: { type: string }
-        kind: { type: string, description: assignment, quiz, test, exam or exercise. }
+        link: { type: string, description: "Where work that is not an assignment opens in the app, or an empty string for an assignment." }
+        kind: { type: string, description: "assignment, quiz, test, exam, exercise, activity, practical, project or reading." }
         level: { type: string, description: The class level it is set for, such as S3. }
         subject: { type: string }
         topic: { type: string, nullable: true }

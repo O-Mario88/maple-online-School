@@ -19901,7 +19901,7 @@ export interface paths {
         };
         /**
          * The signed-in learner's Assignments list
-         * @description Every published piece of work set for a class the learner is actively in (or a class space they joined): work still open (due or a draft) soonest due first, then handed-in and marked work latest first, with its class level, subject and topic and where the learner stands on it. Learners only.
+         * @description Every published piece of work set for a class the learner is actively in (or a class space they joined), with the activities, practicals and projects set for them or begun, open independent checks, and required reading with a due date: work still open (due or a draft) soonest due first, then handed-in and marked work latest first, with its class level, subject and topic and where the learner stands on it. Learners only.
          */
         get: {
             parameters: {
@@ -65383,10 +65383,15 @@ export interface components {
             }[];
         };
         LearnerWork: {
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description An assignment's number, minus an activity's number, or 0 for reading, which goes by its link.
+             */
             id: number;
             title: string;
-            /** @description assignment */
+            /** @description Where work that is not an assignment opens in the app, or an empty string for an assignment. */
+            link: string;
+            /** @description assignment, quiz, test, exam, exercise, activity, practical, project or reading. */
             kind: string;
             /** @description The class level it is set for */
             level: string;

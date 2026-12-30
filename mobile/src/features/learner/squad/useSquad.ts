@@ -16,7 +16,7 @@ export type Notices = Readonly<Record<Notice, boolean>>;
 /** A task; group work the teacher gave has a page of its own, where it is handed in. */
 export type Task = SampleSquad['tasks'][number] & { readonly link?: string };
 /**
- * A squad. The API also names the mates who are off the leaderboard, how many the squad holds, whether it takes files,
+ * A squad. The API also names the mates who are off the leaderboard, how many the squad holds, whether it takes files, what each looks after,
  * the workspace of its class's subject and which notices the learner wants.
  */
 export type Squad = Omit<SampleSquad, 'sessions' | 'streak' | 'tasks'> & {
@@ -24,6 +24,8 @@ export type Squad = Omit<SampleSquad, 'sessions' | 'streak' | 'tasks'> & {
   streak: { days: number; week: readonly DayMark[] };
   tasks: readonly Task[];
   offBoard?: readonly string[];
+  /** What each member looks after, as the teacher chose. */
+  roles?: Readonly<Record<string, string>>;
   max?: number;
   files?: boolean;
   subject_key?: string;

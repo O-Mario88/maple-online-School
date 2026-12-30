@@ -202,6 +202,14 @@ describe('a squad its teacher made', () => {
     expect(screen.getByTestId('goal-bar')).toHaveStyle({ width: '0%' });
   });
 
+  it('shows what each member looks after', async () => {
+    function Roles() {
+      return <Members s={useSquad(room, { ...room.squads[0], roles: { [room.squads[0].members[0]]: 'Coordinator' } })} />;
+    }
+    await render(<Roles />);
+    expect(screen.getAllByText('Coordinator')).toHaveLength(1);
+  });
+
   // Finding F-62: "Moderated by .", "Squad Streak 0 days. Great consistency, squad!" and "0 days left".
   it('says only what is so', async () => {
     const bare = { ...room.squads[0], moderator: '', max: 5, offBoard: ['daniel'], goal: { ...room.squads[0].goal, daysLeft: 1 }, streak: { days: 0, week: ['missed', 'done', 'today', 'next', 'next', 'next', 'next'] as const } };
