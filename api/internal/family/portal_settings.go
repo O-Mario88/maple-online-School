@@ -382,7 +382,15 @@ func (s *PostgresStore) SaveParentPreferences(ctx context.Context, userID int64,
 	}
 	p.DigestNote = note
 
-	_, err := s.pool.Exec(ctx, `
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return saveParentPreferences(ctx, tx, userID, p) })
+	if err != nil {
+		return ParentPreferences{}, fmt.Errorf("save preferences: %w", err)
+	}
+	return p, nil
+}
+
+func saveParentPreferences(ctx context.Context, tx pgx.Tx, userID int64, p ParentPreferences) error {
+	_, err := tx.Exec(ctx, `
 		INSERT INTO parent_portal_preferences (
 			user_id, allow_photos, allow_names, allow_contact,
 			digest_enabled, whatsapp_phone, digest_schedule_note,
@@ -405,10 +413,11 @@ func (s *PostgresStore) SaveParentPreferences(ctx context.Context, userID int64,
 		p.Announcements, p.Reminders, p.Grades, p.Messages,
 	)
 	if err != nil {
-		return ParentPreferences{}, fmt.Errorf("save preferences: %w", err)
+		return err
 	}
-	_, _ = s.pool.Exec(ctx, `UPDATE accounts_user SET whatsapp_opt_in = $2 WHERE id = $1`, userID, p.Digest)
-	return p, nil
+	// The Sunday digest goes by WhatsApp, so it needs the parent's leave to be contacted there as well.
+	_, err = tx.Exec(ctx, `UPDATE accounts_user SET whatsapp_opt_in = $2 WHERE id = $1`, userID, p.Digest && p.Contact)
+	return err
 }
 
 func (s *PostgresStore) UpdateParentAccount(ctx context.Context, userID int64, patch AccountPatch) (AccountInfo, error) {

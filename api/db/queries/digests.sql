@@ -62,11 +62,14 @@ ORDER BY v.created_at DESC, v.id DESC
 LIMIT 1;
 
 -- name: DigestClassPhotos :many
--- The newest photos teachers posted of the child's classes in the week, newest first.
+-- The newest photos teachers posted of the child's classes in the week, newest first. One that may show a learner whose
+-- parent doesn't allow photos is left out, the day they say so as well.
 SELECT p.media_id, p.caption
 FROM class_photos p
 JOIN classes_classenrollment e ON e.enrolled_class_id = p.class_id AND e.student_id = sqlc.arg(learner_id) AND e.status = 'active'
 WHERE p.taken_on BETWEEN sqlc.arg(from_date)::date AND sqlc.arg(to_date)::date
+  AND NOT EXISTS (SELECT 1 FROM classes_classenrollment m WHERE m.enrolled_class_id = p.class_id AND m.status = 'active'
+                  AND m.student_id <> ALL (p.not_shown) AND NOT learner_photos_allowed(m.student_id))
 ORDER BY p.taken_on DESC, p.id DESC
 LIMIT sqlc.arg(max_photos);
 
@@ -118,9 +121,15 @@ RETURNING id;
 SELECT EXISTS (SELECT 1 FROM classes_class WHERE id = sqlc.arg(class_id) AND teacher_id = sqlc.arg(teacher_id))::boolean;
 
 -- name: AddClassPhoto :one
-INSERT INTO class_photos (class_id, teacher_id, media_id, caption, taken_on)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO class_photos (class_id, teacher_id, media_id, caption, taken_on, not_shown)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id, created_at;
+
+-- name: ClassPhotosNotAllowed :many
+-- The class's learners whose parent doesn't allow photos of them.
+SELECT DISTINCT u.id, u.full_name FROM classes_classenrollment e JOIN accounts_user u ON u.id = e.student_id
+WHERE e.enrolled_class_id = $1 AND e.status = 'active' AND NOT learner_photos_allowed(e.student_id)
+ORDER BY u.full_name, u.id;
 
 -- name: ListClassPhotos :many
 -- A class's photos, newest first, for its teacher.

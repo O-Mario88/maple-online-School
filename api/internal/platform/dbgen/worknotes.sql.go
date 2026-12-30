@@ -87,6 +87,7 @@ JOIN accounts_user u ON u.id = r.student_id
 JOIN accounts_studentprofile sp ON sp.user_id = r.student_id
 JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
 JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+WHERE parent_takes(pp.user_id, 'assignment')
 `
 
 type AddWorkSetNotificationsParams struct {
@@ -285,6 +286,7 @@ JOIN accounts_user u ON u.id = t.learner_id
 JOIN accounts_studentprofile sp ON sp.user_id = t.learner_id
 JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
 JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+WHERE parent_takes(pp.user_id, 'assignment')
 `
 
 type TellActivitySetParams struct {
@@ -339,7 +341,7 @@ JOIN accounts_user u ON u.id = r.student_id
 JOIN accounts_studentprofile sp ON sp.user_id = r.student_id
 JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
 JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
-WHERE $1::text = 'required'
+WHERE $1::text = 'required' AND parent_takes(pp.user_id, 'assignment')
 `
 
 type TellReadingSetParams struct {

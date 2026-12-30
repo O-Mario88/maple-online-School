@@ -26,7 +26,8 @@ FROM reached r
 JOIN accounts_user u ON u.id = r.student_id
 JOIN accounts_studentprofile sp ON sp.user_id = r.student_id
 JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
-JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id;
+JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+WHERE parent_takes(pp.user_id, 'assignment');
 
 -- name: SubmissionMark :one
 SELECT score::float8 FROM grading_graderecord WHERE submission_id = $1;
@@ -90,7 +91,8 @@ FROM told t
 JOIN accounts_user u ON u.id = t.learner_id
 JOIN accounts_studentprofile sp ON sp.user_id = t.learner_id
 JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
-JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id;
+JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+WHERE parent_takes(pp.user_id, 'assignment');
 
 -- name: ActivitiesJustOpened :many
 -- Published activities whose opening time came within the last day: their learners are told now, not when they were saved.
@@ -140,4 +142,4 @@ JOIN accounts_user u ON u.id = r.student_id
 JOIN accounts_studentprofile sp ON sp.user_id = r.student_id
 JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
 JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
-WHERE sqlc.arg(assignment_type)::text = 'required';
+WHERE sqlc.arg(assignment_type)::text = 'required' AND parent_takes(pp.user_id, 'assignment');

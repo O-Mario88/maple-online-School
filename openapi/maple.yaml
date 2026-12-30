@@ -8057,8 +8057,13 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [photos]
-                properties: { photos: { type: array, items: { $ref: "#/components/schemas/ClassPhoto" } } }
+                required: [photos, not_allowed]
+                properties:
+                  photos: { type: array, items: { $ref: "#/components/schemas/ClassPhoto" } }
+                  not_allowed:
+                    type: array
+                    description: The class's learners whose parent doesn't allow photos of them
+                    items: { type: object, required: [id, name], properties: { id: { type: integer, format: int64 }, name: { type: string } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
     post:
@@ -8080,6 +8085,10 @@ paths:
                 media: { type: string, format: uuid, description: The teacher's own image upload }
                 caption: { type: string, maxLength: 120 }
                 taken_on: { type: string, format: date }
+                not_shown:
+                  type: array
+                  description: Learners the teacher says are not in the photo. It must name everyone in not_allowed.
+                  items: { type: integer, format: int64 }
       responses:
         "201":
           description: The photo
@@ -8087,6 +8096,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: A learner whose parent doesn't allow photos may be in it, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/teacher/classes/{id}/photos/{photo}/:
     delete:
       summary: Take down one of the class's photos

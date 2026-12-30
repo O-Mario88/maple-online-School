@@ -21,7 +21,7 @@ FROM (
     FROM parent_portal_parentstudentlink l
     JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
     JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
-    WHERE sp.user_id = $5::bigint AND l.consent_status = 'approved'
+    WHERE sp.user_id = $5::bigint AND l.consent_status = 'approved' AND parent_takes(pp.user_id, $1::text)
 ) r
 `
 
@@ -33,7 +33,7 @@ type AddFamilyNotificationParams struct {
 	Student int64
 }
 
-// The learner and every parent whose link to them is approved.
+// The learner and every parent whose link to them is approved and who takes notices of this kind (Settings).
 func (q *Queries) AddFamilyNotification(ctx context.Context, arg AddFamilyNotificationParams) error {
 	_, err := q.db.Exec(ctx, addFamilyNotification,
 		arg.Kind,
@@ -71,12 +71,14 @@ func (q *Queries) AddNotification(ctx context.Context, arg AddNotificationParams
 }
 
 const addParentsNotification = `-- name: AddParentsNotification :exec
-INSERT INTO inbox_notifications (user_id, kind, title, body, link)
-SELECT pp.user_id, $1::text, $2::text, $3::text, $4::text
+INSERT INTO inbox_notifications (user_id, kind, title, body, link, read_at)
+SELECT pp.user_id, $1::text, $2::text, $3::text, $4::text,
+       CASE WHEN NOT parent_takes(pp.user_id, $1::text) THEN now() END
 FROM parent_portal_parentstudentlink l
 JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
 JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
 WHERE sp.user_id = $5::bigint AND l.consent_status = 'approved'
+  AND ($1::text = 'teacher_message' OR parent_takes(pp.user_id, $1::text))
 `
 
 type AddParentsNotificationParams struct {
@@ -87,7 +89,8 @@ type AddParentsNotificationParams struct {
 	Student int64
 }
 
-// Every parent whose link to the learner is approved (not the learner).
+// Every parent whose link to the learner is approved (not the learner) and who takes notices of this kind (Settings). A
+// teacher's message that is written in the notice itself is kept for a parent who takes none, already read, so it is not lost.
 func (q *Queries) AddParentsNotification(ctx context.Context, arg AddParentsNotificationParams) error {
 	_, err := q.db.Exec(ctx, addParentsNotification,
 		arg.Kind,
@@ -198,6 +201,22 @@ func (q *Queries) MarkNotificationRead(ctx context.Context, arg MarkNotification
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const parentTakes = `-- name: ParentTakes :one
+SELECT parent_takes($1::bigint, $2::text)::boolean
+`
+
+type ParentTakesParams struct {
+	Parent int64
+	Kind   string
+}
+
+func (q *Queries) ParentTakes(ctx context.Context, arg ParentTakesParams) (bool, error) {
+	row := q.db.QueryRow(ctx, parentTakes, arg.Parent, arg.Kind)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const unreadNotifications = `-- name: UnreadNotifications :one

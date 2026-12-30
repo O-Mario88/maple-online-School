@@ -28,6 +28,12 @@ func TestALearnerMessagesATeacherFromTheirPage(t *testing.T) {
 	otherTeacher := w.Person("teacher", "", 0)
 	w.LinkParent(pending, learner, "pending")
 	w.LinkParent(revoked, learner, "revoked")
+	// A linked parent who switched teachers' messages off in Settings reads the conversation and is not told of it.
+	quiet := w.Person("parent", "", 0)
+	w.LinkParent(quiet, learner, "approved")
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO parent_portal_preferences (user_id, alert_messages) VALUES ($1, false)`, quiet); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := w.Pool.Exec(ctx, `INSERT INTO teacher_storefronts (user_id, handle, title) VALUES ($1, 'ms-direct', 'Teacher')`, teacher); err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +61,11 @@ func TestALearnerMessagesATeacherFromTheirPage(t *testing.T) {
 		t.Error("the teacher and the learner's linked parents are told")
 	}
 
-	for name, who := range map[string]int64{"teacher": teacher, "learner": learner, "unconfirmed parent": pending} {
+	if n := w.Notes(quiet, "message"); n != 0 {
+		t.Errorf("a parent who takes no messages was told %d times", n)
+	}
+
+	for name, who := range map[string]int64{"teacher": teacher, "learner": learner, "unconfirmed parent": pending, "quiet parent": quiet} {
 		code, th := w.Call(who, http.MethodGet, thread, nil)
 		if code != http.StatusOK || len(th["messages"].([]any)) != 1 {
 			t.Errorf("the %s reads the conversation: %d %v", name, code, th)

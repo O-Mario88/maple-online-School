@@ -42,6 +42,11 @@ func TestPublishingAnAnnouncementDeliversItToItsAudience(t *testing.T) {
 	teacher := w.Person("teacher", "teacher", school)
 	learner := w.Person("student", "student", school)
 	parent := w.Person("parent", "", 0)
+	// A parent who switched announcements off in Settings is left out, and the reach doesn't count them.
+	quiet := w.Person("parent", "", 0)
+	if _, err := w.Pool.Exec(context.Background(), `INSERT INTO parent_portal_preferences (user_id, alert_announcements) VALUES ($1, false)`, quiet); err != nil {
+		t.Fatal(err)
+	}
 	const title = "Delivery test: platform maintenance on Saturday"
 	t.Cleanup(func() {
 		ctx := context.Background()
@@ -63,6 +68,9 @@ func TestPublishingAnAnnouncementDeliversItToItsAudience(t *testing.T) {
 		if n := noticesFor(t, w, who, "announcement", title); n != 1 {
 			t.Fatalf("%s: want 1 announcement notice, got %d", name, n)
 		}
+	}
+	if n := noticesFor(t, w, quiet, "announcement", title); n != 0 {
+		t.Fatalf("a parent with announcements off: want 0 notices, got %d", n)
 	}
 	if n := noticesFor(t, w, admin, "announcement", title); n != 0 {
 		t.Fatalf("a Maple admin is not one of All Users: want 0 notices, got %d", n)

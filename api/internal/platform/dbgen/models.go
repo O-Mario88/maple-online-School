@@ -914,6 +914,7 @@ type ClassPhoto struct {
 	Caption   string
 	TakenOn   pgtype.Date
 	CreatedAt pgtype.Timestamptz
+	NotShown  []int64
 }
 
 type ClassSpaceLearner struct {

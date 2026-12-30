@@ -12,8 +12,8 @@ import (
 )
 
 const addClassPhoto = `-- name: AddClassPhoto :one
-INSERT INTO class_photos (class_id, teacher_id, media_id, caption, taken_on)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO class_photos (class_id, teacher_id, media_id, caption, taken_on, not_shown)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id, created_at
 `
 
@@ -23,6 +23,7 @@ type AddClassPhotoParams struct {
 	MediaID   pgtype.UUID
 	Caption   string
 	TakenOn   pgtype.Date
+	NotShown  []int64
 }
 
 type AddClassPhotoRow struct {
@@ -37,6 +38,7 @@ func (q *Queries) AddClassPhoto(ctx context.Context, arg AddClassPhotoParams) (A
 		arg.MediaID,
 		arg.Caption,
 		arg.TakenOn,
+		arg.NotShown,
 	)
 	var i AddClassPhotoRow
 	err := row.Scan(&i.ID, &i.CreatedAt)
@@ -68,6 +70,38 @@ func (q *Queries) AddDigestLink(ctx context.Context, arg AddDigestLinkParams) (i
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const classPhotosNotAllowed = `-- name: ClassPhotosNotAllowed :many
+SELECT DISTINCT u.id, u.full_name FROM classes_classenrollment e JOIN accounts_user u ON u.id = e.student_id
+WHERE e.enrolled_class_id = $1 AND e.status = 'active' AND NOT learner_photos_allowed(e.student_id)
+ORDER BY u.full_name, u.id
+`
+
+type ClassPhotosNotAllowedRow struct {
+	ID       int64
+	FullName string
+}
+
+// The class's learners whose parent doesn't allow photos of them.
+func (q *Queries) ClassPhotosNotAllowed(ctx context.Context, enrolledClassID int64) ([]ClassPhotosNotAllowedRow, error) {
+	rows, err := q.db.Query(ctx, classPhotosNotAllowed, enrolledClassID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ClassPhotosNotAllowedRow{}
+	for rows.Next() {
+		var i ClassPhotosNotAllowedRow
+		if err := rows.Scan(&i.ID, &i.FullName); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const deleteClassPhoto = `-- name: DeleteClassPhoto :execrows
@@ -132,6 +166,8 @@ SELECT p.media_id, p.caption
 FROM class_photos p
 JOIN classes_classenrollment e ON e.enrolled_class_id = p.class_id AND e.student_id = $1 AND e.status = 'active'
 WHERE p.taken_on BETWEEN $2::date AND $3::date
+  AND NOT EXISTS (SELECT 1 FROM classes_classenrollment m WHERE m.enrolled_class_id = p.class_id AND m.status = 'active'
+                  AND m.student_id <> ALL (p.not_shown) AND NOT learner_photos_allowed(m.student_id))
 ORDER BY p.taken_on DESC, p.id DESC
 LIMIT $4
 `
@@ -148,7 +184,8 @@ type DigestClassPhotosRow struct {
 	Caption string
 }
 
-// The newest photos teachers posted of the child's classes in the week, newest first.
+// The newest photos teachers posted of the child's classes in the week, newest first. One that may show a learner whose
+// parent doesn't allow photos is left out, the day they say so as well.
 func (q *Queries) DigestClassPhotos(ctx context.Context, arg DigestClassPhotosParams) ([]DigestClassPhotosRow, error) {
 	rows, err := q.db.Query(ctx, digestClassPhotos,
 		arg.LearnerID,

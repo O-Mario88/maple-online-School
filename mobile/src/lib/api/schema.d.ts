@@ -22073,6 +22073,12 @@ export interface paths {
                     content: {
                         "application/json": {
                             photos: components["schemas"]["ClassPhoto"][];
+                            /** @description The class's learners whose parent doesn't allow photos of them */
+                            not_allowed: {
+                                /** Format: int64 */
+                                id: number;
+                                name: string;
+                            }[];
                         };
                     };
                 };
@@ -22105,6 +22111,8 @@ export interface paths {
                         caption: string;
                         /** Format: date */
                         taken_on: string;
+                        /** @description Learners the teacher says are not in the photo. It must name everyone in not_allowed. */
+                        not_shown?: number[];
                     };
                 };
             };
@@ -22121,6 +22129,15 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description A learner whose parent doesn't allow photos may be in it */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
