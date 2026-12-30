@@ -14,6 +14,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 )
 
 const (
@@ -27,10 +28,16 @@ const (
 type Handler struct {
 	pool        *pgxpool.Pool
 	requireUser func(http.Handler) http.Handler
+	files       *media.Signer
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
 	return &Handler{pool: pool, requireUser: requireUser}
+}
+
+// WithLibrary signs the links to library files a teacher attached.
+func (h *Handler) WithLibrary(files *media.Signer) *Handler {
+	return &Handler{pool: h.pool, requireUser: h.requireUser, files: files}
 }
 
 func (h *Handler) Mount(r chi.Router) {

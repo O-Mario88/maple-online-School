@@ -16,6 +16,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerwork"
+	"github.com/O-Mario88/maple-online-School/api/internal/workattach"
 )
 
 // Paging is one page of a list.
@@ -38,6 +39,7 @@ type Store interface {
 	Submit(ctx context.Context, a Assessment, studentID int64, answers map[string]json.RawMessage) (Submission, error)
 	ListStudentGrades(ctx context.Context, students []int64, page Paging) ([]Grade, int64, error)
 	ListStaffGrades(ctx context.Context, schools []int64, page Paging) ([]Grade, int64, error)
+	Attachable(ctx context.Context, teacher int64, at workattach.Place) ([]workattach.Choice, error)
 	Grade(ctx context.Context, staffSchools []int64, marker, submissionID int64, score float64, feedback *string) (Grade, bool, error)
 }
 
@@ -60,6 +62,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get("/api/v1/assessments/assessment/", h.listAssessments)
 		r.Post("/api/v1/assessments/assessment/", h.createAssessment)
 		r.Get("/api/v1/assessments/assessment/{id}/", h.getAssessment)
+		r.Get("/api/v1/assessments/attachments/", h.attachable)
 		r.Get("/api/v1/assessments/submission/", h.listSubmissions)
 		r.Post("/api/v1/assessments/submission/", h.submit)
 		r.Get("/api/v1/grading/records/", h.listGrades)
@@ -181,6 +184,10 @@ func (h *Handler) createAssessment(w http.ResponseWriter, r *http.Request) {
 			"Nobody would receive this yet. Choose a class with learners in it, or save it as a draft.")
 		return
 	}
+	if errors.Is(err, workattach.ErrNotTheirs) {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "One of the attachments can't be given to learners. Choose your own files, your school's or Maple's published ones.")
+		return
+	}
 	if errors.Is(err, errUnknownTopic) || errors.Is(err, errOtherOutcomes) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose the topic and its learning outcomes from the curriculum.")
 		return
@@ -190,6 +197,34 @@ func (h *Handler) createAssessment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusCreated, a)
+}
+
+// attachable lists what the teacher can attach to work, for ?class_level= and ?subject= when they are chosen.
+func (h *Handler) attachable(w http.ResponseWriter, r *http.Request) {
+	user, sc, ok := h.scope(w, r)
+	if !ok {
+		return
+	}
+	if !sc.IsStaff() {
+		httpx.WriteError(w, http.StatusForbidden, "permission_denied", "Only teachers can create assignments.")
+		return
+	}
+	at := workattach.Place{Level: queryID(r, "class_level"), Subject: queryID(r, "subject")}
+	list, err := h.store.Attachable(r.Context(), user.ID, at)
+	if err != nil {
+		serverError(w, "list attachments", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"results": list})
+}
+
+// queryID is a number in the address, or zero when there isn't one.
+func queryID(r *http.Request, name string) int64 {
+	id, err := strconv.ParseInt(r.URL.Query().Get(name), 10, 64)
+	if err != nil || id < 0 {
+		return 0
+	}
+	return id
 }
 
 func validateAssessment(req createAssessmentRequest, author int64) (NewAssessment, string) {
@@ -222,6 +257,7 @@ func validateAssessment(req createAssessmentRequest, author int64) (NewAssessmen
 	var cfg json.RawMessage
 	var spaces, schoolClasses []int64
 	var aligned Alignment
+	var attached []string
 	if len(req.BuilderConfig) > 0 && string(req.BuilderConfig) != "null" {
 		var obj map[string]any
 		if err := json.Unmarshal(req.BuilderConfig, &obj); err != nil {
@@ -235,12 +271,15 @@ func validateAssessment(req createAssessmentRequest, author int64) (NewAssessmen
 		if problem := chosenSupport(req.BuilderConfig); problem != "" {
 			return NewAssessment{}, problem
 		}
+		if attached, problem = workattach.Read(req.BuilderConfig); problem != "" {
+			return NewAssessment{}, problem
+		}
 		if aligned, problem = chosenAlignment(req.BuilderConfig); problem != "" {
 			return NewAssessment{}, problem
 		}
 	}
 	return NewAssessment{Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished,
-		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces, SchoolClasses: schoolClasses, Alignment: aligned}, ""
+		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces, SchoolClasses: schoolClasses, Alignment: aligned, Attached: attached}, ""
 }
 
 // maxClasses bounds how many classes one piece of work can be set for.

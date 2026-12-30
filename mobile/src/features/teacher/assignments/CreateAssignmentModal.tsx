@@ -18,12 +18,13 @@ import { toggled } from '@/lib/curriculum/alignment';
 import { useProgramme } from '@/lib/curriculum/queries';
 import { toast } from '@/lib/toast';
 
-import type { SavedAssignment } from './assignment-builder-api';
+import { type SavedAssignment, useAttachable } from './assignment-builder-api';
 import {
   ASSESSMENT_FORMATS,
   type AssessmentFormatKey,
   type AssignableClass,
   type AssignmentAttachment,
+  attachmentKey,
   buildAssignmentPayload,
   classesLabel,
   classKey,
@@ -64,7 +65,8 @@ interface ModalProps {
   classes: readonly AssignableClass[];
   classesLoading: boolean;
   classesError: string | null;
-  libraryItems: readonly AssignmentAttachment[];
+  /** What can be attached; null reads it from the API for the class and subject chosen. */
+  libraryItems: readonly AssignmentAttachment[] | null;
   busy: boolean;
   onClose: () => void;
   /** Saves the work once however often it is pressed, and says how many learners published work went to. */
@@ -102,6 +104,8 @@ export function CreateAssignmentModal({
     </Modal>
   );
 }
+
+const WEB_ADDRESS = /^https?:\/\/[^\s/]+/i;
 
 function CreateAssignmentDialogBody({
   seed,
@@ -171,6 +175,8 @@ function CreateAssignmentDialogBody({
   const selectedProgClass = allProgClasses.find((c) => c.id === currClassId) ?? null;
   const selectedProgSubject = selectedProgClass?.subjects.find((s) => s.id === currSubjectId) ?? null;
   const currTopics = useTopics(currClassId, currSubjectId);
+  const attachable = useAttachable(currClassId, currSubjectId, libraryItems === null);
+  const offered = libraryItems ?? attachable.data ?? [];
   const selectedProgTopic = (currTopics.data ?? []).find((t) => t.id === currTopicId) ?? null;
   const currOutcomes = useTopicOutcomes(currTopicId !== null ? [currTopicId] : []);
 
@@ -266,7 +272,7 @@ function CreateAssignmentDialogBody({
   };
 
   const addAttachment = (item: AssignmentAttachment) => {
-    if (attachments.some((a) => a.name === item.name)) return;
+    if (attachments.some((a) => attachmentKey(a) === attachmentKey(item))) return;
     setAttachments((prev) => [...prev, item]);
     toast(`Attached ${item.name}.`);
   };
@@ -276,6 +282,10 @@ function CreateAssignmentDialogBody({
     const url = linkUrl.trim();
     if (!name || !url) {
       setLinkError('Enter both a resource title and link URL.');
+      return;
+    }
+    if (!WEB_ADDRESS.test(url)) {
+      setLinkError('Give the whole web address, starting with https://.');
       return;
     }
     setLinkError(null);
@@ -625,14 +635,14 @@ function CreateAssignmentDialogBody({
                 </View>
 
                 {attachments.map((att) => (
-                  <View key={att.name} style={styles.attachRow}>
+                  <View key={attachmentKey(att)} style={styles.attachRow}>
                     <Icon name="notes" size={13} color={Maple.blue} />
                     <Type role="meta" lines={1} style={styles.flexOne}>
                       {att.name} · {att.meta}
                     </Type>
                     <Tap
                       label={`Remove ${att.name}`}
-                      onPress={() => setAttachments((prev) => prev.filter((x) => x.name !== att.name))}>
+                      onPress={() => setAttachments((prev) => prev.filter((x) => attachmentKey(x) !== attachmentKey(att)))}>
                       <Icon name="close" size={12} color={Maple.muted} />
                     </Tap>
                   </View>
@@ -640,11 +650,12 @@ function CreateAssignmentDialogBody({
 
                 {addingAttach ? (
                   <View style={styles.inlineCard}>
-                    {libraryItems.length > 0 ? (
+                    {attachable.isError && !attachable.data ? <ErrorText message={attachable.error.message} /> : null}
+                    {offered.length > 0 ? (
                       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-                        {libraryItems.slice(0, 6).map((item) => (
+                        {offered.map((item) => (
                           <Tap
-                            key={item.name}
+                            key={attachmentKey(item)}
                             label={`Attach ${item.name}`}
                             onPress={() => {
                               addAttachment(item);

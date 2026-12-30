@@ -131,6 +131,32 @@ paths:
               schema: { $ref: "#/components/schemas/Assessment" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/assessments/attachments/:
+    get:
+      summary: What a teacher can attach to an assignment
+      description: >-
+        The teacher's own library items first, newest first, then their school's and Maple's published ones for the class
+        level and subject. With neither chosen, the class levels and subjects they teach.
+      parameters:
+        - { name: class_level, in: query, schema: { type: integer, format: int64 } }
+        - { name: subject, in: query, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: At most 60 items
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [item, name, meta, mine]
+                      properties: { item: { type: string, format: uuid }, name: { type: string }, meta: { type: string }, mine: { type: boolean } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/assessments/submission/:
     get:
       summary: Submissions the user can see
@@ -31530,6 +31556,18 @@ components:
               properties:
                 mode: { type: string, enum: [guided, light, structured, independent, exam] }
                 prompts: { type: object, description: "A prompt for any of understand, plan, solve and reflect; only for guided, light and structured work", additionalProperties: { type: string, maxLength: 300 } }
+            attachments:
+              type: array
+              maxItems: 20
+              description: What goes with the work, which the learner opens from it. Each is a library item or a web address.
+              items:
+                type: object
+                required: [name]
+                properties:
+                  name: { type: string, maxLength: 200 }
+                  meta: { type: string, maxLength: 200 }
+                  item: { type: string, format: uuid, description: "The teacher's own library item, their school's, or one Maple has published" }
+                  url: { type: string, maxLength: 1000, description: A web address, when there is no item }
             curriculum:
               type: object
               description: What the work is for. Kept as the assignment's topic and learning outcomes; an outcome must belong to the topic.
@@ -37904,7 +37942,7 @@ components:
         steps: { type: array, items: { type: object, required: [title, body], properties: { title: { type: string }, body: { type: string } } } }
         diagram: { type: string, description: A picture's path, or empty }
         graph: { type: string }
-        resources: { type: array, items: { type: object, required: [title, meta, icon, action, href], properties: { title: { type: string }, meta: { type: string }, icon: { type: string }, action: { type: string }, href: { type: string } } } }
+        resources: { type: array, items: { type: object, required: [title, meta, icon, action, href, file_name], properties: { title: { type: string }, meta: { type: string }, icon: { type: string }, action: { type: string, description: "Watch, Download, Read (a book in Maple's library) or Open" }, href: { type: string }, file_name: { type: string, description: "What a file is called on the learner's device; empty for a page or a PDF of Maple's" } } } }
         solution: { type: string }
         final_answer: { type: string }
         code: { type: string }

@@ -11,7 +11,7 @@ import { api } from '@/lib/api/client';
 import { useSubmit } from '@/lib/api/use-submit';
 import type { Assessment } from '@/lib/learning/types';
 
-import type { AssignableClass, CreateAssignmentPayload } from './assignment-builder-data';
+import type { AssignableClass, AssignmentAttachment, CreateAssignmentPayload } from './assignment-builder-data';
 
 export type AssessmentWithConfig = Assessment & {
   builder_config?: Record<string, unknown>;
@@ -38,6 +38,21 @@ export function useAssignmentClasses() {
   });
 }
 
+/** What the teacher can attach: their own files first, then the library's for the class and subject chosen. */
+export function useAttachable(level: number | null, subject: number | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ['teacher', 'attachable', level, subject],
+    enabled,
+    placeholderData: (before: AssignmentAttachment[] | undefined) => before,
+    queryFn: async (): Promise<AssignmentAttachment[]> => {
+      const query = { ...(level ? { class_level: level } : {}), ...(subject ? { subject } : {}) };
+      const { data, error } = await api.GET('/api/v1/assessments/attachments/', { params: { query } });
+      if (error || !data) throw new Error(problem(error, 'Could not load your library.'));
+      return data.results.map(({ item, name, meta }) => ({ item, name, meta }));
+    },
+  });
+}
+
 /** Saves one piece of work per press, however fast the button is pressed twice. */
 export function usePublishTeacherAssignment() {
   const client = useQueryClient();
@@ -53,6 +68,7 @@ export function usePublishTeacherAssignment() {
             class_ids: [...rest.class_ids],
             school_class_ids: [...rest.school_class_ids],
             rubric: rubric.map((r) => ({ ...r })),
+            attachments: rest.attachments.map((a) => ({ ...a })),
             ...(curriculum ? { curriculum: { ...curriculum, outcome_ids: [...curriculum.outcome_ids] } } : {}),
           },
         },

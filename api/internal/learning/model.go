@@ -101,6 +101,8 @@ type NewAssessment struct {
 	SchoolClasses []int64
 	// Alignment is the work's topic, outcomes and rubric (builder_config.curriculum and .rubric).
 	Alignment Alignment
+	// Attached are the library items that go with the work (builder_config.attachments).
+	Attached []string
 }
 
 // ---- decimals ---------------------------------------------------------------

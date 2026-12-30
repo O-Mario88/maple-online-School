@@ -39,7 +39,6 @@ import {
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import type { Submitted } from '@/lib/api/use-submit';
 import { useMyAssignments } from '@/lib/learning/queries';
-import { useLibrary } from '@/lib/library/queries';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { AssignmentBuilder } from '@/mock/teacher-assignment-new';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
@@ -128,7 +127,6 @@ export function LiveTeacherAssignmentsHubScreen({
   const assignmentsQuery = useMyAssignments();
   const gradingQuery = useTeacherGradingApi(resolvedAssignmentId);
   const classesQuery = useAssignmentClasses();
-  const libraryQuery = useLibrary('');
   const activityWork = useWaitingActivityWork();
   const teams = useWaitingTeams();
   const exercises = useStaffExercises();
@@ -137,16 +135,6 @@ export function LiveTeacherAssignmentsHubScreen({
   const items = useMemo<RecentAssignmentItem[]>(
     () => ((assignmentsQuery.data ?? []) as AssessmentWithConfig[]).map(toAssignmentItem),
     [assignmentsQuery.data],
-  );
-
-  const libraryItems = useMemo<AssignmentAttachment[]>(
-    () =>
-      (libraryQuery.data ?? []).slice(0, 12).map((item) => ({
-        name: item.title,
-        meta: `${item.subject_name || 'Library'} · ${item.content_type}`,
-        url: item.external_url || item.file_url || undefined,
-      })),
-    [libraryQuery.data],
   );
 
   return (
@@ -166,7 +154,7 @@ export function LiveTeacherAssignmentsHubScreen({
       classes={classesQuery.data ?? NO_CLASSES}
       classesLoading={classesQuery.isPending && !classesQuery.data}
       classesError={classesQuery.isError && !classesQuery.data ? classesQuery.error.message : null}
-      libraryItems={libraryItems}
+      libraryItems={null}
       createBusy={publish.busy}
       onCreateAssignment={publish.submit}
       renderMarking={(assignmentId, onOpenCreate) => (
@@ -290,7 +278,7 @@ interface HubProps {
   classes: readonly AssignableClass[];
   classesLoading: boolean;
   classesError: string | null;
-  libraryItems: readonly AssignmentAttachment[];
+  libraryItems: readonly AssignmentAttachment[] | null;
   createBusy: boolean;
   onCreateAssignment: (payload: CreateAssignmentPayload) => Promise<Submitted<SavedAssignment>>;
   renderMarking: (assignmentId: number | undefined, onOpenCreate: () => void) => React.ReactNode;

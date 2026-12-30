@@ -11,6 +11,11 @@ const mockTopics = Array.from({ length: 14 }, (_, i) => ({ id: i + 1, name: `Top
 const mockOutcomes = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, code: '', description: `Outcome number ${i + 1}` }));
 jest.mock('@/features/command/alignment/alignment-api', () => ({ useTopics: (level: number | null, subject: number | null) => ({ data: level && subject ? mockTopics : [] }) }));
 jest.mock('@/features/teacher/activities/activities-api', () => ({ useTopicOutcomes: (ids: number[]) => ({ outcomes: ids.length ? mockOutcomes : [] }) }));
+const mockAttachable = jest.fn((level: number | null, _subject: number | null, _on: boolean) => ({
+  isError: false,
+  data: level === 11 ? [{ item: 'f1', name: 'My S1 notes', meta: 'S1 · Notes' }, ...Array.from({ length: 9 }, (_, i) => ({ item: `b${i}`, name: 'Learner’s book', meta: `S1 · Book ${i + 1}` }))] : [],
+}));
+jest.mock('./assignment-builder-api', () => ({ useAttachable: (level: number | null, subject: number | null, on: boolean) => mockAttachable(level, subject, on) }));
 jest.mock('@/lib/curriculum/queries', () => ({ useProgramme: () => ({ data: { tracks: [{ levels: [{ classes: [{ id: 11, name: 'S1', short_name: 'S1', subjects: [{ id: 2, name: 'Mathematics' }] }] }] }] } }) }));
 
 it('offers every topic of the subject and every outcome of the topic', async () => {
@@ -25,4 +30,40 @@ it('offers every topic of the subject and every outcome of the topic', async () 
   expect(screen.getAllByLabelText(/^Topic Topic number/)).toHaveLength(14);
   await fireEvent.press(screen.getByLabelText('Topic Topic number 14'));
   expect(screen.getAllByLabelText(/^Outcome number/)).toHaveLength(10);
+});
+
+it('offers everything the teacher can attach at the class level, and sends the item itself (audit A29)', async () => {
+  const onSubmit = jest.fn(async (_: unknown) => ({ status: 'ignored' as const }));
+  await render(
+    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1280, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+      <CreateAssignmentModal
+        visible
+        seed={{ title: 'School garden', instructions: 'Read the notes.' }}
+        classes={[{ kind: 'school_class', id: 5, title: 'S1', detail: '', learnerIds: [1] }]}
+        classesLoading={false}
+        classesError={null}
+        libraryItems={null}
+        busy={false}
+        onClose={jest.fn()}
+        onSubmit={onSubmit}
+      />
+    </SafeAreaProvider>,
+  );
+  await fireEvent.press(screen.getByLabelText(/^Class S1/));
+  await fireEvent.press(screen.getByText('+ Attach Resource'));
+  expect(screen.getAllByLabelText(/^Attach Learner’s book/)).toHaveLength(9);
+  await fireEvent.press(screen.getByLabelText('Attach My S1 notes'));
+
+  await fireEvent.press(screen.getByText('+ Attach Resource'));
+  await fireEvent.changeText(screen.getByLabelText('Resource Title'), 'Garden site');
+  await fireEvent.changeText(screen.getByLabelText('URL'), 'garden.example.com');
+  await fireEvent.press(screen.getByText('Attach Link'));
+  expect(screen.getByText('Give the whole web address, starting with https://.')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('URL'), 'https://garden.example.com');
+  await fireEvent.press(screen.getByText('Attach Link'));
+
+  await fireEvent.press(screen.getByText(/^Publish/));
+  expect(onSubmit.mock.calls[0][0]).toMatchObject({
+    builder_config: { attachments: [{ item: 'f1', name: 'My S1 notes' }, { name: 'Garden site', url: 'https://garden.example.com' }] },
+  });
 });

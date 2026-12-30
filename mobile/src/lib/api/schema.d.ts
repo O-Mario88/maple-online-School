@@ -332,6 +332,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assessments/attachments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a teacher can attach to an assignment
+         * @description The teacher's own library items first, newest first, then their school's and Maple's published ones for the class level and subject. With neither chosen, the class levels and subjects they teach.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    class_level?: number;
+                    subject?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description At most 60 items */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: {
+                                /** Format: uuid */
+                                item: string;
+                                name: string;
+                                meta: string;
+                                mine: boolean;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assessments/submission/": {
         parameters: {
             query?: never;
@@ -73889,6 +73941,18 @@ export interface components {
                         [key: string]: string;
                     };
                 };
+                /** @description What goes with the work, which the learner opens from it. Each is a library item or a web address. */
+                attachments?: {
+                    name: string;
+                    meta?: string;
+                    /**
+                     * Format: uuid
+                     * @description The teacher's own library item, their school's, or one Maple has published
+                     */
+                    item?: string;
+                    /** @description A web address */
+                    url?: string;
+                }[];
                 /** @description What the work is for. Kept as the assignment's topic and learning outcomes; an outcome must belong to the topic. */
                 curriculum?: {
                     /** Format: int64 */
@@ -80852,8 +80916,11 @@ export interface components {
                 title: string;
                 meta: string;
                 icon: string;
+                /** @description Watch, Download, Read (a book in Maple's library) or Open */
                 action: string;
                 href: string;
+                /** @description What a file is called on the learner's device; empty for a page or a PDF of Maple's */
+                file_name: string;
             }[];
             solution: string;
             final_answer: string;

@@ -37,8 +37,13 @@ export interface RubricRow {
 export interface AssignmentAttachment {
   readonly name: string;
   readonly meta: string;
+  /** The library item it is, or the web address of a link. */
+  readonly item?: string;
   readonly url?: string;
 }
+
+/** Two files can share a title, so an attachment is told apart by what it opens. */
+export const attachmentKey = (a: AssignmentAttachment): string => a.item ?? a.url ?? a.name;
 
 /** A class the teacher can set work for. A space and a school class can share an id, so `kind` is part of which it is. */
 export interface AssignableClass {

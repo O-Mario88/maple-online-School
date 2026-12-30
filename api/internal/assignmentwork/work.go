@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/workattach"
 	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
 )
 
@@ -43,6 +44,8 @@ type Resource struct {
 	Icon   string `json:"icon"`
 	Action string `json:"action"`
 	Href   string `json:"href"`
+	// FileName is what a file is called on the learner's device; empty for a page, or a file that is a PDF.
+	FileName string `json:"file_name"`
 }
 
 // Viva is the learner's spoken explanation: whether the teacher asked for one, and how long it may be.
@@ -122,7 +125,7 @@ func (h *Handler) read(ctx context.Context, learnerID int64, ref string) (Work, 
 	if err != nil {
 		return Work{}, err
 	}
-	rows, err := h.pool.Query(ctx, `SELECT title, meta, icon_asset, action_label, href FROM learner_assignment_resources WHERE brief_id = $1 ORDER BY sort_order, id`, id)
+	rows, err := h.pool.Query(ctx, `SELECT title, meta, icon_asset, action_label, href, '' FROM learner_assignment_resources WHERE brief_id = $1 ORDER BY sort_order, id`, id)
 	if err != nil {
 		return Work{}, fmt.Errorf("read the resources: %w", err)
 	}
@@ -131,6 +134,13 @@ func (h *Handler) read(ctx context.Context, learnerID int64, ref string) (Work, 
 	}
 	b.work.Rubric = []workrubric.Line{}
 	if b.assessment != nil {
+		attached, err := workattach.Of(ctx, h.pool, *b.assessment, h.files, time.Now())
+		if err != nil {
+			return Work{}, err
+		}
+		for _, a := range attached {
+			b.work.Resources = append(b.work.Resources, Resource{Title: a.Title, Meta: a.Meta, Action: a.Action, Href: a.Href, FileName: a.FileName})
+		}
 		if b.work.Rubric, err = workrubric.Of(ctx, h.pool, *b.assessment); err != nil {
 			return Work{}, err
 		}

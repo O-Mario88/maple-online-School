@@ -48,7 +48,7 @@ function pageFrom(w: Sample, thinking: Thinking | null): WorkPage {
     steps: [...w.steps],
     diagram: w.diagram,
     graph: addressOf(w.graph),
-    resources: w.resources.map((r) => ({ title: r.title, meta: r.meta, icon: '', action: r.action, href: hrefOf(r.opens) })),
+    resources: w.resources.map((r) => ({ title: r.title, meta: r.meta, icon: '', action: r.action, href: hrefOf(r.opens), file_name: '' })),
     solution: w.solution,
     final_answer: w.finalAnswer,
     code: w.code,

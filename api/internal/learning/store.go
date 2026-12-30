@@ -15,6 +15,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
+	"github.com/O-Mario88/maple-online-School/api/internal/workattach"
 	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
 
@@ -134,6 +135,9 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 		if own != int64(len(in.SchoolClasses)) {
 			return Assessment{}, ErrNotYourClass
 		}
+	}
+	if err := workattach.Check(ctx, tx, in.CreatedBy, in.Attached); err != nil {
+		return Assessment{}, err
 	}
 	row, err := q.CreateAssessment(ctx, dbgen.CreateAssessmentParams{
 		Title: in.Title, Instructions: in.Instructions, Type: in.Type, Source: "manual_school_test",
@@ -448,4 +452,9 @@ func withGradeContext(r dbgen.ListStaffGradesRow) Grade {
 		Assessment: r.AssessmentID, AssessmentTitle: r.AssessmentTitle, MaxScore: decimalString(r.MaxScore),
 		Student: r.StudentID, StudentName: r.StudentName,
 	}
+}
+
+// Attachable is what the teacher can attach to work at a class level and subject.
+func (s *PostgresStore) Attachable(ctx context.Context, teacher int64, at workattach.Place) ([]workattach.Choice, error) {
+	return workattach.Choices(ctx, s.pool, teacher, at)
 }
