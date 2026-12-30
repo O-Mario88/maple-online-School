@@ -23,6 +23,8 @@ var whySuggested = map[string]string{
 	levelFurtherPractice: "Marked work shows this needs more practice.",
 	levelDeveloping:      "Marked work shows this is still developing.",
 	reasonPracticeGap:    "Practice on this shows a gap.",
+	reasonMarkedBelow:    "The last assignment on this lost marks.",
+	reasonGoFurther:      "Marked work shows this well. This is harder work on it.",
 }
 
 // NextSteps is what the learner should do next, as v may see it: the one list their plan, Progress and Skill Tree show.

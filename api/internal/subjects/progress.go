@@ -44,6 +44,7 @@ type progressInput struct {
 	exercises     []dbgen.ProgressExercisesRow
 	byOutcome     []dbgen.ExerciseOutcomeBestsRow // of the exercises whose questions practise outcomes of their own
 	evidence      []dbgen.ProgressEvidenceRow     // newest first
+	marked        map[int64]float64               // by topic, the latest assignment's mark where it speaks for the topic alone
 	skills        []dbgen.ProgressSkillsRow
 	transferred   map[int64]bool          // the outcomes shown again on unfamiliar work
 	study         map[int64]studyrecs.Set // by outcome, what a teacher set and still stands
@@ -306,6 +307,14 @@ func (h *Handler) gatherWork(ctx context.Context, learnerID int64, in *progressI
 	}
 	if in.evidence, err = h.q.ProgressEvidence(ctx, learnerID); err != nil {
 		return fmt.Errorf("evidence: %w", err)
+	}
+	marked, err := h.q.ProgressMarkedTopics(ctx, learnerID)
+	if err != nil {
+		return fmt.Errorf("marked assignments: %w", err)
+	}
+	in.marked = map[int64]float64{}
+	for _, m := range marked {
+		in.marked[m.TopicID] = m.Percent
 	}
 	transferred, err := h.q.ProgressTransferred(ctx, learnerID)
 	if err != nil {

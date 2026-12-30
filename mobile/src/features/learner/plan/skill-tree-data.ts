@@ -1,7 +1,7 @@
 /**
  * The learner's Skill Tree on the mastery API (GET /api/v1/learner/mastery/), in the shape the designed tree draws
- * (lib/progress): for each subject with skills, its first topic is the root and the next four are the branches with
- * their own skills as key skills; the branches lead down to feedback on the learner's progress with what to do next.
+ * (lib/progress): for each subject with skills, the first of its drawn topics is the root and the other four are the
+ * branches with their own skills as key skills; the branches lead down to feedback on the learner's progress with what to do next.
  */
 import { iconArt } from '@/components/picture';
 import type { SubjectProgressPage } from '@/lib/curriculum/progress';
@@ -12,8 +12,8 @@ import { subjectArt } from '@/lib/library/hub-from-api';
 import type { ActivityDay, MasteryIntelligence, SkillMasteryNode, TopicHeatmapCell } from '@/lib/mastery/mastery';
 import { bandOf, type CbcLevel, type Feedback, LEVEL_BAND, type Leaf, type Recommendation, type SkillTree, type Topic } from '@/lib/progress';
 
-/** The design's tree has room for four branches under its root. */
-const BRANCHES = 4;
+/** The design's tree has room for a root and four branches. */
+const DRAWN = 5;
 
 export interface TreeSubject {
   key: string;
@@ -55,9 +55,10 @@ function counts(t: TopicHeatmapCell, outcomes: TopicOutcomes): { done: number; t
 
 /**
  * The percentage a topic shows. Edwin, 17 Dec 2026: every node shows its percentage. So a topic with marked work but too
- * little published for a score shows what the work comes to so far; without `score_so_far` it would read "–".
+ * little published for a score, or none of it at the standard yet, shows what the work was given: 15 out of 20 never
+ * reads as 0%. A topic with nothing marked shows "–".
  */
-const percentOf = (t: TopicHeatmapCell | undefined): number | null => t?.weighted_mastery_score ?? t?.score_so_far ?? null;
+const percentOf = (t: TopicHeatmapCell | undefined): number | null => t?.weighted_mastery_score || (t?.score_so_far ?? t?.weighted_mastery_score ?? null);
 
 /** The tree's node for a topic. The curriculum records no order between a class's topics, so none locks another. */
 function nodeOf(t: TopicHeatmapCell, outcomes: TopicOutcomes) {
@@ -74,8 +75,19 @@ function branchOf(t: TopicHeatmapCell, skills: readonly SkillMasteryNode[], outc
   };
 }
 
+/**
+ * The topics the tree has room for, in the syllabus's order: those with a next step, then those with marked work, the
+ * latest first, then the first topics of the syllabus. So what a learner has shown is never left off their tree.
+ */
+function drawnOf(topics: readonly TopicHeatmapCell[], next: readonly string[]): TopicHeatmapCell[] {
+  const marked = topics.filter((t) => percentOf(t) !== null).reverse();
+  const wanted = [...topics.filter((t) => next.includes(t.topic_id)), ...marked, ...topics].map((t) => t.topic_id);
+  const drawn = new Set([...new Set(wanted)].slice(0, DRAWN));
+  return topics.filter((t) => drawn.has(t.topic_id));
+}
+
 function treeOf(topics: readonly TopicHeatmapCell[], skills: readonly SkillMasteryNode[], outcomes: TopicOutcomes): SkillTree {
-  const branches = topics.slice(1, 1 + BRANCHES).map((t) => branchOf(t, skills, outcomes));
+  const branches = topics.slice(1).map((t) => branchOf(t, skills, outcomes));
   const { prereq: _none, ...root } = nodeOf(topics[0], outcomes);
   return { root, topics: branches };
 }
@@ -143,6 +155,8 @@ export function skillTreeSubjects(api: MasteryIntelligence, outcomes: TopicOutco
     const all = topics.map((t) => counts(t, outcomes));
     const done = all.reduce((n, c) => n + c.done, 0);
     const total = all.reduce((n, c) => n + c.total, 0);
+    const feedback = feedbackOf(api, s.subject_name, topics, outcomes, done, total, learner);
+    const next = feedback.recommendations.map((r) => r.pick.topic ?? r.pick.id);
     return [
       {
         key: s.subject_key,
@@ -150,8 +164,8 @@ export function skillTreeSubjects(api: MasteryIntelligence, outcomes: TopicOutco
         short: s.subject_name,
         done,
         total,
-        tree: treeOf(topics, skills, outcomes),
-        feedback: feedbackOf(api, s.subject_name, topics, outcomes, done, total, learner),
+        tree: treeOf(drawnOf(topics, next), skills, outcomes),
+        feedback,
       },
     ];
   });

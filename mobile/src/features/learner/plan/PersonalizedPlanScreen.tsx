@@ -144,12 +144,13 @@ function useResolvedPlan(): Resolved {
     const firstLevel = lib?.context.levels[0];
     const level = firstLevel ? `${levelLabel(firstLevel.name)} · ${lib?.context.curriculum || 'Uganda CBC'}` : 'Uganda CBC';
 
-    // Topics covered in each subject the records show, the most covered class where a subject repeats.
+    // What the learner has opened, attended and handed in of each subject, the furthest class where a subject repeats.
     const coverage: Record<string, { done: number; of: number }> = {};
     for (const s of prog?.subjects ?? []) {
       const had = coverage[s.subject.name];
       const share = (c: { done: number; of: number }) => (c.of > 0 ? c.done / c.of : 0);
-      if (!had || share(s.coverage) > share(had)) coverage[s.subject.name] = s.coverage;
+      const mine = { done: s.coverage.done + s.activities.done, of: s.coverage.of + s.activities.of };
+      if (!had || share(mine) > share(had)) coverage[s.subject.name] = mine;
     }
 
     const pendingWork = studentWork(assignmentsQuery.data ?? [], submissionsQuery.data ?? [], gradesQuery.data ?? []).filter((w) => w.state === 'todo');

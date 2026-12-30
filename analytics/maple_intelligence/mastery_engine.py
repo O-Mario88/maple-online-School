@@ -85,9 +85,11 @@ class SkillMasteryResult:
     outcomes_total: int = 0
     outcomes_assessed: int = 0
     outcomes_demonstrated: int = 0
-    # What the marked work comes to so far where too little is published for a score. It is for display alone: no
-    # average, gap, history or report is worked out from it.
+    # What the marked work was given, on average, while none of it counts towards a score yet: too little is published,
+    # or none of it is at the standard. It is for display alone: no average, gap, history or report is worked out from it.
     score_so_far: float | None = None
+    # Marked work fell short of its standard, and no teacher has seen the learner show what it was on since.
+    missed_work: bool = False
 
 
 @dataclass
@@ -352,6 +354,22 @@ def calculate_skill_mastery(
     outcomes_total = len(set(skill.learning_outcome_ids) | set(outcomes))
     outcomes_demonstrated = sum(1 for r in outcomes.values() if r.demonstrated)
 
+    def still_missed(outcome_ids: Sequence[str], when: str | None) -> bool:
+        levels = [outcomes.get(o) for o in outcome_ids]
+        return not levels or not all(r is not None and r.demonstrated and (r.assessed_at or "") > (when or "") for r in levels)
+
+    missed_work = (
+        any(
+            a.validly_marked and (_assignment_pct(a) or 0.0) < pol.assignment_mastery_threshold and still_missed(a.outcome_ids, a.assessed_at)
+            for a in req_asg_items
+        )
+        or any(e.completed and not _exercise_fully_passed(e, pol) and still_missed(e.outcome_ids, e.completed_at) for e in req_ex_items)
+        or any(
+            p.completed and p.validly_marked and not _past_paper_qualifies(p, pol)[0] and still_missed(p.outcome_ids, p.completed_at)
+            for p in req_pp_items
+        )
+    )
+
     # --- 5. Platform Content Availability Check (§24 — never blame learner for missing content) ---
     missing_platform_content = (
         (plan.required_assignments > 0 and plan.published_assignments < plan.required_assignments)
@@ -360,7 +378,8 @@ def calculate_skill_mastery(
     )
 
     scored_evidence = bool(req_asg_items or req_ex_items or req_pp_items)
-    any_evidence = scored_evidence or bool(skill_pr)
+    opt_asg_scores = [pct for a in opt_asg_items if a.validly_marked and (pct := _assignment_pct(a)) is not None]
+    any_evidence = scored_evidence or bool(skill_pr) or bool(opt_asg_scores)
 
     # --- 6. Weighted Mastery Score (Part G §20 — no silent weight redistribution!) ---
     all_required_denominators_present = (
@@ -377,10 +396,18 @@ def calculate_skill_mastery(
             + (ex_mastery_pct or 0.0) * pol.exercise_weight
             + (pp_mastery_pct or 0.0) * pol.past_paper_weight
         )
-        if missing_platform_content:
-            score_so_far = worked_out
-        else:
+        if not missing_platform_content:
             weighted_score = worked_out
+    if not weighted_score:
+        marked_papers = [
+            topic if topic is not None else overall
+            for p in req_pp_items
+            if p.completed and p.validly_marked
+            for _, overall, topic in [_past_paper_qualifies(p, pol)]
+        ]
+        score_so_far = _average_mark(
+            (asg_marked_scores + opt_asg_scores, pol.assignment_weight), (ex_scores, pol.exercise_weight), (marked_papers, pol.past_paper_weight)
+        )
 
     # --- 7. Qualification Gates & Status (Part G §22–24) ---
     qual_reasons: list[str] = []
@@ -531,7 +558,16 @@ def calculate_skill_mastery(
         outcomes_assessed=len(outcomes),
         outcomes_demonstrated=outcomes_demonstrated,
         score_so_far=score_so_far,
+        missed_work=missed_work,
     )
+
+
+def _average_mark(*kinds: tuple[Sequence[float], float]) -> float | None:
+    """The average of each kind of marked work at the policy's weights, over the kinds there is any of; None with none."""
+    marked = [(sum(scores) / len(scores), weight) for scores, weight in kinds if scores and weight > 0]
+    if not marked:
+        return None
+    return sum(score * weight for score, weight in marked) / sum(weight for _, weight in marked)
 
 
 def _average_of_all(group: Sequence[SkillMasteryResult]) -> float | None:
@@ -542,10 +578,11 @@ def _average_of_all(group: Sequence[SkillMasteryResult]) -> float | None:
 
 
 def _so_far(group: Sequence[SkillMasteryResult]) -> float | None:
-    """What a topic without a score comes to so far, over all its skills; None while none has marked work."""
-    if all(s.score_so_far is None for s in group) or any(s.weighted_mastery_score is not None for s in group):
+    """What the marked work on a topic with no score yet was given, over the skills that have any; None while none has."""
+    marked = [s.score_so_far for s in group if s.score_so_far is not None]
+    if not marked or any(s.weighted_mastery_score for s in group):
         return None
-    return sum((s.score_so_far or 0.0) for s in group) / len(group)
+    return sum(marked) / len(marked)
 
 
 def aggregate_topic_mastery(

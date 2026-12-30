@@ -54,6 +54,15 @@ describe("the learner's skill tree from the mastery API", () => {
     expect(skillTreeSubjects(six)[0].total).toBe(10);
   });
 
+  it('draws the topics with marked work or a next step wherever they come in the syllabus, still in its order', () => {
+    const later = [topic('maths', '6', 'Vectors', 0, 1), { ...topic('maths', '7', 'Business Arithmetic', 0, 1, 0), score_so_far: 90 }, topic('maths', '8', 'Sets', 0, 1)];
+    const eight = { ...api, topics: [...api.topics, ...later], recommendations: [{ topic_id: '8', topic_name: 'Sets', priority: 1, title: 'Revisit Sets', steps: [], estimated_minutes: 20 }] } as unknown as MasteryIntelligence;
+    const { tree } = skillTreeSubjects(eight)[0];
+    expect([tree.root, ...tree.topics].map((t) => t.name)).toEqual(['Numbers', 'Fractions', 'Algebra', 'Business Arithmetic', 'Sets']);
+    // Marked 9 out of 10 with no score yet: what the work was given, never 0%.
+    expect(tree.topics[2].percent).toBe(90);
+  });
+
   it("gives a topic its own skills as key skills, leaving out one that only repeats the topic's name", () => {
     const fractions = subjects[0].tree.topics[0];
     expect(fractions.leaves.map((l) => [l.name, l.percent])).toEqual([

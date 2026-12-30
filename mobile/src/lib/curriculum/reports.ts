@@ -76,6 +76,8 @@ const REASONS: Readonly<Record<Recommendation['reason'], string>> = {
   further_practice: 'Their teacher recommends more practice on this',
   developing: 'Developing: more practice will help',
   practice_gap: 'Their practice on this shows a gap',
+  marked_below: 'Their last assignment on this lost marks',
+  go_further: 'They have shown this well and can try harder work',
 };
 
 /** Why an outcome needs support, said to a parent. */

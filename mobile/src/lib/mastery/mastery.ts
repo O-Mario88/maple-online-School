@@ -100,7 +100,7 @@ export interface TopicHeatmapCell {
   assessed_coverage_pct: number;
   weighted_mastery_score: number | null;
   status: MasteryStatus;
-  /** What the marked work comes to so far, where too little is published on the topic for a score. */
+  /** What the marked work comes to so far, while the topic has no score or none above 0. */
   score_so_far?: number | null;
 }
 

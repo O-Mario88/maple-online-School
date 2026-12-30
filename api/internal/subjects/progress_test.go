@@ -220,3 +220,37 @@ func TestSkillsComeOnlyFromAssessedWork(t *testing.T) {
 		t.Errorf("what can help next = %+v", next)
 	}
 }
+
+// Audit A09: work marked 15 out of 20 against no outcome, and a learner who showed everything, both read "Nothing to do next".
+func TestAnAssignmentThatFellShortAndATopicShownWellBothLeadSomewhere(t *testing.T) {
+	s := subjectInput{Subject: Subject{Key: "class-1", Name: "Maths"},
+		topics:   []Topic{{ID: 10, Name: "Fractions"}, {ID: 11, Name: "Ratio"}, {ID: 12, Name: "Sets"}, {ID: 13, Name: "Angles"}},
+		outcomes: []dbgen.CoverageOutcomesRow{{ID: 1, TopicID: 10}, {ID: 2, TopicID: 11}, {ID: 3, TopicID: 11}, {ID: 4, TopicID: 13}}}
+	v := view{s: s, teams: map[int64]dbgen.ProgressTeamsRow{}, marked: map[int64]float64{10: 75, 12: 80},
+		evidence: evidenceByOutcome([]dbgen.ProgressEvidenceRow{evidenceAt(2, "demonstrating"), evidenceAt(4, "demonstrating")}),
+		exercises: []dbgen.ProgressExercisesRow{
+			{ID: 100, Title: "Adding", TopicID: 10, Difficulty: "foundation", Best: -1},
+			{ID: 101, Title: "Easy ratio", TopicID: 11, Difficulty: "standard", Best: -1},
+			{ID: 102, Title: "Hard ratio", TopicID: 11, Difficulty: "advanced", Best: -1},
+			{ID: 103, Title: "Easy angles", TopicID: 13, Difficulty: "standard", Best: -1},
+		}}
+	recs := recommendationsOf([]view{v}, nil)
+	// The mark at the standard needs nothing, and the topic with nothing harder on it is left out.
+	if len(recs) != 2 {
+		t.Fatalf("recommendations = %+v", recs)
+	}
+	if r := recs[0]; r.TopicID != 10 || r.Reason != "marked_below" || r.Outcome != nil || r.Exercise == nil || r.Exercise.ID != 100 {
+		t.Errorf("the assignment that fell short: %+v", r)
+	}
+	if r := recs[1]; r.TopicID != 11 || r.Reason != "go_further" || r.Exercise == nil || r.Exercise.ID != 102 {
+		t.Errorf("harder work on what was shown: %+v", r)
+	}
+	if steps := stepsOf([]view{v}, recs); len(steps) != 2 || steps[0].Why == "" || steps[1].Why == "" {
+		t.Errorf("steps = %+v", steps)
+	}
+	// Once an outcome of the topic needs work, that is the step.
+	v.evidence[3] = []dbgen.ProgressEvidenceRow{evidenceAt(3, "developing")}
+	if recs := recommendationsOf([]view{v}, nil); len(recs) != 2 || recs[0].Reason != "developing" || recs[1].Reason != "marked_below" {
+		t.Errorf("with an outcome to work on: %+v", recs)
+	}
+}

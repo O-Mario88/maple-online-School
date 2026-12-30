@@ -90,7 +90,7 @@ LIMIT 20;
 -- name: ProgressExercises :many
 -- The exercises of the learner's classes and subjects that they may see, with how often they tried each, their best
 -- checked try as a percentage (-1 until a try is checked) and when they last tried it.
-SELECT e.id, e.title, e.class_level_id, e.subject_id, e.topic_id, e.outcome_id,
+SELECT e.id, e.title, e.class_level_id, e.subject_id, e.topic_id, e.outcome_id, e.difficulty,
        (SELECT count(*) FROM exercise_attempts x WHERE x.exercise_id = e.id AND x.learner_id = sqlc.arg(learner_id))::int AS attempts,
        COALESCE((SELECT max(round(x.score * 100.0 / NULLIF(x.max_score, 0))) FROM exercise_attempts x
                  WHERE x.exercise_id = e.id AND x.learner_id = sqlc.arg(learner_id) AND x.checked), -1)::int AS best,
@@ -136,6 +136,32 @@ LEFT JOIN assessments_assessment w ON w.id = sub.assessment_id
 LEFT JOIN accounts_user u ON u.id = ev.verified_by
 WHERE ev.learner_id = sqlc.arg(learner_id) AND ev.superseded_at IS NULL
 ORDER BY ev.recorded_at DESC, ev.id DESC;
+
+-- name: TopicsStarted :many
+-- Which of the topics the learner has handed in an assignment or an activity on, or tried an exercise on.
+SELECT t.id FROM curriculum_topic t
+WHERE t.id = ANY(sqlc.arg(topic_ids)::bigint[])
+  AND (EXISTS (SELECT 1 FROM assessments_submission s JOIN assessments_assessment a ON a.id = s.assessment_id
+               WHERE a.topic_id = t.id AND s.student_id = sqlc.arg(learner_id) AND s.submitted_at IS NOT NULL)
+       OR EXISTS (SELECT 1 FROM activity_attempts at JOIN learning_activity_topics lt ON lt.activity_id = at.activity_id
+                  WHERE lt.topic_id = t.id AND at.learner_id = sqlc.arg(learner_id) AND at.submitted_at IS NOT NULL)
+       OR EXISTS (SELECT 1 FROM exercise_attempts x JOIN exercises e ON e.id = x.exercise_id
+                  WHERE e.topic_id = t.id AND x.learner_id = sqlc.arg(learner_id)));
+
+-- name: ProgressMarkedTopics :many
+-- The learner's latest marked assignment on each topic that speaks for the topic alone: its rubric named no outcome, and
+-- no teacher has assessed an outcome of the topic since.
+SELECT m.topic_id::bigint AS topic_id, m.percent::float8 AS percent
+FROM (SELECT DISTINCT ON (a.topic_id) a.topic_id, g.score * 100 / a.max_score AS percent, g.graded_at
+      FROM grading_graderecord g
+      JOIN assessments_submission s ON s.id = g.submission_id
+      JOIN assessments_assessment a ON a.id = s.assessment_id
+      WHERE s.student_id = sqlc.arg(learner_id) AND a.topic_id IS NOT NULL AND a.max_score > 0
+      ORDER BY a.topic_id, g.graded_at DESC, g.id DESC) m
+WHERE NOT EXISTS (SELECT 1 FROM competency_evidence e JOIN curriculum_topiccompetency o ON o.id = e.competency_id
+                  WHERE e.learner_id = sqlc.arg(learner_id) AND o.topic_id = m.topic_id AND e.superseded_at IS NULL
+                    AND e.recorded_at >= m.graded_at)
+ORDER BY m.topic_id;
 
 -- name: ProgressSkills :many
 -- Generic skills by id, in the framework's order.

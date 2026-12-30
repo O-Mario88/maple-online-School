@@ -132,7 +132,7 @@ func feedbackEntry(in progressInput, a dbgen.ProgressActivitiesRow, stage, text,
 }
 
 // recommendationsOf points at the outcomes to work on: what a teacher set study for first, then further practice, then
-// developing, then practice gaps.
+// developing, then practice gaps and assignments that fell short, and last harder work on what they have shown.
 func recommendationsOf(views []view, study map[int64]studyrecs.Set) []Recommendation {
 	out := []Recommendation{}
 	for _, v := range views {
@@ -154,8 +154,10 @@ func recommendationsOf(views []view, study map[int64]studyrecs.Set) []Recommenda
 				Exercise: v.nextExercise(o.ID), Activity: v.nextActivity(o.TopicID)})
 		}
 		out = append(out, v.topicGaps(names)...)
+		out = append(out, v.topicMarks(names, out)...)
+		out = append(out, v.goFurther(names, out)...)
 	}
-	rank := map[string]int{reasonStudySet: 0, levelFurtherPractice: 1, levelDeveloping: 2, reasonPracticeGap: 3}
+	rank := map[string]int{reasonStudySet: 0, levelFurtherPractice: 1, levelDeveloping: 2, reasonPracticeGap: 3, reasonMarkedBelow: 3, reasonGoFurther: 4}
 	slices.SortStableFunc(out, func(a, b Recommendation) int { return rank[a.Reason] - rank[b.Reason] })
 	return out
 }
@@ -172,6 +174,55 @@ func (v view) topicGaps(names map[int64]string) []Recommendation {
 			Reason: reasonPracticeGap, Exercise: &Ref{ID: e.ID, Title: e.Title}, Activity: v.nextActivity(e.TopicID)})
 	}
 	return out
+}
+
+func named(recs []Recommendation, subject string, topic int64) bool {
+	return slices.ContainsFunc(recs, func(r Recommendation) bool { return r.SubjectKey == subject && r.TopicID == topic })
+}
+
+// topicMarks are the topics whose latest assignment fell short and which nothing else recommends.
+func (v view) topicMarks(names map[int64]string, already []Recommendation) []Recommendation {
+	out := []Recommendation{}
+	for _, t := range v.s.topics {
+		percent, ok := v.marked[t.ID]
+		if !ok || percent >= markStandard || named(already, v.s.Key, t.ID) {
+			continue
+		}
+		out = append(out, Recommendation{SubjectKey: v.s.Key, SubjectName: v.s.Name, TopicID: t.ID, TopicName: names[t.ID],
+			Reason: reasonMarkedBelow, Exercise: v.topicExercise(t.ID, ""), Activity: v.nextActivity(t.ID)})
+	}
+	return out
+}
+
+// goFurther is harder work on each topic where the learner has shown an outcome and nothing assessed needs work: an
+// advanced exercise not yet secure, else an activity not handed in. A topic with neither is left out.
+func (v view) goFurther(names map[int64]string, already []Recommendation) []Recommendation {
+	out := []Recommendation{}
+	for _, t := range v.s.topics {
+		shown := slices.ContainsFunc(v.s.outcomes, func(o dbgen.CoverageOutcomesRow) bool {
+			return o.TopicID == t.ID && v.level(o.ID) == levelDemonstrating
+		})
+		if !shown || named(already, v.s.Key, t.ID) {
+			continue
+		}
+		exercise, activity := v.topicExercise(t.ID, hardest), v.nextActivity(t.ID)
+		if exercise == nil && activity == nil {
+			continue
+		}
+		out = append(out, Recommendation{SubjectKey: v.s.Key, SubjectName: v.s.Name, TopicID: t.ID, TopicName: names[t.ID],
+			Reason: reasonGoFurther, Exercise: exercise, Activity: activity})
+	}
+	return out
+}
+
+// topicExercise is the first exercise on the topic, of the difficulty where one is given, not yet secure.
+func (v view) topicExercise(topic int64, difficulty string) *Ref {
+	for _, e := range v.exercises {
+		if e.TopicID == topic && (difficulty == "" || e.Difficulty == difficulty) && exerciseReading(e) != readingSecure {
+			return &Ref{ID: e.ID, Title: e.Title}
+		}
+	}
+	return nil
 }
 
 // reason is why an outcome is recommended: its assessed level below Demonstrating, else a practice gap; "" if neither.

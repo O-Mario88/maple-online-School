@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 
 import { RubricSheet } from './RubricSheet';
 
-const line = (over: object) => ({ key: 'c1', name: 'Method', description: 'Shows the steps.', max_marks: 12, levels: 4, outcome_id: null, ...over });
+const line = (over: object) => ({ key: 'c1', name: 'Method', description: 'Shows the steps.', max_marks: 12, levels: 4, outcome_id: null, outcome: '', ...over });
 
 describe('how the work is marked', () => {
   it('shows the rubric the teacher wrote, with the marks each part carries', async () => {

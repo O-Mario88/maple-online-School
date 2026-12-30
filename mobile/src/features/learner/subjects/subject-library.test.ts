@@ -204,6 +204,8 @@ describe('topics', () => {
   });
   it('is done when every lesson on it was attended, partial when some were, and not started otherwise', () => {
     expect([7, 8, 9].map((t) => topicStatus(p, t))).toEqual(['done', 'partial', 'none']);
+    // Work handed in on a topic starts it, though no lesson on it was attended (audit A09).
+    expect(topicStatus({ ...p, topics: p.topics.map((t) => ({ ...t, started: t.id === 9 })) }, 9)).toBe('partial');
   });
   it('keeps one unnamed group, numbered in order, when the subject has no strands', () => {
     expect(strandGroups(p.topics)).toEqual([{ strand: '', topics: [{ topic: p.topics[0], number: 1 }, { topic: p.topics[1], number: 2 }, { topic: p.topics[2], number: 3 }] }]);

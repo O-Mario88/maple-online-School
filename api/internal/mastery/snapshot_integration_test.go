@@ -96,10 +96,30 @@ func TestSnapshotFilesEvidenceUnderItsTopic(t *testing.T) {
 	}
 	judged(solves, "developing", "2 days")
 	judged(solves, "demonstrating", "1 day")
+	// An activity on the topic a teacher marked 9 out of 10 (audit A09); the mark it corrected no longer counts.
+	rubric := scalar(`INSERT INTO assessment_rubrics (title, origin) VALUES ('Roof', 'maple_formative') RETURNING id`)
+	criterion := scalar(`INSERT INTO assessment_rubric_criteria (rubric_id, position, name, descriptor_further_practice, descriptor_developing, descriptor_demonstrating, max_marks)
+		VALUES ($1, 1, 'Method', 'a', 'b', 'c', 10) RETURNING id`, rubric)
+	activity := scalar(`INSERT INTO learning_activities (kind, title, curriculum_version_id, class_level_id, subject_id, rubric_id, origin)
+		VALUES ('integration', 'A roof', $1, $2, $3, $4, 'maple') RETURNING id`, version, level, subject, rubric)
+	exec(`INSERT INTO learning_activity_topics (activity_id, topic_id) VALUES ($1, $2)`, activity, quadratics)
+	attempt := scalar(`INSERT INTO activity_attempts (activity_id, learner_id) VALUES ($1, $2) RETURNING id`, activity, learner)
+	for _, m := range []struct {
+		marks    int
+		replaced string
+	}{{4, "now()"}, {9, "NULL"}} {
+		x := scalar(`INSERT INTO activity_assessments (attempt_id, outcome, superseded_at) VALUES ($1, 'assessed', `+m.replaced+`) RETURNING id`, attempt)
+		exec(`INSERT INTO activity_assessment_criteria (assessment_id, criterion_id, level, marks) VALUES ($1, $2, 'demonstrating', $3)`, x, criterion, m.marks)
+	}
+	exec(`INSERT INTO assessment_rubric_lines (assessment_id, position, name, weight, levels, competency_id) VALUES ($1, 1, 'Method', 100, 4, $2)`, assessment, solves)
 
 	t.Cleanup(func() {
 		topics := []int64{sets, quadratics, notMine}
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM competency_evidence WHERE learner_id = $1`, learner)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM activity_attempts WHERE id = $1`, attempt)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM learning_activities WHERE id = $1`, activity)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM assessment_rubrics WHERE id = $1`, rubric)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM assessment_rubric_lines WHERE assessment_id = $1`, assessment)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_topiccompetency WHERE id = ANY($1)`, []int64{solves, explains})
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM assessments_assessment WHERE id = ANY($1)`, extra)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM practice_papers WHERE id = $1`, paper)
@@ -148,7 +168,12 @@ func TestSnapshotFilesEvidenceUnderItsTopic(t *testing.T) {
 		!req.Practicals[0].Demonstrated || !req.Practicals[0].TeacherVerified || req.Practicals[0].SkillID != skill(quadratics) {
 		t.Errorf("the teacher's latest level on each outcome = %+v", req.Practicals)
 	}
-	if len(req.Assignments) != 1 || req.Assignments[0].SkillID != skill(quadratics) || *req.Assignments[0].Marks != 18 {
+	if len(req.Assignments) == 2 {
+		if a := req.Assignments[1]; a.AssignmentID != fmt.Sprintf("activity-%d", activity) || a.SkillID != skill(quadratics) || *a.Marks != 9 || *a.MaxMarks != 10 || a.IsRequired || !a.ValidlyMarked {
+			t.Errorf("the marked activity counts beside the required work, by the mark that stands: %+v", a)
+		}
+	}
+	if len(req.Assignments) != 2 || req.Assignments[0].SkillID != skill(quadratics) || *req.Assignments[0].Marks != 18 || fmt.Sprint(req.Assignments[0].OutcomeIDs) != fmt.Sprintf("[%d]", solves) {
 		t.Errorf("the assignment is filed under its topic: %+v", req.Assignments)
 	}
 	byExercise := map[string]ExercisePayload{}

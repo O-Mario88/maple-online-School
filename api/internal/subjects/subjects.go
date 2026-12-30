@@ -105,6 +105,8 @@ type Topic struct {
 	SchoolChoice string `json:"school_choice"`
 	// Term is the term the syllabus teaches the topic in, 1 to 3; null where it gives none. It is never guessed.
 	Term *int16 `json:"term"`
+	// Started is whether the learner has handed in or tried work on the topic; only the subject page says it.
+	Started bool `json:"started,omitempty"`
 }
 
 // Lesson is one of a class's recorded lessons, opened in the lesson player.
@@ -564,6 +566,9 @@ func (h *Handler) page(ctx context.Context, user identity.User, v library.Viewer
 	if err != nil {
 		return Page{}, err
 	}
+	if topics, err = h.withStarted(ctx, user.ID, topics); err != nil {
+		return Page{}, err
+	}
 	lessons, err := h.lessons(ctx, user.ID, s)
 	if err != nil {
 		return Page{}, err
@@ -620,6 +625,25 @@ func (h *Handler) topics(ctx context.Context, s Subject) ([]Topic, error) {
 			topic.Term = &t.Term.Int16
 		}
 		out = append(out, topic)
+	}
+	return out, nil
+}
+
+// withStarted is the topics, each saying whether the learner has handed in or tried work on it.
+func (h *Handler) withStarted(ctx context.Context, learnerID int64, topics []Topic) ([]Topic, error) {
+	ids := make([]int64, len(topics))
+	for i, t := range topics {
+		ids[i] = t.ID
+	}
+	started, err := h.q.TopicsStarted(ctx, dbgen.TopicsStartedParams{LearnerID: learnerID, TopicIds: ids})
+	if err != nil {
+		return nil, fmt.Errorf("topics started: %w", err)
+	}
+	set := setOf(started)
+	out := make([]Topic, len(topics))
+	for i, t := range topics {
+		t.Started = set[t.ID]
+		out[i] = t
 	}
 	return out, nil
 }

@@ -32,8 +32,10 @@ var errNoClass = errors.New("learner has no class")
 // skillState is one of the learner's Skill Tree topics with its mastery: as the engine evaluates it now, or as last
 // stored when the engine is away.
 type skillState struct {
-	Skill  SkillPayload
-	Score  *float64
+	Skill SkillPayload
+	Score *float64
+	// SoFar is the average mark of the topic's marked work, given while it has no score above nothing.
+	SoFar  *float64
 	Status string
 	// Missed is how many of the topic's learning outcomes a teacher last assessed below Demonstrating. A topic whose
 	// required work isn't all published has no score, only these.
@@ -42,6 +44,18 @@ type skillState struct {
 
 func (s skillState) assessed() bool {
 	return s.Score != nil && s.Status != "not_yet_assessed" && s.Status != "not_started"
+}
+
+// shown is the percentage the Skill Tree draws for the topic: its score, or while that is nothing what its marked work
+// was given. Nil with nothing marked.
+func (s skillState) shown() *float64 {
+	if s.SoFar != nil && (s.Score == nil || *s.Score == 0) {
+		return s.SoFar
+	}
+	if s.assessed() {
+		return s.Score
+	}
+	return nil
 }
 
 // skillStates evaluates the learner's topics as their Skill Tree does.
@@ -80,6 +94,9 @@ func (h *Handler) evaluatedScores(ctx context.Context, learner int64, req Evalua
 			st := skillState{}
 			if v, ok := m["weighted_mastery_score"].(float64); ok {
 				st.Score = &v
+			}
+			if v, ok := m["score_so_far"].(float64); ok {
+				st.SoFar = &v
 			}
 			st.Status, _ = m["status"].(string)
 			scores[id] = st
@@ -142,8 +159,9 @@ func (h *Handler) learnerClass(ctx context.Context, learner, teacher int64) (lea
 }
 
 // focusSkill is the topic a support case is about: the weakest the learner has been assessed on and not mastered,
-// else the one with the most outcomes marked and not yet demonstrated, else the first not mastered. coverage is the share of the subject's topics assessed.
-func focusSkill(states []skillState, subjectKey string) (focus skillState, coverage float64) {
+// else the one with the most outcomes marked and not yet demonstrated, else the first not mastered. assessed is how many
+// of the subject's total topics have marked work.
+func focusSkill(states []skillState, subjectKey string) (focus skillState, assessed, total int) {
 	var subject []skillState
 	for _, s := range states {
 		if s.Skill.SubjectKey == subjectKey {
@@ -151,21 +169,21 @@ func focusSkill(states []skillState, subjectKey string) (focus skillState, cover
 		}
 	}
 	if len(subject) == 0 {
-		return skillState{}, 0
+		return skillState{}, 0, 0
 	}
-	assessed, found := 0, false
+	total = len(subject)
+	found := false
 	for _, s := range subject {
-		if !s.assessed() {
+		if s.shown() == nil {
 			continue
 		}
 		assessed++
-		if s.Status != "mastered" && (!found || *s.Score < *focus.Score) {
+		if s.Status != "mastered" && (!found || *s.shown() < *focus.shown()) {
 			focus, found = s, true
 		}
 	}
-	coverage = float64(assessed) * 100 / float64(len(subject))
 	if found {
-		return focus, coverage
+		return focus, assessed, total
 	}
 	for _, s := range subject {
 		if s.Missed > focus.Missed {
@@ -173,14 +191,14 @@ func focusSkill(states []skillState, subjectKey string) (focus skillState, cover
 		}
 	}
 	if focus.Missed > 0 {
-		return focus, coverage
+		return focus, assessed, total
 	}
 	for _, s := range subject {
 		if s.Status != "mastered" {
-			return s, coverage
+			return s, assessed, total
 		}
 	}
-	return subject[0], coverage
+	return subject[0], assessed, total
 }
 
 // evidence counts the learner's marked work from since to until; topic 0 counts every topic.
@@ -281,7 +299,7 @@ func (h *Handler) supportCase(ctx context.Context, learner, teacher int64) (map[
 		return nil, err
 	}
 	pol := h.activePolicy(ctx)
-	focus, coverage := focusSkill(states, fmt.Sprintf("subject-%d", class.Subject))
+	focus, assessed, total := focusSkill(states, fmt.Sprintf("subject-%d", class.Subject))
 	topic, _ := strconv.ParseInt(focus.Skill.TopicID, 10, 64)
 	now := time.Now()
 	ev, err := h.evidenceOf(ctx, learner, topic, time.Time{}, now, pol)
@@ -293,8 +311,8 @@ func (h *Handler) supportCase(ctx context.Context, learner, teacher int64) (map[
 		return nil, err
 	}
 	var pct any
-	if focus.Score != nil {
-		pct = math.Round(*focus.Score*10) / 10
+	if shown := focus.shown(); shown != nil {
+		pct = math.Round(*shown*10) / 10
 	}
 	out := map[string]any{
 		"learner_id":            learner,
@@ -320,7 +338,9 @@ func (h *Handler) supportCase(ctx context.Context, learner, teacher int64) (map[
 	}
 	profile, err := h.analyse(ctx, "/v1/intelligence/support-profile", map[string]any{
 		"mastery_pct":            pct,
-		"assessed_coverage_pct":  coverage,
+		"assessed_coverage_pct":  float64(assessed) * 100 / float64(max(total, 1)),
+		"topics_assessed":        assessed,
+		"topics_total":           total,
 		"active_study_minutes":   eng.Minutes,
 		"videos_completed":       eng.VideosDone,
 		"exercises_completed":    ev.ExercisesTried,
@@ -489,12 +509,12 @@ func masteryBefore(states []skillState, delta map[string]float64) (previous, cur
 	return &p, &c
 }
 
-// subjectStanding names the subjects going well and those needing practice, by their topics' average mastery.
+// subjectStanding names the subjects going well and those needing practice, by the average of what their topics show.
 func subjectStanding(states []skillState) (strong, support []string) {
 	sum, count := map[string]float64{}, map[string]int{}
 	for _, s := range states {
-		if s.assessed() {
-			sum[s.Skill.SubjectName] += *s.Score
+		if shown := s.shown(); shown != nil {
+			sum[s.Skill.SubjectName] += *shown
 			count[s.Skill.SubjectName]++
 		}
 	}

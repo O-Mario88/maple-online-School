@@ -266,8 +266,11 @@ function keptOf(draft: ApiPlan): FollowUpInput {
 /** The draft among what the server answered; a plan already scheduled is not one to write over. */
 const draftOf = (view: ApiPlanView): ApiPlan | null => (view.plan?.status === 'draft' ? view.plan : null);
 
+/** The outcome the work fell short on; none where every outcome assessed was shown, since that is no gap (audit A09). */
+const missedOf = (view: ApiPlanView): ApiPlanView['gap']['outcome'] => (view.gap.outcome?.level === 'demonstrating' ? null : view.gap.outcome);
+
 /** What the gap is about: the draft's own words, else the outcome assessed lowest, else the activity's first topic. */
-const subtopicOf = (view: ApiPlanView): string => draftOf(view)?.subtopic || view.gap.outcome?.description || view.gap.topics[0] || '';
+const subtopicOf = (view: ApiPlanView): string => draftOf(view)?.subtopic || missedOf(view)?.description || view.gap.topics[0] || '';
 
 /**
  * The gap and what fits it, as the Schedule follow-up drawer draws them. Nothing is chosen for the teacher: the
@@ -276,7 +279,7 @@ const subtopicOf = (view: ApiPlanView): string => draftOf(view)?.subtopic || vie
 export function planOf(view: ApiPlanView): FollowUpPlanView {
   const draft = draftOf(view);
   const kept = draft ? keptOf(draft) : BLANK_PLAN;
-  const outcome = view.gap.outcome;
+  const outcome = missedOf(view);
   return {
     gap: { subtopic: subtopicOf(view), competency: outcome ? levelLabel(outcome.level) : '–', difficulty: draft?.difficulty || '–', intervention: kept.intervention },
     resources: view.candidates.map((c) => ({ id: c.ref, title: c.title, kind: ITEM_KINDS[c.kind] ?? c.kind, minutes: c.minutes ?? 0, why: c.why })),

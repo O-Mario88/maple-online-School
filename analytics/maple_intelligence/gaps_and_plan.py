@@ -84,11 +84,6 @@ class AchievementCandidate:
     is_official_qualification: bool = False  # §64: Never represent Maple achievements as UNEB qualifications
 
 
-def _missed_work(r: SkillMasteryResult) -> bool:
-    """Whether marked or finished work on the skill fell short of its standard."""
-    return any(c.completed - c.awaiting_marking > c.qualifying_mastery for c in (r.assignments, r.exercises, r.past_papers))
-
-
 def detect_learning_gaps(
     results: Sequence[SkillMasteryResult],
     nodes: Sequence[SkillNode],
@@ -144,7 +139,7 @@ def detect_learning_gaps(
             continue
 
         if r.status in (MasteryStatus.GETTING_STARTED, MasteryStatus.FOUNDATIONAL, MasteryStatus.DEVELOPING) or (
-            r.status == MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE and _missed_work(r)
+            r.status == MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE and r.missed_work
         ):
             if weak_prereqs:
                 cat = GapCategory.FOUNDATIONAL_KNOWLEDGE
@@ -486,7 +481,12 @@ def generate_motivational_feedback(
 
     if not messages:
         awaiting = sum(r.assignments.awaiting_marking for r in results)
-        if awaiting > 0:
+        shown = sum(r.outcomes_demonstrated for r in results)
+        if shown > 0:
+            messages.append(f"Your marked work shows {shown} learning outcome{'s' if shown != 1 else ''} so far. Work on more topics builds verified mastery.")
+        elif any(r.score_so_far is not None for r in results):
+            messages.append("Your marked work so far shows on your Skill Tree. More marked work on each topic builds verified mastery.")
+        elif awaiting > 0:
             messages.append(
                 f"You have {awaiting} submitted assignment{'s' if awaiting != 1 else ''} awaiting teacher marking — keep practising independent exercises meanwhile."
             )

@@ -268,7 +268,7 @@ func (q *Queries) ProgressEvidence(ctx context.Context, learnerID int64) ([]Prog
 }
 
 const progressExercises = `-- name: ProgressExercises :many
-SELECT e.id, e.title, e.class_level_id, e.subject_id, e.topic_id, e.outcome_id,
+SELECT e.id, e.title, e.class_level_id, e.subject_id, e.topic_id, e.outcome_id, e.difficulty,
        (SELECT count(*) FROM exercise_attempts x WHERE x.exercise_id = e.id AND x.learner_id = $1)::int AS attempts,
        COALESCE((SELECT max(round(x.score * 100.0 / NULLIF(x.max_score, 0))) FROM exercise_attempts x
                  WHERE x.exercise_id = e.id AND x.learner_id = $1 AND x.checked), -1)::int AS best,
@@ -296,6 +296,7 @@ type ProgressExercisesRow struct {
 	SubjectID    int64
 	TopicID      int64
 	OutcomeID    pgtype.Int8
+	Difficulty   string
 	Attempts     int32
 	Best         int32
 	TriedAt      pgtype.Timestamptz
@@ -324,10 +325,52 @@ func (q *Queries) ProgressExercises(ctx context.Context, arg ProgressExercisesPa
 			&i.SubjectID,
 			&i.TopicID,
 			&i.OutcomeID,
+			&i.Difficulty,
 			&i.Attempts,
 			&i.Best,
 			&i.TriedAt,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const progressMarkedTopics = `-- name: ProgressMarkedTopics :many
+SELECT m.topic_id::bigint AS topic_id, m.percent::float8 AS percent
+FROM (SELECT DISTINCT ON (a.topic_id) a.topic_id, g.score * 100 / a.max_score AS percent, g.graded_at
+      FROM grading_graderecord g
+      JOIN assessments_submission s ON s.id = g.submission_id
+      JOIN assessments_assessment a ON a.id = s.assessment_id
+      WHERE s.student_id = $1 AND a.topic_id IS NOT NULL AND a.max_score > 0
+      ORDER BY a.topic_id, g.graded_at DESC, g.id DESC) m
+WHERE NOT EXISTS (SELECT 1 FROM competency_evidence e JOIN curriculum_topiccompetency o ON o.id = e.competency_id
+                  WHERE e.learner_id = $1 AND o.topic_id = m.topic_id AND e.superseded_at IS NULL
+                    AND e.recorded_at >= m.graded_at)
+ORDER BY m.topic_id
+`
+
+type ProgressMarkedTopicsRow struct {
+	TopicID int64
+	Percent float64
+}
+
+// The learner's latest marked assignment on each topic that speaks for the topic alone: its rubric named no outcome, and
+// no teacher has assessed an outcome of the topic since.
+func (q *Queries) ProgressMarkedTopics(ctx context.Context, learnerID int64) ([]ProgressMarkedTopicsRow, error) {
+	rows, err := q.db.Query(ctx, progressMarkedTopics, learnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ProgressMarkedTopicsRow{}
+	for rows.Next() {
+		var i ProgressMarkedTopicsRow
+		if err := rows.Scan(&i.TopicID, &i.Percent); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -691,4 +734,41 @@ func (q *Queries) ProgressVersion(ctx context.Context, classLevelID int64) (Prog
 	var i ProgressVersionRow
 	err := row.Scan(&i.ID, &i.CurriculumName)
 	return i, err
+}
+
+const topicsStarted = `-- name: TopicsStarted :many
+SELECT t.id FROM curriculum_topic t
+WHERE t.id = ANY($1::bigint[])
+  AND (EXISTS (SELECT 1 FROM assessments_submission s JOIN assessments_assessment a ON a.id = s.assessment_id
+               WHERE a.topic_id = t.id AND s.student_id = $2 AND s.submitted_at IS NOT NULL)
+       OR EXISTS (SELECT 1 FROM activity_attempts at JOIN learning_activity_topics lt ON lt.activity_id = at.activity_id
+                  WHERE lt.topic_id = t.id AND at.learner_id = $2 AND at.submitted_at IS NOT NULL)
+       OR EXISTS (SELECT 1 FROM exercise_attempts x JOIN exercises e ON e.id = x.exercise_id
+                  WHERE e.topic_id = t.id AND x.learner_id = $2))
+`
+
+type TopicsStartedParams struct {
+	TopicIds  []int64
+	LearnerID int64
+}
+
+// Which of the topics the learner has handed in an assignment or an activity on, or tried an exercise on.
+func (q *Queries) TopicsStarted(ctx context.Context, arg TopicsStartedParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, topicsStarted, arg.TopicIds, arg.LearnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

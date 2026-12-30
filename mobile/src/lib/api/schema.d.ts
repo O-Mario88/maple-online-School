@@ -65585,7 +65585,7 @@ export interface components {
                 /** @description Null where only an exercise tied to no outcome shows the gap */
                 outcome: components["schemas"]["ProgressOutcomeRef"] | null;
                 /** @enum {string} */
-                reason: "study_set" | "further_practice" | "developing" | "practice_gap";
+                reason: "study_set" | "further_practice" | "developing" | "practice_gap" | "marked_below" | "go_further";
                 /** @description What a teacher set for the outcome, which stands in place of Maple's own suggestion */
                 study: {
                     /** Format: int64 */
@@ -65871,6 +65871,8 @@ export interface components {
                  * @example Two games of the school's choice
                  */
                 school_choice: string;
+                /** @description Given and true once the learner has handed in or tried work on the topic */
+                started?: boolean;
             }[];
             lessons: {
                 /** Format: int64 */

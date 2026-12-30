@@ -24,6 +24,13 @@ const (
 	// The most of each list the overview shows.
 	maxFeedback        = 6
 	maxRecommendations = 6
+	// reasonMarkedBelow recommends a topic whose latest assignment, marked against no outcome, fell short.
+	reasonMarkedBelow = "marked_below"
+	// reasonGoFurther offers harder work on a topic where everything assessed is at Demonstrating.
+	reasonGoFurther = "go_further"
+	// markStandard is the percentage an assignment's mark must reach to count towards mastery, as the analytics hold it.
+	markStandard = 80
+	hardest      = "advanced"
 	// reasonStudySet is an outcome a teacher set study for.
 	reasonStudySet     = "study_set"
 	maxToDo            = 8
@@ -121,7 +128,8 @@ type OutcomeRef struct {
 
 // Recommendation points the learner at an outcome a teacher set study for or assessed below Demonstrating, or whose
 // practice reads Gap, and at what can help: the teacher's study, else an exercise on it not yet secure, else an activity
-// on its topic not yet handed in. Outcome is null where only an exercise tied to no outcome shows the gap.
+// on its topic not yet handed in. Outcome is null where only an exercise or assignment tied to no outcome shows the gap,
+// and where the topic is going well enough for harder work.
 type Recommendation struct {
 	SubjectKey  string         `json:"subject_key"`
 	SubjectName string         `json:"subject_name"`
@@ -236,12 +244,13 @@ type view struct {
 	bests      map[int64][]dbgen.ExerciseOutcomeBestsRow // by exercise, where its questions practise outcomes of their own
 	teams      map[int64]dbgen.ProgressTeamsRow
 	evidence   map[int64][]dbgen.ProgressEvidenceRow // by outcome, newest first
+	marked     map[int64]float64                     // by topic
 	// transferred are the outcomes shown again on unfamiliar work.
 	transferred map[int64]bool
 }
 
 func viewOf(in progressInput, s subjectInput, evidence map[int64][]dbgen.ProgressEvidenceRow) view {
-	v := view{s: s, teams: in.teams, evidence: evidence, transferred: in.transferred, bests: bestsByExercise(in.byOutcome)}
+	v := view{s: s, teams: in.teams, evidence: evidence, marked: in.marked, transferred: in.transferred, bests: bestsByExercise(in.byOutcome)}
 	p, ok := s.pair()
 	if !ok {
 		return v

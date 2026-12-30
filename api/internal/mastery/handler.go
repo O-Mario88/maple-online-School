@@ -155,6 +155,11 @@ func (h *Handler) gatherAuthoritativeSnapshot(ctx context.Context, user identity
 	if req.Assignments, err = h.learnerAssignments(ctx, req.LearnerID, user.ID, topics, byTopic); err != nil {
 		return req, err
 	}
+	activities, err := h.learnerActivities(ctx, req.LearnerID, user.ID, topics, byTopic)
+	if err != nil {
+		return req, err
+	}
+	req.Assignments = append(req.Assignments, activities...)
 	if req.Exercises, err = h.learnerExercises(ctx, req.LearnerID, user.ID, topics, byTopic); err != nil {
 		return req, err
 	}

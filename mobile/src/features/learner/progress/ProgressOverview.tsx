@@ -201,7 +201,8 @@ function ToDo({ progress }: { progress: LearnerProgress }) {
   );
 }
 
-const REASON_BADGE: Readonly<Record<Recommendation['reason'], string>> = { study_set: 'Set', further_practice: 'Practice', practice_gap: 'Gap', developing: 'Developing' };
+const REASON_BADGE: Readonly<Record<Recommendation['reason'], string>> = { study_set: 'Set', further_practice: 'Practice', practice_gap: 'Gap', developing: 'Developing', marked_below: 'Practice', go_further: 'Go further' };
+const CALM: readonly Recommendation['reason'][] = ['developing', 'study_set', 'go_further'];
 
 function open(r: Recommendation) {
   if (r.study) router.push((r.study.link || '/learn/plan') as Href);
@@ -232,7 +233,7 @@ function NextSteps({ recommendations }: { recommendations: Recommendation[] }) {
           badge={
             <Badge
               label={REASON_BADGE[r.reason]}
-              tone={r.reason === 'developing' || r.reason === 'study_set' ? 'info' : 'warning'}
+              tone={CALM.includes(r.reason) ? 'info' : 'warning'}
             />
           }
           onPress={() => open(r)}

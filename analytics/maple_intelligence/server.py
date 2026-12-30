@@ -476,6 +476,8 @@ def make_handler(processor: MasteryEventProcessor):
                     practical_required=bool(body.get("practical_required", False)),
                     practical_verified=bool(body.get("practical_verified", True)),
                     outcomes_to_revisit=int(body.get("outcomes_to_revisit", 0)),
+                    topics_assessed=int(body.get("topics_assessed", 0)),
+                    topics_total=int(body.get("topics_total", 0)),
                 )
                 self._send(HTTPStatus.OK, to_dict(prof))
                 return

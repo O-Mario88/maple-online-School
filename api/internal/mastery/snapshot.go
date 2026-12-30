@@ -115,7 +115,8 @@ func topicSkill(t learnerTopic, work published, policyVersion int) SkillPayload 
 // yet marked counts as awaiting marking.
 func (h *Handler) learnerAssignments(ctx context.Context, learnerKey string, learner int64, topics []int64, byTopic map[int64]SkillPayload) ([]AssignmentPayload, error) {
 	rows, err := h.pool.Query(ctx, `
-		SELECT sub.assessment_id, a.topic_id, gr.score::float8, a.max_score::float8, sub.submitted_at
+		SELECT sub.assessment_id, a.topic_id, gr.score::float8, a.max_score::float8, sub.submitted_at,
+		       ARRAY(SELECT DISTINCT l.competency_id::text FROM assessment_rubric_lines l WHERE l.assessment_id = a.id AND l.competency_id IS NOT NULL ORDER BY 1)
 		FROM assessments_submission sub
 		JOIN assessments_assessment a ON a.id = sub.assessment_id
 		LEFT JOIN grading_graderecord gr ON gr.submission_id = sub.id
@@ -129,7 +130,8 @@ func (h *Handler) learnerAssignments(ctx context.Context, learnerKey string, lea
 		var assessment, topic int64
 		var score, maxScore *float64
 		var submittedAt *time.Time
-		if err := row.Scan(&assessment, &topic, &score, &maxScore, &submittedAt); err != nil {
+		var outcomes []string
+		if err := row.Scan(&assessment, &topic, &score, &maxScore, &submittedAt, &outcomes); err != nil {
 			return AssignmentPayload{}, fmt.Errorf("learner assignment: %w", err)
 		}
 		marked := score != nil && maxScore != nil && *maxScore > 0
@@ -151,7 +153,39 @@ func (h *Handler) learnerAssignments(ctx context.Context, learnerKey string, lea
 			IsRequired:    true,
 			ValidlyMarked: marked,
 			AssessedAt:    rfc3339(submittedAt),
+			OutcomeIDs:    outcomes,
 		}, nil
+	})
+}
+
+// learnerActivities is the marks a teacher gave the learner's activities, practicals and projects, under each of the
+// topics they are on. They count beside the work mastery is judged on, never as part of it.
+func (h *Handler) learnerActivities(ctx context.Context, learnerKey string, learner int64, topics []int64, byTopic map[int64]SkillPayload) ([]AssignmentPayload, error) {
+	rows, err := h.pool.Query(ctx, `
+		SELECT at.activity_id, t.topic_id, m.marks, m.max_marks, x.assessed_at
+		FROM activity_attempts at
+		JOIN activity_assessments x ON x.attempt_id = at.id AND x.outcome = 'assessed' AND x.superseded_at IS NULL
+		JOIN learning_activity_topics t ON t.activity_id = at.activity_id AND t.topic_id = ANY($2)
+		CROSS JOIN LATERAL (SELECT sum(c.marks)::float8 AS marks, sum(r.max_marks)::float8 AS max_marks
+		                    FROM activity_assessment_criteria c JOIN assessment_rubric_criteria r ON r.id = c.criterion_id
+		                    WHERE c.assessment_id = x.id AND c.marks IS NOT NULL AND r.max_marks > 0) m
+		WHERE at.learner_id = $1 AND m.max_marks > 0
+		ORDER BY x.assessed_at DESC, t.topic_id
+		LIMIT $3`, learner, topics, maxEvidence)
+	if err != nil {
+		return nil, fmt.Errorf("learner activities: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (AssignmentPayload, error) {
+		var activity, topic int64
+		var marks, maxMarks float64
+		var at time.Time
+		if err := row.Scan(&activity, &topic, &marks, &maxMarks, &at); err != nil {
+			return AssignmentPayload{}, fmt.Errorf("learner activity: %w", err)
+		}
+		sk := byTopic[topic]
+		return AssignmentPayload{AssignmentID: fmt.Sprintf("activity-%d", activity), LearnerID: learnerKey, SkillID: sk.SkillID,
+			SubjectKey: sk.SubjectKey, TopicID: sk.TopicID, Status: "marked", Marks: &marks, MaxMarks: &maxMarks, Revision: 1,
+			ValidlyMarked: true, AssessedAt: rfc3339(&at)}, nil
 	})
 }
 
@@ -160,7 +194,9 @@ func (h *Handler) learnerAssignments(ctx context.Context, learnerKey string, lea
 // independent evidence either.
 func (h *Handler) learnerExercises(ctx context.Context, learnerKey string, learner int64, topics []int64, byTopic map[int64]SkillPayload) ([]ExercisePayload, error) {
 	rows, err := h.pool.Query(ctx, `
-		SELECT DISTINCT ON (x.id) x.id, x.topic_id, at.score, at.max_score, at.submitted_at, at.checked, at.self_checks = '{}'::jsonb
+		SELECT DISTINCT ON (x.id) x.id, x.topic_id, at.score, at.max_score, at.submitted_at, at.checked, at.self_checks = '{}'::jsonb,
+		       ARRAY(SELECT DISTINCT COALESCE(q.outcome_id, x.outcome_id)::text FROM exercise_questions q
+		             WHERE q.exercise_id = x.id AND COALESCE(q.outcome_id, x.outcome_id) IS NOT NULL ORDER BY 1)
 		FROM exercise_attempts at
 		JOIN exercises x ON x.id = at.exercise_id
 		WHERE at.learner_id = $1 AND x.topic_id = ANY($2)
@@ -176,7 +212,8 @@ func (h *Handler) learnerExercises(ctx context.Context, learnerKey string, learn
 		var score, maxScore int
 		var submittedAt time.Time
 		var checked, markedByMaple bool
-		if err := row.Scan(&exercise, &topic, &score, &maxScore, &submittedAt, &checked, &markedByMaple); err != nil {
+		var outcomes []string
+		if err := row.Scan(&exercise, &topic, &score, &maxScore, &submittedAt, &checked, &markedByMaple, &outcomes); err != nil {
 			return ExercisePayload{}, fmt.Errorf("learner exercise: %w", err)
 		}
 		sk := byTopic[topic]
@@ -194,6 +231,7 @@ func (h *Handler) learnerExercises(ctx context.Context, learnerKey string, learn
 			IsIndependent:      markedByMaple,
 			Completed:          checked,
 			CompletedAt:        rfc3339(&submittedAt),
+			OutcomeIDs:         outcomes,
 		}, nil
 	})
 }

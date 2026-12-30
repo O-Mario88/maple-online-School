@@ -274,6 +274,8 @@ describe('the follow-up plan', () => {
 
   it('names the topic where no outcome was assessed lowest', () => {
     const view = planView();
+    const shown = view.gap.outcome && { ...view.gap.outcome, level: 'demonstrating' as const };
+    expect(workOf(rows[0], work(), { ...view, gap: { ...view.gap, outcome: shown } }).plan?.gap).toMatchObject({ subtopic: 'Business Arithmetic', competency: '–' });
     expect(workOf(rows[0], work(), { ...view, gap: { ...view.gap, outcome: null } }).plan?.gap).toMatchObject({ subtopic: 'Business Arithmetic', competency: '–' });
   });
 

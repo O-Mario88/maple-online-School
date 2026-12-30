@@ -22910,7 +22910,7 @@ components:
                 description: Null where only an exercise tied to no outcome shows the gap
                 nullable: true
                 allOf: [{ $ref: "#/components/schemas/ProgressOutcomeRef" }]
-              reason: { type: string, enum: [study_set, further_practice, developing, practice_gap] }
+              reason: { type: string, enum: [study_set, further_practice, developing, practice_gap, marked_below, go_further] }
               study:
                 type: object
                 nullable: true
@@ -23262,6 +23262,7 @@ components:
               term: { type: integer, minimum: 1, maximum: 3, nullable: true, description: "The term the syllabus teaches the topic in, or null where it gives none" }
               strand: { type: string, example: Physical Education, description: "The part of the subject the topic belongs to, such as Christian Religious Education or Physical Education, or empty when the subject has none." }
               school_choice: { type: string, example: Two games of the school's choice, description: "The group of topics the syllabus leaves to the school that the topic is one of, or empty when every school teaches it." }
+              started: { type: boolean, description: "Given and true once the learner has handed in or tried work on the topic" }
         lessons:
           type: array
           items:
