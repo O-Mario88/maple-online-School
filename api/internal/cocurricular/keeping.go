@@ -7,9 +7,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/jackc/pgx/v5/pgtype"
-
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolterm"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // What a patron keeps for an activity: its members, meetings, records, roster and field visit.
@@ -244,6 +244,9 @@ func (h *Handler) saveRecord(w http.ResponseWriter, r *http.Request) {
 		}
 		if !slices.ContainsFunc(schoolTerms, func(t dbgen.CoTermsRow) bool { return t.ID == in.TermID }) {
 			return 0, bad("Choose one of the school's terms.")
+		}
+		if err := schoolterm.Open(ctx, q, in.TermID); err != nil {
+			return 0, err
 		}
 		var leadership pgtype.Text
 		if in.Leadership != nil && *in.Leadership != "" {

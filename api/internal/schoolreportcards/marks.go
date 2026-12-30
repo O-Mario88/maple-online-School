@@ -10,10 +10,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jackc/pgx/v5"
-
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/reportrights"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolterm"
+	"github.com/jackc/pgx/v5"
 )
 
 const (
@@ -83,6 +84,9 @@ func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) (savedJSON, err
 		}
 	}
 	if err := v.classAt(ctx, tx, in.Class, in.Term); err != nil {
+		return out, err
+	}
+	if err := schoolterm.Open(ctx, dbgen.New(tx), in.Term); err != nil {
 		return out, err
 	}
 	role, err := v.in(ctx, tx, in.Class, in.Term)

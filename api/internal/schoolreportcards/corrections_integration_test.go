@@ -84,3 +84,25 @@ func TestAPublishedCardIsCorrectedByANewEdition(t *testing.T) {
 		t.Errorf("kept with the old edition: %s", kept)
 	}
 }
+
+// Audit A70: a closed term's marks stay as they are; a published card is still corrected, with a reason.
+func TestAClosedTermsMarksStayAndAPublishedCardIsStillCorrected(t *testing.T) {
+	s := setup(t)
+	s.allMarked(t)
+	s.signOff(t, s.head, "moderation", http.StatusOK)
+	s.signOff(t, s.classTeacher, "class_teacher", http.StatusOK)
+	s.signOff(t, s.head, "head_teacher", http.StatusOK)
+	if _, err := s.Pool.Exec(t.Context(), `UPDATE scheduling_academicterm SET closed_at = now() WHERE id = $1`, s.term); err != nil {
+		t.Fatal(err)
+	}
+	refused := s.call(t, s.mathsTeacher, http.MethodPut, "marks/", map[string]any{"term": s.term, "class": s.class, "subject": s.maths,
+		"marks": []map[string]any{{"student": s.amy, "mark": 41}}}, http.StatusConflict)
+	if refused["code"] != "term_closed" {
+		t.Errorf("a teacher's mark: %v", refused)
+	}
+	s.moderate(t, s.head, s.maths, s.amy, 41, http.StatusConflict)
+	// What was approved can still go out, since that changes no mark.
+	s.call(t, s.head, http.MethodPost, "publish/", map[string]any{"term": s.term, "class": s.class}, http.StatusOK)
+	s.call(t, s.head, http.MethodPost, "corrections/", map[string]any{"term": s.term, "class": s.class, "subject": s.maths,
+		"student": s.amy, "mark": 41, "reason": "Page two was counted twice."}, http.StatusOK)
+}

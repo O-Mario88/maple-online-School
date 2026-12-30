@@ -18,6 +18,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/reportrights"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolterm"
 )
 
 var (
@@ -186,6 +187,9 @@ func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, 
 	reopened := false
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := reportrights.LockClass(ctx, tx, c.ID); err != nil {
+			return err
+		}
+		if err := schoolterm.Open(ctx, dbgen.New(tx), term); err != nil {
 			return err
 		}
 		q := s.q.WithTx(tx)
@@ -484,14 +488,28 @@ func (s *PostgresStore) IsClassTeacher(ctx context.Context, card, person int64) 
 
 // UpdateReport changes a draft card. One that is published stays as the family has it.
 func (s *PostgresStore) UpdateReport(ctx context.Context, id int64, c ReportChange) error {
-	n, err := s.q.UpdateReport(ctx, changeParams(id, c))
-	if err != nil {
-		return fmt.Errorf("update report: %w", err)
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if err := cardOpen(ctx, tx, id); err != nil {
+			return err
+		}
+		n, err := s.q.WithTx(tx).UpdateReport(ctx, changeParams(id, c))
+		if err != nil {
+			return fmt.Errorf("update report: %w", err)
+		}
+		if n == 0 {
+			return ErrReportPublished
+		}
+		return nil
+	})
+}
+
+// cardOpen refuses to change the remarks on a card of a closed term.
+func cardOpen(ctx context.Context, tx pgx.Tx, card int64) error {
+	var term int64
+	if err := tx.QueryRow(ctx, `SELECT term_id FROM grading_reportcard WHERE id = $1`, card).Scan(&term); err != nil {
+		return fmt.Errorf("the card's term: %w", err)
 	}
-	if n == 0 {
-		return ErrReportPublished
-	}
-	return nil
+	return schoolterm.Open(ctx, dbgen.New(tx), term)
 }
 
 func changeParams(id int64, c ReportChange) dbgen.UpdateReportParams {
@@ -528,6 +546,11 @@ func (s *PostgresStore) PublishReport(ctx context.Context, r Report, c ReportCha
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := lockLearnersClasses(ctx, tx, r.Student, r.Institution); err != nil {
 			return err
+		}
+		if c != (ReportChange{}) {
+			if err := cardOpen(ctx, tx, r.ID); err != nil {
+				return err
+			}
 		}
 		if n, err := s.q.WithTx(tx).UpdateReport(ctx, changeParams(r.ID, c)); err != nil {
 			return fmt.Errorf("the remarks it is published with: %w", err)

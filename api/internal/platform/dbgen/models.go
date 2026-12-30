@@ -6762,6 +6762,8 @@ type SchedulingAcademicterm struct {
 	IsActive       bool
 	InstitutionID  int64
 	AcademicYearID pgtype.Int8
+	ClosedAt       pgtype.Timestamptz
+	ClosedBy       pgtype.Int8
 }
 
 type SchedulingRoom struct {

@@ -79,11 +79,11 @@ export function termProgress(start: string, end: string, today: Date): number {
 }
 
 /** A term's name without its year ("Term 3 2026" in 2026 is "Term 3"). */
-function shortTerm(name: string, year: string): string {
+export function shortTerm(name: string, year: string): string {
   return year && name.endsWith(` ${year}`) ? name.slice(0, -year.length - 1) : name;
 }
 
-function shownYear(s: Structure): Structure['years'][number] | undefined {
+export function shownYear(s: Structure): Structure['years'][number] | undefined {
   return s.years.find((y) => y.id === s.year);
 }
 
@@ -413,8 +413,37 @@ export function importedLine(n: Imported): string {
 
 export const TEMPLATE_ROW = { label: 'Import from Template', body: 'Give each level without a grading scale or a rubric Maple’s starting one. Your own are left alone.' } as const;
 
+export type TermClosing = components['schemas']['TermClosing'];
+
+/** What stands before a term is closed, a line each, with whether it is finished. */
+export function closingRows(c: TermClosing): { label: string; value: string; done: boolean }[] {
+  const all = (t: { done: number; of: number }) => t.of > 0 && t.done >= t.of;
+  return [
+    { label: 'Report cards published', value: c.cards.of ? `${c.cards.done} of ${c.cards.of}` : 'No marks entered', done: all(c.cards) },
+    { label: 'Marks approved', value: c.not_approved.length ? `Not ${c.not_approved.join(', ')}` : c.cards.of ? 'All subjects' : 'No marks entered', done: c.cards.of > 0 && c.not_approved.length === 0 },
+    { label: 'Work handed in and not marked', value: c.unmarked ? String(c.unmarked) : 'None', done: c.unmarked === 0 },
+    { label: 'Registers taken', value: `${c.registers.done} of ${counted(c.registers.of, 'day')}`, done: all(c.registers) },
+  ];
+}
+
+/** What closing the term does, and what follows it. */
+export function afterClosing(c: TermClosing): string {
+  const next = c.next ? `${c.next.name} starts on ${longDate(c.next.start_date)}.` : 'The school has no term after it yet: add the next one, and it becomes the current term.';
+  return `Once closed, the term’s marks, registers and remarks can’t be changed, and it can’t be opened again. A published card can still be corrected with a reason. ${next}`;
+}
+
+export function unmarkedNote(n: number): string {
+  if (n === 0) return '';
+  if (n === 1) return '1 piece of work is not marked yet. Its teacher can still mark it, but the mark won’t be on this term’s cards.';
+  return `${n} pieces of work are not marked yet. Their teachers can still mark them, but the marks won’t be on this term’s cards.`;
+}
+
 export interface StructureLive {
   chooseYear: (id: number) => void;
+  /** What stands before the term is closed, or why it could not be read. */
+  closing: (term: number) => Promise<TermClosing | string>;
+  /** Closes the term; answers why it was refused, or null once it is closed. */
+  closeTerm: (term: number) => Promise<string | null>;
   /** Adds (id 0) or changes one; answers why it was refused, or null once it is saved. */
   save: <K extends keyof Writes>(kind: K, id: number, body: Writes[K]) => Promise<string | null>;
   /** Saves the structure as a sheet that names no learner. */

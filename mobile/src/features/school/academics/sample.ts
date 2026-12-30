@@ -5,7 +5,7 @@ import { csv } from '@/lib/files/csv';
 import { saveCsv } from '@/lib/files/save-csv';
 import { toast } from '@/lib/toast';
 
-import { type Imported, importedLine, type Structure, type StructureLive, type Writes } from './structure';
+import { type Imported, importedLine, type Structure, type StructureLive, type Writes, type TermClosing } from './structure';
 
 type Kind = keyof Writes;
 
@@ -40,6 +40,7 @@ function withTerm(s: Structure, id: number, b: Writes['term']): Structure {
     start_date: '',
     end_date: '',
     progress: 0,
+    closed: false,
     status: 'upcoming' as Structure['terms'][number]['status'],
     ...was,
     ...rest,
@@ -167,6 +168,11 @@ export function sampleSheet(s: Structure): (string | number)[][] {
   ];
 }
 
+function sampleClosing(s: Structure, id: number): TermClosing {
+  const name = s.terms.find((t) => t.id === id)?.name ?? '';
+  return { term_id: id, name, blocked: '', cards: { done: 3, of: 3 }, not_approved: [], unmarked: 2, registers: { done: 64, of: 64 }, next: null };
+}
+
 export function useSampleStructure(sample: Structure, rosters: Readonly<Record<number, readonly string[]>> = {}): { s: Structure; live: StructureLive } {
   const [stored, setStored] = useState(sample);
   const [year, setYear] = useState(sample.year);
@@ -185,5 +191,11 @@ export function useSampleStructure(sample: Structure, rosters: Readonly<Record<n
     return importedLine(added);
   };
   const roster = useCallback(async (stream: number) => rosters[stream] ?? [], [rosters]);
-  return { s, live: { chooseYear: setYear, save, exportSheet, exporting: false, importTemplate, roster } };
+  // The sample keeps no marks or registers, so its term is shown as finished and ready to close.
+  const closing = useCallback<StructureLive['closing']>(async (id) => sampleClosing(stored, id), [stored]);
+  const closeTerm = useCallback<StructureLive['closeTerm']>(async (id) => {
+    setStored((was) => ({ ...was, terms: was.terms.map((t) => (t.id === id ? { ...t, status: 'completed' as const, progress: 100, closed: true } : t)) }));
+    return null;
+  }, []);
+  return { s, live: { chooseYear: setYear, save, closing, closeTerm, exportSheet, exporting: false, importTemplate, roster } };
 }

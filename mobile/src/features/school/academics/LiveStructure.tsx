@@ -87,6 +87,21 @@ function SchoolStructure({ school }: { school: SchoolRef }) {
     },
     [school.id, client],
   );
+  const closing = useCallback<StructureLive['closing']>(
+    async (id) => {
+      const { data, error } = await api.GET(`${BASE}/terms/{id}/closing/`, { params: { path: { school: school.id, id } } });
+      return data ?? error?.detail ?? FAILED;
+    },
+    [school.id],
+  );
+  const closeTerm = useCallback<StructureLive['closeTerm']>(
+    async (id) => {
+      const why = await attempt(() => api.POST(`${BASE}/terms/{id}/close/`, { params: { path: { school: school.id, id } } }));
+      if (!why) await client.invalidateQueries();
+      return why;
+    },
+    [school.id, client],
+  );
   const importTemplate = useCallback<StructureLive['importTemplate']>(async () => {
     const { data, error } = await api.POST(`${BASE}/template/`, { params: { path: { school: school.id } } });
     if (error || !data) return error?.detail ?? FAILED;
@@ -94,7 +109,7 @@ function SchoolStructure({ school }: { school: SchoolRef }) {
     return importedLine(data);
   }, [school.id, client]);
   const { arrange, ...below } = useLiveLeadership(school.id);
-  if (page.data && !page.isError) return <StructureBody me={me} s={page.data} live={{ chooseYear: setYear, save, importTemplate, roster: loadRoster, arrange, ...exported }} phone={!wide} {...below} />;
+  if (page.data && !page.isError) return <StructureBody me={me} s={page.data} live={{ chooseYear: setYear, save, closing, closeTerm, importTemplate, roster: loadRoster, arrange, ...exported }} phone={!wide} {...below} />;
   return (
     <StructureFrame me={me} phone={!wide} place={school.name} subtitle={structureSubtitle('')}>
       {page.isError ? (

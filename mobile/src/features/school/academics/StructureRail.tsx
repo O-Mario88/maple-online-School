@@ -3,14 +3,16 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { PageButton } from '@/features/learner/activity/parts';
 import { Bar } from '@/features/portal/PortalParts';
 
-import { calendarPanel, capacityBars, gradingPanel, type LevelChoice, type Structure } from './structure';
+import { calendarPanel, capacityBars, gradingPanel, shortTerm, shownYear, type LevelChoice, type Structure } from './structure';
 import { BandBadge, Panel } from './StructureParts';
 
-export function CalendarCard({ s, today }: { s: Structure; today: Date }) {
+export function CalendarCard({ s, today, onCloseTerm }: { s: Structure; today: Date; onCloseTerm?: () => void }) {
   const c = useMemo(() => calendarPanel(s, today), [s, today]);
   const seats = useMemo(() => capacityBars(s), [s]);
+  const running = s.terms.find((t) => t.status === 'active');
   return (
     <Panel title="Academic Calendar & Term Health">
       <Text style={st.strong}>{c.title}</Text>
@@ -43,6 +45,7 @@ export function CalendarCard({ s, today }: { s: Structure; today: Date }) {
         </View>
       ))}
       {seats.length === 0 ? <Text style={st.small}>Set a stream’s seats to see how full it is.</Text> : null}
+      {running && onCloseTerm ? <PageButton label={`Close ${shortTerm(running.name, shownYear(s)?.name ?? '')}`} icon="lock" look="quiet" block onPress={onCloseTerm} /> : null}
     </Panel>
   );
 }

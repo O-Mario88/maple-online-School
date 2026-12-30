@@ -78,3 +78,7 @@ SELECT institution_id FROM scheduling_timetableslot WHERE id = $1 AND is_active;
 
 -- name: RemoveSlot :exec
 UPDATE scheduling_timetableslot SET is_active = false WHERE id = $1;
+
+-- name: HoldTerm :one
+-- A term's name and whether it is closed, held as it is until the transaction ends (internal/schoolterm).
+SELECT name, (closed_at IS NOT NULL)::bool AS closed FROM scheduling_academicterm WHERE id = $1 FOR SHARE;

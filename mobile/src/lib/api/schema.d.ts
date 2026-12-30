@@ -17152,6 +17152,105 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/schools/{school}/academic-structure/terms/{id}/closing/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** What stands before a term is closed, for the school's leaders. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The term */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TermClosing"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/terms/{id}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a term from its last day, once its classes' marks are approved. Its marks, registers, remarks and co-curricular records then stay as they are, and the next term becomes the running one. A published report card is still corrected with a reason. A closed term can't be opened again. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Closed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description It isn't over, a class's marks still wait for approval, or it is closed already (not_ready) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/academic-structure/streams/": {
         parameters: {
             query?: never;
@@ -71359,6 +71458,29 @@ export interface components {
             /** Format: date */
             end_date: string;
         };
+        TermClosing: {
+            /** Format: int64 */
+            term_id: number;
+            name: string;
+            /** @description Why the term can't be closed yet; empty when it can. */
+            blocked: string;
+            cards: components["schemas"]["TermTally"];
+            /** @description Classes whose marks wait for the head teacher's approval. */
+            not_approved: string[];
+            /** @description Pieces of work handed in and not marked. */
+            unmarked: number;
+            registers: components["schemas"]["TermTally"];
+            /** @description The term that runs once this one is closed. */
+            next: {
+                name: string;
+                /** Format: date */
+                start_date: string;
+            } | null;
+        };
+        TermTally: {
+            done: number;
+            of: number;
+        };
         AcademicTermInput: {
             name?: string;
             /** Format: int64 */
@@ -71538,6 +71660,8 @@ export interface components {
                 status: "active" | "completed" | "upcoming";
                 /** @description How far through the term today is */
                 progress: number;
+                /** @description Whether the school has closed it: its marks, registers and remarks then stay as they are. */
+                closed: boolean;
                 breaks: {
                     /** Format: int64 */
                     id: number;

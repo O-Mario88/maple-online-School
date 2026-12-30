@@ -53,6 +53,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Patch(basePath+"years/{id}/", h.write(h.editYear, http.StatusOK))
 		r.Post(basePath+"terms/", h.write(h.addTerm, http.StatusCreated))
 		r.Patch(basePath+"terms/{id}/", h.write(h.editTerm, http.StatusOK))
+		r.Get(basePath+"terms/{id}/closing/", h.closingPage)
+		r.Post(basePath+"terms/{id}/close/", h.write(h.closeTerm, http.StatusOK))
 		r.Post(basePath+"streams/", h.write(h.addStream, http.StatusCreated))
 		r.Patch(basePath+"streams/{id}/", h.write(h.editStream, http.StatusOK))
 		r.Post(basePath+"subject-classes/", h.write(h.addSubjectClass, http.StatusCreated))

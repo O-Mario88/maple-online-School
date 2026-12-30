@@ -135,6 +135,23 @@ func (q *Queries) DeactivateOtherTerms(ctx context.Context, arg DeactivateOtherT
 	return err
 }
 
+const holdTerm = `-- name: HoldTerm :one
+SELECT name, (closed_at IS NOT NULL)::bool AS closed FROM scheduling_academicterm WHERE id = $1 FOR SHARE
+`
+
+type HoldTermRow struct {
+	Name   string
+	Closed bool
+}
+
+// A term's name and whether it is closed, held as it is until the transaction ends (internal/schoolterm).
+func (q *Queries) HoldTerm(ctx context.Context, id int64) (HoldTermRow, error) {
+	row := q.db.QueryRow(ctx, holdTerm, id)
+	var i HoldTermRow
+	err := row.Scan(&i.Name, &i.Closed)
+	return i, err
+}
+
 const listRooms = `-- name: ListRooms :many
 SELECT id, institution_id, name, capacity, is_active
 FROM scheduling_room

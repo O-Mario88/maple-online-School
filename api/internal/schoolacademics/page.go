@@ -10,6 +10,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/curriculum"
 	"github.com/O-Mario88/maple-online-School/api/internal/mastery"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
@@ -70,6 +71,7 @@ type Term struct {
 	EndDate   string  `json:"end_date"`
 	Status    string  `json:"status"`
 	Progress  int     `json:"progress"`
+	Closed    bool    `json:"closed"`
 	Breaks    []Break `json:"breaks"`
 }
 
@@ -201,9 +203,9 @@ func levelLabel(name string) string {
 	return name
 }
 
-// dayOf is the calendar day of a moment, at midnight UTC, as the dates the database keeps.
+// dayOf is the calendar day it is in Kampala at a moment, at midnight UTC, as the dates the database keeps.
 func dayOf(t time.Time) time.Time {
-	y, m, d := t.UTC().Date()
+	y, m, d := t.In(schoolday.Zone).Date()
 	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
 }
 
@@ -319,7 +321,7 @@ func termProgress(start, end, today time.Time) int {
 }
 
 func terms(ctx context.Context, db dbgen.DBTX, school, year int64, today time.Time) ([]Term, error) {
-	rows, err := db.Query(ctx, `SELECT id, COALESCE(academic_year_id, 0), name, start_date, end_date, is_active
+	rows, err := db.Query(ctx, `SELECT id, COALESCE(academic_year_id, 0), name, start_date, end_date, is_active, closed_at IS NOT NULL
 		FROM scheduling_academicterm
 		WHERE institution_id = $1 AND COALESCE(academic_year_id, 0) = $2 ORDER BY start_date, id`, school, year)
 	if err != nil {
@@ -332,15 +334,18 @@ func terms(ctx context.Context, db dbgen.DBTX, school, year int64, today time.Ti
 		t := Term{Breaks: []Break{}}
 		var start, end time.Time
 		var active bool
-		if err := rows.Scan(&t.ID, &t.YearID, &t.Name, &start, &end, &active); err != nil {
+		if err := rows.Scan(&t.ID, &t.YearID, &t.Name, &start, &end, &active, &t.Closed); err != nil {
 			return nil, fmt.Errorf("term: %w", err)
 		}
 		t.StartDate, t.EndDate = start.Format(time.DateOnly), end.Format(time.DateOnly)
 		switch {
-		case active:
+		case active && !t.Closed:
 			t.Status, t.Progress = termActive, termProgress(start, end, today)
-		case end.Before(today):
+		case t.Closed || end.Before(today):
 			t.Status, t.Progress = termCompleted, 100
+		case !start.After(today):
+			// It began, and the school moved on to another term.
+			t.Status, t.Progress = termCompleted, termProgress(start, end, today)
 		default:
 			t.Status = termUpcoming
 		}

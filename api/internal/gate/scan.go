@@ -14,15 +14,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
-
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolterm"
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const (
@@ -316,6 +316,12 @@ func (h *Handler) markRegister(ctx context.Context, q *dbgen.Queries, school, st
 	}
 	if err != nil {
 		return fmt.Errorf("term: %w", err)
+	}
+	var closed schoolterm.Closed
+	if err := schoolterm.Open(ctx, q, term); errors.As(err, &closed) {
+		return nil // the scan is kept; the closed term's register isn't touched
+	} else if err != nil {
+		return err
 	}
 	status := map[string]string{"ok": "present", "late": "late"}[result]
 	if err := q.RegisterFromGate(ctx, dbgen.RegisterFromGateParams{SchoolID: school, TermID: term, StudentID: student, Day: pgDay(day), Status: status, RecordedBy: by}); err != nil {

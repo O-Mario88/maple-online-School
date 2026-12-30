@@ -185,3 +185,19 @@ func TestAClassMarkChangedAfterApprovalIsApprovedAgain(t *testing.T) {
 		t.Errorf("a mark nobody approved is not published: %d %v", code, body)
 	}
 }
+
+// Audit A70: once the school closes a term, its marks and the remarks on its cards stay as they are.
+func TestAClosedTermTakesNoMarkOrRemark(t *testing.T) {
+	w, s := newWorld(t)
+	card, url := draftCard(t, w, s)
+	exec(t, w, `UPDATE scheduling_academicterm SET closed_at = now() WHERE id = $1`, s.term)
+	if code, body := w.Call(s.teacher, http.MethodPatch, url, map[string]any{"class_teacher_remarks": "Too late."}); code != http.StatusConflict || body["code"] != "term_closed" {
+		t.Errorf("a remark: %d %v", code, body)
+	}
+	if class, _ := remarksOf(t, w, card); class != "" {
+		t.Errorf("the remark was kept: %q", class)
+	}
+	if code, body := enterMarks(w, s.teacher, s, map[string]any{"student": s.student, "formative_score": "10", "summative_score": "20"}); code != http.StatusConflict || body["code"] != "term_closed" {
+		t.Errorf("a mark: %d %v", code, body)
+	}
+}

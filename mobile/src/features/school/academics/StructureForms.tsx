@@ -142,6 +142,7 @@ export function TermForm({ s, id, live, onClose }: FormProps) {
       refused,
     );
   };
+  if (was?.closed) return <Text style={st.note}>{`${was.name} is closed, so it can’t be changed.`}</Text>;
   if (!year) return <Text style={st.note}>Add an academic year first: a term belongs to a year.</Text>;
   return (
     <>

@@ -11,11 +11,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/go-chi/chi/v5"
-
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolterm"
+	"github.com/go-chi/chi/v5"
 )
 
 const (
@@ -486,7 +486,11 @@ func pathID(r *http.Request) int64 {
 	return id
 }
 
+// serverError answers for an error the routes have no words for; a closed term has its own.
 func serverError(w http.ResponseWriter, action string, err error) {
+	if schoolterm.Refused(w, err) {
+		return
+	}
 	slog.Error("reports: "+action, "err", err)
 	httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
 }

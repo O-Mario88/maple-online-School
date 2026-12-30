@@ -8,10 +8,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/jackc/pgx/v5"
-
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/reportrights"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolterm"
+	"github.com/jackc/pgx/v5"
 )
 
 // The sign-off steps, in the order the design's Moderation tab shows them.
@@ -70,6 +71,9 @@ func (h *Handler) moderate(w http.ResponseWriter, r *http.Request) {
 	reopened := false
 	err = h.change(r.Context(), in.Class, func(tx pgx.Tx) error {
 		if err := v.classAt(r.Context(), tx, in.Class, in.Term); err != nil {
+			return err
+		}
+		if err := schoolterm.Open(r.Context(), dbgen.New(tx), in.Term); err != nil {
 			return err
 		}
 		changed, err := v.setMark(r.Context(), tx, in, false)

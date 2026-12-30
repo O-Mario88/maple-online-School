@@ -19,9 +19,9 @@ export const academicStructure: components['schemas']['AcademicStructure'] = {
     {id: 2, name: 'Annex Campus', district: 'Wakiso', school_type: 'primary', boarding: 'day', is_main: false, is_active: true, enrolled: 12},
   ],
   terms: [
-    {id: 9, year_id: 2, name: 'Term 1 2026', start_date: '2026-02-02', end_date: '2026-05-01', status: 'completed', progress: 100, breaks: []},
-    {id: 8, year_id: 2, name: 'Term 2 2026', start_date: '2026-05-25', end_date: '2026-08-21', status: 'completed', progress: 100, breaks: []},
-    {id: 1, year_id: 2, name: 'Term 3 2026', start_date: '2026-10-24', end_date: '2027-01-22', status: 'active', progress: 67, breaks: [{id: 1, name: 'Christmas break', start_date: '2026-12-24', end_date: '2027-01-03'}]},
+    {id: 9, year_id: 2, name: 'Term 1 2026', start_date: '2026-02-02', end_date: '2026-05-01', status: 'completed', progress: 100, closed: false, breaks: []},
+    {id: 8, year_id: 2, name: 'Term 2 2026', start_date: '2026-05-25', end_date: '2026-08-21', status: 'completed', progress: 100, closed: false, breaks: []},
+    {id: 1, year_id: 2, name: 'Term 3 2026', start_date: '2026-10-24', end_date: '2027-01-22', status: 'active', progress: 67, closed: false, breaks: [{id: 1, name: 'Christmas break', start_date: '2026-12-24', end_date: '2027-01-03'}]},
   ],
   levels: [
     {id: 1, name: 'Primary', label: 'Primary', range: 'P4–P7', classes: [{id: 7, name: 'P4'}, {id: 8, name: 'P5'}, {id: 9, name: 'P6'}, {id: 10, name: 'P7'}]},

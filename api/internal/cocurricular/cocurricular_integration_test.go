@@ -329,6 +329,18 @@ func TestAPatronKeepsAttendanceAndTheTermsRecord(t *testing.T) {
 	}
 	w.Call(patron, http.MethodPut, recordPath, record)
 	told("the term's record written and corrected", learner, 2)
+	// A closed term's records stay as they are (audit A70).
+	for closed, want := range map[string]int{"now()": http.StatusConflict, "NULL": http.StatusOK} {
+		if _, err := w.Pool.Exec(t.Context(), `UPDATE scheduling_academicterm SET closed_at = `+closed+` WHERE id = $1`, term); err != nil {
+			t.Fatal(err)
+		}
+		if code, body := w.Call(patron, http.MethodPut, recordPath, record); code != want {
+			t.Errorf("a record with the term closed %s: %d %v", closed, code, body)
+		}
+	}
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE scheduling_academicterm SET closed_at = NULL WHERE id = $1`, term); err != nil {
+		t.Fatal(err)
+	}
 	members := list(detail, "members")
 	if len(members) != 1 {
 		t.Fatalf("one member: %v", members)

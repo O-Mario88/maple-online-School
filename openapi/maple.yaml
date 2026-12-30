@@ -6346,6 +6346,34 @@ paths:
         "409":
           description: Another one of the school's already has that name (duplicate)
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/academic-structure/terms/{id}/closing/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: What stands before a term is closed, for the school's leaders.
+      responses:
+        "200": { description: The term, content: { application/json: { schema: { $ref: "#/components/schemas/TermClosing" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/academic-structure/terms/{id}/close/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      summary: >-
+        Close a term from its last day, once its classes' marks are approved. Its marks, registers, remarks and co-curricular records then stay
+        as they are, and the next term becomes the running one. A published report card is still corrected with a reason.
+        A closed term can't be opened again.
+      responses:
+        "200": { description: Closed, content: { application/json: { schema: { $ref: "#/components/schemas/AcademicSaved" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: It isn't over, a class's marks still wait for approval, or it is closed already (not_ready)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/schools/{school}/academic-structure/streams/:
     parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
@@ -28227,6 +28255,31 @@ components:
         name: { type: string, maxLength: 80 }
         start_date: { type: string, format: date }
         end_date: { type: string, format: date }
+    TermClosing:
+      type: object
+      required: [term_id, name, blocked, cards, not_approved, unmarked, registers, next]
+      properties:
+        term_id: { type: integer, format: int64 }
+        name: { type: string }
+        blocked: { type: string, description: "Why the term can't be closed yet; empty when it can." }
+        cards: { $ref: "#/components/schemas/TermTally" }
+        not_approved: { type: array, items: { type: string }, description: Classes whose marks wait for the head teacher's approval. }
+        unmarked: { type: integer, description: Pieces of work handed in and not marked. }
+        registers: { $ref: "#/components/schemas/TermTally" }
+        next:
+          nullable: true
+          type: object
+          description: The term that runs once this one is closed.
+          required: [name, start_date]
+          properties:
+            name: { type: string }
+            start_date: { type: string, format: date }
+    TermTally:
+      type: object
+      required: [done, of]
+      properties:
+        done: { type: integer }
+        of: { type: integer }
     AcademicTermInput:
       type: object
       additionalProperties: false
@@ -28417,7 +28470,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, year_id, name, start_date, end_date, status, progress, breaks]
+            required: [id, year_id, name, start_date, end_date, status, progress, closed, breaks]
             properties:
               id: { type: integer, format: int64 }
               year_id: { type: integer, format: int64 }
@@ -28426,6 +28479,7 @@ components:
               end_date: { type: string, format: date }
               status: { type: string, enum: [active, completed, upcoming] }
               progress: { type: integer, description: How far through the term today is, in percent. }
+              closed: { type: boolean, description: "Whether the school has closed it: its marks, registers and remarks then stay as they are." }
               breaks:
                 type: array
                 items:

@@ -25,6 +25,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/reportrights"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolterm"
 )
 
 const basePath = "/api/v1/schools/{school}/report-cards/"
@@ -107,6 +108,9 @@ func answer(w http.ResponseWriter, action string, err error) {
 	var r refusal
 	if errors.As(err, &r) {
 		httpx.WriteError(w, r.status, r.code, r.detail)
+		return
+	}
+	if schoolterm.Refused(w, err) {
 		return
 	}
 	slog.Error("school report cards", "action", action, "err", err)
