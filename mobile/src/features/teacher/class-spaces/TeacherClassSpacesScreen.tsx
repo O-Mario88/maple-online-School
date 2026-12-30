@@ -437,11 +437,11 @@ export function SampleTeacherClassSpacesScreen({
   );
 }
 
-/** Opens the term marks of a class the school gave; a home class has no subject to mark. */
+/** Opens the term marks of the school's class, whether it is listed itself or by the space made on it. */
 function MarksButton({ item }: { readonly item: ClassSpaceItem }) {
-  const { schoolClass } = item;
-  if (!schoolClass || !item.subject) return null;
-  return <Button label="Marks" variant="secondary" compact onPress={() => router.push(`/marks/${schoolClass.id}` as Href)} />;
+  const { marksClass } = item;
+  if (marksClass === undefined) return null;
+  return <Button label="Marks" variant="secondary" compact onPress={() => router.push(`/marks/${marksClass}` as Href)} />;
 }
 
 /** Picks a class space of no school class. */
@@ -1142,11 +1142,10 @@ function TeacherClassesHub({
                                   </Tap>
                                 </View>
 
-                                {sp.schoolClass ? (
+                                <View style={styles.rowBtns}>
                                   <MarksButton item={sp} />
-                                ) : (
-                                  <Button label="Manage" variant="secondary" compact onPress={() => openManage(sp)} />
-                                )}
+                                  {sp.schoolClass ? null : <Button label="Manage" variant="secondary" compact onPress={() => openManage(sp)} />}
+                                </View>
                               </View>
                             </View>
                           ) : (
@@ -1240,11 +1239,8 @@ function TeacherClassesHub({
                         </View>
 
                         <View style={styles.colAct}>
-                          {sp.schoolClass ? (
-                            <MarksButton item={sp} />
-                          ) : (
-                            <Button label="Manage" variant="secondary" compact onPress={() => openManage(sp)} />
-                          )}
+                          <MarksButton item={sp} />
+                          {sp.schoolClass ? null : <Button label="Manage" variant="secondary" compact onPress={() => openManage(sp)} />}
                         </View>
                       </View>
                     ))}
@@ -2106,7 +2102,7 @@ const styles = StyleSheet.create({
   colCoverage: { flex: 1.3, minWidth: 125, paddingRight: Space.sm },
   colCode: { flex: 1.1, minWidth: 110, paddingRight: Space.sm },
   colStatus: { flex: 0.85, minWidth: 85, paddingRight: Space.sm },
-  colAct: { width: 88, alignItems: 'flex-end' },
+  colAct: { width: 88, alignItems: 'flex-end', gap: Space.xxs },
   rowTitleCell: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
   smallThumb: { width: 32, height: 32, borderRadius: Radii.control },
   smallThumbFallback: {

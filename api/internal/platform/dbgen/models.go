@@ -2918,6 +2918,7 @@ type GradingSubjectgrade struct {
 	StudentID       int64
 	TermID          int64
 	SubjectID       pgtype.Int8
+	InParts         bool
 }
 
 type GradingSubjectgradeHistory struct {

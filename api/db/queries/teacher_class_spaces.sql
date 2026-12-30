@@ -18,7 +18,10 @@ SELECT
     s.status,
     s.thumb_key,
     s.created_at,
-    s.updated_at
+    s.updated_at,
+    -- The class whose term marks the teacher enters: the school's own class behind the space, where it is for a subject.
+    COALESCE((SELECT c.id FROM classes_class c JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
+              WHERE c.id = s.class_id AND c.teacher_id = s.teacher_id AND NOT c.is_stream), 0)::bigint AS marks_class
 FROM teacher_class_spaces s
 WHERE s.teacher_id = $1
   -- Workspace (internal/teacherscope): 0 = every workspace, -1 = personal; unsorted items (no class, not

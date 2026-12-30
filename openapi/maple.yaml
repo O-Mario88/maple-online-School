@@ -442,6 +442,29 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/grading/sheet/:
+    get:
+      summary: A class's marks for the term, as its teacher enters them
+      description: >-
+        For the class's teacher and school leaders: each learner's mark as classwork out of 20 and the exam out of 80, or
+        whole where it was entered out of 100, with what their marked work this term gives for each part. The work is a
+        start for the teacher to confirm or change; it is never recorded by itself.
+      parameters:
+        - { name: class, in: query, required: true, schema: { type: integer, format: int64 } }
+        - { name: term, in: query, schema: { type: integer, format: int64 }, description: Defaults to the current term }
+      responses:
+        "200":
+          description: The class's marks sheet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TermMarksSheet" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The school has no term under way
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /api/v1/grading/reports/{id}/:
     get:
       summary: One report card with its subject marks
@@ -32181,6 +32204,40 @@ components:
         constructs:
           $ref: "#/components/schemas/ConstructRecord"
           description: On a report card, the learner's construct record in an Advanced Secondary subject (N5d).
+    TermMarksSheet:
+      type: object
+      required: [class, title, subject, term, learners]
+      properties:
+        class: { type: integer, format: int64 }
+        title: { type: string }
+        subject: { type: string, description: Empty for a class kept without a subject }
+        term:
+          type: object
+          required: [id, name, closed]
+          properties:
+            id: { type: integer, format: int64 }
+            name: { type: string }
+            closed: { type: boolean, description: A closed term's marks can no longer change }
+        learners: { type: array, items: { $ref: "#/components/schemas/TermMarksLearner" } }
+    TermMarksLearner:
+      type: object
+      required: [student, name, classwork, exam, whole, published, work]
+      properties:
+        student: { type: integer, format: int64 }
+        name: { type: string }
+        classwork: { type: [number, "null"], description: Out of 20; null where no mark stands or it was entered whole }
+        exam: { type: [number, "null"], description: Out of 80 }
+        whole: { type: [number, "null"], description: "The mark where it was entered whole, out of 100" }
+        published: { type: boolean, description: "The learner's card for the term is published, which locks the mark" }
+        work:
+          type: object
+          nullable: true
+          description: What the learner's marked work this term gives; null where they handed in nothing
+          required: [classwork, exam, waiting]
+          properties:
+            classwork: { type: number, nullable: true, description: Out of 20; null where no coursework is marked }
+            exam: { type: number, nullable: true, description: Out of 80; null where no test is marked }
+            waiting: { type: integer, description: Work handed in and not yet marked }
     MarksRequest:
       type: object
       required: [class, entries]
@@ -38373,6 +38430,7 @@ components:
         thumb_url: { type: string }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+        marks_class: { type: integer, format: int64, description: "In the list, the school's class whose term marks the teacher enters; left out for a space of no such class" }
     TeacherLibraryTally:
       type: object
       required: [id, count]

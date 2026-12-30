@@ -125,7 +125,7 @@ func (v viewer) setMark(ctx context.Context, tx pgx.Tx, in moderationIn, graded 
 		return false, errPublished
 	}
 	g := graded.grade(*in.Mark)
-	if _, err := tx.Exec(ctx, `UPDATE grading_subjectgrade SET summative_score = $2, total_score = $2, formative_score = 0,
+	if _, err := tx.Exec(ctx, `UPDATE grading_subjectgrade SET summative_score = $2, total_score = $2, formative_score = 0, in_parts = false,
 		grade_letter = $3, descriptor = $4 WHERE id = $1`, mark, *in.Mark, g.letter, g.descriptor); err != nil {
 		return false, fmt.Errorf("change the mark: %w", err)
 	}

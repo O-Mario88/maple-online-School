@@ -7,6 +7,7 @@ import (
 	"math"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/reports"
 )
 
 // A school's term mark (audit of 24 December 2026, F-36). Maple works it out from the term's marked work by the rule of
@@ -36,6 +37,8 @@ type Proposal struct {
 	Work  []Piece  `json:"work"`
 	// Waiting counts work handed in and not yet marked, which the mark leaves out.
 	Waiting int `json:"waiting"`
+	// coursework and tests are the mark's two parts out of 20 and 80, nil where nothing of one is marked.
+	coursework, tests *float64
 }
 
 // TermScope is a subject in a class for a term of its school.
@@ -132,7 +135,43 @@ func TermProposals(ctx context.Context, db dbgen.DBTX, at TermScope) (map[int64]
 		if p.Mark, p.Basis, err = termMark(level, work); err != nil {
 			return nil, err
 		}
+		if p.Mark != nil && !averaged[level] {
+			p.coursework, p.tests = parts(work)
+		}
 		out[learner] = p
+	}
+	return out, nil
+}
+
+// parts are the marks' coursework out of 20 and tests out of 80.
+func parts(marks []Mark) (coursework, tests *float64) {
+	var course, test []float64
+	for _, m := range marks {
+		if m.Kind == KindTest {
+			test = append(test, m.Fraction)
+		} else {
+			course = append(course, m.Fraction)
+		}
+	}
+	of := func(fractions []float64, max float64) *float64 {
+		if len(fractions) == 0 {
+			return nil
+		}
+		part := tenth(mean(fractions) * max)
+		return &part
+	}
+	return of(course, formativeOutOf), of(test, summativeOutOf)
+}
+
+// TermWork is what the term's marked work gives the marks sheet to start from.
+func TermWork(ctx context.Context, db dbgen.DBTX, school, class, term, subject int64) (map[int64]reports.TermWork, error) {
+	proposed, err := TermProposals(ctx, db, TermScope{School: school, Class: class, Term: term, Subject: subject})
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[int64]reports.TermWork, len(proposed))
+	for learner, p := range proposed {
+		out[learner] = reports.TermWork{Classwork: p.coursework, Exam: p.tests, Waiting: p.Waiting}
 	}
 	return out, nil
 }

@@ -73,7 +73,7 @@ var routes = []route{
 	at(post, `^/api/v1/scheduling/timetable/$`, "academic.timetable", "Updated the timetable", "records"),
 	at([]string{http.MethodDelete}, `^/api/v1/scheduling/timetable/(?P<id>\d+)/$`, "academic.timetable", "Updated the timetable", "records", "slot"),
 	at(changes, `^/api/v1/schools/(?P<school>\d+)/timetable/`, "academic.timetable", "Updated the timetable", "records"),
-	at(reads, `^/api/v1/grading/(subjects|reports|constructs)/$`, "academic.view_marks"),
+	at(reads, `^/api/v1/grading/(subjects|reports|constructs|sheet)/$`, "academic.view_marks"),
 	at(reads, `^/api/v1/grading/reports/(?P<id>\d+)/$`, "academic.view_marks", "", "", "report"),
 	at([]string{http.MethodPatch}, `^/api/v1/grading/reports/(?P<id>\d+)/$`, "academic.publish", "Updated a report card", "records", "report"),
 	at(reads, `^/api/v1/schools/(?P<school>\d+)/report-cards/(marks\.csv|cards/\d+(/|\.pdf))?$`, "academic.view_marks"),

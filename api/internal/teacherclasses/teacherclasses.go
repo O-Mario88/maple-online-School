@@ -66,6 +66,8 @@ type ClassSpace struct {
 	ThumbURL           string    `json:"thumb_url"`
 	CreatedAt          time.Time `json:"created_at"`
 	UpdatedAt          time.Time `json:"updated_at"`
+	// MarksClass is the school's class whose term marks the teacher enters, given in the list; nil for a space of no such class.
+	MarksClass *int64 `json:"marks_class,omitempty"`
 }
 
 // SchoolClass is a class one of the teacher's schools gave them. It has no join code: the school enrols its learners.
@@ -159,6 +161,9 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	spaces, open := make([]ClassSpace, 0, len(rows)), []int64{}
 	for _, row := range rows {
 		cs := toSpace(row.ID, row.Title, row.GradeLevel, row.Subject, row.TermTitle, row.TermDates, int(row.Capacity), int(row.StudentsCount), int(row.CurriculumCoverage), row.JoinMethod, row.JoinCode, row.Status, row.ThumbKey, row.CreatedAt.Time, row.UpdatedAt.Time)
+		if row.MarksClass != 0 {
+			cs.MarksClass = &row.MarksClass
+		}
 		spaces = append(spaces, cs)
 		switch cs.Status {
 		case "active":

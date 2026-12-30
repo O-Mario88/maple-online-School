@@ -133,6 +133,7 @@ type ReportChange struct {
 type PostgresStore struct {
 	pool *pgxpool.Pool
 	q    *dbgen.Queries
+	work WorkReader
 }
 
 // NewPostgresStore wraps the connection pool.
@@ -206,6 +207,15 @@ func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, 
 		for _, id := range roster {
 			enrolled[id] = true
 		}
+		subject, err := reportrights.OwnSubject(ctx, tx, c.ID)
+		if err != nil {
+			return err
+		}
+		if subject != 0 {
+			if err := reportrights.OneMark(ctx, tx, c.ID, term, subject, learnersOf(entries)); err != nil {
+				return err
+			}
+		}
 		if err := mayRemark(ctx, tx, c, term, entries, by); err != nil {
 			return err
 		}
@@ -223,11 +233,22 @@ func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, 
 			result := grade(e.Formative + e.Summative)
 			var same bool
 			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM grading_subjectgrade WHERE student_id = $1 AND assigned_class_id = $2
-				AND term_id = $3 AND subject_id IS NULL AND formative_score = $4 AND summative_score = $5)`,
-				e.Student, c.ID, term, numeric(e.Formative), numeric(e.Summative)).Scan(&same); err != nil {
+				AND term_id = $3 AND COALESCE(subject_id, 0) = $6 AND (subject_id IS NULL OR in_parts) AND formative_score = $4 AND summative_score = $5)`,
+				e.Student, c.ID, term, numeric(e.Formative), numeric(e.Summative), subject).Scan(&same); err != nil {
 				return fmt.Errorf("the mark as it stands: %w", err)
 			}
 			changed = changed || !same
+			if subject != 0 {
+				if err := q.UpsertOwnSubjectGrade(ctx, dbgen.UpsertOwnSubjectGradeParams{
+					StudentID: e.Student, AssignedClassID: c.ID, TermID: term, SubjectID: pgtype.Int8{Int64: subject, Valid: true},
+					FormativeScore: numeric(e.Formative), SummativeScore: numeric(e.Summative), TotalScore: numeric(result.Total),
+					GradeLetter: text(&result.Grade), Descriptor: text(&result.Descriptor), TeacherRemarks: text(e.Remarks),
+					FinalizedByID: pgtype.Int8{Int64: by.ID, Valid: true},
+				}); err != nil {
+					return fmt.Errorf("save mark: %w", err)
+				}
+				continue
+			}
 			params := dbgen.UpsertSubjectGradeParams{
 				StudentID: e.Student, AssignedClassID: c.ID, TermID: term,
 				FormativeScore: numeric(e.Formative), SummativeScore: numeric(e.Summative), TotalScore: numeric(result.Total),
@@ -247,6 +268,14 @@ func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, 
 	return reopened, err
 }
 
+func learnersOf(entries []MarkEntry) []int64 {
+	out := make([]int64, len(entries))
+	for i, e := range entries {
+		out[i] = e.Student
+	}
+	return out
+}
+
 // mayRemark refuses a remark on a learner the teacher did not support in the class's subject this term. A remark sent
 // back as it stands is no new one.
 func mayRemark(ctx context.Context, tx pgx.Tx, c ClassInfo, term int64, entries []MarkEntry, by Author) error {
@@ -261,8 +290,12 @@ func mayRemark(ctx context.Context, tx pgx.Tx, c ClassInfo, term int64, entries 
 	if by.Leader || len(learners) == 0 {
 		return nil
 	}
+	class, err := dbgen.New(tx).ClassCurriculumSubject(ctx, c.ID)
+	if err != nil {
+		return fmt.Errorf("class subject: %w", err)
+	}
 	rows, err := tx.Query(ctx, `SELECT student_id, COALESCE(teacher_remarks, '') FROM grading_subjectgrade
-		WHERE assigned_class_id = $1 AND term_id = $2 AND subject_id IS NULL AND student_id = ANY($3)`, c.ID, term, learners)
+		WHERE assigned_class_id = $1 AND term_id = $2 AND COALESCE(subject_id, 0) = $4 AND student_id = ANY($3)`, c.ID, term, learners, class.SubjectID)
 	if err != nil {
 		return fmt.Errorf("the remarks as they stand: %w", err)
 	}
@@ -277,10 +310,6 @@ func mayRemark(ctx context.Context, tx pgx.Tx, c ClassInfo, term int64, entries 
 		if remarks[was.Student] == was.Remarks {
 			delete(remarks, was.Student)
 		}
-	}
-	class, err := dbgen.New(tx).ClassCurriculumSubject(ctx, c.ID)
-	if err != nil {
-		return fmt.Errorf("class subject: %w", err)
 	}
 	supported, err := reportrights.Supported(ctx, tx, reportrights.Scope{Teacher: by.ID, Class: c.ID, Subject: class.SubjectID, Term: term}, learners)
 	if err != nil {

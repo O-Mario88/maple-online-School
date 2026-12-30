@@ -299,7 +299,7 @@ SELECT g.id, g.student_id, u.full_name AS student_name, g.assigned_class_id, c.t
        g.term_id, t.name AS term_name, g.formative_score, g.summative_score, g.total_score,
        g.grade_letter, g.descriptor, g.teacher_remarks, g.finalized_by_id, g.finalized_at,
        COALESCE(sj.name, NULLIF(isub.custom_name, ''), cs.name, c.title)::text AS subject_name,
-       (g.subject_id IS NOT NULL)::boolean AS out_of_100
+       (g.subject_id IS NOT NULL AND NOT g.in_parts)::boolean AS out_of_100
 FROM grading_subjectgrade g
 JOIN classes_class c ON c.id = g.assigned_class_id
 LEFT JOIN curriculum_subject sj ON sj.id = g.subject_id
@@ -353,7 +353,8 @@ type ListSubjectMarksRow struct {
 	OutOf100        bool
 }
 
-// A mark with a subject of its own was entered out of 100 in Report Cards; one without came in two parts, 20 and 80.
+// A mark with a subject of its own was entered out of 100 in Report Cards unless it is in parts; one without came in two
+// parts, 20 and 80.
 func (q *Queries) ListSubjectMarks(ctx context.Context, arg ListSubjectMarksParams) ([]ListSubjectMarksRow, error) {
 	rows, err := q.db.Query(ctx, listSubjectMarks,
 		arg.LeadSchools,
@@ -519,6 +520,50 @@ func (q *Queries) UpsertDraftReport(ctx context.Context, arg UpsertDraftReportPa
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const upsertOwnSubjectGrade = `-- name: UpsertOwnSubjectGrade :exec
+INSERT INTO grading_subjectgrade (student_id, assigned_class_id, term_id, subject_id, formative_score, summative_score,
+  total_score, grade_letter, descriptor, teacher_remarks, finalized_by_id, finalized_at, in_parts)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now(), true)
+ON CONFLICT (student_id, assigned_class_id, term_id, subject_id) WHERE subject_id IS NOT NULL DO UPDATE
+  SET formative_score = EXCLUDED.formative_score, summative_score = EXCLUDED.summative_score,
+      total_score = EXCLUDED.total_score, grade_letter = EXCLUDED.grade_letter,
+      descriptor = EXCLUDED.descriptor, in_parts = true,
+      teacher_remarks = COALESCE(EXCLUDED.teacher_remarks, grading_subjectgrade.teacher_remarks),
+      finalized_by_id = EXCLUDED.finalized_by_id, finalized_at = now()
+`
+
+type UpsertOwnSubjectGradeParams struct {
+	StudentID       int64
+	AssignedClassID int64
+	TermID          int64
+	SubjectID       pgtype.Int8
+	FormativeScore  pgtype.Numeric
+	SummativeScore  pgtype.Numeric
+	TotalScore      pgtype.Numeric
+	GradeLetter     pgtype.Text
+	Descriptor      pgtype.Text
+	TeacherRemarks  pgtype.Text
+	FinalizedByID   pgtype.Int8
+}
+
+// The same in the class's own subject: the one mark Report Cards keeps, with its two parts.
+func (q *Queries) UpsertOwnSubjectGrade(ctx context.Context, arg UpsertOwnSubjectGradeParams) error {
+	_, err := q.db.Exec(ctx, upsertOwnSubjectGrade,
+		arg.StudentID,
+		arg.AssignedClassID,
+		arg.TermID,
+		arg.SubjectID,
+		arg.FormativeScore,
+		arg.SummativeScore,
+		arg.TotalScore,
+		arg.GradeLetter,
+		arg.Descriptor,
+		arg.TeacherRemarks,
+		arg.FinalizedByID,
+	)
+	return err
 }
 
 const upsertSubjectGrade = `-- name: UpsertSubjectGrade :exec

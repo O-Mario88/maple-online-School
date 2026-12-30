@@ -58,6 +58,25 @@ func TestAClassSpaceIsMadeOnOneOfTheTeachersClasses(t *testing.T) {
 	if counts := page()["counts"].(map[string]any); counts["active"] != float64(2) || counts["total_students"] != float64(1) {
 		t.Errorf("with the space: %v, want the class counted once", counts)
 	}
+
+	// The space stands for the class in the list, so it is the way to the class's marks once the class has a subject.
+	space := func() map[string]any { return page()["spaces"].([]any)[0].(map[string]any) }
+	if got := space()["marks_class"]; got != nil {
+		t.Errorf("a class of no subject has marks to enter: %v", got)
+	}
+	if _, err := w.Pool.Exec(ctx, `WITH s AS (INSERT INTO curriculum_subject (name) VALUES ('Marks Subject ' || $2::bigint) RETURNING id),
+		o AS (INSERT INTO institutions_institutionsubject (institution_id, subject_id, is_offered) SELECT $2, id, true FROM s RETURNING id)
+		UPDATE classes_class SET institution_subject_id = (SELECT id FROM o) WHERE id = $1`, maths, school); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(ctx, `UPDATE classes_class SET institution_subject_id = NULL WHERE id = $1`, maths)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM institutions_institutionsubject WHERE institution_id = $1`, school)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_subject WHERE name = 'Marks Subject ' || $1::bigint`, school)
+	})
+	if got := space()["marks_class"]; got != float64(maths) {
+		t.Errorf("the space leads to the marks of %v, want class %d", got, maths)
+	}
 }
 
 // A teacher with no school picks from the levels and subjects taught in their country, and starts on the usual term.

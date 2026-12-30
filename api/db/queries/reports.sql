@@ -23,6 +23,18 @@ ON CONFLICT (student_id, assigned_class_id, term_id) WHERE subject_id IS NULL DO
       teacher_remarks = COALESCE(EXCLUDED.teacher_remarks, grading_subjectgrade.teacher_remarks),
       finalized_by_id = EXCLUDED.finalized_by_id, finalized_at = now();
 
+-- name: UpsertOwnSubjectGrade :exec
+-- The same in the class's own subject: the one mark Report Cards keeps, with its two parts.
+INSERT INTO grading_subjectgrade (student_id, assigned_class_id, term_id, subject_id, formative_score, summative_score,
+  total_score, grade_letter, descriptor, teacher_remarks, finalized_by_id, finalized_at, in_parts)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now(), true)
+ON CONFLICT (student_id, assigned_class_id, term_id, subject_id) WHERE subject_id IS NOT NULL DO UPDATE
+  SET formative_score = EXCLUDED.formative_score, summative_score = EXCLUDED.summative_score,
+      total_score = EXCLUDED.total_score, grade_letter = EXCLUDED.grade_letter,
+      descriptor = EXCLUDED.descriptor, in_parts = true,
+      teacher_remarks = COALESCE(EXCLUDED.teacher_remarks, grading_subjectgrade.teacher_remarks),
+      finalized_by_id = EXCLUDED.finalized_by_id, finalized_at = now();
+
 -- name: CountSubjectMarks :one
 -- The marks a person reads: every one of a school they lead; as a teacher, those of the classes and subjects they teach and
 -- all of a learner whose class teacher they are; and a family's own, once the card is published.
@@ -43,12 +55,13 @@ WHERE (c.institution_id = ANY(sqlc.arg(lead_schools)::bigint[])
   AND (sqlc.narg(student_id)::bigint IS NULL OR g.student_id = sqlc.narg(student_id)::bigint);
 
 -- name: ListSubjectMarks :many
--- A mark with a subject of its own was entered out of 100 in Report Cards; one without came in two parts, 20 and 80.
+-- A mark with a subject of its own was entered out of 100 in Report Cards unless it is in parts; one without came in two
+-- parts, 20 and 80.
 SELECT g.id, g.student_id, u.full_name AS student_name, g.assigned_class_id, c.title AS class_title,
        g.term_id, t.name AS term_name, g.formative_score, g.summative_score, g.total_score,
        g.grade_letter, g.descriptor, g.teacher_remarks, g.finalized_by_id, g.finalized_at,
        COALESCE(sj.name, NULLIF(isub.custom_name, ''), cs.name, c.title)::text AS subject_name,
-       (g.subject_id IS NOT NULL)::boolean AS out_of_100
+       (g.subject_id IS NOT NULL AND NOT g.in_parts)::boolean AS out_of_100
 FROM grading_subjectgrade g
 JOIN classes_class c ON c.id = g.assigned_class_id
 LEFT JOIN curriculum_subject sj ON sj.id = g.subject_id

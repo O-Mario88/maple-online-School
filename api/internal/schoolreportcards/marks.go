@@ -110,6 +110,9 @@ func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) (savedJSON, err
 	if err != nil {
 		return out, err
 	}
+	if err := oneMark(ctx, tx, in); err != nil {
+		return out, err
+	}
 	changed := false
 	for _, m := range in.Marks {
 		var enrolled, published, same bool
@@ -133,7 +136,9 @@ func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) (savedJSON, err
 			  formative_score, summative_score, total_score, grade_letter, descriptor, teacher_remarks, finalized_by_id, finalized_at)
 			VALUES ($1, $2, $3, $4, 0, $5, $5, $6, $7, nullif($8, ''), $9, now())
 			ON CONFLICT (student_id, assigned_class_id, term_id, subject_id) WHERE subject_id IS NOT NULL DO UPDATE
-			SET summative_score = EXCLUDED.summative_score, total_score = EXCLUDED.total_score, grade_letter = EXCLUDED.grade_letter,
+			SET formative_score = CASE WHEN grading_subjectgrade.total_score = EXCLUDED.total_score THEN grading_subjectgrade.formative_score ELSE 0 END,
+			    summative_score = CASE WHEN grading_subjectgrade.total_score = EXCLUDED.total_score THEN grading_subjectgrade.summative_score ELSE EXCLUDED.summative_score END,
+			    in_parts = grading_subjectgrade.in_parts AND grading_subjectgrade.total_score = EXCLUDED.total_score, total_score = EXCLUDED.total_score, grade_letter = EXCLUDED.grade_letter,
 			    descriptor = EXCLUDED.descriptor,
 			    teacher_remarks = CASE WHEN $10 THEN EXCLUDED.teacher_remarks ELSE grading_subjectgrade.teacher_remarks END,
 			    finalized_by_id = EXCLUDED.finalized_by_id, finalized_at = now()`,
@@ -146,6 +151,19 @@ func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) (savedJSON, err
 	}
 	out.Reopened, err = reportrights.Reopen(ctx, tx, in.Class, in.Term, v.id)
 	return out, err
+}
+
+// oneMark takes in a mark the subject's teacher entered in parts, so the learner has one mark in the subject.
+func oneMark(ctx context.Context, tx pgx.Tx, in marksIn) error {
+	own, err := reportrights.OwnSubject(ctx, tx, in.Class)
+	if err != nil || own != in.Subject {
+		return err
+	}
+	learners := make([]int64, len(in.Marks))
+	for i, m := range in.Marks {
+		learners[i] = m.Student
+	}
+	return reportrights.OneMark(ctx, tx, in.Class, in.Term, in.Subject, learners)
 }
 
 // said is a comment as it is kept, empty when there is none.

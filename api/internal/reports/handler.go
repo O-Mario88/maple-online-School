@@ -39,6 +39,7 @@ type Store interface {
 	UpdateReport(ctx context.Context, id int64, c ReportChange) error
 	PublishReport(ctx context.Context, r Report, c ReportChange) error
 	ClassConstructs(ctx context.Context, c ClassInfo) (ClassConstructs, error)
+	Sheet(ctx context.Context, c ClassInfo, term int64) (Sheet, error)
 }
 
 // Handler serves /api/v1/grading/subjects/ and /api/v1/grading/reports/.
@@ -64,8 +65,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get("/api/v1/grading/reports/{id}/", h.getReport)
 		r.Patch("/api/v1/grading/reports/{id}/", h.updateReport)
 		r.Get("/api/v1/grading/constructs/", h.classConstructs)
+		r.Get("/api/v1/grading/sheet/", h.sheet)
 	})
-	for _, prefix := range []string{"/api/v1/grading/subjects/", "/api/v1/grading/reports/", "/api/v1/grading/constructs/"} {
+	for _, prefix := range []string{"/api/v1/grading/subjects/", "/api/v1/grading/reports/", "/api/v1/grading/constructs/", "/api/v1/grading/sheet/"} {
 		r.HandleFunc(prefix+"*", func(w http.ResponseWriter, _ *http.Request) {
 			httpx.WriteError(w, http.StatusMethodNotAllowed, "method_not_allowed", "This action isn't available.")
 		})

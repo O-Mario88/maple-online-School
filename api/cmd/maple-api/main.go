@@ -174,7 +174,7 @@ func run() error {
 	signedIn := idempotency.New(pool).After(schoolperm.NewGuard(pool).After(auth.RequireUser))
 	work := learning.NewHandler(learning.NewPostgresStore(pool), store, signedIn)
 	classes := school.NewHandler(school.NewPostgresStore(pool), store, signedIn)
-	cards := reports.NewHandler(reports.NewPostgresStore(pool), store, signedIn)
+	cards := reports.NewHandler(reports.NewPostgresStore(pool).WithWork(yearend.TermWork), store, signedIn)
 	week := timetable.NewHandler(timetable.NewPostgresStore(pool), store, signedIn)
 	invites := staffInvites{signup.Inviter{Links: signup.Signer{Key: cfg.JWTSigningKey}, Mail: mailer(cfg.SMTP), AppURL: cfg.AppURL}}
 	schools := institutions.NewHandler(institutions.NewPostgresStore(pool), signedIn, invites)

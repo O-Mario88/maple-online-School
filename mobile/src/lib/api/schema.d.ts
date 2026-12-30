@@ -1080,6 +1080,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/grading/sheet/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A class's marks for the term, as its teacher enters them
+         * @description For the class's teacher and school leaders: each learner's mark as classwork out of 20 and the exam out of 80, or whole where it was entered out of 100, with what their marked work this term gives for each part. The work is a start for the teacher to confirm or change; it is never recorded by itself.
+         */
+        get: {
+            parameters: {
+                query: {
+                    class: number;
+                    /** @description Defaults to the current term */
+                    term?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The class's marks sheet */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TermMarksSheet"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description The school has no term under way */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/grading/reports/{id}/": {
         parameters: {
             query?: never;
@@ -75414,6 +75468,43 @@ export interface components {
             /** @description On a report card, the learner's construct record in an Advanced Secondary subject (N5d). */
             constructs?: components["schemas"]["ConstructRecord"];
         };
+        TermMarksSheet: {
+            /** Format: int64 */
+            class: number;
+            title: string;
+            /** @description Empty for a class kept without a subject */
+            subject: string;
+            term: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** @description A closed term's marks can no longer change */
+                closed: boolean;
+            };
+            learners: components["schemas"]["TermMarksLearner"][];
+        };
+        TermMarksLearner: {
+            /** Format: int64 */
+            student: number;
+            name: string;
+            /** @description Out of 20; null where no mark stands or it was entered whole */
+            classwork: number | null;
+            /** @description Out of 80 */
+            exam: number | null;
+            /** @description The mark where it was entered whole, out of 100 */
+            whole: number | null;
+            /** @description The learner's card for the term is published, which locks the mark */
+            published: boolean;
+            /** @description What the learner's marked work this term gives; null where they handed in nothing */
+            work: {
+                /** @description Out of 20; null where no coursework is marked */
+                classwork: number | null;
+                /** @description Out of 80; null where no test is marked */
+                exam: number | null;
+                /** @description Work handed in and not yet marked */
+                waiting: number;
+            } | null;
+        };
         MarksRequest: {
             /** Format: int64 */
             class: number;
@@ -82154,6 +82245,11 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+            /**
+             * Format: int64
+             * @description In the list, the school's class whose term marks the teacher enters; left out for a space of no such class
+             */
+            marks_class?: number;
         };
         TeacherLibraryTally: {
             id: string;

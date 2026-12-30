@@ -43,6 +43,8 @@ export interface ClassSpaceItem {
   readonly id: number;
   /** The class a school gave the teacher: the school enrols its learners, so it has no join code or places of its own. */
   readonly schoolClass?: { readonly id: number; readonly school: string };
+  /** The school's class whose term marks the teacher enters: this class, or the one the space is for. A home class has none. */
+  readonly marksClass?: number;
   readonly title: string;
   readonly gradeLevel: string;
   readonly subject: string;
@@ -193,6 +195,7 @@ function schoolItem(c: SpacesPage['school_classes'][number]): ClassSpaceItem {
   return {
     id: -c.id,
     schoolClass: { id: c.id, school: c.school },
+    marksClass: c.subject ? c.id : undefined,
     title: c.title,
     gradeLevel: c.grade_level,
     subject: c.subject,
@@ -252,6 +255,7 @@ export function fromApi(data: SpacesPage): ClassSpacesViewModel {
     box: boxOf(data),
     spaces: [...data.spaces.map((sp) => ({
       id: sp.id,
+      marksClass: sp.marks_class,
       title: sp.title,
       gradeLevel: sp.grade_level,
       subject: sp.subject,

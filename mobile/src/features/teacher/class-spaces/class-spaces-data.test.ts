@@ -53,6 +53,7 @@ describe('teacher class spaces helpers', () => {
           thumb_url: '/api/v1/site/images/m.jpg',
           created_at: '2026-10-01T08:00:00Z',
           updated_at: '2026-10-02T08:00:00Z',
+          marks_class: 96,
         },
         {
           id: 2,
@@ -102,6 +103,8 @@ describe('teacher class spaces helpers', () => {
 
     // The class the school gave stands in the list with its learners and term, and the box starts on it.
     expect(vm.spaces.find((s) => s.schoolClass)).toMatchObject({ schoolClass: { id: 112, school: 'Hill School' }, studentsCount: 3, termTitle: 'Term 1', termDates: '2 Feb – 30 Apr', joinCode: '' });
+    // Both a class and a space made on one lead to their marks.
+    expect(vm.spaces.map((s) => s.marksClass)).toEqual([96, undefined, undefined, 112]);
     expect(vm.box).toMatchObject({ needsClass: true, classes: [{ id: 112, label: 'Mathematics · S1 · Mathematics' }], terms: [{ label: 'Term 1', dates: '2 Feb – 30 Apr' }] });
 
     expect(inviteShareMessage(vm.spaces[0])).toContain('482 915');
