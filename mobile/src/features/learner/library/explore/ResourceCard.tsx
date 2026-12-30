@@ -70,7 +70,6 @@ export function ResourceCard({ b, width, layout = 'grid', progress, ribbon, onOp
   const started = progress !== undefined && progress > 0;
   const pct = Math.round((progress ?? 0) * 100);
   const open = openLabel(b.type, started);
-  const spoken = [b.title, b.subject, b.level, b.approved ? 'academically approved' : '', started ? `${pct}% read` : ''].filter(Boolean).join(', ');
   return (
     <View style={[styles.card, { width }]}>
       {/* The cover opens the book too; the link beside it names it for a screen reader, so the cover stays silent. */}
@@ -88,8 +87,8 @@ export function ResourceCard({ b, width, layout = 'grid', progress, ribbon, onOp
         <Pressable
           onPress={() => onOpen(b)}
           style={({ hovered }: { hovered?: boolean }) => [styles.info, hovered && styles.infoHover]}
-          accessibilityRole="link"
-          accessibilityLabel={spoken}>
+          // Read by the words it shows (title, subject and class, rating, Approved, how far read), so voice control finds it by them.
+          accessibilityRole="link">
           <Text style={styles.title} numberOfLines={2}>
             {cardTitle(b)}
           </Text>
@@ -155,7 +154,8 @@ const styles = StyleSheet.create({
   card: { flexDirection: 'row', gap: Space.md, padding: Space.md, borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   coverPress: { alignSelf: 'flex-start' },
   ribbon: { position: 'absolute', top: 10, left: -6, maxWidth: '100%', paddingHorizontal: Space.xs, paddingVertical: 3, borderTopRightRadius: 6, borderBottomRightRadius: 6, backgroundColor: Maple.navy },
-  ribbonWarm: { backgroundColor: Maple.warning },
+  // The darker amber, so the small white word reaches 4.5:1 (axe's colour-contrast on the real build).
+  ribbonWarm: { backgroundColor: Maple.warningText },
   ribbonText: { ...TypeScale.meta, fontSize: 11, lineHeight: 14, fontWeight: '700', color: Maple.white },
   side: { flex: 1, minWidth: 0, justifyContent: 'space-between', gap: Space.sm },
   info: { gap: 6, borderRadius: Radii.control },

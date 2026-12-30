@@ -56,9 +56,8 @@ function Row({ label, on, onPress, count, icon, nested = false }: RowProps) {
     <Pressable
       onPress={onPress}
       style={({ hovered }: { hovered?: boolean }) => [styles.row, nested && styles.nested, hovered && !on && styles.rowHover, on && styles.rowOn]}
+      // Read by its words and count as shown, so voice control finds "Mathematics 12" by what is on screen.
       accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityValue={count === undefined ? undefined : { text: `${count} ${count === 1 ? 'book' : 'books'}` }}
       accessibilityState={{ selected: on }}>
       {icon ? <Icon name={icon} size={16} color={on ? Maple.navy : Maple.secondary} /> : null}
       <Text style={[styles.rowText, nested && styles.nestedText, on && styles.rowTextOn]} numberOfLines={1}>

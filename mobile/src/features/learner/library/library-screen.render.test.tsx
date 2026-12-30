@@ -4,12 +4,17 @@
  * shelf opens in Maple's reader, never as a bare file.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ShellContext } from '@/components/ui/screen';
+import { contrast } from '@/lib/design-system/color';
 import { libraryHubFrom } from '@/lib/library/hub-from-api';
 import type { LibraryItem, LibraryShelf } from '@/lib/library/library';
+
+import { labelsMissingTheirWords } from '../../../../test/label-in-name';
+
+import { ResourceCard } from './explore/ResourceCard';
 
 const mockShelf: LibraryShelf = { saved: 0, bookmarks: 0, notes: 0, recently_viewed: 0, levels: [], finished: [], subjects: [] };
 const mockEmptyHub = libraryHubFrom({ items: [], continueReading: [], assigned: [], shelf: mockShelf, apiBase: '' });
@@ -144,7 +149,7 @@ describe('a book on the Library shelf', () => {
   it('reads as one link naming the book, its subject and class', async () => {
     mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
     await draw();
-    expect(screen.getAllByRole('link', { name: /^Our Environment, Social Studies, Senior 2/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: /^Our Environment\s*Social Studies · S2/ }).length).toBeGreaterThan(0);
   });
 
   it('saves the book to My Books from its card', async () => {
@@ -230,7 +235,7 @@ describe('the Library for a teacher', () => {
     await draw();
     expect(screen.getByText('1–2 of 2 books')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Subjects and filters' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Social Studies' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Social Studies(\s|$)/ }));
     expect(mockPush).not.toHaveBeenCalled();
     expect(screen.getByText('1–1 of 1 book')).toBeTruthy();
     expect(screen.queryByRole('link', { name: /^Basic Algebra/ })).toBeNull();
@@ -258,7 +263,28 @@ describe('the Library for a Senior 3 learner', () => {
     const started = { item: 'b1', title: 'Our Environment', content_type: 'textbook', external_url: '', file_url: null, completion_percentage: '65.00', last_position: 65 };
     mockHub = libraryHubFrom({ items: [{ ...BOOK, class_level_name: 'S3' }], continueReading: [started], assigned: [], shelf: s3Shelf, apiBase: 'https://api.maple.test' });
     await draw();
-    expect(screen.getByRole('link', { name: 'Continue Our Environment, Page 65 · 65% read' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Our Environment\s*Page 65 · 65% read$/ })).toBeTruthy();
+  });
+
+  // axe's label-content-name-mismatch on the real build (30 Dec 2026): a label that leaves out what a control shows.
+  it('reads each book, book in progress and shelf by the words it shows', async () => {
+    const started = { item: 'b1', title: 'Our Environment', content_type: 'textbook', external_url: '', file_url: null, completion_percentage: '65.00', last_position: 65 };
+    const other: LibraryItem = { ...BOOK, id: 'b2', title: 'Map Reading', subject_name: 'Geography', class_level_name: 'S3' };
+    mockHub = libraryHubFrom({ items: [{ ...BOOK, class_level_name: 'S3' }, other], continueReading: [started], assigned: [], shelf: s3Shelf, apiBase: 'https://api.maple.test' });
+    await draw();
+    expect(labelsMissingTheirWords()).toEqual([]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Subjects and filters' }));
+    expect(labelsMissingTheirWords()).toEqual([]);
+  });
+
+  it("prints a cover's Most read ribbon in white that reaches 4.5:1 on its colour", async () => {
+    const [book] = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: '' }).books;
+    await render(<ResourceCard b={book} width={300} ribbon="Most read" onOpen={jest.fn()} />);
+    const word = screen.getByText('Most read');
+    let box = word.parent;
+    while (box && !StyleSheet.flatten(box.props.style)?.backgroundColor) box = box.parent;
+    const ground = StyleSheet.flatten(box?.props.style)?.backgroundColor;
+    expect(contrast(String(StyleSheet.flatten(word.props.style).color), String(ground))).toBeGreaterThanOrEqual(4.5);
   });
 
   it('clears a search with its chip and shows every book again', async () => {
@@ -430,7 +456,8 @@ describe('the Library exam and review shelves', () => {
 describe('the Library catalogue', () => {
   const newer: LibraryItem = { ...BOOK, id: 'b2', title: 'Map Reading', subject_name: 'Geography', class_level_name: '', published_at: '2026-12-01T09:00:00Z', created_at: '2026-12-01T09:00:00Z' };
   const both = () => libraryHubFrom({ items: [{ ...BOOK, class_level_name: '' }, newer], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
-  const order = () => screen.getAllByRole('link', { name: /^(Our Environment|Map Reading),/ }).map((l) => String(l.props.accessibilityLabel).split(',')[0]);
+  // Each card's open button ends with its book's title; the books in Continue reading have none.
+  const order = () => screen.getAllByRole('button', { name: /\s(Our Environment|Map Reading)$/ }).map((b) => String(b.props.accessibilityLabel).replace(/^.*\s(Our Environment|Map Reading)$/, '$1'));
   beforeEach(() => {
     mockRole = 'student';
     mockParams = {};
@@ -509,9 +536,9 @@ describe('the Library catalogue', () => {
     mockHub = libraryHubFrom({ items: [{ ...BOOK, class_level_name: '', topic_name: 'Weather' }, soils], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
     await draw();
     await fireEvent.press(screen.getByRole('button', { name: 'Subjects and filters' }));
-    expect(screen.queryByRole('button', { name: 'Soil' })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Social Studies' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Soil' }));
+    expect(screen.queryByRole('button', { name: /^Soil(\s|$)/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: /^Social Studies(\s|$)/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Soil(\s|$)/ }));
     expect(screen.getByText('1–1 of 1 book')).toBeTruthy();
   });
 });

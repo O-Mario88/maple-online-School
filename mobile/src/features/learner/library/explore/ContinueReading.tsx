@@ -36,8 +36,8 @@ function ContinueCard({ b, c, width, onOpen }: { b: ShelfBook; c: Started; width
     <Pressable
       onPress={() => onOpen(b)}
       style={({ hovered }: { hovered?: boolean }) => [styles.card, { width }, hovered && styles.cardHover]}
-      accessibilityRole="link"
-      accessibilityLabel={`Continue ${cardTitle(b)}, ${line}`}>
+      // Read by the words it shows, the title and how far they are, under the section's Continue reading heading.
+      accessibilityRole="link">
       <BookCover b={b} width={THUMB.width} height={THUMB.height} style={styles.thumb} />
       <View style={styles.cardText}>
         <Text style={styles.cardTitle} numberOfLines={1}>
