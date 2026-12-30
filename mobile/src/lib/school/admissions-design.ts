@@ -45,6 +45,8 @@ const FUNNEL: readonly { key: string; api: Page['funnel'][number]['key']; label:
   { key: 'enrolled', api: 'enrolled', label: 'Confirmed Enrolments' },
 ];
 
+const APPLICATION_STATUS: Record<Page['applications'][number]['status'], string> = { submitted: 'Submitted', admitted: 'Place offered', declined: 'Declined', enrolled: 'Enrolled' };
+
 /** "Term 3 2026" as the design writes it, "Term 3, 2026"; other names as they are. */
 export { termLabel };
 
@@ -71,6 +73,19 @@ export function admissionsDesign(p: Page, apiBase: string): AdmissionsDesign {
     consent: i.consent ? { school, purpose: i.consent.purpose, channels: i.consent.channels, status: i.consent.status, at: i.consent.at } : null,
     contact: i.contact,
   }));
+  const applications: DesignInquiry[] = p.applications.map((a) => ({
+    ref: a.reference,
+    name: a.name,
+    level: a.applying_for,
+    program: a.applying_for,
+    date: a.date,
+    stage: a.status === 'enrolled' ? 'Enrolled' : a.status === 'declined' ? 'Declined' : 'Applied',
+    school,
+    // Sending an application is the family's consent to this school using what is in it.
+    consent: { school, purpose: 'Application for admission', channels: [], status: 'granted', at: a.date },
+    contact: {},
+    application: { id: a.id, status: APPLICATION_STATUS[a.status] },
+  }));
   const counts = new Map(p.funnel.map((f) => [f.key, f.count]));
   return {
     hub: {
@@ -82,6 +97,7 @@ export function admissionsDesign(p: Page, apiBase: string): AdmissionsDesign {
       conversionBefore: conversionRate(p.kpis.enrolled.before, p.unique_visitors.before),
       stageTotals: p.stage_totals,
       inquiries,
+      applications,
       campaigns: p.campaigns.map((c) => ({ ...c, id: String(c.id), photo: coverSource(c.photo, apiBase) })),
     },
     growth: { funnel: FUNNEL.map((f) => ({ key: f.key, label: f.label, count: counts.get(f.api) ?? 0 })), uniqueVisitors: p.unique_visitors.now },

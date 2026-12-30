@@ -78,6 +78,9 @@ export interface NetPlan {
 export interface NetApplication {
   schoolId: string;
   submitted: boolean;
+  /** What the learner and the school both call it, and where it stands once sent (absent in the sample). */
+  reference?: string;
+  status?: 'started' | 'submitted' | 'admitted' | 'declined' | 'enrolled';
 }
 
 /** The application form: the school's parts, the choice lists, and a sample draft in design builds. */

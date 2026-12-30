@@ -17,6 +17,18 @@ WHERE school_id = $1 AND created_at >= sqlc.arg(starts)::date AND created_at < s
 ORDER BY created_at DESC, id DESC
 LIMIT 500;
 
+-- name: TermApplications :many
+-- The School Network applications sent to the school in a term, and any from another day still waiting for its answer,
+-- newest first.
+SELECT a.id, a.status, a.submitted_at,
+       btrim(concat_ws(' ', a.shared->'applicant'->>'first', a.shared->'applicant'->>'last'))::text AS name,
+       COALESCE(a.shared->>'applying_for', '')::text AS applying_for
+FROM network_applications a
+WHERE a.school_id = $1 AND a.submitted_at IS NOT NULL
+  AND (a.status = 'submitted' OR (a.submitted_at >= sqlc.arg(starts)::date AND a.submitted_at < sqlc.arg(ends)::date + 1))
+ORDER BY a.submitted_at DESC, a.id DESC
+LIMIT 500;
+
 -- name: InquiryOfSchool :one
 SELECT * FROM school_inquiries WHERE id = $1 AND school_id = $2 FOR UPDATE;
 

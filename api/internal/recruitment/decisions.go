@@ -16,7 +16,8 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
-const learnerLink = "/learn/schools/applications"
+// learnerLink opens the learner's applications to schools.
+const learnerLink = "/learn/applications?tab=admission"
 
 // lockApp locks an application the school received (never one only started) and returns its learner, status and
 // the school's name.
@@ -35,8 +36,18 @@ func lockApp(ctx context.Context, tx pgx.Tx, school, app int64) (int64, string, 
 	return learner, status, name, nil
 }
 
-func tell(ctx context.Context, tx pgx.Tx, learner int64, title, body string) error {
-	return inbox.NotifyFamily(ctx, dbgen.New(tx), learner, inbox.Note{Kind: noteKind, Title: title, Body: body, Link: learnerLink})
+// tell gives the learner a notice that opens link, and their parents, who can't open the learner's pages, the same one
+// opening the school's profile.
+func tell(ctx context.Context, tx pgx.Tx, school, learner int64, title, body, link string) error {
+	var profile string
+	if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT '/network/schools/' || slug FROM network_profiles WHERE school_id = $1), '/')`, school).Scan(&profile); err != nil {
+		return fmt.Errorf("school's profile: %w", err)
+	}
+	q := dbgen.New(tx)
+	if err := inbox.Notify(ctx, q, learner, inbox.Note{Kind: noteKind, Title: title, Body: body, Link: link}); err != nil {
+		return err
+	}
+	return inbox.NotifyParents(ctx, q, learner, inbox.Note{Kind: noteKind, Title: title, Body: body, Link: profile})
 }
 
 // decide moves a received application from one of from to to, and tells the learner's family.
@@ -63,7 +74,7 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request, from []string, 
 			school_note = CASE WHEN $4 = '' THEN school_note ELSE $4 END WHERE id = $1`, app, to, identity.UserFrom(ctx).ID, text); err != nil {
 			return fmt.Errorf("decide: %w", err)
 		}
-		return tell(ctx, tx, learner, fmt.Sprintf(title, name), body+suffix(text))
+		return tell(ctx, tx, school, learner, fmt.Sprintf(title, name), body+suffix(text), learnerLink)
 	})
 	if err != nil {
 		fail(w, r, err)
@@ -125,7 +136,7 @@ func (h *Handler) enrol(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		out = map[string]any{"id": app, "status": "enrolled", "counted": counted, "transition": tr}
-		return tell(ctx, tx, learner, "Welcome to "+name, "Your enrolment is confirmed.")
+		return tell(ctx, tx, school, learner, "Welcome to "+name, "Your enrolment is confirmed.", learnerLink)
 	})
 	if err != nil {
 		fail(w, r, err)

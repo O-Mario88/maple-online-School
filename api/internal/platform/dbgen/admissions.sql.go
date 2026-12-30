@@ -467,6 +467,59 @@ func (q *Queries) SchoolCampaigns(ctx context.Context, schoolID int64) ([]School
 	return items, nil
 }
 
+const termApplications = `-- name: TermApplications :many
+SELECT a.id, a.status, a.submitted_at,
+       btrim(concat_ws(' ', a.shared->'applicant'->>'first', a.shared->'applicant'->>'last'))::text AS name,
+       COALESCE(a.shared->>'applying_for', '')::text AS applying_for
+FROM network_applications a
+WHERE a.school_id = $1 AND a.submitted_at IS NOT NULL
+  AND (a.status = 'submitted' OR (a.submitted_at >= $2::date AND a.submitted_at < $3::date + 1))
+ORDER BY a.submitted_at DESC, a.id DESC
+LIMIT 500
+`
+
+type TermApplicationsParams struct {
+	SchoolID int64
+	Starts   pgtype.Date
+	Ends     pgtype.Date
+}
+
+type TermApplicationsRow struct {
+	ID          int64
+	Status      string
+	SubmittedAt pgtype.Timestamptz
+	Name        string
+	ApplyingFor string
+}
+
+// The School Network applications sent to the school in a term, and any from another day still waiting for its answer,
+// newest first.
+func (q *Queries) TermApplications(ctx context.Context, arg TermApplicationsParams) ([]TermApplicationsRow, error) {
+	rows, err := q.db.Query(ctx, termApplications, arg.SchoolID, arg.Starts, arg.Ends)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TermApplicationsRow{}
+	for rows.Next() {
+		var i TermApplicationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Status,
+			&i.SubmittedAt,
+			&i.Name,
+			&i.ApplyingFor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const termInquiries = `-- name: TermInquiries :many
 SELECT id, school_id, ref, family_id, name, level, program, stage, phone, email, consent_purpose, consent_channels, consent_status, consent_at, created_at, moved_at, moved_by FROM school_inquiries
 WHERE school_id = $1 AND created_at >= $2::date AND created_at < $3::date + 1

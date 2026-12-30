@@ -17,7 +17,7 @@ import { applicationKey, openStep, Waiting } from '../exams/apply/applicationDat
 import { openFile, pickFiles, sendFile, useThumbs } from '../exams/apply/documentFiles';
 import { type DocumentRow, fileProblem } from '../exams/apply/documentsStep';
 import { adaptMyApplications, type MyApplicationsInput } from './myApplications';
-import { type MyApplicationsLive, MyApplicationsDesk, MyApplicationsPhone } from './MyApplicationsViews';
+import { type ApplicationsTab, type MyApplicationsLive, MyApplicationsDesk, MyApplicationsPhone } from './MyApplicationsViews';
 
 const EXAMS = ['national-exams'] as const;
 const listKey = [...EXAMS, 'applications'] as const;
@@ -90,7 +90,7 @@ async function wentThrough(work: Promise<unknown>, said: string): Promise<boolea
   return true;
 }
 
-function Loaded({ exams, admissions, opened }: Pick<MyApplicationsInput, 'exams' | 'admissions'> & { opened?: number }) {
+function Loaded({ exams, admissions, opened, tab }: Pick<MyApplicationsInput, 'exams' | 'admissions'> & { opened?: number; tab?: ApplicationsTab }) {
   const { wide } = useShell();
   // The application the link names, or the one the school is waiting on the learner to correct.
   const [first] = useState(() => (exams.find((a) => a.id === opened) ?? exams.find((a) => a.status === 'returned' || a.status === 'info_required'))?.id ?? null);
@@ -125,13 +125,13 @@ function Loaded({ exams, admissions, opened }: Pick<MyApplicationsInput, 'exams'
     onStart: (tab) => router.push(tab === 'exam' ? '/learn/exams' : '/network'),
   };
   const Page = wide ? MyApplicationsDesk : MyApplicationsPhone;
-  return <Page page={page} thumbs={thumbs} opened={first} live={live} />;
+  return <Page page={page} thumbs={thumbs} opened={tab === 'admission' ? null : first} startTab={tab} live={live} />;
 }
 
-export function LiveMyApplications({ opened }: { opened?: number }) {
+export function LiveMyApplications({ opened, tab }: { opened?: number; tab?: ApplicationsTab }) {
   const exams = useExamApplications();
   const admissions = useNetworkApplications();
   if (!exams.data || !admissions.data) return <Waiting error={(exams.error ?? admissions.error)?.message} />;
   // A link to another application opens it afresh.
-  return <Loaded key={opened ?? 0} exams={exams.data} admissions={admissions.data} opened={opened} />;
+  return <Loaded key={`${tab ?? ''}-${opened ?? 0}`} tab={tab} exams={exams.data} admissions={admissions.data} opened={opened} />;
 }

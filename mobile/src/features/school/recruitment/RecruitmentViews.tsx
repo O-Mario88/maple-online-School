@@ -47,13 +47,21 @@ export function RecruitmentFrame({ me, phone, school, children }: { me: AdminMe;
   );
 }
 
-function Body({ a, live = SAMPLE, phone }: { a: { me: AdminMe; recruitment: { page: RecruitmentInput } }; live?: RecruitmentLive; phone?: boolean }) {
+function openedBy(page: ReturnType<typeof adaptRecruitment>, application?: number): Open | null {
+  if (!application) return null;
+  const waiting = page.prospects.find((p) => p.application === application);
+  if (waiting) return { form: 'application', learner: waiting.learner };
+  return page.admitted.some((x) => x.id === application) ? { form: 'enrol', ids: [application] } : null;
+}
+
+function Body({ a, live = SAMPLE, phone, application }: { a: { me: AdminMe; recruitment: { page: RecruitmentInput } }; live?: RecruitmentLive; phone?: boolean; application?: number }) {
   const page = useMemo(() => adaptRecruitment(a.recruitment.page), [a.recruitment.page]);
   const { width } = useWindowDimensions();
   const room: Room = width < NARROW ? 'phone' : !phone && width >= WIDE ? 'wide' : 'narrow';
   const [chosen, setChosen] = useState<readonly number[]>([]);
   const [joining, setJoining] = useState<readonly number[]>([]);
-  const [open, setOpen] = useState<Open | null>(null);
+  // A notice or the Applications list opens one application: to decide on, or, once offered a place, to confirm.
+  const [open, setOpen] = useState<Open | null>(() => openedBy(page, application));
   const close = () => setOpen(null);
   // Someone ticked may have applied, been invited or enrolled since.
   const canInvite = chosen.filter((id) => page.prospects.some((p) => p.learner === id && p.action === 'invite'));
@@ -111,12 +119,12 @@ function Forms({ open, page, live, onClose }: { open: Open | null; page: ReturnT
 
 type Admin = { me: AdminMe; recruitment: Pick<MockData['schoolAdmin']['recruitment'], 'page'> };
 
-export function RecruitmentDesk({ a, live }: { a: Admin; live?: RecruitmentLive }) {
-  return <Body a={a} live={live} />;
+export function RecruitmentDesk({ a, live, application }: { a: Admin; live?: RecruitmentLive; application?: number }) {
+  return <Body a={a} live={live} application={application} />;
 }
 
-export function RecruitmentPhone({ a, live }: { a: Admin; live?: RecruitmentLive }) {
-  return <Body a={a} live={live} phone />;
+export function RecruitmentPhone({ a, live, application }: { a: Admin; live?: RecruitmentLive; application?: number }) {
+  return <Body a={a} live={live} application={application} phone />;
 }
 
 const s = StyleSheet.create({

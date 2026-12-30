@@ -72063,6 +72063,8 @@ export interface components {
         NetworkApplication: {
             /** Format: int64 */
             id: number;
+            /** @description What the learner and the school both call it */
+            reference: string;
             /** Format: int64 */
             school: number;
             school_name: string;
@@ -74942,6 +74944,19 @@ export interface components {
             }[];
             unique_visitors: components["schemas"]["NowBefore"];
             inquiries: components["schemas"]["AdmissionsInquiry"][];
+            /** @description School Network applications sent to the school this term, and any still waiting for its answer */
+            applications: {
+                /** Format: int64 */
+                id: number;
+                reference: string;
+                /** @description The applicant's name as they gave it */
+                name: string;
+                applying_for: string;
+                /** Format: date */
+                date: string;
+                /** @enum {string} */
+                status: "submitted" | "admitted" | "declined" | "enrolled";
+            }[];
             campaigns: components["schemas"]["AdmissionsCampaign"][];
         };
         AttendanceRate: {

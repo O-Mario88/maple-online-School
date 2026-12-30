@@ -29532,9 +29532,10 @@ components:
         documents: { type: array, items: { $ref: "#/components/schemas/NetworkAttachedDocument" } }
     NetworkApplication:
       type: object
-      required: [id, school, school_name, status, shared, started_at, submitted_at]
+      required: [id, reference, school, school_name, status, shared, started_at, submitted_at]
       properties:
         id: { type: integer, format: int64 }
+        reference: { type: string, description: What the learner and the school both call it }
         school: { type: integer, format: int64 }
         school_name: { type: string }
         status: { type: string, enum: [started, submitted, admitted, declined, enrolled], description: "admitted, declined and enrolled are the school's decisions; all but started were sent" }
@@ -32385,7 +32386,7 @@ components:
           description: types, ownership, countries, districts, curricula, levels, programs and facilities
     AdmissionsPage:
       type: object
-      required: [school, viewer, terms, term, kpis, stage_totals, funnel, unique_visitors, inquiries, campaigns]
+      required: [school, viewer, terms, term, kpis, stage_totals, funnel, unique_visitors, inquiries, applications, campaigns]
       properties:
         school: { type: integer, format: int64 }
         viewer: { type: string, description: The signed-in person's name }
@@ -32419,6 +32420,19 @@ components:
               count: { type: integer, format: int64 }
         unique_visitors: { $ref: "#/components/schemas/NowBefore" }
         inquiries: { type: array, items: { $ref: "#/components/schemas/AdmissionsInquiry" } }
+        applications:
+          type: array
+          description: School Network applications sent to the school this term, and any still waiting for its answer
+          items:
+            type: object
+            required: [id, reference, name, applying_for, date, status]
+            properties:
+              id: { type: integer, format: int64 }
+              reference: { type: string }
+              name: { type: string, description: The applicant's name as they gave it }
+              applying_for: { type: string }
+              date: { type: string, format: date }
+              status: { type: string, enum: [submitted, admitted, declined, enrolled] }
         campaigns: { type: array, items: { $ref: "#/components/schemas/AdmissionsCampaign" } }
     AttendanceRate:
       type: object

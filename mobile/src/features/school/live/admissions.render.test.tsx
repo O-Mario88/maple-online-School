@@ -34,6 +34,10 @@ const PAGE: Page = {
     { key: 'enrolled', count: 1038 },
   ],
   unique_visitors: nb(12360, 12825),
+  applications: [
+    { id: 41, reference: 'AD-00041', name: 'Amara Okot', applying_for: 'Senior Two (S.2)', date: '2026-11-04', status: 'submitted' },
+    { id: 42, reference: 'AD-00042', name: 'Ben Ouma', applying_for: 'Senior Five (S.5)', date: '2026-11-02', status: 'admitted' },
+  ],
   inquiries: [
     { id: 4, ref: 'INQ-26401', name: 'Nalongo M.', level: 'S.1 (O-Level)', program: 'O-Level', date: '2026-11-03', stage: 'New', consent: null, contact: {} },
     { id: 5, ref: 'INQ-26405', name: 'Akello R.', level: 'S.5 (A-Level)', program: 'A-Level', date: '2026-11-03', stage: 'Contact Authorized', consent: granted(['email']), contact: { email: 'akello.family@example.com' } },
@@ -63,6 +67,8 @@ const mockSaveCsv = jest.fn();
 jest.mock('@/lib/files/save-csv', () => ({ saveCsv: (...a: unknown[]) => mockSaveCsv(...a) }));
 
 // eslint-disable-next-line import/first -- the page must load after the mocks above
+import { router } from 'expo-router';
+// eslint-disable-next-line import/first -- as above
 import { LiveAdmissions } from './LiveAdmissions';
 
 const wrap = (node: ReactNode, wide: boolean) => (
@@ -121,6 +127,16 @@ describe('Admissions & Leads on the design’s own page', () => {
     await press(/Nalongo M\./);
     expect(screen.getByText(/hasn’t authorised contact from your school/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Move to/ })).toBeNull();
+  });
+
+  it('lists the applications learners sent and opens one where the school decides on it', async () => {
+    const push = jest.spyOn(router, 'push').mockImplementation(() => undefined);
+    await draw();
+    await act(async () => fireEvent.press(screen.getByRole('tab', { name: 'Applications' })));
+    expect(screen.getByText('AD-00042')).toBeTruthy();
+    expect(screen.getByText('Place offered')).toBeTruthy();
+    await press('Amara Okot, Submitted');
+    expect(push).toHaveBeenCalledWith('/admin/recruitment?application=41');
   });
 
   it('exports the term for a stated purpose and saves the file', async () => {

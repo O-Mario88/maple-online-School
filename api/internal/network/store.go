@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -114,10 +115,12 @@ type Save struct {
 
 // Application is the user's own application, shown only to them.
 type Application struct {
-	ID          int64      `json:"id"`
-	School      int64      `json:"school"`
-	SchoolName  string     `json:"school_name"`
-	Status      string     `json:"status"`
+	ID         int64  `json:"id"`
+	School     int64  `json:"school"`
+	SchoolName string `json:"school_name"`
+	Status     string `json:"status"`
+	// Reference is what the learner and the school both call the application.
+	Reference   string     `json:"reference"`
 	Shared      *Shared    `json:"shared"`
 	StartedAt   time.Time  `json:"started_at"`
 	SubmittedAt *time.Time `json:"submitted_at"`
@@ -359,14 +362,33 @@ func (s *PostgresStore) Submit(ctx context.Context, user, id int64, shared Share
 	if err != nil {
 		return Application{}, fmt.Errorf("encode application: %w", err)
 	}
-	n, err := s.q.SubmitApplication(ctx, dbgen.SubmitApplicationParams{
-		ID: id, UserID: user, Shared: body, ConsentText: pgtype.Text{String: consent, Valid: true},
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		n, err := q.SubmitApplication(ctx, dbgen.SubmitApplicationParams{
+			ID: id, UserID: user, Shared: body, ConsentText: pgtype.Text{String: consent, Valid: true},
+		})
+		if err != nil {
+			return fmt.Errorf("submit application: %w", err)
+		}
+		if n == 0 {
+			return ErrSubmitted
+		}
+		app, err := q.MyApplication(ctx, dbgen.MyApplicationParams{ID: id, UserID: user})
+		if err != nil {
+			return fmt.Errorf("load application: %w", err)
+		}
+		who := strings.TrimSpace(shared.Applicant.First + " " + shared.Applicant.Last)
+		if err := q.TellSchoolOfApplication(ctx, dbgen.TellSchoolOfApplicationParams{
+			School: app.SchoolID, StaffRoles: roles.Admissions, Title: "New application from " + who,
+			Body: "They applied for " + shared.ApplyingFor + ". Reference " + Reference(id) + ". Read it and decide.",
+			Link: fmt.Sprintf("/admin/recruitment?application=%d", id),
+		}); err != nil {
+			return fmt.Errorf("tell the school: %w", err)
+		}
+		return nil
 	})
 	if err != nil {
-		return Application{}, fmt.Errorf("submit application: %w", err)
-	}
-	if n == 0 {
-		return Application{}, ErrSubmitted
+		return Application{}, err
 	}
 	return s.Application(ctx, user, id)
 }
@@ -398,8 +420,11 @@ func (s *PostgresStore) Application(ctx context.Context, user, id int64) (Applic
 	return toApplication(row)
 }
 
+// Reference names an application, the same to its learner and its school.
+func Reference(id int64) string { return fmt.Sprintf("AD-%05d", id) }
+
 func toApplication(r dbgen.MyApplicationRow) (Application, error) {
-	a := Application{ID: r.ID, School: r.SchoolID, SchoolName: r.SchoolName, Status: r.Status, StartedAt: r.StartedAt.Time}
+	a := Application{ID: r.ID, Reference: Reference(r.ID), School: r.SchoolID, SchoolName: r.SchoolName, Status: r.Status, StartedAt: r.StartedAt.Time}
 	if r.SubmittedAt.Valid {
 		a.SubmittedAt = &r.SubmittedAt.Time
 	}

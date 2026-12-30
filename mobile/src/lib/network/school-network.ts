@@ -75,7 +75,7 @@ export interface NetworkInput {
   schools: readonly ApiSchool[];
   saved: readonly { school: number }[];
   /** The learner's applications, most recent first, each unsent one with the draft Maple keeps for them. */
-  applications: readonly { school: number; status: Status; draft?: ApiDraft }[];
+  applications: readonly { school: number; status: Status; reference?: string; draft?: ApiDraft }[];
   /** What the learner chose to share for matching. */
   prefs: ApiPrefs;
   plans: readonly ApiPlan[];
@@ -123,7 +123,7 @@ export function networkData({ schools, saved, applications, prefs, plans, today,
     curricula: choices(cards.map((c) => c.curricula)),
     levels: choices(cards.map((c) => c.levels)),
     saved: saved.map((x) => String(x.school)),
-    applications: applications.map((x) => ({ schoolId: String(x.school), submitted: x.status !== 'started' })),
+    applications: applications.map((x) => ({ schoolId: String(x.school), submitted: x.status !== 'started', reference: x.reference, status: x.status })),
     apply: { ...baseForm(today), ...draftOf(applications) },
     vacancies,
     // The design names the plans without "Maple".

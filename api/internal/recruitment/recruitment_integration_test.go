@@ -108,6 +108,8 @@ func TestOnlyTheSchoolsAdmissionsStaffSeeRecruitment(t *testing.T) {
 
 func TestAdmittingAndConfirmingEnrolmentCountsATransitionOnce(t *testing.T) {
 	s := newWorld(t)
+	parent := s.w.Person("parent", "", 0)
+	s.w.LinkParent(parent, s.independent, "approved")
 	code, page := s.w.Call(s.registrar, http.MethodGet, s.path(""), nil)
 	if code != http.StatusOK {
 		t.Fatalf("page: %d %v", code, page)
@@ -126,6 +128,13 @@ func TestAdmittingAndConfirmingEnrolmentCountsATransitionOnce(t *testing.T) {
 	}
 	if n := s.w.Notes(s.independent, "school_admission"); n != 1 {
 		t.Errorf("the learner hears of the offer: %d", n)
+	}
+	// The learner's notice opens their applications; a parent, who can't open those, gets the school's profile.
+	for who, want := range map[int64]string{s.independent: "/learn/applications?tab=admission", parent: fmt.Sprintf("/network/schools/recruit-%d", s.school)} {
+		var link string
+		if err := s.w.Pool.QueryRow(context.Background(), `SELECT link FROM inbox_notifications WHERE user_id = $1 AND kind = 'school_admission'`, who).Scan(&link); err != nil || link != want {
+			t.Errorf("the offer's notice opens %q, %v; want %q", link, err, want)
+		}
 	}
 	code, res := s.act(s.independent, "enrol")
 	if code != http.StatusOK || res["status"] != "enrolled" || res["counted"] != true {

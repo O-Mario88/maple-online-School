@@ -9,6 +9,7 @@ import { toast } from '@/lib/toast';
 import { STEPS } from './applicationForm';
 import { StepsBar } from './ApplyParts';
 import { AcademicStep, ApplicantStep, DocumentsStep, ReviewStep } from './ApplySteps';
+import { sentText, sentTitle } from './application-status';
 import type { SchoolCard } from './networkData';
 import { BRAND_SOFT, BRAND_BLUE, Campus, Crest, Tag, ugx } from './SchoolParts';
 import { type Apply, type ApplyActions, message, useApply } from './useApply';
@@ -104,7 +105,7 @@ function Progress({ a }: { a: Apply }) {
       <View style={s.progRow}>
         <ProgressRing value={pct / 100} size={104} stroke={9} color={BRAND_BLUE} track={Maple.blueSelected} labelSize={22} />
         <View style={s.flex}>
-          <Text style={s.progTitle}>{a.submitted ? 'Application submitted' : 'Application in progress'}</Text>
+          <Text style={s.progTitle}>{a.submitted ? sentTitle(a.status) : 'Application in progress'}</Text>
           <Text style={s.small}>{`Step ${done} of ${STEPS.length} completed`}</Text>
           <View style={s.bar}>
             <View style={[s.barFill, { width: `${pct}%` }]} />
@@ -140,9 +141,9 @@ function Submitted({ a }: { a: Apply }) {
       <View style={s.doneIcon}>
         <Icon name="tick" size={34} color={L.white} />
       </View>
-      <Text style={s.doneTitle}>Application submitted</Text>
-      <Text style={s.doneText}>{`${a.school.name} has your application. They decide on admission and will reply in your Messages.`}</Text>
-      <Text style={s.small}>{`Reference: ${a.reference}`}</Text>
+      <Text style={s.doneTitle}>{sentTitle(a.status)}</Text>
+      <Text style={s.doneText}>{sentText(a.status, a.school.name)}</Text>
+      {a.reference ? <Text style={s.small}>{`Reference: ${a.reference}`}</Text> : null}
       <Pressable style={s.primary} onPress={a.saveLater} accessibilityRole="button">
         <Text style={s.primaryText}>Back to School Network</Text>
       </Pressable>

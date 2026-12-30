@@ -54,6 +54,8 @@ interface Props {
   thumbs: DocumentThumbs;
   /** The exam application that starts open. */
   opened?: number | null;
+  /** The tab the page opens on, where a link names one. */
+  startTab?: ApplicationsTab;
   live?: MyApplicationsLive;
 }
 
@@ -502,8 +504,9 @@ function Empty({ tab, live }: { tab: ApplicationsTab; live?: MyApplicationsLive 
   );
 }
 
-function Body({ page, thumbs, opened = null, live, phone }: Props & { phone?: boolean }) {
-  const [tab, setTab] = useState<ApplicationsTab>('exam');
+function Body({ page, thumbs, opened = null, live, startTab, phone }: Props & { phone?: boolean }) {
+  // The tab the link names, or the one that has something in it.
+  const [tab, setTab] = useState<ApplicationsTab>(startTab ?? (page.exams.length === 0 && page.admissions.length > 0 ? 'admission' : 'exam'));
   const [status, setStatus] = useState(ALL_STATUSES);
   const [sort, setSort] = useState<SortOrder>('newest');
   const [open, setOpen] = useState<number | null>(opened);

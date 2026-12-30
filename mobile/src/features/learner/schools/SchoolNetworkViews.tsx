@@ -7,6 +7,7 @@ import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 import { Picker } from '@/features/learner/lessons/LessonParts';
 import type { IconName } from '@/lib/icons';
 
+import { sentLine } from './application-status';
 import type { Category, ListTab, SchoolSort } from './schoolNetwork';
 import { ExamsTab, InstitutionsTab, JourneyCard, LinkCard, PricingCard, RecsTab, VacanciesTab } from './SchoolPanels';
 import { BRAND_SOFT, PrefsSheet, ProfileSheet, BRAND_BLUE, SchoolCardView } from './SchoolParts';
@@ -216,7 +217,7 @@ function Funnel({ x, phone = false }: { x: SN; phone?: boolean }) {
           <>
             <View style={s.mineRow}>
               <Text style={s.small} numberOfLines={1}>
-                {app.submitted ? `Submitted to ${school.name}` : `Application to ${school.name}`}
+                {app.submitted ? sentLine(app.status, school.name) : `Application to ${school.name}`}
               </Text>
               <Text style={s.minePct}>{`${app.pct}%`}</Text>
             </View>
