@@ -44351,6 +44351,231 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/learner-invitations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite a learner who already has a Maple account; they join when they agree and, under 18, a parent does too
+         * @description The learner is told in Maple and by email. Under 18, their linked parents are asked in Maple; with none linked, the guardian who approved the account is emailed a private link. It lasts 14 days. The school and the person inviting must be verified.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        email: string;
+                        /**
+                         * Format: int64
+                         * @description The class they would join
+                         */
+                        stream_id: number;
+                        message?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Sent */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description A parent has to agree as well */
+                            needs_parent: boolean;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description They are already at the school (already_here) or invited (already_invited), or are under 18 with no parent to ask (no_parent) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner-invitations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The schools' invitations waiting for the signed-in learner, or for a parent's child */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Newest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invitations: components["schemas"]["LearnerInvitation"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner-invitations/{invitation}/answer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The learner, or an approved parent of one under 18, accepts or declines */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invitation: number;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["InvitationAnswer"];
+            responses: {
+                200: components["responses"]["InvitationAnswered"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description It has been answered or has run out */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner-invitations/link/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The token in the emailed link */
+                token: string;
+            };
+            cookie?: never;
+        };
+        /** What a guardian's link asks (no sign-in) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The token in the emailed link */
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The invitation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The learner's first name */
+                            learner: string;
+                            school: string;
+                            /** @description The class they would join, or empty when it is gone */
+                            class: string;
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                410: components["responses"]["InvitationLinkGone"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        /** The guardian accepts or declines (no sign-in) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The token in the emailed link */
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["InvitationAnswer"];
+            responses: {
+                200: components["responses"]["InvitationAnswered"];
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                410: components["responses"]["InvitationLinkGone"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/sign-in-badges/": {
         parameters: {
             query?: never;
@@ -73375,6 +73600,22 @@ export interface components {
             /** @description Their last day where one is recorded, still to come or past */
             departure: components["schemas"]["LearnerDeparture"] | null;
         };
+        LearnerInvitation: {
+            /** Format: int64 */
+            id: number;
+            school: string;
+            /** @description The class they would join, or empty when it is gone */
+            class: string;
+            message: string;
+            learner: string;
+            /** @description True for the learner invited, false for their parent */
+            yours: boolean;
+            needs_parent: boolean;
+            learner_agreed: boolean;
+            parent_agreed: boolean;
+            /** Format: date-time */
+            expires_at: string;
+        };
         LearnerDeparture: {
             /** @enum {string} */
             kind: "transfer" | "left";
@@ -84087,6 +84328,27 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description What came of it: waiting for the other yes, joined, or declined */
+        InvitationAnswered: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "waiting" | "joined" | "declined";
+                };
+            };
+        };
+        /** @description The link was already used or has expired */
+        InvitationLinkGone: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description Rate limit reached */
         TooManyRequests: {
             headers: {
@@ -84138,7 +84400,15 @@ export interface components {
         ProjectMilestone: number;
         ProjectTeam: number;
     };
-    requestBodies: never;
+    requestBodies: {
+        InvitationAnswer: {
+            content: {
+                "application/json": {
+                    accept: boolean;
+                };
+            };
+        };
+    };
     headers: never;
     pathItems: never;
 }

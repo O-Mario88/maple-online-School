@@ -47,7 +47,7 @@ const desk = (over: Partial<LearnersDesk> = {}): LearnersDesk => ({
   page: PAGE, failed: false, retry: jest.fn(), more: jest.fn(), view: { q: '', cls: '', status: 'active' }, setView: jest.fn(),
   putInClass: jest.fn().mockResolvedValue(null), makeBadge: jest.fn().mockResolvedValue(BADGE), takeBadge: jest.fn().mockResolvedValue(null),
   makeBadges: jest.fn().mockResolvedValue({ badges: [BADGE], problem: null }),
-  endLink: jest.fn().mockResolvedValue(null), leave: jest.fn().mockResolvedValue(LEFT), keep: jest.fn().mockResolvedValue(null), letter: jest.fn().mockResolvedValue(null), ...over,
+  invite: jest.fn().mockResolvedValue({ needs_parent: true }), endLink: jest.fn().mockResolvedValue(null), leave: jest.fn().mockResolvedValue(LEFT), keep: jest.fn().mockResolvedValue(null), letter: jest.fn().mockResolvedValue(null), ...over,
 });
 const draw = (d: LearnersDesk, phone = false) => render(<SchoolLearnersCard desk={d} print={print} phone={phone} />);
 const press = (name: string) => act(async () => fireEvent.press(screen.getByRole('button', { name })));
@@ -196,4 +196,31 @@ it('says when a learner left, saves the letter again and takes them back', async
   expect(d.letter).toHaveBeenCalled();
   await press('Take Ruth back');
   expect(d.keep).toHaveBeenCalledWith(5);
+});
+
+it('invites a learner who already has an account, and says a parent has to agree', async () => {
+  const d = desk();
+  await draw(d);
+  await press('Invite a learner');
+  await press('Send invitation');
+  expect(screen.getByText('Write the learner’s email.')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Learner’s email'), ' noah@example.com ');
+  await press('Send invitation');
+  expect(screen.getByText('Choose the class they would join.')).toBeTruthy();
+  await press('Class they would join: none chosen');
+  await act(async () => fireEvent.press(screen.getByRole('radio', { name: 'S1' })));
+  await fireEvent.changeText(screen.getByLabelText('Message (optional)'), 'Join us.');
+  await press('Send invitation');
+  expect(d.invite).toHaveBeenCalledWith({ email: 'noah@example.com', stream: 111, message: 'Join us.' });
+  expect(mockToast).toHaveBeenCalledWith('Invitation sent. They join when they and their parent have both agreed.');
+});
+
+it('keeps the invitation open with the reason when it can’t be sent', async () => {
+  await draw(desk({ invite: jest.fn().mockResolvedValue('Noah Kizza is already at your school.') }));
+  await press('Invite a learner');
+  await fireEvent.changeText(screen.getByLabelText('Learner’s email'), 'noah@example.com');
+  await press('Class they would join: none chosen');
+  await act(async () => fireEvent.press(screen.getByRole('radio', { name: 'S1' })));
+  await press('Send invitation');
+  expect(screen.getByText('Noah Kizza is already at your school.')).toBeTruthy();
 });

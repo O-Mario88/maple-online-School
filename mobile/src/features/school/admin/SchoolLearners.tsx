@@ -11,6 +11,7 @@ import { BLUE, BODY, LINE, NAVY, WHITE } from '@/features/portal/tokens';
 import type { LearnersDesk, NewBadge, SchoolLearner } from '@/lib/school/learners';
 
 import { Cell, type Column, DataTable, MiniBtn, Search } from '../kit/AdminKit';
+import { InviteBox } from './InviteBox';
 import { BadgeBox, PrintBadgesBox, PutInClassBox } from './LearnerBoxes';
 import { EndLinkBox, LeaveBox } from './LeavingBoxes';
 
@@ -28,7 +29,7 @@ const ACTIONS: readonly Pick[] = [
 ];
 const LEARNER_BOXES = { class: PutInClassBox, link: EndLinkBox, leave: LeaveBox };
 type LearnerBox = keyof typeof LEARNER_BOXES | 'badge';
-type Box = { kind: 'badges' } | { kind: LearnerBox; learner: SchoolLearner };
+type Box = { kind: 'badges' | 'invite' } | { kind: LearnerBox; learner: SchoolLearner };
 
 /** What the school can do for a learner: one who has left has only their leaving to open, where the school recorded it. */
 export function actionsFor(x: SchoolLearner): readonly Pick[] {
@@ -106,7 +107,7 @@ export function SchoolLearnersCard({ desk, print, phone = false }: { desk: Learn
   const [box, setBox] = useState<Box | null>(null);
   const { page, view, setView } = desk;
   const close = () => setBox(null);
-  const OneLearner = box && box.kind !== 'badges' && box.kind !== 'badge' ? LEARNER_BOXES[box.kind] : null;
+  const OneLearner = box && 'learner' in box && box.kind !== 'badge' ? LEARNER_BOXES[box.kind] : null;
   const classes: readonly Pick[] = [{ key: '', label: 'All classes' }, { key: NO_CLASS, label: 'No class yet' }, ...(page?.streams ?? []).map((x) => ({ key: String(x.id), label: x.name }))];
   const search = <Search placeholder="Name or admission number" value={view.q} onChange={(q) => setView({ q })} style={phone ? undefined : s.search} />;
   const list = page ? (
@@ -143,6 +144,7 @@ export function SchoolLearnersCard({ desk, print, phone = false }: { desk: Learn
         </View>
         <View style={s.tools}>
           <MiniBtn label={phone ? 'Badges' : 'Print badges'} icon="print" onPress={() => setBox({ kind: 'badges' })} />
+          <MiniBtn label="Invite a learner" icon="mail" onPress={() => setBox({ kind: 'invite' })} />
         </View>
       </View>
       {phone ? (
@@ -157,6 +159,7 @@ export function SchoolLearnersCard({ desk, print, phone = false }: { desk: Learn
       <View>{list}</View>
       {OneLearner && box && 'learner' in box ? <OneLearner desk={desk} learner={box.learner} onClose={close} /> : null}
       {box?.kind === 'badge' ? <BadgeBox desk={desk} learner={box.learner} onClose={close} print={print} /> : null}
+      {box?.kind === 'invite' ? <InviteBox desk={desk} onClose={close} /> : null}
       {box?.kind === 'badges' ? <PrintBadgesBox desk={desk} onClose={close} print={print} /> : null}
     </Card>
   );

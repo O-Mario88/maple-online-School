@@ -3358,6 +3358,25 @@ type LearnerIndependenceOutcome struct {
 	LastEvidenceOn pgtype.Date
 }
 
+type LearnerInvitation struct {
+	ID              int64
+	SchoolID        int64
+	LearnerID       int64
+	StreamID        pgtype.Int8
+	Message         string
+	NeedsParent     bool
+	GuardianEmail   string
+	GuardianToken   []byte
+	InvitedBy       pgtype.Int8
+	InvitedAt       pgtype.Timestamptz
+	ExpiresAt       pgtype.Timestamptz
+	LearnerAgreedAt pgtype.Timestamptz
+	ParentAgreedAt  pgtype.Timestamptz
+	ParentID        pgtype.Int8
+	Status          string
+	SettledAt       pgtype.Timestamptz
+}
+
 type LearnerLearningGap struct {
 	ID           int64
 	LearnerID    int64

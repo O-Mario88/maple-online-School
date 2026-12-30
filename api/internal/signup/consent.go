@@ -187,7 +187,7 @@ func (h *Handler) askGuardian(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, fmt.Sprintf("Keep your message under %d characters.", maxConsentNote))
 		return
 	}
-	token, err := newConsentToken()
+	token, err := NewConsentToken()
 	if err != nil {
 		serverError(w, "consent token", err)
 		return
@@ -393,7 +393,8 @@ func (s *PostgresStore) DecideConsent(ctx context.Context, link ConsentLink, dec
 
 // ---- helpers ------------------------------------------------------------------
 
-func newConsentToken() (string, error) {
+// NewConsentToken is a private link's token: 32 random bytes, which HashConsentToken makes ready to store.
+func NewConsentToken() (string, error) {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
 		return "", err

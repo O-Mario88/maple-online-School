@@ -291,6 +291,11 @@ func (h *Handler) invite(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send 1 to 100 email addresses and a school role.")
 		return
 	}
+	if req.Role == "student" {
+		// A learner under 18 also needs a parent's yes, which this invitation doesn't ask for (audit A78).
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Invite a learner from Rosters, under Learners in your school.")
+		return
+	}
 	emails := make([]string, 0, len(req.Emails))
 	for _, e := range req.Emails {
 		addr, err := mail.ParseAddress(strings.TrimSpace(e))

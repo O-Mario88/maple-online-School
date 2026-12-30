@@ -114,7 +114,7 @@ func record(ctx context.Context, tx pgx.Tx, school, learner, staff int64, in dep
 	}
 	if status == statusActive {
 		// Someone let back in on another page left once before: that departure is history now.
-		if err := settle(ctx, tx, school, learner, staff); err != nil {
+		if err := settle(ctx, tx, school, learner, &staff); err != nil {
 			return Departure{}, err
 		}
 	}
@@ -157,7 +157,7 @@ func lockPlace(ctx context.Context, tx pgx.Tx, school, learner int64) (string, e
 }
 
 // settle closes a departure that has ended, for a learner who is at the school again.
-func settle(ctx context.Context, tx pgx.Tx, school, learner, staff int64) error {
+func settle(ctx context.Context, tx pgx.Tx, school, learner int64, staff *int64) error {
 	if _, err := tx.Exec(ctx, `UPDATE learner_departures SET cancelled_at = now(), cancelled_by = $3
 		WHERE school_id = $1 AND learner_id = $2 AND ended_at IS NOT NULL AND cancelled_at IS NULL`, school, learner, staff); err != nil {
 		return fmt.Errorf("settle the last departure: %w", err)

@@ -16,6 +16,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/signup"
 )
 
 const (
@@ -30,6 +31,8 @@ const (
 type Handler struct {
 	pool        *pgxpool.Pool
 	requireUser func(http.Handler) http.Handler
+	mail        signup.Mailer
+	appURL      string
 }
 
 // NewHandler serves the school's learners from pool.
@@ -47,7 +50,11 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Delete(leavePath, h.keep)
 		r.Get(letterPath, h.letter)
 		r.Post(badgesPath, h.makeBadges)
+		r.With(identity.RateLimit(inviteLimit, inviteWindow)).Post(invitePath, h.invite)
+		r.Get(minePath, h.mine)
+		r.Post(answerPath, h.answer)
 	})
+	h.mountLink(r)
 }
 
 func noStore(next http.Handler) http.Handler {

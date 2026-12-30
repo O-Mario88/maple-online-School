@@ -119,14 +119,21 @@ interface TextBoxProps extends Omit<TextInputProps, 'style'> {
   readonly tall?: boolean;
   /** Icons inside the box's right edge (attach, camera). */
   readonly tools?: ReactNode;
+  /** An icon at the box's left edge, such as an envelope for an email. */
+  readonly icon?: IconName;
 }
 
-export function TextBox({ label, hideLabel = false, tall = false, tools, editable = true, ...input }: TextBoxProps) {
+export function TextBox({ label, hideLabel = false, tall = false, tools, icon, editable = true, ...input }: TextBoxProps) {
   return (
     <View style={ui.stackTight}>
       {hideLabel ? null : <Text style={ui.label}>{label}</Text>}
       <View>
-        <TextInput {...input} editable={editable} multiline={tall} accessibilityLabel={label} placeholderTextColor={Maple.muted} style={[ui.input, tall && ui.inputTall, tools ? styles.withTools : null, !editable && ui.inputOff]} />
+        <TextInput {...input} editable={editable} multiline={tall} accessibilityLabel={label} placeholderTextColor={Maple.muted} style={[ui.input, tall && ui.inputTall, tools ? styles.withTools : null, icon && styles.withIcon, !editable && ui.inputOff]} />
+        {icon ? (
+          <View style={styles.inputIcon} pointerEvents="none">
+            <Icon name={icon} size={18} color={Maple.navy} />
+          </View>
+        ) : null}
         {tools ? <View style={styles.tools}>{tools}</View> : null}
       </View>
     </View>
@@ -237,6 +244,8 @@ const styles = StyleSheet.create({
   buttonText: { ...TypeScale.button },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: Space.xxs, alignSelf: 'flex-start', minHeight: ControlHeight.compact },
   underlined: { textDecorationLine: 'underline' },
+  withIcon: { paddingLeft: 44 },
+  inputIcon: { position: 'absolute', left: 14, top: 0, bottom: 0, justifyContent: 'center' },
   withTools: { paddingRight: 88 },
   tools: { position: 'absolute', right: Space.xs, top: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: Space.xxs },
   iconTap: { width: ControlHeight.compact, height: ControlHeight.compact, borderRadius: Radii.control, alignItems: 'center', justifyContent: 'center' },

@@ -32,6 +32,13 @@ export interface Leaving {
   reason: string;
 }
 
+/** An invitation as the box sends it. */
+export interface Invite {
+  email: string;
+  stream: number;
+  message: string;
+}
+
 /** What came of an action: null when it went through, or why it didn't. */
 export type Refusal = string | null;
 
@@ -49,6 +56,8 @@ export interface LearnersDesk {
   takeBadge: (learner: number) => Promise<Refusal>;
   /** Badges for learners with none, in the class shown or the whole school. What was made comes back even when it stopped early. */
   makeBadges: () => Promise<{ badges: readonly NewBadge[]; problem: Refusal }>;
+  /** Asks a learner with a Maple account to join, and says whether a parent has to agree too. */
+  invite: (to: Invite) => Promise<{ needs_parent: boolean } | string>;
   endLink: (link: number, reason: string) => Promise<Refusal>;
   leave: (learner: number, how: Leaving) => Promise<Departure | string>;
   /** Drops a last day to come, or takes back a learner who has left. */
@@ -142,6 +151,10 @@ export function useSchoolLearners(school: number): LearnersDesk {
       void reload();
       return { badges, problem };
     },
+    invite: async ({ email, stream, message }) => {
+      const { data, refused } = await sent(() => api.POST('/api/v1/schools/{school}/learner-invitations/', { params: { path: { school } }, body: { email, stream_id: stream, message } }));
+      return data ?? refused ?? SEND_FAILED;
+    },
     endLink: async (link, reason) => {
       const { refused } = await sent(() => api.POST('/api/v1/family/links/{id}/decline/', { params: { path: { id: link } }, body: { reason } }));
       if (!refused) await reload();
@@ -204,6 +217,7 @@ export function useSampleLearners(sample: SchoolLearners): LearnersDesk {
       setLearners((prev) => prev.map((l) => ({ ...l, badge: true })));
       return { badges: without.map(badgeFor), problem: null };
     },
+    invite: async () => ({ needs_parent: true }),
     endLink: async (link) => {
       setLearners((prev) => prev.map((l) => ({ ...l, parents: l.parents.filter((p) => p.link_id !== link) })));
       return null;
