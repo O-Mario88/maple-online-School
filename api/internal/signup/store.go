@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/family"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
@@ -27,6 +28,8 @@ type NewAccount struct {
 	GuardianPending bool
 	// Journey is the app's random id for the visit that led here, or ""; it only counts how people sign up.
 	Journey string
+	// ClaimCode is the code on a parent's claim card: a school gave it to them, which is what lets them make an account.
+	ClaimCode string
 }
 
 // ParentInput is the parent named during student onboarding.
@@ -56,6 +59,12 @@ func (s *PostgresStore) CreateAccount(ctx context.Context, a NewAccount) (Accoun
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 		q := s.q.WithTx(tx)
+		if a.Role == "parent" {
+			// The code is left for them to link their child with once they have confirmed their email and signed in.
+			if err := family.ClaimCodeOpen(ctx, q, a.ClaimCode); err != nil {
+				return err
+			}
+		}
 		if out, _, err = createIn(ctx, q, a); err != nil {
 			return err
 		}

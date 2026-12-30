@@ -34438,8 +34438,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Create a student, teacher or school-admin account
-         * @description Sends an activation link by email. Administrators are never created here; parents are added through onboard-student. A learner under 18 is created with guardian_status "pending": until a parent or guardian agrees through /api/v1/guardian-consent/, every signed-in route except /api/v1/auth/me/ and the consent request answers 403 guardian_consent_required.
+         * Create a student, parent, teacher or school-admin account
+         * @description Sends an activation link by email. Administrators are never created here. A parent needs the claim code from their child's Parent Claim card; the code is not used up, and links the child once they have signed in (/api/v1/family/claim-codes/claim/). A learner under 18 is created with guardian_status "pending": until a parent or guardian agrees through /api/v1/guardian-consent/, every signed-in route except /api/v1/auth/me/ and the consent request answers 403 guardian_consent_required.
          */
         post: {
             parameters: {
@@ -34464,6 +34464,15 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                /** @description A parent's claim code is not one a school has open */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 429: components["responses"]["TooManyRequests"];
             };
         };
@@ -76386,7 +76395,9 @@ export interface components {
             country_code: string;
             password: string;
             /** @enum {string} */
-            role: "student" | "teacher" | "institution";
+            role: "student" | "parent" | "teacher" | "institution";
+            /** @description Required for a parent: the code on their child's Parent Claim card, still open */
+            claim_code?: string;
             /**
              * Format: date
              * @description YYYY-MM-DD. Required for a student. A student under 18 is created with guardian_status pending and waits for a parent or guardian to agree (/api/v1/guardian-consent/). Teachers and schools start unverified until Maple verifies them.

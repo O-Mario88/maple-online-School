@@ -224,7 +224,7 @@ func verifyFounder(ctx context.Context, tx pgx.Tx, c change) error {
 	}
 	if newly {
 		if err := notify(ctx, tx, c.user, "account_verified", "Maple has verified your account",
-			"You can now set up your school.", "/admin/onboarding"); err != nil {
+			"You can now set up your school. Maple checks a new school too, before it can invite its staff.", "/admin/onboarding"); err != nil {
 			return err
 		}
 	}

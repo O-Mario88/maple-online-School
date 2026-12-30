@@ -176,9 +176,17 @@ func TestNewSchoolsAndInviteesStartVerifiedOnlyWhenVouchedFor(t *testing.T) {
 	if verifiedAt(t, w, "institutions_institution", founderSchool) {
 		t.Errorf("a founder's new school must start unverified")
 	}
+	// Both sides are told that a check is waiting, and Maple's notice opens the founder it is made from (audit J01a).
+	if n := w.Notes(founder, "school_awaiting_check"); n != 1 {
+		t.Errorf("the founder is told their school is being checked: %d notices", n)
+	}
+	var link string
+	if err := w.Pool.QueryRow(t.Context(), `SELECT link FROM inbox_notifications WHERE user_id = $1 AND kind = 'school_to_check'`, admin).Scan(&link); err != nil || link != fmt.Sprintf("/command/growth?user=%d", founder) {
+		t.Errorf("Maple is asked to check the school: %q %v", link, err)
+	}
 	inviteURL := fmt.Sprintf("%s%d/bulk_invite/", schoolsURL, founderSchool)
-	if code, _ := w.Call(founder, http.MethodPost, inviteURL, map[string]any{"emails": []string{invitee}, "role": "class_teacher"}); code != http.StatusForbidden {
-		t.Errorf("an unverified new school must not invite: got %d", code)
+	if code, body := w.Call(founder, http.MethodPost, inviteURL, map[string]any{"emails": []string{invitee}, "role": "class_teacher"}); code != http.StatusForbidden || body["detail"] != SchoolBeingChecked {
+		t.Errorf("an unverified new school must not invite, and is told why: got %d %v", code, body)
 	}
 
 	code, made = w.Call(admin, http.MethodPost, schoolsURL, map[string]any{"name": "Maple Team School", "country_code": "UG", "school_level": "primary"})
@@ -189,6 +197,9 @@ func TestNewSchoolsAndInviteesStartVerifiedOnlyWhenVouchedFor(t *testing.T) {
 	track(t, w, adminSchool)
 	if !verifiedAt(t, w, "institutions_institution", adminSchool) {
 		t.Errorf("a school Maple's team creates starts verified")
+	}
+	if n := w.Notes(admin, "school_to_check"); n != 1 {
+		t.Errorf("a school Maple's team creates has nothing left to check: %d notices", n)
 	}
 
 	if code, _ := w.Call(admin, http.MethodPost, fmt.Sprintf("%s%d/verify/", schoolsURL, founderSchool), nil); code != http.StatusOK {

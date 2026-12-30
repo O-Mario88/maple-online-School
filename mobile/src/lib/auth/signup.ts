@@ -1,3 +1,5 @@
+import { CLAIM_CODE_LENGTH } from './claim-code';
+
 /**
  * Form checks for sign-up and password reset. They mirror the Go API's
  * rules (api/internal/signup/policy.go) so people see problems before
@@ -50,9 +52,11 @@ export function roleFromLink(role: string | string[] | undefined): SignUpRole {
   return SIGN_UP_ROLES.find((r) => r === role) ?? 'learner';
 }
 
-/** The account role the API creates, or null for parents, who join by claiming their child. */
-export function apiRole(role: SignUpRole): 'student' | 'teacher' | 'institution' | null {
-  return role === 'learner' ? 'student' : role === 'teacher' ? 'teacher' : role === 'school' ? 'institution' : null;
+const API_ROLES = { learner: 'student', parent: 'parent', teacher: 'teacher', school: 'institution' } as const;
+
+/** The account role the API creates. */
+export function apiRole(role: SignUpRole): (typeof API_ROLES)[SignUpRole] {
+  return API_ROLES[role];
 }
 
 /** Uganda's age of digital majority: younger learners need a parent or guardian to confirm the account. */
@@ -85,6 +89,8 @@ export interface NewAccountForm {
   last: string;
   grade: string;
   dob: string;
+  /** A parent's code from their child's card. */
+  claimCode?: string;
   email: string;
   password: string;
 }
@@ -100,6 +106,9 @@ export function newAccountProblem(f: NewAccountForm, today: Date): string | null
     if (!f.grade) return 'Choose your class or grade.';
     const dob = parseDob(f.dob, today);
     if ('problem' in dob) return dob.problem;
+  }
+  if (f.role === 'parent' && f.claimCode?.length !== CLAIM_CODE_LENGTH) {
+    return `Enter the ${CLAIM_CODE_LENGTH}-character claim code from your child’s card.`;
   }
   return signUpProblem({ email: f.email, fullName: `${f.first.trim()} ${f.last.trim()}`, password: f.password, confirm: f.password });
 }

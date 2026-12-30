@@ -141,6 +141,9 @@ func TestAnAccountWithNoSchoolCreatesOneFromStepOne(t *testing.T) {
 	if level != "both" || motto != "Learning Today, Leading Tomorrow" || primary != "#223A58" || secondary != "#D97706" || country != "UG" || role != "headteacher" {
 		t.Errorf("the school: %s %q %s %s %s, founder is %s", level, motto, primary, secondary, country, role)
 	}
+	if n := s.Notes(s.founder, "school_awaiting_check"); n != 1 {
+		t.Errorf("the founder is told Maple is checking the school: %d notices", n)
+	}
 	draft := scalar[string](t, s.World, `SELECT form->>'type' || '|' || (form->>'town') || '|' || (form->>'address') || '|' || (form->'contact'->>'website')
 		FROM network_profile_drafts WHERE school_id = $1`, school)
 	if draft != "Primary & Secondary|Kampala|123 Acacia Road, Kampala|https://www.greenvalley.edu.ug" {

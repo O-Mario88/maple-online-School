@@ -8,6 +8,8 @@ import { Brand } from '@/features/public/palette';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import { useSubmit } from '@/lib/api/use-submit';
+import { openAfterSignIn } from '@/lib/auth/after-sign-in';
+import { claimLinkFor, cleanClaimCode } from '@/lib/auth/claim-code';
 import { apiRole, newAccountProblem, parseDob, roleFromLink, type SignUpRole } from '@/lib/auth/signup';
 import { useSignupJourney } from '@/lib/auth/signup-journey';
 import type { IconName } from '@/lib/icons';
@@ -77,7 +79,7 @@ function Field({ label, icon, children, phone, half = false }: { label: string; 
 /** The sign-up card: role, details, social sign-up, terms and the trust strip. Desktop sizes are the reference's pixels. */
 export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean }) {
   const p = phone;
-  const link = useLocalSearchParams<{ role?: string; school?: string; ref?: string }>();
+  const link = useLocalSearchParams<{ role?: string; school?: string; ref?: string; code?: string }>();
   const [role, setRole] = useState<SignUpRole>(() => roleFromLink(link.role));
   const [chose, setChose] = useState(false);
   const [first, setFirst] = useState('');
@@ -85,6 +87,9 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
   const [grade, setGrade] = useState('');
   const [gradeOpen, setGradeOpen] = useState(false);
   const [dob, setDob] = useState('');
+  // A parent who comes from the claim page brings the code on their child's card; one without it is sent there first.
+  const [claimCode, setClaimCode] = useState(() => (typeof link.code === 'string' ? cleanClaimCode(link.code) : ''));
+  const [hasCard] = useState(claimCode !== '');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
@@ -97,17 +102,17 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
     return data;
   });
   const busy = register.busy;
-  const [done, setDone] = useState<{ email: string; pendingVerification: boolean; needsGuardian: boolean } | null>(null);
+  const [done, setDone] = useState<{ email: string; pendingVerification: boolean; needsGuardian: boolean; claims: boolean } | null>(null);
   const learner = role === 'learner';
   const started = chose || [first, last, grade, dob, email, password].some(Boolean);
   const journey = useSignupJourney({ role, started, grade }, link);
 
   async function submit() {
     const today = new Date();
-    const message = newAccountProblem({ role, first, last, grade, dob, email, password }, today);
+    const message = newAccountProblem({ role, first, last, grade, dob, claimCode, email, password }, today);
     setProblem(message);
     const accountRole = apiRole(role);
-    if (message || !accountRole) return;
+    if (message) return;
     const born = learner ? parseDob(dob, today) : null;
     const made = await register.submit({
       email: email.trim(),
@@ -117,11 +122,14 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
       role: accountRole,
       journey,
       ...(born && 'iso' in born ? { date_of_birth: born.iso } : {}),
+      ...(role === 'parent' ? { claim_code: claimCode } : {}),
     });
     if (made.status === 'failed') return setProblem(made.error.message);
     if (made.status !== 'done') return;
     const data = made.value;
-    setDone({ email: data.email, pendingVerification: accountRole === 'teacher' || accountRole === 'institution', needsGuardian: data.guardian_status === 'pending' });
+    const claims = accountRole === 'parent';
+    if (claims) openAfterSignIn(claimLinkFor(claimCode));
+    setDone({ claims, email: data.email, pendingVerification: accountRole === 'teacher' || accountRole === 'institution', needsGuardian: data.guardian_status === 'pending' });
   }
 
   if (done) {
@@ -134,6 +142,9 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
         <Text style={[styles.sub, p && styles.subP]}>{`We sent an activation link to ${done.email}. Open it to finish, then sign in.`}</Text>
         {done.pendingVerification ? (
           <Text style={[styles.sub, p && styles.subP]}>Your account is pending Maple verification before you can post, create a school or invite members.</Text>
+        ) : null}
+        {done.claims ? (
+          <Text style={[styles.sub, p && styles.subP]}>Keep your child’s card. Once you’ve signed in, you can link your child with its code.</Text>
         ) : null}
         {done.needsGuardian ? (
           <Text style={[styles.sub, p && styles.subP]}>Because you’re under 18, a parent or guardian needs to agree before you can start. When you sign in, we’ll help you send them a link.</Text>
@@ -175,7 +186,7 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
         })}
       </View>
 
-      {role === 'parent' ? (
+      {role === 'parent' && !hasCard ? (
         <View style={[styles.parent, p && styles.parentP]}>
           <Icon name="people" size={26} color={Palette.pink500c} />
           <Text style={styles.parentTitle}>Parents join through their child</Text>
@@ -224,6 +235,11 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
                 <TextInput style={styles.text} value={dob} onChangeText={(t) => setDob(maskDob(t))} placeholder="DD / MM / YYYY" placeholderTextColor={Maple.faint} keyboardType="number-pad" maxLength={14} accessibilityLabel="Date of birth, day month year" />
               </Field>
             </View>
+          ) : null}
+          {role === 'parent' ? (
+            <Field label="Claim Code" icon="lock" phone={p}>
+              <TextInput style={styles.text} value={claimCode} onChangeText={(t) => setClaimCode(cleanClaimCode(t))} placeholder="From your child’s Parent Claim card" placeholderTextColor={Maple.faint} autoCapitalize="characters" autoCorrect={false} accessibilityLabel="Claim code" />
+            </Field>
           ) : null}
           <Field label="Email Address" icon="mail" phone={p}>
             <TextInput style={styles.text} value={email} onChangeText={setEmail} placeholder="Enter your email address" placeholderTextColor={Maple.faint} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" accessibilityLabel="Email address" />

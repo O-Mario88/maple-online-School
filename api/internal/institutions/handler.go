@@ -278,7 +278,7 @@ func (h *Handler) invite(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if !uOK || !sOK {
-			httpx.WriteError(w, http.StatusForbidden, "verification_required", "Only verified schools and leaders can send invitations.")
+			httpx.WriteError(w, http.StatusForbidden, "verification_required", CheckWaiting(uOK))
 			return
 		}
 	}

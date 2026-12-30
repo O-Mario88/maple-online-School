@@ -11,6 +11,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/institutions"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/schoolprofile"
 )
@@ -124,7 +125,10 @@ func create(ctx context.Context, tx pgx.Tx, user identity.User, c checked) (int6
 	if err != nil {
 		return 0, fmt.Errorf("add the founder: %w", err)
 	}
-	return id, nil
+	if user.Role == "admin" {
+		return id, nil
+	}
+	return id, institutions.AskForCheck(ctx, q, user.ID, c.Name)
 }
 
 // saveSchool writes step one onto the school and into its School Profile draft. The country is set when the school

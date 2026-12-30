@@ -24,6 +24,17 @@ var (
 	ErrLastLeader = errors.New("a school needs at least one active leader")
 )
 
+// SchoolBeingChecked is why a new school can't invite people yet.
+const SchoolBeingChecked = "Maple is still checking your school. You can invite people once it is verified, and we'll tell you when that is."
+
+// CheckWaiting says what an invitation waits for: the school's check, or first the leader's own.
+func CheckWaiting(leaderVerified bool) string {
+	if leaderVerified {
+		return SchoolBeingChecked
+	}
+	return "Maple must verify your account before you can invite people."
+}
+
 type School struct {
 	ID               int64     `json:"id"`
 	Name             string    `json:"name"`
@@ -106,9 +117,33 @@ func (s *PostgresStore) CreateSchool(ctx context.Context, founder int64, name, c
 		if _, err := q.AddMembership(ctx, dbgen.AddMembershipParams{UserID: founder, InstitutionID: id, Role: "headteacher", Status: "active"}); err != nil {
 			return fmt.Errorf("add founder: %w", err)
 		}
-		return nil
+		if byMaple {
+			return nil
+		}
+		return AskForCheck(ctx, q, founder, name)
 	})
 	return id, err
+}
+
+// AskForCheck tells Maple's admins that a founder has set up a school for them to check, and the founder that they
+// wait for it. Verifying the founder earlier vouched for the person; the school is checked too before it invites (D4).
+func AskForCheck(ctx context.Context, q *dbgen.Queries, founder int64, school string) error {
+	err := inbox.Notify(ctx, q, founder, inbox.Note{
+		Kind: "school_awaiting_check", Title: "Maple is checking " + school,
+		Body: "Carry on setting it up. You can invite your staff once it is verified, and we'll tell you when that is.",
+		Link: "/admin/onboarding",
+	})
+	if err != nil {
+		return err
+	}
+	if err := q.AskMapleToCheckSchool(ctx, dbgen.AskMapleToCheckSchoolParams{
+		Title: "A new school needs checking",
+		Body:  school + " has been set up by a founder you verified. It can't invite its staff until you verify it too.",
+		Link:  fmt.Sprintf("/command/growth?user=%d", founder),
+	}); err != nil {
+		return fmt.Errorf("ask Maple to check the school: %w", err)
+	}
+	return nil
 }
 
 func (s *PostgresStore) UpdateSchool(ctx context.Context, id int64, name, color *string) error {

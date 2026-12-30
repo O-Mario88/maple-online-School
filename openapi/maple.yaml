@@ -12462,9 +12462,11 @@ paths:
       responses: { "200": { description: The recovery }, "403": { $ref: "#/components/responses/Forbidden" } }
   /api/v1/auth/register/:
     post:
-      summary: Create a student, teacher or school-admin account
+      summary: Create a student, parent, teacher or school-admin account
       description: >-
-        Sends an activation link by email. Administrators are never created here; parents are added through onboard-student.
+        Sends an activation link by email. Administrators are never created here. A parent needs the claim code from
+        their child's Parent Claim card; the code is not used up, and links the child once they have signed in
+        (/api/v1/family/claim-codes/claim/).
         A learner under 18 is created with guardian_status "pending": until a parent or guardian agrees through
         /api/v1/guardian-consent/, every signed-in route except /api/v1/auth/me/ and the consent request answers 403
         guardian_consent_required.
@@ -12481,6 +12483,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SignUpResult" }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { description: "A parent's claim code is not one a school has open", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "429": { $ref: "#/components/responses/TooManyRequests" }
   /api/v1/auth/onboard-student/:
     post:
@@ -33579,7 +33582,8 @@ components:
         full_name: { type: string, maxLength: 255 }
         country_code: { type: string, minLength: 2, maxLength: 10 }
         password: { type: string, minLength: 8, maxLength: 128 }
-        role: { type: string, enum: [student, teacher, institution] }
+        role: { type: string, enum: [student, parent, teacher, institution] }
+        claim_code: { type: string, description: "Required for a parent: the code on their child's Parent Claim card, still open" }
         date_of_birth:
           type: string
           format: date

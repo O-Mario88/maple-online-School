@@ -23,6 +23,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/institutions"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
@@ -486,7 +487,7 @@ func (h *Handler) mayInvite(ctx context.Context, school int64, user identity.Use
 		return fmt.Errorf("check school verification: %w", err)
 	}
 	if !userOK || !schoolOK {
-		return refusal{http.StatusForbidden, "verification_required", "Only verified schools and leaders can send invitations."}
+		return refusal{http.StatusForbidden, "verification_required", institutions.CheckWaiting(userOK)}
 	}
 	return nil
 }

@@ -13,6 +13,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/family"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
@@ -30,9 +31,9 @@ const (
 	resetMessage   = "If an account with that email exists, we have sent a link to reset the password."
 )
 
-// Roles people may pick for themselves. Administrators are made by hand;
-// parents are added through student onboarding.
-var selfServiceRoles = []string{"student", "teacher", "institution"}
+// Roles people may pick for themselves; a parent needs the claim code from their child's school. Administrators are
+// made by hand.
+var selfServiceRoles = []string{"student", "teacher", "institution", "parent"}
 
 var relationships = []string{"mother", "father", "guardian", "other"}
 
@@ -87,6 +88,8 @@ type signupInput struct {
 	DateOfBirth string `json:"date_of_birth"`
 	// Journey is the app's id for the visit (PUT /signup-journeys/{id}/), if it sent one.
 	Journey string `json:"journey"`
+	// ClaimCode is the code on the school's Parent Claim card; a parent account needs one that is still open.
+	ClaimCode string `json:"claim_code"`
 }
 
 // account checks the fields and hashes the password. It returns a message for a 400.
@@ -121,7 +124,7 @@ func (in signupInput) account(role string) (NewAccount, string) {
 	if err != nil {
 		return NewAccount{}, "Something went wrong. Please try again."
 	}
-	return NewAccount{Email: strings.ToLower(email), FullName: name, CountryCode: country, Role: role, PasswordHash: hash, DateOfBirth: dob, Journey: in.Journey}, ""
+	return NewAccount{Email: strings.ToLower(email), FullName: name, CountryCode: country, Role: role, PasswordHash: hash, DateOfBirth: dob, Journey: in.Journey, ClaimCode: in.ClaimCode}, ""
 }
 
 // adultAge is the age from which a learner may sign up alone (D5).
@@ -145,7 +148,7 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !slices.Contains(selfServiceRoles, in.Role) {
-		badRequest(w, "Choose student, teacher or institution.")
+		badRequest(w, "Choose student, parent, teacher or institution.")
 		return
 	}
 	a, msg := in.account(in.Role)
@@ -160,11 +163,19 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "An account with this email already exists. Sign in or reset your password.")
 		return
 	}
+	if err != nil && a.Role == "parent" {
+		family.WriteClaimError(w, "create a parent's account", err)
+		return
+	}
 	if err != nil {
 		serverError(w, "create account", err)
 		return
 	}
-	h.sendActivation(r.Context(), acct)
+	if a.Role == "parent" {
+		h.send(r.Context(), parentActivation(acct, h.appURL, h.links, h.now()))
+	} else {
+		h.sendActivation(r.Context(), acct)
+	}
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{
 		"id": acct.ID, "email": acct.Email, "full_name": acct.FullName, "role": a.Role,
 		"country_code": a.CountryCode, "email_verified": false, "guardian_status": guardianStatus(a),

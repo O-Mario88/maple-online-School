@@ -138,6 +138,13 @@ func openCode(ctx context.Context, q *dbgen.Queries, typed string) (dbgen.OpenCl
 	return row, nil
 }
 
+// ClaimCodeOpen checks, inside a transaction the caller has begun, that a code can still be claimed: ErrBadCode or
+// ErrNotFound when it can't. The code is not used up.
+func ClaimCodeOpen(ctx context.Context, q *dbgen.Queries, typed string) error {
+	_, err := openCode(ctx, q, typed)
+	return err
+}
+
 // CheckClaimCode is who an open code is for.
 func (s *PostgresStore) CheckClaimCode(ctx context.Context, typed string) (ClaimPreview, error) {
 	row, err := openCode(ctx, dbgen.New(s.pool), typed)
@@ -272,7 +279,8 @@ func parentCode(w http.ResponseWriter, r *http.Request) (string, bool) {
 	return in.Code, true
 }
 
-func claimError(w http.ResponseWriter, action string, err error) {
+// WriteClaimError answers for a claim code that can't be used, or for a failure while reading it.
+func WriteClaimError(w http.ResponseWriter, action string, err error) {
 	switch {
 	case errors.Is(err, ErrBadCode):
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "A claim code has 8 letters and numbers, like A7K9-M3D2.")
@@ -290,7 +298,7 @@ func (h *Handler) checkCode(w http.ResponseWriter, r *http.Request) {
 	}
 	preview, err := h.store.CheckClaimCode(r.Context(), code)
 	if err != nil {
-		claimError(w, "check claim code", err)
+		WriteClaimError(w, "check claim code", err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, preview)
@@ -303,7 +311,7 @@ func (h *Handler) claimChild(w http.ResponseWriter, r *http.Request) {
 	}
 	link, err := h.store.ClaimChild(r.Context(), identity.UserFrom(r.Context()).ID, code)
 	if err != nil {
-		claimError(w, "claim child", err)
+		WriteClaimError(w, "claim child", err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, link)

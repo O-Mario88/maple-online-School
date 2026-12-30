@@ -9,15 +9,19 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 jest.mock('@/lib/mock', () => ({ ...jest.requireActual('@/lib/mock'), MOCK_DATA: false, mockData: () => null, mockApi: () => null }));
 const mockPost = jest.fn();
+let mockLink: { role?: string; code?: string } = {};
 const mockPut = jest.fn((..._: unknown[]) => Promise.resolve({}));
 jest.mock('@/lib/api/client', () => ({ ...jest.requireActual('@/lib/api/client'), api: { POST: (...args: unknown[]) => mockPost(...args), PUT: (...args: unknown[]) => mockPut(...args) } }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  useLocalSearchParams: () => mockLink,
 }));
 
 // eslint-disable-next-line import/first -- the card must load after the mocks above
 import { SignUpCard } from './SignUpCard';
+// eslint-disable-next-line import/first -- as above
+import { takeAfterSignIn } from '@/lib/auth/after-sign-in';
 
 describe('sign-up card in a real build', () => {
   it('shows the email form and no sign-up method that does not exist', async () => {
@@ -69,5 +73,41 @@ describe('sign-up card in a real build', () => {
     expect(visit).toMatch(/^[0-9a-f-]{36}$/);
     expect(reports.some((c) => 'step' in c.body && c.body.step === 'class_choice')).toBe(true);
     expect(JSON.stringify(reports)).not.toMatch(/joseph/i);
+  });
+
+  describe('for a parent', () => {
+    afterEach(() => {
+      mockLink = {};
+      mockPost.mockReset();
+    });
+    const card = () => (
+      <QueryClientProvider client={new QueryClient()}>
+        <SignUpCard />
+      </QueryClientProvider>
+    );
+
+    it('asks for the claim code first when they come without one', async () => {
+      mockLink = { role: 'parent' };
+      await render(card());
+      expect(screen.getByText('Claim your child')).toBeTruthy();
+      expect(screen.queryByLabelText('Email address')).toBeNull();
+    });
+
+    it('makes their account with the code, then takes them back to link their child', async () => {
+      mockLink = { role: 'parent', code: 'ABCD-EFG2' };
+      mockPost.mockResolvedValue({ data: { id: 8, email: 'paula@home.test', full_name: 'Paula Achan', role: 'parent', country_code: 'UG', email_verified: false, guardian_status: 'not_required' } });
+      await render(card());
+      expect(screen.getByLabelText('Claim code').props.value).toBe('ABCDEFG2');
+      expect(screen.queryByText('Claim your child')).toBeNull();
+      await fireEvent.changeText(screen.getByLabelText('First name'), 'Paula');
+      await fireEvent.changeText(screen.getByLabelText('Last name'), 'Achan');
+      await fireEvent.changeText(screen.getByLabelText('Email address'), 'paula@home.test');
+      await fireEvent.changeText(screen.getByLabelText('Create password'), 'Kampala-Rains-2026');
+      await fireEvent.press(screen.getAllByText('Create Account')[0]);
+      await waitFor(() => expect(screen.getByText('Check your email')).toBeTruthy());
+      expect(mockPost).toHaveBeenCalledWith('/api/v1/auth/register/', expect.objectContaining({ body: expect.objectContaining({ role: 'parent', claim_code: 'ABCDEFG2' }) }));
+      expect(screen.getByText(/link your child/i)).toBeTruthy();
+      expect(takeAfterSignIn()).toBe('/claim-child?code=ABCDEFG2');
+    });
   });
 });

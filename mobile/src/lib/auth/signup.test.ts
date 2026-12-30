@@ -25,11 +25,11 @@ describe('needsGuardian', () => {
 });
 
 describe('apiRole', () => {
-  it('maps the form roles to the account roles the API creates; parents join through their child', () => {
+  it('maps the form roles to the account roles the API creates', () => {
     expect(apiRole('learner')).toBe('student');
     expect(apiRole('teacher')).toBe('teacher');
     expect(apiRole('school')).toBe('institution');
-    expect(apiRole('parent')).toBeNull();
+    expect(apiRole('parent')).toBe('parent');
   });
 });
 
@@ -64,6 +64,13 @@ describe('newAccountProblem', () => {
 
   it('only asks learners for a class and date of birth', () => {
     expect(newAccountProblem({ ...ok, role: 'teacher', grade: '', dob: '' }, TODAY)).toBeNull();
+  });
+
+  it('asks a parent for the whole code on their child’s card', () => {
+    const parent = { ...ok, role: 'parent' as const, grade: '', dob: '' };
+    expect(newAccountProblem({ ...parent, claimCode: '' }, TODAY)).toMatch(/8-character claim code/);
+    expect(newAccountProblem({ ...parent, claimCode: 'ABCDEFG' }, TODAY)).toMatch(/8-character claim code/);
+    expect(newAccountProblem({ ...parent, claimCode: 'ABCDEFG2' }, TODAY)).toBeNull();
   });
 });
 

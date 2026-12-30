@@ -1,5 +1,5 @@
 import { Image, type Picture } from '@/components/picture';
-import { router, useLocalSearchParams } from 'expo-router';
+import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
@@ -12,7 +12,9 @@ import { type Claimer, type ClaimPreview, claimArtFrom, previewFromSample, useAp
 import { Brand } from '@/features/public/palette';
 import { LightOnly } from '@/hooks/use-theme';
 import type { IconName } from '@/lib/icons';
+import { openAfterSignIn } from '@/lib/auth/after-sign-in';
 import { useAuth } from '@/lib/auth/auth-context';
+import { CLAIM_CODE_LENGTH, claimLinkFor, cleanClaimCode as cleanCode, parentSignUpFor } from '@/lib/auth/claim-code';
 import { mockData } from '@/lib/mock';
 import { toast } from '@/lib/toast';
 import { Maple, Radii, TypeScale } from '@/constants/maple';
@@ -27,7 +29,6 @@ interface Claim {
   code?: string;
 }
 type Stage = 'enter' | 'verify';
-const CODE_LENGTH = 8;
 
 const DESKTOP_MIN = 900;
 // The reference's desktop frame: 1160 × 990 (bar at (16, 14), photo panel x 26–393, claim card x 403–866, help column x 872–1128).
@@ -60,10 +61,6 @@ function steps(stage: Stage, scanning: boolean): { label: string; short: string;
     short: [scanning ? 'Scan Code' : 'Enter Code', 'Verify Details', 'Confirm', 'Complete'][i],
     state: i < at ? 'done' : i === at ? 'current' : 'todo',
   }));
-}
-
-function cleanCode(v: string, length: number): string {
-  return v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, length);
 }
 
 /** A Parent Claim card's QR code opens this page with its code (?code=ABCD-EFGH), so the code is filled in. */
@@ -123,7 +120,7 @@ function useClaim(c: Claim, claimer: Claimer, signedOut: boolean) {
     preview,
     problem,
     busy,
-    askSignIn,
+    askSignIn: askSignIn && signedOut,
     next: () => void check(code),
     scan: (sample: string) => {
       setCode(cleanCode(sample, c.codeLength));
@@ -188,7 +185,7 @@ function EnterBlock({ c, f, phone = false }: { c: Claim; f: Form; phone?: boolea
         </Pressable>
       </View>
       <Problem f={f} />
-      {f.askSignIn ? <SignInFirst /> : null}
+      {f.askSignIn ? <SignInFirst code={f.code} /> : null}
     </>
   );
 }
@@ -202,14 +199,18 @@ function Problem({ f }: { f: Form }) {
   );
 }
 
-/** A visitor who isn't signed in links a child from their parent account. */
-function SignInFirst() {
+/** A visitor who isn't signed in links a child from their parent account; the code comes back with them. */
+function SignInFirst({ code }: { code: string }) {
+  const go = (path: Href) => {
+    openAfterSignIn(claimLinkFor(code));
+    router.push(path);
+  };
   return (
     <View style={styles.signIn} accessibilityLiveRegion="polite">
       <Text style={styles.signInText}>Sign in with your parent account to claim your child. New to Maple? Create a parent account first.</Text>
       <View style={styles.signInRow}>
-        <Button label="Sign in" compact onPress={() => router.push('/sign-in')} />
-        <Button label="Create a parent account" variant="secondary" compact onPress={() => router.push('/sign-up')} />
+        <Button label="Sign in" compact onPress={() => go('/sign-in')} />
+        <Button label="Create a parent account" variant="secondary" compact onPress={() => go(parentSignUpFor(code) as Href)} />
       </View>
     </View>
   );
@@ -361,7 +362,7 @@ export default function ClaimChildScreen() {
   const { status } = useAuth();
   const apiClaimer = useApiClaimer();
   const sample = mock?.publicPages.claimChild;
-  const c: Claim = useMemo(() => sample ?? { art: claimArtFrom(), codeLength: CODE_LENGTH }, [sample]);
+  const c: Claim = useMemo(() => sample ?? { art: claimArtFrom(), codeLength: CLAIM_CODE_LENGTH }, [sample]);
   const claimer = sample ? sampleClaimer(sample.match) : apiClaimer;
   const f = useClaim(c, claimer, !sample && status !== 'signedIn');
   return <ClaimScreen c={c} f={f} desktop={width >= DESKTOP_MIN} />;
