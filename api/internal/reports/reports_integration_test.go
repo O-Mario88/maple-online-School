@@ -47,6 +47,7 @@ func enterMarks(w *testkit.World, who int64, s termSetup, entries ...map[string]
 
 func TestTermReportFromMarksToParents(t *testing.T) {
 	w, s := newWorld(t)
+	handIn(t, w, s.teacher, s.class, s.student)
 
 	code, body := enterMarks(w, s.teacher, s,
 		map[string]any{"student": s.student, "formative_score": "17", "summative_score": "68", "teacher_remarks": "Steady work"},

@@ -659,32 +659,20 @@ const mayReviewTeam = `-- name: MayReviewTeam :one
 SELECT EXISTS (
     SELECT 1 FROM project_teams t
     JOIN learning_activities a ON a.id = t.activity_id
-    WHERE t.id = $1
-      AND (EXISTS (SELECT 1 FROM project_team_members m
-                   JOIN institutions_institutionmembership lm ON lm.user_id = m.learner_id AND lm.status = 'active'
-                   WHERE m.team_id = t.id AND lm.institution_id = ANY($2::bigint[])
-                     AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
-           OR (a.origin = 'maple' AND EXISTS (
-              SELECT 1 FROM project_team_members im
-              WHERE im.team_id = t.id
-                AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership lm WHERE lm.user_id = im.learner_id AND lm.status = 'active')
-                AND EXISTS (SELECT 1 FROM assessments_submission sub
-                            JOIN assessments_assessment asm ON asm.id = sub.assessment_id
-                            JOIN curriculum_topic tp ON tp.id = asm.topic_id
-                            WHERE sub.student_id = im.learner_id AND asm.created_by_id = $3::bigint
-                              AND tp.subject_id = a.subject_id AND tp.class_level_id = a.class_level_id)))))::bool
+    WHERE t.id = $1 AND a.origin = 'school' AND a.institution_id = ANY($2::bigint[])
+      AND a.created_by = $3::bigint)::bool
 `
 
 type MayReviewTeamParams struct {
-	ID       int64
-	Schools  []int64
-	Assessor int64
+	ID      int64
+	Schools []int64
+	Creator int64
 }
 
-// A teacher reviews a team when a member is active in one of their schools and the project is Maple's or that school's,
-// or, for Maple's project, when they set an independent member work in its subject and class.
+// A team's work is for the teacher who created its project, while they teach at its school, and nobody else (Edwin,
+// 30 Dec 2026).
 func (q *Queries) MayReviewTeam(ctx context.Context, arg MayReviewTeamParams) (bool, error) {
-	row := q.db.QueryRow(ctx, mayReviewTeam, arg.ID, arg.Schools, arg.Assessor)
+	row := q.db.QueryRow(ctx, mayReviewTeam, arg.ID, arg.Schools, arg.Creator)
 	var column_1 bool
 	err := row.Scan(&column_1)
 	return column_1, err
@@ -1327,26 +1315,14 @@ JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 WHERE (t.status IN ('proposal_submitted', 'final_submitted')
        OR EXISTS (SELECT 1 FROM project_milestone_work w WHERE w.team_id = t.id AND w.status = 'submitted'))
-  AND (EXISTS (SELECT 1 FROM project_team_members m
-               JOIN institutions_institutionmembership lm ON lm.user_id = m.learner_id AND lm.status = 'active'
-               WHERE m.team_id = t.id AND lm.institution_id = ANY($1::bigint[])
-                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
-       OR (a.origin = 'maple' AND EXISTS (
-          SELECT 1 FROM project_team_members im
-          WHERE im.team_id = t.id
-            AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership lm WHERE lm.user_id = im.learner_id AND lm.status = 'active')
-            AND EXISTS (SELECT 1 FROM assessments_submission sub
-                        JOIN assessments_assessment asm ON asm.id = sub.assessment_id
-                        JOIN curriculum_topic tp ON tp.id = asm.topic_id
-                        WHERE sub.student_id = im.learner_id AND asm.created_by_id = $2::bigint
-                          AND tp.subject_id = a.subject_id AND tp.class_level_id = a.class_level_id))))
+  AND a.origin = 'school' AND a.institution_id = ANY($1::bigint[]) AND a.created_by = $2::bigint
 ORDER BY waiting_since, t.id
 LIMIT 200
 `
 
 type TeamsWaitingParams struct {
-	Schools  []int64
-	Assessor int64
+	Schools []int64
+	Creator int64
 }
 
 type TeamsWaitingRow struct {
@@ -1362,9 +1338,10 @@ type TeamsWaitingRow struct {
 	WaitingSince      pgtype.Timestamptz
 }
 
-// Teams waiting for a teacher: a proposal to approve, milestones to review, or a final report to assess, oldest first.
+// Teams waiting for the teacher who created their project: a proposal to approve, milestones to review, or a final
+// report to assess, oldest first.
 func (q *Queries) TeamsWaiting(ctx context.Context, arg TeamsWaitingParams) ([]TeamsWaitingRow, error) {
-	rows, err := q.db.Query(ctx, teamsWaiting, arg.Schools, arg.Assessor)
+	rows, err := q.db.Query(ctx, teamsWaiting, arg.Schools, arg.Creator)
 	if err != nil {
 		return nil, err
 	}

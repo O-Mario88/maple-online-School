@@ -40,9 +40,9 @@ var ReasonCodes = []string{"Technical Issue", "Power Outage", "Medical Excuse", 
 // guardianNote is the reason of an absence a parent explained on their Attendance page.
 const guardianNote = "Guardian Note"
 
-// Photos signs links to people's profile photos (media.PhotoLinks).
+// Photos signs links to people's profile photos (media.PhotoLinks), read on the connection of q.
 type Photos interface {
-	Links(ctx context.Context, users []int64) (map[int64]string, error)
+	LinksOn(ctx context.Context, q *dbgen.Queries, users []int64) (map[int64]string, error)
 }
 
 // Handler serves the post-class register.

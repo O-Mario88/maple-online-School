@@ -410,7 +410,8 @@ func TestATeacherFormsGroupsAndAssessesEachMemberOnTheirOwn(t *testing.T) {
 	}
 }
 
-// An independent learner's proposal needs no approval, and their project is assessed by their subject teacher.
+// An independent learner's proposal needs no approval. The project is Maple's, so no teacher created it and none opens
+// the work: a project's work is its creator's alone (Edwin, 30 Dec 2026). Who assesses these is his to decide.
 func TestAnIndependentLearnersProposalNeedsNoApproval(t *testing.T) {
 	aw := newActivityWorld(t)
 	admin := aw.w.Person("admin", "", 0)
@@ -431,7 +432,7 @@ func TestAnIndependentLearnersProposalNeedsNoApproval(t *testing.T) {
 		t.Fatalf("an independent learner's project waits for a school: %v", waiting)
 	}
 
-	// Their final report is assessed by the teacher who set them work in the subject and class (Edwin, 23 Dec 2026).
+	// They finish it, and even the teacher who sets them work in the subject and class can't open it.
 	for _, m := range milestoneIDs(created) {
 		aw.projectCall(aw.learner, http.MethodPost, id, fmt.Sprintf("milestones/%d/submit/", m), map[string]string{"text": "Done"})
 	}
@@ -448,24 +449,11 @@ func TestAnIndependentLearnersProposalNeedsNoApproval(t *testing.T) {
 	if _, waiting := aw.staff(aw.teacher2, http.MethodGet, "projects/", nil); len(list(waiting["results"])) != 0 {
 		t.Errorf("the school's teacher sees the independent learner's project: %v", waiting)
 	}
-	_, waiting := aw.staff(tutor, http.MethodGet, "projects/", nil)
-	if rows := list(waiting["results"]); len(rows) != 1 || num(rows[0]["id"]) != teamID {
-		t.Fatalf("their subject teacher's waiting teams = %v", waiting)
+	if _, waiting := aw.staff(tutor, http.MethodGet, "projects/", nil); len(list(waiting["results"])) != 0 {
+		t.Errorf("it waits for a teacher who didn't create it: %v", waiting)
 	}
-	code, staffTeam := aw.staff(tutor, http.MethodGet, fmt.Sprintf("projects/%d/", teamID), nil)
-	members := list(staffTeam["members"])
-	if code != http.StatusOK || len(members) != 1 {
-		t.Fatalf("the team as their subject teacher sees it = %d %v", code, staffTeam)
-	}
-	attempt, _ := members[0]["attempt"].(map[string]any)
-	rubric, _ := created["rubric"].(map[string]any)
-	var results []map[string]any
-	for _, c := range list(rubric["criteria"]) {
-		results = append(results, map[string]any{"criterion_id": num(c["id"]), "level": "developing", "marks": 6})
-	}
-	if code, body := aw.staff(tutor, http.MethodPost, fmt.Sprintf("attempts/%d/assessment/", num(attempt["id"])),
-		map[string]any{"outcome": "assessed", "feedback": "Well measured.", "criteria": results}); code != http.StatusCreated {
-		t.Fatalf("their subject teacher assessing the project = %d %v", code, body)
+	if code, _ := aw.staff(tutor, http.MethodGet, fmt.Sprintf("projects/%d/", teamID), nil); code != http.StatusNotFound {
+		t.Errorf("a teacher who didn't create it opening the team = %d", code)
 	}
 }
 

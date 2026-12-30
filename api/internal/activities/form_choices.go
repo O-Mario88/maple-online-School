@@ -87,7 +87,7 @@ type FormChoices struct {
 }
 
 func (s *store) formClasses(ctx context.Context, user identity.User) ([]FormClass, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -220,7 +220,7 @@ func (s *store) formLearners(ctx context.Context, q *dbgen.Queries, c FormClass)
 		for _, r := range rows {
 			ids = append(ids, r.ID)
 		}
-		if links, err = s.photos(ctx, ids); err != nil {
+		if links, err = s.photos(ctx, q, ids); err != nil {
 			return nil, fmt.Errorf("form learners' photos: %w", err)
 		}
 	}

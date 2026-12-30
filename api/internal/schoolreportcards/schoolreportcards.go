@@ -91,13 +91,14 @@ func invalid(detail string) refusal {
 }
 
 var (
-	errNotStaff   = refusal{status: http.StatusForbidden, code: "permission_denied", detail: "Only the school's leaders and teachers keep its report cards."}
-	errNotYours   = refusal{status: http.StatusForbidden, code: "permission_denied", detail: "Only the school's leaders, the class teacher and the subject's teacher enter these marks."}
-	errNoClass    = refusal{status: http.StatusNotFound, code: "not_found", detail: "That class isn't at your school."}
-	errNoTerm     = invalid("Add a term to the school year first.")
-	errNoSubject  = invalid("That subject isn't taught to this class this term.")
-	errNotEnroled = invalid("Every learner must be in the class.")
-	errPublished  = refusal{status: http.StatusConflict, code: "published", detail: "This learner's report card is published, so the term's marks are locked."}
+	errNotStaff     = refusal{status: http.StatusForbidden, code: "permission_denied", detail: "Only the school's leaders and teachers keep its report cards."}
+	errNotYours     = refusal{status: http.StatusForbidden, code: "permission_denied", detail: "Only the school's leaders, the class teacher and the subject's teacher enter these marks."}
+	errNotSupported = refusal{status: http.StatusForbidden, code: "not_supported", detail: "You can comment only on learners who took your assignments, exercises, projects or Study Squad in this subject this term. Nothing was saved."}
+	errNoClass      = refusal{status: http.StatusNotFound, code: "not_found", detail: "That class isn't at your school."}
+	errNoTerm       = invalid("Add a term to the school year first.")
+	errNoSubject    = invalid("That subject isn't taught to this class this term.")
+	errNotEnroled   = invalid("Every learner must be in the class.")
+	errPublished    = refusal{status: http.StatusConflict, code: "published", detail: "This learner's report card is published, so the term's marks are locked."}
 )
 
 // answer writes err as the refusal it is, or as a server error.

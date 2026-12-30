@@ -14,7 +14,7 @@ import (
 
 // projectsFor is the subject's projects the learner may see, with their team's progress.
 func (s *store) projectsFor(ctx context.Context, p Place) ([]ProjectSummary, error) {
-	schools, err := s.learnerSchools(ctx, p.Learner)
+	schools, err := learnerSchools(ctx, dbgen.New(s.pool), p.Learner)
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +79,7 @@ func (s *store) projectView(ctx context.Context, q *dbgen.Queries, p Place, id i
 
 func (s *store) openProject(ctx context.Context, p Place, id int64) (ProjectView, error) {
 	q := dbgen.New(s.pool)
-	if err := s.mayOpen(ctx, q, p, id, KindProject); err != nil {
+	if err := mayOpen(ctx, q, p, id, KindProject); err != nil {
 		return ProjectView{}, err
 	}
 	return s.projectView(ctx, q, p, id)
@@ -91,7 +91,7 @@ func (s *store) startProject(ctx context.Context, p Place, id int64) (ProjectVie
 	var out ProjectView
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if err := s.mayOpen(ctx, q, p, id, KindProject); err != nil {
+		if err := mayOpen(ctx, q, p, id, KindProject); err != nil {
 			return err
 		}
 		if _, err := q.LockActivity(ctx, id); err != nil {
@@ -165,7 +165,7 @@ func (s *store) inTeam(ctx context.Context, p Place, id int64, fn func(teamWork)
 	var out ProjectView
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if err := s.mayOpen(ctx, q, p, id, KindProject); err != nil {
+		if err := mayOpen(ctx, q, p, id, KindProject); err != nil {
 			return err
 		}
 		a, err := loadActivity(ctx, q, id)
@@ -475,7 +475,7 @@ func (s *store) reflectOnProject(ctx context.Context, p Place, id int64, text st
 	var out ProjectView
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if err := s.mayOpen(ctx, q, p, id, KindProject); err != nil {
+		if err := mayOpen(ctx, q, p, id, KindProject); err != nil {
 			return err
 		}
 		if err := saveReflection(ctx, q, id, p.Learner, text); err != nil {

@@ -7,9 +7,9 @@ import { useMe } from '@/lib/auth/auth-context';
 import { trimDecimal } from '@/lib/learning/work';
 import { wordsLine } from '@/lib/school/cocurricular';
 import { useReport, useUpdateReport } from '@/lib/reports/queries';
-import { isLeader, isStaff } from '@/lib/roles';
+import { isLeader } from '@/lib/roles';
 
-/** One term report card. Staff add remarks; school leaders publish it to the family. */
+/** One term report card. The class teacher and school leaders add remarks; leaders publish it to the family. */
 export default function ReportScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const reportId = Number(id);
@@ -36,15 +36,15 @@ export default function ReportScreen() {
 
   const r = report.data;
   const memberships = me.data?.memberships ?? [];
-  const staff = isStaff(memberships);
   const leader = isLeader(memberships);
+  const mayWrite = r.may_write;
   const subjects = r.subjects ?? [];
   const coCurricular = r.co_curricular ?? [];
 
   const saveRemarks = () =>
     update.mutate({
       ...(teacherRemarks !== null ? { class_teacher_remarks: teacherRemarks } : {}),
-      ...(leader && headRemarks !== null ? { headteacher_remarks: headRemarks } : {}),
+      ...(mayWrite?.head_teacher && headRemarks !== null ? { headteacher_remarks: headRemarks } : {}),
     });
 
   const overall = (
@@ -52,7 +52,7 @@ export default function ReportScreen() {
       <Body>{r.overall_score ? `Average ${trimDecimal(r.overall_score)}%` : 'No marks entered yet.'}</Body>
     </Card>
   );
-  const remarks = staff && !r.is_published ? (
+  const remarks = mayWrite?.class_teacher && !r.is_published ? (
     <Card title="Remarks">
       <Field
         label="Class teacher"
@@ -61,7 +61,7 @@ export default function ReportScreen() {
         multiline
         maxLength={2000}
       />
-      {leader ? (
+      {mayWrite.head_teacher ? (
         <Field
           label="Head teacher"
           value={headRemarks ?? r.headteacher_remarks ?? ''}

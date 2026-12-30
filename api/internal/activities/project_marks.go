@@ -155,7 +155,7 @@ func (s *store) markTeam(ctx context.Context, user identity.User, id int64, in T
 	var out StaffTeam
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if err := s.reviewable(ctx, q, user, id); err != nil {
+		if err := reviewable(ctx, q, user, id); err != nil {
 			return err
 		}
 		t, err := q.LockTeam(ctx, id)
@@ -231,7 +231,7 @@ func keepTeamMarks(ctx context.Context, q *dbgen.Queries, team int64, given []Cr
 // correctMembers puts the team's changed marks into the assessment of every member already assessed.
 func (s *store) correctMembers(ctx context.Context, tx pgx.Tx, user identity.User, team int64, changed []CriterionResult, in TeamMarkInput) error {
 	q := dbgen.New(tx)
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, q, user.ID)
 	if err != nil {
 		return err
 	}

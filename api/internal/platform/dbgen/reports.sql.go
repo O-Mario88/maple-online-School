@@ -413,35 +413,33 @@ func (q *Queries) TermInSchool(ctx context.Context, arg TermInSchoolParams) (boo
 	return exists, err
 }
 
-const updateReport = `-- name: UpdateReport :exec
+const updateReport = `-- name: UpdateReport :execrows
 UPDATE grading_reportcard
 SET class_teacher_remarks = COALESCE($1, class_teacher_remarks),
     headteacher_remarks = COALESCE($2, headteacher_remarks),
-    promotion_status = COALESCE($3, promotion_status),
-    published_at = CASE WHEN $4::boolean AND NOT is_published THEN now()
-                        WHEN $4::boolean = false THEN NULL
-                        ELSE published_at END,
-    is_published = COALESCE($4, is_published)
-WHERE id = $5
+    promotion_status = COALESCE($3, promotion_status)
+WHERE id = $4 AND NOT is_published
 `
 
 type UpdateReportParams struct {
 	ClassTeacherRemarks pgtype.Text
 	HeadteacherRemarks  pgtype.Text
 	PromotionStatus     pgtype.Text
-	IsPublished         pgtype.Bool
 	ID                  int64
 }
 
-func (q *Queries) UpdateReport(ctx context.Context, arg UpdateReportParams) error {
-	_, err := q.db.Exec(ctx, updateReport,
+// Never touches a report card that has been published.
+func (q *Queries) UpdateReport(ctx context.Context, arg UpdateReportParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateReport,
 		arg.ClassTeacherRemarks,
 		arg.HeadteacherRemarks,
 		arg.PromotionStatus,
-		arg.IsPublished,
 		arg.ID,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const upsertDraftReport = `-- name: UpsertDraftReport :execrows
@@ -484,7 +482,8 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now())
 ON CONFLICT (student_id, assigned_class_id, term_id) WHERE subject_id IS NULL DO UPDATE
   SET formative_score = EXCLUDED.formative_score, summative_score = EXCLUDED.summative_score,
       total_score = EXCLUDED.total_score, grade_letter = EXCLUDED.grade_letter,
-      descriptor = EXCLUDED.descriptor, teacher_remarks = EXCLUDED.teacher_remarks,
+      descriptor = EXCLUDED.descriptor,
+      teacher_remarks = COALESCE(EXCLUDED.teacher_remarks, grading_subjectgrade.teacher_remarks),
       finalized_by_id = EXCLUDED.finalized_by_id, finalized_at = now()
 `
 

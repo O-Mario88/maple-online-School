@@ -90,7 +90,7 @@ func assessmentRecords(ctx context.Context, q *dbgen.Queries, attempt int64, max
 // first was recorded, because it corrects the record of that work and is not new learning. Whoever may assess the
 // work may correct it, and must say why.
 func (s *store) correct(ctx context.Context, user identity.User, id int64, in CorrectionInput) (StaffAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return StaffAttempt{}, err
 	}

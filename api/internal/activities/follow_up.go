@@ -334,7 +334,7 @@ func int8Of(v int64) pgtype.Int8 { return pgtype.Int8{Int64: v, Valid: true} }
 // checks the work is assessed, the task is a published follow-up task of the same class and subject that assesses an
 // outcome the work was assessed on, the learner has not met it, it is done without prompts, and the window.
 func (s *store) scheduleFollowUp(ctx context.Context, user identity.User, attempt int64, in FollowUpInput) (StaffAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return StaffAttempt{}, err
 	}
@@ -429,7 +429,7 @@ func fitsAsFollowUp(ctx context.Context, q *dbgen.Queries, src dbgen.FollowUpSou
 
 // cancelFollowUp calls off a follow-up that is still to be done, saying why. Whoever may assess its first work may.
 func (s *store) cancelFollowUp(ctx context.Context, user identity.User, id int64, reason string) (StaffAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return StaffAttempt{}, err
 	}
@@ -496,7 +496,7 @@ func moveFollowUp(ctx context.Context, q *dbgen.Queries, id int64, on, now time.
 
 // rescheduleFollowUp moves a follow-up scheduled on its own to another day, for whoever may assess the first work.
 func (s *store) rescheduleFollowUp(ctx context.Context, user identity.User, id int64, on string) (StaffAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return StaffAttempt{}, err
 	}
@@ -529,7 +529,7 @@ func (s *store) rescheduleFollowUp(ctx context.Context, user identity.User, id i
 // decideFollowUp records what the teacher decides once a follow-up task is assessed, for whoever may assess the
 // first work. It is made once, so the history says what was decided and by whom.
 func (s *store) decideFollowUp(ctx context.Context, user identity.User, id int64, decision string) (StaffAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return StaffAttempt{}, err
 	}
@@ -567,7 +567,7 @@ func (s *store) decideFollowUp(ctx context.Context, user identity.User, id int64
 
 // followUpTasks are the tasks a piece of work could take as its follow-up, for whoever may assess it.
 func (s *store) followUpTasks(ctx context.Context, user identity.User, attempt int64) ([]FollowUpRef, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return nil, err
 	}

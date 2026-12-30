@@ -228,28 +228,17 @@ SELECT m.attempt_id, sqlc.arg(assessor_id), 'returned', sqlc.arg(feedback)
 FROM project_team_members m WHERE m.team_id = sqlc.arg(team_id);
 
 -- name: MayReviewTeam :one
--- A teacher reviews a team when a member is active in one of their schools and the project is Maple's or that school's,
--- or, for Maple's project, when they set an independent member work in its subject and class.
+-- A team's work is for the teacher who created its project, while they teach at its school, and nobody else (Edwin,
+-- 30 Dec 2026).
 SELECT EXISTS (
     SELECT 1 FROM project_teams t
     JOIN learning_activities a ON a.id = t.activity_id
-    WHERE t.id = sqlc.arg(id)
-      AND (EXISTS (SELECT 1 FROM project_team_members m
-                   JOIN institutions_institutionmembership lm ON lm.user_id = m.learner_id AND lm.status = 'active'
-                   WHERE m.team_id = t.id AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
-                     AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
-           OR (a.origin = 'maple' AND EXISTS (
-              SELECT 1 FROM project_team_members im
-              WHERE im.team_id = t.id
-                AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership lm WHERE lm.user_id = im.learner_id AND lm.status = 'active')
-                AND EXISTS (SELECT 1 FROM assessments_submission sub
-                            JOIN assessments_assessment asm ON asm.id = sub.assessment_id
-                            JOIN curriculum_topic tp ON tp.id = asm.topic_id
-                            WHERE sub.student_id = im.learner_id AND asm.created_by_id = sqlc.arg(assessor)::bigint
-                              AND tp.subject_id = a.subject_id AND tp.class_level_id = a.class_level_id)))))::bool;
+    WHERE t.id = sqlc.arg(id) AND a.origin = 'school' AND a.institution_id = ANY(sqlc.arg(schools)::bigint[])
+      AND a.created_by = sqlc.arg(creator)::bigint)::bool;
 
 -- name: TeamsWaiting :many
--- Teams waiting for a teacher: a proposal to approve, milestones to review, or a final report to assess, oldest first.
+-- Teams waiting for the teacher who created their project: a proposal to approve, milestones to review, or a final
+-- report to assess, oldest first.
 SELECT t.id, t.name, t.status, a.id AS activity_id, a.title, cl.name::text AS class_name, s.name::text AS subject_name,
        coalesce((SELECT string_agg(u.full_name, ', ' ORDER BY u.full_name) FROM project_team_members m
                  JOIN accounts_user u ON u.id = m.learner_id WHERE m.team_id = t.id), '')::text AS members,
@@ -263,19 +252,7 @@ JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 WHERE (t.status IN ('proposal_submitted', 'final_submitted')
        OR EXISTS (SELECT 1 FROM project_milestone_work w WHERE w.team_id = t.id AND w.status = 'submitted'))
-  AND (EXISTS (SELECT 1 FROM project_team_members m
-               JOIN institutions_institutionmembership lm ON lm.user_id = m.learner_id AND lm.status = 'active'
-               WHERE m.team_id = t.id AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
-                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
-       OR (a.origin = 'maple' AND EXISTS (
-          SELECT 1 FROM project_team_members im
-          WHERE im.team_id = t.id
-            AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership lm WHERE lm.user_id = im.learner_id AND lm.status = 'active')
-            AND EXISTS (SELECT 1 FROM assessments_submission sub
-                        JOIN assessments_assessment asm ON asm.id = sub.assessment_id
-                        JOIN curriculum_topic tp ON tp.id = asm.topic_id
-                        WHERE sub.student_id = im.learner_id AND asm.created_by_id = sqlc.arg(assessor)::bigint
-                          AND tp.subject_id = a.subject_id AND tp.class_level_id = a.class_level_id))))
+  AND a.origin = 'school' AND a.institution_id = ANY(sqlc.arg(schools)::bigint[]) AND a.created_by = sqlc.arg(creator)::bigint
 ORDER BY waiting_since, t.id
 LIMIT 200;
 

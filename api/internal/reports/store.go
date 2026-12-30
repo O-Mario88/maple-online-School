@@ -17,6 +17,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/reportrights"
 )
 
 var (
@@ -24,6 +25,7 @@ var (
 	ErrNoTerm          = errors.New("no term")
 	ErrNotEnrolled     = errors.New("student not enrolled")
 	ErrReportPublished = errors.New("report already published")
+	ErrNotSupported    = errors.New("the teacher did not support the learner in the subject this term")
 )
 
 // ClassInfo is what the handler needs to decide who may act on a class.
@@ -74,6 +76,7 @@ type Report struct {
 	// CoCurricular is, on a report card, what the learner's patrons wrote for the term in the co-curricular
 	// guideline's words (N8b): never a score, grade or mark.
 	CoCurricular []cocurricular.TermRecord `json:"co_curricular,omitempty"`
+	MayWrite     *MayWrite                 `json:"may_write,omitempty"`
 }
 
 // ClassConstructs is GET /api/v1/grading/constructs/?class=: each learner's construct record in the class's subject
@@ -97,7 +100,19 @@ type LearnerConstructs struct {
 type MarkEntry struct {
 	Student              int64
 	Formative, Summative float64
-	Remarks              *string
+	Remarks              *string // nil leaves the remark that is there
+}
+
+// Author is who enters marks. A leader may write any teacher's remark; a teacher only their own subject's.
+type Author struct {
+	ID     int64
+	Leader bool
+}
+
+// MayWrite is what the viewer may write on a draft card.
+type MayWrite struct {
+	ClassTeacher bool `json:"class_teacher"`
+	HeadTeacher  bool `json:"head_teacher"`
 }
 
 // Filter narrows a listing.
@@ -108,7 +123,6 @@ type Filter struct {
 // ReportChange holds the fields a PATCH may change (nil = unchanged).
 type ReportChange struct {
 	ClassTeacherRemarks, HeadteacherRemarks, PromotionStatus *string
-	IsPublished                                              *bool
 }
 
 // PostgresStore implements Store.
@@ -164,7 +178,7 @@ func (s *PostgresStore) Term(ctx context.Context, school int64, requested *int64
 }
 
 // SaveMarks records every entry or none. Marks behind a published report are locked.
-func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, entries []MarkEntry, by int64) error {
+func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, entries []MarkEntry, by Author) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		roster, err := q.ActiveRosterIDs(ctx, c.ID)
@@ -178,6 +192,9 @@ func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, 
 		enrolled := make(map[int64]bool, len(roster))
 		for _, id := range roster {
 			enrolled[id] = true
+		}
+		if err := mayRemark(ctx, tx, c, term, entries, by); err != nil {
+			return err
 		}
 		for _, e := range entries {
 			if !enrolled[e.Student] {
@@ -195,7 +212,7 @@ func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, 
 				StudentID: e.Student, AssignedClassID: c.ID, TermID: term,
 				FormativeScore: numeric(e.Formative), SummativeScore: numeric(e.Summative), TotalScore: numeric(result.Total),
 				GradeLetter: text(&result.Grade), Descriptor: text(&result.Descriptor), TeacherRemarks: text(e.Remarks),
-				FinalizedByID: pgtype.Int8{Int64: by, Valid: true},
+				FinalizedByID: pgtype.Int8{Int64: by.ID, Valid: true},
 			}
 			if err := q.UpsertSubjectGrade(ctx, params); err != nil {
 				return fmt.Errorf("save mark: %w", err)
@@ -203,6 +220,53 @@ func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, 
 		}
 		return nil
 	})
+}
+
+// mayRemark refuses a remark on a learner the teacher did not support in the class's subject this term. A remark sent
+// back as it stands is no new one.
+func mayRemark(ctx context.Context, tx pgx.Tx, c ClassInfo, term int64, entries []MarkEntry, by Author) error {
+	remarks := map[int64]string{}
+	learners := []int64{}
+	for _, e := range entries {
+		if e.Remarks != nil {
+			remarks[e.Student] = *e.Remarks
+			learners = append(learners, e.Student)
+		}
+	}
+	if by.Leader || len(learners) == 0 {
+		return nil
+	}
+	rows, err := tx.Query(ctx, `SELECT student_id, COALESCE(teacher_remarks, '') FROM grading_subjectgrade
+		WHERE assigned_class_id = $1 AND term_id = $2 AND subject_id IS NULL AND student_id = ANY($3)`, c.ID, term, learners)
+	if err != nil {
+		return fmt.Errorf("the remarks as they stand: %w", err)
+	}
+	stands, err := pgx.CollectRows(rows, pgx.RowToStructByPos[struct {
+		Student int64
+		Remarks string
+	}])
+	if err != nil {
+		return fmt.Errorf("the remarks as they stand: %w", err)
+	}
+	for _, was := range stands {
+		if remarks[was.Student] == was.Remarks {
+			delete(remarks, was.Student)
+		}
+	}
+	class, err := dbgen.New(tx).ClassCurriculumSubject(ctx, c.ID)
+	if err != nil {
+		return fmt.Errorf("class subject: %w", err)
+	}
+	supported, err := reportrights.Supported(ctx, tx, reportrights.Scope{Teacher: by.ID, Class: c.ID, Subject: class.SubjectID, Term: term}, learners)
+	if err != nil {
+		return err
+	}
+	for student := range remarks {
+		if !supported[student] {
+			return ErrNotSupported
+		}
+	}
+	return nil
 }
 
 // Generate creates or refreshes draft report cards for the class's students.
@@ -369,18 +433,25 @@ func (s *PostgresStore) ClassConstructs(ctx context.Context, c ClassInfo) (Class
 	return out, nil
 }
 
+// IsClassTeacher is whether the person is the class teacher of the card's learner.
+func (s *PostgresStore) IsClassTeacher(ctx context.Context, card, person int64) (bool, error) {
+	return reportrights.IsClassTeacher(ctx, s.pool, card, person)
+}
+
+// UpdateReport changes a draft card. One that is published stays as the family has it.
 func (s *PostgresStore) UpdateReport(ctx context.Context, id int64, c ReportChange) error {
-	params := dbgen.UpdateReportParams{
-		ID: id, ClassTeacherRemarks: text(c.ClassTeacherRemarks), HeadteacherRemarks: text(c.HeadteacherRemarks),
-		PromotionStatus: text(c.PromotionStatus),
-	}
-	if c.IsPublished != nil {
-		params.IsPublished = pgtype.Bool{Bool: *c.IsPublished, Valid: true}
-	}
-	if err := s.q.UpdateReport(ctx, params); err != nil {
+	n, err := s.q.UpdateReport(ctx, changeParams(id, c))
+	if err != nil {
 		return fmt.Errorf("update report: %w", err)
 	}
+	if n == 0 {
+		return ErrReportPublished
+	}
 	return nil
+}
+
+func changeParams(id int64, c ReportChange) dbgen.UpdateReportParams {
+	return dbgen.UpdateReportParams{ID: id, ClassTeacherRemarks: text(c.ClassTeacherRemarks), HeadteacherRemarks: text(c.HeadteacherRemarks), PromotionStatus: text(c.PromotionStatus)}
 }
 
 // ErrNotSignedOff refuses to publish a card before its class's moderation and both approvals for the term.
@@ -390,8 +461,13 @@ var ErrNotSignedOff = errors.New("the class is not signed off for the term")
 var signOffSteps = []string{"moderation", "class_teacher", "head_teacher"}
 
 // PublishReport publishes one card once its class is signed off for the term, and tells the learner's parents.
-func (s *PostgresStore) PublishReport(ctx context.Context, r Report) error {
+func (s *PostgresStore) PublishReport(ctx context.Context, r Report, c ReportChange) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if n, err := s.q.WithTx(tx).UpdateReport(ctx, changeParams(r.ID, c)); err != nil {
+			return fmt.Errorf("the remarks it is published with: %w", err)
+		} else if n == 0 {
+			return nil // published meanwhile: the family was told then
+		}
 		var signed int
 		// The card's own class when it has one; otherwise the best-signed class the learner is enrolled in.
 		err := tx.QueryRow(ctx, `SELECT coalesce(max(n), 0) FROM (

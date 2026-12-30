@@ -310,7 +310,7 @@ func plannable(kind, status string, followUpOnly bool) error {
 
 // plan answers what the Schedule follow-up panel opens with, for whoever may assess the work.
 func (s *store) plan(ctx context.Context, user identity.User, attempt int64) (PlanView, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return PlanView{}, err
 	}
@@ -417,7 +417,7 @@ func planSource(ctx context.Context, q *dbgen.Queries, attempt int64, schools []
 
 // savePlan keeps a plan as a draft. Nothing reaches the learner.
 func (s *store) savePlan(ctx context.Context, user identity.User, attempt int64, in PlanInput) (PlanView, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return PlanView{}, err
 	}
@@ -448,7 +448,7 @@ func (s *store) savePlan(ctx context.Context, user identity.User, attempt int64,
 // schedulePlan sets a plan going: each resource in the learner's study plan and the unseen task as the work's
 // independent follow-up, in one step with the plan itself.
 func (s *store) schedulePlan(ctx context.Context, user identity.User, attempt int64, in PlanInput) (StaffAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return StaffAttempt{}, err
 	}
@@ -589,7 +589,7 @@ func lockedPlan(ctx context.Context, q *dbgen.Queries, id int64, schools []int64
 // cancelPlan calls off what is left of a plan, or one item of it, saying why. What the learner has done stays on
 // record, and nothing cancelled is counted against them.
 func (s *store) cancelPlan(ctx context.Context, user identity.User, id int64, ref, reason string) (StaffAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return StaffAttempt{}, err
 	}
@@ -685,7 +685,7 @@ func cancelItems(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, p dbgen.Activ
 
 // reschedulePlan moves one item of a scheduled plan to another day.
 func (s *store) reschedulePlan(ctx context.Context, user identity.User, id int64, ref, on string) (StaffAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return StaffAttempt{}, err
 	}

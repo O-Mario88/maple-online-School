@@ -221,7 +221,7 @@ func (s *store) talk(ctx context.Context, q *dbgen.Queries, p Place, id int64) (
 // discussion is the learner's read of their squad's discussion of an activity they may open.
 func (s *store) discussion(ctx context.Context, p Place, id int64) (Discussion, error) {
 	q := dbgen.New(s.pool)
-	if err := s.mayOpen(ctx, q, p, id, workKinds...); err != nil {
+	if err := mayOpen(ctx, q, p, id, workKinds...); err != nil {
 		return Discussion{}, err
 	}
 	t, err := s.talk(ctx, q, p, id)
@@ -261,7 +261,7 @@ func (s *store) messages(ctx context.Context, q *dbgen.Queries, squad, activity,
 	if err != nil {
 		return nil, nil, fmt.Errorf("discussion messages: %w", err)
 	}
-	photos, err := s.staffPhotos(ctx, rows)
+	photos, err := s.staffPhotos(ctx, q, rows)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -290,7 +290,7 @@ func (s *store) messages(ctx context.Context, q *dbgen.Queries, squad, activity,
 }
 
 // staffPhotos links the teachers who wrote among rows to the photo each uploaded, where the service signs them.
-func (s *store) staffPhotos(ctx context.Context, rows []dbgen.DiscussionMessagesRow) (map[int64]string, error) {
+func (s *store) staffPhotos(ctx context.Context, q *dbgen.Queries, rows []dbgen.DiscussionMessagesRow) (map[int64]string, error) {
 	if s.photos == nil {
 		return map[int64]string{}, nil
 	}
@@ -305,7 +305,7 @@ func (s *store) staffPhotos(ctx context.Context, rows []dbgen.DiscussionMessages
 	if len(ids) == 0 {
 		return map[int64]string{}, nil
 	}
-	links, err := s.photos(ctx, ids)
+	links, err := s.photos(ctx, q, ids)
 	if err != nil {
 		return nil, fmt.Errorf("discussion photos: %w", err)
 	}
@@ -359,7 +359,7 @@ func held(raw string) (string, error) {
 // say writes a learner's message in their squad's discussion of an activity.
 func (s *store) say(ctx context.Context, p Place, id int64, in MessageInput) (DiscussionMessage, error) {
 	q := dbgen.New(s.pool)
-	if err := s.mayOpen(ctx, q, p, id, workKinds...); err != nil {
+	if err := mayOpen(ctx, q, p, id, workKinds...); err != nil {
 		return DiscussionMessage{}, err
 	}
 	t, err := s.talk(ctx, q, p, id)

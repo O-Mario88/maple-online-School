@@ -183,7 +183,7 @@ func (s *store) publishGuidance(ctx context.Context, user identity.User, id int6
 	var out Guidance
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		cur, err := s.lockManaged(ctx, q, user, id)
+		cur, err := lockManaged(ctx, q, user, id)
 		if err != nil {
 			return err
 		}

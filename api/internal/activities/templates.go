@@ -60,7 +60,7 @@ func (s *store) writesActivities(ctx context.Context, user identity.User) error 
 	if user.Role == platformAdminRole {
 		return nil
 	}
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return err
 	}

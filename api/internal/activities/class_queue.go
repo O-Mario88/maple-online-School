@@ -89,7 +89,7 @@ type ClassQueue struct {
 
 // classQueue lists the learners of the teacher's schools who have a place today in a class of the activity's level
 // and subject, each with where their work stands. A school's activity is read by that school's teachers; Maple's by
-// the teachers of any school, each for their own learners.
+// the teachers of any school, each for their own learners; a project by the teacher who created it.
 func (s *store) classQueue(ctx context.Context, user identity.User, id int64, now time.Time) (ClassQueue, error) {
 	q := dbgen.New(s.pool)
 	a, err := loadActivity(ctx, q, id)
@@ -99,12 +99,16 @@ func (s *store) classQueue(ctx context.Context, user identity.User, id int64, no
 	if err != nil {
 		return ClassQueue{}, err
 	}
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, q, user.ID)
 	if err != nil {
 		return ClassQueue{}, err
 	}
-	if a.Origin != "maple" {
-		if a.SchoolID == nil || !slices.Contains(schools, *a.SchoolID) {
+	if a.Kind == KindProject || a.Origin != "maple" {
+		ok, err := mayManageActivity(ctx, q, user, id, a.Kind, a.Origin, pgInt8(a.SchoolID))
+		if err != nil {
+			return ClassQueue{}, err
+		}
+		if !ok || a.SchoolID == nil {
 			return ClassQueue{}, errNotFound
 		}
 		schools = []int64{*a.SchoolID}
@@ -137,7 +141,7 @@ func (s *store) classQueue(ctx context.Context, user identity.User, id int64, no
 		learners = append(learners, r.LearnerID)
 	}
 	if s.photos != nil && len(learners) > 0 {
-		links, err := s.photos(ctx, learners)
+		links, err := s.photos(ctx, q, learners)
 		if err != nil {
 			return ClassQueue{}, fmt.Errorf("class queue photos: %w", err)
 		}

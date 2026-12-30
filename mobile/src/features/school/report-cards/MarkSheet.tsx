@@ -62,6 +62,9 @@ export function MarkSheet({ learner, subject, where, canMark, act, onClose }: Ma
   const marks = canMark && !locked;
   const proposal = locked ? null : proposalNote(learner.proposed);
 
+  // Only a comment that was changed is sent: it is the subject teacher's own, and one left alone stays as it is.
+  const said = comment.trim() === learner.comment ? undefined : comment.trim();
+
   const send = async (kind: 'save' | 'moderate') => {
     const typed = markOf(text);
     if ('error' in typed) return setProblem(typed.error);
@@ -69,7 +72,7 @@ export function MarkSheet({ learner, subject, where, canMark, act, onClose }: Ma
     setBusy(kind);
     const r =
       kind === 'save'
-        ? await act.saveMark(where, { student: learner.id, mark: typed.mark, comment: comment.trim() || undefined })
+        ? await act.saveMark(where, { student: learner.id, mark: typed.mark, comment: said })
         : await act.moderate(where, { student: learner.id, mark: typed.mark, reason: reason.trim() });
     setBusy(null);
     if (r.error) return setProblem(r.error);

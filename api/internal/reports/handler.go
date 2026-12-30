@@ -30,13 +30,14 @@ type Store interface {
 	SchoolsWithRoles(ctx context.Context, userID int64, rs []string) ([]int64, error)
 	Class(ctx context.Context, id int64) (ClassInfo, error)
 	Term(ctx context.Context, school int64, requested *int64) (int64, error)
-	SaveMarks(ctx context.Context, c ClassInfo, term int64, entries []MarkEntry, by int64) error
+	SaveMarks(ctx context.Context, c ClassInfo, term int64, entries []MarkEntry, by Author) error
 	Generate(ctx context.Context, c ClassInfo, term int64) (int, int, error)
 	ListMarks(ctx context.Context, staff, learners []int64, f Filter, page httpx.Page) ([]SubjectMark, int64, error)
 	ListReports(ctx context.Context, staff, learners []int64, f Filter, page httpx.Page) ([]Report, int64, error)
 	GetReport(ctx context.Context, staff, learners []int64, id int64) (Report, error)
+	IsClassTeacher(ctx context.Context, card, person int64) (bool, error)
 	UpdateReport(ctx context.Context, id int64, c ReportChange) error
-	PublishReport(ctx context.Context, r Report) error
+	PublishReport(ctx context.Context, r Report, c ReportChange) error
 	ClassConstructs(ctx context.Context, c ClassInfo) (ClassConstructs, error)
 }
 
@@ -202,12 +203,14 @@ func (h *Handler) saveMarks(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	err := h.store.SaveMarks(r.Context(), c, term, entries, v.id)
+	err := h.store.SaveMarks(r.Context(), c, term, entries, Author{ID: v.id, Leader: slices.Contains(v.leader, c.Institution)})
 	switch {
 	case errors.Is(err, ErrNotEnrolled):
 		httpx.WriteError(w, http.StatusBadRequest, "not_enrolled", "One of the students isn't enrolled in this class.")
 	case errors.Is(err, ErrReportPublished):
 		httpx.WriteError(w, http.StatusConflict, "report_published", "A report card for this term is already published, so its marks are locked.")
+	case errors.Is(err, ErrNotSupported):
+		httpx.WriteError(w, http.StatusForbidden, "not_supported", "You can write a remark only for learners who took your assignments, exercises, projects or Study Squad in this subject this term. Nothing was saved.")
 	case err != nil:
 		serverError(w, "save marks", err)
 	default:
@@ -310,7 +313,7 @@ func (h *Handler) getReport(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "get report", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, report)
+	h.writeReport(w, r, v, report)
 }
 
 type reportPatch struct {
@@ -318,6 +321,29 @@ type reportPatch struct {
 	HeadteacherRemarks  *string `json:"headteacher_remarks"`
 	PromotionStatus     *string `json:"promotion_status"`
 	IsPublished         *bool   `json:"is_published"`
+}
+
+// mayWrite is what the viewer may write on the card: nothing once it is published, or for the family.
+func (h *Handler) mayWrite(ctx context.Context, v viewer, report Report) (MayWrite, error) {
+	if report.IsPublished || !slices.Contains(v.staff, report.Institution) {
+		return MayWrite{}, nil
+	}
+	if slices.Contains(v.leader, report.Institution) {
+		return MayWrite{ClassTeacher: true, HeadTeacher: true}, nil
+	}
+	own, err := h.store.IsClassTeacher(ctx, report.ID, v.id)
+	return MayWrite{ClassTeacher: own}, err
+}
+
+// writeReport sends the card with what the viewer may write on it.
+func (h *Handler) writeReport(w http.ResponseWriter, r *http.Request, v viewer, report Report) {
+	may, err := h.mayWrite(r.Context(), v, report)
+	if err != nil {
+		serverError(w, "what the viewer may write", err)
+		return
+	}
+	report.MayWrite = &may
+	httpx.WriteJSON(w, http.StatusOK, report)
 }
 
 func (h *Handler) updateReport(w http.ResponseWriter, r *http.Request) {
@@ -340,43 +366,82 @@ func (h *Handler) updateReport(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
 		return
 	}
-	leaderOnly := req.HeadteacherRemarks != nil || req.PromotionStatus != nil || req.IsPublished != nil
-	if leaderOnly && !slices.Contains(v.leader, report.Institution) {
-		httpx.WriteError(w, http.StatusForbidden, "permission_denied", "Only school leaders can add the head's remarks or publish report cards.")
+	if !h.mayChange(w, r, v, report, req) {
 		return
 	}
-	for _, s := range []*string{req.ClassTeacherRemarks, req.HeadteacherRemarks, req.PromotionStatus} {
-		if s != nil && len(*s) > maxRemarks {
-			httpx.WriteError(w, http.StatusBadRequest, "invalid", "Remarks can be up to 2,000 characters.")
-			return
-		}
-	}
+	change := ReportChange{ClassTeacherRemarks: req.ClassTeacherRemarks, HeadteacherRemarks: req.HeadteacherRemarks, PromotionStatus: req.PromotionStatus}
 	if req.IsPublished != nil && *req.IsPublished && !report.IsPublished {
-		if !h.publish(w, r, report) {
+		if !h.publish(w, r, report, change) {
 			return
 		}
-		req.IsPublished = nil
-	}
-	if err := h.store.UpdateReport(r.Context(), id, ReportChange(req)); err != nil {
-		serverError(w, "update report", err)
-		return
+	} else if req.changes() {
+		err := h.store.UpdateReport(r.Context(), id, change)
+		if errors.Is(err, ErrReportPublished) {
+			cardIsPublished(w)
+			return
+		}
+		if err != nil {
+			serverError(w, "update report", err)
+			return
+		}
 	}
 	updated, err := h.store.GetReport(r.Context(), v.staff, nil, id)
 	if err != nil {
 		serverError(w, "reload report", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, updated)
+	h.writeReport(w, r, v, updated)
+}
+
+// changes is whether the request writes anything on the card, apart from publishing it.
+func (p reportPatch) changes() bool {
+	return p.ClassTeacherRemarks != nil || p.HeadteacherRemarks != nil || p.PromotionStatus != nil
+}
+
+// mayChange refuses, with an answer, what the viewer may not do: the head's remarks, promotion and publishing are a
+// leader's, the class teacher's remark is theirs or a leader's, and a published card stays as the family has it.
+func (h *Handler) mayChange(w http.ResponseWriter, r *http.Request, v viewer, report Report, req reportPatch) bool {
+	leader := slices.Contains(v.leader, report.Institution)
+	if (req.HeadteacherRemarks != nil || req.PromotionStatus != nil || req.IsPublished != nil) && !leader {
+		httpx.WriteError(w, http.StatusForbidden, "permission_denied", "Only school leaders can add the head's remarks or publish report cards.")
+		return false
+	}
+	if req.ClassTeacherRemarks != nil && !leader {
+		own, err := h.store.IsClassTeacher(r.Context(), report.ID, v.id)
+		if err != nil {
+			serverError(w, "the class teacher", err)
+			return false
+		}
+		if !own {
+			httpx.WriteError(w, http.StatusForbidden, "permission_denied", "Only this learner's class teacher or a school leader writes the class teacher's remark.")
+			return false
+		}
+	}
+	if report.IsPublished && (req.changes() || (req.IsPublished != nil && !*req.IsPublished)) {
+		cardIsPublished(w)
+		return false
+	}
+	for _, s := range []*string{req.ClassTeacherRemarks, req.HeadteacherRemarks, req.PromotionStatus} {
+		if s != nil && len(*s) > maxRemarks {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid", "Remarks can be up to 2,000 characters.")
+			return false
+		}
+	}
+	return true
+}
+
+func cardIsPublished(w http.ResponseWriter) {
+	httpx.WriteError(w, http.StatusConflict, "report_published", "This report card is published, so it stays as the family has it.")
 }
 
 // publish puts one card out to the family the way the Report Cards page does (D-18): only with marks, only once the
-// class's moderation and both approvals are signed for the term, and telling the learner's parents.
-func (h *Handler) publish(w http.ResponseWriter, r *http.Request, report Report) bool {
+// class's moderation and both approvals are signed for the term, and telling the learner's parents. Remarks sent with it go on first, or not at all.
+func (h *Handler) publish(w http.ResponseWriter, r *http.Request, report Report, change ReportChange) bool {
 	if len(report.Subjects) == 0 {
 		httpx.WriteError(w, http.StatusConflict, "marks_missing", "A report card needs its marks before it is published.")
 		return false
 	}
-	err := h.store.PublishReport(r.Context(), report)
+	err := h.store.PublishReport(r.Context(), report, change)
 	if errors.Is(err, ErrNotSignedOff) {
 		httpx.WriteError(w, http.StatusConflict, "not_signed_off", "Moderation and both approvals come before publishing.")
 		return false

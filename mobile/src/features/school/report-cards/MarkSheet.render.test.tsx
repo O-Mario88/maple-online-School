@@ -43,4 +43,15 @@ describe('the mark sheet', () => {
     expect(screen.getByLabelText('Mark (100)').props.value).toBe('63');
     expect(screen.getByText('This term’s marked work gives 80, from 1 test. No coursework is marked, so it rests on tests alone.')).toBeTruthy();
   });
+
+  it('sends the comment only when it was changed, and an empty one to take it away', async () => {
+    const saveMark = jest.fn(async () => ({}));
+    const own = { ...act, saveMark } as unknown as ReportCardsActions;
+    await render(<MarkSheet learner={{ ...learner, comment: 'Shares fairly' }} subject="Mathematics" where={where} canMark act={own} onClose={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save mark' }));
+    expect(saveMark).toHaveBeenLastCalledWith(where, { student: 9, mark: 63, comment: undefined });
+    await fireEvent.changeText(screen.getByLabelText('Comment'), '');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save mark' }));
+    expect(saveMark).toHaveBeenLastCalledWith(where, { student: 9, mark: 63, comment: '' });
+  });
 });

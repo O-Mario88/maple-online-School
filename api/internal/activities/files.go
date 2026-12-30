@@ -319,7 +319,7 @@ func (s *Service) mountLearnerFiles(r chi.Router, base string, resolve Resolve) 
 			return
 		}
 		q := dbgen.New(s.store.pool)
-		err := s.store.mayOpen(r.Context(), q, p, id, workKinds...)
+		err := mayOpen(r.Context(), q, p, id, workKinds...)
 		var f dbgen.LearnerActivityFileRow
 		if err == nil {
 			f, err = q.LearnerActivityFile(r.Context(), dbgen.LearnerActivityFileParams{ID: file, ActivityID: id, LearnerID: p.Learner})
@@ -342,7 +342,7 @@ func (s *Service) staffFile(w http.ResponseWriter, r *http.Request) {
 
 func (s *store) handedInFile(ctx context.Context, assessor, attempt, file int64) (dbgen.HandedInActivityFileRow, error) {
 	var none dbgen.HandedInActivityFileRow
-	schools, err := s.teachingSchools(ctx, assessor)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), assessor)
 	if err != nil {
 		return none, err
 	}

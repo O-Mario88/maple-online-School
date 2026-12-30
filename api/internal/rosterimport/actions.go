@@ -314,6 +314,8 @@ func (h *Handler) importSelected(ctx context.Context, school, id int64, user ide
 	var audience string
 	// Invitation emails go once the import is saved.
 	send := func() {}
+	// Read before the transaction begins, so the import never holds two connections.
+	mayInvite := h.mayInvite(ctx, school, user)
 	err := h.inTx(ctx, func(q *dbgen.Queries) error {
 		read, err := locked(ctx, q, school, id)
 		if err != nil {
@@ -331,7 +333,7 @@ func (h *Handler) importSelected(ctx context.Context, school, id int64, user ide
 		if audience == AudienceStudents {
 			done, err = addLearners(ctx, q, school, read.imp.ID, ready)
 		} else {
-			done, send, err = h.invitePeople(ctx, q, school, user, read.imp, ready)
+			done, send, err = h.invitePeople(ctx, q, school, user, read.imp, ready, mayInvite)
 		}
 		if err != nil {
 			return err
@@ -430,19 +432,19 @@ func addLearner(ctx context.Context, q *dbgen.Queries, school int64, country str
 
 // invitePeople invites each ready teacher or parent by email, as the school's own invitations do (only a verified
 // school and leader may), and names those new to Maple as the roster has them. The emails go when send is called.
-func (h *Handler) invitePeople(ctx context.Context, q *dbgen.Queries, school int64, user identity.User, imp dbgen.RosterImport, ready []row) (int, func(), error) {
+func (h *Handler) invitePeople(ctx context.Context, q *dbgen.Queries, school int64, user identity.User, imp dbgen.RosterImport, ready []row, allowed error) (int, func(), error) {
 	send := func() {}
 	if len(ready) == 0 {
 		return 0, send, nil
 	}
-	if err := h.mayInvite(ctx, school, user); err != nil {
-		return 0, send, err
+	if allowed != nil {
+		return 0, send, allowed
 	}
 	emails := make([]string, 0, len(ready))
 	for _, r := range ready {
 		emails = append(emails, r.person.Email)
 	}
-	invited, schoolName, err := h.schools.Invite(ctx, school, emails, inviteRoles[imp.Audience])
+	invited, schoolName, err := h.schools.InviteOn(ctx, q, school, emails, inviteRoles[imp.Audience])
 	if err != nil {
 		return 0, send, fmt.Errorf("invite: %w", err)
 	}

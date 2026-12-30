@@ -19,7 +19,8 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now())
 ON CONFLICT (student_id, assigned_class_id, term_id) WHERE subject_id IS NULL DO UPDATE
   SET formative_score = EXCLUDED.formative_score, summative_score = EXCLUDED.summative_score,
       total_score = EXCLUDED.total_score, grade_letter = EXCLUDED.grade_letter,
-      descriptor = EXCLUDED.descriptor, teacher_remarks = EXCLUDED.teacher_remarks,
+      descriptor = EXCLUDED.descriptor,
+      teacher_remarks = COALESCE(EXCLUDED.teacher_remarks, grading_subjectgrade.teacher_remarks),
       finalized_by_id = EXCLUDED.finalized_by_id, finalized_at = now();
 
 -- name: CountSubjectMarks :one
@@ -102,16 +103,13 @@ WHERE r.id = sqlc.arg(id)
   AND (r.institution_id = ANY(sqlc.arg(staff_schools)::bigint[])
        OR (r.student_id = ANY(sqlc.arg(learner_ids)::bigint[]) AND r.is_published));
 
--- name: UpdateReport :exec
+-- name: UpdateReport :execrows
+-- Never touches a report card that has been published.
 UPDATE grading_reportcard
 SET class_teacher_remarks = COALESCE(sqlc.narg(class_teacher_remarks), class_teacher_remarks),
     headteacher_remarks = COALESCE(sqlc.narg(headteacher_remarks), headteacher_remarks),
-    promotion_status = COALESCE(sqlc.narg(promotion_status), promotion_status),
-    published_at = CASE WHEN sqlc.narg(is_published)::boolean AND NOT is_published THEN now()
-                        WHEN sqlc.narg(is_published)::boolean = false THEN NULL
-                        ELSE published_at END,
-    is_published = COALESCE(sqlc.narg(is_published), is_published)
-WHERE id = sqlc.arg(id);
+    promotion_status = COALESCE(sqlc.narg(promotion_status), promotion_status)
+WHERE id = sqlc.arg(id) AND NOT is_published;
 
 -- name: ClassCurriculumSubject :one
 -- A class's class level and curriculum subject, for its learners' construct records (N5d); 0 for a class without a

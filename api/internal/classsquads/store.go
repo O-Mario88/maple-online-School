@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/schoolperm"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
@@ -104,16 +105,16 @@ func (s *store) withPeople(ctx context.Context, squads []Squad) ([]Squad, error)
 // lookedAfter is the squad with this id when staff looks after it, or errNotFound. everLookedAfter finds an ended
 // one too.
 func (s *store) lookedAfter(ctx context.Context, staff, squad int64) (squadRef, error) {
-	return s.squadIn(ctx, lookedAfterBy, staff, squad)
+	return squadIn(ctx, s.pool, lookedAfterBy, staff, squad)
 }
 
-func (s *store) everLookedAfter(ctx context.Context, staff, squad int64) (squadRef, error) {
-	return s.squadIn(ctx, lookedAfterEver, staff, squad)
+func everLookedAfter(ctx context.Context, db dbgen.DBTX, staff, squad int64) (squadRef, error) {
+	return squadIn(ctx, db, lookedAfterEver, staff, squad)
 }
 
-func (s *store) squadIn(ctx context.Context, scope string, staff, squad int64) (squadRef, error) {
+func squadIn(ctx context.Context, db dbgen.DBTX, scope string, staff, squad int64) (squadRef, error) {
 	var q squadRef
-	err := s.pool.QueryRow(ctx, `SELECT s.id, s.slug, s.name, s.subject, c.id, c.title, c.institution_id`+scope+` AND s.id = $3`,
+	err := db.QueryRow(ctx, `SELECT s.id, s.slug, s.name, s.subject, c.id, c.title, c.institution_id`+scope+` AND s.id = $3`,
 		staff, roles.Leaders, squad).Scan(&q.id, &q.slug, &q.name, &q.subject, &q.class, &q.title, &q.school)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return squadRef{}, errNotFound

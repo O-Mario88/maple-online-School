@@ -83,40 +83,43 @@ func (h *Handler) mountSchoolInvoices(r chi.Router) {
 var errNotSchoolBilling = refused{status: http.StatusForbidden, code: "permission_denied",
 	detail: "Only the school's leaders and registrar see its invoices from Maple."}
 
-// schoolInvoice checks the caller runs the school's billing and the invoice is the school's.
-func (h *Handler) schoolInvoice(ctx context.Context, q *dbgen.Queries, r *http.Request) (int64, Invoice, error) {
+// schoolInvoice is the number in the path, once the caller is known to run the school's billing and the invoice to be the
+// school's. It reads before the transaction that locks the invoice begins, so a request never holds two connections.
+func (h *Handler) schoolInvoice(ctx context.Context, r *http.Request) (string, error) {
 	school, err := strconv.ParseInt(chi.URLParam(r, "school"), 10, 64)
 	if err != nil || school <= 0 {
-		return 0, Invoice{}, errNoInvoice
+		return "", errNoInvoice
 	}
 	var allowed bool
 	if err := h.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM institutions_institutionmembership
 			WHERE user_id = $1 AND institution_id = $2 AND status = 'active' AND role = ANY($3))`,
 		identity.UserFrom(ctx).ID, school, roles.Admissions).Scan(&allowed); err != nil {
-		return 0, Invoice{}, err
+		return "", err
 	}
 	if !allowed {
-		return 0, Invoice{}, errNotSchoolBilling
+		return "", errNotSchoolBilling
 	}
 	number := chi.URLParam(r, "number")
 	var mine bool
 	err = h.pool.QueryRow(ctx, `SELECT true FROM maple_invoices WHERE number = $1 AND school_id = $2 AND NOT draft`, number, school).Scan(&mine)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, Invoice{}, errNoInvoice
+		return "", errNoInvoice
 	}
 	if err != nil {
-		return 0, Invoice{}, err
+		return "", err
 	}
-	return h.lockedInvoice(ctx, q, number)
+	return number, nil
 }
 
 func (h *Handler) schoolInvoicePDF(w http.ResponseWriter, r *http.Request) {
 	var i Invoice
-	err := h.inTx(r.Context(), func(q *dbgen.Queries) error {
-		var err error
-		_, i, err = h.schoolInvoice(r.Context(), q, r)
-		return err
-	})
+	number, err := h.schoolInvoice(r.Context(), r)
+	if err == nil {
+		err = h.inTx(r.Context(), func(q *dbgen.Queries) (err error) {
+			_, i, err = h.lockedInvoice(r.Context(), q, number)
+			return err
+		})
+	}
 	if err != nil {
 		fail(w, "school invoice pdf", err)
 		return
@@ -131,8 +134,13 @@ func (h *Handler) schoolInvoiceLink(w http.ResponseWriter, r *http.Request) {
 	me := identity.UserFrom(r.Context()).ID
 	var token string
 	var expires time.Time
-	err := h.inTx(r.Context(), func(q *dbgen.Queries) error {
-		id, i, err := h.schoolInvoice(r.Context(), q, r)
+	number, err := h.schoolInvoice(r.Context(), r)
+	if err != nil {
+		fail(w, "school payment link", err)
+		return
+	}
+	err = h.inTx(r.Context(), func(q *dbgen.Queries) error {
+		id, i, err := h.lockedInvoice(r.Context(), q, number)
 		if err != nil {
 			return err
 		}

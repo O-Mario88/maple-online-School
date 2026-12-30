@@ -38,8 +38,8 @@ type PageSquad struct {
 	DiscussionClosed string   `json:"discussion_closed"`
 }
 
-// PhotoLinks answers a link to the picture of each person who has one.
-type PhotoLinks func(ctx context.Context, users []int64) (map[int64]string, error)
+// PhotoLinks answers a link to the picture of each person who has one, read on the connection of q.
+type PhotoLinks func(ctx context.Context, q *dbgen.Queries, users []int64) (map[int64]string, error)
 
 // people fills the page's teacher and squad for a learner who reads the activity through one of their classes; a
 // subject no class covers has neither.
@@ -58,7 +58,7 @@ func (s *store) people(ctx context.Context, q *dbgen.Queries, p Place, out *Lear
 			out.Teacher.Photo = picturePrefix + teacher.Picture
 		}
 		if s.photos != nil {
-			links, err := s.photos(ctx, []int64{teacher.ID})
+			links, err := s.photos(ctx, q, []int64{teacher.ID})
 			if err != nil {
 				return fmt.Errorf("class teacher's photo: %w", err)
 			}

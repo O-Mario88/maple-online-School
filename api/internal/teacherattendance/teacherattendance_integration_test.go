@@ -10,7 +10,9 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -387,5 +389,20 @@ func TestAClassEndedEarlyIsMeasuredToItsEnd(t *testing.T) {
 	session, _ := body["session"].(map[string]any)
 	if ends, err := time.Parse(time.RFC3339, session["ends_at"].(string)); err != nil || !ends.Equal(w.start.Add(30*time.Minute)) {
 		t.Errorf("the class ended at %v", session["ends_at"])
+	}
+}
+
+// Saving a register takes one connection, not a second for the learners' photos while it holds the first: enough
+// teachers saving together would leave the server waiting for itself (acceptance audit A01).
+func TestSavingARegisterNeedsOneConnection(t *testing.T) {
+	w := newWorld(t)
+	pool := testkit.SmallPool(t, 1)
+	r := chi.NewRouter()
+	r.Use(middleware.Timeout(5 * time.Second))
+	NewHandler(pool, media.NewPhotoLinks(pool, media.NewSigner([]byte("media-test-key-media-test-key-1234"), time.Hour)), w.w.Auth.RequireUser).Mount(r)
+	w.w.Router = r
+	code, body := w.w.Call(w.teacher, http.MethodPut, w.sessionURL(), map[string]any{"changes": []map[string]any{{"student": w.absentee, "status": "absent"}}})
+	if code != http.StatusOK {
+		t.Fatalf("saving the register on one connection = %d %v", code, body)
 	}
 }

@@ -3,6 +3,7 @@ package schoolreportcards
 import (
 	"context"
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/reportrights"
 )
 
 const (
@@ -20,11 +22,11 @@ const (
 	maxImportBytes = 256 << 10
 )
 
-// markIn is one learner's mark out of 100 and the teacher's comment.
+// markIn is one learner's mark out of 100 and the teacher's comment. A comment left out keeps the one that is there.
 type markIn struct {
 	Student int64    `json:"student"`
 	Mark    *float64 `json:"mark"`
-	Comment string   `json:"comment"`
+	Comment *string  `json:"comment"`
 }
 
 type marksIn struct {
@@ -62,7 +64,7 @@ func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) error {
 		if m.Mark == nil || *m.Mark < 0 || *m.Mark > 100 {
 			return invalid("Each mark is out of 100.")
 		}
-		if len(m.Comment) > maxComment {
+		if m.Comment != nil && len(*m.Comment) > maxComment {
 			return invalid(fmt.Sprintf("Keep each comment under %d characters.", maxComment))
 		}
 	}
@@ -82,6 +84,9 @@ func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) error {
 	}
 	if !role.marks(in.Subject) {
 		return errNotYours
+	}
+	if err := v.mayComment(ctx, tx, in); err != nil {
+		return err
 	}
 	graded, err := scaleFor(ctx, tx, in.Class)
 	if err != nil {
@@ -107,10 +112,55 @@ func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) error {
 			VALUES ($1, $2, $3, $4, 0, $5, $5, $6, $7, nullif($8, ''), $9, now())
 			ON CONFLICT (student_id, assigned_class_id, term_id, subject_id) WHERE subject_id IS NOT NULL DO UPDATE
 			SET summative_score = EXCLUDED.summative_score, total_score = EXCLUDED.total_score, grade_letter = EXCLUDED.grade_letter,
-			    descriptor = EXCLUDED.descriptor, teacher_remarks = EXCLUDED.teacher_remarks,
+			    descriptor = EXCLUDED.descriptor,
+			    teacher_remarks = CASE WHEN $10 THEN EXCLUDED.teacher_remarks ELSE grading_subjectgrade.teacher_remarks END,
 			    finalized_by_id = EXCLUDED.finalized_by_id, finalized_at = now()`,
-			m.Student, in.Class, in.Term, in.Subject, *m.Mark, g.letter, g.descriptor, strings.TrimSpace(m.Comment), v.id); err != nil {
+			m.Student, in.Class, in.Term, in.Subject, *m.Mark, g.letter, g.descriptor, said(m.Comment), v.id, m.Comment != nil); err != nil {
 			return fmt.Errorf("save the mark: %w", err)
+		}
+	}
+	return nil
+}
+
+// said is a comment as it is kept, empty when there is none.
+func said(comment *string) string {
+	if comment == nil {
+		return ""
+	}
+	return strings.TrimSpace(*comment)
+}
+
+// mayComment refuses a teacher's comment on a learner they did not support in the subject this term (Edwin, 30 Dec
+// 2026). A leader may enter one for the teacher, and a comment sent back as it stands is no new one.
+func (v viewer) mayComment(ctx context.Context, tx pgx.Tx, in marksIn) error {
+	if v.leader {
+		return nil
+	}
+	var learners []int64
+	for _, m := range in.Marks {
+		if m.Comment == nil {
+			continue
+		}
+		var stands string
+		err := tx.QueryRow(ctx, `SELECT coalesce(teacher_remarks, '') FROM grading_subjectgrade
+			WHERE student_id = $1 AND assigned_class_id = $2 AND term_id = $3 AND subject_id = $4`, m.Student, in.Class, in.Term, in.Subject).Scan(&stands)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("the comment as it stands: %w", err)
+		}
+		if said(m.Comment) != stands {
+			learners = append(learners, m.Student)
+		}
+	}
+	if len(learners) == 0 {
+		return nil
+	}
+	supported, err := reportrights.Supported(ctx, tx, reportrights.Scope{Teacher: v.id, Class: in.Class, Subject: in.Subject, Term: in.Term}, learners)
+	if err != nil {
+		return err
+	}
+	for _, id := range learners {
+		if !supported[id] {
+			return errNotSupported
 		}
 	}
 	return nil
@@ -259,7 +309,11 @@ func readCSV(text string, roster []learnerJSON) ([]markIn, error) {
 		if err != nil || mark < 0 || mark > 100 {
 			return nil, invalid(fmt.Sprintf("Row %d needs a mark out of 100.", line))
 		}
-		out = append(out, markIn{Student: student, Mark: &mark, Comment: cell(row, col.comment)})
+		in := markIn{Student: student, Mark: &mark}
+		if words := cell(row, col.comment); words != "" {
+			in.Comment = &words
+		}
+		out = append(out, in)
 	}
 	if len(out) == 0 {
 		return nil, invalid("The spreadsheet has no marks.")

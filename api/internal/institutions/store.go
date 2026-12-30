@@ -124,50 +124,57 @@ func (s *PostgresStore) UpdateSchool(ctx context.Context, id int64, name, color 
 func (s *PostgresStore) Invite(ctx context.Context, school int64, emails []string, role string) ([]Invitee, string, error) {
 	var invited []Invitee
 	var name string
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		q := s.q.WithTx(tx)
-		country, err := q.SchoolCountry(ctx, school)
-		if err != nil {
-			return fmt.Errorf("load school: %w", err)
-		}
-		if name, err = q.SchoolName(ctx, school); err != nil {
-			return fmt.Errorf("load school name: %w", err)
-		}
-		for _, email := range emails {
-			isNew := false
-			user, err := q.UserIDByEmail(ctx, email)
-			if errors.Is(err, pgx.ErrNoRows) {
-				isNew = true
-				user, err = q.CreateInvitedUser(ctx, dbgen.CreateInvitedUserParams{
-					Email: email, FullName: strings.SplitN(email, "@", 2)[0], CountryCode: country, Role: platformRole(role),
-				})
-			}
-			if err != nil {
-				return fmt.Errorf("find or create invitee: %w", err)
-			}
-			if _, err := q.AddMembership(ctx, dbgen.AddMembershipParams{UserID: user, InstitutionID: school, Role: role, Status: "pending"}); err != nil {
-				return fmt.Errorf("invite: %w", err)
-			}
-			if err := inbox.Notify(ctx, q, user, inbox.Note{
-				Kind:  "school_invite",
-				Title: "Invitation from " + name,
-				Body:  name + " invited you to join as " + roles.One(role) + ".",
-				Link:  "/invitations",
-			}); err != nil {
-				return err
-			}
-			acct, err := q.UserByID(ctx, user)
-			if err != nil {
-				return fmt.Errorf("load invitee: %w", err)
-			}
-			invited = append(invited, Invitee{
-				ID: acct.ID, Email: acct.Email, FullName: acct.FullName, PasswordHash: acct.Password,
-				EmailVerified: acct.EmailVerified, IsActive: acct.IsActive, New: isNew,
-			})
-		}
-		return nil
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
+		invited, name, err = s.InviteOn(ctx, s.q.WithTx(tx), school, emails, role)
+		return err
 	})
 	return invited, name, err
+}
+
+// InviteOn is Invite inside a transaction the caller has begun: the invitations are kept or dropped with it.
+func (s *PostgresStore) InviteOn(ctx context.Context, q *dbgen.Queries, school int64, emails []string, role string) ([]Invitee, string, error) {
+	var invited []Invitee
+	country, err := q.SchoolCountry(ctx, school)
+	if err != nil {
+		return nil, "", fmt.Errorf("load school: %w", err)
+	}
+	name, err := q.SchoolName(ctx, school)
+	if err != nil {
+		return nil, "", fmt.Errorf("load school name: %w", err)
+	}
+	for _, email := range emails {
+		isNew := false
+		user, err := q.UserIDByEmail(ctx, email)
+		if errors.Is(err, pgx.ErrNoRows) {
+			isNew = true
+			user, err = q.CreateInvitedUser(ctx, dbgen.CreateInvitedUserParams{
+				Email: email, FullName: strings.SplitN(email, "@", 2)[0], CountryCode: country, Role: platformRole(role),
+			})
+		}
+		if err != nil {
+			return nil, "", fmt.Errorf("find or create invitee: %w", err)
+		}
+		if _, err := q.AddMembership(ctx, dbgen.AddMembershipParams{UserID: user, InstitutionID: school, Role: role, Status: "pending"}); err != nil {
+			return nil, "", fmt.Errorf("invite: %w", err)
+		}
+		if err := inbox.Notify(ctx, q, user, inbox.Note{
+			Kind:  "school_invite",
+			Title: "Invitation from " + name,
+			Body:  name + " invited you to join as " + roles.One(role) + ".",
+			Link:  "/invitations",
+		}); err != nil {
+			return nil, "", err
+		}
+		acct, err := q.UserByID(ctx, user)
+		if err != nil {
+			return nil, "", fmt.Errorf("load invitee: %w", err)
+		}
+		invited = append(invited, Invitee{
+			ID: acct.ID, Email: acct.Email, FullName: acct.FullName, PasswordHash: acct.Password,
+			EmailVerified: acct.EmailVerified, IsActive: acct.IsActive, New: isNew,
+		})
+	}
+	return invited, name, nil
 }
 
 func (s *PostgresStore) Memberships(ctx context.Context, leader []int64, viewer int64, school *int64) ([]Membership, error) {

@@ -46,8 +46,10 @@ type store struct {
 	squadChat bool
 }
 
-func (s *store) teachingSchools(ctx context.Context, user int64) ([]int64, error) {
-	ids, err := dbgen.New(s.pool).TeachingSchoolIDs(ctx, dbgen.TeachingSchoolIDsParams{UserID: user, Roles: assessorRoles})
+// teachingSchools is the schools where the person writes and assesses activities. It reads on the connection it is given:
+// a transaction that asked the pool for a second one would wait for others doing the same (internal/platform/txcheck).
+func teachingSchools(ctx context.Context, q *dbgen.Queries, user int64) ([]int64, error) {
+	ids, err := q.TeachingSchoolIDs(ctx, dbgen.TeachingSchoolIDsParams{UserID: user, Roles: assessorRoles})
 	if err != nil {
 		return nil, fmt.Errorf("teaching schools: %w", err)
 	}
@@ -63,7 +65,7 @@ type owner struct {
 // ownerFor decides whose a new activity is: the school asked for, Maple for a platform admin, else the teacher's
 // one school.
 func (s *store) ownerFor(ctx context.Context, user identity.User, asked *int64) (owner, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return owner{}, err
 	}
@@ -82,12 +84,26 @@ func (s *store) ownerFor(ctx context.Context, user identity.User, asked *int64) 
 	return owner{}, bad("Choose the school the activity is for.")
 }
 
-// mayManage says whether the person writes for an activity's owner.
-func (s *store) mayManage(ctx context.Context, user identity.User, origin string, school pgtype.Int8) (bool, error) {
+// mayManageActivity says whether the person writes for an activity's owner. A school's project is its creator's alone:
+// no colleague or leader opens or changes it, or the work on it (Edwin, 30 Dec 2026).
+func mayManageActivity(ctx context.Context, q *dbgen.Queries, user identity.User, id int64, kind, origin string, school pgtype.Int8) (bool, error) {
+	ok, err := mayManage(ctx, q, user, origin, school)
+	if err != nil || !ok || kind != KindProject || origin != "school" {
+		return ok, err
+	}
+	creator, err := q.ActivityAuthor(ctx, id)
+	if err != nil {
+		return false, fmt.Errorf("who created the project: %w", err)
+	}
+	return creator.Valid && creator.Int64 == user.ID, nil
+}
+
+// mayManage says whether the person writes for the owner of an activity or exercise.
+func mayManage(ctx context.Context, q *dbgen.Queries, user identity.User, origin string, school pgtype.Int8) (bool, error) {
 	if origin == "maple" {
 		return user.Role == platformAdminRole, nil
 	}
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, q, user.ID)
 	return err == nil && school.Valid && slices.Contains(schools, school.Int64), err
 }
 
@@ -262,7 +278,7 @@ func (s *store) replace(ctx context.Context, user identity.User, id int64, in Ac
 	var out Activity
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		cur, err := s.lockManaged(ctx, q, user, id)
+		cur, err := lockManaged(ctx, q, user, id)
 		if err != nil {
 			return err
 		}
@@ -367,7 +383,7 @@ func (s *store) archive(ctx context.Context, user identity.User, id int64) (Acti
 	var out Activity
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if _, err := s.lockManaged(ctx, q, user, id); err != nil {
+		if _, err := lockManaged(ctx, q, user, id); err != nil {
 			return err
 		}
 		// A learner who has the task still to do as a follow-up could no longer open it.
@@ -387,7 +403,7 @@ func (s *store) archive(ctx context.Context, user identity.User, id int64) (Acti
 }
 
 // lockManaged locks an activity the person manages; anything else is not found.
-func (s *store) lockManaged(ctx context.Context, q *dbgen.Queries, user identity.User, id int64) (dbgen.LockActivityRow, error) {
+func lockManaged(ctx context.Context, q *dbgen.Queries, user identity.User, id int64) (dbgen.LockActivityRow, error) {
 	cur, err := q.LockActivity(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return cur, errNotFound
@@ -395,7 +411,7 @@ func (s *store) lockManaged(ctx context.Context, q *dbgen.Queries, user identity
 	if err != nil {
 		return cur, fmt.Errorf("lock activity: %w", err)
 	}
-	ok, err := s.mayManage(ctx, user, cur.Origin, cur.InstitutionID)
+	ok, err := mayManageActivity(ctx, q, user, id, cur.Kind, cur.Origin, cur.InstitutionID)
 	if err != nil {
 		return cur, err
 	}
@@ -453,7 +469,7 @@ func (s *store) get(ctx context.Context, user identity.User, id int64) (Activity
 	if err != nil {
 		return Activity{}, err
 	}
-	ok, err := s.mayManage(ctx, user, a.Origin, pgInt8(a.SchoolID))
+	ok, err := mayManageActivity(ctx, q, user, id, a.Kind, a.Origin, pgInt8(a.SchoolID))
 	if err != nil {
 		return Activity{}, err
 	}
@@ -465,11 +481,11 @@ func (s *store) get(ctx context.Context, user identity.User, id int64) (Activity
 
 // list is the activities the person manages, newest first.
 func (s *store) list(ctx context.Context, user identity.User) ([]StaffSummary, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := dbgen.New(s.pool).StaffActivities(ctx, dbgen.StaffActivitiesParams{Schools: schools, PlatformAdmin: user.Role == platformAdminRole})
+	rows, err := dbgen.New(s.pool).StaffActivities(ctx, dbgen.StaffActivitiesParams{Schools: schools, Person: user.ID, PlatformAdmin: user.Role == platformAdminRole})
 	if err != nil {
 		return nil, fmt.Errorf("staff activities: %w", err)
 	}
@@ -483,7 +499,7 @@ func (s *store) list(ctx context.Context, user identity.User) ([]StaffSummary, e
 
 // waiting is the submitted work the teacher may assess, oldest first.
 func (s *store) waiting(ctx context.Context, user identity.User) ([]WaitingAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -501,7 +517,7 @@ func (s *store) waiting(ctx context.Context, user identity.User) ([]WaitingAttem
 
 // attempt is one learner's work the teacher may assess.
 func (s *store) attempt(ctx context.Context, user identity.User, id int64) (StaffAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return StaffAttempt{}, err
 	}
@@ -576,7 +592,7 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 // assess records a teacher's assessment of submitted work. Assessed work records competency evidence for each
 // criterion that assesses an outcome; work returned for improvement records none.
 func (s *store) assess(ctx context.Context, user identity.User, id int64, in AssessmentInput) (StaffAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return StaffAttempt{}, err
 	}

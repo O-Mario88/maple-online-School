@@ -394,6 +394,9 @@ func TestACurriculumIsKnownByItsCodeAndOldNames(t *testing.T) {
 	if err := w.Pool.QueryRow(ctx, `SELECT array_agg(country_code) FROM curriculum_jurisdictions WHERE track_id = $1`, byCode).Scan(&places); err != nil || !slices.Equal(places, []string{"UG"}) {
 		t.Errorf("Uganda is its jurisdiction, recorded apart from any learner's residence: %v %v", places, err)
 	}
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO curriculum_curriculumtrack (name, code, status, country_id) VALUES ('x', 'UG_CBC', 'draft', NULL)`); err == nil {
+		t.Errorf("two curricula can't share a code")
+	}
 	tx, err := w.Pool.Begin(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -401,9 +404,6 @@ func TestACurriculumIsKnownByItsCodeAndOldNames(t *testing.T) {
 	defer func() { _ = tx.Rollback(ctx) }()
 	if _, err := tx.Exec(ctx, `INSERT INTO curriculum_curriculumtrack (name, display_name, code, status) VALUES ('IB', 'International Baccalaureate', 'IB', 'draft')`); err != nil {
 		t.Errorf("a curriculum may belong to no single country: %v", err)
-	}
-	if _, err := w.Pool.Exec(ctx, `INSERT INTO curriculum_curriculumtrack (name, code, status, country_id) VALUES ('x', 'UG_CBC', 'draft', NULL)`); err == nil {
-		t.Errorf("two curricula can't share a code")
 	}
 }
 

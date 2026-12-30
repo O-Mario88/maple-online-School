@@ -239,7 +239,7 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request) {
 			id).Scan(&c.message, &c.escalated, &c.decided); err != nil {
 			return fmt.Errorf("read the case: %w", err)
 		}
-		sq, err := h.store.everLookedAfter(r.Context(), staff, squad)
+		sq, err := everLookedAfter(r.Context(), tx, staff, squad)
 		if err != nil {
 			return err
 		}

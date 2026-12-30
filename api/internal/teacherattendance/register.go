@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 )
 
@@ -227,14 +228,14 @@ func (h *Handler) rows(ctx context.Context, q db, m sessionMeta) ([]Row, error) 
 	if err := res.Err(); err != nil {
 		return nil, fmt.Errorf("read the register: %w", err)
 	}
-	return h.withPhotos(ctx, out, ids)
+	return h.withPhotos(ctx, q, out, ids)
 }
 
-func (h *Handler) withPhotos(ctx context.Context, rows []Row, ids []int64) ([]Row, error) {
+func (h *Handler) withPhotos(ctx context.Context, q db, rows []Row, ids []int64) ([]Row, error) {
 	if h.photos == nil || len(ids) == 0 {
 		return rows, nil
 	}
-	links, err := h.photos.Links(ctx, ids)
+	links, err := h.photos.LinksOn(ctx, dbgen.New(q), ids)
 	if err != nil {
 		return nil, fmt.Errorf("sign the learners' photos: %w", err)
 	}

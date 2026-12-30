@@ -12,7 +12,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"strconv"
 	"testing"
 	"time"
 
@@ -57,11 +59,36 @@ func New(t *testing.T) *World {
 			t.Fatal(err)
 		}
 	}
+	// MAPLE_TEST_ONE_CONNECTION runs the suite on a pool of one, where whatever holds a connection while it asks for
+	// another stops at once instead of on the day a whole class saves together (acceptance audit A01).
+	if os.Getenv("MAPLE_TEST_ONE_CONNECTION") != "" {
+		direct.Close()
+		pool = SmallPool(t, 1)
+	}
 	ids := identity.NewPostgresStore(pool)
 	tokens := &identity.TokenIssuer{SigningKey: []byte("test-key-test-key-test-key-test-key"), AccessTTL: time.Hour, RefreshTTL: time.Hour}
 	w := &World{T: t, Pool: pool, Tokens: tokens, Ids: ids, Auth: identity.NewHandler(ids, ids, ids, tokens, false)}
 	t.Cleanup(w.cleanup)
 	return w
+}
+
+// SmallPool is a pool of a few connections on the test's database, as a small server has. A handler that holds one of
+// them while it asks for another stops here when enough requests come together, and with one connection every time.
+func SmallPool(t *testing.T, connections int) *pgxpool.Pool {
+	t.Helper()
+	address, err := url.Parse(os.Getenv("MAPLE_TEST_DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	query := address.Query()
+	query.Set("pool_max_conns", strconv.Itoa(connections))
+	address.RawQuery = query.Encode()
+	pool, err := postgres.Open(context.Background(), address.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	return pool
 }
 
 func suffix() string {
@@ -195,6 +222,10 @@ func (w *World) CallWithHeaders(user int64, method, path string, body any, heade
 
 // Raw sends req as user (0 for anonymous) and returns the status and body.
 func (w *World) Raw(user int64, req *http.Request) (int, string) {
+	// As the server does (internal/server), so a request that waits for ever fails the test instead of hanging it.
+	ctx, cancel := context.WithTimeout(req.Context(), 30*time.Second)
+	defer cancel()
+	req = req.WithContext(ctx)
 	w.T.Helper()
 	if user != 0 {
 		pair, err := w.Tokens.IssuePair(user)

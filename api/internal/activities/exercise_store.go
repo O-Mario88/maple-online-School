@@ -16,7 +16,7 @@ import (
 
 // listExercises is the exercises the person writes for: their schools', and Maple's for a platform admin.
 func (s *store) listExercises(ctx context.Context, user identity.User) ([]ExerciseRow, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -147,7 +147,7 @@ func (s *store) createExercise(ctx context.Context, user identity.User, in Exerc
 }
 
 // lockManagedExercise locks an exercise the person writes for; another's is not found.
-func (s *store) lockManagedExercise(ctx context.Context, q *dbgen.Queries, user identity.User, id int64) (dbgen.LockExerciseRow, error) {
+func lockManagedExercise(ctx context.Context, q *dbgen.Queries, user identity.User, id int64) (dbgen.LockExerciseRow, error) {
 	cur, err := q.LockExercise(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return cur, errNotFound
@@ -155,7 +155,7 @@ func (s *store) lockManagedExercise(ctx context.Context, q *dbgen.Queries, user 
 	if err != nil {
 		return cur, fmt.Errorf("lock exercise: %w", err)
 	}
-	ok, err := s.mayManage(ctx, user, cur.Origin, cur.InstitutionID)
+	ok, err := mayManage(ctx, q, user, cur.Origin, cur.InstitutionID)
 	if err != nil {
 		return cur, err
 	}
@@ -172,7 +172,7 @@ func (s *store) getExercise(ctx context.Context, user identity.User, id int64) (
 	if err != nil {
 		return out, err
 	}
-	ok, err := s.mayManage(ctx, user, out.Origin, pgInt8(out.SchoolID))
+	ok, err := mayManage(ctx, q, user, out.Origin, pgInt8(out.SchoolID))
 	if err != nil {
 		return Exercise{}, err
 	}
@@ -187,7 +187,7 @@ func (s *store) replaceExercise(ctx context.Context, user identity.User, id int6
 	var out Exercise
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		cur, err := s.lockManagedExercise(ctx, q, user, id)
+		cur, err := lockManagedExercise(ctx, q, user, id)
 		if err != nil {
 			return err
 		}
@@ -217,7 +217,7 @@ func (s *store) archiveExercise(ctx context.Context, user identity.User, id int6
 	var out Exercise
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if _, err := s.lockManagedExercise(ctx, q, user, id); err != nil {
+		if _, err := lockManagedExercise(ctx, q, user, id); err != nil {
 			return err
 		}
 		if err := q.ArchiveExercise(ctx, id); err != nil {
@@ -232,7 +232,7 @@ func (s *store) archiveExercise(ctx context.Context, user identity.User, id int6
 
 // exercisesFor is the subject's exercises the learner may see, on one topic when topic is set.
 func (s *store) exercisesFor(ctx context.Context, p Place, topic *int64) ([]ExerciseSummary, error) {
-	schools, err := s.learnerSchools(ctx, p.Learner)
+	schools, err := learnerSchools(ctx, dbgen.New(s.pool), p.Learner)
 	if err != nil {
 		return nil, err
 	}
@@ -250,8 +250,8 @@ func (s *store) exercisesFor(ctx context.Context, p Place, topic *int64) ([]Exer
 }
 
 // mayPractise says whether the learner may open the exercise in this subject.
-func (s *store) mayPractise(ctx context.Context, q *dbgen.Queries, p Place, id int64) error {
-	schools, err := s.learnerSchools(ctx, p.Learner)
+func mayPractise(ctx context.Context, q *dbgen.Queries, p Place, id int64) error {
+	schools, err := learnerSchools(ctx, q, p.Learner)
 	if err != nil {
 		return err
 	}
@@ -269,7 +269,7 @@ func (s *store) mayPractise(ctx context.Context, q *dbgen.Queries, p Place, id i
 // practice is the exercise as the learner practises it, with their latest try.
 func (s *store) practice(ctx context.Context, p Place, id int64) (ExercisePractice, error) {
 	q := dbgen.New(s.pool)
-	if err := s.mayPractise(ctx, q, p, id); err != nil {
+	if err := mayPractise(ctx, q, p, id); err != nil {
 		return ExercisePractice{}, err
 	}
 	return practiceView(ctx, q, p, id)
@@ -317,7 +317,7 @@ func (s *store) tryExercise(ctx context.Context, p Place, id int64, answers map[
 
 func (s *store) keepTry(ctx context.Context, tx pgx.Tx, p Place, id int64, answers map[string]Answer) error {
 	q := dbgen.New(tx)
-	if err := s.mayPractise(ctx, q, p, id); err != nil {
+	if err := mayPractise(ctx, q, p, id); err != nil {
 		return err
 	}
 	ex, err := loadExercise(ctx, q, id)
@@ -366,7 +366,7 @@ func (s *store) keepTry(ctx context.Context, tx pgx.Tx, p Place, id int64, answe
 func (s *store) selfCheck(ctx context.Context, p Place, id int64, checks map[string]string) (ExercisePractice, error) {
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if err := s.mayPractise(ctx, q, p, id); err != nil {
+		if err := mayPractise(ctx, q, p, id); err != nil {
 			return err
 		}
 		ex, err := loadExercise(ctx, q, id)

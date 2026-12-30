@@ -425,6 +425,9 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
     patch:
       summary: Add remarks, or publish (head's remarks, promotion and publishing are for school leaders)
+      description: >-
+        The class teacher's remark is written by the learner's own class teacher or a school leader. A published card
+        stays as the family has it.
       parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
       requestBody:
         required: true
@@ -448,7 +451,8 @@ paths:
         "409":
           description: >-
             Publishing needs the card's marks, and the class's moderation and both approvals for the term
-            (marks_missing, not_signed_off). Publishing tells the learner's parents.
+            (marks_missing, not_signed_off). Publishing tells the learner's parents. A published card can't be changed
+            (report_published).
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/scheduling/terms/:
     get:
@@ -8431,8 +8435,8 @@ paths:
     get:
       summary: The Activities of Integration and projects the signed-in teacher or platform admin writes
       description: >-
-        A school's teachers and leaders see their schools' activities; a platform admin sees Maple's. Each has how
-        much submitted work waits to be assessed.
+        A school's teachers and leaders see their schools' activities, and only their own projects; a platform admin
+        sees Maple's. Each has how much submitted work waits to be assessed.
       responses:
         "200":
           description: The activities
@@ -8482,6 +8486,7 @@ paths:
   /api/v1/activities/attempts/{id}/:
     get:
       summary: A learner's work on an Activity of Integration, to assess
+      description: Work on a project opens only to the teacher who created the project; to anyone else it is not found.
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
       responses:
@@ -9075,8 +9080,9 @@ paths:
     get:
       summary: Project teams waiting for the signed-in teacher
       description: >-
-        Teams of the teacher's schools' learners with a proposal to approve, milestones to review or a final report
-        to assess, on their schools' projects or Maple's, oldest first. A team with no member in a school is never here.
+        Teams on the projects the teacher created, with a proposal to approve, milestones to review or a final report
+        to assess, oldest first. No other teacher or leader sees or reviews them, and a project Maple wrote has no
+        teacher who created it.
       responses:
         "200":
           description: The waiting teams
@@ -9091,7 +9097,9 @@ paths:
   /api/v1/activities/projects/{team}/:
     get:
       summary: A project team's work, to review
-      description: The team with every member's own attempt (their view of each criterion, reflection and assessment), beside the project.
+      description: >-
+        The team with every member's own attempt (their view of each criterion, reflection and assessment), beside the
+        project. Here and in every change below, a team is not found by anyone but the teacher who created its project.
       parameters:
         - { $ref: "#/components/parameters/ProjectTeam" }
       responses:
@@ -13299,7 +13307,11 @@ paths:
   /api/v1/schools/{school}/report-cards/marks/:
     put:
       summary: Enter a subject's marks
-      description: Out of 100, by a leader, the class teacher or the subject's teacher; all or none. A published card's marks are locked.
+      description: >-
+        Out of 100, by a leader, the class teacher or the subject's teacher; all or none. A published card's marks are
+        locked. A comment is written by a leader or by a teacher whose own assignment, exercise, activity, project or
+        Study Squad in the subject the learner took this term (403 not_supported). A comment left out keeps the one
+        that is there; an empty one takes it away.
       parameters:
         - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
       requestBody:
@@ -31149,7 +31161,12 @@ components:
               student: { type: integer, format: int64 }
               formative_score: { type: string, description: 0 to 20 }
               summative_score: { type: string, description: 0 to 80 }
-              teacher_remarks: { type: string, maxLength: 2000 }
+              teacher_remarks:
+                type: string
+                maxLength: 2000
+                description: >-
+                  Written by a leader, or a teacher who supported the learner in the class's subject this term (403
+                  not_supported). Left out, the remark that is there stays.
     Report:
       type: object
       required: [id, institution, student, student_name, term, term_name, overall_score, overall_grade_letter, promotion_status, class_teacher_remarks, headteacher_remarks, is_published, published_at, generated_at]
@@ -31175,6 +31192,15 @@ components:
           type: array
           description: On a report card, the learner's co-curricular record for the term in the guideline's words
           items: { $ref: "#/components/schemas/CoTermRecord" }
+        may_write:
+          type: object
+          description: >-
+            On one report card, what the viewer may write on it. The class teacher's remark is the learner's own class
+            teacher's or a school leader's; the head's is a leader's. Both are false once the card is published.
+          required: [class_teacher, head_teacher]
+          properties:
+            class_teacher: { type: boolean }
+            head_teacher: { type: boolean }
     SubjectMarkPage:
       allOf:
         - { $ref: "#/components/schemas/PageMeta" }

@@ -190,7 +190,7 @@ func (h *Handler) WithAssistant(a *markassist.Assistant) *Handler {
 func (h *Handler) WithMedia(files *media.PhotoLinks) *Handler {
 	h.files = files
 	if files != nil {
-		h.activities.WithPhotos(files.Links)
+		h.activities.WithPhotos(files.LinksOn)
 	}
 	return h
 }

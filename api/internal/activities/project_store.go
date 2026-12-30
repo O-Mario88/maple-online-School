@@ -108,11 +108,11 @@ func completeTeam(ctx context.Context, q *dbgen.Queries, team int64) error {
 
 // teamsWaiting is the teams waiting for the teacher, oldest first.
 func (s *store) teamsWaiting(ctx context.Context, user identity.User) ([]WaitingTeam, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := dbgen.New(s.pool).TeamsWaiting(ctx, dbgen.TeamsWaitingParams{Schools: schools, Assessor: user.ID})
+	rows, err := dbgen.New(s.pool).TeamsWaiting(ctx, dbgen.TeamsWaitingParams{Schools: schools, Creator: user.ID})
 	if err != nil {
 		return nil, fmt.Errorf("teams waiting: %w", err)
 	}
@@ -126,12 +126,12 @@ func (s *store) teamsWaiting(ctx context.Context, user identity.User) ([]Waiting
 }
 
 // reviewable checks the teacher reviews the team; anything else is not found.
-func (s *store) reviewable(ctx context.Context, q *dbgen.Queries, user identity.User, team int64) error {
-	schools, err := s.teachingSchools(ctx, user.ID)
+func reviewable(ctx context.Context, q *dbgen.Queries, user identity.User, team int64) error {
+	schools, err := teachingSchools(ctx, q, user.ID)
 	if err != nil {
 		return err
 	}
-	ok, err := q.MayReviewTeam(ctx, dbgen.MayReviewTeamParams{ID: team, Schools: schools, Assessor: user.ID})
+	ok, err := q.MayReviewTeam(ctx, dbgen.MayReviewTeamParams{ID: team, Schools: schools, Creator: user.ID})
 	if err != nil {
 		return fmt.Errorf("may review team: %w", err)
 	}
@@ -176,7 +176,7 @@ func staffTeam(ctx context.Context, q *dbgen.Queries, team int64) (StaffTeam, er
 // team is a team the teacher reviews, with each member's attempt.
 func (s *store) team(ctx context.Context, user identity.User, id int64) (StaffTeam, error) {
 	q := dbgen.New(s.pool)
-	if err := s.reviewable(ctx, q, user, id); err != nil {
+	if err := reviewable(ctx, q, user, id); err != nil {
 		return StaffTeam{}, err
 	}
 	return staffTeam(ctx, q, id)
@@ -187,7 +187,7 @@ func (s *store) reviewing(ctx context.Context, user identity.User, id int64, fn 
 	var out StaffTeam
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if err := s.reviewable(ctx, q, user, id); err != nil {
+		if err := reviewable(ctx, q, user, id); err != nil {
 			return err
 		}
 		t, err := q.LockTeam(ctx, id)
@@ -296,8 +296,8 @@ func (s *store) returnFinal(ctx context.Context, user identity.User, id int64, i
 }
 
 // groupProject is a group project the person manages, locked.
-func (s *store) groupProject(ctx context.Context, q *dbgen.Queries, user identity.User, id int64) (Activity, error) {
-	if _, err := s.lockManaged(ctx, q, user, id); err != nil {
+func groupProject(ctx context.Context, q *dbgen.Queries, user identity.User, id int64) (Activity, error) {
+	if _, err := lockManaged(ctx, q, user, id); err != nil {
 		return Activity{}, err
 	}
 	a, err := loadActivity(ctx, q, id)
@@ -315,7 +315,7 @@ func (s *store) groups(ctx context.Context, user identity.User, id int64) (Group
 	var out Groups
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		a, err := s.groupProject(ctx, q, user, id)
+		a, err := groupProject(ctx, q, user, id)
 		if err != nil {
 			return err
 		}
@@ -399,7 +399,7 @@ func (s *store) createGroup(ctx context.Context, user identity.User, id int64, i
 	var out Groups
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		a, err := s.groupProject(ctx, q, user, id)
+		a, err := groupProject(ctx, q, user, id)
 		if err != nil {
 			return err
 		}
@@ -434,7 +434,7 @@ func (s *store) updateGroup(ctx context.Context, user identity.User, id, team in
 	var out Groups
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		a, err := s.groupProject(ctx, q, user, id)
+		a, err := groupProject(ctx, q, user, id)
 		if err != nil {
 			return err
 		}

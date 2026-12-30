@@ -1061,7 +1061,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Add remarks, or publish (head's remarks, promotion and publishing are for school leaders) */
+        /**
+         * Add remarks, or publish (head's remarks, promotion and publishing are for school leaders)
+         * @description The class teacher's remark is written by the learner's own class teacher or a school leader. A published card stays as the family has it.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -1093,7 +1096,7 @@ export interface paths {
                 };
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
-                /** @description Publishing needs the card's marks, and the class's moderation and both approvals for the term (marks_missing, not_signed_off). Publishing tells the learner's parents. */
+                /** @description Publishing needs the card's marks, and the class's moderation and both approvals for the term (marks_missing, not_signed_off). Publishing tells the learner's parents. A published card can't be changed (report_published). */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -23055,7 +23058,7 @@ export interface paths {
         };
         /**
          * The Activities of Integration and projects the signed-in teacher or platform admin writes
-         * @description A school's teachers and leaders see their schools' activities; a platform admin sees Maple's. Each has how much submitted work waits to be assessed.
+         * @description A school's teachers and leaders see their schools' activities, and only their own projects; a platform admin sees Maple's. Each has how much submitted work waits to be assessed.
          */
         get: {
             parameters: {
@@ -23167,7 +23170,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A learner's work on an Activity of Integration, to assess */
+        /**
+         * A learner's work on an Activity of Integration, to assess
+         * @description Work on a project opens only to the teacher who created the project; to anyone else it is not found.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -24661,7 +24667,7 @@ export interface paths {
         };
         /**
          * Project teams waiting for the signed-in teacher
-         * @description Teams of the teacher's schools' learners with a proposal to approve, milestones to review or a final report to assess, on their schools' projects or Maple's, oldest first. A team with no member in a school is never here.
+         * @description Teams on the projects the teacher created, with a proposal to approve, milestones to review or a final report to assess, oldest first. No other teacher or leader sees or reviews them, and a project Maple wrote has no teacher who created it.
          */
         get: {
             parameters: {
@@ -24703,7 +24709,7 @@ export interface paths {
         };
         /**
          * A project team's work, to review
-         * @description The team with every member's own attempt (their view of each criterion, reflection and assessment), beside the project.
+         * @description The team with every member's own attempt (their view of each criterion, reflection and assessment), beside the project. Here and in every change below, a team is not found by anyone but the teacher who created its project.
          */
         get: {
             parameters: {
@@ -36417,7 +36423,7 @@ export interface paths {
         get?: never;
         /**
          * Enter a subject's marks
-         * @description Out of 100, by a leader, the class teacher or the subject's teacher; all or none. A published card's marks are locked.
+         * @description Out of 100, by a leader, the class teacher or the subject's teacher; all or none. A published card's marks are locked. A comment is written by a leader or by a teacher whose own assignment, exercise, activity, project or Study Squad in the subject the learner took this term (403 not_supported). A comment left out keeps the one that is there; an empty one takes it away.
          */
         put: {
             parameters: {
@@ -73276,6 +73282,7 @@ export interface components {
                 formative_score: string;
                 /** @description 0 to 80 */
                 summative_score: string;
+                /** @description Written by a leader, or a teacher who supported the learner in the class's subject this term (403 not_supported). Left out, the remark that is there stays. */
                 teacher_remarks?: string;
             }[];
         };
@@ -73303,6 +73310,11 @@ export interface components {
             subjects?: components["schemas"]["SubjectMark"][];
             /** @description On a report card, the learner's co-curricular record for the term in the guideline's words */
             co_curricular?: components["schemas"]["CoTermRecord"][];
+            /** @description On one report card, what the viewer may write on it. The class teacher's remark is the learner's own class teacher's or a school leader's; the head's is a leader's. Both are false once the card is published. */
+            may_write?: {
+                class_teacher: boolean;
+                head_teacher: boolean;
+            };
         };
         SubjectMarkPage: components["schemas"]["PageMeta"] & {
             results: components["schemas"]["SubjectMark"][];

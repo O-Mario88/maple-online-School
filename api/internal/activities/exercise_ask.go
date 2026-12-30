@@ -59,7 +59,7 @@ func (s *store) saveThought(ctx context.Context, p Place, id int64, thought stri
 	}
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if err := s.mayPractise(ctx, q, p, id); err != nil {
+		if err := mayPractise(ctx, q, p, id); err != nil {
 			return err
 		}
 		row, err := q.LockLatestExerciseAttempt(ctx, dbgen.LockLatestExerciseAttemptParams{ExerciseID: id, LearnerID: p.Learner})

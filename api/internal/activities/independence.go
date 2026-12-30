@@ -68,7 +68,7 @@ type IndependenceOutcome struct {
 
 // independence reads the measures for a piece of work's learner, for whoever may assess the work.
 func (s *store) independence(ctx context.Context, user identity.User, attempt int64) (Independence, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return Independence{}, err
 	}

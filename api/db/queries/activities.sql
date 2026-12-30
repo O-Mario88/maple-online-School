@@ -233,7 +233,8 @@ FROM learning_activities a
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 LEFT JOIN institutions_institution i ON i.id = a.institution_id
-WHERE (a.origin = 'school' AND a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
+WHERE (a.origin = 'school' AND a.institution_id = ANY(sqlc.arg(schools)::bigint[])
+       AND (a.kind <> 'project' OR a.created_by = sqlc.arg(person)::bigint)) -- a project is its creator's alone
    OR (a.origin = 'maple' AND sqlc.arg(platform_admin)::bool)
 ORDER BY a.updated_at DESC, a.id DESC
 LIMIT 200;
@@ -382,7 +383,8 @@ ORDER BY at.submitted_at, at.id
 LIMIT 200;
 
 -- name: AssessableAttempt :one
--- An attempt the teacher may assess, whatever its status, with its learner's name.
+-- An attempt the teacher may assess, whatever its status, with its learner's name. Work on a project is for the
+-- teacher who created the project and nobody else (Edwin, 30 Dec 2026).
 SELECT at.id, at.activity_id, at.learner_id, at.status, at.plan, at.response, at.evidence, at.self_assessment, at.reflection,
        at.submissions, at.started_at, at.saved_at, at.submitted_at, at.revision, at.understanding, at.guidance_id,
        at.second_response, at.second_submitted_at, at.work, at.second_answers, u.full_name::text AS learner_name
@@ -390,6 +392,7 @@ FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN accounts_user u ON u.id = at.learner_id
 WHERE at.id = sqlc.arg(id)
+  AND (a.kind <> 'project' OR (a.origin = 'school' AND a.created_by = sqlc.arg(assessor)::bigint))
   AND (EXISTS (SELECT 1 FROM institutions_institutionmembership lm
                WHERE lm.user_id = at.learner_id AND lm.status = 'active' AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
                  AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))

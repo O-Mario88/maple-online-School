@@ -97,7 +97,7 @@ func (h *Handler) act(w http.ResponseWriter, r *http.Request) {
 		if err := lockAccount(r.Context(), tx, id); err != nil {
 			return err
 		}
-		now, err := h.load(r.Context(), id, by)
+		now, err := h.load(r.Context(), tx, id, by)
 		if err != nil {
 			return err
 		}
@@ -124,7 +124,7 @@ func (h *Handler) act(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	out, err := h.load(r.Context(), id, by)
+	out, err := h.load(r.Context(), h.pool, id, by)
 	if err != nil {
 		fail(w, name, err)
 		return
