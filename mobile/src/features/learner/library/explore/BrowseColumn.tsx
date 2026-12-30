@@ -11,6 +11,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { useCanOpen } from '@/lib/access/use-role';
 import { classChoices } from '@/lib/library/explore';
 import type { ShelfBook } from '@/lib/library/hub';
 import { filterBooks } from '@/lib/library/shelf';
@@ -100,6 +101,7 @@ export function BrowseColumn({ hub, s, view, onView, shelves, collections, searc
   // My Books is always offered; the other shelves only when something is on them.
   const offered = SHELF_ORDER.filter((kind) => kind === 'saved' || shelves[kind].length > 0);
   const [more, setMore] = useState(false);
+  const mayOpen = useCanOpen();
   return (
     <View style={styles.column}>
       {search}
@@ -108,10 +110,13 @@ export function BrowseColumn({ hub, s, view, onView, shelves, collections, searc
         {offered.map((kind) => (
           <Row key={kind} label={SHELF_NAMES[kind]} icon={SHELF_ICONS[kind]} count={shelves[kind].length} on={view.kind === kind} onPress={() => onView(view.kind === kind ? ALL_BOOKS : { kind })} />
         ))}
-        <Pressable onPress={() => router.push('/learn/past-papers')} accessibilityRole="link" accessibilityLabel="All past papers" style={styles.link}>
-          <Text style={styles.linkText}>All past papers</Text>
-          <Icon name="arrowRight" size={13} color={Maple.blue} />
-        </Pressable>
+        {/* Past papers are the learner's pages: a role that can't open them isn't offered the link. */}
+        {mayOpen('/learn/past-papers') ? (
+          <Pressable onPress={() => router.push('/learn/past-papers')} accessibilityRole="link" accessibilityLabel="All past papers" style={styles.link}>
+            <Text style={styles.linkText}>All past papers</Text>
+            <Icon name="arrowRight" size={13} color={Maple.blue} />
+          </Pressable>
+        ) : null}
       </Group>
       {collections ? (
         <View style={styles.group}>

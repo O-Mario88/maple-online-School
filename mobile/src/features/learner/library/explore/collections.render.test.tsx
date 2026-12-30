@@ -11,6 +11,8 @@ import type { LibraryItem, LibraryShelf } from '@/lib/library/library';
 import { type CollectionsApi, LibraryPage } from './LibraryPage';
 
 jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() } }));
+// A learner's account, which may open every page the left column links to.
+jest.mock('@/lib/access/use-role', () => ({ useCanOpen: () => () => true }));
 // Jest lays nothing out, so the shared anchored menu is stood in for by one that lists its picks once pressed.
 jest.mock('@/features/command/users-growth/PickMenu', () => {
   const { useState } = jest.requireActual<typeof import('react')>('react');

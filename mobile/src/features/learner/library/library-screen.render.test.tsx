@@ -402,6 +402,14 @@ describe('the Library exam and review shelves', () => {
     expect(mockPush).toHaveBeenCalledWith('/learn/past-papers');
   });
 
+  it.each(['admin', 'teacher', 'parent'])('leaves out All past papers for a %s, whose account cannot open the past papers page', async (role) => {
+    mockRole = role;
+    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: '' });
+    await draw();
+    await fireEvent.press(screen.getByRole('button', { name: 'Subjects and filters' }));
+    expect(screen.queryByRole('link', { name: 'All past papers' })).toBeNull();
+  });
+
   it('lists the books the learner finished under Read again, and neither shelf when there is nothing for it', async () => {
     const hub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
     mockHub = hub;
