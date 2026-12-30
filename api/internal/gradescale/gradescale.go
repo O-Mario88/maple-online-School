@@ -53,6 +53,15 @@ type Querier interface {
 // ForClass is the scale the class's school has in use for the class's level. It answers false when the class has no
 // school or level, or the school has no scale in use for that level; the caller then grades on its usual scale.
 func ForClass(ctx context.Context, db Querier, class int64) (Scale, bool, error) {
+	return read(ctx, db, `s.is_active`, class)
+}
+
+// Named is the school's scale with this name for the class's level, in use or put aside, and false when it has none.
+func Named(ctx context.Context, db Querier, class int64, name string) (Scale, bool, error) {
+	return read(ctx, db, `s.name = $2`, class, name)
+}
+
+func read(ctx context.Context, db Querier, which string, args ...any) (Scale, bool, error) {
 	var (
 		id   int64
 		pass int
@@ -60,8 +69,8 @@ func ForClass(ctx context.Context, db Querier, class int64) (Scale, bool, error)
 	)
 	err := db.QueryRow(ctx, `SELECT s.id, s.pass_mark, s.name FROM classes_class c
 		JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
-		JOIN school_grading_scales s ON s.institution_id = c.institution_id AND s.education_level_id = cl.level_id AND s.is_active
-		WHERE c.id = $1`, class).Scan(&id, &pass, &name)
+		JOIN school_grading_scales s ON s.institution_id = c.institution_id AND s.education_level_id = cl.level_id AND `+which+`
+		WHERE c.id = $1 ORDER BY s.is_active DESC, s.id DESC LIMIT 1`, args...).Scan(&id, &pass, &name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Scale{}, false, nil
 	}

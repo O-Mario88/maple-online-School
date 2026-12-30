@@ -3693,6 +3693,20 @@ type LearnerWorkSubmission struct {
 	UploadIds     []int64
 }
 
+type LearnerYearMove struct {
+	ID          int64
+	SchoolID    int64
+	LearnerID   int64
+	YearID      int64
+	Outcome     string
+	FromClassID pgtype.Int8
+	ToClassID   pgtype.Int8
+	Average     pgtype.Numeric
+	YearClosed  pgtype.Timestamptz
+	DecidedBy   pgtype.Int8
+	DecidedAt   pgtype.Timestamptz
+}
+
 type LearningActivity struct {
 	ID                  int64
 	Kind                string

@@ -23,10 +23,22 @@ var (
 	errNoChange     = refusal{status: http.StatusConflict, code: "unchanged", detail: "The published card already says this."}
 )
 
+// errPreviewed takes back what a preview worked out.
+var errPreviewed = errors.New("only a preview")
+
+type correctionIn struct {
+	moderationIn
+	// Preview answers what the correction would do and changes nothing.
+	Preview bool `json:"preview"`
+}
+
 type correctedJSON struct {
 	Student      int64  `json:"student"`
 	Edition      int    `json:"edition"`
 	Verification string `json:"verification"`
+	// PositionWas is the place on the card being corrected.
+	PositionWas int `json:"position_was"`
+	Position    int `json:"position"`
 	// PlacesChanged are classmates whose place in class would now differ. Their own cards stay as issued.
 	PlacesChanged []int64 `json:"places_changed"`
 }
@@ -39,7 +51,7 @@ func (h *Handler) correct(w http.ResponseWriter, r *http.Request) {
 		answer(w, "correct", err)
 		return
 	}
-	var in moderationIn
+	var in correctionIn
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		answer(w, "correct", invalid("Send the term, class, subject, learner, mark and reason."))
 		return
@@ -48,6 +60,9 @@ func (h *Handler) correct(w http.ResponseWriter, r *http.Request) {
 	if !v.is(approvers) {
 		answer(w, "correct", errNotCorrector)
 		return
+	}
+	if in.Preview {
+		in.Reason = errPreviewed.Error() // nobody has given one yet, and it is never kept
 	}
 	if err := in.problem(); err != nil {
 		answer(w, "correct", err)
@@ -66,26 +81,30 @@ func (h *Handler) correct(w http.ResponseWriter, r *http.Request) {
 		out, err = h.correctIn(r.Context(), tx, v, in)
 		return err
 	})
-	if err != nil {
+	if err != nil && !errors.Is(err, errPreviewed) {
 		answer(w, "correct", err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
-func (h *Handler) correctIn(ctx context.Context, tx pgx.Tx, v viewer, in moderationIn) (correctedJSON, error) {
-	was, id, err := publishedPassport(ctx, tx, in)
+func (h *Handler) correctIn(ctx context.Context, tx pgx.Tx, v viewer, in correctionIn) (correctedJSON, error) {
+	was, id, err := publishedPassport(ctx, tx, in.moderationIn)
 	if err != nil {
 		return correctedJSON{}, err
 	}
-	before, err := buildCards(ctx, tx, v.school, in.Class, in.Term)
+	graded, err := scaleOf(ctx, tx, in.Class, was.Scale)
 	if err != nil {
 		return correctedJSON{}, err
 	}
-	if _, err := v.setMark(ctx, tx, in, true); err != nil {
+	before, err := cardsOn(ctx, tx, v.school, in.Class, in.Term, graded)
+	if err != nil {
 		return correctedJSON{}, err
 	}
-	after, err := buildCards(ctx, tx, v.school, in.Class, in.Term)
+	if _, err := v.setMark(ctx, tx, in.moderationIn, graded, true); err != nil {
+		return correctedJSON{}, err
+	}
+	after, err := cardsOn(ctx, tx, v.school, in.Class, in.Term, graded)
 	if err != nil {
 		return correctedJSON{}, err
 	}
@@ -106,6 +125,10 @@ func (h *Handler) correctIn(ctx context.Context, tx pgx.Tx, v viewer, in moderat
 		return out, errNoChange
 	}
 	c.Edition = max(was.Edition, 1) + 1
+	out.Edition, out.PositionWas, out.Position = c.Edition, was.Position, c.Position
+	if in.Preview {
+		return out, errPreviewed
+	}
 	if _, err := tx.Exec(ctx, `INSERT INTO school_report_card_editions (card_id, edition, verification_id, passport, signature, published_at, kept, replaced_by, reason)
 		SELECT id, edition, verification_id, passport, signature, published_at, kept, $2, $3 FROM grading_reportcard WHERE id = $1`, id, v.id, in.Reason); err != nil {
 		return out, fmt.Errorf("keep the replaced edition: %w", err)

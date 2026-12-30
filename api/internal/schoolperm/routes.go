@@ -95,6 +95,8 @@ var routes = []route{
 	at([]string{http.MethodDelete}, `^/api/v1/schools/(?P<school>\d+)/learners/\d+/departure/$`, "students.edit", "Kept a student at the school", "records"),
 	at(reads, `^/api/v1/schools/(?P<school>\d+)/learners/\d+/transfer-letter\.pdf$`, "students.view"),
 	at(post, `^/api/v1/schools/(?P<school>\d+)/learner-invitations/$`, "students.edit", "Invited a student", "records"),
+	at(reads, `^/api/v1/schools/(?P<school>\d+)/year-move/$`, "students.view"),
+	at(post, `^/api/v1/schools/(?P<school>\d+)/year-move/$`, "students.edit", "Moved students up a class", "records"),
 	at(post, `^/api/v1/schools/(?P<school>\d+)/sign-in-badges/$`, "students.edit", "Made sign-in badges", "records"),
 	at(all, `^/api/v1/schools/(?P<school>\d+)/roster-imports/`, "students.import", "Imported a roster", "records"),
 	at(post, `^/api/v1/schools/(?P<school>\d+)/onboarding/classes/$`, "students.import", "Imported classes", "records"),

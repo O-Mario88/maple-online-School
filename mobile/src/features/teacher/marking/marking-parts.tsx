@@ -219,12 +219,15 @@ interface DrawerProps {
   readonly title: string;
   readonly subtitle?: string;
   readonly onClose: () => void;
+  /** Room for a table with a picker in each row. */
+  readonly wide?: boolean;
   /** The drawer's actions, kept in view under its scrolling body. */
   readonly footer?: ReactNode;
   readonly children: ReactNode;
 }
 
 export const DRAWER_WIDTH = 480;
+const WIDE_DRAWER = 560;
 
 /** Why the page's last action was refused; a drawer shows it beside its buttons. */
 export const ProblemContext = createContext<string | null>(null);
@@ -240,7 +243,7 @@ export function Problem({ says }: { says: string | null }) {
 }
 
 /** A small box in the middle of the page, only as tall as what it holds, so the teacher never leaves what is open. */
-export function Drawer({ visible, title, subtitle, onClose, footer, children }: DrawerProps) {
+export function Drawer({ visible, title, subtitle, onClose, footer, wide, children }: DrawerProps) {
   const { width } = useWindowDimensions();
   // On a phone the buttons follow the content, so they never crowd out what they act on.
   const phone = width <= DRAWER_WIDTH;
@@ -251,7 +254,7 @@ export function Drawer({ visible, title, subtitle, onClose, footer, children }: 
         <Tap onPress={onClose} label="Close this panel" style={StyleSheet.absoluteFill}>
           <View />
         </Tap>
-        <View style={styles.drawer} accessibilityViewIsModal testID="drawer-box">
+        <View style={[styles.drawer, wide && styles.drawerWide]} accessibilityViewIsModal testID="drawer-box">
           <View style={styles.drawerHead}>
             <View style={ui.grow}>
               <Text style={styles.drawerTitle} accessibilityRole="header">
@@ -355,6 +358,7 @@ const styles = StyleSheet.create({
   drawerTitle: { ...TypeScale.sectionTitle, color: Maple.navy },
   close: { width: ControlHeight.touch, height: ControlHeight.touch, borderRadius: Radii.control, alignItems: 'center', justifyContent: 'center' },
   drawerBody: { padding: Space.md, gap: Space.md },
+  drawerWide: { maxWidth: WIDE_DRAWER },
   drawerFootInline: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: Space.sm, paddingTop: Space.md, borderTopWidth: 1, borderTopColor: Maple.border },
   drawerFoot: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: Space.sm, paddingHorizontal: Space.md, paddingVertical: Space.sm, borderTopWidth: 1, borderTopColor: Maple.border },
   fact: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm, paddingHorizontal: Space.sm, paddingVertical: Space.xs },

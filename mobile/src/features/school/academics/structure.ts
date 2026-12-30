@@ -5,6 +5,8 @@
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
 
+import type { YearMove, YearMoveInput } from './year-move';
+
 export type Structure = components['schemas']['AcademicStructure'];
 export type StructureSubject = Structure['subjects'][number];
 export type StructureStream = Structure['streams'][number];
@@ -444,6 +446,10 @@ export interface StructureLive {
   closing: (term: number) => Promise<TermClosing | string>;
   /** Closes the term; answers why it was refused, or null once it is closed. */
   closeTerm: (term: number) => Promise<string | null>;
+  /** The learners still to move up from a year that is over; null while there is none, or none was read. */
+  yearMove: YearMove | null;
+  /** Moves a class's learners as the school chose; answers why it was refused, or null once they have moved. */
+  moveUp: (body: YearMoveInput) => Promise<string | null>;
   /** Adds (id 0) or changes one; answers why it was refused, or null once it is saved. */
   save: <K extends keyof Writes>(kind: K, id: number, body: Writes[K]) => Promise<string | null>;
   /** Saves the structure as a sheet that names no learner. */

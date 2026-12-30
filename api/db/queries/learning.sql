@@ -19,7 +19,7 @@ WHERE user_id = $1
   AND role = ANY(sqlc.arg(staff_roles)::text[]);
 
 -- Staff see their own work and their schools' work; a learner (or a parent, for their children) sees
--- only work set for a class they are enrolled in, or a class space they joined (assessment_classes).
+-- only work set for a class they are enrolled in or a class space they joined, and what they handed in (learner_work).
 -- name: CountVisibleAssessments :one
 SELECT count(*)
 FROM assessments_assessment a
@@ -29,14 +29,7 @@ WHERE ((NOT sqlc.arg(as_learner)::boolean
                          WHERE m.user_id = a.created_by_id AND m.status = 'active'
                            AND m.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))))
        OR (sqlc.arg(as_learner)::boolean
-         AND EXISTS (SELECT 1 FROM assessment_classes t
-                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
-                     WHERE t.assessment_id = a.id
-                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
-                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
-                                      AND e.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))
-                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
-                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))))))
+         AND a.id IN (SELECT w.assessment_id FROM learner_work(sqlc.arg(learner_ids)::bigint[]) w)))
   AND (NOT sqlc.arg(published_only)::boolean OR a.is_published)
   AND (NOT sqlc.arg(mine_only)::boolean OR a.created_by_id = sqlc.arg(viewer_id));
 
@@ -51,14 +44,7 @@ WHERE ((NOT sqlc.arg(as_learner)::boolean
                          WHERE m.user_id = a.created_by_id AND m.status = 'active'
                            AND m.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))))
        OR (sqlc.arg(as_learner)::boolean
-         AND EXISTS (SELECT 1 FROM assessment_classes t
-                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
-                     WHERE t.assessment_id = a.id
-                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
-                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
-                                      AND e.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))
-                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
-                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))))))
+         AND a.id IN (SELECT w.assessment_id FROM learner_work(sqlc.arg(learner_ids)::bigint[]) w)))
   AND (NOT sqlc.arg(published_only)::boolean OR a.is_published)
   AND (NOT sqlc.arg(mine_only)::boolean OR a.created_by_id = sqlc.arg(viewer_id))
 ORDER BY a.created_at DESC, a.id DESC
@@ -76,14 +62,7 @@ WHERE a.id = sqlc.arg(id)
                          WHERE m.user_id = a.created_by_id AND m.status = 'active'
                            AND m.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))))
        OR (sqlc.arg(as_learner)::boolean
-         AND EXISTS (SELECT 1 FROM assessment_classes t
-                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
-                     WHERE t.assessment_id = a.id
-                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
-                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
-                                      AND e.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))
-                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
-                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))))))
+         AND a.id IN (SELECT w.assessment_id FROM learner_work(sqlc.arg(learner_ids)::bigint[]) w)))
   AND (NOT sqlc.arg(published_only)::boolean OR a.is_published);
 
 -- name: CreateAssessment :one

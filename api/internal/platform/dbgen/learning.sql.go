@@ -224,14 +224,7 @@ WHERE ((NOT $1::boolean
                          WHERE m.user_id = a.created_by_id AND m.status = 'active'
                            AND m.institution_id = ANY($3::bigint[]))))
        OR ($1::boolean
-         AND EXISTS (SELECT 1 FROM assessment_classes t
-                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
-                     WHERE t.assessment_id = a.id
-                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
-                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
-                                      AND e.student_id = ANY($4::bigint[]))
-                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
-                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY($4::bigint[]))))))
+         AND a.id IN (SELECT w.assessment_id FROM learner_work($4::bigint[]) w)))
   AND (NOT $5::boolean OR a.is_published)
   AND (NOT $6::boolean OR a.created_by_id = $2)
 `
@@ -246,7 +239,7 @@ type CountVisibleAssessmentsParams struct {
 }
 
 // Staff see their own work and their schools' work; a learner (or a parent, for their children) sees
-// only work set for a class they are enrolled in, or a class space they joined (assessment_classes).
+// only work set for a class they are enrolled in or a class space they joined, and what they handed in (learner_work).
 func (q *Queries) CountVisibleAssessments(ctx context.Context, arg CountVisibleAssessmentsParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countVisibleAssessments,
 		arg.AsLearner,
@@ -422,14 +415,7 @@ WHERE a.id = $1
                          WHERE m.user_id = a.created_by_id AND m.status = 'active'
                            AND m.institution_id = ANY($4::bigint[]))))
        OR ($2::boolean
-         AND EXISTS (SELECT 1 FROM assessment_classes t
-                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
-                     WHERE t.assessment_id = a.id
-                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
-                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
-                                      AND e.student_id = ANY($5::bigint[]))
-                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
-                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY($5::bigint[]))))))
+         AND a.id IN (SELECT w.assessment_id FROM learner_work($5::bigint[]) w)))
   AND (NOT $6::boolean OR a.is_published)
 `
 
@@ -800,14 +786,7 @@ WHERE ((NOT $1::boolean
                          WHERE m.user_id = a.created_by_id AND m.status = 'active'
                            AND m.institution_id = ANY($3::bigint[]))))
        OR ($1::boolean
-         AND EXISTS (SELECT 1 FROM assessment_classes t
-                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
-                     WHERE t.assessment_id = a.id
-                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
-                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
-                                      AND e.student_id = ANY($4::bigint[]))
-                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
-                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY($4::bigint[]))))))
+         AND a.id IN (SELECT w.assessment_id FROM learner_work($4::bigint[]) w)))
   AND (NOT $5::boolean OR a.is_published)
   AND (NOT $6::boolean OR a.created_by_id = $2)
 ORDER BY a.created_at DESC, a.id DESC

@@ -76,7 +76,11 @@ func (h *Handler) moderate(w http.ResponseWriter, r *http.Request) {
 		if err := schoolterm.Open(r.Context(), dbgen.New(tx), in.Term); err != nil {
 			return err
 		}
-		changed, err := v.setMark(r.Context(), tx, in, false)
+		graded, err := scaleFor(r.Context(), tx, in.Class)
+		if err != nil {
+			return err
+		}
+		changed, err := v.setMark(r.Context(), tx, in, graded, false)
 		if err != nil || !changed {
 			return err
 		}
@@ -103,7 +107,7 @@ func (in moderationIn) problem() error {
 
 // setMark changes a learner's mark and keeps the old one with the reason. A mark on a published card changes only when
 // that card is being corrected. It reports whether the mark is a different one.
-func (v viewer) setMark(ctx context.Context, tx pgx.Tx, in moderationIn, correcting bool) (bool, error) {
+func (v viewer) setMark(ctx context.Context, tx pgx.Tx, in moderationIn, graded scale, correcting bool) (bool, error) {
 	var mark int64
 	var old float64
 	var published bool
@@ -119,10 +123,6 @@ func (v viewer) setMark(ctx context.Context, tx pgx.Tx, in moderationIn, correct
 	}
 	if published && !correcting {
 		return false, errPublished
-	}
-	graded, err := scaleFor(ctx, tx, in.Class)
-	if err != nil {
-		return false, err
 	}
 	g := graded.grade(*in.Mark)
 	if _, err := tx.Exec(ctx, `UPDATE grading_subjectgrade SET summative_score = $2, total_score = $2, formative_score = 0,
@@ -313,13 +313,11 @@ func marksReady(ctx context.Context, tx pgx.Tx, class, term int64) error {
 	}
 	var missing, toReview int
 	if err := tx.QueryRow(ctx, `SELECT
-		  (SELECT count(*) FROM classes_classenrollment e CROSS JOIN unnest($3::bigint[]) AS s(id)
-		    WHERE e.enrolled_class_id = $1 AND e.status = 'active'
-		      AND NOT EXISTS (SELECT 1 FROM grading_reportcard rc WHERE rc.student_id = e.student_id AND rc.term_id = $2 AND rc.is_published)
+		  (SELECT count(*) FROM `+members+` e CROSS JOIN unnest($3::bigint[]) AS s(id)
+		    WHERE NOT EXISTS (SELECT 1 FROM grading_reportcard rc WHERE rc.student_id = e.student_id AND rc.term_id = $2 AND rc.is_published)
 		      AND NOT EXISTS (SELECT 1 FROM grading_subjectgrade g
 		      WHERE g.student_id = e.student_id AND g.assigned_class_id = $1 AND g.term_id = $2 AND g.subject_id = s.id)),
-		  (SELECT count(*) FROM grading_subjectgrade g JOIN classes_classenrollment e ON e.student_id = g.student_id
-		      AND e.enrolled_class_id = $1 AND e.status = 'active'
+		  (SELECT count(*) FROM grading_subjectgrade g JOIN `+members+` e ON e.student_id = g.student_id
 		    WHERE g.assigned_class_id = $1 AND g.term_id = $2 AND g.subject_id = ANY($3) AND g.total_score < $4
 		      AND NOT EXISTS (SELECT 1 FROM school_report_moderations m WHERE m.mark_id = g.id))`,
 		class, term, ids, graded.pass).Scan(&missing, &toReview); err != nil {

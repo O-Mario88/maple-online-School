@@ -74,14 +74,9 @@ func (h *Handler) Mount(r chi.Router) {
 	})
 }
 
-// Visible is the rule for which work a learner sees, as the assessments API applies it: published work set for a
-// class they are actively enrolled in, or a class space they joined.
-const Visible = `a.is_published AND EXISTS (
-	SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
-	WHERE t.assessment_id = a.id
-	  AND (EXISTS (SELECT 1 FROM classes_classenrollment e
-	               WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active' AND e.student_id = $1)
-	       OR EXISTS (SELECT 1 FROM teacher_class_space_members sm WHERE sm.space_id = t.space_id AND sm.student_id = $1)))`
+// Visible is the rule for which work a learner sees, as the assessments API applies it: published work set for a class
+// they are in or a class space they joined, and what they handed in wherever they are now.
+const Visible = `a.is_published AND a.id IN (SELECT w.assessment_id FROM learner_work(ARRAY[$1::bigint]) w)`
 
 func learner(w http.ResponseWriter, r *http.Request) (identity.User, bool) {
 	user := identity.UserFrom(r.Context())

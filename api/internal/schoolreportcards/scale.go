@@ -3,6 +3,7 @@ package schoolreportcards
 import (
 	"context"
 	"math"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -50,6 +51,8 @@ func gradeOf(mark float64, primary bool) grade {
 const (
 	primaryScale = "Maple's primary scale, not a national one"
 	ncdcScale    = "Uganda's NCDC scale"
+	// ownScale follows the name of a scale of the school's own.
+	ownScale = ", the school's own"
 )
 
 // scale grades a class's marks and holds the pass mark below which a mark needs review.
@@ -67,16 +70,40 @@ func scaleFor(ctx context.Context, tx pgx.Tx, class int64) (scale, error) {
 		return scale{}, err
 	}
 	if ok {
-		return scale{name: own.Name + ", the school's own", pass: own.PassMark, grade: func(mark float64) grade {
-			g := own.Of(mark)
-			return grade{g.Letter, g.Descriptor}
-		}}, nil
+		return schoolScale(own), nil
 	}
 	primary, err := isPrimary(ctx, tx, class)
 	if err != nil {
 		return scale{}, err
 	}
 	return mapleScale(primary), nil
+}
+
+// schoolScale is one of the school's own scales.
+func schoolScale(own gradescale.Scale) scale {
+	return scale{name: own.Name + ownScale, pass: own.PassMark, grade: func(mark float64) grade {
+		g := own.Of(mark)
+		return grade{g.Letter, g.Descriptor}
+	}}
+}
+
+// scaleOf is the scale a card says it was issued on, so correcting one mark never moves the others to a scale the school
+// took up later. A card that names none, or one the school no longer has, is graded on the scale in use.
+func scaleOf(ctx context.Context, tx pgx.Tx, class int64, issuedOn string) (scale, error) {
+	switch issuedOn {
+	case primaryScale, ncdcScale:
+		return mapleScale(issuedOn == primaryScale), nil
+	}
+	if name, ok := strings.CutSuffix(issuedOn, ownScale); ok {
+		own, found, err := gradescale.Named(ctx, tx, class, name)
+		if err != nil {
+			return scale{}, err
+		}
+		if found {
+			return schoolScale(own), nil
+		}
+	}
+	return scaleFor(ctx, tx, class)
 }
 
 // mapleScale is Maple's own scale: the primary scale for a primary class, else Uganda's NCDC scale.

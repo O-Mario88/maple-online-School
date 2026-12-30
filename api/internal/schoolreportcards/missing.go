@@ -15,7 +15,7 @@ func notAssessed(ctx context.Context, tx pgx.Tx, class, term int64) (map[int64][
 		SELECT e.student_id, a.title || ' (' || s.name || ' ' || a.kind || ')'
 		FROM classes_class c
 		JOIN scheduling_academicterm t ON t.id = $2
-		JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.status = 'active'
+		JOIN `+members+` e ON true
 		JOIN learning_activities a ON a.institution_id = c.institution_id AND a.class_level_id = c.class_level_id
 		  AND a.origin = 'school' AND a.kind IN ('practical', 'project') AND a.status = 'published' AND NOT a.follow_up_only
 		  AND (a.due_at AT TIME ZONE 'Africa/Kampala')::date BETWEEN t.start_date AND t.end_date

@@ -174,8 +174,17 @@ const cardClass = `CASE WHEN c.institution_subject_id IS NULL THEN c.title ELSE 
 const TermYear = `COALESCE((SELECT substring(y.name from '\d{4}')::int FROM school_academic_years y WHERE y.id = t.academic_year_id),
 	extract(year FROM t.start_date)::int)`
 
-// buildCards makes every learner's card from their marks, ranking those who have any by average.
+// buildCards makes every learner's card from their marks on the scale in use, ranking those who have any by average.
 func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]card, error) {
+	graded, err := scaleFor(ctx, tx, class)
+	if err != nil {
+		return nil, err
+	}
+	return cardsOn(ctx, tx, school, class, term, graded)
+}
+
+// cardsOn is buildCards on a scale already chosen.
+func cardsOn(ctx context.Context, tx pgx.Tx, school, class, term int64, graded scale) ([]card, error) {
 	var base card
 	if err := tx.QueryRow(ctx, `SELECT i.name, `+cardClass+`, t.name, `+TermYear+`
 		FROM classes_class c JOIN institutions_institution i ON i.id = c.institution_id
@@ -185,10 +194,6 @@ func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]ca
 	}
 	base.ClassID, base.TermID, base.SchoolID = class, term, school
 	base.termNumber = termNumber(base.Term, term)
-	graded, err := scaleFor(ctx, tx, class)
-	if err != nil {
-		return nil, err
-	}
 	base.Scale = graded.name
 	missing, err := notAssessed(ctx, tx, class, term)
 	if err != nil {

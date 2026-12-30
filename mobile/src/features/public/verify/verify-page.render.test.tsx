@@ -36,6 +36,7 @@ const issued = {
 const mockCards: Record<string, ReportCardState> = {
   'MLP-2026-T3-MLP-UG-2026-0-7KQ2M': { status: 'ready', check: issued },
   'MLP-2026-T3-CHANGED-1': { status: 'ready', check: { valid: false, verification: 'MLP-2026-T3-CHANGED-1' } },
+  'MLP-2026-T3-OLD-1': { status: 'ready', check: { ...issued, verification: 'MLP-2026-T3-OLD-1', replaced: '2026-12-20' } },
   'MLP-2026-T3-NONE-1': { status: 'missing' },
 };
 
@@ -146,6 +147,14 @@ describe('the report card check on a real build', () => {
     await draw();
     await check('mlp-2026-t3-changed-1');
     expect(await screen.findByText('This report card has been changed')).toBeTruthy();
+    expect(screen.queryByText('This report card is genuine')).toBeNull();
+  });
+
+  it('says when a report card was replaced by a corrected one, and never calls it genuine', async () => {
+    await draw();
+    await check('MLP-2026-T3-OLD-1');
+    expect(await screen.findByText('This report card was replaced')).toBeTruthy();
+    expect(screen.getByText(/corrected edition on 20 Dec 2026/)).toBeTruthy();
     expect(screen.queryByText('This report card is genuine')).toBeNull();
   });
 

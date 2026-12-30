@@ -13683,11 +13683,11 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [term, class, subject, student, mark, reason], properties: { term: { type: integer, format: int64 }, class: { type: integer, format: int64 }, subject: { type: integer, format: int64 }, student: { type: integer, format: int64 }, mark: { type: number, minimum: 0, maximum: 100 }, reason: { type: string, minLength: 1, maxLength: 500 } } }
+            schema: { type: object, required: [term, class, subject, student, mark], properties: { term: { type: integer, format: int64 }, class: { type: integer, format: int64 }, subject: { type: integer, format: int64 }, student: { type: integer, format: int64 }, mark: { type: number, minimum: 0, maximum: 100 }, reason: { type: string, minLength: 1, maxLength: 500, description: Needed unless this is a preview }, preview: { type: boolean, description: Answers what the correction would do and changes nothing } } }
       responses:
         "200":
           description: The new edition
-          content: { application/json: { schema: { type: object, required: [student, edition, verification, places_changed], properties: { student: { type: integer, format: int64 }, edition: { type: integer }, verification: { type: string }, places_changed: { type: array, items: { type: integer, format: int64 }, description: Classmates whose place would now differ } } } } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/ReportCardCorrected" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -16321,6 +16321,33 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "410": { $ref: "#/components/responses/InvitationLinkGone" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/schools/{school}/year-move/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: The learners a school has still to move up, once every term of its year is closed. For the school's leaders.
+      responses:
+        "200": { description: The year and its learners, content: { application/json: { schema: { $ref: "#/components/schemas/YearMove" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Move learners up a class, keep them in theirs, or end their place; all of those sent or none
+      description: Their marks, report cards and work stay theirs. Each learner is decided once a year.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/YearMoveInput" } } }
+      responses:
+        "200":
+          description: Moved
+          content:
+            application/json:
+              schema: { type: object, required: [moved], properties: { moved: { type: integer } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: The list has changed (list_changed), or a class has no place left (class_full)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/schools/{school}/sign-in-badges/:
     parameters:
       - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -28274,6 +28301,60 @@ components:
           properties:
             name: { type: string }
             start_date: { type: string, format: date }
+    YearMove:
+      type: object
+      required: [year_id, year, next_year, levels]
+      properties:
+        year_id: { type: integer, format: int64, description: 0 while no year is over. }
+        year: { type: string }
+        next_year: { type: string }
+        levels:
+          type: array
+          items:
+            type: object
+            required: [id, name, next, streams, learners]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              next: { type: string, description: "The level after it; empty for the last the school teaches, whose learners leave." }
+              streams:
+                type: array
+                description: The next level's classes.
+                items:
+                  type: object
+                  required: [id, name]
+                  properties:
+                    id: { type: integer, format: int64 }
+                    name: { type: string }
+              learners:
+                type: array
+                items:
+                  type: object
+                  required: [id, name, class, average, stream_id]
+                  properties:
+                    id: { type: integer, format: int64 }
+                    name: { type: string }
+                    class: { type: string }
+                    average: { type: integer, nullable: true, description: "Their average over the year's terms; null when nothing was assessed." }
+                    stream_id: { type: integer, format: int64, nullable: true, description: The class they would move to. }
+    YearMoveInput:
+      type: object
+      additionalProperties: false
+      required: [year_id, learners]
+      properties:
+        year_id: { type: integer, format: int64 }
+        learners:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: object
+            additionalProperties: false
+            required: [learner_id, next]
+            properties:
+              learner_id: { type: integer, format: int64 }
+              next: { type: string, enum: [up, stay, leave] }
+              stream_id: { type: integer, format: int64, description: "The class they move to, for up." }
     TermTally:
       type: object
       required: [done, of]
@@ -32678,7 +32759,7 @@ components:
         free: { $ref: "#/components/schemas/SchoolTimetablePeriod" }
     SchoolReportCardsPage:
       type: object
-      required: [terms, term, classes, class, subjects, subject, learners, counts, can_mark, signoffs, activity]
+      required: [terms, term, classes, class, subjects, subject, learners, counts, can_mark, can_correct, signoffs, activity]
       properties:
         terms: { type: array, items: { $ref: "#/components/schemas/SchoolReportCardsTerm" } }
         term: { oneOf: [{ $ref: "#/components/schemas/SchoolReportCardsTerm" }, { type: "null" }] }
@@ -32716,6 +32797,7 @@ components:
           required: [learners, subjects, submitted, pending, needs_review, published, signed]
           properties: { learners: { type: integer }, subjects: { type: integer }, submitted: { type: integer }, pending: { type: integer }, needs_review: { type: integer }, published: { type: integer }, signed: { type: integer, description: The published cards signed into the Maple Learning Passport } }
         can_mark: { type: boolean, description: Whether the viewer may enter the subject's marks }
+        can_correct: { type: boolean, description: Whether the viewer may correct a mark on a published card }
         signoffs:
           type: array
           items: { type: object, required: [step, by, at], properties: { step: { type: string, enum: [moderation, class_teacher, head_teacher] }, by: { type: string }, at: { type: string, format: date-time } } }
@@ -32766,6 +32848,16 @@ components:
         published_at: { type: [string, "null"], format: date-time }
         verification: { type: string, description: "The Learning Passport ID, or empty before publishing" }
         verify_path: { type: string, description: "The app page that checks the card, which its QR code opens" }
+    ReportCardCorrected:
+      type: object
+      required: [student, edition, verification, position_was, position, places_changed]
+      properties:
+        student: { type: integer, format: int64 }
+        edition: { type: integer }
+        verification: { type: string, description: The new card's ID; empty in a preview. }
+        position_was: { type: integer, description: The learner's place in class before the correction. }
+        position: { type: integer }
+        places_changed: { type: array, items: { type: integer, format: int64 }, description: Classmates whose place would now differ. }
     ReportCardCheck:
       type: object
       required: [valid, verification]

@@ -50,6 +50,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Delete(leavePath, h.keep)
 		r.Get(letterPath, h.letter)
 		r.Post(badgesPath, h.makeBadges)
+		r.Get(yearMovePath, h.yearMove)
+		r.Post(yearMovePath, h.moveUp)
 		r.With(identity.RateLimit(inviteLimit, inviteWindow)).Post(invitePath, h.invite)
 		r.Get(minePath, h.mine)
 		r.Post(answerPath, h.answer)

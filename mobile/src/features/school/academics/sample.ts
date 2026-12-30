@@ -197,5 +197,5 @@ export function useSampleStructure(sample: Structure, rosters: Readonly<Record<n
     setStored((was) => ({ ...was, terms: was.terms.map((t) => (t.id === id ? { ...t, status: 'completed' as const, progress: 100, closed: true } : t)) }));
     return null;
   }, []);
-  return { s, live: { chooseYear: setYear, save, closing, closeTerm, exportSheet, exporting: false, importTemplate, roster } };
+  return { s, live: { chooseYear: setYear, save, closing, closeTerm, yearMove: null, moveUp: async () => null, exportSheet, exporting: false, importTemplate, roster } };
 }

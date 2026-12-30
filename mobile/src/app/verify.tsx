@@ -59,7 +59,7 @@ function CertificateView({ c, verdict }: { c: Shown; verdict: Verdict }) {
   );
 }
 
-/** A school report card's Learning Passport check: genuine as signed, changed since, or no such card. */
+/** A school report card's Learning Passport check: genuine as signed, replaced by a corrected edition, changed since, or no such card. */
 function ReportCardResult({ code }: { code: string }) {
   const found = useReportCardCheck(code);
   if (found.status === 'idle') return null;
@@ -73,7 +73,11 @@ function ReportCardResult({ code }: { code: string }) {
   }
   return (
     <>
-      <Banner tone="good" title="This report card is genuine" body="It matches the card the school signed into the Maple Learning Passport." />
+      {c.replaced ? (
+        <Banner tone="danger" title="This report card was replaced" body={`The school signed this card, then published a corrected edition on ${printed(c.replaced)}. Ask for the new card: this one is no longer in force.`} />
+      ) : (
+        <Banner tone="good" title="This report card is genuine" body="It matches the card the school signed into the Maple Learning Passport." />
+      )}
       <Card title={`${c.term ?? ''} report card`} subtitle={c.school} icon="clipboard">
         <KeyValue
           items={[

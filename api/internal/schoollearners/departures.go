@@ -194,19 +194,13 @@ func end(ctx context.Context, tx pgx.Tx, departure int64) error {
 			WHERE institution_id = $1 AND user_id = $2 AND role = 'student'`, []any{school, learner}},
 		{"leave the classes", `UPDATE classes_classenrollment e SET status = 'suspended' FROM classes_class c
 			WHERE c.id = e.enrolled_class_id AND c.institution_id = $1 AND e.student_id = $2 AND e.status IN ('active', 'paused')`, []any{school, learner}},
-		{"leave the squads", `WITH gone AS (
-			UPDATE study_squad_members m SET removed_at = now(), removed_by = $3, removed_reason = 'Left the school'
-			  FROM study_squads s JOIN classes_class c ON c.id = s.class_id
-			 WHERE s.id = m.squad_id AND c.institution_id = $1 AND m.user_id = $2 AND m.removed_at IS NULL RETURNING m.squad_id)
-			INSERT INTO study_squad_events (squad_id, actor_id, kind, learner_id, reason)
-			SELECT squad_id, $3, 'member_removed', $2, 'Left the school' FROM gone`, []any{school, learner, staff}},
-		{"withdraw squad invitations", `UPDATE study_squad_invitations v SET status = 'withdrawn', answered_at = now()
-			  FROM study_squads s JOIN classes_class c ON c.id = s.class_id
-			 WHERE s.id = v.squad_id AND c.institution_id = $1 AND v.learner_id = $2 AND v.status = 'open'`, []any{school, learner}},
 	} {
 		if _, err := tx.Exec(ctx, step.sql, step.args...); err != nil {
 			return fmt.Errorf("%s: %w", step.what, err)
 		}
+	}
+	if err := leaveGroups(ctx, tx, school, learner, staff, 0, "Left the school"); err != nil {
+		return err
 	}
 	q := dbgen.New(tx)
 	if err := inbox.NotifyFamily(ctx, q, learner, inbox.Note{Kind: "school_place_ended", Link: "/",
@@ -220,6 +214,29 @@ func end(ctx context.Context, tx pgx.Tx, departure int64) error {
 			Body:  "They are off your class lists and registers. Their marks and work stay in your records."}); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// leaveGroups takes a learner out of the school's study squads and class spaces, and withdraws their invitations to
+// squads: those of one class level's classes, or of every class when level is 0.
+func leaveGroups(ctx context.Context, tx pgx.Tx, school, learner int64, staff *int64, level int64, why string) error {
+	if _, err := tx.Exec(ctx, `WITH gone AS (
+		UPDATE study_squad_members m SET removed_at = now(), removed_by = $3, removed_reason = $5
+		  FROM study_squads s JOIN classes_class c ON c.id = s.class_id
+		 WHERE s.id = m.squad_id AND c.institution_id = $1 AND m.user_id = $2 AND m.removed_at IS NULL AND $4::bigint IN (0, c.class_level_id) RETURNING m.squad_id)
+		INSERT INTO study_squad_events (squad_id, actor_id, kind, learner_id, reason)
+		SELECT squad_id, $3, 'member_removed', $2, $5 FROM gone`, school, learner, staff, level, why); err != nil {
+		return fmt.Errorf("leave the squads: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE study_squad_invitations v SET status = 'withdrawn', answered_at = now()
+		  FROM study_squads s JOIN classes_class c ON c.id = s.class_id
+		 WHERE s.id = v.squad_id AND c.institution_id = $1 AND v.learner_id = $2 AND v.status = 'open' AND $3::bigint IN (0, c.class_level_id)`, school, learner, level); err != nil {
+		return fmt.Errorf("withdraw squad invitations: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM teacher_class_space_members m USING teacher_class_spaces s, classes_class c
+		 WHERE s.id = m.space_id AND c.id = s.class_id AND c.institution_id = $1 AND m.student_id = $2 AND $3::bigint IN (0, c.class_level_id)`, school, learner, level); err != nil {
+		return fmt.Errorf("leave the class spaces: %w", err)
 	}
 	return nil
 }

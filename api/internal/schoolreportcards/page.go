@@ -80,6 +80,8 @@ type pageJSON struct {
 	Activity []activityJSON `json:"activity"`
 	// CanMark is whether the viewer may enter the subject's marks.
 	CanMark bool `json:"can_mark"`
+	// CanCorrect is whether the viewer may correct a mark on a published card.
+	CanCorrect bool `json:"can_correct"`
 }
 
 // page is GET /: the class's learners and their marks in a subject this term, with the pickers' choices.
@@ -142,7 +144,7 @@ func (v viewer) fill(ctx context.Context, tx pgx.Tx, out *pageJSON, termID, clas
 	if out.Subject == nil {
 		return nil
 	}
-	out.CanMark = role.marks(out.Subject.ID)
+	out.CanMark, out.CanCorrect = role.marks(out.Subject.ID), v.is(approvers)
 	graded, err := scaleFor(ctx, tx, out.Class.ID)
 	if err != nil {
 		return err
@@ -174,7 +176,7 @@ func (v viewer) fill(ctx context.Context, tx pgx.Tx, out *pageJSON, termID, clas
 // published marks each learner whose card for the term is published and counts the cards, and those signed.
 func published(ctx context.Context, tx pgx.Tx, out *pageJSON) error {
 	rows, err := tx.Query(ctx, `SELECT rc.student_id, COALESCE(rc.passport, '') <> '' FROM grading_reportcard rc
-		JOIN classes_classenrollment e ON e.student_id = rc.student_id AND e.enrolled_class_id = $1 AND e.status = 'active'
+		JOIN `+members+` e ON e.student_id = rc.student_id
 		WHERE rc.term_id = $2 AND rc.is_published`, out.Class.ID, out.Term.ID)
 	if err != nil {
 		return fmt.Errorf("the published cards: %w", err)
@@ -350,11 +352,10 @@ func isPrimary(ctx context.Context, tx pgx.Tx, class int64) (bool, error) {
 func learners(ctx context.Context, tx pgx.Tx, class, term, subject int64, graded scale) ([]learnerJSON, error) {
 	rows, err := tx.Query(ctx, `SELECT u.id, u.full_name, coalesce(sp.student_id_number, ''), g.total_score::float8,
 		  coalesce(g.teacher_remarks, ''), EXISTS (SELECT 1 FROM school_report_moderations m WHERE m.mark_id = g.id)
-		FROM classes_classenrollment e
+		FROM `+members+` e
 		JOIN accounts_user u ON u.id = e.student_id
 		LEFT JOIN accounts_studentprofile sp ON sp.user_id = u.id
 		LEFT JOIN grading_subjectgrade g ON g.student_id = u.id AND g.assigned_class_id = $1 AND g.term_id = $2 AND g.subject_id = $3
-		WHERE e.enrolled_class_id = $1 AND e.status = 'active'
 		ORDER BY nullif(sp.student_id_number, '') NULLS LAST, u.full_name, u.id`, class, term, subject)
 	if err != nil {
 		return nil, fmt.Errorf("the class's learners: %w", err)

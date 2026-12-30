@@ -13,6 +13,7 @@ import { toast } from '@/lib/toast';
 import { useLiveLeadership } from './LiveLeadership';
 import { importedLine, type Structure, type StructureLive, type Writes } from './structure';
 import { STRUCTURE_TITLE, StructureBody, StructureFrame, structureSubtitle } from './StructureViews';
+import type { YearMove } from './year-move';
 
 const BASE = '/api/v1/schools/{school}/academic-structure' as const;
 
@@ -41,6 +42,13 @@ const SEND: { [K in keyof Writes]: Send<K> } = {
 
 async function loadStructure(school: number, year: number): Promise<Structure> {
   const { data, error } = await api.GET(`${BASE}/`, { params: { path: { school }, query: year ? { year } : {} } });
+  if (error || !data) throw new Error(error?.detail ?? FAILED);
+  return data;
+}
+
+/** The learners still to move up from the year that is over. */
+async function loadYearMove(school: number): Promise<YearMove> {
+  const { data, error } = await api.GET('/api/v1/schools/{school}/year-move/', { params: { path: { school } } });
   if (error || !data) throw new Error(error?.detail ?? FAILED);
   return data;
 }
@@ -102,6 +110,15 @@ function SchoolStructure({ school }: { school: SchoolRef }) {
     },
     [school.id, client],
   );
+  const waiting = useQuery({ queryKey: ['school', school.id, 'year-move'], queryFn: () => loadYearMove(school.id) });
+  const moveUp = useCallback<StructureLive['moveUp']>(
+    async (body) => {
+      const why = await attempt(() => api.POST('/api/v1/schools/{school}/year-move/', { params: { path: { school: school.id } }, body }));
+      await client.invalidateQueries();
+      return why;
+    },
+    [school.id, client],
+  );
   const importTemplate = useCallback<StructureLive['importTemplate']>(async () => {
     const { data, error } = await api.POST(`${BASE}/template/`, { params: { path: { school: school.id } } });
     if (error || !data) return error?.detail ?? FAILED;
@@ -109,7 +126,7 @@ function SchoolStructure({ school }: { school: SchoolRef }) {
     return importedLine(data);
   }, [school.id, client]);
   const { arrange, ...below } = useLiveLeadership(school.id);
-  if (page.data && !page.isError) return <StructureBody me={me} s={page.data} live={{ chooseYear: setYear, save, closing, closeTerm, importTemplate, roster: loadRoster, arrange, ...exported }} phone={!wide} {...below} />;
+  if (page.data && !page.isError) return <StructureBody me={me} s={page.data} live={{ chooseYear: setYear, save, closing, closeTerm, yearMove: waiting.data ?? null, moveUp, importTemplate, roster: loadRoster, arrange, ...exported }} phone={!wide} {...below} />;
   return (
     <StructureFrame me={me} phone={!wide} place={school.name} subtitle={structureSubtitle('')}>
       {page.isError ? (

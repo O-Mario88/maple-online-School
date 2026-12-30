@@ -18,6 +18,7 @@ import type { Leadership, LeadershipActions } from './leadership';
 import { useSampleStructure } from './sample';
 import { type LevelChoice, startLevel, type Structure, type StructureLive, type TabKey, TABS, TEMPLATE_ROW, tiles as tilesOf, type Unit, UNITS } from './structure';
 import { CloseTermBox } from './CloseTermBox';
+import { MoveUpBox } from './MoveUpBox';
 import { CampusForm, StreamForm, TermForm, YearForm } from './StructureForms';
 import { FrameworkForm, ScaleForm } from './StructureGradingForms';
 import { ClassSheet, StructureLeadership } from './StructureLeadership';
@@ -87,7 +88,7 @@ interface BodyProps {
   sheets?: ReactNode;
 }
 
-type Open = { unit: Unit; id: number } | { subject: number } | { subjectClass: number } | 'menu' | 'closing' | null;
+type Open = { unit: Unit; id: number } | { subject: number } | { subjectClass: number } | 'menu' | 'closing' | 'moving' | null;
 
 export function StructureBody({ me, s, live, phone, leadership, actions, sheets }: BodyProps) {
   const { width } = useWindowDimensions();
@@ -149,7 +150,7 @@ export function StructureBody({ me, s, live, phone, leadership, actions, sheets 
           {tab === 'competencies' ? <CompetenciesTab s={s} onOpen={openUnit} /> : null}
         </Card>
         <View style={[st.rail, room === 'wide' && st.side]}>
-          <CalendarCard s={s} today={today} onCloseTerm={() => setOpen('closing')} />
+          <CalendarCard s={s} today={today} onCloseTerm={() => setOpen('closing')} moving={live.yearMove} onMoveUp={() => setOpen('moving')} />
           <GradingCard s={s} level={level} />
         </View>
       </View>
@@ -169,6 +170,7 @@ export function StructureBody({ me, s, live, phone, leadership, actions, sheets 
         {subject !== null ? <SubjectForm key={subject} s={s} level={level} id={subject} live={live} onClose={close} /> : null}
       </FormSheet>
       {subjectClass !== null ? <SubjectClassBox key={subjectClass} s={s} id={subjectClass} live={live} onClose={close} /> : null}
+      {open === 'moving' && live.yearMove ? <MoveUpBox year={live.yearMove} live={live} onClose={close} /> : null}
       {open === 'closing' && running ? <CloseTermBox s={s} term={running} live={live} onClose={close} /> : null}
     </StructureFrame>
   );

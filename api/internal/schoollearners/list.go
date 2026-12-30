@@ -48,6 +48,8 @@ type Stream struct {
 	Capacity       *int           `json:"capacity"`
 	Enrolled       int            `json:"enrolled"`
 	SubjectClasses []SubjectClass `json:"subject_classes"`
+
+	levelID int64
 }
 
 // SubjectClass is one subject's class of a stream. Core says every learner of the class takes it.
@@ -186,7 +188,7 @@ func Streams(ctx context.Context, db dbgen.DBTX, school int64) ([]Stream, error)
 		if !s.IsActive {
 			continue
 		}
-		one := Stream{ID: s.ID, Name: s.Name, ClassLevel: s.ClassLevel, Teacher: s.Teacher, Capacity: s.Capacity, Enrolled: s.Enrolled, SubjectClasses: []SubjectClass{}}
+		one := Stream{ID: s.ID, Name: s.Name, ClassLevel: s.ClassLevel, Teacher: s.Teacher, Capacity: s.Capacity, Enrolled: s.Enrolled, SubjectClasses: []SubjectClass{}, levelID: s.ClassLevelID}
 		for _, c := range taught {
 			if c.StreamID != nil && *c.StreamID == s.ID {
 				one.SubjectClasses = append(one.SubjectClasses, SubjectClass{ID: c.ID, Name: c.Name, Teacher: c.Teacher, Core: c.Core})

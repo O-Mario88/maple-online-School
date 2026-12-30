@@ -37419,7 +37419,10 @@ export interface paths {
                         /** Format: int64 */
                         student: number;
                         mark: number;
-                        reason: string;
+                        /** @description Needed unless this is a preview */
+                        reason?: string;
+                        /** @description Answers what the correction would do and changes nothing */
+                        preview?: boolean;
                     };
                 };
             };
@@ -37430,14 +37433,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            /** Format: int64 */
-                            student: number;
-                            edition: number;
-                            verification: string;
-                            /** @description Classmates whose place would now differ */
-                            places_changed: number[];
-                        };
+                        "application/json": components["schemas"]["ReportCardCorrected"];
                     };
                 };
                 400: components["responses"]["BadRequest"];
@@ -44667,6 +44663,91 @@ export interface paths {
                 404: components["responses"]["NotFound"];
                 410: components["responses"]["InvitationLinkGone"];
                 429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/year-move/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /** The learners a school has still to move up, once every term of its year is closed. For the school's leaders. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The year and its learners */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["YearMove"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Move learners up a class, keep them in theirs, or end their place; all of those sent or none
+         * @description Their marks, report cards and work stay theirs. Each learner is decided once a year.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["YearMoveInput"];
+                };
+            };
+            responses: {
+                /** @description Moved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            moved: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The list has changed (list_changed), or a class has no place left (class_full) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -71477,6 +71558,56 @@ export interface components {
                 start_date: string;
             } | null;
         };
+        YearMove: {
+            /**
+             * Format: int64
+             * @description 0 while no year is over.
+             */
+            year_id: number;
+            year: string;
+            next_year: string;
+            levels: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** @description The level after it; empty for the last the school teaches, whose learners leave. */
+                next: string;
+                /** @description The next level's classes. */
+                streams: {
+                    /** Format: int64 */
+                    id: number;
+                    name: string;
+                }[];
+                learners: {
+                    /** Format: int64 */
+                    id: number;
+                    name: string;
+                    class: string;
+                    /** @description Their average over the year's terms; null when nothing was assessed. */
+                    average: number | null;
+                    /**
+                     * Format: int64
+                     * @description The class they would move to.
+                     */
+                    stream_id: number | null;
+                }[];
+            }[];
+        };
+        YearMoveInput: {
+            /** Format: int64 */
+            year_id: number;
+            learners: {
+                /** Format: int64 */
+                learner_id: number;
+                /** @enum {string} */
+                next: "up" | "stay" | "leave";
+                /**
+                 * Format: int64
+                 * @description The class they move to, for up.
+                 */
+                stream_id?: number;
+            }[];
+        };
         TermTally: {
             done: number;
             of: number;
@@ -75848,6 +75979,8 @@ export interface components {
             };
             /** @description Whether the viewer may enter the subject's marks */
             can_mark: boolean;
+            /** @description Whether the viewer may correct a mark on a published card */
+            can_correct: boolean;
             signoffs: {
                 /** @enum {string} */
                 step: "moderation" | "class_teacher" | "head_teacher";
@@ -75938,6 +76071,18 @@ export interface components {
             verification: string;
             /** @description The app page that checks the card, which its QR code opens */
             verify_path: string;
+        };
+        ReportCardCorrected: {
+            /** Format: int64 */
+            student: number;
+            edition: number;
+            /** @description The new card's ID; empty in a preview. */
+            verification: string;
+            /** @description The learner's place in class before the correction. */
+            position_was: number;
+            position: number;
+            /** @description Classmates whose place would now differ. */
+            places_changed: number[];
         };
         /** @description When valid, the card's Learning Passport as issued. */
         ReportCardCheck: {
