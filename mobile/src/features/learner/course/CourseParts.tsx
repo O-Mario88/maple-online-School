@@ -1,16 +1,17 @@
 import { Image } from '@/components/picture';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { DomainChip } from '@/features/learner/cbc/CbcParts';
 import { Bar, panel } from '@/features/learner/dashboard/DashParts';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
+import { toast } from '@/lib/toast';
 
 import type { Picture } from '@/components/picture';
 
-import { completedText, type Course, type CourseLesson, type CourseModule } from './course-data';
+import { completedText, type Course, type CourseLesson, type CourseModule, lessonHref } from './course-data';
 
 /** The strip of squad faces the design draws, and how many members it pictures. */
 const FACES_WIDTH = 196;
@@ -67,7 +68,7 @@ export function ModuleCard({ m, on, saved, onPress, onSave, phone = false }: { m
 }
 
 /** The lesson page: this lesson's when it has an id (a real build), the sample's otherwise. */
-const openLesson = (l: CourseLesson) => router.push(l.id === undefined ? '/learn/lesson' : { pathname: '/learn/lesson', params: { id: String(l.id) } });
+const openLesson = (l: CourseLesson) => router.push(lessonHref(l.id, l.course));
 
 export function LessonRow({ l }: { l: CourseLesson }) {
   const current = l.status === 'current';
@@ -189,6 +190,12 @@ export function BadgesCard({ c }: { c: Course }) {
   );
 }
 
+/** A resource opens where its teacher keeps it, or in the Library. */
+function openResource(r: Course['resources'][number]) {
+  if (r.url) void Linking.openURL(r.url).catch(() => toast(`Couldn't open ${r.title}.`));
+  else if (r.id) router.push({ pathname: '/learn/library/[id]', params: { id: r.id } });
+}
+
 export function ResourcesCard({ c }: { c: Course }) {
   if (c.resources.length === 0) return null;
   return (
@@ -200,7 +207,7 @@ export function ResourcesCard({ c }: { c: Course }) {
             key={r.id ?? r.title}
             style={styles.file}
             disabled={!r.id}
-            onPress={() => r.id && router.push({ pathname: '/learn/library/[id]', params: { id: r.id } })}
+            onPress={() => openResource(r)}
             accessibilityRole={r.id ? 'link' : undefined}
             accessibilityLabel={r.id ? `Open ${r.title}` : undefined}
           >

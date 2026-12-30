@@ -196,7 +196,7 @@ function markHere(check: LessonCheck, choice: number): LessonMark {
 
 /** The Quick Check: one question; picking an answer says whether it is right (in a real build, the API marks it and keeps it). */
 export function QuickCheck({ check, mark }: { check: LessonCheck; mark?: (choice: number) => Promise<LessonMark> }) {
-  const [result, setResult] = useState<LessonMark | null>(null);
+  const [result, setResult] = useState<LessonMark | null>(check.mine ?? null);
   const [busy, setBusy] = useState(false);
   const pick = (choice: number) => {
     if (busy) return;

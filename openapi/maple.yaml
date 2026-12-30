@@ -7172,6 +7172,127 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/teacher-courses/{id}/:
+    get:
+      summary: A course a teacher published, as a learner takes it
+      description: >-
+        The course in the shape of a learner's class course: its modules with their lessons, what the learner has done
+        in each and what there is to read, each with a link that opens it. Open once Maple has approved the course, to
+        learners of its curriculum, or only those in its teacher's classes. Its teacher reads it as a preview.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The course
+          content: { application/json: { schema: { $ref: "#/components/schemas/LearnerCourse" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402":
+          description: The course has a price, and Maple can't take payment for a teacher's course yet
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/teacher-courses/lessons/{id}/:
+    get:
+      summary: A lesson of a course a teacher published, as a learner takes it
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The lesson
+          content: { application/json: { schema: { $ref: "#/components/schemas/LearnerTeacherLesson" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402":
+          description: The course has a price, and Maple can't take payment for a teacher's course yet
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/teacher-courses/lessons/{id}/opened/:
+    put:
+      summary: Say the learner opened the lesson
+      description: A lesson with nothing to watch or answer is done once it is opened.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "204": { description: Kept }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402":
+          description: The course has a price, and Maple can't take payment for a teacher's course yet
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/teacher-courses/lessons/{id}/notes-read/:
+    put:
+      summary: Say the learner opened the lesson's notes
+      description: Counts in their progress in the lesson.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "204": { description: Kept }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402":
+          description: The course has a price, and Maple can't take payment for a teacher's course yet
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/teacher-courses/lessons/{id}/progress/:
+    put:
+      summary: Keep the learner's place in the lesson's video
+      description: The lesson is done once they reach the share of the video its teacher asks for, and stays done.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [seconds, finished]
+              properties:
+                seconds: { type: integer, minimum: 0 }
+                finished: { type: boolean, description: Whether they reached the end }
+      responses:
+        "204": { description: Kept }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402":
+          description: The course has a price, and Maple can't take payment for a teacher's course yet
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/teacher-courses/lessons/{id}/check/:
+    post:
+      summary: Answer one of the lesson's questions
+      description: Keeps the pick as the learner's last answer and says whether it was right, never what the answer is.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question, choice]
+              properties:
+                question: { type: integer, format: int64 }
+                choice: { type: integer, minimum: 0, description: "The option picked, from 0" }
+      responses:
+        "200":
+          description: Marked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [correct, note]
+                properties:
+                  correct: { type: boolean }
+                  note: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402":
+          description: The course has a price, and Maple can't take payment for a teacher's course yet
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/course/squad/:
     post:
       summary: Join the study squad of one of the learner's classes
@@ -22287,7 +22408,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/CatalogueItem"
         - type: object
-          required: [class_level, stage, size, learners, added_on, progress, assigned_by]
+          required: [class_level, stage, size, learners, added_on, progress, assigned_by, teacher_course]
           properties:
             class_level: { type: string, example: S3, description: The one class it is for; empty for none }
             stage: { type: string, example: "Lower Secondary (S1–S4)", description: The curriculum's stage it belongs to; empty for none }
@@ -22296,6 +22417,7 @@ components:
             added_on: { type: string, format: date, nullable: true }
             progress: { type: number, description: How far this learner is through it, 0 to 1 }
             assigned_by: { type: string, description: The teacher who set it this learner; empty for none }
+            teacher_course: { type: integer, format: int64, nullable: true, description: "The teacher's course it opens; none for Maple's own items" }
     TutoringLearner:
       type: object
       required: [id, name, detail]
@@ -22717,7 +22839,8 @@ components:
                   type: object
                   required: [id, title, kind, content_type, size_bytes]
                   properties:
-                    id: { type: string, format: uuid, description: The library item the file opens as. }
+                    id: { type: string, description: The library item the file opens as; for one with a url it only tells it from the others. }
+                    url: { type: string, description: "Where it opens, when it is not a library item: a file or link of a teacher's course." }
                     title: { type: string }
                     kind: { type: string, description: "The library's kind of item: notes, textbook, worksheet, document..." }
                     content_type: { type: string }
@@ -25986,6 +26109,41 @@ components:
               done: { type: boolean }
         practice_paper: { type: integer, format: int64, nullable: true }
         quiz: { type: integer, format: int64, nullable: true }
+    LearnerTeacherLesson:
+      description: >-
+        A lesson of a teacher's course in the shape of a class lesson, with every question the learner answers by
+        picking (never its answer), and the video it links to when it has none of its own.
+      allOf:
+        - $ref: "#/components/schemas/LearnerLesson"
+        - type: object
+          required: [course, preview, link, checks]
+          properties:
+            course: { type: integer, format: int64, description: The course it belongs to }
+            preview: { type: boolean, description: "Whether its own teacher is reading it, so nothing is kept" }
+            link:
+              type: object
+              nullable: true
+              required: [url, title]
+              properties:
+                url: { type: string }
+                title: { type: string }
+            checks:
+              type: array
+              items:
+                type: object
+                required: [id, question, options, result]
+                properties:
+                  id: { type: integer, format: int64 }
+                  question: { type: string }
+                  options: { type: array, items: { type: string } }
+                  result:
+                    type: object
+                    nullable: true
+                    required: [choice, correct, note]
+                    properties:
+                      choice: { type: integer }
+                      correct: { type: boolean }
+                      note: { type: string }
     ClassQuestionKind:
       type: string
       enum: [vote, compare, exit]

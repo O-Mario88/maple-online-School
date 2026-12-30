@@ -19836,6 +19836,337 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/teacher-courses/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A course a teacher published, as a learner takes it
+         * @description The course in the shape of a learner's class course: its modules with their lessons, what the learner has done in each and what there is to read, each with a link that opens it. Open once Maple has approved the course, to learners of its curriculum, or only those in its teacher's classes. Its teacher reads it as a preview.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The course */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerCourse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description The course has a price, and Maple can't take payment for a teacher's course yet */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/teacher-courses/lessons/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A lesson of a course a teacher published, as a learner takes it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The lesson */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerTeacherLesson"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description The course has a price, and Maple can't take payment for a teacher's course yet */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/teacher-courses/lessons/{id}/opened/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say the learner opened the lesson
+         * @description A lesson with nothing to watch or answer is done once it is opened.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Kept */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description The course has a price, and Maple can't take payment for a teacher's course yet */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/teacher-courses/lessons/{id}/notes-read/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say the learner opened the lesson's notes
+         * @description Counts in their progress in the lesson.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Kept */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description The course has a price, and Maple can't take payment for a teacher's course yet */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/teacher-courses/lessons/{id}/progress/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep the learner's place in the lesson's video
+         * @description The lesson is done once they reach the share of the video its teacher asks for, and stays done.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        seconds: number;
+                        /** @description Whether they reached the end */
+                        finished: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Kept */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /** @description The course has a price, and Maple can't take payment for a teacher's course yet */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/teacher-courses/lessons/{id}/check/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer one of the lesson's questions
+         * @description Keeps the pick as the learner's last answer and says whether it was right, never what the answer is.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        question: number;
+                        /** @description The option picked, from 0 */
+                        choice: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Marked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            correct: boolean;
+                            note: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /** @description The course has a price, and Maple can't take payment for a teacher's course yet */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/course/squad/": {
         parameters: {
             query?: never;
@@ -64972,6 +65303,11 @@ export interface components {
             progress: number;
             /** @description The teacher who set it this learner; empty for none */
             assigned_by: string;
+            /**
+             * Format: int64
+             * @description The teacher's course it opens; none for Maple's own items
+             */
+            teacher_course: number | null;
         };
         TutoringLearner: {
             /** Format: int64 */
@@ -65433,11 +65769,10 @@ export interface components {
                 skills: ("critical" | "creativity" | "communication" | "cooperation" | "computation")[];
                 outcomes: string[];
                 resources: {
-                    /**
-                     * Format: uuid
-                     * @description The library item the file opens as.
-                     */
+                    /** @description The library item the file opens as; for one with a url it only tells it from the others. */
                     id: string;
+                    /** @description Where it opens, when it is not a library item: a file or link of a teacher's course. */
+                    url?: string;
                     title: string;
                     /** @description The library's kind of item: notes, textbook, worksheet, document... */
                     kind: string;
@@ -68498,6 +68833,31 @@ export interface components {
             practice_paper: number | null;
             /** Format: int64 */
             quiz: number | null;
+        };
+        /** @description A lesson of a teacher's course in the shape of a class lesson, with every question the learner answers by picking (never its answer), and the video it links to when it has none of its own. */
+        LearnerTeacherLesson: components["schemas"]["LearnerLesson"] & {
+            /**
+             * Format: int64
+             * @description The course it belongs to
+             */
+            course: number;
+            /** @description Whether its own teacher is reading it, so nothing is kept */
+            preview: boolean;
+            link: {
+                url: string;
+                title: string;
+            } | null;
+            checks: {
+                /** Format: int64 */
+                id: number;
+                question: string;
+                options: string[];
+                result: {
+                    choice: number;
+                    correct: boolean;
+                    note: string;
+                } | null;
+            }[];
         };
         /**
          * @description A vote, a problem whose solutions the class compares without names, or a short task at the end.

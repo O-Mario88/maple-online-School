@@ -179,8 +179,9 @@ export function localStamp(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** Where a card opens: its course page, or else the page for its kind once it belongs to a class. */
+/** Where a card opens: the teacher's course it is, its course page, or else the page for its kind once it belongs to a class. */
 function hrefOf(i: Item, kind: Kind): Href | null {
+  if (i.teacher_course) return { pathname: '/learn/course', params: { course: String(i.teacher_course) } };
   if (i.has_page) return { pathname: '/courses/[slug]', params: { slug: i.slug } };
   return i.class_level ? (KIND_PAGE[kind] ?? null) : null;
 }

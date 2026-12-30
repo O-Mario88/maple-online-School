@@ -31,6 +31,10 @@ export interface LessonMark {
 
 /** The quick check; a sample carries its answer and notes, a real one is marked by the API. */
 export interface LessonCheck {
+  /** Its number, where a lesson has several. */
+  id?: number;
+  /** How the learner's last pick was marked, where the card shows it from the start. */
+  mine?: LessonMark | null;
   question: string;
   options: readonly string[];
   answer?: number;
@@ -42,8 +46,8 @@ export interface LessonCheck {
 export interface LessonActions {
   /** Save the lesson to Watch Later, or take it off. */
   save(on: boolean): Promise<void>;
-  /** Mark a pick in the quick check. */
-  mark(choice: number): Promise<LessonMark>;
+  /** Mark a pick in the quick check, or in the question named where a lesson has several. */
+  mark(choice: number, question?: number): Promise<LessonMark>;
   /** The learner opened the notes. */
   readNotes(): void;
   /** Keep an answer to one of the video's questions, or that they left it; gives the question back with the teacher's note. */
@@ -57,7 +61,9 @@ export type LessonPlay =
   | { kind: 'recording'; url: string; seconds: number; start: number }
   | { kind: 'live'; sessionId: number; start: string }
   | { kind: 'sample'; seconds: number }
-  | { kind: 'none' };
+  | { kind: 'link'; url: string }
+  /** caption says what the lesson is instead of a video. */
+  | { kind: 'none'; caption?: string };
 
 /** One line of the Lesson Details card. */
 export interface LessonFact {
@@ -107,6 +113,8 @@ export interface LessonPage {
   prompts?: readonly LessonPrompt[];
   notes: readonly string[];
   check: LessonCheck | null;
+  /** Every question of a teacher's course lesson, a card each. */
+  checks?: readonly LessonCheck[];
   actions?: LessonActions;
 }
 

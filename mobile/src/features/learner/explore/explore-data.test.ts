@@ -39,6 +39,7 @@ const item = (over: Partial<Item>): Item => ({
   added_on: null,
   progress: 0,
   assigned_by: '',
+  teacher_course: null,
   ...over,
 });
 
@@ -280,6 +281,11 @@ describe("the learner's Explore catalogue", () => {
     expect(p.curricula).toEqual(stages);
     expect(p.myCurriculum).toBe('Lower Secondary (S1–S4)');
     expect(p.catalogue[0].curriculum).toBe('Lower Secondary (S1–S4)');
+  });
+
+  test("a teacher's course opens on the course page, whatever class it names", () => {
+    const [c] = page({ catalogue: [item({ id: 42, slug: 'teacher-course-2', has_page: false, teacher_course: 2 })], stages }).catalogue;
+    expect(c.href).toEqual({ pathname: '/learn/course', params: { course: '2' } });
   });
 
   test('a course for one class carries its class, size, learners, the day it came and how far the learner is', () => {

@@ -8307,6 +8307,14 @@ type TeacherCourse struct {
 	ClassLevelID pgtype.Int8
 }
 
+type TeacherCourseAnswer struct {
+	LearnerID  int64
+	QuestionID int64
+	Choice     int32
+	Correct    bool
+	AnsweredAt pgtype.Timestamptz
+}
+
 type TeacherCourseBlock struct {
 	ID           int64
 	LessonID     int64
@@ -8367,6 +8375,17 @@ type TeacherCourseObjective struct {
 	CourseID int64
 	Text     string
 	Position int32
+}
+
+type TeacherCourseProgress struct {
+	LearnerID int64
+	LessonID  int64
+	Seconds   int32
+	Furthest  int32
+	Finished  bool
+	NotesRead bool
+	OpenedAt  pgtype.Timestamptz
+	DoneAt    pgtype.Timestamptz
 }
 
 type TeacherCourseQuestion struct {

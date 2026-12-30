@@ -7,7 +7,7 @@
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Share, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Share, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Button, Tabs, Tap, Type, useShell } from '@/components/ui';
@@ -80,7 +80,7 @@ function Meta({ icon, children }: { icon: IconName; children: string }) {
   );
 }
 
-const KIND: Readonly<Record<LessonPlay['kind'], string | null>> = { recording: 'Video Lesson', sample: 'Video Lesson', live: 'Live class', none: null };
+const KIND: Readonly<Record<LessonPlay['kind'], string | null>> = { recording: 'Video Lesson', sample: 'Video Lesson', live: 'Live class', link: 'Video Lesson', none: null };
 
 function MetaRow({ page }: { page: LessonPage }) {
   const kind = KIND[page.play.kind];
@@ -164,7 +164,10 @@ function realFace(play: Exclude<LessonPlay, { kind: 'sample' | 'recording' }>, j
     const when = lessonWhen(play.start);
     return { icon: 'live', caption: `Join the live class · ${when}`, onPress: () => join(play.sessionId) };
   }
-  return { icon: 'playFill', caption: 'No recording yet · it appears here once your teacher adds it' };
+  if (play.kind === 'link') {
+    return { icon: 'playFill', caption: 'Watch the video on YouTube', onPress: () => void Linking.openURL(play.url).catch(() => toast("Couldn't open the video.")) };
+  }
+  return { icon: 'playFill', caption: play.caption ?? 'No recording yet · it appears here once your teacher adds it' };
 }
 
 /**
@@ -309,6 +312,9 @@ export function LessonBody({ page, asked }: { page: LessonPage; asked?: ClassPan
       {wide && page.progress.length > 0 ? <Progress items={page.progress} /> : null}
       {page.next ? <Continue next={page.next} /> : null}
       {page.check ? <QuickCheck check={page.check} mark={page.actions?.mark} /> : null}
+      {page.checks?.map((q) => (
+        <QuickCheck key={q.id} check={q} mark={page.actions ? (choice) => page.actions!.mark(choice, q.id) : undefined} />
+      ))}
     </>
   );
   if (!wide) {

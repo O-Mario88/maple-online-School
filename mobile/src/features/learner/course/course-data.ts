@@ -6,6 +6,9 @@
  * downloads (Premium, not built yet) stay out, and the page hides them.
  */
 import { iconArt, type Picture, type Tone } from '@/components/picture';
+import type { Href } from 'expo-router';
+
+import { apiLink } from '@/lib/api/api-url';
 import type { components } from '@/lib/api/schema';
 import type { Domain, GenericSkill } from '@/lib/cbc';
 import { ICON_NAMES, type IconName } from '@/lib/icons';
@@ -14,8 +17,16 @@ type Api = components['schemas']['LearnerCourse'];
 type ApiModule = Api['modules'][number];
 type ApiLesson = ApiModule['lessons'][number];
 
+/** Where a lesson opens: a class's, or with course one of a teacher's published course; the sample's without an id. */
+export function lessonHref(id: number | null | undefined, course?: number): Href {
+  if (id === undefined || id === null) return '/learn/lesson';
+  return { pathname: '/learn/lesson', params: { id: String(id), ...(course === undefined ? {} : { course: String(course) }) } };
+}
+
 export interface CourseLesson {
   id?: number;
+  /** The teacher's published course it is in; none for a class's lesson. */
+  course?: number;
   title: string;
   kind: string;
   length: string;
@@ -45,7 +56,8 @@ export interface Course {
   stats: readonly { icon: Picture; value: string; label: string }[];
   modules: readonly CourseModule[];
   current: { title: string; sub: string; size: string; outcomes: readonly string[]; skills: readonly GenericSkill[]; lessons: readonly CourseLesson[] };
-  resources: readonly { id?: string; title: string; meta: string; icon: Picture }[];
+  /** url is where a teacher's own file or link opens; the others open in the Library. */
+  resources: readonly { id?: string; url?: string; title: string; meta: string; icon: Picture }[];
   /** inProgress is null when Maple can't tell a lesson started from one not started. */
   progressBreakdown: { completed: number; inProgress: number | null; notStarted: number };
   /** faces is the sample's strip of faces, or a real squad's members' pictures in turn. */
@@ -136,8 +148,8 @@ export function fileMeta(contentType: string, bytes: number): string {
   return `${type} • ${size}`;
 }
 
-/** The course as the design draws it, with module open (1-based) shown; pictures are served from base. */
-export function courseFromApi(api: Api, base: string, open?: number, today: Date = new Date()): ApiCourse {
+/** The course as the design draws it, with module open (1-based) shown; pictures are served from base. course is a teacher's published course. */
+export function courseFromApi(api: Api, base: string, open?: number, today: Date = new Date(), course?: number): ApiCourse {
   const pic = (url: string | null | undefined): Picture | null => (url ? { uri: `${base}${url}` } : null);
   const lessons = api.modules.flatMap((m) => m.lessons);
   const done = lessons.filter((l) => l.done).length;
@@ -173,11 +185,12 @@ export function courseFromApi(api: Api, base: string, open?: number, today: Date
       progress: progressOf(m.lessons),
       icon: artOf(m.icon, 'layers'),
     })),
-    current: current(mod, chosen, thumbs, next),
+    current: current(mod, chosen, thumbs, next, course),
     resources: (mod?.resources ?? []).map((r) => ({
       id: r.id,
       title: r.title,
-      meta: fileMeta(r.content_type, r.size_bytes),
+      meta: r.url && !r.content_type ? 'Link' : fileMeta(r.content_type, r.size_bytes),
+      ...(r.url ? { url: apiLink(r.url, base) } : {}),
       icon: fileIcon(r.kind),
     })),
     progressBreakdown: { completed: done, inProgress: started, notStarted: lessons.length - done - started },
@@ -197,10 +210,11 @@ export function courseFromApi(api: Api, base: string, open?: number, today: Date
 }
 
 /** The open module; only the learner's next lesson in the whole course is current. */
-function current(m: ApiModule | undefined, n: number, thumbs: readonly Picture[], next: number | null): Course['current'] {
+function current(m: ApiModule | undefined, n: number, thumbs: readonly Picture[], next: number | null, course?: number): Course['current'] {
   if (!m) return { title: '', sub: '', size: '', outcomes: [], skills: [], lessons: [] };
   const lesson = (l: ApiLesson, i: number): CourseLesson => ({
     id: l.id,
+    ...(course === undefined ? {} : { course }),
     title: `${i + 1}. ${l.title}`,
     kind: l.kind === 'practice' ? 'Practice' : l.seconds > 0 ? 'Video lesson' : 'Lesson',
     length: l.kind === 'practice' && l.questions ? `${l.questions} questions` : l.seconds > 0 ? `${minutes(l.seconds)} min` : '',

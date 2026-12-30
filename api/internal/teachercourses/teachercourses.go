@@ -68,6 +68,12 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Put(lessonPath+"blocks/", h.putBlocks)
 		r.Put(lessonPath+"questions/", h.putQuestions)
 		r.Delete(lessonPath, h.removeLesson)
+		r.Get(learnerCoursePath, h.learnerCourse)
+		r.Get(learnerLessonPath, h.learnerLesson)
+		r.Put(learnerLessonPath+"opened/", h.openLesson)
+		r.Put(learnerLessonPath+"notes-read/", h.readNotes)
+		r.Put(learnerLessonPath+"progress/", h.watch)
+		r.Post(learnerLessonPath+"check/", h.pick)
 	})
 }
 
