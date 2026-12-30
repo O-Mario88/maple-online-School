@@ -56,7 +56,7 @@ export function useNavMode(): NavMode {
   return navMode({ os: Platform.OS, width, installed });
 }
 
-const TOP_TAB = 82;
+const TOP_TAB = 92;
 const TOP_TAB_W = 76;
 const TOP_BRAND = 192;
 /** Search, notifications, divider, and the profile chip. */
@@ -381,13 +381,13 @@ function TopTabs({ portal }: { portal: Portal }) {
               accessibilityState={{ selected: on }}
               // The name it's read by is the label it shows (WCAG 2.5.3), so "Videos" is "Videos" to everyone.
               accessibilityLabel={i.short ?? i.label}>
-              <View style={s.tabIconWrap}>
-                <Icon name={i.icon} size={18} color={on ? C.blue : C.ink} />
+              {/* Words only: icons belong to the side menus (Edwin, 30 Dec 2026). */}
+              <View style={s.tabWord}>
+                <Text style={[s.topTabText, on && s.topTabTextOn]} numberOfLines={1}>
+                  {i.short ?? i.label}
+                </Text>
                 {hasDot ? <View style={s.tabDot} /> : null}
               </View>
-              <Text style={[s.topTabText, on && s.topTabTextOn]} numberOfLines={1}>
-                {i.short ?? i.label}
-              </Text>
               {on ? <View style={s.topLine} /> : null}
             </Pressable>
           );
@@ -400,10 +400,9 @@ function TopTabs({ portal }: { portal: Portal }) {
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
           accessibilityLabel="More pages">
-          <View style={s.tabIconWrap}>
-            <Icon name="more" size={18} color={moreOn ? C.blue : C.ink} />
+          <View style={s.tabWord}>
+            <Text style={[s.topTabText, moreOn && s.topTabTextOn]}>More</Text>
           </View>
-          <Text style={[s.topTabText, moreOn && s.topTabTextOn]}>More</Text>
           {moreOn ? <View style={s.topLine} /> : null}
         </Pressable>
       ) : null}
@@ -565,13 +564,13 @@ const s = StyleSheet.create({
   subTextOn: { fontWeight: '600', color: C.blue },
   topTabs: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   topTabList: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  topTab: { width: TOP_TAB_W, height: 52, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 10 },
+  topTab: { minWidth: TOP_TAB_W, height: 52, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   topTabOn: { backgroundColor: C.soft },
-  tabIconWrap: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
+  tabWord: { position: 'relative', flexDirection: 'row', alignItems: 'center' },
   tabDot: {
     position: 'absolute',
-    right: -4,
-    top: -2,
+    right: -8,
+    top: 0,
     width: 7,
     height: 7,
     borderRadius: 4,
@@ -579,7 +578,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.white,
   },
-  topTabText: { fontSize: 11.5, fontWeight: '500', color: C.ink },
+  topTabText: { fontSize: 14, lineHeight: 20, fontWeight: '500', color: C.ink },
   topTabTextOn: { fontWeight: '600', color: C.blue },
   topLine: { position: 'absolute', left: 12, right: 12, bottom: -6, height: 3, borderRadius: 2, backgroundColor: C.blue },
   menuScrim: { flex: 1, paddingTop: HEADER },
