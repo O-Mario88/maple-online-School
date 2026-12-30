@@ -10,6 +10,8 @@ import {
   initialRubricFor,
   RACE_DEFS,
   RUBRIC_DEFS,
+  levelsToSave,
+  outcomeLevels,
   rubricFor,
   startsScored,
   sumRubric,
@@ -277,4 +279,21 @@ describe('work nobody has marked yet', () => {
     expect(initialRubricFor(waiting)).toEqual({ correctness: 31, method: 23, communication: 16, presentation: 8 });
     expect(startsScored(waiting)).toBe(true);
   });
+});
+
+it('shows the level the marks give each outcome, taking lines on one outcome together (audit A09)', () => {
+  const profit = { id: 347, text: 'Works out percentage profit' };
+  const defs = [
+    { key: 'c1', title: 'Correctness', description: '', weight: 0.4, marks: 8, outcome: profit },
+    { key: 'c2', title: 'Method', description: '', weight: 0.25, marks: 5, outcome: { id: 348, text: 'Explains the steps' } },
+    { key: 'c3', title: 'Check', description: '', weight: 0.1, marks: 2, outcome: profit },
+    { key: 'c4', title: 'Layout', description: '', weight: 0.25, marks: 5 },
+  ];
+  const levels = outcomeLevels(defs, { c1: 7, c2: 4, c3: 0, c4: 5 });
+  expect(levels.map((l) => [l.text, l.marks, l.max, l.level.label])).toEqual([
+    ['Works out percentage profit', 7, 10, 'Moderate'],
+    ['Explains the steps', 4, 5, 'Moderate'],
+  ]);
+  expect(levelsToSave(levels)).toEqual({ c1: 'developing', c2: 'developing', c3: 'developing' });
+  expect(outcomeLevels(defs.slice(3), { c4: 5 })).toEqual([]);
 });

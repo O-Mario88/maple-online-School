@@ -37748,7 +37748,7 @@ components:
     WorkRubricLine:
       type: object
       description: One criterion of the rubric a teacher wrote for an assignment
-      required: [key, name, description, max_marks, levels, outcome_id]
+      required: [key, name, description, max_marks, levels, outcome_id, outcome]
       properties:
         key: { type: string, description: "c1 for the first criterion; the marks given are kept by it" }
         name: { type: string }
@@ -37756,6 +37756,7 @@ components:
         max_marks: { type: integer, description: Its share of the assignment's marks by weight }
         levels: { type: integer }
         outcome_id: { type: integer, format: int64, nullable: true, description: The learning outcome a mark on it speaks for }
+        outcome: { type: string, description: "What that outcome says, empty where there is none" }
     TeacherGradingAssignment:
       type: object
       required: [id, title, instructions, max_score, due_at, total_submissions, graded_count]

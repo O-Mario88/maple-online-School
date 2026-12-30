@@ -80692,6 +80692,8 @@ export interface components {
              * @description The learning outcome a mark on it speaks for
              */
             outcome_id: number | null;
+            /** @description What that outcome says, empty where there is none */
+            outcome: string;
         };
         TeacherGradingAssignment: {
             /** Format: int64 */

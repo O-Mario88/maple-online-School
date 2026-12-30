@@ -32,6 +32,8 @@ export interface RubricRow {
   readonly description: string;
   readonly weight: number;
   readonly levels: 3 | 4 | 5;
+  /** The learning outcome a mark on this line speaks for; without one the line only gives marks. */
+  readonly outcome_id?: number;
 }
 
 export interface AssignmentAttachment {
@@ -309,8 +311,17 @@ export function generateRubricFor(format: AssessmentFormatKey, requireViva: bool
   ];
 }
 
+/** The marks a line carries out of the work's whole, and the weight that gives a line its marks. */
+export const lineMarks = (weight: number, total: number): number => Math.round((total * weight) / 100);
+export const weightOfMarks = (marks: number, total: number): number => Math.round((marks / total) * 10000) / 100;
+
+/** The rubric with no line speaking for an outcome the work is no longer set on. */
+export function withOutcomes(rows: readonly RubricRow[], chosen: readonly number[]): RubricRow[] {
+  return rows.map((r) => (r.outcome_id !== undefined && !chosen.includes(r.outcome_id) ? { ...r, outcome_id: undefined } : r));
+}
+
 export function totalRubricWeight(rows: readonly RubricRow[]): number {
-  return rows.reduce((sum, r) => sum + r.weight, 0);
+  return Math.round(rows.reduce((sum, r) => sum + r.weight, 0) * 100) / 100;
 }
 
 /** Scales criteria proportionally so weights sum cleanly to 100%. */

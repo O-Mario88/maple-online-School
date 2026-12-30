@@ -26,6 +26,7 @@ type Line struct {
 	MaxMarks    int    `json:"max_marks"`
 	Levels      int    `json:"levels"`
 	Outcome     *int64 `json:"outcome_id"`
+	OutcomeText string `json:"outcome"` // what that outcome says, "" where there is none
 }
 
 type db interface {
@@ -35,8 +36,9 @@ type db interface {
 // Of is the assignment's rubric in the teacher's order, empty for work with none.
 func Of(ctx context.Context, q db, assessment int64) ([]Line, error) {
 	rows, err := q.Query(ctx, `
-		SELECT l.name, l.description, l.weight::float8, l.levels::int, l.competency_id, a.max_score::float8
+		SELECT l.name, l.description, l.weight::float8, l.levels::int, l.competency_id, COALESCE(o.description, ''), a.max_score::float8
 		FROM assessment_rubric_lines l JOIN assessments_assessment a ON a.id = l.assessment_id
+		LEFT JOIN curriculum_topiccompetency o ON o.id = l.competency_id
 		WHERE l.assessment_id = $1 ORDER BY l.position`, assessment)
 	if err != nil {
 		return nil, fmt.Errorf("read the rubric: %w", err)
@@ -45,7 +47,7 @@ func Of(ctx context.Context, q db, assessment int64) ([]Line, error) {
 	lines, weights, total := []Line{}, []float64{}, 0.0
 	for rows.Next() {
 		l, weight := Line{Key: fmt.Sprintf("c%d", len(lines)+1)}, 0.0
-		if err := rows.Scan(&l.Name, &l.Description, &weight, &l.Levels, &l.Outcome, &total); err != nil {
+		if err := rows.Scan(&l.Name, &l.Description, &weight, &l.Levels, &l.Outcome, &l.OutcomeText, &total); err != nil {
 			return nil, fmt.Errorf("read the rubric: %w", err)
 		}
 		lines, weights = append(lines, l), append(weights, weight)

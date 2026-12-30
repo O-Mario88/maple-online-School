@@ -5,6 +5,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { generateRubricFor } from './assignment-builder-data';
 import { CreateAssignmentModal } from './CreateAssignmentModal';
 
 const mockTopics = Array.from({ length: 14 }, (_, i) => ({ id: i + 1, name: `Topic number ${i + 1}` }));
@@ -66,4 +67,46 @@ it('offers everything the teacher can attach at the class level, and sends the i
   expect(onSubmit.mock.calls[0][0]).toMatchObject({
     builder_config: { attachments: [{ item: 'f1', name: 'My S1 notes' }, { name: 'Garden site', url: 'https://garden.example.com' }] },
   });
+});
+
+it('ties a rubric line to a learning outcome, with the level each mark shows (audit A09)', async () => {
+  const onSubmit = jest.fn(async (_: unknown) => ({ status: 'ignored' as const }));
+  await render(
+    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1280, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+      <CreateAssignmentModal
+        visible
+        seed={{ title: 'Percentage profit', instructions: 'Show every step.', maxScore: 20 }}
+        classes={[{ kind: 'school_class', id: 5, title: 'S1', detail: '', learnerIds: [1] }]}
+        classesLoading={false}
+        classesError={null}
+        libraryItems={[]}
+        busy={false}
+        onClose={jest.fn()}
+        onSubmit={onSubmit}
+      />
+    </SafeAreaProvider>,
+  );
+  const line = generateRubricFor('homework', true)[0];
+  // With no topic there is nothing to choose, and the line says what to do first.
+  await fireEvent.press(screen.getByLabelText(`Rubric line: ${line.criteria}`));
+  expect(screen.getByText('Choose the class, subject and topic in the form first.')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Close'));
+
+  await fireEvent.press(screen.getByLabelText(/^Class S1/));
+  await fireEvent.press(screen.getByLabelText('Subject Mathematics'));
+  await fireEvent.press(screen.getByLabelText('Topic Topic number 14'));
+  await fireEvent.press(screen.getByLabelText(`Rubric line: ${line.criteria}`));
+  await fireEvent.changeText(screen.getByLabelText('Marks'), '21');
+  await fireEvent.press(screen.getByText('Save this line'));
+  expect(screen.getByText('Give this line between 1 and 20 marks.')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Marks'), String((line.weight * 20) / 100));
+  await fireEvent.press(screen.getByLabelText('Learning outcome: None'));
+  await fireEvent.press(screen.getByRole('radio', { name: 'Outcome number 3' }));
+  await fireEvent.press(screen.getByText('Save this line'));
+
+  await fireEvent.press(screen.getByText(/^Publish/));
+  const sent = onSubmit.mock.calls[0][0] as { builder_config: { rubric: { outcome_id?: number; weight: number }[]; curriculum: { outcome_ids: number[] } } };
+  expect(sent.builder_config.curriculum.outcome_ids).toEqual([3]);
+  expect(sent.builder_config.rubric[0]).toMatchObject({ outcome_id: 3, weight: line.weight });
+  expect(sent.builder_config.rubric.slice(1).every((r) => r.outcome_id === undefined)).toBe(true);
 });

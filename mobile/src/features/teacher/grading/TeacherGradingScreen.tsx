@@ -35,6 +35,7 @@ import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { toast } from '@/lib/toast';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
 
+import { CountsTowards } from './CountsTowards';
 import { HandInWork } from './HandInWork';
 import { useAskForSuggestion, useSaveTeacherGrade, useTeacherGradingApi } from './grading-api';
 import {
@@ -48,6 +49,8 @@ import {
   initialsOf,
   initialRubricFor,
   QUICK_COMMENTS,
+  levelsToSave,
+  outcomeLevels,
   rubricFor,
   startsScored,
   statusLabel,
@@ -309,6 +312,7 @@ interface BoardProps {
       score: number;
       feedback: string;
       rubric_scores?: Record<string, number>;
+      levels?: ReturnType<typeof levelsToSave>;
       quick_comments?: string[];
     },
   ) => Promise<void>;
@@ -412,6 +416,7 @@ export function TeacherSpeedGraderBoard({
   const criteria = rubricFor(currentSub);
   const maxes = useMemo(() => criterionMaxes(maxScore, criteria), [maxScore, criteria]);
   const totalScore = sumRubric(rubric);
+  const countsTowards = outcomeLevels(criteria, rubric);
   // Work has no total and no band until it has a score: a mark is the teacher's to give.
   const band = scored ? gradeBand(totalScore, maxScore) : UNSCORED_BAND;
   const totalText = scored ? String(totalScore) : '–';
@@ -466,6 +471,7 @@ export function TeacherSpeedGraderBoard({
         score: totalScore,
         feedback: finalFeedback,
         rubric_scores: rubric,
+        ...(countsTowards.length > 0 ? { levels: levelsToSave(countsTowards) } : {}),
         quick_comments: chosenQuick,
       });
       if (advanceNext) {
@@ -836,6 +842,8 @@ export function TeacherSpeedGraderBoard({
                       </Type>
                     </View>
                   ) : null}
+
+                  <CountsTowards levels={countsTowards} scored={scored} />
 
                   {/* Rubric Criteria Steppers */}
                   <View style={styles.rubricList}>

@@ -46,9 +46,11 @@ import {
   studentsLabel,
   TIME_LIMIT_OPTIONS,
   totalRubricWeight,
+  withOutcomes,
 } from './assignment-builder-data';
 import { NO_STEPS, type StepsChoice } from './learning-steps';
 import { LearningStepsCard } from './LearningStepsCard';
+import { RubricLineDrawer } from './RubricLineDrawer';
 
 export interface CreateAssignmentDraftSeed {
   readonly title?: string;
@@ -147,6 +149,7 @@ function CreateAssignmentDialogBody({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Inline sub-forms inside the floating dialog (avoids nested Modals on web/native)
+  const [lineOpen, setLineOpen] = useState<string | null>(null);
   const [addingCrit, setAddingCrit] = useState(false);
   const [critName, setCritName] = useState('');
   const [critDesc, setCritDesc] = useState('');
@@ -179,6 +182,9 @@ function CreateAssignmentDialogBody({
   const offered = libraryItems ?? attachable.data ?? [];
   const selectedProgTopic = (currTopics.data ?? []).find((t) => t.id === currTopicId) ?? null;
   const currOutcomes = useTopicOutcomes(currTopicId !== null ? [currTopicId] : []);
+
+  const lineOutcomes = selectedProgTopic ? currOutcomes.outcomes : [];
+  const openLine = rubric.find((r) => r.id === lineOpen) ?? null;
 
   const curriculumRef: CurriculumAlignmentRef | undefined =
     selectedProgClass && selectedProgSubject
@@ -233,6 +239,17 @@ function CreateAssignmentDialogBody({
     setRubric((prev) =>
       prev.map((r) => (r.id === id ? { ...r, weight: Math.min(100, Math.max(5, r.weight + delta)) } : r)),
     );
+  };
+
+  const chooseOutcomes = (ids: number[]) => {
+    setCurrOutcomeIds(ids);
+    setRubric((prev) => withOutcomes(prev, ids));
+  };
+
+  const saveLine = (id: string, weight: number, outcome: number | undefined) => {
+    setRubric((prev) => prev.map((r) => (r.id === id ? { ...r, weight, outcome_id: outcome } : r)));
+    if (outcome !== undefined) setCurrOutcomeIds((prev) => (prev.includes(outcome) ? prev : [...prev, outcome]));
+    setLineOpen(null);
   };
 
   const cycleLevels = (id: string) => {
@@ -476,7 +493,7 @@ function CreateAssignmentDialogBody({
                             setCurrClassId(on ? null : c.id);
                             setCurrSubjectId(null);
                             setCurrTopicId(null);
-                            setCurrOutcomeIds([]);
+                            chooseOutcomes([]);
                           }}
                           style={[styles.chip, on && styles.chipOn]}>
                           <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>
@@ -498,7 +515,7 @@ function CreateAssignmentDialogBody({
                             onPress={() => {
                               setCurrSubjectId(on ? null : s.id);
                               setCurrTopicId(null);
-                              setCurrOutcomeIds([]);
+                              chooseOutcomes([]);
                             }}
                             style={[styles.chip, on && styles.chipOn]}>
                             <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>
@@ -520,7 +537,7 @@ function CreateAssignmentDialogBody({
                             selected={on}
                             onPress={() => {
                               setCurrTopicId(on ? null : t.id);
-                              setCurrOutcomeIds([]);
+                              chooseOutcomes([]);
                             }}
                             style={[styles.chip, on && styles.chipOn]}>
                             <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>
@@ -540,7 +557,7 @@ function CreateAssignmentDialogBody({
                             key={o.id}
                             label={o.description}
                             selected={on}
-                            onPress={() => setCurrOutcomeIds((prev) => toggled(prev, o.id))}
+                            onPress={() => chooseOutcomes(toggled(currOutcomeIds, o.id))}
                             style={[styles.chip, on && styles.chipOn]}>
                             <Text
                               style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}
@@ -721,14 +738,14 @@ function CreateAssignmentDialogBody({
               <View style={styles.rubricList}>
                 {rubric.map((row) => (
                   <View key={row.id} style={styles.rubricRow}>
-                    <View style={styles.flexOne}>
+                    <Tap label={`Rubric line: ${row.criteria}`} hint="Sets its marks and learning outcome" onPress={() => setLineOpen(row.id)} style={styles.flexOne}>
                       <Type role="label" lines={1}>
                         {row.criteria}
                       </Type>
                       <Type role="meta" lines={1}>
-                        {row.description}
+                        {lineOutcomes.find((o) => o.id === row.outcome_id)?.description ?? row.description}
                       </Type>
-                    </View>
+                    </Tap>
                     <Tap label={`Levels for ${row.criteria}`} onPress={() => cycleLevels(row.id)} style={styles.levelBtn}>
                       <Text style={[TypeScale.meta, { color: Maple.navy }]}>{row.levels}L</Text>
                     </Tap>
@@ -749,6 +766,16 @@ function CreateAssignmentDialogBody({
                   </View>
                 ))}
               </View>
+
+              {openLine ? (
+                <RubricLineDrawer
+                  row={openLine}
+                  total={Math.round(Number(maxScoreText)) || 100}
+                  outcomes={lineOutcomes}
+                  onClose={() => setLineOpen(null)}
+                  onSave={(weight, outcome) => saveLine(openLine.id, weight, outcome)}
+                />
+              ) : null}
 
               <View style={styles.rubricActions}>
                 <Button

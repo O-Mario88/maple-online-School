@@ -4,7 +4,7 @@
  */
 import { API_URL } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
-import { RACE } from '@/lib/cbc';
+import { type Identifier, IDENTIFIER_LEVEL, identifierFor, RACE } from '@/lib/cbc';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
 
 export type GradingStatus = 'needs_review' | 'ai_scored' | 'graded';
@@ -18,6 +18,8 @@ export interface RubricCriterionDef {
   readonly weight: number; // sums to 1.0
   /** Set on a criterion of the teacher's own rubric: the marks the API gives it. */
   readonly marks?: number;
+  /** The learning outcome its marks speak for. */
+  readonly outcome?: { readonly id: number; readonly text: string };
 }
 
 export const RUBRIC_DEFS: readonly RubricCriterionDef[] = [
@@ -200,6 +202,30 @@ export function initialRubricFor(sub: GradingSubmission): Record<string, number>
 
 export const sumRubric = (rubric: Readonly<Record<string, number>>): number => Object.values(rubric).reduce((sum, marks) => sum + marks, 0);
 
+export interface OutcomeLevel {
+  readonly id: number;
+  readonly text: string;
+  readonly criteria: readonly RubricCriterionDef[];
+  readonly marks: number;
+  readonly max: number;
+  readonly level: Identifier;
+}
+
+/** What the marks given show on each learning outcome the rubric names; lines on one outcome are taken together. */
+export function outcomeLevels(defs: readonly RubricCriterionDef[], rubric: Readonly<Record<string, number>>): OutcomeLevel[] {
+  const ids = [...new Set(defs.flatMap((d) => (d.outcome && d.marks ? [d.outcome.id] : [])))];
+  return ids.map((id) => {
+    const criteria = defs.filter((d) => d.outcome?.id === id && d.marks);
+    const marks = criteria.reduce((sum, d) => sum + (rubric[d.key] ?? 0), 0);
+    const max = criteria.reduce((sum, d) => sum + (d.marks ?? 0), 0);
+    return { id, text: criteria[0].outcome?.text ?? '', criteria, marks, max, level: identifierFor(marks, max) };
+  });
+}
+
+/** The levels a mark is saved with, criterion by criterion, as the page showed them to the teacher. */
+export const levelsToSave = (levels: readonly OutcomeLevel[]) =>
+  Object.fromEntries(levels.flatMap((l) => l.criteria.map((c) => [c.key, IDENTIFIER_LEVEL[l.level.id]] as const)));
+
 /** What stands where the band goes while work has no score. */
 export const UNSCORED_BAND = { label: 'Not scored yet', tone: 'neutral' } as const;
 
@@ -265,7 +291,7 @@ function handInOf(s: components['schemas']['TeacherGradingPage']['submissions'][
 function ownRubricOf(active: components['schemas']['TeacherGradingPage']['active_assignment']): readonly RubricCriterionDef[] {
   const lines = active?.rubric ?? [];
   const total = lines.reduce((sum, l) => sum + l.max_marks, 0);
-  return lines.map((l) => ({ key: l.key, title: l.name, description: l.description, weight: total > 0 ? l.max_marks / total : 0, marks: l.max_marks }));
+  return lines.map((l) => ({ key: l.key, title: l.name, description: l.description, weight: total > 0 ? l.max_marks / total : 0, marks: l.max_marks, ...(l.outcome_id === null ? {} : { outcome: { id: l.outcome_id, text: l.outcome } }) }));
 }
 
 /** A ready suggestion's marks by criterion, leaving out any it could not judge. */

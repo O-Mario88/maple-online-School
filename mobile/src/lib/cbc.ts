@@ -47,6 +47,25 @@ export function identifierFor(score: number, max: number): Identifier {
   return { id: 1, label: 'Basic' };
 }
 
+/** The formative level each identifier stands for on a learning outcome's record. */
+export const IDENTIFIER_LEVEL = { 1: 'further_practice', 2: 'developing', 3: 'demonstrating' } as const;
+
+export interface MarkBand {
+  readonly from: number;
+  readonly to: number;
+  readonly label: Identifier['label'];
+}
+
+/** What each whole mark out of `max` shows, best first; a band no mark falls in is left out. */
+export function markBands(max: number): MarkBand[] {
+  if (!Number.isInteger(max) || max < 1) return [];
+  return Array.from({ length: max + 1 }, (_, i) => max - i).reduce<MarkBand[]>((bands, mark) => {
+    const { label } = identifierFor(mark, max);
+    const last = bands.at(-1);
+    return last?.label === label ? [...bands.slice(0, -1), { ...last, from: mark }] : [...bands, { from: mark, to: mark, label }];
+  }, []);
+}
+
 export interface RaceScore {
   relevance: number;
   accuracy: number;

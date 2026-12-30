@@ -56,11 +56,11 @@ const page = fromApi({
   assistant: false,
 });
 
-const draw = async (onSaveGrade = jest.fn(async () => undefined)) => {
+const draw = async (onSaveGrade = jest.fn(async () => undefined), vm = page) => {
   await render(
     <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1280, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
       <TeacherSpeedGraderBoard
-        vm={page}
+        vm={vm}
         showModeTabs={false}
         activitiesWaiting={0}
         projectsWaiting={0}
@@ -98,4 +98,22 @@ describe('marking work nobody has marked', () => {
     await screen.findByText(/Rubric total 2\/100/);
     expect(save).toHaveBeenCalledWith(7, expect.objectContaining({ score: 2, rubric_scores: { correctness: 2, method: 0, communication: 0, presentation: 0 } }));
   });
+});
+
+it('shows what a mark counts towards and saves the level it shows (audit A09)', async () => {
+  const own = [
+    { key: 'c1', title: 'Correctness', description: '', weight: 0.6, marks: 3, outcome: { id: 347, text: 'Works out percentage profit' } },
+    { key: 'c2', title: 'Layout', description: '', weight: 0.4, marks: 2 },
+  ];
+  const save = await draw(undefined, { ...page, submissions: page.submissions.map((s) => ({ ...s, maxScore: 5, ownRubric: own })) });
+  expect(await screen.findByText('Works out percentage profit')).toBeTruthy();
+  // Until it is marked it shows no level: unmarked work is never a zero.
+  expect(screen.getByText('Correctness, out of 3')).toBeTruthy();
+  expect(screen.queryByText('Basic')).toBeNull();
+  for (let i = 0; i < 3; i += 1) await fireEvent.press(screen.getByRole('button', { name: 'Increase Correctness' }));
+  expect(screen.getByText('Correctness, 3 of 3')).toBeTruthy();
+  expect(screen.getByText('Outstanding')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Save Only' }));
+  await screen.findByText('Outstanding');
+  expect(save).toHaveBeenCalledWith(7, expect.objectContaining({ score: 3, rubric_scores: { c1: 3, c2: 0 }, levels: { c1: 'demonstrating' } }));
 });
