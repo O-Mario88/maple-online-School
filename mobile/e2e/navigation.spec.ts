@@ -273,8 +273,10 @@ test.describe('on a phone', () => {
 });
 
 test('a dialog keeps keyboard focus inside while open and gives it back to its button when closed', async ({ page }) => {
+  // On a laptop the library's filters sit in its left column; a phone opens them in a box.
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/learn/library?as=learner');
-  const filters = shown(page.getByRole('button', { name: 'Filters', exact: true }));
+  const filters = shown(page.getByRole('button', { name: 'Subjects and filters', exact: true }));
   await expect(filters).toBeVisible();
   await filters.focus();
   await page.keyboard.press('Enter');
