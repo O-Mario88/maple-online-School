@@ -319,7 +319,7 @@ func (s *Store) Publish(ctx context.Context, teacher int64, teacherName, key str
 		if err != nil {
 			return err
 		}
-		out, err = publishIn(ctx, tx, teacher, teacherName, key, nil, true, in)
+		out, err = publishIn(ctx, tx, teacher, teacherName, key, setting{notify: true}, in)
 		return err
 	})
 	if errors.Is(err, errRetried) {
@@ -329,9 +329,16 @@ func (s *Store) Publish(ctx context.Context, teacher int64, teacherName, key str
 	return out, err
 }
 
-// publishIn sets the recommendation inside a transaction: the row, its first version, and each learner's copy. plan
-// is the follow-up plan it belongs to, or nil; notify is whether each learner is told.
-func publishIn(ctx context.Context, tx pgx.Tx, teacher int64, teacherName, key string, plan any, notify bool, in Input) (published, error) {
+// setting is how study is set: the follow-up plan it belongs to, or nil, whether each learner is told, and whether it
+// stays off their My Plan, on the page of the work it follows.
+type setting struct {
+	plan           any
+	notify, hidden bool
+	page           string
+}
+
+// publishIn sets the recommendation inside a transaction: the row, its first version, and each learner's copy.
+func publishIn(ctx context.Context, tx pgx.Tx, teacher int64, teacherName, key string, how setting, in Input) (published, error) {
 	var out published
 	p, err := prepare(ctx, tx, teacher, in)
 	if err != nil {
@@ -357,14 +364,14 @@ func publishIn(ctx context.Context, tx pgx.Tx, teacher int64, teacherName, key s
 		INSERT INTO study_recommendations (author_id, school_id, idempotency_key, exam, subject, skill, misconception, goal,
 		    criterion, purpose, required, resource_kind, content_item_id, resource_ref, resource_title, segment, steps,
 		    effort_minutes, due_on, review_on, fallback, parent_prompt, teacher_note, follow_up_plan_id,
-		    competency_id, check_task, check_title, class_id, squad_id, timed)
-		VALUES ($1, NULLIF($2, 0), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::uuid, $14, $15, $16, $17, $18, $19::date, $20::date, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30)
+		    competency_id, check_task, check_title, class_id, squad_id, timed, in_plan)
+		VALUES ($1, NULLIF($2, 0), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::uuid, $14, $15, $16, $17, $18, $19::date, $20::date, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)
 		ON CONFLICT (author_id, idempotency_key) DO NOTHING
 		RETURNING id`,
 		teacher, p.ok[0].school, key, in.Exam, in.Subject, in.Skill, in.Misconception, in.Goal, in.Criterion, in.Purpose,
 		in.Required, in.Resource.Kind, item, in.Resource.Ref, p.title, seg, steps, in.EffortMinutes, dateOrNil(in.DueOn),
-		dateOrNil(in.ReviewOn), in.Fallback, in.ParentPrompt, in.TeacherNote, plan,
-		in.CompetencyID, in.Check, p.check, in.ClassID, in.SquadID, in.Timed).Scan(&out.ID)
+		dateOrNil(in.ReviewOn), in.Fallback, in.ParentPrompt, in.TeacherNote, how.plan,
+		in.CompetencyID, in.Check, p.check, in.ClassID, in.SquadID, in.Timed, !how.hidden).Scan(&out.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return out, errRetried
 	}
@@ -375,17 +382,21 @@ func publishIn(ctx context.Context, tx pgx.Tx, teacher int64, teacherName, key s
 	if err := snapshot(ctx, tx, out.ID, teacher); err != nil {
 		return out, err
 	}
-	return out, deliver(ctx, tx, teacher, teacherName, out.ID, p.title, in, p.ok, notify)
+	return out, deliver(ctx, tx, teacher, teacherName, out.ID, p.title, in, p.ok, how)
 }
 
 var errRetried = errors.New("studyrecs: published by a concurrent retry")
 
 // deliver adds each learner as a recipient, puts a book in their library under this teacher's name, and tells them.
-func deliver(ctx context.Context, tx pgx.Tx, teacher int64, teacherName string, id int64, title string, in Input, to []recipient, notify bool) error {
+func deliver(ctx context.Context, tx pgx.Tx, teacher int64, teacherName string, id int64, title string, in Input, to []recipient, how setting) error {
 	q := dbgen.New(tx)
 	kind := "Suggested"
 	if in.Required {
 		kind = "Required"
+	}
+	where, link := "in your plan", learnerLink
+	if how.hidden {
+		where, link = "with the work it follows", how.page
 	}
 	for _, r := range to {
 		if _, err := tx.Exec(ctx, `INSERT INTO study_recommendation_recipients (recommendation_id, learner_id, evidence_id, before_level)
@@ -411,12 +422,12 @@ func deliver(ctx context.Context, tx pgx.Tx, teacher int64, teacherName string, 
 				return fmt.Errorf("attribution: %w", err)
 			}
 		}
-		if !notify {
+		if !how.notify {
 			continue
 		}
 		if err := inbox.Notify(ctx, q, r.Learner, inbox.Note{
-			Kind: noteKind, Title: kind + " study: " + in.Skill, Link: learnerLink,
-			Body: fmt.Sprintf("%s set you %s for %s, about %d minutes. It's in your plan.", teacherName, title, in.Skill, in.EffortMinutes),
+			Kind: noteKind, Title: kind + " study: " + in.Skill, Link: link,
+			Body: fmt.Sprintf("%s set you %s for %s, about %d minutes. It's %s.", teacherName, title, in.Skill, in.EffortMinutes, where),
 		}); err != nil {
 			return err
 		}

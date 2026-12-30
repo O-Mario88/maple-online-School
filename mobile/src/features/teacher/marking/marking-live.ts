@@ -12,6 +12,7 @@ import { schoolDay } from '@/lib/format/dates';
 import {
   type AssessInput,
   type AssessmentView,
+  cancelRule,
   CORRECTION_REASONS,
   type CorrectionInput,
   FOLLOW_UP_KINDS,
@@ -314,6 +315,26 @@ export function planBody(input: FollowUpInput, view: ApiPlanView): PlanBody {
   };
 }
 
+const SQUAD_REF = 'squad:';
+
+/** The squad a plan's session is for, where the teacher asks for one: a squad the plan sets, else the learner's own. */
+export function sessionSquad(input: FollowUpInput, view: ApiPlanView): string | null {
+  if (!input.notify.includes('squad')) return null;
+  const ref = input.resources.find((r) => r.startsWith(SQUAD_REF)) ?? view.candidates.find((c) => c.kind === 'squad')?.ref;
+  return ref?.slice(SQUAD_REF.length) ?? null;
+}
+
+/**
+ * The follow-ups the plan shown does not list: those scheduled on their own, and a check an earlier plan left waiting
+ * for its later day.
+ */
+export function followUpsAlone(attempt: ApiAttempt): ApiFollowUp[] {
+  const plan = attempt.follow_up_plan;
+  const items = plan && plan.status !== 'draft' ? plan.items : [];
+  const listed = (f: ApiFollowUp) => items.some((i) => i.ref === `task:${f.activity.id}` || (i.ref === 'retention' && f.purpose === 'retention'));
+  return attempt.follow_ups.filter((f) => !f.planned || (!listed(f) && cancelRule(followUpStatus(f)).can));
+}
+
 /**
  * The Follow-up card's rows: each item of the plan that was scheduled, by day, as the server says it stands, then any
  * follow-up scheduled on its own. A draft has reached nobody, so it lists nothing.
@@ -323,7 +344,7 @@ function followUpsOf(attempt: ApiAttempt): FollowUp[] {
   const items = plan && plan.status !== 'draft' ? [...plan.items].sort((a, b) => a.on.localeCompare(b.on)) : [];
   return [
     ...items.map((i) => ({ id: `${PLAN_ITEM}${i.ref}`, title: i.title, kind: ITEM_KINDS[i.kind] ?? i.kind, due: i.on, status: i.status, resource: i.ref })),
-    ...attempt.follow_ups.filter((f) => !f.planned).map(followUpOf),
+    ...followUpsAlone(attempt).map(followUpOf),
   ];
 }
 

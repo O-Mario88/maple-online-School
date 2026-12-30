@@ -32,7 +32,8 @@ const (
 	itemOverdue    = "overdue"
 )
 
-// retentionRef names a plan's retention review, which is a day in the plan until a task is scheduled for it.
+// retentionRef names a plan's retention review: the unseen task that opens on its day, or the day alone where Maple had
+// no task left for it. The teacher is then told on the day.
 const retentionRef = "retention"
 
 const (
@@ -65,8 +66,18 @@ var PlanKinds = []string{"video_lesson", "recorded_lesson", "book", "exercise", 
 // PlanPriorities are how pressing a plan is.
 var PlanPriorities = []string{"low", "normal", "high"}
 
-// PlanNotices are what a plan may be asked to tell or add to.
-var PlanNotices = []string{"notify_learner", "learner_calendar", "learning_plan", "teacher_queue", "notify_parent", "squad_session"}
+// What a plan may be asked to tell or add to.
+const (
+	noticeLearner  = "notify_learner"
+	noticeCalendar = "learner_calendar"
+	noticePlan     = "learning_plan"
+	noticeQueue    = "teacher_queue"
+	noticeParent   = "notify_parent"
+	noticeSquad    = "squad_session"
+)
+
+// PlanNotices are the ticks the design offers, in its order.
+var PlanNotices = []string{noticeLearner, noticeCalendar, noticePlan, noticeQueue, noticeParent, noticeSquad}
 
 // PlanInput is a follow-up plan as the teacher writes it.
 type PlanInput struct {
@@ -229,6 +240,8 @@ func CheckPlan(in PlanInput, days planDays, handedIn, today time.Time) error {
 		return bad("The reassessment comes at least a day after the work was handed in.")
 	case days.retention != nil && !days.retention.After(latest(*days.due, days.reassess)):
 		return bad("The retention review comes after the rest of the plan.")
+	case days.retention != nil && days.retention.After(dayOf(handedIn.Add(retentionMaxGap))):
+		return bad("The retention review comes within %d days of the work being handed in.", int(retentionMaxGap/day))
 	}
 	return nil
 }

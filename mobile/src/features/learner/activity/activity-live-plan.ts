@@ -11,7 +11,7 @@ import type { PlanItem } from './activity-page';
 
 export type LearnerPlan = NonNullable<LearnerActivity['follow_up_plan']>;
 export type LearnerPlanItem = LearnerPlan['items'][number];
-type StudyKind = Exclude<LearnerPlanItem['kind'], 'task'>;
+type StudyKind = Exclude<LearnerPlanItem['kind'], 'task' | 'retention'>;
 
 interface StudyLook {
   readonly icon: IconName;
@@ -52,13 +52,15 @@ function studyItem(key: string, item: LearnerPlanItem, kind: StudyKind, now: Dat
   };
 }
 
-/** The unseen task before its day: that a check is coming and when, not what it asks. */
-function closedCheck(item: LearnerPlanItem, now: Date): PlanItem {
+const isCheck = (item: LearnerPlanItem): boolean => item.kind === 'task' || item.kind === 'retention';
+
+/** An unseen task before its day: that a check is coming and when, not what it asks. A plan may have two. */
+function closedCheck(item: LearnerPlanItem, at: number, now: Date): PlanItem {
   return {
-    id: 0,
+    id: -1 - at,
     icon: 'clipboardCheck',
     thumb: null,
-    title: 'Independent check',
+    title: at === 0 && item.kind === 'task' ? 'Independent check' : 'Second independent check',
     meta: ['New scenario', minutesOf(item)].filter(Boolean).join(' · '),
     note: '',
     state: 'locked',
@@ -74,8 +76,8 @@ function closedCheck(item: LearnerPlanItem, now: Date): PlanItem {
  */
 export function planItemsOf(key: string, plan: LearnerPlan | null, now: Date): PlanItem[] {
   const byDay = [...(plan?.items ?? [])].sort((a, b) => (a.on || '9').localeCompare(b.on || '9'));
-  const study = byDay.flatMap((item) => (item.kind === 'task' ? [] : [studyItem(key, item, item.kind, now)]));
-  const closed = byDay.filter((item) => item.kind === 'task' && !item.target).map((item) => closedCheck(item, now));
+  const study = byDay.flatMap((item) => (item.kind === 'task' || item.kind === 'retention' ? [] : [studyItem(key, item, item.kind, now)]));
+  const closed = byDay.filter(isCheck).flatMap((item, at) => (item.target ? [] : [closedCheck(item, at, now)]));
   return [...study, ...closed];
 }
 

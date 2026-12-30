@@ -37869,6 +37869,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/follow-up-days/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The days of the learner's follow-up plans in a week
+         * @description Study still to be finished, by its deadline, and the unseen checks on the day they open, from the follow-up plans whose teacher ticked "Add to learner's calendar". My Plan's Study Schedule draws them on their days.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Any date in the week; this week without one */
+                    week?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The week from its Monday, in order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            week_start: string;
+                            days: {
+                                /** Format: date */
+                                date: string;
+                                /**
+                                 * @description task is an unseen check that opens that day; retention is a second check with no task set yet
+                                 * @enum {string}
+                                 */
+                                kind: "video" | "book" | "exercise" | "squad" | "task" | "retention";
+                                /** @description Its name; "" for a check before it opens */
+                                title: string;
+                                subject: string;
+                                /** @description The page of the work the plan follows */
+                                link: string;
+                            }[];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/timetable/": {
         parameters: {
             query?: never;
@@ -68123,7 +68184,7 @@ export interface components {
             /** @description What the teacher scheduled to follow the assessed work. Null until they schedule a plan; a draft or a cancelled plan is never told. */
             follow_up_plan: components["schemas"]["LearnerFollowUpPlan"] | null;
         };
-        /** @description A follow-up plan as its learner reads it: what to do and the teacher's words to them, never the teacher's own notes, the parent's guidance or the retention day. */
+        /** @description A follow-up plan as its learner reads it: what to do and the teacher's words to them, never the teacher's own notes or the parent's guidance. */
         LearnerFollowUpPlan: {
             /** @description The teacher's words to the learner */
             message: string;
@@ -68136,9 +68197,12 @@ export interface components {
             items: components["schemas"]["LearnerFollowUpPlanItem"][];
         };
         LearnerFollowUpPlanItem: {
-            /** @enum {string} */
-            kind: "video" | "book" | "exercise" | "squad" | "task";
-            /** @description Its name; "" for the unseen task until the day it opens */
+            /**
+             * @description task is an unseen check, of the reassessment or of the retention day; retention is that day while no task is set for it
+             * @enum {string}
+             */
+            kind: "video" | "book" | "exercise" | "squad" | "task" | "retention";
+            /** @description Its name; "" for the unseen task until the day it opens, and for a retention day */
             title: string;
             /** @description The day it is to be done by, or the day the task opens; "" where it has none */
             on: string;
@@ -68149,7 +68213,7 @@ export interface components {
             target: string;
             /**
              * Format: int64
-             * @description The study recommendation that set it; null for the task
+             * @description The study recommendation that set it; null for a check
              */
             study: number | null;
         };
@@ -68914,6 +68978,7 @@ export interface components {
             success_criteria?: string[];
             learner_message?: string;
             parent_guidance?: string;
+            /** @description What scheduling does beyond setting the work. notify_learner tells the learner; learner_calendar puts the plan's days on their Study Schedule; learning_plan lists the study in My Plan (without it, the study is on the activity's Follow-up tab alone); teacher_queue puts each check in the teacher's follow-up queue on its day; notify_parent tells the confirmed parents, with the guidance written for them, which reaches nobody otherwise; squad_session needs a study squad of the learner's in this subject. */
             notices?: ("notify_learner" | "learner_calendar" | "learning_plan" | "teacher_queue" | "notify_parent" | "squad_session")[];
         };
         ActivityFollowUpPlan: components["schemas"]["ActivityFollowUpPlanInput"] & {
@@ -68926,7 +68991,7 @@ export interface components {
             status: "draft" | "scheduled" | "cancelled" | "finished";
             /** @description What the plan set once scheduled, in the plan's order; empty for a draft */
             items: {
-                /** @description The ref of the candidate, or "retention" for the retention review */
+                /** @description The ref of the candidate, or "retention" for the retention review: an unseen task that opens on its day, or the day alone ("upcoming") where Maple has none left. The teacher is told when a day alone comes */
                 ref: string;
                 /** @enum {string} */
                 kind: "video" | "book" | "exercise" | "squad" | "task" | "retention";

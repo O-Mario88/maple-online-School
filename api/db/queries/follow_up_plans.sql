@@ -36,7 +36,8 @@ WHERE id = sqlc.arg(id);
 UPDATE activity_follow_up_plans SET status = 'finished', updated_at = now() WHERE id = $1 AND status = 'scheduled';
 
 -- name: MovePlanRetention :exec
-UPDATE activity_follow_up_plans SET retention_on = sqlc.narg(retention_on), updated_at = now() WHERE id = sqlc.arg(id);
+-- Moved to a later day, the teacher is told again when it comes.
+UPDATE activity_follow_up_plans SET retention_on = sqlc.narg(retention_on), retention_told_at = NULL, updated_at = now() WHERE id = sqlc.arg(id);
 
 -- name: PlanStudy :many
 -- The study a plan set: each recommendation with how far its learner has got. What the learner's own records show
@@ -66,8 +67,9 @@ WHERE r.follow_up_plan_id = sqlc.arg(plan_id)
 ORDER BY r.id;
 
 -- name: PlanFollowUps :many
--- The unseen task a plan scheduled, with the learner's work on it once started.
-SELECT f.id, f.activity_id, f.status, f.opens_at, f.due_at, ta.title, ta.minutes,
+-- The unseen tasks a plan scheduled, for its reassessment and its retention day, with the learner's work on each once
+-- started.
+SELECT f.id, f.activity_id, f.purpose, f.status, f.opens_at, f.due_at, ta.title, ta.minutes,
        coalesce(w.id, 0)::bigint AS work_id, coalesce(w.status, '')::text AS work_status,
        (now() >= f.opens_at)::bool AS opened, (now() > f.due_at)::bool AS past_due
 FROM activity_follow_ups f
@@ -75,6 +77,42 @@ JOIN learning_activities ta ON ta.id = f.activity_id
 LEFT JOIN activity_attempts w ON w.activity_id = f.activity_id AND w.learner_id = f.learner_id
 WHERE f.plan_id = $1
 ORDER BY f.id;
+
+-- name: EndEarlierRetention :exec
+-- A new plan names a day of its own for the second check, so the one an earlier, finished plan left waiting is called
+-- off, unless the learner has begun it.
+UPDATE activity_follow_ups f SET status = 'cancelled', cancelled_at = now(), cancelled_by = sqlc.narg(cancelled_by),
+       cancel_reason = 'A newer follow-up plan has its own day for this check.'
+WHERE f.source_attempt_id = sqlc.arg(source_attempt_id) AND f.purpose = 'retention' AND f.status = 'scheduled' AND f.plan_id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM activity_attempts w WHERE w.activity_id = f.activity_id AND w.learner_id = f.learner_id);
+
+-- name: LearnerFollowUpDays :many
+-- The days of a learner's follow-up plans between two dates, where the teacher put them on the learner's calendar: study
+-- still to be done, by its deadline, the unseen tasks on the day they open, and a second check with no task yet. A task
+-- has no title before it opens.
+SELECT d.on_day::date AS on_day, d.kind::text AS kind, d.title::text AS title, s.name AS subject, a.id AS activity_id, a.kind AS activity_kind,
+       (cardinality(a.tasks) > 0)::boolean AS has_tasks,
+       COALESCE(learner_subject_key(p.learner_id, a.class_level_id, a.subject_id), 'subject-' || a.subject_id)::text AS subject_key
+FROM activity_follow_up_plans p
+JOIN activity_attempts at ON at.id = p.source_attempt_id
+JOIN learning_activities a ON a.id = at.activity_id
+JOIN curriculum_subject s ON s.id = a.subject_id
+JOIN LATERAL (
+    SELECT r.due_on AS on_day, CASE WHEN i.content_type = 'video' THEN 'video' WHEN i.id IS NOT NULL THEN 'book' ELSE split_part(r.resource_ref, ':', 1) END AS kind,
+           r.resource_title AS title
+    FROM study_recommendations r
+    JOIN study_recommendation_recipients rr ON rr.recommendation_id = r.id AND rr.learner_id = p.learner_id
+    LEFT JOIN resources_contentitem i ON i.id = r.content_item_id
+    WHERE r.follow_up_plan_id = p.id AND r.status = 'active' AND rr.state IN ('assigned', 'started', 'blocked')
+    UNION ALL
+    SELECT (f.opens_at AT TIME ZONE 'Africa/Kampala')::date, 'task', CASE WHEN f.opens_at <= now() THEN t.title ELSE '' END
+    FROM activity_follow_ups f JOIN learning_activities t ON t.id = f.activity_id
+    WHERE f.plan_id = p.id AND f.status = 'scheduled'
+    UNION ALL
+    SELECT w.retention_on, 'retention', '' FROM follow_up_retention_waiting w WHERE w.plan_id = p.id
+) d ON d.on_day BETWEEN sqlc.arg(from_day)::date AND sqlc.arg(to_day)::date
+WHERE p.learner_id = sqlc.arg(learner_id) AND p.status IN ('scheduled', 'finished') AND 'learner_calendar' = ANY(p.notices)
+ORDER BY d.on_day, d.kind, d.title, a.id;
 
 -- name: SetFollowUpPlan :exec
 UPDATE activity_follow_ups SET plan_id = sqlc.arg(plan_id) WHERE id = sqlc.arg(id);

@@ -112,6 +112,16 @@ WHERE a.id = f.activity_id AND f.id IN (
 RETURNING f.learner_id, f.activity_id, f.due_at, a.title, a.kind, (cardinality(a.tasks) > 0)::boolean AS has_tasks,
           COALESCE(learner_subject_key(f.learner_id, a.class_level_id, a.subject_id), 'subject-' || a.subject_id)::text AS subject_key;
 
+-- name: ClaimRetentionDays :many
+-- Retention days that have come with no check set, each claimed once, with who planned them.
+UPDATE activity_follow_up_plans p SET retention_told_at = sqlc.arg(now)::timestamptz
+FROM activity_attempts at, learning_activities a, accounts_user u
+WHERE at.id = p.source_attempt_id AND a.id = at.activity_id AND u.id = p.learner_id AND p.id IN (
+    SELECT w.plan_id FROM follow_up_retention_waiting w JOIN activity_follow_up_plans k ON k.id = w.plan_id
+    WHERE w.retention_told_at IS NULL AND w.retention_on <= (sqlc.arg(now)::timestamptz AT TIME ZONE 'Africa/Kampala')::date
+    ORDER BY w.retention_on, w.plan_id LIMIT sqlc.arg(batch) FOR UPDATE OF k SKIP LOCKED)
+RETURNING p.created_by, p.learner_id, a.id AS activity_id, a.title, COALESCE(NULLIF(u.full_name, ''), u.email)::text AS learner_name;
+
 -- name: TellReadingSet :exec
 -- Each learner of a class a library item is about to be shared with, unless they already have it on the same terms, and, where
 -- the teacher requires it, their approved parents. It runs before the item is assigned.

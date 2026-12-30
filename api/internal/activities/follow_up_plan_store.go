@@ -17,6 +17,8 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerlink"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
@@ -122,10 +124,15 @@ func planItems(ctx context.Context, q *dbgen.Queries, p dbgen.ActivityFollowUpPl
 	if err != nil {
 		return nil, fmt.Errorf("plan follow-ups: %w", err)
 	}
+	second := false
 	for _, f := range tasks {
-		items = append(items, taskItem(f))
+		it := taskItem(f)
+		if f.Purpose == PurposeRetention {
+			it.Ref, it.Kind, second = retentionRef, retentionRef, true
+		}
+		items = append(items, it)
 	}
-	if on := dateText(p.RetentionOn); on != nil {
+	if on := dateText(p.RetentionOn); on != nil && !second {
 		status := itemUpcoming
 		if p.Status == planCancelled {
 			status = itemCancelled
@@ -153,6 +160,14 @@ func taskItem(f dbgen.PlanFollowUpsRow) PlanItem {
 	return PlanItem{Ref: "task:" + strconv.FormatInt(f.ActivityID, 10), Kind: "task", Title: f.Title,
 		On: dayOf(f.OpensAt.Time).Format(time.DateOnly), Status: taskItemStatus(f.Status, f.Opened, f.PastDue, f.WorkStatus),
 		Minutes: int32Ptr(f.Minutes)}
+}
+
+// taskRefOf names a plan's unseen task among its items.
+func taskRefOf(f dbgen.PlanFollowUpsRow) string {
+	if f.Purpose == PurposeRetention {
+		return retentionRef
+	}
+	return "task:" + strconv.FormatInt(f.ActivityID, 10)
 }
 
 // itemKind is how a library item is offered: a video to watch, or a book to read.
@@ -356,8 +371,8 @@ func writePlan(ctx context.Context, q *dbgen.Queries, id int64, in PlanInput, da
 }
 
 // draftFor is the work's draft plan to write into, made if it has none. A plan already scheduled is in the way.
-// leftToDo says whether a scheduled plan still has study or a task to be done. The retention review is a day on the
-// plan, not something set for the learner, so it does not keep a plan standing.
+// leftToDo says whether a scheduled plan still has study or its task to be done. The retention review comes weeks later,
+// so it does not keep a plan standing: a next plan that names a day of its own takes its place.
 func leftToDo(items []PlanItem) bool {
 	return slices.ContainsFunc(items, func(it PlanItem) bool {
 		return it.Ref != retentionRef && slices.Contains([]string{itemScheduled, itemInProgress, itemSubmitted, itemOverdue}, it.Status)
@@ -467,9 +482,17 @@ func (s *store) schedulePlan(ctx context.Context, user identity.User, attempt in
 		if err := CheckPlan(in, days, src.SubmittedAt.Time, dayOf(now)); err != nil {
 			return err
 		}
+		if days.retention != nil {
+			if err := q.EndEarlierRetention(ctx, dbgen.EndEarlierRetentionParams{SourceAttemptID: attempt, CancelledBy: int8Of(user.ID)}); err != nil {
+				return fmt.Errorf("an earlier plan's second check: %w", err)
+			}
+		}
 		offered, err := planCandidates(ctx, q, attempt, schools)
 		if err != nil {
 			return err
+		}
+		if slices.Contains(in.Notices, noticeSquad) && !slices.ContainsFunc(offered, func(c PlanCandidate) bool { return c.Kind == "squad" }) {
+			return bad("This learner is in no squad for this subject, so there is no squad session to schedule. Untick it.")
 		}
 		gap, row, err := planGap(ctx, q, attempt)
 		if err != nil {
@@ -482,7 +505,12 @@ func (s *store) schedulePlan(ctx context.Context, user identity.User, attempt in
 		if err := writePlan(ctx, q, id, in, days); err != nil {
 			return err
 		}
-		set := studyrecs.Planned{Tx: tx, Teacher: user.ID, TeacherName: user.FullName, Plan: id, Notify: slices.Contains(in.Notices, "notify_learner")}
+		page, err := workPage(ctx, tx, row)
+		if err != nil {
+			return err
+		}
+		set := studyrecs.Planned{Tx: tx, Teacher: user.ID, TeacherName: user.FullName, Plan: id, Notify: slices.Contains(in.Notices, noticeLearner),
+			InPlan: slices.Contains(in.Notices, noticePlan), Page: page}
 		for _, ref := range in.Resources {
 			at := slices.IndexFunc(offered, func(c PlanCandidate) bool { return c.Ref == ref })
 			if at < 0 {
@@ -490,7 +518,7 @@ func (s *store) schedulePlan(ctx context.Context, user identity.User, attempt in
 			}
 			c := offered[at]
 			if c.Kind == "task" {
-				if err := planTask(ctx, q, user, schools, src, id, taskOf(in.Resources), *days.reassess, now); err != nil {
+				if err := planTask(ctx, q, user, schools, src, id, taskOf(in.Resources), PurposeTransfer, *days.reassess, now); err != nil {
 					return err
 				}
 				continue
@@ -503,8 +531,18 @@ func (s *store) schedulePlan(ctx context.Context, user identity.User, attempt in
 				return err
 			}
 		}
+		if days.retention != nil {
+			if err := planRetention(ctx, q, user, schools, src, id, offered, taskOf(in.Resources), *days.retention, now); err != nil {
+				return err
+			}
+		}
 		if err := q.SchedulePlan(ctx, id); err != nil {
 			return fmt.Errorf("schedule plan: %w", err)
+		}
+		if slices.Contains(in.Notices, noticeParent) {
+			if err := tellParents(ctx, q, user, in, days, gap, row); err != nil {
+				return err
+			}
 		}
 		out, err = staffAttempt(ctx, q, attempt, schools, user.ID)
 		return err
@@ -512,16 +550,16 @@ func (s *store) schedulePlan(ctx context.Context, user identity.User, attempt in
 	return out, err
 }
 
-// planTask gives the work its unseen task as part of a plan: it opens on the reassessment day and stays open for
-// Maple's usual window.
+// planTask gives the work an unseen task as part of a plan: it opens on its day, the reassessment's or the retention
+// review's, and stays open for Maple's usual window.
 func planTask(ctx context.Context, q *dbgen.Queries, user identity.User, schools []int64, src dbgen.FollowUpSourceRow, plan, task int64,
-	on, now time.Time) error {
+	purpose string, on, now time.Time) error {
 	opens := startOf(on)
 	due := opens.Add(followUpWindow)
 	if !due.After(now) {
 		return bad("The reassessment day has passed.")
 	}
-	id, err := placeFollowUp(ctx, q, user, schools, src, FollowUpInput{ActivityID: task, Purpose: PurposeTransfer, OpensAt: &opens, DueAt: &due}, planMinGap)
+	id, err := placeFollowUp(ctx, q, user, schools, src, FollowUpInput{ActivityID: task, Purpose: purpose, OpensAt: &opens, DueAt: &due}, planMinGap)
 	if err != nil {
 		return err
 	}
@@ -529,6 +567,48 @@ func planTask(ctx context.Context, q *dbgen.Queries, user identity.User, schools
 		return fmt.Errorf("follow-up plan: %w", err)
 	}
 	return nil
+}
+
+// planRetention sets the unseen task that checks on the retention day whether the skill has lasted: the first offered
+// that the plan does not already use. With none left the day stands alone, and the teacher is told when it comes.
+func planRetention(ctx context.Context, q *dbgen.Queries, user identity.User, schools []int64, src dbgen.FollowUpSourceRow, plan int64,
+	offered []PlanCandidate, used int64, on, now time.Time) error {
+	live, err := q.LiveFollowUp(ctx, dbgen.LiveFollowUpParams{SourceAttemptID: src.ID, Purpose: PurposeRetention})
+	if err != nil {
+		return fmt.Errorf("live retention check: %w", err)
+	}
+	if live {
+		return bad("This work already has a retention check. Leave the retention review out, or cancel that check first.")
+	}
+	at := slices.IndexFunc(offered, func(c PlanCandidate) bool { return c.Kind == "task" && taskOf([]string{c.Ref}) != used })
+	if at < 0 {
+		return nil
+	}
+	return planTask(ctx, q, user, schools, src, plan, taskOf([]string{offered[at].Ref}), PurposeRetention, on, now)
+}
+
+// workPage is where the learner reads the activity a plan follows, and the plan with it.
+func workPage(ctx context.Context, tx pgx.Tx, row dbgen.PlanGapRow) (string, error) {
+	w := learnerlink.Work{Activity: row.ActivityID}
+	if err := tx.QueryRow(ctx, `SELECT a.kind, cardinality(a.tasks) > 0, COALESCE(learner_subject_key($2, a.class_level_id, a.subject_id), 'subject-' || a.subject_id)
+		FROM learning_activities a WHERE a.id = $1`, row.ActivityID, row.LearnerID).Scan(&w.Kind, &w.Tasks, &w.Subject); err != nil {
+		return "", fmt.Errorf("the activity's page: %w", err)
+	}
+	return w.Link(), nil
+}
+
+// parentFollowUpLink opens a parent's page of their child's work; the learner's account follows.
+const parentFollowUpLink = "/family/academics?tab=assignments&learner="
+
+// tellParents tells the learner's confirmed parents that work follows up what was assessed, with the teacher's guidance.
+func tellParents(ctx context.Context, q *dbgen.Queries, user identity.User, in PlanInput, days planDays, gap PlanGap, row dbgen.PlanGapRow) error {
+	first, _, _ := strings.Cut(gap.LearnerName, " ")
+	body := fmt.Sprintf("%s set %s follow-up work after \u201c%s\u201d, to finish by %s.", user.FullName, first, row.Title, days.due.Format("Mon 2 Jan"))
+	if in.ParentGuidance != "" {
+		body += " How you can help: " + in.ParentGuidance
+	}
+	return inbox.NotifyParents(ctx, q, row.LearnerID, inbox.Note{Kind: "assignment", Title: "Follow-up work for " + first + ": " + gap.Subject,
+		Body: body, Link: parentFollowUpLink + strconv.FormatInt(row.LearnerID, 10)})
 }
 
 // planStudy is a plan's resource as a study recommendation for its learner, answering the attempt it follows.
@@ -557,6 +637,9 @@ func planStudy(in PlanInput, days planDays, gap PlanGap, row dbgen.PlanGapRow, a
 			// Even the lowest outcome was reached, so there is no gap to close: the study keeps it.
 			out.Purpose = "consolidation"
 		}
+	}
+	if !slices.Contains(in.Notices, noticeParent) {
+		out.ParentPrompt = ""
 	}
 	if days.retention != nil {
 		out.ReviewOn = days.retention.Format(time.DateOnly)
@@ -666,7 +749,7 @@ func cancelItems(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, p dbgen.Activ
 		return false, fmt.Errorf("plan follow-ups: %w", err)
 	}
 	for _, f := range tasks {
-		if !wanted("task:"+strconv.FormatInt(f.ActivityID, 10)) || f.Status != followUpScheduled {
+		if !wanted(taskRefOf(f)) || f.Status != followUpScheduled {
 			continue
 		}
 		if err := q.CancelFollowUp(ctx, dbgen.CancelFollowUpParams{ID: f.ID, CancelledBy: int8Of(by), Reason: reason}); err != nil {
@@ -721,7 +804,9 @@ func moveItem(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, p dbgen.Activity
 		if !p.RetentionOn.Valid {
 			return notLeft
 		}
-		return q.MovePlanRetention(ctx, dbgen.MovePlanRetentionParams{ID: p.ID, RetentionOn: dayDate(&day)})
+		if err := q.MovePlanRetention(ctx, dbgen.MovePlanRetentionParams{ID: p.ID, RetentionOn: dayDate(&day)}); err != nil {
+			return fmt.Errorf("retention day: %w", err)
+		}
 	}
 	study, err := q.PlanStudy(ctx, dbgen.PlanStudyParams{LearnerID: p.LearnerID, PlanID: int8Of(p.ID)})
 	if err != nil {
@@ -750,10 +835,13 @@ func moveItem(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, p dbgen.Activity
 		return fmt.Errorf("plan follow-ups: %w", err)
 	}
 	for _, f := range tasks {
-		if "task:"+strconv.FormatInt(f.ActivityID, 10) != ref {
+		if taskRefOf(f) != ref {
 			continue
 		}
 		return moveFollowUp(ctx, q, f.ID, day, now)
+	}
+	if ref == retentionRef {
+		return nil // a day with no task yet
 	}
 	return notLeft
 }

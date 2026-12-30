@@ -4,6 +4,7 @@
  * with the server's own words, which the page shows; nothing is shown as marked before then.
  */
 import { useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 
 import { API_URL } from '@/lib/api/client';
@@ -11,7 +12,7 @@ import { csv } from '@/lib/files/csv';
 import { saveCsv } from '@/lib/files/save-csv';
 
 import { planKey, queueKey, useClassQueue, useFollowUpPlan, useIndependence, useLearnerWork, useMarkingWrites, workKey } from './marking-api';
-import { type ApiAttempt, type ApiPlanView, type ApiQueue, assessmentBody, correctionBody, decisionCode, followUpStatus, improvementFollowUp, lineRef, markingFits, planBody, planRef, queueOf, viewOf } from './marking-live';
+import { type ApiAttempt, type ApiPlanView, type ApiQueue, assessmentBody, correctionBody, decisionCode, followUpsAlone, followUpStatus, improvementFollowUp, lineRef, markingFits, planBody, planRef, queueOf, sessionSquad, viewOf } from './marking-live';
 import { cancelRule, type MarkingActions, type MarkingView, nextMark, statusOf } from './marking-page';
 
 export type LiveMarking =
@@ -116,7 +117,11 @@ export function useLiveMarking(activity: number, startLearner?: string): LiveMar
         await correctIt({ attempt: latest().id, body: correctionBody(latest(), input) });
       },
       schedule: async (input) => {
-        await schedulePlanIt({ attempt: latest().id, body: planBody(input, fits()) });
+        const view = fits();
+        await schedulePlanIt({ attempt: latest().id, body: planBody(input, view) });
+        // A session needs a time, a question and an agenda, which the teacher gives on the squad's own page.
+        const squad = sessionSquad(input, view);
+        if (squad) router.push({ pathname: '/teach/squads', params: { squad } });
       },
       saveDraft: async (input) => {
         await savePlanIt({ attempt: latest().id, body: planBody(input, fits()) });
@@ -137,7 +142,7 @@ export function useLiveMarking(activity: number, startLearner?: string): LiveMar
         // still be cancelled. What is done or handed in stays.
         const standing = latest().follow_up_plan;
         if (standing?.status === 'scheduled') await cancelPlanIt({ plan: standing.id, reason });
-        for (const f of latest().follow_ups.filter((x) => !x.planned && cancelRule(followUpStatus(x)).can)) await cancelIt({ followUp: f.id, reason });
+        for (const f of followUpsAlone(latest()).filter((x) => cancelRule(followUpStatus(x)).can)) await cancelIt({ followUp: f.id, reason });
       },
       exportResults: queue
         ? () => saveCsv(`${queue.activity.title}-results.csv`, csv([['Learner', 'Status', 'Score', 'Out of'], ...queueOf(queue, API_URL).map((r) => [r.name, statusOf(r.status).label, r.score ?? '', r.max])]))

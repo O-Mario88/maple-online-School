@@ -3,14 +3,16 @@ package activities
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
+	"time"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
 // LearnerPlan is a scheduled follow-up plan as its learner reads it on the activity page: what to do and the
-// teacher's words to them. The learning gap in the teacher's words, the intervention, the parent's guidance, the
-// priority and the retention day are the teacher's and are not here.
+// teacher's words to them. The learning gap in the teacher's words, the intervention, the parent's guidance and the
+// priority are the teacher's and are not here.
 type LearnerPlan struct {
 	// Message is what the teacher wrote to the learner, or "".
 	Message string `json:"message"`
@@ -107,6 +109,11 @@ func learnerPlanItems(ctx context.Context, q *dbgen.Queries, p dbgen.ActivityFol
 			mine.Title, mine.Target = f.Title, strconv.FormatInt(f.ActivityID, 10)
 		}
 		items = append(items, mine)
+	}
+	// A second check whose task is still to be chosen is a day to keep in mind, until it comes.
+	if on := dateText(p.RetentionOn); on != nil && !p.RetentionOn.Time.Before(dayOf(time.Now())) &&
+		!slices.ContainsFunc(tasks, func(f dbgen.PlanFollowUpsRow) bool { return f.Purpose == PurposeRetention }) {
+		items = append(items, LearnerPlanItem{Kind: retentionRef, On: *on, Status: itemScheduled})
 	}
 	return items, nil
 }

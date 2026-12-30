@@ -382,7 +382,7 @@ func (q *Queries) FollowUpTasks(ctx context.Context, arg FollowUpTasksParams) ([
 }
 
 const followUpToMove = `-- name: FollowUpToMove :one
-SELECT f.id, f.source_attempt_id, f.status, f.opens_at, f.due_at, (f.plan_id IS NOT NULL)::bool AS planned, src.submitted_at,
+SELECT f.id, f.source_attempt_id, f.purpose, f.status, f.opens_at, f.due_at, (f.plan_id IS NOT NULL)::bool AS planned, src.submitted_at,
        (EXISTS (SELECT 1 FROM activity_attempts w WHERE w.activity_id = f.activity_id AND w.learner_id = f.learner_id))::bool AS started
 FROM activity_follow_ups f JOIN activity_attempts src ON src.id = f.source_attempt_id
 WHERE f.id = $1 FOR UPDATE OF f
@@ -391,6 +391,7 @@ WHERE f.id = $1 FOR UPDATE OF f
 type FollowUpToMoveRow struct {
 	ID              int64
 	SourceAttemptID int64
+	Purpose         string
 	Status          string
 	OpensAt         pgtype.Timestamptz
 	DueAt           pgtype.Timestamptz
@@ -407,6 +408,7 @@ func (q *Queries) FollowUpToMove(ctx context.Context, id int64) (FollowUpToMoveR
 	err := row.Scan(
 		&i.ID,
 		&i.SourceAttemptID,
+		&i.Purpose,
 		&i.Status,
 		&i.OpensAt,
 		&i.DueAt,

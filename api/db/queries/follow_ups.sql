@@ -144,7 +144,7 @@ LIMIT 100;
 -- name: FollowUpToMove :one
 -- A follow-up with what moving its day depends on: when the first work was handed in, whether a plan set it, and
 -- whether the learner has started the task.
-SELECT f.id, f.source_attempt_id, f.status, f.opens_at, f.due_at, (f.plan_id IS NOT NULL)::bool AS planned, src.submitted_at,
+SELECT f.id, f.source_attempt_id, f.purpose, f.status, f.opens_at, f.due_at, (f.plan_id IS NOT NULL)::bool AS planned, src.submitted_at,
        (EXISTS (SELECT 1 FROM activity_attempts w WHERE w.activity_id = f.activity_id AND w.learner_id = f.learner_id))::bool AS started
 FROM activity_follow_ups f JOIN activity_attempts src ON src.id = f.source_attempt_id
 WHERE f.id = $1 FOR UPDATE OF f;

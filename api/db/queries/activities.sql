@@ -551,8 +551,12 @@ SELECT DISTINCT ON (u.id) u.id AS learner_id, COALESCE(NULLIF(u.full_name, ''), 
                  FROM activity_assessments x JOIN activity_assessment_criteria ac ON ac.assessment_id = x.id
                  WHERE at.status = 'assessed' AND x.outcome = 'assessed'
                    AND x.id = (SELECT max(y.id) FROM activity_assessments y WHERE y.attempt_id = at.id AND y.superseded_at IS NULL)), -1)::int AS score,
-       EXISTS (SELECT 1 FROM activity_follow_ups f
-               WHERE f.source_attempt_id = at.id AND f.status = 'scheduled' AND f.opens_at <= now())::boolean AS follow_up_owed,
+       -- A plan's check is queued where its teacher asked for that, as is a retention day that has come with no check set.
+       (EXISTS (SELECT 1 FROM activity_follow_ups f LEFT JOIN activity_follow_up_plans fp ON fp.id = f.plan_id
+                WHERE f.source_attempt_id = at.id AND f.status = 'scheduled' AND f.opens_at <= now()
+                  AND (fp.id IS NULL OR 'teacher_queue' = ANY(fp.notices)))
+        OR EXISTS (SELECT 1 FROM follow_up_retention_waiting w
+                   WHERE w.source_attempt_id = at.id AND w.queued AND w.retention_on <= (now() AT TIME ZONE 'Africa/Kampala')::date))::boolean AS follow_up_owed,
        -- A suggestion is ready for the work as it stands (assistVersion in Go writes the same version).
        EXISTS (SELECT 1 FROM marking_assists m WHERE m.attempt_id = at.id AND m.status = 'ready'
                AND m.work_version = at.submissions::text || CASE WHEN at.second_submitted_at IS NULL THEN '' ELSE '+2' END)::boolean AS suggested

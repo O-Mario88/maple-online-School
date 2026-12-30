@@ -59,7 +59,8 @@ func ActivitySet(ctx context.Context, q *dbgen.Queries, activity int64) error {
 }
 
 // TellOpened tells learners about work that has opened since the last pass: activities whose day has come, and the
-// independent checks a teacher scheduled for them. It says how many checks it told of. Each learner is told once.
+// independent checks a teacher scheduled for them. A teacher is told of a second check whose day has come with no task
+// set for it. It says how many checks it told of. Each person is told once.
 func TellOpened(ctx context.Context, pool *pgxpool.Pool, now time.Time) (int, error) {
 	at := pgtype.Timestamptz{Time: now, Valid: true}
 	told := 0
@@ -85,7 +86,21 @@ func TellOpened(ctx context.Context, pool *pgxpool.Pool, now time.Time) (int, er
 				return err
 			}
 		}
-		told = len(checks)
+		days, err := q.ClaimRetentionDays(ctx, dbgen.ClaimRetentionDaysParams{Now: at, Batch: openedBatch})
+		if err != nil {
+			return fmt.Errorf("worknotes: retention days that came: %w", err)
+		}
+		for _, d := range days {
+			if !d.CreatedBy.Valid {
+				continue
+			}
+			if err := inbox.Notify(ctx, q, d.CreatedBy.Int64, inbox.Note{Kind: "assignment", Title: "Second check due: " + d.LearnerName,
+				Body: "You planned to see today whether " + d.LearnerName + " still has the skill from \u201c" + d.Title + "\u201d. Choose a new task for it, or cancel the review.",
+				Link: fmt.Sprintf("%sactivity/%d?learner=%d", markingLink, d.ActivityID, d.LearnerID)}); err != nil {
+				return err
+			}
+		}
+		told = len(checks) + len(days)
 		return nil
 	})
 	return told, err

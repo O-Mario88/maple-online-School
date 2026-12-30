@@ -45,6 +45,25 @@ func (q *Queries) CancelPlan(ctx context.Context, arg CancelPlanParams) error {
 	return err
 }
 
+const endEarlierRetention = `-- name: EndEarlierRetention :exec
+UPDATE activity_follow_ups f SET status = 'cancelled', cancelled_at = now(), cancelled_by = $1,
+       cancel_reason = 'A newer follow-up plan has its own day for this check.'
+WHERE f.source_attempt_id = $2 AND f.purpose = 'retention' AND f.status = 'scheduled' AND f.plan_id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM activity_attempts w WHERE w.activity_id = f.activity_id AND w.learner_id = f.learner_id)
+`
+
+type EndEarlierRetentionParams struct {
+	CancelledBy     pgtype.Int8
+	SourceAttemptID int64
+}
+
+// A new plan names a day of its own for the second check, so the one an earlier, finished plan left waiting is called
+// off, unless the learner has begun it.
+func (q *Queries) EndEarlierRetention(ctx context.Context, arg EndEarlierRetentionParams) error {
+	_, err := q.db.Exec(ctx, endEarlierRetention, arg.CancelledBy, arg.SourceAttemptID)
+	return err
+}
+
 const finishPlan = `-- name: FinishPlan :exec
 UPDATE activity_follow_up_plans SET status = 'finished', updated_at = now() WHERE id = $1 AND status = 'scheduled'
 `
@@ -57,7 +76,7 @@ func (q *Queries) FinishPlan(ctx context.Context, id int64) error {
 
 const followUpPlans = `-- name: FollowUpPlans :many
 
-SELECT id, source_attempt_id, learner_id, status, subtopic, difficulty, intervention, kinds, priority, compulsory, resources, starts_on, due_on, reassess_on, retention_on, success_criteria, learner_message, parent_guidance, notices, created_by, created_at, updated_at, scheduled_at, cancelled_by, cancelled_at, cancel_reason FROM activity_follow_up_plans WHERE source_attempt_id = $1 ORDER BY (status IN ('cancelled', 'finished')), id DESC
+SELECT id, source_attempt_id, learner_id, status, subtopic, difficulty, intervention, kinds, priority, compulsory, resources, starts_on, due_on, reassess_on, retention_on, success_criteria, learner_message, parent_guidance, notices, created_by, created_at, updated_at, scheduled_at, cancelled_by, cancelled_at, cancel_reason, retention_told_at FROM activity_follow_up_plans WHERE source_attempt_id = $1 ORDER BY (status IN ('cancelled', 'finished')), id DESC
 `
 
 // A teacher's follow-up plan for a piece of assessed work (migration 00382). The study is study recommendations and
@@ -99,6 +118,82 @@ func (q *Queries) FollowUpPlans(ctx context.Context, sourceAttemptID int64) ([]A
 			&i.CancelledBy,
 			&i.CancelledAt,
 			&i.CancelReason,
+			&i.RetentionToldAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const learnerFollowUpDays = `-- name: LearnerFollowUpDays :many
+SELECT d.on_day::date AS on_day, d.kind::text AS kind, d.title::text AS title, s.name AS subject, a.id AS activity_id, a.kind AS activity_kind,
+       (cardinality(a.tasks) > 0)::boolean AS has_tasks,
+       COALESCE(learner_subject_key(p.learner_id, a.class_level_id, a.subject_id), 'subject-' || a.subject_id)::text AS subject_key
+FROM activity_follow_up_plans p
+JOIN activity_attempts at ON at.id = p.source_attempt_id
+JOIN learning_activities a ON a.id = at.activity_id
+JOIN curriculum_subject s ON s.id = a.subject_id
+JOIN LATERAL (
+    SELECT r.due_on AS on_day, CASE WHEN i.content_type = 'video' THEN 'video' WHEN i.id IS NOT NULL THEN 'book' ELSE split_part(r.resource_ref, ':', 1) END AS kind,
+           r.resource_title AS title
+    FROM study_recommendations r
+    JOIN study_recommendation_recipients rr ON rr.recommendation_id = r.id AND rr.learner_id = p.learner_id
+    LEFT JOIN resources_contentitem i ON i.id = r.content_item_id
+    WHERE r.follow_up_plan_id = p.id AND r.status = 'active' AND rr.state IN ('assigned', 'started', 'blocked')
+    UNION ALL
+    SELECT (f.opens_at AT TIME ZONE 'Africa/Kampala')::date, 'task', CASE WHEN f.opens_at <= now() THEN t.title ELSE '' END
+    FROM activity_follow_ups f JOIN learning_activities t ON t.id = f.activity_id
+    WHERE f.plan_id = p.id AND f.status = 'scheduled'
+    UNION ALL
+    SELECT w.retention_on, 'retention', '' FROM follow_up_retention_waiting w WHERE w.plan_id = p.id
+) d ON d.on_day BETWEEN $1::date AND $2::date
+WHERE p.learner_id = $3 AND p.status IN ('scheduled', 'finished') AND 'learner_calendar' = ANY(p.notices)
+ORDER BY d.on_day, d.kind, d.title, a.id
+`
+
+type LearnerFollowUpDaysParams struct {
+	FromDay   pgtype.Date
+	ToDay     pgtype.Date
+	LearnerID int64
+}
+
+type LearnerFollowUpDaysRow struct {
+	OnDay        pgtype.Date
+	Kind         string
+	Title        string
+	Subject      string
+	ActivityID   int64
+	ActivityKind string
+	HasTasks     bool
+	SubjectKey   string
+}
+
+// The days of a learner's follow-up plans between two dates, where the teacher put them on the learner's calendar: study
+// still to be done, by its deadline, the unseen tasks on the day they open, and a second check with no task yet. A task
+// has no title before it opens.
+func (q *Queries) LearnerFollowUpDays(ctx context.Context, arg LearnerFollowUpDaysParams) ([]LearnerFollowUpDaysRow, error) {
+	rows, err := q.db.Query(ctx, learnerFollowUpDays, arg.FromDay, arg.ToDay, arg.LearnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LearnerFollowUpDaysRow{}
+	for rows.Next() {
+		var i LearnerFollowUpDaysRow
+		if err := rows.Scan(
+			&i.OnDay,
+			&i.Kind,
+			&i.Title,
+			&i.Subject,
+			&i.ActivityID,
+			&i.ActivityKind,
+			&i.HasTasks,
+			&i.SubjectKey,
 		); err != nil {
 			return nil, err
 		}
@@ -111,7 +206,7 @@ func (q *Queries) FollowUpPlans(ctx context.Context, sourceAttemptID int64) ([]A
 }
 
 const lockLivePlan = `-- name: LockLivePlan :one
-SELECT id, source_attempt_id, learner_id, status, subtopic, difficulty, intervention, kinds, priority, compulsory, resources, starts_on, due_on, reassess_on, retention_on, success_criteria, learner_message, parent_guidance, notices, created_by, created_at, updated_at, scheduled_at, cancelled_by, cancelled_at, cancel_reason FROM activity_follow_up_plans WHERE source_attempt_id = $1 AND status IN ('draft', 'scheduled') FOR UPDATE
+SELECT id, source_attempt_id, learner_id, status, subtopic, difficulty, intervention, kinds, priority, compulsory, resources, starts_on, due_on, reassess_on, retention_on, success_criteria, learner_message, parent_guidance, notices, created_by, created_at, updated_at, scheduled_at, cancelled_by, cancelled_at, cancel_reason, retention_told_at FROM activity_follow_up_plans WHERE source_attempt_id = $1 AND status IN ('draft', 'scheduled') FOR UPDATE
 `
 
 func (q *Queries) LockLivePlan(ctx context.Context, sourceAttemptID int64) (ActivityFollowUpPlan, error) {
@@ -144,12 +239,13 @@ func (q *Queries) LockLivePlan(ctx context.Context, sourceAttemptID int64) (Acti
 		&i.CancelledBy,
 		&i.CancelledAt,
 		&i.CancelReason,
+		&i.RetentionToldAt,
 	)
 	return i, err
 }
 
 const lockPlan = `-- name: LockPlan :one
-SELECT id, source_attempt_id, learner_id, status, subtopic, difficulty, intervention, kinds, priority, compulsory, resources, starts_on, due_on, reassess_on, retention_on, success_criteria, learner_message, parent_guidance, notices, created_by, created_at, updated_at, scheduled_at, cancelled_by, cancelled_at, cancel_reason FROM activity_follow_up_plans WHERE id = $1 FOR UPDATE
+SELECT id, source_attempt_id, learner_id, status, subtopic, difficulty, intervention, kinds, priority, compulsory, resources, starts_on, due_on, reassess_on, retention_on, success_criteria, learner_message, parent_guidance, notices, created_by, created_at, updated_at, scheduled_at, cancelled_by, cancelled_at, cancel_reason, retention_told_at FROM activity_follow_up_plans WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockPlan(ctx context.Context, id int64) (ActivityFollowUpPlan, error) {
@@ -182,6 +278,7 @@ func (q *Queries) LockPlan(ctx context.Context, id int64) (ActivityFollowUpPlan,
 		&i.CancelledBy,
 		&i.CancelledAt,
 		&i.CancelReason,
+		&i.RetentionToldAt,
 	)
 	return i, err
 }
@@ -205,7 +302,7 @@ func (q *Queries) MoveFollowUp(ctx context.Context, arg MoveFollowUpParams) erro
 }
 
 const movePlanRetention = `-- name: MovePlanRetention :exec
-UPDATE activity_follow_up_plans SET retention_on = $1, updated_at = now() WHERE id = $2
+UPDATE activity_follow_up_plans SET retention_on = $1, retention_told_at = NULL, updated_at = now() WHERE id = $2
 `
 
 type MovePlanRetentionParams struct {
@@ -213,6 +310,7 @@ type MovePlanRetentionParams struct {
 	ID          int64
 }
 
+// Moved to a later day, the teacher is told again when it comes.
 func (q *Queries) MovePlanRetention(ctx context.Context, arg MovePlanRetentionParams) error {
 	_, err := q.db.Exec(ctx, movePlanRetention, arg.RetentionOn, arg.ID)
 	return err
@@ -264,7 +362,7 @@ func (q *Queries) PlanExercises(ctx context.Context, sourceAttemptID int64) ([]P
 }
 
 const planFollowUps = `-- name: PlanFollowUps :many
-SELECT f.id, f.activity_id, f.status, f.opens_at, f.due_at, ta.title, ta.minutes,
+SELECT f.id, f.activity_id, f.purpose, f.status, f.opens_at, f.due_at, ta.title, ta.minutes,
        coalesce(w.id, 0)::bigint AS work_id, coalesce(w.status, '')::text AS work_status,
        (now() >= f.opens_at)::bool AS opened, (now() > f.due_at)::bool AS past_due
 FROM activity_follow_ups f
@@ -277,6 +375,7 @@ ORDER BY f.id
 type PlanFollowUpsRow struct {
 	ID         int64
 	ActivityID int64
+	Purpose    string
 	Status     string
 	OpensAt    pgtype.Timestamptz
 	DueAt      pgtype.Timestamptz
@@ -288,7 +387,8 @@ type PlanFollowUpsRow struct {
 	PastDue    bool
 }
 
-// The unseen task a plan scheduled, with the learner's work on it once started.
+// The unseen tasks a plan scheduled, for its reassessment and its retention day, with the learner's work on each once
+// started.
 func (q *Queries) PlanFollowUps(ctx context.Context, planID pgtype.Int8) ([]PlanFollowUpsRow, error) {
 	rows, err := q.db.Query(ctx, planFollowUps, planID)
 	if err != nil {
@@ -301,6 +401,7 @@ func (q *Queries) PlanFollowUps(ctx context.Context, planID pgtype.Int8) ([]Plan
 		if err := rows.Scan(
 			&i.ID,
 			&i.ActivityID,
+			&i.Purpose,
 			&i.Status,
 			&i.OpensAt,
 			&i.DueAt,

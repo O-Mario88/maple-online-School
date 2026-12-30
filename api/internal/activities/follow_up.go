@@ -28,9 +28,11 @@ const day = 24 * time.Hour
 // teacher says otherwise, never before day 7 (sooner it measures memory of the first task) or after day 60, and stays
 // open for a week unless the teacher says otherwise, between a day and two weeks.
 const (
-	followUpGap       = 14 * day
-	followUpMinGap    = 7 * day
-	followUpMaxGap    = 60 * day
+	followUpGap    = 14 * day
+	followUpMinGap = 7 * day
+	followUpMaxGap = 60 * day
+	// A retention check asks whether the skill has lasted, so it may come later.
+	retentionMaxGap   = 180 * day
 	followUpWindow    = 7 * day
 	followUpMinWindow = day
 	followUpMaxWindow = 14 * day
@@ -224,8 +226,8 @@ func checkFollowUp(in FollowUpInput, handedIn, now time.Time, minGap time.Durati
 		return in, bad("The reassessment comes at least a day after the work was handed in.")
 	case gap < minGap:
 		return in, bad("A follow-up opens at least %d days after the work was handed in.", int(minGap/day))
-	case gap > followUpMaxGap:
-		return in, bad("A follow-up opens within %d days of the work being handed in.", int(followUpMaxGap/day))
+	case gap > longestGap(in.Purpose):
+		return in, bad("A follow-up opens within %d days of the work being handed in.", int(longestGap(in.Purpose)/day))
 	case window < followUpMinWindow || window > followUpMaxWindow:
 		return in, bad("A follow-up stays open for between 1 and %d days.", int(followUpMaxWindow/day))
 	case !due.After(now):
@@ -233,6 +235,14 @@ func checkFollowUp(in FollowUpInput, handedIn, now time.Time, minGap time.Durati
 	}
 	in.OpensAt, in.DueAt = &opens, &due
 	return in, nil
+}
+
+// longestGap is how long after the work was handed in a follow-up of the purpose may open.
+func longestGap(purpose string) time.Duration {
+	if purpose == PurposeRetention {
+		return retentionMaxGap
+	}
+	return followUpMaxGap
 }
 
 // checkCancelReason needs words for why a follow-up is cancelled.
@@ -484,7 +494,7 @@ func moveFollowUp(ctx context.Context, q *dbgen.Queries, id int64, on, now time.
 	}
 	opens := startOf(on)
 	due := opens.Add(f.DueAt.Time.Sub(f.OpensAt.Time))
-	if _, err := checkFollowUp(FollowUpInput{ActivityID: 1, OpensAt: &opens, DueAt: &due}, f.SubmittedAt.Time, now, minGap); err != nil {
+	if _, err := checkFollowUp(FollowUpInput{ActivityID: 1, Purpose: f.Purpose, OpensAt: &opens, DueAt: &due}, f.SubmittedAt.Time, now, minGap); err != nil {
 		return err
 	}
 	if err := q.MoveFollowUp(ctx, dbgen.MoveFollowUpParams{ID: id, OpensAt: pgtype.Timestamptz{Time: opens, Valid: true},

@@ -56,8 +56,8 @@ func TestALearnerReadsThePlanTheirTeacherScheduled(t *testing.T) {
 	}
 
 	plan, items := read()
-	if len(items) != 3 || plan["message"] != "Read the pages, then solve a new problem on your own." {
-		t.Fatalf("the learner's plan = %v, want the book, the exercise and the check with the teacher's words", plan)
+	if len(items) != 4 || plan["message"] != "Read the pages, then solve a new problem on your own." {
+		t.Fatalf("the learner's plan = %v, want the book, the exercise, the check and the second check's day with the teacher's words", plan)
 	}
 	if skill, _ := plan["skill"].(map[string]any); skill == nil || skill["name"] != "Sharing by size" || skill["level"] != "developing" {
 		t.Errorf("the skill = %v, want the plan's subtopic at the level the work was assessed", plan["skill"])
@@ -71,11 +71,14 @@ func TestALearnerReadsThePlanTheirTeacherScheduled(t *testing.T) {
 	if c := items["task"]; c["title"] != "" || c["target"] != "" || c["on"] != day(4) || c["status"] != "scheduled" {
 		t.Errorf("the check before its day = %v, want no title and nowhere to open it", c)
 	}
+	if c := items["retention"]; c["title"] != "" || c["target"] != "" || c["on"] != day(18) || c["status"] != "scheduled" {
+		t.Errorf("the second check's day = %v, want the day alone", c)
+	}
 	raw, err := json.Marshal(plan)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, private := range []string{"Shares by head", "Targeted revision", "Ask how the shares", "retention"} {
+	for _, private := range []string{"Shares by head", "Targeted revision", "Ask how the shares"} {
 		if strings.Contains(string(raw), private) {
 			t.Errorf("the learner's plan carries %q", private)
 		}

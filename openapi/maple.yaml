@@ -13852,6 +13852,37 @@ paths:
                         teacher: { type: string }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/learner/follow-up-days/:
+    get:
+      summary: The days of the learner's follow-up plans in a week
+      description: >-
+        Study still to be finished, by its deadline, and the unseen checks on the day they open, from the follow-up plans
+        whose teacher ticked "Add to learner's calendar". My Plan's Study Schedule draws them on their days.
+      parameters:
+        - { name: week, in: query, description: Any date in the week; this week without one, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The week from its Monday, in order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [week_start, days]
+                properties:
+                  week_start: { type: string, format: date }
+                  days:
+                    type: array
+                    items:
+                      type: object
+                      required: [date, kind, title, subject, link]
+                      properties:
+                        date: { type: string, format: date }
+                        kind: { type: string, enum: [video, book, exercise, squad, task, retention], description: "task is an unseen check that opens that day; retention is a second check with no task set yet" }
+                        title: { type: string, description: 'Its name; "" for a check before it opens' }
+                        subject: { type: string }
+                        link: { type: string, description: The page of the work the plan follows }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/schools/{school}/timetable/:
     get:
       summary: School admin Timetable
@@ -24768,7 +24799,7 @@ components:
       type: object
       description: >-
         A follow-up plan as its learner reads it: what to do and the teacher's words to them, never the teacher's own
-        notes, the parent's guidance or the retention day.
+        notes or the parent's guidance.
       required: [message, skill, items]
       properties:
         message: { type: string, description: The teacher's words to the learner, or "" }
@@ -24787,13 +24818,13 @@ components:
       type: object
       required: [kind, title, "on", status, minutes, target, study]
       properties:
-        kind: { type: string, enum: [video, book, exercise, squad, task] }
-        title: { type: string, description: 'Its name; "" for the unseen task until the day it opens' }
+        kind: { type: string, enum: [video, book, exercise, squad, task, retention], description: "task is an unseen check, of the reassessment or of the retention day; retention is that day while no task is set for it" }
+        title: { type: string, description: 'Its name; "" for the unseen task until the day it opens, and for a retention day' }
         "on": { type: string, description: 'The day it is to be done by, or the day the task opens; "" where it has none' }
         status: { type: string, enum: [scheduled, in_progress, submitted, completed, assessed, overdue] }
         minutes: { type: integer, nullable: true }
         target: { type: string, description: "What opens it: a library item's or an exercise's id, a squad's address, or the task's activity once it has opened; \"\" where the learner cannot open it" }
-        study: { type: integer, format: int64, nullable: true, description: The study recommendation that set it; null for the task }
+        study: { type: integer, format: int64, nullable: true, description: The study recommendation that set it; null for a check }
     ActivityPageTeacher:
       type: object
       required: [name, photo, page]
@@ -25540,6 +25571,12 @@ components:
         parent_guidance: { type: string, maxLength: 1000 }
         notices:
           type: array
+          description: >-
+            What scheduling does beyond setting the work. notify_learner tells the learner; learner_calendar puts the
+            plan's days on their Study Schedule; learning_plan lists the study in My Plan (without it, the study is on
+            the activity's Follow-up tab alone); teacher_queue puts each check in the teacher's follow-up queue on its
+            day; notify_parent tells the confirmed parents, with the guidance written for them, which reaches nobody
+            otherwise; squad_session needs a study squad of the learner's in this subject.
           items: { type: string, enum: [notify_learner, learner_calendar, learning_plan, teacher_queue, notify_parent, squad_session] }
     ActivityFollowUpPlan:
       allOf:
@@ -25556,7 +25593,7 @@ components:
                 type: object
                 required: [ref, kind, title, "on", status, minutes]
                 properties:
-                  ref: { type: string, description: 'The ref of the candidate, or "retention" for the retention review' }
+                  ref: { type: string, description: 'The ref of the candidate, or "retention" for the retention review: an unseen task that opens on its day, or the day alone ("upcoming") where Maple has none left. The teacher is told when a day alone comes' }
                   kind: { type: string, enum: [video, book, exercise, squad, task, retention] }
                   title: { type: string }
                   "on": { type: string, description: 'The day it is to be done by, or the day the task opens; "" where it has none' }

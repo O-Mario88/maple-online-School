@@ -220,6 +220,56 @@ func (q *Queries) ClaimOpenedFollowUps(ctx context.Context, arg ClaimOpenedFollo
 	return items, nil
 }
 
+const claimRetentionDays = `-- name: ClaimRetentionDays :many
+UPDATE activity_follow_up_plans p SET retention_told_at = $1::timestamptz
+FROM activity_attempts at, learning_activities a, accounts_user u
+WHERE at.id = p.source_attempt_id AND a.id = at.activity_id AND u.id = p.learner_id AND p.id IN (
+    SELECT w.plan_id FROM follow_up_retention_waiting w JOIN activity_follow_up_plans k ON k.id = w.plan_id
+    WHERE w.retention_told_at IS NULL AND w.retention_on <= ($1::timestamptz AT TIME ZONE 'Africa/Kampala')::date
+    ORDER BY w.retention_on, w.plan_id LIMIT $2 FOR UPDATE OF k SKIP LOCKED)
+RETURNING p.created_by, p.learner_id, a.id AS activity_id, a.title, COALESCE(NULLIF(u.full_name, ''), u.email)::text AS learner_name
+`
+
+type ClaimRetentionDaysParams struct {
+	Now   pgtype.Timestamptz
+	Batch int32
+}
+
+type ClaimRetentionDaysRow struct {
+	CreatedBy   pgtype.Int8
+	LearnerID   int64
+	ActivityID  int64
+	Title       string
+	LearnerName string
+}
+
+// Retention days that have come with no check set, each claimed once, with who planned them.
+func (q *Queries) ClaimRetentionDays(ctx context.Context, arg ClaimRetentionDaysParams) ([]ClaimRetentionDaysRow, error) {
+	rows, err := q.db.Query(ctx, claimRetentionDays, arg.Now, arg.Batch)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ClaimRetentionDaysRow{}
+	for rows.Next() {
+		var i ClaimRetentionDaysRow
+		if err := rows.Scan(
+			&i.CreatedBy,
+			&i.LearnerID,
+			&i.ActivityID,
+			&i.Title,
+			&i.LearnerName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markedWorkDetails = `-- name: MarkedWorkDetails :one
 SELECT a.id AS assessment_id, a.title, a.max_score::float8 AS max_score, s.student_id,
        split_part(u.full_name, ' ', 1)::text AS learner

@@ -75,7 +75,7 @@ func (s *Store) learnerRows(ctx context.Context, learner int64) ([]planItem, err
 		JOIN accounts_user u ON u.id = r.author_id
 		LEFT JOIN curriculum_topiccompetency c ON c.id = r.competency_id
 		LEFT JOIN competency_evidence_work b ON b.id = rr.evidence_id
-		WHERE rr.learner_id = $1 AND r.status = 'active' AND rr.state NOT IN ('removed', 'attempted', 'reassessed', 'retained')
+		WHERE rr.learner_id = $1 AND r.status = 'active' AND r.in_plan AND rr.state NOT IN ('removed', 'attempted', 'reassessed', 'retained')
 		ORDER BY r.id`, learner)
 	if err != nil {
 		return nil, fmt.Errorf("plan: %w", err)

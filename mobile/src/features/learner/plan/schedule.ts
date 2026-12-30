@@ -32,18 +32,31 @@ export interface Session {
   kind: 'study' | 'break';
 }
 
-/** What a week shows: the learner's own sessions, which the plan keeps, and their lessons at school, which it never does. */
-export type WeekItem = Session | (Omit<Session, 'kind'> & { kind: 'lesson' });
+/** A day of a teacher's follow-up plan: work due by it, or a check that opens on it. It has no time of day. */
+export interface DueDay extends Omit<Session, 'kind'> {
+  kind: 'due';
+  start: '';
+  end: '';
+  /** Where the plan's work is. */
+  link: string;
+  opens: boolean;
+}
+
+/**
+ * What a week shows: the learner's own sessions, which the plan keeps, and what it never does, their lessons at school
+ * and the days their teacher's follow-up plans set.
+ */
+export type WeekItem = Session | (Omit<Session, 'kind'> & { kind: 'lesson' }) | DueDay;
 
 const minutes = (t: string) => {
   const [h, m] = t.split(':').map(Number);
   return h * 60 + m;
 };
-export const sessionMinutes = (s: WeekItem) => minutes(s.end) - minutes(s.start);
+export const sessionMinutes = (s: Exclude<WeekItem, DueDay>) => minutes(s.end) - minutes(s.start);
 
 /** Study minutes on a day (breaks don't count). */
 export const dayTotal = (sessions: readonly WeekItem[], day: string) =>
-  sessions.filter((s) => s.day === day && s.kind === 'study').reduce((n, s) => n + sessionMinutes(s), 0);
+  sessions.reduce((n, s) => n + (s.day === day && s.kind === 'study' ? sessionMinutes(s) : 0), 0);
 
 export function formatMinutes(total: number): string {
   const h = Math.floor(total / 60);
@@ -51,17 +64,19 @@ export function formatMinutes(total: number): string {
   return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`;
 }
 
-/** What a day holds in a word or two: its study time, else its lessons at school; null for a day of rest. */
+/** What a day holds in a word or two: its study time, else its lessons at school, else follow-up work; null for a day of rest. */
 export function dayLabel(sessions: readonly WeekItem[], day: string): string | null {
   const total = dayTotal(sessions, day);
   if (total) return formatMinutes(total);
   const lessons = sessions.filter((s) => s.day === day && s.kind === 'lesson').length;
-  return lessons ? `${lessons} ${lessons === 1 ? 'lesson' : 'lessons'}` : null;
+  if (lessons) return `${lessons} ${lessons === 1 ? 'lesson' : 'lessons'}`;
+  const due = sessions.filter((s) => s.day === day && s.kind === 'due').length;
+  return due ? `${due} due` : null;
 }
 
 /** Study minutes per subject for the week, biggest first, each with its whole-percent share. */
 export function weeklyBreakdown(sessions: readonly WeekItem[]) {
-  const study = sessions.filter((s) => s.kind === 'study');
+  const study = sessions.flatMap((s) => (s.kind === 'study' ? [s] : []));
   const total = study.reduce((n, s) => n + sessionMinutes(s), 0);
   const by = new Map<string, number>();
   study.forEach((s) => by.set(s.subject, (by.get(s.subject) ?? 0) + sessionMinutes(s)));
@@ -92,7 +107,7 @@ export function weekRange(today: string, offset: number) {
 
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 
-/** The week's study sessions and lessons as a calendar file (local times), for Export Schedule. */
+/** The week's study sessions, lessons and follow-up days as a calendar file (local times), for Export Schedule. */
 export function scheduleIcs(sessions: readonly WeekItem[], weekStart: string): string {
   const { days } = weekRange(weekStart, 0);
   const stamp = (date: string, t: string) => `${date.replace(/-/g, '')}T${t.replace(':', '')}00`;
@@ -103,8 +118,8 @@ export function scheduleIcs(sessions: readonly WeekItem[], weekStart: string): s
       return [
         'BEGIN:VEVENT',
         `UID:maple-${weekStart}-${i}@maple`,
-        `DTSTART:${stamp(date, s.start)}`,
-        `DTEND:${stamp(date, s.end)}`,
+        // A day with no time is an all-day entry.
+        ...(s.kind === 'due' ? [`DTSTART;VALUE=DATE:${date.replace(/-/g, '')}`] : [`DTSTART:${stamp(date, s.start)}`, `DTEND:${stamp(date, s.end)}`]),
         `SUMMARY:${s.subject}: ${s.topic}`,
         'END:VEVENT',
       ].join('\r\n');

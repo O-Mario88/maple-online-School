@@ -341,6 +341,7 @@ type ActivityFollowUpPlan struct {
 	CancelledBy     pgtype.Int8
 	CancelledAt     pgtype.Timestamptz
 	CancelReason    string
+	RetentionToldAt pgtype.Timestamptz
 }
 
 type ActivityFollowUpRule struct {
@@ -2813,6 +2814,16 @@ type FixedAsset struct {
 	DecisionNote      string
 	EntryKey          pgtype.Text
 	DepreciatedMonths int32
+}
+
+type FollowUpRetentionWaiting struct {
+	PlanID          int64
+	SourceAttemptID int64
+	LearnerID       int64
+	CreatedBy       pgtype.Int8
+	RetentionOn     pgtype.Date
+	RetentionToldAt pgtype.Timestamptz
+	Queued          bool
 }
 
 type GradeFeedback struct {
@@ -7846,6 +7857,7 @@ type StudyRecommendation struct {
 	SquadID         pgtype.Int8
 	Timed           bool
 	ClosedToldAt    pgtype.Timestamptz
+	InPlan          bool
 }
 
 type StudyRecommendationEvent struct {

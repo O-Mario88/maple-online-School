@@ -2,7 +2,7 @@
  * The marking workspace on real data: the Go API's answers in the shape the design draws, and what the page's
  * controls send back. The server says where each learner's work stands; the app never works it out.
  */
-import { assessmentBody, correctionBody, decisionCode, improvementFollowUp, independenceOf, lineRef, markingFits, planBody, planRef, queueOf, viewOf, workOf } from './marking-live';
+import { assessmentBody, correctionBody, decisionCode, improvementFollowUp, independenceOf, lineRef, markingFits, planBody, planRef, queueOf, sessionSquad, viewOf, workOf } from './marking-live';
 import { activity, type ApiAttempt, type ApiRow, assessed, attempt, BASE, BOOK, comparison, criterion, followUp, independence, outcomeMeasures, plan, planView, queue, row, TASK } from './marking-live.fixtures';
 import { type FollowUpInput, recommendationOf } from './marking-page';
 
@@ -322,6 +322,15 @@ describe('the follow-up plan', () => {
     notify: ['learner', 'calendar', 'squad'],
   };
 
+  it('names the squad a session is for: one the plan sets, else the learner’s own, and none unless it is asked for', () => {
+    const own = { ...planView().candidates[0], ref: 'squad:7', kind: 'squad' as const };
+    const view = { ...planView(), candidates: [own] };
+    expect(sessionSquad(input, view)).toBe('7');
+    expect(sessionSquad({ ...input, resources: [BOOK, 'squad:9'] }, view)).toBe('9');
+    expect(sessionSquad(input, { ...view, candidates: [] })).toBeNull();
+    expect(sessionSquad({ ...input, notify: ['learner'] }, view)).toBeNull();
+  });
+
   it('sends the plan as the server names its parts, with the gap’s outcome as the subtopic', () => {
     expect(planBody(input, planView())).toEqual({
       subtopic: 'Calculate profit and loss.',
@@ -366,6 +375,14 @@ describe('the follow-up plan', () => {
     ]);
     expect(planRef(drawn[0].id)).toBe(BOOK);
     expect(planRef('4')).toBeNull();
+  });
+
+  it('still lists a second check an earlier plan left waiting, so it can be moved or cancelled', () => {
+    const newer = plan({ status: 'scheduled', items: [{ ref: BOOK, kind: 'book', title: 'Business Arithmetic, pages 42–47', on: '2026-12-29', status: 'scheduled', minutes: 15 }] });
+    const waiting = followUp(12, 'scheduled', { planned: true, purpose: 'retention', activity: { id: 31, title: 'Selling eggs', kind: 'integration' } });
+    const done = followUp(11, 'completed', { planned: true });
+    const drawn = workOf(rows[0], work({ follow_up_plan: newer, follow_ups: [waiting, done] })).followUps;
+    expect(drawn.map((f) => [f.id, f.title])).toEqual([[`plan:${BOOK}`, 'Business Arithmetic, pages 42–47'], ['12', 'Selling eggs']]);
   });
 
   it('lists nothing of a draft, which has reached nobody', () => {
