@@ -199,7 +199,7 @@ func publishableProject(in ActivityInput) error {
 	case len(in.Rubric.Criteria) == 0:
 		return bad("Add at least one assessment criterion before publishing.")
 	}
-	return nil
+	return assessesOutcome(in)
 }
 
 // ProposalInput is a team's proposal: their own title, what they aim to do, how, and what they need.

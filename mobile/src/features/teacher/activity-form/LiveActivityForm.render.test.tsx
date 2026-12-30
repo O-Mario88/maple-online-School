@@ -32,9 +32,19 @@ it('opens the new form for a teacher with classes', async () => {
   expect(screen.getByText('new form')).toBeTruthy();
 });
 
-it('keeps the earlier form for a teacher who has no class of their own yet', async () => {
+// Acceptance audit A22: an older form, with no class or due date, opened here and said nothing.
+it('says what is missing, and who sets it, to a teacher with no class and subject yet', async () => {
   mockClasses.mockReturnValue({ data: [], error: null });
   await open();
+  expect(screen.queryByText('earlier form')).toBeNull();
+  expect(screen.getByText('You have no class with a subject yet')).toBeTruthy();
+  expect(screen.getByText(/Your school gives each class its subject and its teacher/)).toBeTruthy();
+});
+
+it('still opens an activity already written on the earlier form', async () => {
+  mockClasses.mockReturnValue({ data: [], error: null });
+  mockActivity.mockReturnValue({ data: { id: 4, kind: 'integration', form: null }, error: null });
+  await open(4);
   expect(screen.getByText('earlier form')).toBeTruthy();
 });
 

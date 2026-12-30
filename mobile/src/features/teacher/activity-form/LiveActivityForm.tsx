@@ -20,8 +20,20 @@ export function LiveActivityForm({ editing, startTab }: { readonly editing: numb
   const classes = useFormClasses();
   const activity = useStaffActivity(editing);
   const me = useMe();
-  // This form writes for a class of the teacher's own. Maple's admins, and a teacher with no class yet, write for a level.
-  if (me.data?.role === 'admin' || classes.data?.length === 0) return <ActivityBuilder editing={editing} kind="integration" />;
+  // This form writes for a class of the teacher's own. Maple's admins write for a level.
+  if (me.data?.role === 'admin') return <ActivityBuilder editing={editing} kind="integration" />;
+  if (classes.data?.length === 0 && editing === null) {
+    return (
+      <Screen back title="Create activity">
+        <EmptyState
+          icon="school"
+          title="You have no class with a subject yet"
+          body="An activity is set for one of your classes, in its subject. Your school gives each class its subject and its teacher in Academic Structure: ask your head teacher or academic office to add yours."
+          action={<Button label="See my classes" variant="secondary" compact onPress={() => router.push('/teach/class-spaces')} />}
+        />
+      </Screen>
+    );
+  }
   const failed = classes.error ?? activity.error;
   if (failed && !(classes.data && (editing === null || activity.data))) {
     return (

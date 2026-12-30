@@ -431,6 +431,8 @@ const LEVELS_SAID = 'say what each of the three levels looks like.';
 function criterionProblems(d: Draft): string[] {
   const written = d.criteria;
   if (written.length === 0) return ['Add at least one criterion.'];
+  // The Go API refuses it too: marks tied to no outcome count towards nothing.
+  const untied = d.outcomes.length > 0 && written.every((c) => !c.outcome) ? [`Say which learning outcome “${written[0].name.trim() || 'Criterion 1'}” assesses.`] : [];
   const out = written.flatMap((c, i) => {
     const name = c.name.trim() || `Criterion ${i + 1}`;
     return [
@@ -439,6 +441,7 @@ function criterionProblems(d: Draft): string[] {
       ...(Object.values(c.levels).every((l) => l.trim()) ? [] : [`${name}: ${LEVELS_SAID}`]),
     ];
   });
+  out.push(...untied);
   const second = written.filter((c) => c.part === 'two');
   if (d.partTwo.on && second.length === 0) out.push('Give Part 2 a criterion of its own.');
   if (d.partTwo.on && second.length === written.length) out.push('Keep at least one criterion for Part 1.');

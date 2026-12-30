@@ -356,6 +356,20 @@ func checkCriterion(c CriterionInput, outcomes []int64) (CriterionInput, error) 
 	return c, nil
 }
 
+// assessesOutcome refuses to publish work whose marks would count towards nothing: a teacher's level is kept as
+// evidence only for a criterion that assesses a learning outcome. An Advanced Secondary activity is scored on its bases
+// of assessment for its construct instead.
+func assessesOutcome(in ActivityInput) error {
+	criteria := in.Rubric.Criteria
+	switch {
+	case len(in.Rubric.Bases) > 0 || slices.ContainsFunc(criteria, func(c CriterionInput) bool { return c.CompetencyID != nil }):
+		return nil
+	case len(in.CompetencyIDs) == 0:
+		return bad("Choose the learning outcome this work assesses before publishing. Without one, its marks count towards nothing.")
+	}
+	return bad("Say which learning outcome “%s” assesses before publishing. At least one criterion must assess one.", criteria[0].Name)
+}
+
 // publishable says what a published activity still lacks (§28).
 func publishable(in ActivityInput) error {
 	switch {
@@ -370,7 +384,7 @@ func publishable(in ActivityInput) error {
 	case len(in.Rubric.Criteria) == 0:
 		return bad("Add at least one assessment criterion before publishing.")
 	}
-	return nil
+	return assessesOutcome(in)
 }
 
 // EvidenceEntry is a learner's evidence of one kind, in their own words.

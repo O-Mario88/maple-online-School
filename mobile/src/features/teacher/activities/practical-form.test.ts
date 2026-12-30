@@ -12,7 +12,8 @@ const boiling = (over: Partial<ActivityForm> = {}): ActivityForm => ({
   materials: 'Two pans, a stove',
   evidence: ['observations', 'conclusion'],
   topics: [61],
-  criteria: [{ name: 'Records the readings', outcome: null, evidence: '', furtherPractice: 'a', developing: 'b', demonstrating: 'c', maxMarks: '' }],
+  outcomes: [5],
+  criteria: [{ name: 'Records the readings', outcome: 5, evidence: '', furtherPractice: 'a', developing: 'b', demonstrating: 'c', maxMarks: '' }],
   ...over,
 });
 

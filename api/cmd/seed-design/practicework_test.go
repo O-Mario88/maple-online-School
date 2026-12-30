@@ -27,7 +27,7 @@ func TestTheSamplePracticeHasEnoughDifferentWorkForEachSubject(t *testing.T) {
 		}
 		titles := map[string]bool{}
 		for _, a := range work.activities {
-			if strings.Contains(a.title+a.scenario, "%") || len(a.tasks) == 0 || titles[a.title] {
+			if strings.Contains(a.title+a.scenario, "%") || len(a.tasks) == 0 || a.assesses == "" || titles[a.title] {
 				t.Errorf("%s: the activity %q", target.Name, a.title)
 			}
 			titles[a.title] = true

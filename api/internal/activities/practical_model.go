@@ -83,7 +83,7 @@ func publishablePractical(in ActivityInput) error {
 	case len(in.Rubric.Criteria) == 0:
 		return bad("Add at least one assessment criterion before publishing.")
 	}
-	return nil
+	return assessesOutcome(in)
 }
 
 // checkEvidenceKinds keeps the evidence to what the activity's kind may ask for.

@@ -71,6 +71,14 @@ describe('the Activity of Integration form', () => {
     });
   });
 
+  // Acceptance audit A38: work with no outcome was published, and full marks on it counted towards nothing.
+  it('publishes only work that assesses a learning outcome', () => {
+    const untied = filled({ criteria: [{ ...filled().criteria[0], outcome: null }] });
+    expect(formProblems(untied, true)).toEqual(['Say which learning outcome “Compares fractions” assesses.']);
+    expect(formProblems({ ...untied, outcomes: [] }, true)).toEqual(['Choose the learning outcome this work assesses.']);
+    expect(formProblems(untied, false)).toEqual([]);
+  });
+
   it('needs a title, class and subject to save a draft, and the whole brief to publish', () => {
     expect(formProblems(filled(), false)).toEqual([]);
     expect(formProblems(filled(), true)).toEqual([]);

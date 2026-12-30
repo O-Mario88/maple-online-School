@@ -159,7 +159,7 @@ func TestABookReportFitsItsReadingAndItsReader(t *testing.T) {
 		return map[string]any{"name": "Line " + aspect, "aspect": aspect, "competency_id": outcome,
 			"descriptors": map[string]string{"further_practice": "a", "developing": "b", "demonstrating": "c"}}
 	}
-	all := []any{line("understanding", nil), line("evidence", nil), line("reasoning", nil), line("application", nil)}
+	all := []any{line("understanding", nil), line("evidence", aw.outcomes[0]), line("reasoning", nil), line("application", nil)}
 	for name, edit := range map[string]func(body, reading map[string]any){
 		"another school's book":       func(_, r map[string]any) { r["item_id"] = elsewhere },
 		"no purpose":                  func(_, r map[string]any) { r["purpose"] = " " },
