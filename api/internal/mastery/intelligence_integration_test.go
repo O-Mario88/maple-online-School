@@ -257,3 +257,41 @@ func TestSquadMessagesAreNotCountedAsLearning(t *testing.T) {
 		t.Errorf("messages taken away still count: %v", n)
 	}
 }
+
+// "Publish Intervention" said the learner gets the activities in My Plan and the parent a summary, and kept only a line
+// in the teacher's record (acceptance audit, A12).
+func TestAPublishedInterventionReachesTheLearnerAndTheParent(t *testing.T) {
+	iw := newIntelWorld(t)
+	ctx := context.Background()
+	var exercise int64
+	if err := iw.w.Pool.QueryRow(ctx, `INSERT INTO exercises (title, curriculum_version_id, class_level_id, subject_id, topic_id, difficulty, origin, status, published_at)
+		SELECT 'Speed and time', v.id, t.class_level_id, t.subject_id, t.id, 'foundation', 'maple', 'published', now()
+		FROM curriculum_topic t JOIN curriculum_classlevel l ON l.id = t.class_level_id JOIN curriculum_educationlevel e ON e.id = l.level_id
+		JOIN curriculum_curriculumversion v ON v.track_id = e.track_id WHERE t.id = $1 LIMIT 1 RETURNING id`, iw.topics[1]).Scan(&exercise); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		for _, q := range []string{`DELETE FROM study_recommendations WHERE author_id = $1`, `DELETE FROM msg_threads WHERE staff_id = $1`, `DELETE FROM learning_interventions WHERE created_by = $1`} {
+			_, _ = iw.w.Pool.Exec(ctx, q, iw.teacher)
+		}
+		_, _ = iw.w.Pool.Exec(ctx, `DELETE FROM exercises WHERE id = $1`, exercise)
+	})
+	_, about := iw.w.Call(iw.teacher, http.MethodGet, fmt.Sprintf("/api/v1/teacher/learners/%d/intelligence/", iw.learner), nil)
+	code, body := iw.w.Call(iw.teacher, http.MethodPost, pathInterventions, map[string]any{
+		"learner_id": iw.learner, "subject_key": strings.ToLower(iw.subjectName), "topic_id": about["topic_id"], "title": "Motion support",
+		"objective": "Work alone on Motion.", "support_activities": []string{"Practise"}, "parent_summary": "Extra guided practice on Motion has been set.",
+	})
+	if code != http.StatusCreated || body["parent_told"] != true || !strings.Contains(fmt.Sprint(body["study"]), "Speed and time") {
+		t.Fatalf("publish = %d %v", code, body)
+	}
+	if n := iw.w.Notes(iw.learner, "study"); n != 1 {
+		t.Errorf("the learner was told %d times, want once", n)
+	}
+	if n := iw.w.Notes(iw.parent, "message"); n != 1 {
+		t.Errorf("the parent was told %d times, want once", n)
+	}
+	code, body = iw.w.Call(iw.teacher, http.MethodPatch, fmt.Sprintf("/api/v1/interventions/%v/", body["id"]), map[string]any{"activities_completed": 1, "activities_total": 1})
+	if code != http.StatusOK {
+		t.Errorf("follow it up = %d %v", code, body)
+	}
+}

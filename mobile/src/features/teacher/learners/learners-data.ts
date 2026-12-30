@@ -6,6 +6,8 @@ import { API_URL } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import type { MasteryHeatmap } from '@/mock/teacher-learners';
 
+import type { Pack } from './support-words';
+
 export type HeatTier = 'darkGreen' | 'lightGreen' | 'yellow' | 'orange' | 'red' | 'none';
 export type LearnerStatus = 'on_track' | 'needs_support' | 'at_risk' | 'no_data';
 export type StatusFilter = 'all' | LearnerStatus;
@@ -54,6 +56,8 @@ export interface MasteryStudent {
   readonly status: LearnerStatus;
   readonly weakestCompetency: string;
   readonly gaps: readonly LearnerGap[];
+  /** What Maple would send them on their gap; null where none has shown, or in a class kept by hand. */
+  readonly pack: Pack | null;
 }
 
 export interface InterventionItem {
@@ -77,6 +81,8 @@ export interface GroupItem {
   readonly studentIds: readonly number[];
   readonly studentNames: readonly string[];
   readonly updatedAt: string;
+  /** The study squad it is, 0 for a list the teacher keeps by hand. */
+  readonly squad: number;
 }
 
 export interface MasteryKPIs {
@@ -238,6 +244,9 @@ export function fromApi(data: components['schemas']['TeacherLearnersPage']): Mas
     status: st.status,
     weakestCompetency: st.weakest_competency,
     gaps: st.gaps.map((g) => ({ topicId: g.topic_id, topic: g.topic, summary: g.summary, outcomes: g.outcomes })),
+    pack: st.pack
+      ? { topicId: st.pack.topic_id, topic: st.pack.topic, video: st.pack.video, videoMinutes: st.pack.video_minutes, exercise: st.pack.exercise, questions: st.pack.questions }
+      : null,
   }));
   const interventions: InterventionItem[] = data.interventions.map((iv) => ({
     id: iv.id,
@@ -259,6 +268,7 @@ export function fromApi(data: components['schemas']['TeacherLearnersPage']): Mas
     studentIds: g.student_ids,
     studentNames: g.student_names,
     updatedAt: g.updated_at,
+    squad: g.squad,
   }));
   return {
     cohorts,
@@ -322,6 +332,7 @@ export function fromMock(m: MasteryHeatmap): MasteryViewModel {
       status: statusMap[st.status],
       weakestCompetency: weakest,
       gaps: [],
+      pack: null,
     };
   });
   let onTrack = 0;

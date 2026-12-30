@@ -1186,7 +1186,7 @@ paths:
                   results: { type: array, items: { $ref: "#/components/schemas/Intervention" } }
     post:
       parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
-      summary: Record what you did about a learner; a parent message goes to their confirmed parents
+      summary: Record what you did about a learner; a parent message goes to their confirmed parents, and catch-up work to the learner
       requestBody:
         required: true
         content:
@@ -10243,7 +10243,12 @@ paths:
     parameters:
       - { $ref: "#/components/parameters/TeacherWorkspace" }
     post:
-      summary: Send a 1-click intervention pack, parent update, small-group assignment, or check-in
+      summary: Support learners from the heatmap, and record what was done
+      description: >-
+        A pack sets each learner the video and the exercise Maple holds on their gap, in their study plan, and tells
+        them once. A parent update is a message to the learner's confirmed parents. A small group is a study squad of
+        the class. A check-in is only a note. Learners it did not reach are in not_sent with why; when it reached
+        nobody the answer is 409 with the reason.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/NewTeacherLearnerInterventions" } } }
@@ -10254,15 +10259,24 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [interventions]
+                required: [interventions, not_sent]
                 properties:
                   interventions:
                     type: array
                     items: { $ref: "#/components/schemas/TeacherLearnerIntervention" }
+                  not_sent:
+                    type: array
+                    items:
+                      type: object
+                      required: [student_id, reason]
+                      properties:
+                        student_id: { type: integer, format: int64 }
+                        reason: { type: string }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "It reached nobody, and why", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/teacher/learners/scores/:
     parameters:
       - { $ref: "#/components/parameters/TeacherWorkspace" }
@@ -21612,7 +21626,7 @@ paths:
       responses:
         "201":
           description: Created
-          content: { application/json: { schema: { type: object, required: [id, learner_id, title, status], properties: { id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64 }, title: { type: string }, status: { type: string } } } } }
+          content: { application/json: { schema: { type: object, required: [id, learner_id, title, status, study, not_set, parent_told], properties: { id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64 }, title: { type: string }, status: { type: string }, study: { type: string, description: The study put in the learner's plan }, not_set: { type: string, description: Why no study was set }, parent_told: { type: boolean } } } } }
         "400": { description: "learner_id and title are required. (bad_request)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: "Only authorized teachers or school administrators may create interventions. (forbidden); Not authorized to assign an intervention to this learner. (forbidden)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
@@ -30319,6 +30333,7 @@ components:
         staff: { $ref: "#/components/schemas/NamedRef" }
         kind: { type: string, enum: [parent_message, remedial_work, meeting, note] }
         note: { type: string }
+        delivered: { type: string, description: "What reached the learner, on the answer to setting catch-up work" }
         created_at: { type: string, format: date-time }
     CareerRequest:
       type: object
@@ -38153,8 +38168,20 @@ components:
         position: { type: integer }
     TeacherMasteryStudent:
       type: object
-      required: [id, name, email, avatar_url, scores, so_far, overall, status, weakest_competency, gaps]
+      required: [id, name, email, avatar_url, scores, so_far, overall, status, weakest_competency, gaps, pack]
       properties:
+        pack:
+          type: object
+          nullable: true
+          description: What Maple holds on the learner's gap that isn't set for them yet. Null where no gap has shown
+          required: [topic_id, topic, video, video_minutes, exercise, questions]
+          properties:
+            topic_id: { type: integer, format: int64 }
+            topic: { type: string }
+            video: { type: string }
+            video_minutes: { type: integer }
+            exercise: { type: string }
+            questions: { type: integer }
         id: { type: integer, format: int64 }
         name: { type: string }
         email: { type: string }
@@ -38208,8 +38235,9 @@ components:
         created_at: { type: string, format: date-time }
     TeacherInterventionGroup:
       type: object
-      required: [name, competency_label, student_ids, student_names, updated_at]
+      required: [name, competency_label, student_ids, student_names, updated_at, squad]
       properties:
+        squad: { type: integer, format: int64, description: "The study squad it is, 0 for a list the teacher keeps by hand" }
         name: { type: string }
         competency_label: { type: string }
         student_ids: { type: array, items: { type: integer, format: int64 } }
@@ -38263,12 +38291,13 @@ components:
         cohort_id: { type: integer, format: int64 }
         student_ids: { type: array, items: { type: integer, format: int64 } }
         kind: { type: string, enum: [intervention_pack, parent_update, small_group, check_in] }
-        summary: { type: string }
+        summary: { type: string, description: "The message to the parent, for a parent update. For the others the server records what was really done" }
         competency_label: { type: string }
-        group_name: { type: string }
+        topic_id: { type: integer, format: int64, description: "The curriculum topic of a small group, or of a pack; a pack without one is on each learner's own gap" }
+        group_name: { type: string, description: The squad to start, or the running one to add the learners to }
         include_video: { type: boolean }
         include_questions: { type: boolean }
-        auto_assign: { type: boolean }
+        auto_assign: { type: boolean, description: Whether the learner has to do the pack }
     UpsertTeacherMasteryScore:
       type: object
       required: [cohort_id, student_id, competency_id, score]

@@ -215,6 +215,15 @@ func (s *PostgresStore) Start(ctx context.Context, viewer int64, viewerName stri
 		}
 		return 0, ErrNotFound
 	}
+	id, err := begin(ctx, q, viewer, viewerName, staff, school, in)
+	if err != nil {
+		return 0, err
+	}
+	return id, tx.Commit(ctx)
+}
+
+// begin starts a conversation about the learner with its first message.
+func begin(ctx context.Context, q *dbgen.Queries, viewer int64, viewerName string, staff, school int64, in NewThread) (int64, error) {
 	id, err := q.CreateThread(ctx, dbgen.CreateThreadParams{
 		SchoolID:  pgtype.Int8{Int64: school, Valid: true},
 		StudentID: in.Student,
@@ -232,7 +241,7 @@ func (s *PostgresStore) Start(ctx context.Context, viewer int64, viewerName stri
 	if err := q.MarkThreadRead(ctx, dbgen.MarkThreadReadParams{ThreadID: id, UserID: viewer}); err != nil {
 		return 0, fmt.Errorf("mark read: %w", err)
 	}
-	return id, tx.Commit(ctx)
+	return id, nil
 }
 
 // post adds a message and tells the other side.

@@ -167,3 +167,26 @@ func TestSuspendedTeachersLoseTheClassView(t *testing.T) {
 		t.Errorf("suspended teacher: want 404, got %d", code)
 	}
 }
+
+// Catch-up work was a line in the teacher's log that the learner never heard of (acceptance audit, A12).
+func TestCatchUpWorkReachesTheLearner(t *testing.T) {
+	c := newClassroom(t)
+	ctx := context.Background()
+	send := func(user int64, note string) (int, map[string]any) {
+		return c.w.Call(user, http.MethodPost, "/api/v1/insights/interventions/", map[string]any{"class": c.class, "student": c.student, "kind": "remedial_work", "note": note})
+	}
+	t.Cleanup(func() { _, _ = c.w.Pool.Exec(ctx, `DELETE FROM msg_threads WHERE staff_id = $1`, c.teacher) })
+	if code, body := send(c.teacher, ""); code != http.StatusBadRequest {
+		t.Errorf("with nothing to set and nothing written = %d %v", code, body)
+	}
+	if code, body := send(c.head, "Finish the Fractions homework."); code != http.StatusBadRequest {
+		t.Errorf("a head who doesn't teach the class = %d %v", code, body)
+	}
+	code, body := send(c.teacher, "Finish the Fractions homework by Friday.")
+	if code != http.StatusCreated || body["delivered"] == "" {
+		t.Fatalf("set catch-up work = %d %v", code, body)
+	}
+	if n := c.w.Notes(c.student, "message"); n != 1 {
+		t.Errorf("the learner was told %d times, want once", n)
+	}
+}

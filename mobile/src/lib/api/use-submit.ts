@@ -6,6 +6,22 @@ export function newIdempotencyKey(): string {
   return `app-${Date.now().toString(36)}-${random}`;
 }
 
+/** One key per intent for a write that isn't a form: the same request sent again after a failure keeps its key. */
+export function useIntentKey(): { keyFor: (input: unknown) => string; sent: () => void } {
+  const held = useRef<{ key: string; intent: string } | null>(null);
+  return {
+    keyFor: (input) => {
+      const intent = JSON.stringify(input) ?? '';
+      const current = held.current?.intent === intent ? held.current : { key: newIdempotencyKey(), intent };
+      held.current = current;
+      return current.key;
+    },
+    sent: () => {
+      held.current = null;
+    },
+  };
+}
+
 /** How a submit ended: saved, refused or failed, or ignored because one was already running. */
 export type Submitted<R> = { status: 'done'; value: R } | { status: 'failed'; error: Error } | { status: 'ignored' };
 

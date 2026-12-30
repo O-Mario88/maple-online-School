@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -107,6 +106,8 @@ type StudentRow struct {
 	// SoFar says of each score whether too little work is marked yet to judge the learner by it.
 	SoFar []bool `json:"so_far"`
 	Gaps  []Gap  `json:"gaps"`
+	// Pack is what Maple would send them on their gap; nil where no gap has shown.
+	Pack *Pack `json:"pack"`
 }
 
 type Intervention struct {
@@ -130,6 +131,8 @@ type InterventionGroup struct {
 	StudentIDs      []int64   `json:"student_ids"`
 	StudentNames    []string  `json:"student_names"`
 	UpdatedAt       time.Time `json:"updated_at"`
+	// Squad is the class's study squad it is, 0 for a list the teacher keeps by hand.
+	Squad int64 `json:"squad"`
 }
 
 type LearnersResponse struct {
@@ -267,12 +270,25 @@ func (h *Handler) getLearners(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	board.draw(&resp)
-	support, err := q.ListCohortInterventions(ctx, dbgen.ListCohortInterventionsParams{CohortID: active.ID, TeacherID: user.ID})
+	given, err := q.ListCohortInterventions(ctx, dbgen.ListCohortInterventionsParams{CohortID: active.ID, TeacherID: user.ID})
 	if err != nil {
 		failed(w, err)
 		return
 	}
-	resp.Interventions, resp.Groups = history(support)
+	resp.Interventions, resp.Groups = history(given)
+	class, err := classOf(ctx, h.pool, active.ID)
+	if err != nil {
+		failed(w, err)
+		return
+	}
+	if err := packs(ctx, h.pool, user, class, resp.Students); err != nil {
+		failed(w, err)
+		return
+	}
+	if resp.Groups, err = running(ctx, h.pool, class, resp.Groups); err != nil {
+		failed(w, err)
+		return
+	}
 
 	httpx.WriteJSON(w, http.StatusOK, resp)
 }
@@ -472,139 +488,6 @@ func (h *Handler) createCohort(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusCreated, created)
-}
-
-func (h *Handler) createInterventions(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	user, ok := h.authorizeTeacher(ctx, w, r)
-	if !ok {
-		return
-	}
-	var in struct {
-		CohortID         int64   `json:"cohort_id"`
-		StudentIDs       []int64 `json:"student_ids"`
-		Kind             string  `json:"kind"`
-		Summary          string  `json:"summary"`
-		CompetencyLabel  string  `json:"competency_label"`
-		GroupName        string  `json:"group_name"`
-		IncludeVideo     bool    `json:"include_video"`
-		IncludeQuestions bool    `json:"include_questions"`
-		AutoAssign       bool    `json:"auto_assign"`
-	}
-	if err := httpx.DecodeJSON(r, &in); err != nil {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Invalid intervention details.")
-		return
-	}
-	if in.CohortID <= 0 {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose a class cohort.")
-		return
-	}
-	if !validKinds[in.Kind] {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose a valid intervention type.")
-		return
-	}
-	if len(in.StudentIDs) == 0 || len(in.StudentIDs) > 100 {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Select at least one student.")
-		return
-	}
-	summary := strings.TrimSpace(in.Summary)
-	if summary == "" || len(summary) > 500 {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Enter a summary up to 500 characters.")
-		return
-	}
-	compLabel := strings.TrimSpace(in.CompetencyLabel)
-	if len(compLabel) > 100 {
-		compLabel = compLabel[:100]
-	}
-	groupName := strings.TrimSpace(in.GroupName)
-	if len(groupName) > 120 {
-		groupName = groupName[:120]
-	}
-
-	q := dbgen.New(h.pool)
-	ws, ok := teacherscope.ResolveOrWrite(ctx, q, w, r, user)
-	if !ok {
-		return
-	}
-	if _, err := q.GetTeacherCohortByID(ctx, dbgen.GetTeacherCohortByIDParams{
-		ID:              in.CohortID,
-		TeacherID:       user.ID,
-		WorkspaceSchool: ws.Filter,
-		ShowUnsorted:    ws.ShowsUnsorted(),
-	}); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			httpx.WriteError(w, http.StatusNotFound, "not_found", "Cohort not found.")
-			return
-		}
-		failed(w, err)
-		return
-	}
-
-	// Deduplicate student IDs and verify enrollment.
-	uniqueIDs := make([]int64, 0, len(in.StudentIDs))
-	for _, sid := range in.StudentIDs {
-		if sid <= 0 || slices.Contains(uniqueIDs, sid) {
-			continue
-		}
-		enrolled, err := q.CohortHasStudent(ctx, dbgen.CohortHasStudentParams{
-			CohortID:  in.CohortID,
-			StudentID: sid,
-		})
-		if err != nil {
-			failed(w, err)
-			return
-		}
-		if !enrolled {
-			httpx.WriteError(w, http.StatusBadRequest, "invalid", "One or more students are not in this cohort.")
-			return
-		}
-		uniqueIDs = append(uniqueIDs, sid)
-	}
-	if len(uniqueIDs) == 0 {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Select at least one valid student.")
-		return
-	}
-
-	created := make([]Intervention, 0, len(uniqueIDs))
-	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
-		tq := dbgen.New(tx)
-		for _, sid := range uniqueIDs {
-			row, err := tq.CreateTeacherLearnerIntervention(ctx, dbgen.CreateTeacherLearnerInterventionParams{
-				TeacherID:        user.ID,
-				CohortID:         in.CohortID,
-				StudentID:        sid,
-				Kind:             in.Kind,
-				Summary:          summary,
-				CompetencyLabel:  compLabel,
-				GroupName:        groupName,
-				IncludeVideo:     in.IncludeVideo,
-				IncludeQuestions: in.IncludeQuestions,
-				AutoAssign:       in.AutoAssign,
-			})
-			if err != nil {
-				return fmt.Errorf("create intervention: %w", err)
-			}
-			created = append(created, Intervention{
-				ID:               row.ID,
-				CohortID:         row.CohortID,
-				StudentID:        row.StudentID,
-				Kind:             row.Kind,
-				Summary:          row.Summary,
-				CompetencyLabel:  row.CompetencyLabel,
-				GroupName:        row.GroupName,
-				IncludeVideo:     row.IncludeVideo,
-				IncludeQuestions: row.IncludeQuestions,
-				AutoAssign:       row.AutoAssign,
-				CreatedAt:        row.CreatedAt.Time,
-			})
-		}
-		return nil
-	})
-	if err != nil {
-		failed(w, err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"interventions": created})
 }
 
 func (h *Handler) upsertScore(w http.ResponseWriter, r *http.Request) {

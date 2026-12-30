@@ -3442,7 +3442,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Record what you did about a learner; a parent message goes to their confirmed parents */
+        /** Record what you did about a learner; a parent message goes to their confirmed parents, and catch-up work to the learner */
         post: {
             parameters: {
                 query?: never;
@@ -27603,7 +27603,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send a 1-click intervention pack, parent update, small-group assignment, or check-in */
+        /**
+         * Support learners from the heatmap, and record what was done
+         * @description A pack sets each learner the video and the exercise Maple holds on their gap, in their study plan, and tells them once. A parent update is a message to the learner's confirmed parents. A small group is a study squad of the class. A check-in is only a note. Learners it did not reach are in not_sent with why; when it reached nobody the answer is 409 with the reason.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -27628,6 +27631,11 @@ export interface paths {
                     content: {
                         "application/json": {
                             interventions: components["schemas"]["TeacherLearnerIntervention"][];
+                            not_sent: {
+                                /** Format: int64 */
+                                student_id: number;
+                                reason: string;
+                            }[];
                         };
                     };
                 };
@@ -27635,6 +27643,15 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description It reached nobody, and why */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -64094,6 +64111,11 @@ export interface paths {
                             learner_id: number;
                             title: string;
                             status: string;
+                            /** @description The study put in the learner's plan */
+                            study: string;
+                            /** @description Why no study was set */
+                            not_set: string;
+                            parent_told: boolean;
                         };
                     };
                 };
@@ -73591,6 +73613,8 @@ export interface components {
             /** @enum {string} */
             kind: "parent_message" | "remedial_work" | "meeting" | "note";
             note: string;
+            /** @description What reached the learner, on the answer to setting catch-up work */
+            delivered?: string;
             /** Format: date-time */
             created_at: string;
         };
@@ -81901,6 +81925,16 @@ export interface components {
             position: number;
         };
         TeacherMasteryStudent: {
+            /** @description What Maple holds on the learner's gap that isn't set for them yet. Null where no gap has shown */
+            pack: {
+                /** Format: int64 */
+                topic_id: number;
+                topic: string;
+                video: string;
+                video_minutes: number;
+                exercise: string;
+                questions: number;
+            } | null;
             /** Format: int64 */
             id: number;
             name: string;
@@ -81949,6 +81983,11 @@ export interface components {
             created_at: string;
         };
         TeacherInterventionGroup: {
+            /**
+             * Format: int64
+             * @description The study squad it is, 0 for a list the teacher keeps by hand
+             */
+            squad: number;
             name: string;
             competency_label: string;
             student_ids: number[];
@@ -81996,11 +82035,19 @@ export interface components {
             student_ids: number[];
             /** @enum {string} */
             kind: "intervention_pack" | "parent_update" | "small_group" | "check_in";
+            /** @description The message to the parent, for a parent update. For the others the server records what was really done */
             summary: string;
             competency_label?: string;
+            /**
+             * Format: int64
+             * @description The curriculum topic of a small group, or of a pack; a pack without one is on each learner's own gap
+             */
+            topic_id?: number;
+            /** @description The squad to start */
             group_name?: string;
             include_video?: boolean;
             include_questions?: boolean;
+            /** @description Whether the learner has to do the pack */
             auto_assign?: boolean;
         };
         UpsertTeacherMasteryScore: {

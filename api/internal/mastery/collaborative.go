@@ -256,29 +256,24 @@ func (h *Handler) createIntervention(w http.ResponseWriter, r *http.Request) {
 	if vis == "" {
 		vis = "shared_support"
 	}
-	var newID int64 = 1
-	if h.pool != nil {
-		actsJSON, _ := json.Marshal(body.SupportActivities)
-		err := h.pool.QueryRow(r.Context(), `
-			INSERT INTO learning_interventions (
-				created_by, learner_id, subject_key, topic_id, skill_code, title, objective,
-				support_activities_json, status, baseline_mastery_pct, activities_total,
-				note_visibility, teacher_note, parent_summary
-			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, 'assigned', $9, GREATEST(1, $10), $11, $12, $13)
-			RETURNING id
-		`, actor.ID, body.LearnerID, body.SubjectKey, body.TopicID, body.SkillCode, body.Title, body.Objective,
-			string(actsJSON), body.BaselineMastery, len(body.SupportActivities), vis, body.TeacherNote, body.ParentSummary).Scan(&newID)
-		if err != nil {
-			httpx.WriteError(w, http.StatusInternalServerError, "db_error", "Could not save intervention.")
-			return
-		}
+	plan := newPlan{Learner: body.LearnerID, Subject: body.SubjectKey, Topic: body.TopicID, Skill: body.SkillCode, Title: body.Title,
+		Objective: body.Objective, Activities: body.SupportActivities, Baseline: body.BaselineMastery, Visibility: vis,
+		TeacherNote: body.TeacherNote, ParentSummary: strings.TrimSpace(body.ParentSummary)}
+	made, err := h.publishPlan(r.Context(), actor, plan)
+	if err != nil {
+		slog.Error("publish an intervention", "learner", body.LearnerID, "err", err)
+		httpx.WriteError(w, http.StatusInternalServerError, "db_error", "Could not save intervention.")
+		return
 	}
 	h.auditAccess(r.Context(), actor, "create_intervention", &body.LearnerID, r.URL.Path, "allowed")
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{
-		"id":         newID,
-		"learner_id": body.LearnerID,
-		"title":      body.Title,
-		"status":     "assigned",
+		"id":          made.id,
+		"learner_id":  body.LearnerID,
+		"title":       body.Title,
+		"status":      "assigned",
+		"study":       made.study,
+		"not_set":     made.notSet,
+		"parent_told": made.parentTold,
 	})
 }
 
@@ -307,7 +302,7 @@ func (h *Handler) updateIntervention(w http.ResponseWriter, r *http.Request) {
 	if h.pool != nil {
 		var ownerTeacherID, targetLearnerID int64
 		qErr := h.pool.QueryRow(r.Context(), `
-			SELECT teacher_id, learner_id FROM learning_interventions WHERE id = $1
+			SELECT created_by, learner_id FROM learning_interventions WHERE id = $1
 		`, id).Scan(&ownerTeacherID, &targetLearnerID)
 		if qErr != nil {
 			httpx.WriteError(w, http.StatusNotFound, "not_found", "Intervention not found.")

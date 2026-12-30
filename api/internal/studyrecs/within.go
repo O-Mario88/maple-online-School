@@ -38,10 +38,19 @@ func refused(err error) error {
 // PublishPlanned sets one recommendation of a follow-up plan and answers its id. The rules are the same as for any
 // recommendation: only a learner in a class of this teacher's is given study, and not the same study twice.
 func PublishPlanned(ctx context.Context, p Planned, key string, in Input) (int64, error) {
+	return within(ctx, p.Tx, p.Teacher, p.TeacherName, key, p.Plan, p.Notify, in)
+}
+
+// SetWithin sets one recommendation of no plan in the caller's transaction, tells its learners, and answers its id.
+func SetWithin(ctx context.Context, tx pgx.Tx, teacher int64, teacherName, key string, in Input) (int64, error) {
+	return within(ctx, tx, teacher, teacherName, key, nil, true, in)
+}
+
+func within(ctx context.Context, tx pgx.Tx, teacher int64, teacherName, key string, plan any, notify bool, in Input) (int64, error) {
 	if err := in.validate(); err != nil {
 		return 0, refused(err)
 	}
-	out, err := publishIn(ctx, p.Tx, p.Teacher, p.TeacherName, key, p.Plan, p.Notify, in)
+	out, err := publishIn(ctx, tx, teacher, teacherName, key, plan, notify, in)
 	switch {
 	case errors.Is(err, errNobody):
 		if len(out.Excluded) > 0 {

@@ -147,7 +147,7 @@ func (h *Handler) learnerClass(ctx context.Context, learner, teacher int64) (lea
 		LEFT JOIN curriculum_subject s ON s.id = i.subject_id
 		LEFT JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
 		WHERE e.student_id = $1 AND e.status = 'active' AND ($2 = 0 OR c.teacher_id = $2)
-		ORDER BY c.id
+		ORDER BY s.id IS NULL, c.id
 		LIMIT 1`, learner, teacher).Scan(&c.ID, &c.Subject, &c.SubjectName, &c.Level, &c.Person)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, errNoClass
@@ -320,6 +320,7 @@ func (h *Handler) supportCase(ctx context.Context, learner, teacher int64) (map[
 		"academic_class":        class.Level,
 		"subject_name":          class.SubjectName,
 		"topic_name":            focus.Skill.TopicName,
+		"topic_id":              focus.Skill.TopicID,
 		"topic_mastery_pct":     pct,
 		"private_notes_exposed": false,
 		"engagement": map[string]any{

@@ -45,6 +45,7 @@ describe('teacher learners data helpers', () => {
           status: 'on_track',
           weakest_competency: 'Trigonometry',
           gaps: [],
+          pack: null,
         },
         {
           id: 102,
@@ -56,6 +57,7 @@ describe('teacher learners data helpers', () => {
           overall: 56,
           status: 'at_risk',
           weakest_competency: 'Trigonometry',
+          pack: { topic_id: 11, topic: 'Trigonometry', video: '', video_minutes: 0, exercise: 'Heights', questions: 3 },
           gaps: [
             {
               topic_id: 11,
@@ -73,6 +75,7 @@ describe('teacher learners data helpers', () => {
     });
 
     expect(vm.activeCohort?.recorded).toBe(true);
+    expect(vm.students[1].pack).toEqual({ topicId: 11, topic: 'Trigonometry', video: '', videoMinutes: 0, exercise: 'Heights', questions: 3 });
     expect(vm.term).toBe('Term 1');
     expect(vm.students[1].gaps[0]).toMatchObject({ topicId: 11, outcomes: [{ outcome: 'Finds a height', work: 'Flagpole' }] });
 
