@@ -69,6 +69,8 @@ type Learner struct {
 	Parents        []Parent `json:"parents"`
 	Badge          bool     `json:"badge"`
 	Active         bool     `json:"active"`
+	// Departure is their last day where the school has recorded one: still to come, or for one who has left, past.
+	Departure *Departure `json:"departure"`
 }
 
 // Parent is a parent linked to the learner, with the link the school can end.
@@ -133,6 +135,9 @@ func (h *Handler) read(ctx context.Context, school int64, r *http.Request) (Page
 		                   JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
 		                   JOIN accounts_user pu ON pu.id = pp.user_id
 		                  WHERE l.student_profile_id = p.id AND l.consent_status = 'approved'), '[]')::text,
+		       (SELECT json_build_object('kind', d.kind, 'new_school', d.new_school, 'last_day', d.last_day, 'class', d.class_name, 'ended', d.ended_at IS NOT NULL)
+		          FROM learner_departures d WHERE d.school_id = m.institution_id AND d.learner_id = m.user_id AND d.cancelled_at IS NULL
+		           AND (d.ended_at IS NULL OR m.status <> 'active'))::text,
 		       count(*) OVER ()
 		  FROM institutions_institutionmembership m
 		  JOIN accounts_user u ON u.id = m.user_id
@@ -149,11 +154,17 @@ func (h *Handler) read(ctx context.Context, school int64, r *http.Request) (Page
 	for rows.Next() {
 		var l Learner
 		var parents string
-		if err := rows.Scan(&l.ID, &l.Name, &l.Admission, &l.ClassID, &l.Class, &l.Active, &l.Badge, &l.SubjectClasses, &parents, &out.Count); err != nil {
+		var departure *string
+		if err := rows.Scan(&l.ID, &l.Name, &l.Admission, &l.ClassID, &l.Class, &l.Active, &l.Badge, &l.SubjectClasses, &parents, &departure, &out.Count); err != nil {
 			return out, fmt.Errorf("learner: %w", err)
 		}
 		if err := json.Unmarshal([]byte(parents), &l.Parents); err != nil {
 			return out, fmt.Errorf("learner's parents: %w", err)
+		}
+		if departure != nil {
+			if err := json.Unmarshal([]byte(*departure), &l.Departure); err != nil {
+				return out, fmt.Errorf("learner's last day: %w", err)
+			}
 		}
 		out.Learners = append(out.Learners, l)
 	}

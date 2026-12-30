@@ -21,6 +21,8 @@ import (
 const (
 	listPath   = "/api/v1/schools/{school}/learners/"
 	classPath  = listPath + "{learner}/class/"
+	leavePath  = listPath + "{learner}/departure/"
+	letterPath = listPath + "{learner}/transfer-letter.pdf"
 	badgesPath = "/api/v1/schools/{school}/sign-in-badges/"
 )
 
@@ -41,6 +43,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser, noStore)
 		r.Get(listPath, h.list)
 		r.Put(classPath, h.putInClass)
+		r.Post(leavePath, h.depart)
+		r.Delete(leavePath, h.keep)
+		r.Get(letterPath, h.letter)
 		r.Post(badgesPath, h.makeBadges)
 	})
 }

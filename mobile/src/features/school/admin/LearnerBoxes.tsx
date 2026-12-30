@@ -13,9 +13,9 @@ import { grouped } from '@/lib/school/badge-sheet';
 import type { LearnersDesk, LearnerStream, NewBadge, SchoolLearner } from '@/lib/school/learners';
 import { toast } from '@/lib/toast';
 
-const firstName = (name: string) => name.trim().split(/\s+/)[0];
+export const firstName = (name: string) => name.trim().split(/\s+/)[0];
 
-interface BoxProps {
+export interface BoxProps {
   readonly desk: LearnersDesk;
   readonly learner: SchoolLearner;
   readonly onClose: () => void;

@@ -33,6 +33,12 @@ func writePDF(w http.ResponseWriter, c cardJSON) {
 // cardDocument lays out one card: the heading, the learner, each subject, the result, the comment and the sign-offs.
 func cardDocument(c cardJSON) []byte {
 	p := pdfdoc.New()
+	drawCard(p, c)
+	return p.Bytes()
+}
+
+// drawCard writes the card from the current line down.
+func drawCard(p *pdfdoc.Pages, c cardJSON) {
 	x := pdfdoc.MarginX
 	p.Text(x, c.School, true, 18)
 	p.Next(24)
@@ -115,5 +121,4 @@ func cardDocument(c cardJSON) []byte {
 		p.Text(x, "Verification ID "+c.Verification+", checked at Maple's verify page.", false, 10)
 		p.Next(pdfdoc.LineGap)
 	}
-	return p.Bytes()
 }

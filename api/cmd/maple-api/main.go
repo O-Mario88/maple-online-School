@@ -297,6 +297,7 @@ func run() error {
 	schoolBooks := schoolbooks.NewHandler(pool, signedIn, media.DiskBlobs{Dir: cfg.MediaDir}).WithMailer(mailer(cfg.SMTP), cfg.AppURL)
 	modules = append(modules, schoolBooks.Mount)
 	go runSchoolTaxAlerts(ctx, schoolBooks, ledgerPass)
+	go schoollearners.RunDepartures(ctx, pool, ledgerPass)
 	go runYearCertificates(ctx, pool, cfg.PassportKey, ledgerPass)
 	// Learner Billing & Subscriptions (/learn/billing), with sandbox checkout.
 	modules = append(modules, learnerbilling.NewHandler(pool, signedIn, cfg.Finance.Sandbox).Mount)

@@ -2356,6 +2356,7 @@ type FamilyLinkDecision struct {
 	DecidedBy int64
 	Decision  string
 	DecidedAt pgtype.Timestamptz
+	Reason    string
 }
 
 type FamilyOfficeHour struct {
@@ -3316,6 +3317,22 @@ type LearnerDayGoal struct {
 	Label     string
 	Done      bool
 	UpdatedAt pgtype.Timestamptz
+}
+
+type LearnerDeparture struct {
+	ID          int64
+	SchoolID    int64
+	LearnerID   int64
+	Kind        string
+	NewSchool   string
+	LastDay     pgtype.Date
+	Reason      string
+	ClassName   string
+	RecordedBy  pgtype.Int8
+	RecordedAt  pgtype.Timestamptz
+	EndedAt     pgtype.Timestamptz
+	CancelledBy pgtype.Int8
+	CancelledAt pgtype.Timestamptz
 }
 
 type LearnerGoal struct {

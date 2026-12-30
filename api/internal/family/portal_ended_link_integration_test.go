@@ -79,7 +79,7 @@ func TestAChildWhoseLinkEndedLeavesTheParentPortal(t *testing.T) {
 	if got := academics()["selected_child_id"]; got != "grace" {
 		t.Fatalf("academics chose %v, want grace", got)
 	}
-	if code, body := f.decide(f.head, f.link, "decline"); code != http.StatusOK {
+	if code, body := f.end(f.head, f.link, "The guardian changed."); code != http.StatusOK {
 		t.Fatalf("end the link: %d %v", code, body)
 	}
 

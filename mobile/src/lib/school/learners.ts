@@ -8,10 +8,13 @@ import { useEffect, useState } from 'react';
 
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
+import { saveFile } from '@/lib/files/save-file';
+import { schoolDay } from '@/lib/format/dates';
 
 export type SchoolLearners = components['schemas']['SchoolLearners'];
 export type SchoolLearner = components['schemas']['SchoolLearner'];
 export type LearnerStream = components['schemas']['SchoolLearnerStream'];
+export type Departure = components['schemas']['LearnerDeparture'];
 export type NewBadge = components['schemas']['NewLearnerBadge'];
 
 /** What the list shows: a search, a class (its id, "none" for no class yet, '' for all) and who is still at the school. */
@@ -19,6 +22,14 @@ export interface LearnersView {
   q: string;
   cls: string;
   status: 'active' | 'left';
+}
+
+/** A learner's place ending, as the box sends it. */
+export interface Leaving {
+  kind: Departure['kind'];
+  newSchool: string;
+  lastDay: string;
+  reason: string;
 }
 
 /** What came of an action: null when it went through, or why it didn't. */
@@ -38,6 +49,12 @@ export interface LearnersDesk {
   takeBadge: (learner: number) => Promise<Refusal>;
   /** Badges for learners with none, in the class shown or the whole school. What was made comes back even when it stopped early. */
   makeBadges: () => Promise<{ badges: readonly NewBadge[]; problem: Refusal }>;
+  endLink: (link: number, reason: string) => Promise<Refusal>;
+  leave: (learner: number, how: Leaving) => Promise<Departure | string>;
+  /** Drops a last day to come, or takes back a learner who has left. */
+  keep: (learner: number) => Promise<Refusal>;
+  /** Saves the transfer letter. */
+  letter: (learner: SchoolLearner) => Promise<Refusal>;
 }
 
 const SEND_FAILED = 'That didn’t go through. Please try again.';
@@ -125,6 +142,28 @@ export function useSchoolLearners(school: number): LearnersDesk {
       void reload();
       return { badges, problem };
     },
+    endLink: async (link, reason) => {
+      const { refused } = await sent(() => api.POST('/api/v1/family/links/{id}/decline/', { params: { path: { id: link } }, body: { reason } }));
+      if (!refused) await reload();
+      return refused;
+    },
+    leave: async (learner, how) => {
+      const body = { kind: how.kind, new_school: how.newSchool, last_day: how.lastDay, reason: how.reason };
+      const { data, refused } = await sent(() => api.POST('/api/v1/schools/{school}/learners/{learner}/departure/', { ...at(learner), body }));
+      if (!data) return refused ?? SEND_FAILED;
+      void reload();
+      return data;
+    },
+    keep: async (learner) => {
+      const { refused } = await sent(() => api.DELETE('/api/v1/schools/{school}/learners/{learner}/departure/', at(learner)));
+      if (!refused) await reload();
+      return refused;
+    },
+    letter: async (learner) => {
+      const { data, refused } = await sent(() => api.GET('/api/v1/schools/{school}/learners/{learner}/transfer-letter.pdf', { ...at(learner.id), parseAs: 'arrayBuffer' }));
+      if (!data) return refused ?? SEND_FAILED;
+      return (await saveFile(`${learner.name} transfer letter.pdf`, data as unknown as ArrayBuffer, 'application/pdf')) ?? null;
+    },
   };
 }
 
@@ -140,7 +179,8 @@ export function useSampleLearners(sample: SchoolLearners): LearnersDesk {
     (l) => l.active === (view.status === 'active') && `${l.name} ${l.admission}`.toLowerCase().includes(q) && (view.cls === '' || String(l.class_id ?? 'none') === view.cls),
   );
   const without = shown.filter((l) => !l.badge);
-  const counts = { learners: learners.length, no_class: learners.filter((l) => !l.class_id).length, no_badge: learners.filter((l) => !l.badge).length };
+  const here = learners.filter((l) => l.active);
+  const counts = { learners: here.length, no_class: here.filter((l) => !l.class_id).length, no_badge: here.filter((l) => !l.badge).length };
   const badgeFor = (l: SchoolLearner): NewBadge => ({ ...SAMPLE_BADGE, learner_id: l.id, name: l.name, class: l.class });
   return {
     page: { ...sample, counts, learners: shown, count: shown.length },
@@ -164,5 +204,20 @@ export function useSampleLearners(sample: SchoolLearners): LearnersDesk {
       setLearners((prev) => prev.map((l) => ({ ...l, badge: true })));
       return { badges: without.map(badgeFor), problem: null };
     },
+    endLink: async (link) => {
+      setLearners((prev) => prev.map((l) => ({ ...l, parents: l.parents.filter((p) => p.link_id !== link) })));
+      return null;
+    },
+    leave: async (id, how) => {
+      const ended = how.lastDay <= schoolDay(new Date());
+      const departure: Departure = { kind: how.kind, new_school: how.newSchool, last_day: how.lastDay, class: learners.find((l) => l.id === id)?.class ?? '', ended };
+      change(id, { departure, active: !ended, ...(ended ? { class: '', class_id: null, subject_classes: [] } : {}) });
+      return departure;
+    },
+    keep: async (id) => {
+      change(id, { departure: null, active: true });
+      return null;
+    },
+    letter: async () => null,
   };
 }

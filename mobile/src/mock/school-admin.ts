@@ -51,7 +51,7 @@ const p4 = (id: number, name: string, teacher: string, enrolled: number, maths: 
 });
 const linked = (link_id: number, name: string, relationship: string) => [{ link_id, name, relationship, linked_at: '2026-10-05T09:00:00Z' }];
 const learner = (id: number, name: string, class_id: number | null, cls: string, parents: ReturnType<typeof linked>, badge: boolean) => ({
-  id, name, admission: `KHS-0${id}`, class_id, class: cls, parents, badge, active: true,
+  id, name, admission: `KHS-0${id}`, class_id, class: cls, parents, badge, active: true, departure: null,
   subject_classes: class_id ? [class_id + 10, class_id + 20] : [],
 });
 

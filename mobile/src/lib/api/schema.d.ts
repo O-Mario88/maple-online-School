@@ -2036,7 +2036,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Decline or revoke a parent's link to a learner */
+        /**
+         * Turn down a parent's link to a learner, or end one the school had confirmed, saying why
+         * @description The parent is told, and at once loses the learner's marks, attendance and messages. The reason stays with the school; ending a confirmed link needs one.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -2046,7 +2049,13 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        reason?: string;
+                    };
+                };
+            };
             responses: {
                 /** @description The link */
                 200: {
@@ -2055,6 +2064,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["FamilyLink"];
+                    };
+                };
+                /** @description Ending a confirmed link with no reason */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description Not admissions staff at the learner's school */
@@ -44186,6 +44204,153 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/learners/{learner}/departure/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                learner: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a learner's place at the school on their last day, for another school or for good
+         * @description A last day of today or before ends it now; a later one waits until it is over. The learner leaves the school's classes, squads and registers; their marks, report cards and work stay, and stay theirs to open. They, their parents and their teachers are told when it ends. The reason stays with the school.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "transfer" | "left";
+                        /** @description Where a learner who is moving goes */
+                        new_school?: string;
+                        /**
+                         * Format: date
+                         * @description Within a year of today
+                         */
+                        last_day: string;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Recorded, and ended when the last day is today or before */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerDeparture"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description A last day is already recorded */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        /** Keep a learner at the school, or take back one who has left; they are in no class until put in one */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description At the school */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/learners/{learner}/transfer-letter.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                learner: number;
+            };
+            cookie?: never;
+        };
+        /** A letter for a learner whose last day is recorded, with every report card the school has published for them */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The PDF */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/sign-in-badges/": {
         parameters: {
             query?: never;
@@ -73207,6 +73372,19 @@ export interface components {
             badge: boolean;
             /** @description At the school now */
             active: boolean;
+            /** @description Their last day where one is recorded, still to come or past */
+            departure: components["schemas"]["LearnerDeparture"] | null;
+        };
+        LearnerDeparture: {
+            /** @enum {string} */
+            kind: "transfer" | "left";
+            new_school: string;
+            /** Format: date */
+            last_day: string;
+            /** @description The class they were in */
+            class: string;
+            /** @description The place has ended; until then they are still in their classes */
+            ended: boolean;
         };
         NewLearnerBadge: {
             /** Format: int64 */

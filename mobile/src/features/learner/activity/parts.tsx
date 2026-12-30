@@ -59,7 +59,8 @@ interface PageButtonProps {
   readonly forward?: boolean;
   /** An icon after the label instead of the arrow. */
   readonly trailing?: IconName;
-  readonly look?: 'main' | 'quiet';
+  /** `danger` is outlined in red: it ends something. */
+  readonly look?: 'main' | 'quiet' | 'danger';
   readonly disabled?: boolean;
   readonly block?: boolean;
   readonly says?: string;
@@ -70,7 +71,7 @@ export function PageButton({ label, onPress, icon, forward = false, trailing, lo
   const [busy, setBusy] = useState(false);
   const off = disabled || busy;
   const main = look === 'main';
-  const color = off ? Maple.disabledText : main ? Maple.white : Maple.navy;
+  const color = off ? Maple.disabledText : main ? Maple.white : look === 'danger' ? Maple.errorText : Maple.navy;
   const press = () => {
     const done = onPress();
     if (!(done instanceof Promise)) return;
@@ -78,7 +79,7 @@ export function PageButton({ label, onPress, icon, forward = false, trailing, lo
     void done.catch(() => undefined).finally(() => setBusy(false));
   };
   return (
-    <Tap onPress={press} disabled={off} label={says ?? label} style={[styles.button, main ? styles.main : styles.quiet, off && (main ? styles.mainOff : styles.quietOff), block && styles.block]} hoverStyle={main ? styles.mainHover : styles.quietHover}>
+    <Tap onPress={press} disabled={off} label={says ?? label} style={[styles.button, main ? styles.main : styles.quiet, look === 'danger' && styles.danger, off && (main ? styles.mainOff : styles.quietOff), block && styles.block]} hoverStyle={main ? styles.mainHover : styles.quietHover}>
       {busy ? <ActivityIndicator size="small" color={color} /> : icon ? <Icon name={icon} size={18} color={color} /> : null}
       <Text style={[styles.buttonText, { color }]} numberOfLines={1}>
         {label}
@@ -231,6 +232,7 @@ const styles = StyleSheet.create({
   mainOff: { borderColor: Maple.disabledBorder, backgroundColor: Maple.disabledSurface },
   quietOff: { borderColor: Maple.disabledBorder },
   quiet: { borderColor: Maple.blue, backgroundColor: Maple.surface },
+  danger: { borderColor: Maple.errorBorder },
   quietHover: { backgroundColor: Maple.blueSoft },
   buttonText: { ...TypeScale.button },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: Space.xxs, alignSelf: 'flex-start', minHeight: ControlHeight.compact },

@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -32,6 +33,8 @@ const linksPrefix = "/api/v1/family/links/"
 var (
 	ErrNotFound  = errors.New("link not found")
 	ErrForbidden = errors.New("not allowed to decide")
+	// ErrNoReason is a link that stands being ended with no reason given.
+	ErrNoReason = errors.New("no reason given")
 )
 
 type Person struct {
@@ -62,7 +65,7 @@ type Viewer struct {
 type Store interface {
 	Viewer(ctx context.Context, userID int64) (Viewer, error)
 	Links(ctx context.Context, v Viewer, status *string, page httpx.Page) ([]Link, int64, error)
-	Decide(ctx context.Context, v Viewer, linkID int64, decision string) (Link, error)
+	Decide(ctx context.Context, v Viewer, linkID int64, decision, reason string) (Link, error)
 	IssueClaimCode(ctx context.Context, v Viewer, student int64) (IssuedCode, error)
 	CheckClaimCode(ctx context.Context, code string) (ClaimPreview, error)
 	ClaimChild(ctx context.Context, parent int64, code string) (Link, error)
@@ -150,9 +153,9 @@ func (s *PostgresStore) Links(ctx context.Context, v Viewer, status *string, pag
 	return out, n, nil
 }
 
-// Decide approves or declines a link. Repeating the current decision changes
-// nothing and records nothing.
-func (s *PostgresStore) Decide(ctx context.Context, v Viewer, linkID int64, decision string) (Link, error) {
+// Decide approves or declines a link; declining one that stands ends it, and the school says why. Repeating the
+// current decision changes nothing and records nothing.
+func (s *PostgresStore) Decide(ctx context.Context, v Viewer, linkID int64, decision, reason string) (Link, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return Link{}, fmt.Errorf("begin: %w", err)
@@ -179,12 +182,15 @@ func (s *PostgresStore) Decide(ctx context.Context, v Viewer, linkID int64, deci
 	if decidingSchool == 0 {
 		return Link{}, ErrForbidden
 	}
+	if link.ConsentStatus == approved && decision == declined && reason == "" {
+		return Link{}, ErrNoReason
+	}
 	if link.ConsentStatus != decision {
 		if err := q.SetFamilyLinkStatus(ctx, dbgen.SetFamilyLinkStatusParams{ID: linkID, ConsentStatus: decision}); err != nil {
 			return Link{}, fmt.Errorf("set status: %w", err)
 		}
 		if err := q.RecordFamilyLinkDecision(ctx, dbgen.RecordFamilyLinkDecisionParams{
-			LinkID: linkID, SchoolID: decidingSchool, DecidedBy: v.UserID, Decision: decision,
+			LinkID: linkID, SchoolID: decidingSchool, DecidedBy: v.UserID, Decision: decision, Reason: reason,
 		}); err != nil {
 			return Link{}, fmt.Errorf("record decision: %w", err)
 		}
@@ -199,7 +205,7 @@ func (s *PostgresStore) Decide(ctx context.Context, v Viewer, linkID int64, deci
 		return Link{}, ErrNotFound
 	}
 	if link.ConsentStatus != decision {
-		if err := inbox.Notify(ctx, q, link.ParentID, decisionNote(rows[0], decision)); err != nil {
+		if err := inbox.Notify(ctx, q, link.ParentID, decisionNote(rows[0], link.ConsentStatus, decision)); err != nil {
 			return Link{}, err
 		}
 	}
@@ -209,9 +215,17 @@ func (s *PostgresStore) Decide(ctx context.Context, v Viewer, linkID int64, deci
 	return toLink(rows[0]), nil
 }
 
-// decisionNote tells the parent what the school decided.
-func decisionNote(r dbgen.FamilyLinksRow, decision string) inbox.Note {
-	if decision == "approved" {
+// decisionNote tells the parent what the school decided about a link that stood as was. Why a link ended stays with
+// the school.
+func decisionNote(r dbgen.FamilyLinksRow, was, decision string) inbox.Note {
+	if was == approved {
+		return inbox.Note{
+			Kind: "family_link", Link: "/",
+			Title: r.SchoolName + " ended your link to " + r.StudentName,
+			Body:  "You no longer see " + r.StudentName + "'s marks, attendance and messages. Contact the school if you think this is a mistake.",
+		}
+	}
+	if decision == approved {
 		return inbox.Note{
 			Kind: "family_link", Link: "/",
 			Title: r.SchoolName + " confirmed you for " + r.StudentName,
@@ -272,14 +286,20 @@ func NewHandler(store Store, requireUser func(http.Handler) http.Handler) *Handl
 	return &Handler{store: store, requireUser: requireUser}
 }
 
-var statuses = []string{"pending", "approved", "declined"}
+const (
+	approved  = "approved"
+	declined  = "declined"
+	maxReason = 1000
+)
+
+var statuses = []string{"pending", approved, declined}
 
 func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(linksPrefix, h.list)
-		r.Post(linksPrefix+"{id}/approve/", h.decide("approved"))
-		r.Post(linksPrefix+"{id}/decline/", h.decide("declined"))
+		r.Post(linksPrefix+"{id}/approve/", h.decide(approved))
+		r.Post(linksPrefix+"{id}/decline/", h.decide(declined))
 		r.Post(claimPrefix, h.issueCode)
 		guessing := identity.RateLimit(claimAttempts, claimWindow)
 		r.With(guessing).Post(claimPrefix+"check/", h.checkCode)
@@ -353,8 +373,24 @@ func (h *Handler) decide(decision string) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		link, err := h.store.Decide(r.Context(), v, id, decision)
+		var in struct {
+			Reason string `json:"reason"`
+		}
+		if r.ContentLength != 0 {
+			if err := httpx.DecodeJSON(r, &in); err != nil {
+				httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send the reason as JSON.")
+				return
+			}
+		}
+		in.Reason = strings.TrimSpace(in.Reason)
+		if len([]rune(in.Reason)) > maxReason {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid", "Keep the reason under 1,000 characters.")
+			return
+		}
+		link, err := h.store.Decide(r.Context(), v, id, decision, in.Reason)
 		switch {
+		case errors.Is(err, ErrNoReason):
+			httpx.WriteError(w, http.StatusBadRequest, "reason_required", "Say why the link is ending. The school keeps the reason.")
 		case errors.Is(err, ErrNotFound):
 			httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
 		case errors.Is(err, ErrForbidden):

@@ -12,17 +12,29 @@ import type { LearnersDesk, NewBadge, SchoolLearner } from '@/lib/school/learner
 
 import { Cell, type Column, DataTable, MiniBtn, Search } from '../kit/AdminKit';
 import { BadgeBox, PrintBadgesBox, PutInClassBox } from './LearnerBoxes';
+import { EndLinkBox, LeaveBox } from './LeavingBoxes';
 
 const NO_CLASS = 'none';
 const STATUSES: readonly Pick[] = [
   { key: 'active', label: 'Active' },
   { key: 'left', label: 'Left the school' },
 ];
+const LEAVE: Pick = { key: 'leave', label: 'Transfer or withdraw', icon: 'logout', danger: true };
 const ACTIONS: readonly Pick[] = [
   { key: 'class', label: 'Put in a class', icon: 'people' },
   { key: 'badge', label: 'Sign-in badge', icon: 'qr' },
+  { key: 'link', label: 'End a parent’s link', icon: 'unlink' },
+  LEAVE,
 ];
-type Box = { kind: 'badges' } | { kind: 'class' | 'badge'; learner: SchoolLearner };
+const LEARNER_BOXES = { class: PutInClassBox, link: EndLinkBox, leave: LeaveBox };
+type LearnerBox = keyof typeof LEARNER_BOXES | 'badge';
+type Box = { kind: 'badges' } | { kind: LearnerBox; learner: SchoolLearner };
+
+/** What the school can do for a learner: one who has left has only their leaving to open, where the school recorded it. */
+export function actionsFor(x: SchoolLearner): readonly Pick[] {
+  if (!x.active) return x.departure ? [LEAVE] : [];
+  return ACTIONS.filter((a) => a.key !== 'link' || x.parents.length > 0);
+}
 
 const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -36,6 +48,9 @@ export function countsLine({ learners, no_class, no_badge }: { learners: number;
 }
 
 const BadgePill = ({ x }: { x: SchoolLearner }) => (x.badge ? <Pill label="Badge ready" tone="green" size={12.5} /> : <Pill label="No badge" tone="grey" size={12.5} />);
+/** The class they are in or, for one who has left, were in. */
+const classOf = (x: SchoolLearner) => (x.active ? x.class : (x.departure?.class ?? ''));
+const needsClass = (x: SchoolLearner) => x.active && !x.class;
 const NoClassPill = () => <Pill label="No class yet" tone="orange" size={12.5} />;
 
 function PickButton({ label, picks, chosen, onPick }: { label: string; picks: readonly Pick[]; chosen: string; onPick: (key: string) => void }) {
@@ -51,9 +66,10 @@ function PickButton({ label, picks, chosen, onPick }: { label: string; picks: re
 }
 
 function RowOptions({ x, onPick }: { x: SchoolLearner; onPick: (b: Box) => void }) {
-  if (!x.active) return null;
+  const picks = actionsFor(x);
+  if (picks.length === 0) return null;
   return (
-    <PickMenu label={`Options for ${x.name}`} picks={ACTIONS} onPick={(key) => onPick({ kind: key === 'class' ? 'class' : 'badge', learner: x })}>
+    <PickMenu label={`Options for ${x.name}`} picks={picks} onPick={(key) => onPick({ kind: key as LearnerBox, learner: x })}>
       <View style={s.dots}>
         <Icon name="more" size={20} color={BLUE} />
       </View>
@@ -64,7 +80,7 @@ function RowOptions({ x, onPick }: { x: SchoolLearner; onPick: (b: Box) => void 
 const columnsFor = (open: (b: Box) => void): readonly Column<SchoolLearner>[] => [
   { label: 'Learner', flex: 1.5, minWidth: 150, render: (x) => <Cell strong>{x.name}</Cell> },
   { label: 'Adm. No.', flex: 1.1, minWidth: 100, render: (x) => <Cell>{x.admission || '-'}</Cell> },
-  { label: 'Class', flex: 1.3, minWidth: 120, render: (x) => (x.class ? <Cell>{x.class}</Cell> : <NoClassPill />) },
+  { label: 'Class', flex: 1.3, minWidth: 120, render: (x) => (needsClass(x) ? <NoClassPill /> : <Cell>{classOf(x) || '-'}</Cell>) },
   { label: 'Parent', flex: 1.3, minWidth: 130, render: (x) => <Cell>{x.parents.map((p) => p.name).join(', ') || 'None linked'}</Cell> },
   { label: 'Sign-in', flex: 1.2, minWidth: 120, render: (x) => <BadgePill x={x} /> },
   { label: ' ', width: 48, align: 'right', render: (x) => <RowOptions x={x} onPick={open} /> },
@@ -75,9 +91,9 @@ function PhoneRow({ x, last, open }: { x: SchoolLearner; last: boolean; open: (b
     <View style={[s.row, !last && s.rowLine]}>
       <View style={s.grow}>
         <Text style={s.name}>{x.name}</Text>
-        <Text style={s.meta}>{[x.admission, x.class].filter(Boolean).join(' · ')}</Text>
+        <Text style={s.meta}>{[x.admission, classOf(x)].filter(Boolean).join(' · ')}</Text>
       </View>
-      <View>{x.class ? <BadgePill x={x} /> : <NoClassPill />}</View>
+      <View>{needsClass(x) ? <NoClassPill /> : <BadgePill x={x} />}</View>
       <RowOptions x={x} onPick={open} />
     </View>
   );
@@ -90,6 +106,7 @@ export function SchoolLearnersCard({ desk, print, phone = false }: { desk: Learn
   const [box, setBox] = useState<Box | null>(null);
   const { page, view, setView } = desk;
   const close = () => setBox(null);
+  const OneLearner = box && box.kind !== 'badges' && box.kind !== 'badge' ? LEARNER_BOXES[box.kind] : null;
   const classes: readonly Pick[] = [{ key: '', label: 'All classes' }, { key: NO_CLASS, label: 'No class yet' }, ...(page?.streams ?? []).map((x) => ({ key: String(x.id), label: x.name }))];
   const search = <Search placeholder="Name or admission number" value={view.q} onChange={(q) => setView({ q })} style={phone ? undefined : s.search} />;
   const list = page ? (
@@ -138,7 +155,7 @@ export function SchoolLearnersCard({ desk, print, phone = false }: { desk: Learn
         </View>
       )}
       <View>{list}</View>
-      {box?.kind === 'class' ? <PutInClassBox desk={desk} learner={box.learner} onClose={close} /> : null}
+      {OneLearner && box && 'learner' in box ? <OneLearner desk={desk} learner={box.learner} onClose={close} /> : null}
       {box?.kind === 'badge' ? <BadgeBox desk={desk} learner={box.learner} onClose={close} print={print} /> : null}
       {box?.kind === 'badges' ? <PrintBadgesBox desk={desk} onClose={close} print={print} /> : null}
     </Card>

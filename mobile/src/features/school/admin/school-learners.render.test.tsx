@@ -29,7 +29,7 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), router: { push: (to: string) => mockPush(to) } }));
 
 const learner = (id: number, name: string, over: Partial<SchoolLearner> = {}): SchoolLearner => ({
-  id, name, admission: `AHS-00${id}`, class_id: 111, class: 'S1', subject_classes: [112], parents: [], badge: true, active: true, ...over,
+  id, name, admission: `AHS-00${id}`, class_id: 111, class: 'S1', subject_classes: [112], parents: [], badge: true, active: true, departure: null, ...over,
 });
 const PAGE: SchoolLearners = {
   counts: { learners: 5, no_class: 1, no_badge: 2 },
@@ -41,11 +41,13 @@ const PAGE: SchoolLearners = {
   count: 5, page: 1, page_size: 2,
 };
 const BADGE = { learner_id: 4, name: 'Moses Kato', class: '', badge: 'ABCDEFGHJK23', pin: '4071' };
+const LEFT = { kind: 'transfer', new_school: 'Gulu High School', last_day: '2026-12-31', class: 'S1', ended: true } as const;
 const print = jest.fn();
 const desk = (over: Partial<LearnersDesk> = {}): LearnersDesk => ({
   page: PAGE, failed: false, retry: jest.fn(), more: jest.fn(), view: { q: '', cls: '', status: 'active' }, setView: jest.fn(),
   putInClass: jest.fn().mockResolvedValue(null), makeBadge: jest.fn().mockResolvedValue(BADGE), takeBadge: jest.fn().mockResolvedValue(null),
-  makeBadges: jest.fn().mockResolvedValue({ badges: [BADGE], problem: null }), ...over,
+  makeBadges: jest.fn().mockResolvedValue({ badges: [BADGE], problem: null }),
+  endLink: jest.fn().mockResolvedValue(null), leave: jest.fn().mockResolvedValue(LEFT), keep: jest.fn().mockResolvedValue(null), letter: jest.fn().mockResolvedValue(null), ...over,
 });
 const draw = (d: LearnersDesk, phone = false) => render(<SchoolLearnersCard desk={d} print={print} phone={phone} />);
 const press = (name: string) => act(async () => fireEvent.press(screen.getByRole('button', { name })));
@@ -146,4 +148,52 @@ it('joins the pages loaded and writes a sheet that can carry no markup from a na
   expect(html).toContain('&lt;b&gt;Moses&lt;/b&gt;');
   expect(html).toContain('maple.example/qr-login');
   expect(html).toContain('PIN 4071');
+});
+
+it('ends a parent’s link only with a reason, and offers it only where a parent is linked', async () => {
+  const d = desk();
+  await draw(d);
+  expect(screen.queryByRole('button', { name: 'Options for Moses Kato › End a parent’s link' })).toBeNull();
+  await press('Options for Liam Okello › End a parent’s link');
+  expect(screen.getByText('Mother · linked 26 Dec 2026')).toBeTruthy();
+  await press('End the link');
+  expect(screen.getByText('Say why the link is ending.')).toBeTruthy();
+  expect(d.endLink).not.toHaveBeenCalled();
+  await fireEvent.changeText(screen.getByLabelText('Reason'), ' The guardian changed. ');
+  await press('End the link');
+  expect(d.endLink).toHaveBeenCalledWith(1, 'The guardian changed.');
+  expect(mockToast).toHaveBeenCalledWith('Paula Okello is no longer linked to Liam Okello.');
+});
+
+it('ends a learner’s place on the day chosen, and saves the letter', async () => {
+  jest.useFakeTimers({ now: new Date('2026-12-31T09:00:00Z'), doNotFake: ['setTimeout', 'setImmediate', 'queueMicrotask', 'nextTick'] });
+  const d = desk();
+  await draw(d);
+  await press('Options for Liam Okello › Transfer or withdraw');
+  await fireEvent.changeText(screen.getByLabelText('New school (optional)'), 'Gulu High School');
+  await press('Last day at the school: Thu 31 Dec 2026');
+  await press('The month after');
+  await press('Fri 8 Jan 2027');
+  await press('End Liam’s place at the school');
+  expect(screen.getByText('Say why Liam is leaving.')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Reason'), 'The family is moving to Gulu.');
+  await press('End Liam’s place at the school');
+  expect(d.leave).toHaveBeenCalledWith(1, { kind: 'transfer', newSchool: 'Gulu High School', lastDay: '2027-01-08', reason: 'The family is moving to Gulu.' });
+  expect(d.letter).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }));
+  expect(mockToast).toHaveBeenCalledWith('Liam Okello’s place at the school has ended.');
+  jest.useRealTimers();
+});
+
+it('says when a learner left, saves the letter again and takes them back', async () => {
+  const d = desk({ page: { ...PAGE, learners: [learner(5, 'Ruth Apio', { active: false, class: '', class_id: null, departure: LEFT }), learner(6, 'Joan Old', { active: false })] } });
+  await draw(d);
+  expect(screen.queryByText('Options for Joan Old')).toBeNull();
+  expect(screen.getByText('S1')).toBeTruthy();
+  expect(screen.queryByText('No class yet')).toBeNull();
+  await press('Options for Ruth Apio › Transfer or withdraw');
+  expect(screen.getByText(/last day was 31 Dec 2026. They moved to Gulu High School/)).toBeTruthy();
+  await press('Save the letter');
+  expect(d.letter).toHaveBeenCalled();
+  await press('Take Ruth back');
+  expect(d.keep).toHaveBeenCalledWith(5);
 });

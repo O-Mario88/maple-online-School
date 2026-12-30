@@ -90,7 +90,7 @@ const parentsThreads = `((t.kind = 'direct' AND t.student_id = $1) OR EXISTS (
 		         JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
 		         JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
 		         WHERE pp.user_id = $1 AND sp.user_id = t.student_id
-		           AND CASE t.kind WHEN 'direct' THEN l.consent_status <> 'revoked' ELSE l.consent_status = 'approved' END))`
+		           AND CASE t.kind WHEN 'direct' THEN l.consent_status NOT IN ('revoked', 'declined') ELSE l.consent_status = 'approved' END))`
 
 // taughtSubject is what t's teacher teaches t's learner, and nothing for a head who teaches them no subject. A
 // conversation from a teacher's own page is Maple's.

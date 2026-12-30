@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/pdfdoc"
 )
 
 const familyPath = "/api/v1/family/report-cards/"
@@ -88,6 +89,34 @@ func (h *Handler) issuedCard(ctx context.Context, tx pgx.Tx, id, reader int64) (
 		return cardJSON{}, err
 	}
 	return out, h.signers(ctx, tx, &out, c.SchoolID, c.ClassID, c.TermID)
+}
+
+// PublishedCard is a card the school has published, ready to add to a document.
+type PublishedCard struct{ card cardJSON }
+
+// Draw writes the card from the document's current line down.
+func (c PublishedCard) Draw(p *pdfdoc.Pages) { drawCard(p, c.card) }
+
+// Published is every card a school has published for a learner, the oldest term first, as it was issued.
+func Published(ctx context.Context, tx pgx.Tx, school, learner int64) ([]PublishedCard, error) {
+	rows, err := tx.Query(ctx, `SELECT r.id FROM grading_reportcard r JOIN scheduling_academicterm t ON t.id = r.term_id
+		WHERE r.institution_id = $1 AND r.student_id = $2 AND r.is_published ORDER BY t.start_date, r.id`, school, learner)
+	if err != nil {
+		return nil, fmt.Errorf("the learner's cards: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return nil, fmt.Errorf("the learner's cards: %w", err)
+	}
+	out := make([]PublishedCard, 0, len(ids))
+	for _, id := range ids {
+		c, err := (&Handler{}).issuedCard(ctx, tx, id, learner)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, PublishedCard{c})
+	}
+	return out, nil
 }
 
 // issuedSubjects are the learner's marks for the term, in the class the card is for.

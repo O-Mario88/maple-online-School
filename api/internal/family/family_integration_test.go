@@ -5,10 +5,12 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -47,6 +49,11 @@ func newFamilies(t *testing.T) families {
 
 func (f families) decide(user, link int64, action string) (int, map[string]any) {
 	return f.w.Call(user, http.MethodPost, linksURL+strconv.FormatInt(link, 10)+"/"+action+"/", nil)
+}
+
+// end ends an approved link, saying why.
+func (f families) end(user, link int64, reason string) (int, map[string]any) {
+	return f.w.Call(user, http.MethodPost, linksURL+strconv.FormatInt(link, 10)+"/decline/", map[string]any{"reason": reason})
 }
 
 func TestSchoolStaffSeeOnlyTheirSchoolsLinks(t *testing.T) {
@@ -99,7 +106,7 @@ func TestRegistrarApprovesAndTheParentGetsAccess(t *testing.T) {
 	}
 
 	// Declining an approved link takes access away again.
-	if code, body := f.decide(f.head, f.link, "decline"); code != http.StatusOK || body["status"] != "declined" {
+	if code, body := f.end(f.head, f.link, "The guardian changed."); code != http.StatusOK || body["status"] != "declined" {
 		t.Fatalf("decline: %d %v", code, body)
 	}
 	if n := f.approvedChildren(t); n != 0 {
@@ -150,4 +157,47 @@ func (f families) decisions(t *testing.T, link int64) int {
 		t.Fatal(err)
 	}
 	return n
+}
+
+// A school ends a link it had confirmed (audit A73): it says why, the reason stays with the school, and the parent is
+// told the link ended, where they were told the school "didn't confirm" it. They lose the child's messages too.
+func TestASchoolEndsAParentsLinkAndSaysWhy(t *testing.T) {
+	f := newFamilies(t)
+	if code, body := f.decide(f.registrar, f.link, "approve"); code != http.StatusOK {
+		t.Fatalf("approve: %d %v", code, body)
+	}
+	for _, reason := range []string{"", "   "} {
+		if code, body := f.end(f.registrar, f.link, reason); code != http.StatusBadRequest {
+			t.Errorf("no reason: %d %v, want 400", code, body)
+		}
+	}
+	if code, _ := f.end(f.teacher, f.link, "Mine to end"); code != http.StatusForbidden {
+		t.Errorf("a teacher: want 403, got %d", code)
+	}
+	if n := f.approvedChildren(t); n != 1 {
+		t.Fatalf("the link should still stand, %d approved", n)
+	}
+	if code, body := f.end(f.registrar, f.link, "The guardian changed. The new guardian brought a letter."); code != http.StatusOK || body["status"] != "declined" {
+		t.Fatalf("end: %d %v", code, body)
+	}
+	var reason, title, note string
+	if err := f.w.Pool.QueryRow(t.Context(), `SELECT reason FROM family_link_decisions WHERE link_id = $1 ORDER BY id DESC LIMIT 1`, f.link).Scan(&reason); err != nil || reason != "The guardian changed. The new guardian brought a letter." {
+		t.Errorf("kept reason %q %v", reason, err)
+	}
+	if err := f.w.Pool.QueryRow(t.Context(), `SELECT title, body FROM inbox_notifications WHERE user_id = $1 AND kind = 'family_link' ORDER BY id DESC LIMIT 1`, f.parent).Scan(&title, &note); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(title, "ended your link to") || strings.Contains(title+note, "guardian changed") {
+		t.Errorf("told %q %q", title, note)
+	}
+	if readers, err := dbgen.New(f.w.Pool).LinkedParents(t.Context(), f.student); err != nil || slices.Contains(readers, f.parent) {
+		t.Errorf("the parent still reads the child's messages: %v %v", readers, err)
+	}
+	// Turning down a link that was never confirmed needs no reason, and says it wasn't confirmed.
+	if code, body := f.decide(f.otherHead, f.otherLink, "decline"); code != http.StatusOK {
+		t.Fatalf("decline: %d %v", code, body)
+	}
+	if err := f.w.Pool.QueryRow(t.Context(), `SELECT title FROM inbox_notifications WHERE user_id = $1 AND kind = 'family_link' ORDER BY id DESC LIMIT 1`, f.outsiderParent).Scan(&title); err != nil || !strings.Contains(title, "didn't confirm your link") {
+		t.Errorf("told %q %v", title, err)
+	}
 }
