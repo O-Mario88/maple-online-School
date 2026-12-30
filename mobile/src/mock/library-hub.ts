@@ -105,7 +105,6 @@ const made = Array.from({ length: 40 }, (_, i) => {
 
 export const libraryHub = {
   books,
-  hero: l('hero2'),
   subjects: [
     { name: 'Mathematics', count: '1,342 resources', icon: l('subj-math') },
     { name: 'English', count: '2,156 resources', icon: l('subj-english') },
@@ -131,15 +130,16 @@ export const libraryHub = {
     'Senior 5',
     'Senior 6',
   ],
+  ownLevels: ['Senior 3'],
   recommended: ['fractions', 'solar-system', 'climate-change', 'life-skills', 'maps-world', 'child-story'],
   /**
    * Reading progress, the three most recently opened, with the small square thumbnails the side column uses: the
    * book the learner home shows him reading today comes first.
    */
   continue: [
-    { id: 'our-changing-earth', progress: 0.65, thumb: photos.learnerDashboard.earth },
-    { id: 'fractions', progress: 0.68, thumb: l('c-fractions') },
-    { id: 'child-story', progress: 0.4, thumb: l('c-child-story') },
+    { id: 'our-changing-earth', progress: 0.65, thumb: photos.learnerDashboard.earth, position: 65 },
+    { id: 'fractions', progress: 0.68, thumb: l('c-fractions'), position: 82 },
+    { id: 'child-story', progress: 0.4, thumb: l('c-child-story'), position: 40 },
   ],
   completed: [
     { id: 'water-cycle', on: 'Oct 20, 2026', thumb: l('c-water-cycle') },

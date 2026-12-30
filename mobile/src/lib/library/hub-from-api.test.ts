@@ -179,8 +179,34 @@ describe('libraryHubFrom', () => {
     expect(hub.popular).toEqual([]);
   });
 
+  it('says how each book opens and how long a video runs, for the card’s format line', () => {
+    const held = libraryHubFrom({ items: [item('p', { file_url: '/media/p.pdf', external_url: '' }), item('v', { content_type: 'video', duration_seconds: 725 }), item('l')], continueReading: [], assigned: [], shelf, apiBase: 'http://api' });
+    expect(held.books.map((b) => [b.id, b.format, b.minutes])).toEqual([
+      ['p', 'PDF', undefined],
+      ['v', 'Video', 12],
+      ['l', 'Web link', undefined],
+    ]);
+  });
+
+  it('dates each book for Newest and marks the ones in My Books', () => {
+    const saved = libraryHubFrom({ items: [item('s', { saved: true })], continueReading: [], assigned: [], shelf, apiBase: 'http://api' });
+    expect(saved.books[0].saved).toBe(true);
+    expect(hub.books.find((x) => x.id === 'b')?.added).toBe(Date.parse('2026-10-20T09:00:00Z'));
+  });
+
+  it("names the learner's own classes, so the class choices stay in their part of school", () => {
+    const mine = libraryHubFrom({ items, continueReading: [], assigned: [], shelf: { ...shelf, levels: ['S3'] }, apiBase: 'http://api' });
+    expect(mine.ownLevels).toEqual(['Senior 3']);
+    expect(hub.ownLevels).toEqual([]);
+  });
+
+  it('keeps the page a book was left on, for Continue reading', () => {
+    const at = libraryHubFrom({ items, continueReading: [{ ...progress('b', '65.00'), last_position: 65 }], assigned: [], shelf, apiBase: 'http://api' });
+    expect(at.continue[0]).toMatchObject({ id: 'b', progress: 0.65, position: 65 });
+  });
+
   it('continues unfinished reading at its progress, three at most, and lists finished reading with its date', () => {
-    expect(hub.continue).toEqual([{ id: 'b', progress: 0.4, thumb: null }]);
+    expect(hub.continue).toEqual([{ id: 'b', progress: 0.4, thumb: null, position: 0 }]);
     expect(hub.completed).toEqual([{ id: 'c', on: 'Oct 20, 2026', thumb: null }]);
     const many = libraryHubFrom({ items: [...items, item('d')], continueReading: ['a', 'b', 'c', 'd'].map((id) => progress(id, '10.00')), assigned: [], shelf, apiBase: 'http://api' });
     expect(many.continue).toHaveLength(3);

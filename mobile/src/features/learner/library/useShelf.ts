@@ -9,17 +9,21 @@ export type Book = ShelfBook;
 /** The design build's library, with the in-app reader and flashcards (no API serves those yet). */
 export type SampleHub = MockData['learner']['libraryHub'];
 
-const DEFAULT_LEVEL = 'Senior 3';
 const DEFAULT_LANGUAGES: readonly string[] = ['English'];
 
 const toggle = (list: readonly string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
+/** The class choice that shows every class's books. */
+export const ALL_CLASSES = '';
+
 /**
- * The library page organized natively by Uganda NCDC:
- * Level/Class (P4–S6) → Official Subject → Official Topic + Resource Type / Language / Publisher.
+ * The library's filters, following the curriculum: class → subject → topic, then resource type, language and
+ * publisher. A learner starts on their own class; anyone without one (staff, or a learner not yet in a class) on
+ * every class.
  */
 export function useShelf(hub: Hub, start: { subject?: string; query?: string; publisher?: string; type?: string } = {}) {
-  const defaultLevel = hub.levels.includes(DEFAULT_LEVEL) ? DEFAULT_LEVEL : (hub.levels[0] ?? '');
+  const own = hub.ownLevels.find((lv) => hub.levels.includes(lv));
+  const defaultLevel = own ?? ALL_CLASSES;
   const [subject, setSubjectState] = useState<string | undefined>(start.subject);
   const [level, setLevelState] = useState<string>(defaultLevel);
   const [topic, setTopicState] = useState<string | undefined>(undefined);
@@ -38,6 +42,11 @@ export function useShelf(hub: Hub, start: { subject?: string; query?: string; pu
   };
   const setTopic = (v: string | undefined) => {
     setTopicState((t) => (t === v ? undefined : v));
+  };
+  /** A select's choice: sets the subject (none for every subject) rather than toggling it. */
+  const chooseSubject = (v: string | undefined) => {
+    setSubjectState(v);
+    setTopicState(undefined);
   };
 
   /** Topics available for the active class level (and subject if selected). */
@@ -61,6 +70,9 @@ export function useShelf(hub: Hub, start: { subject?: string; query?: string; pu
   return {
     subject,
     setSubject,
+    chooseSubject,
+    chooseTopic: setTopicState,
+    defaultLevel,
     level,
     setLevel,
     topic,
@@ -70,6 +82,8 @@ export function useShelf(hub: Hub, start: { subject?: string; query?: string; pu
     setQuery,
     types,
     toggleType: (v: string) => setTypes((t) => toggle(t, v)),
+    /** A select's choice: one kind of resource, or none for every kind. */
+    chooseType: (v: string | undefined) => setTypes(v ? [v] : []),
     allTypes: () => setTypes([]),
     languages,
     toggleLanguage: (v: string) => setLanguages((t) => toggle(t, v)),

@@ -39,17 +39,27 @@ export interface ShelfBook extends Engagement {
   source?: { href: string | null };
   /** A library API item a school or Maple reviewer approved against the curriculum and the checklist. */
   approved?: boolean;
+  /** How it opens ("PDF", "Video", "Web link"), for the card's format line; none names the kind of resource. */
+  format?: string;
+  /** A video's or recording's length in whole minutes. */
+  minutes?: number;
+  /** The size of the file Maple holds for it. */
+  sizeBytes?: number;
+  /** When it was published (milliseconds), for Newest. */
+  added?: number;
+  /** The reader added it to My Books. */
+  saved?: boolean;
 }
 
 export interface LibraryHub {
   books: readonly ShelfBook[];
-  /** The hero photograph; none leaves the hero's navy ground. */
-  hero: number | null;
   subjects: readonly { name: string; count: string; icon: Art }[];
   levels: readonly string[];
+  /** The reader's own classes ("Senior 3"); the class choices keep to their part of school. None for staff. */
+  ownLevels: readonly string[];
   recommended: readonly string[];
-  /** Reading progress (0 to 1), with the small square thumbnails the side column uses. */
-  continue: readonly { id: string; progress: number; thumb: CoverArt }[];
+  /** Reading progress (0 to 1) and where it was left (a page, or a video's second), with the thumbnails. */
+  continue: readonly { id: string; progress: number; thumb: CoverArt; position?: number }[];
   completed: readonly { id: string; on: string; thumb: CoverArt }[];
   popular: readonly string[];
   newArrivals: readonly string[];

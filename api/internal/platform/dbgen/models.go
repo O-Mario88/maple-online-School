@@ -4030,6 +4030,20 @@ type LibraryBookmark struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type LibraryCollection struct {
+	ID        int64
+	OwnerID   int64
+	Name      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+type LibraryCollectionItem struct {
+	CollectionID int64
+	ItemID       pgtype.UUID
+	AddedAt      pgtype.Timestamptz
+}
+
 type LibraryFile struct {
 	ItemID      pgtype.UUID
 	ContentType string
