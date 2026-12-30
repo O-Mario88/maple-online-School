@@ -131,7 +131,7 @@ JOIN accounts_user u ON u.id = m.user_id
 WHERE m.institution_id = sqlc.arg(school) AND m.status = 'active' AND m.role = ANY(sqlc.arg(staff_roles)::text[])
 ORDER BY name, u.id;
 
--- name: NameCounsellor :exec
+-- name: NameCounsellor :execrows
 INSERT INTO counselling_counsellors (institution_id, user_id, named_by) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING;
 
 -- name: UnnameCounsellor :execrows

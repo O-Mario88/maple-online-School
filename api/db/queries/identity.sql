@@ -13,10 +13,14 @@ WHERE id = $1;
 -- name: Memberships :many
 SELECT m.institution_id, i.name AS institution_name, m.role, m.status,
   COALESCE((SELECT array_agg(f.profile ORDER BY f.profile) FROM fin_staff f
-    WHERE f.school_id = m.institution_id AND f.user_id = m.user_id), '{}')::text[] AS finance_profiles
+    WHERE f.school_id = m.institution_id AND f.user_id = m.user_id), '{}')::text[] AS finance_profiles,
+  (m.status = 'active' AND (m.role = 'counselor'
+     OR (m.role = ANY(sqlc.arg(staff_roles)::text[])
+         AND EXISTS (SELECT 1 FROM counselling_counsellors c
+                     WHERE c.institution_id = m.institution_id AND c.user_id = m.user_id))))::boolean AS counsels
 FROM institutions_institutionmembership m
 JOIN institutions_institution i ON i.id = m.institution_id
-WHERE m.user_id = $1
+WHERE m.user_id = sqlc.arg(user_id)
 ORDER BY i.name, m.role;
 
 -- name: ApprovedChildren :many

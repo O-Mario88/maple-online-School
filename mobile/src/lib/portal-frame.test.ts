@@ -34,6 +34,9 @@ describe('ownFrame', () => {
     expect(ownFrame('school', '/messages')).toBeNull();
     expect(ownFrame('parent', '/family/attendance')).toBeNull();
     expect(ownFrame('teacher', '/')).toBeNull();
+    // A teacher who counsels keeps their own menu around the school's Counselling page.
+    expect(ownFrame('teacher', '/admin/counselling')).toBeNull();
+    expect(ownFrame('school', '/admin/counselling')).toBe('school');
     expect(ownFrame('teacher', '/learn/live')).toBeNull();
     for (const page of ['/teach/studio', '/teach/course-editor', '/teach/attendance', '/teach/attendance/7', '/teach/verification', '/teach/library']) {
       expect(ownFrame('teacher', page)).toBeNull();

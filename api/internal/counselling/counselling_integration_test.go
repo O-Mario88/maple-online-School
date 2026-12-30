@@ -1,6 +1,7 @@
 package counselling
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -141,6 +143,19 @@ func TestACounsellorKeepsASessionNoOneElseCanRead(t *testing.T) {
 	}
 	if code, b := w.Call(s.head, http.MethodPost, named, map[string]any{"user_id": s.teacher}); code != http.StatusOK {
 		t.Fatalf("the head names the teacher: %d %v", code, b)
+	}
+	// The teacher is told once, with the way in, and their account says they counsel (acceptance audit A68).
+	if code, _ := w.Call(s.head, http.MethodPost, named, map[string]any{"user_id": s.teacher}); code != http.StatusOK || w.Notes(s.teacher, "counselling") != 1 {
+		t.Errorf("naming the teacher again tells them again: %d, %d notes", code, w.Notes(s.teacher, "counselling"))
+	}
+	for name, want := range map[string]struct {
+		user     int64
+		counsels bool
+	}{"the counsellor": {s.counsellor, true}, "the named teacher": {s.teacher, true}, "the head": {s.head, false}, "a learner": {s.learner, false}} {
+		held, err := identity.NewPostgresStore(w.Pool).Memberships(context.Background(), want.user)
+		if err != nil || len(held) == 0 || held[0].Counsels != want.counsels {
+			t.Errorf("%s counsels: %+v %v", name, held, err)
+		}
 	}
 	if code, b := w.Call(s.teacher, http.MethodPost, mine, session(s, []int64{s.learner, s.classmate}, map[string]any{"style": "group", "area": "academic", "notes_agreed": false, "notes": ""})); code != http.StatusCreated {
 		t.Fatalf("a named teacher records a group session: %d %v", code, b)

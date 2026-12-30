@@ -3,7 +3,7 @@
  * itself; every other page in that portal gets the same frame from the layout, so moving between
  * pages never swaps the shell.
  */
-import { isLiveDesign } from '@/lib/live-designs';
+import { inTeacherMenu, isLiveDesign } from '@/lib/live-designs';
 
 export type FramePortal = 'school' | 'parent';
 export type PageFrame = FramePortal | 'learner' | 'teacher';
@@ -109,6 +109,7 @@ export function routePath(name: string, params?: Readonly<Record<string, unknown
 
 /** The frame this page draws itself in a design build, or null when it leaves the frame to the layout. */
 export function ownFrame(portal: string, path: string): PageFrame | null {
+  if (inTeacherMenu(portal, path)) return null;
   // School Network draws its own navy frame for every role.
   if (path === '/network' || path.startsWith('/network/')) return portal === 'command' ? 'school' : (portal as PageFrame);
   if (isSchoolRefPath(path) || isCommandRefPath(path) || ((portal === 'school' || portal === 'command') && path === '/')) return 'school';

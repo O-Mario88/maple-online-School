@@ -63,12 +63,21 @@ func (q *Queries) EndSession(ctx context.Context, refreshID string) error {
 const memberships = `-- name: Memberships :many
 SELECT m.institution_id, i.name AS institution_name, m.role, m.status,
   COALESCE((SELECT array_agg(f.profile ORDER BY f.profile) FROM fin_staff f
-    WHERE f.school_id = m.institution_id AND f.user_id = m.user_id), '{}')::text[] AS finance_profiles
+    WHERE f.school_id = m.institution_id AND f.user_id = m.user_id), '{}')::text[] AS finance_profiles,
+  (m.status = 'active' AND (m.role = 'counselor'
+     OR (m.role = ANY($1::text[])
+         AND EXISTS (SELECT 1 FROM counselling_counsellors c
+                     WHERE c.institution_id = m.institution_id AND c.user_id = m.user_id))))::boolean AS counsels
 FROM institutions_institutionmembership m
 JOIN institutions_institution i ON i.id = m.institution_id
-WHERE m.user_id = $1
+WHERE m.user_id = $2
 ORDER BY i.name, m.role
 `
+
+type MembershipsParams struct {
+	StaffRoles []string
+	UserID     int64
+}
 
 type MembershipsRow struct {
 	InstitutionID   int64
@@ -76,10 +85,11 @@ type MembershipsRow struct {
 	Role            string
 	Status          string
 	FinanceProfiles []string
+	Counsels        bool
 }
 
-func (q *Queries) Memberships(ctx context.Context, userID int64) ([]MembershipsRow, error) {
-	rows, err := q.db.Query(ctx, memberships, userID)
+func (q *Queries) Memberships(ctx context.Context, arg MembershipsParams) ([]MembershipsRow, error) {
+	rows, err := q.db.Query(ctx, memberships, arg.StaffRoles, arg.UserID)
 	if err != nil {
 		return nil, err
 	}
@@ -93,6 +103,7 @@ func (q *Queries) Memberships(ctx context.Context, userID int64) ([]MembershipsR
 			&i.Role,
 			&i.Status,
 			&i.FinanceProfiles,
+			&i.Counsels,
 		); err != nil {
 			return nil, err
 		}

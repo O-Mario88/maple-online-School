@@ -11,7 +11,13 @@ const LIVE_DESIGN_PREFIXES: readonly string[] = ['/network/schools/', '/network/
 /** Parent pages that draw the parent frame themselves on real data (lib/portal-frame PARENT_REF_PATHS). */
 const PARENT_LIVE_PATHS: readonly string[] = ['/messages', '/family/settings', '/fees'];
 
+/** School pages a teacher opens under their own header and menu, not the school's: Counselling, for a school's counsellors. */
+const TEACHER_STAFF_PATHS: readonly string[] = ['/admin/counselling'];
+
+export const inTeacherMenu = (portal: string | undefined, path: string): boolean => portal === 'teacher' && TEACHER_STAFF_PATHS.includes(path);
+
 export function isLiveDesign(path: string, portal?: string): boolean {
+  if (inTeacherMenu(portal, path)) return false;
   if (portal === 'parent' && PARENT_LIVE_PATHS.includes(path)) return true;
   // The school, parent and Command home pages draw their portal's designed frame in real builds too.
   if ((portal === 'parent' || portal === 'school' || portal === 'command') && path === '/') return true;

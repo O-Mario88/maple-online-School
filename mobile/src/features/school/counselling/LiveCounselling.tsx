@@ -10,11 +10,14 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { PageScroll } from '@/components/shell/PageScroll';
 import { Button, EmptyState, ErrorText, Loading, Screen, useShell } from '@/components/ui';
 import { AdminDesk, type AdminMe, AdminPhone, PageHead } from '@/features/school/kit/AdminKit';
 import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, SOFT, WHITE } from '@/features/portal/tokens';
 import { useMe } from '@/lib/auth/auth-context';
 import { useUnreadCount } from '@/lib/inbox/queries';
+import { PAGE_GUTTER, PAGE_TOP } from '@/lib/layout';
+import { usePortal } from '@/lib/portal-context';
 import { adminMe } from '@/lib/school/admin-me';
 import { toast } from '@/lib/toast';
 import { Maple } from '@/constants/maple';
@@ -43,7 +46,7 @@ function todayIso(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function CounsellingWorkspace({ schoolId, person }: { schoolId: number | null; person: AdminMe }) {
+function CounsellingWorkspace({ schoolId, person, teaching }: { schoolId: number | null; person: AdminMe; teaching: boolean }) {
   const { wide } = useShell();
   const guide = useCounsellingGuide();
   const mine = useMyCounselling();
@@ -534,23 +537,32 @@ function CounsellingWorkspace({ schoolId, person }: { schoolId: number | null; p
     </View>
   );
 
+  const record = activeSchool ? (
+    <Button
+      label={showForm ? 'Hide Form' : 'Record Session'}
+      icon="plus"
+      onPress={() => {
+        setTab('My Sessions');
+        setShowForm((v) => !v);
+      }}
+    />
+  ) : undefined;
+
+  // A teacher who counsels works under their own header and menu; the school's is for its leaders.
+  if (teaching) {
+    return (
+      <PageScroll style={styles.ground} contentContainerStyle={[styles.page, !wide && styles.pagePhone]}>
+        <PageHead title={TITLE} subtitle={wide ? SUBTITLE : 'Confidential sessions and guide.'} right={record} phone={!wide} />
+        {body}
+      </PageScroll>
+    );
+  }
   return wide ? (
     <AdminDesk me={person} search="Search students, rosters, counselling, or school pages..." active="Counselling">
       <PageHead
         title={TITLE}
         subtitle={SUBTITLE}
-        right={
-          activeSchool ? (
-            <Button
-              label={showForm ? 'Hide Form' : 'Record Session'}
-              icon="plus"
-              onPress={() => {
-                setTab('My Sessions');
-                setShowForm((v) => !v);
-              }}
-            />
-          ) : undefined
-        }
+        right={record}
       />
       {body}
     </AdminDesk>
@@ -564,6 +576,7 @@ function CounsellingWorkspace({ schoolId, person }: { schoolId: number | null; p
 
 export function LiveCounselling() {
   const me = useMe();
+  const { portal } = usePortal();
   const unread = useUnreadCount();
   const membership = me.data?.memberships.find((m) => m.status === 'active');
   const schoolId = membership?.institution_id ?? null;
@@ -584,10 +597,14 @@ export function LiveCounselling() {
     ...adminMe(me.data, schoolId ?? 0, unread.data ?? 0),
     avatar: undefined,
   };
-  return <CounsellingWorkspace schoolId={schoolId} person={person} />;
+  return <CounsellingWorkspace schoolId={schoolId} person={person} teaching={portal === 'teacher'} />;
 }
 
+const PHONE_GUTTER = 18;
 const styles = StyleSheet.create({
+  ground: { backgroundColor: Maple.canvas },
+  page: { paddingHorizontal: PAGE_GUTTER, paddingTop: PAGE_TOP, paddingBottom: 30, gap: 16 },
+  pagePhone: { paddingHorizontal: PHONE_GUTTER },
   state: { alignItems: 'flex-start', gap: 12, paddingVertical: 20 },
   stack: { gap: 16 },
   privacyBanner: {

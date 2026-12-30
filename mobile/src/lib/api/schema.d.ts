@@ -75517,6 +75517,8 @@ export interface components {
             status: "pending" | "active" | "suspended";
             /** @description Whether the person may read this school's money (its head teacher, director or bursar), by the rule the finance endpoints use. Finance and accounting pages show only when it is true. */
             sees_finances?: boolean;
+            /** @description Whether the person keeps counselling sessions at this school, by the counselor role or because the school named them. */
+            counsels?: boolean;
         };
         Child: {
             /** Format: int64 */

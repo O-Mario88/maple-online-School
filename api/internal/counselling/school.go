@@ -13,6 +13,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
@@ -184,7 +185,15 @@ func (h *Handler) nameCounsellor(w http.ResponseWriter, r *http.Request) {
 		if !slices.ContainsFunc(staff, func(s dbgen.CounselNameableRow) bool { return s.ID == in.UserID }) {
 			return bad("Name one of the school's teachers to counsel.")
 		}
-		return q.NameCounsellor(ctx, dbgen.NameCounsellorParams{InstitutionID: school, UserID: in.UserID, NamedBy: pgtype.Int8{Int64: lead, Valid: true}})
+		return pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+			q := dbgen.New(tx)
+			n, err := q.NameCounsellor(ctx, dbgen.NameCounsellorParams{InstitutionID: school, UserID: in.UserID, NamedBy: pgtype.Int8{Int64: lead, Valid: true}})
+			if err != nil || n == 0 {
+				return err
+			}
+			return inbox.Notify(ctx, q, in.UserID, inbox.Note{Kind: "counselling", Title: "Your school named you as a counsellor",
+				Body: "You can now keep counselling sessions with its learners. What you write is yours alone to read.", Link: "/admin/counselling"})
+		})
 	})
 }
 

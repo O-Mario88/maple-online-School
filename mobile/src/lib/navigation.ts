@@ -25,7 +25,8 @@ export const PORTAL_LABELS: Readonly<Record<Portal, string>> = {
 export interface Person {
   role: string;
   /** sees_finances: whether the API lets the person read that school's money. */
-  memberships: readonly { role: string; status: string; sees_finances?: boolean }[];
+  /** counsels: whether the person keeps counselling sessions at that school, by role or named by it. */
+  memberships: readonly { role: string; status: string; sees_finances?: boolean; counsels?: boolean }[];
   children: readonly { user_id: number }[];
 }
 
