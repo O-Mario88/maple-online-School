@@ -77,8 +77,7 @@ const termWork = `
 	             ELSE EXISTS (SELECT 1 FROM institutions_institutionmembership m WHERE m.user_id = a.created_by_id AND m.institution_id = $1 AND m.role NOT IN ('student', 'parent')) END
 	  UNION ALL
 	  SELECT at.learner_id, CASE la.kind WHEN 'project' THEN 'project' ELSE 'activity' END, la.title,
-	         (SELECT avg(CASE c.level WHEN 'further_practice' THEN 1 WHEN 'developing' THEN 2 ELSE 3 END) / 3.0
-	          FROM activity_assessment_criteria c WHERE c.assessment_id = x.id)::float8,
+	         (` + activityScore + ` WHERE c.assessment_id = x.id)::float8,
 	         (at.submitted_at AT TIME ZONE 'Africa/Kampala')::date, NULL
 	  FROM activity_attempts at
 	  JOIN learner ON learner.id = at.learner_id

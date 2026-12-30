@@ -30,7 +30,7 @@ const mark = (id: number, title: string, total: string | null): SubjectMark => (
   student: 5,
   student_name: 'Daniel Okello',
   assigned_class: id,
-  class_title: title,
+  class_title: 'Senior 3', subject_name: title, out_of_100: false,
   term: 1,
   term_name: 'Term 3 2026',
   formative_score: '0',

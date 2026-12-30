@@ -12,11 +12,13 @@ import (
 )
 
 type termJSON struct {
-	ID     int64  `json:"id"`
-	Name   string `json:"name"`
-	Start  string `json:"start"`
-	End    string `json:"end"`
-	Active bool   `json:"active"`
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	Start string `json:"start"`
+	End   string `json:"end"`
+	// Year is the academic year the school put the term in.
+	Year   int  `json:"year"`
+	Active bool `json:"active"`
 }
 
 type classJSON struct {
@@ -201,14 +203,14 @@ func published(ctx context.Context, tx pgx.Tx, out *pageJSON) error {
 }
 
 func terms(ctx context.Context, tx pgx.Tx, school int64) ([]termJSON, error) {
-	rows, err := tx.Query(ctx, `SELECT id, name, start_date::text, end_date::text, is_active FROM scheduling_academicterm
-		WHERE institution_id = $1 ORDER BY start_date DESC, id DESC`, school)
+	rows, err := tx.Query(ctx, `SELECT t.id, t.name, t.start_date::text, t.end_date::text, `+TermYear+`, t.is_active FROM scheduling_academicterm t
+		WHERE t.institution_id = $1 ORDER BY t.start_date DESC, t.id DESC`, school)
 	if err != nil {
 		return nil, fmt.Errorf("the terms: %w", err)
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (termJSON, error) {
 		var t termJSON
-		return t, row.Scan(&t.ID, &t.Name, &t.Start, &t.End, &t.Active)
+		return t, row.Scan(&t.ID, &t.Name, &t.Start, &t.End, &t.Year, &t.Active)
 	})
 }
 

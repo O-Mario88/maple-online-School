@@ -165,14 +165,19 @@ type cardSubject struct {
 	Mark                 float64
 }
 
-// buildCards makes every learner's card from their marks, ranking the class by average.
 // cardClass is the class a card names (audit D-30): a homeroom by its title, such as Primary 4A, and a secondary
 // subject class, titled after its subject, by its level, such as S3. It reads classes_class c and curriculum_classlevel cl.
 const cardClass = `CASE WHEN c.institution_subject_id IS NULL THEN c.title ELSE COALESCE(cl.name, c.title) END`
 
+// TermYear is the academic year of the term t as its school named it, else the year the term began in. A name such as
+// 2026/2027 is its first year.
+const TermYear = `COALESCE((SELECT substring(y.name from '\d{4}')::int FROM school_academic_years y WHERE y.id = t.academic_year_id),
+	extract(year FROM t.start_date)::int)`
+
+// buildCards makes every learner's card from their marks, ranking those who have any by average.
 func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]card, error) {
 	var base card
-	if err := tx.QueryRow(ctx, `SELECT i.name, `+cardClass+`, t.name, extract(year FROM t.start_date)::int
+	if err := tx.QueryRow(ctx, `SELECT i.name, `+cardClass+`, t.name, `+TermYear+`
 		FROM classes_class c JOIN institutions_institution i ON i.id = c.institution_id
 		LEFT JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
 		JOIN scheduling_academicterm t ON t.id = $2 WHERE c.id = $1`, class, term).Scan(&base.School, &base.Class, &base.Term, &base.Year); err != nil {
@@ -216,7 +221,7 @@ func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]ca
 		c := &cards[i]
 		c.Size = len(cards)
 		if len(c.Subjects) == 0 {
-			continue // no marks yet: last in class, with no average
+			continue // no marks yet: no average and no place in class
 		}
 		total := 0.0
 		for _, s := range c.Subjects {
@@ -229,11 +234,13 @@ func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]ca
 	return cards, nil
 }
 
-// rank places the class by average, equal averages sharing a place (1, 2, 2, 4).
+// rank places the learners who have marks by average, equal averages sharing a place (1, 2, 2, 4).
 func rank(cards []card) {
-	order := make([]int, len(cards))
-	for i := range order {
-		order[i] = i
+	order := make([]int, 0, len(cards))
+	for i, c := range cards {
+		if len(c.Subjects) > 0 {
+			order = append(order, i)
+		}
 	}
 	slices.SortStableFunc(order, func(a, b int) int {
 		switch {

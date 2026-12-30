@@ -275,3 +275,39 @@ func TestAFollowUpTaskIsNotPartOfTheYearsResult(t *testing.T) {
 		t.Errorf("a follow-up task changed the year's result: %+v, then %+v", was, is)
 	}
 }
+
+// The acceptance audit's A06: work given 9 of 10 counted as full marks, because every criterion was at the top level.
+// Where the rubric's marks were given they are the score; the levels stand in only where there are none.
+func TestAnActivityGivenMarksCountsByItsMarks(t *testing.T) {
+	y := newYearWorld(t)
+	y.marked("quiz", 12, "2026-03-10")
+	y.activity("demonstrating", "2026-04-02")
+	formative := func() float64 {
+		t.Helper()
+		r, err := Year(t.Context(), y.w.Pool, y.learner, y.level, 2026, "2026-12-05")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return y.subjectIn(r).Result.Formative
+	}
+	if got := formative(); got != 20 {
+		t.Fatalf("assessed by level alone, the top level is full marks: %v of 20", got)
+	}
+	second := y.scalar(`INSERT INTO assessment_rubric_criteria (rubric_id, position, name, descriptor_further_practice, descriptor_developing,
+		descriptor_demonstrating, max_marks) VALUES ($1, 2, 'Checks', 'a', 'b', 'c', 4) RETURNING id`, y.rubric)
+	assessment := y.scalar(`UPDATE activity_assessment_criteria SET marks = 6 WHERE criterion_id = $1 RETURNING assessment_id`, y.criterion)
+	y.exec(`UPDATE assessment_rubric_criteria SET max_marks = 6 WHERE id = $1`, y.criterion)
+	y.exec(`INSERT INTO activity_assessment_criteria (assessment_id, criterion_id, level, marks) VALUES ($1, $2, 'demonstrating', 3)`, assessment, second)
+	if got := formative(); got != 18 {
+		t.Errorf("6 of 6 and 3 of 4 is 9 of 10: got %v of 20, want 18", got)
+	}
+	y.exec(`UPDATE assessment_rubric_criteria SET max_marks = NULL WHERE id = $1`, second)
+	if got := formative(); got != 20 {
+		t.Errorf("a criterion with no maximum leaves the levels to speak: got %v of 20", got)
+	}
+	y.exec(`UPDATE assessment_rubric_criteria SET max_marks = 4 WHERE id = $1`, second)
+	y.exec(`UPDATE activity_assessment_criteria SET marks = NULL WHERE criterion_id = $1`, second)
+	if got := formative(); got != 20 {
+		t.Errorf("a criterion without its mark leaves the levels to speak: got %v of 20", got)
+	}
+}

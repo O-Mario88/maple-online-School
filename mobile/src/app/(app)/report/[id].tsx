@@ -6,6 +6,7 @@ import { ConstructRecordView } from '@/features/curriculum/ConstructRecordView';
 import { useMe } from '@/lib/auth/auth-context';
 import { trimDecimal } from '@/lib/learning/work';
 import { wordsLine } from '@/lib/school/cocurricular';
+import { markParts } from '@/lib/reports/marks';
 import { useReport, useUpdateReport } from '@/lib/reports/queries';
 import { isLeader } from '@/lib/roles';
 
@@ -93,9 +94,9 @@ export default function ReportScreen() {
             subjects.map((s) => (
               <Row
                 key={s.id}
-                title={s.class_title}
+                title={s.subject_name}
                 detail={[
-                  `${trimDecimal(s.formative_score)}/20 + ${trimDecimal(s.summative_score)}/80`,
+                  markParts(s),
                   s.descriptor,
                   s.teacher_remarks ? `“${s.teacher_remarks}”` : null,
                 ]
@@ -109,7 +110,7 @@ export default function ReportScreen() {
 
         {subjects.map((s) =>
           s.constructs ? (
-            <Card key={`constructs-${s.id}`} title={s.class_title} subtitle="Activities of Integration by construct" icon="clipboard">
+            <Card key={`constructs-${s.id}`} title={s.subject_name} subtitle="Activities of Integration by construct" icon="clipboard">
               <ConstructRecordView record={s.constructs} />
             </Card>
           ) : null,

@@ -267,9 +267,14 @@ func (q *Queries) ListReports(ctx context.Context, arg ListReportsParams) ([]Lis
 const listSubjectMarks = `-- name: ListSubjectMarks :many
 SELECT g.id, g.student_id, u.full_name AS student_name, g.assigned_class_id, c.title AS class_title,
        g.term_id, t.name AS term_name, g.formative_score, g.summative_score, g.total_score,
-       g.grade_letter, g.descriptor, g.teacher_remarks, g.finalized_by_id, g.finalized_at
+       g.grade_letter, g.descriptor, g.teacher_remarks, g.finalized_by_id, g.finalized_at,
+       COALESCE(sj.name, NULLIF(isub.custom_name, ''), cs.name, c.title)::text AS subject_name,
+       (g.subject_id IS NOT NULL)::boolean AS out_of_100
 FROM grading_subjectgrade g
 JOIN classes_class c ON c.id = g.assigned_class_id
+LEFT JOIN curriculum_subject sj ON sj.id = g.subject_id
+LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
+LEFT JOIN curriculum_subject cs ON cs.id = isub.subject_id
 JOIN accounts_user u ON u.id = g.student_id
 JOIN scheduling_academicterm t ON t.id = g.term_id
 WHERE (c.institution_id = ANY($1::bigint[])
@@ -309,8 +314,11 @@ type ListSubjectMarksRow struct {
 	TeacherRemarks  pgtype.Text
 	FinalizedByID   pgtype.Int8
 	FinalizedAt     pgtype.Timestamptz
+	SubjectName     string
+	OutOf100        bool
 }
 
+// A mark with a subject of its own was entered out of 100 in Report Cards; one without came in two parts, 20 and 80.
 func (q *Queries) ListSubjectMarks(ctx context.Context, arg ListSubjectMarksParams) ([]ListSubjectMarksRow, error) {
 	rows, err := q.db.Query(ctx, listSubjectMarks,
 		arg.StaffSchools,
@@ -344,6 +352,8 @@ func (q *Queries) ListSubjectMarks(ctx context.Context, arg ListSubjectMarksPara
 			&i.TeacherRemarks,
 			&i.FinalizedByID,
 			&i.FinalizedAt,
+			&i.SubjectName,
+			&i.OutOf100,
 		); err != nil {
 			return nil, err
 		}

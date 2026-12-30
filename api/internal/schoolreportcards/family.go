@@ -48,7 +48,7 @@ func (h *Handler) issuedCard(ctx context.Context, tx pgx.Tx, id, reader int64) (
 	var position, size, class *int64
 	err := tx.QueryRow(ctx, `
 		SELECT r.student_id, u.full_name, COALESCE(sp.student_id_number, ''), i.name, COALESCE(`+cardClass+`, ''), t.name,
-		       c.id, t.id, i.id, extract(year FROM t.start_date)::int, r.overall_score::float8, COALESCE(r.overall_grade_letter, ''),
+		       c.id, t.id, i.id, `+TermYear+`, r.overall_score::float8, COALESCE(r.overall_grade_letter, ''),
 		       r.position, r.class_size
 		FROM grading_reportcard r
 		JOIN accounts_user u ON u.id = r.student_id

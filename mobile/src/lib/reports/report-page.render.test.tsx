@@ -41,8 +41,19 @@ describe('the report card page', () => {
     await open('headteacher', { class_teacher: true, head_teacher: true });
     expect(screen.getByLabelText('Head teacher')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Publish to the family' })).toBeTruthy();
-    screen.unmount();
+    await screen.unmount();
     await open('headteacher', { class_teacher: false, head_teacher: false }, true);
     expect(screen.queryByRole('button', { name: 'Save remarks' })).toBeNull();
+  });
+
+  it('shows a mark entered out of 100 as that, and one entered in two parts by its parts', async () => {
+    const mark = { id: 1, class_title: 'Primary 4A', subject_name: 'Mathematics', formative_score: '0.00', summative_score: '88.30', total_score: '88.30', grade_letter: 'A', descriptor: null, teacher_remarks: null, out_of_100: true };
+    mockRole.mockReturnValue('parent');
+    mockReport.mockReturnValue({ ...report, is_published: true, may_write: { class_teacher: false, head_teacher: false }, subjects: [mark, { ...mark, id: 2, subject_name: 'English', formative_score: '17.00', summative_score: '60.00', total_score: '77.00', out_of_100: false }] });
+    await render(<ReportScreen />);
+    expect(screen.getByText('Mathematics')).toBeTruthy();
+    expect(screen.getByText('88.3 out of 100')).toBeTruthy();
+    expect(screen.getByText('17/20 + 60/80')).toBeTruthy();
+    expect(screen.queryByText(/88\.3\/80/)).toBeNull();
   });
 });

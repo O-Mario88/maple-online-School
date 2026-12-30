@@ -31199,13 +31199,15 @@ components:
         is_draft: { type: boolean }
     SubjectMark:
       type: object
-      required: [id, student, student_name, assigned_class, class_title, term, term_name, formative_score, summative_score, total_score, grade_letter, descriptor, teacher_remarks, finalized_by, finalized_at]
+      required: [id, student, student_name, assigned_class, class_title, subject_name, out_of_100, term, term_name, formative_score, summative_score, total_score, grade_letter, descriptor, teacher_remarks, finalized_by, finalized_at]
       properties:
         id: { type: integer, format: int64 }
         student: { type: integer, format: int64 }
         student_name: { type: string }
         assigned_class: { type: integer, format: int64 }
         class_title: { type: string }
+        subject_name: { type: string }
+        out_of_100: { type: boolean, description: "The mark was entered whole, out of 100; its two parts are not to be shown" }
         term: { type: integer, format: int64 }
         term_name: { type: string }
         formative_score: { $ref: "#/components/schemas/Decimal" }
@@ -31886,8 +31888,8 @@ components:
           items: { type: object, required: [kind, title, at], properties: { kind: { type: string, enum: [marks, moderation, signoff, publish] }, title: { type: string }, at: { type: string, format: date-time } } }
     SchoolReportCardsTerm:
       type: object
-      required: [id, name, start, end, active]
-      properties: { id: { type: integer, format: int64 }, name: { type: string }, start: { type: string, format: date }, end: { type: string, format: date }, active: { type: boolean } }
+      required: [id, name, start, end, year, active]
+      properties: { id: { type: integer, format: int64 }, name: { type: string }, start: { type: string, format: date }, end: { type: string, format: date }, year: { type: integer, description: The academic year the school put the term in }, active: { type: boolean } }
     SchoolReportCardsClass:
       type: object
       required: [id, name, grade, section]

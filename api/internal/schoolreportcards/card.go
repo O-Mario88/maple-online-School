@@ -178,6 +178,7 @@ func issued(ctx context.Context, tx pgx.Tx, out *cardJSON, student, term int64) 
 	for _, s := range p.Subjects {
 		out.Subjects = append(out.Subjects, cardSubjectJSON{s.Name, s.Mark, s.Grade, comments[s.Name]})
 	}
+	out.Year = p.Year
 	out.Average, out.Grade, out.Position, out.Size = p.Average, p.Grade, p.Position, p.Size
 	out.Scale, out.NotAssessed = p.Scale, append([]string{}, p.NotAssessed...)
 	out.Edition = max(p.Edition, 1)

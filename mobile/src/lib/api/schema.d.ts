@@ -73520,6 +73520,9 @@ export interface components {
             /** Format: int64 */
             assigned_class: number;
             class_title: string;
+            subject_name: string;
+            /** @description The mark was entered whole, out of 100; its two parts are not to be shown */
+            out_of_100: boolean;
             /** Format: int64 */
             term: number;
             term_name: string;
@@ -74210,6 +74213,8 @@ export interface components {
             start: string;
             /** Format: date */
             end: string;
+            /** @description The academic year the school put the term in */
+            year: number;
             active: boolean;
         };
         SchoolReportCardsClass: {

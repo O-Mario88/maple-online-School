@@ -121,7 +121,9 @@ function useWorkflow(rc: RC, live?: ReportCardsLive) {
   const [picked, setPicked] = live ? live.picked : [samplePicked, setSamplePicked];
   const step = published ? 3 : ready ? 3 : done.length ? Math.min(2, done.length) : 0;
   const finished = [0, 1, 2, 3].filter((i) => i < step || (published && i === 3));
-  return { done, approve, ready, publish, published, step, finished, picked, setPicked };
+  /** Moderation can be completed only once no mark is missing. */
+  const marksIn = !live || live.stats.pending === 0;
+  return { done, marksIn, approve, ready, publish, published, step, finished, picked, setPicked };
 }
 
 /** The sample's card for a learner on the marks table. */
@@ -240,7 +242,7 @@ function Moderation({ rc, w }: { rc: RC; w: ReturnType<typeof useWorkflow> }) {
       <CardHead title="Moderation & Approval" />
       {rc.moderation.map((m, i) => {
         const done = w.done.includes(m.title);
-        const can = i === 0 || w.done.includes(rc.moderation[i - 1].title);
+        const can = i === 0 ? w.marksIn : w.done.includes(rc.moderation[i - 1].title);
         return (
           <View key={m.title} style={[styles.flowRow, i > 0 && styles.line]}>
             <IconTile icon={done ? 'check' : m.icon} tone={done ? 'green' : m.iconTone} solid size={36} radius={18} />

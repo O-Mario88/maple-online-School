@@ -36,15 +36,18 @@ type ClassInfo struct {
 
 // SubjectMark matches the fields of the Django SubjectGrade model.
 type SubjectMark struct {
-	ID             int64     `json:"id"`
-	Student        int64     `json:"student"`
-	StudentName    string    `json:"student_name"`
-	AssignedClass  int64     `json:"assigned_class"`
-	ClassTitle     string    `json:"class_title"`
-	Term           int64     `json:"term"`
-	TermName       string    `json:"term_name"`
-	FormativeScore string    `json:"formative_score"`
-	SummativeScore string    `json:"summative_score"`
+	ID             int64  `json:"id"`
+	Student        int64  `json:"student"`
+	StudentName    string `json:"student_name"`
+	AssignedClass  int64  `json:"assigned_class"`
+	ClassTitle     string `json:"class_title"`
+	SubjectName    string `json:"subject_name"`
+	Term           int64  `json:"term"`
+	TermName       string `json:"term_name"`
+	FormativeScore string `json:"formative_score"`
+	SummativeScore string `json:"summative_score"`
+	// OutOf100 is a mark entered whole, so its two parts mean nothing.
+	OutOf100       bool      `json:"out_of_100"`
 	TotalScore     *string   `json:"total_score"`
 	GradeLetter    *string   `json:"grade_letter"`
 	Descriptor     *string   `json:"descriptor"`
@@ -346,7 +349,7 @@ func listMarks(ctx context.Context, q *dbgen.Queries, staff, learners []int64, f
 	for _, r := range rows {
 		out = append(out, SubjectMark{
 			ID: r.ID, Student: r.StudentID, StudentName: r.StudentName, AssignedClass: r.AssignedClassID, ClassTitle: r.ClassTitle,
-			Term: r.TermID, TermName: r.TermName, FormativeScore: decimal(r.FormativeScore), SummativeScore: decimal(r.SummativeScore),
+			SubjectName: r.SubjectName, OutOf100: r.OutOf100, Term: r.TermID, TermName: r.TermName, FormativeScore: decimal(r.FormativeScore), SummativeScore: decimal(r.SummativeScore),
 			TotalScore: optDecimal(r.TotalScore), GradeLetter: optText(r.GradeLetter), Descriptor: optText(r.Descriptor),
 			TeacherRemarks: optText(r.TeacherRemarks), FinalizedBy: optID(r.FinalizedByID), FinalizedAt: r.FinalizedAt.Time,
 		})

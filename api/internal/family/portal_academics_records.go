@@ -62,7 +62,7 @@ func subjectLook(subject string) (tone, icon string) {
 // childTerms are the terms of the child's school that have begun, newest first.
 func (s *PostgresStore) childTerms(ctx context.Context, learner int64) ([]childTerm, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT t.name, extract(year FROM t.start_date)::int, t.start_date::timestamp AT TIME ZONE 'Africa/Kampala',
+		SELECT t.name, `+schoolreportcards.TermYear+`, t.start_date::timestamp AT TIME ZONE 'Africa/Kampala',
 		       lead(t.start_date) OVER (ORDER BY t.start_date, t.id)::timestamp AT TIME ZONE 'Africa/Kampala', t.is_active
 		  FROM scheduling_academicterm t
 		 WHERE t.start_date <= current_date AND t.institution_id = (
@@ -431,7 +431,7 @@ func (s *PostgresStore) addIssuedCards(ctx context.Context, learner int64, term 
 		resp.ReportCard.Year = academicYear(term.year)
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT r.id, t.name, extract(year FROM t.start_date)::int, COALESCE(r.published_at, r.generated_at)
+		SELECT r.id, t.name, COALESCE((r.passport::jsonb->>'year')::int, `+schoolreportcards.TermYear+`), COALESCE(r.published_at, r.generated_at)
 		  FROM grading_reportcard r JOIN scheduling_academicterm t ON t.id = r.term_id
 		 WHERE r.student_id = $1 AND r.is_published ORDER BY t.start_date DESC, r.id DESC`, learner)
 	if err != nil {

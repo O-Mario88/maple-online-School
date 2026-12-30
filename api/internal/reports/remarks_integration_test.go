@@ -172,6 +172,9 @@ func TestAClassMarkChangedAfterApprovalIsApprovedAgain(t *testing.T) {
 	if code, body := enterMarks(w, s.teacher, s, entry("60")); code != http.StatusOK || body["reopened"] != false {
 		t.Fatalf("the same mark sent again: %d %v", code, body)
 	}
+	if _, body := w.Call(s.head, http.MethodGet, url, nil); body["subjects"].([]any)[0].(map[string]any)["out_of_100"] != false {
+		t.Errorf("a mark entered as 17 of 20 and 60 of 80 keeps its two parts: %v", body["subjects"])
+	}
 	if code, body := enterMarks(w, s.teacher, s, entry("41")); code != http.StatusOK || body["reopened"] != true {
 		t.Fatalf("a changed mark: %d %v", code, body)
 	}
