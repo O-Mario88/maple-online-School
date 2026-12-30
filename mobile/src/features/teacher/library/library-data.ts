@@ -7,6 +7,7 @@
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import { initialsOf } from '@/features/command/kit/CommandFrame';
+import { fileSize } from '@/lib/format/file-size';
 import { API_URL } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
@@ -165,14 +166,6 @@ export const LIBRARY_COPY = {
 const KAMPALA_MS = 3 * 60 * 60 * 1000;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const FACES_SHOWN = 3;
-
-/** A size as the design writes it: whole KB below a megabyte, one decimal below ten of a unit. */
-export function fileSize(bytes: number): string {
-  if (bytes < 1e6) return `${Math.round(bytes / 1e3)} KB`;
-  const [n, unit] = bytes < 1e9 ? [bytes / 1e6, 'MB'] : [bytes / 1e9, 'GB'];
-  const shown = n < 10 ? Math.round(n * 10) / 10 : Math.round(n);
-  return `${shown} ${unit}`;
-}
 
 /** The day a time falls on in Kampala, as "12 Oct 2026". */
 export function libraryDay(iso: string): string {

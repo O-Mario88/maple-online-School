@@ -9,6 +9,8 @@ import type { ChatMessage, ParentMessagesData, ParentMessagesPortalData, Thread 
 import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, PAGE_TITLE_TYPE, PAGE_TITLE_TYPE_PHONE, PHONE_INSET, SELECT, WHITE } from '@/features/portal/tokens';
 import { Overlay } from '@/constants/palette';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { fileSize } from '@/lib/format/file-size';
+import type { LocalFile } from '@/lib/network/feedback-media';
 
 import type { ParentMessagesLive } from './messages-data';
 import {
@@ -49,13 +51,11 @@ function useInbox(m: ParentMessagesData, live?: ParentMessagesLive, startTab: Me
     return [...base, ...(sent[t.id] ?? [])];
   };
 
-  const send = (t: Thread, text: string, file?: { name: string; size: string }) => {
-    if (live) {
-      live.onSendMessage(t.id, text, file);
-      return;
-    }
+  const send = async (t: Thread, text: string, file?: LocalFile): Promise<boolean> => {
+    if (live) return live.onSendMessage(t.id, text, file);
     const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    setSent((prev) => ({ ...prev, [t.id]: [...(prev[t.id] ?? []), { from: 'me', text, time, file }] }));
+    setSent((prev) => ({ ...prev, [t.id]: [...(prev[t.id] ?? []), { from: 'me', text, time, file: file && { name: file.name, size: fileSize(file.size ?? 0) } }] }));
+    return true;
   };
 
   const openByName = (name: string) => {
@@ -132,7 +132,7 @@ export function MessagesDesk({ p, live, tab }: { p: ParentMessagesPortalData; li
               </ScrollView>
             </View>
             {inbox.open ? (
-              <ChatPane t={inbox.open} chat={inbox.chatFor(inbox.open)} onSend={(text, file) => inbox.send(inbox.open, text, file)} onQuickBook={handleQuickBook} />
+              <ChatPane key={inbox.open.id} t={inbox.open} chat={inbox.chatFor(inbox.open)} onSend={(text, file) => inbox.send(inbox.open, text, file)} onPickFile={live?.onPickFile} onQuickBook={handleQuickBook} />
             ) : null}
           </View>
         </Card>
@@ -197,9 +197,11 @@ export function MessagesPhone({ p, live, tab }: { p: ParentMessagesPortalData; l
       <View style={styles.phoneRoot}>
         <AboveKeyboard style={styles.phoneChat}>
           <ChatPane
+            key={inbox.open.id}
             t={inbox.open}
             chat={inbox.chatFor(inbox.open)}
             onSend={(text, file) => inbox.send(inbox.open, text, file)}
+            onPickFile={live?.onPickFile}
             onBack={() => setView('list')}
             onQuickBook={(teacher, mode) => {
               setBookTeacher(teacher);

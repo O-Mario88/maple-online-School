@@ -124,7 +124,7 @@ func (s *PostgresStore) writeDirect(ctx context.Context, writer identity.User, t
 	if err != nil {
 		return 0, fmt.Errorf("thread: %w", err)
 	}
-	if err := post(ctx, q, id, writer.ID, writer.FullName, in.Body); err != nil {
+	if err := post(ctx, q, id, writer.ID, writer.FullName, in.Body, nil); err != nil {
 		return 0, err
 	}
 	if err := q.MarkThreadRead(ctx, dbgen.MarkThreadReadParams{ThreadID: id, UserID: writer.ID}); err != nil {

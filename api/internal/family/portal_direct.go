@@ -156,8 +156,11 @@ func (s *PostgresStore) loadDirect(ctx context.Context, parent int64, resp *Pare
 	now := time.Now()
 	last := map[int64]ParentChatMessage{}
 	mRows, err := s.pool.Query(ctx, `
-		SELECT m.id, m.thread_id, m.author_id, u.full_name, m.body, m.created_at
+		SELECT m.id, m.thread_id, m.author_id, u.full_name, m.body, m.created_at,
+		       COALESCE(f.media_id::text, ''), COALESCE(f.name, ''), COALESCE(mf.size_bytes, 0)
 		  FROM msg_messages m JOIN accounts_user u ON u.id = m.author_id
+		  LEFT JOIN msg_message_files f ON f.message_id = m.id
+		  LEFT JOIN media_files mf ON mf.id = f.media_id
 		 WHERE m.thread_id = ANY($1)
 		 ORDER BY m.created_at, m.id`, ids)
 	if err != nil {
@@ -166,12 +169,14 @@ func (s *PostgresStore) loadDirect(ctx context.Context, parent int64, resp *Pare
 	defer mRows.Close()
 	for mRows.Next() {
 		var thread, author int64
-		var name string
+		var name, media, fileName string
+		var bytes int64
 		var at pgtype.Timestamptz
 		var msg ParentChatMessage
-		if err := mRows.Scan(&msg.ID, &thread, &author, &name, &msg.Text, &at); err != nil {
+		if err := mRows.Scan(&msg.ID, &thread, &author, &name, &msg.Text, &at, &media, &fileName, &bytes); err != nil {
 			return err
 		}
+		msg.File = s.sentFile(media, fileName, bytes)
 		d := byID[thread]
 		msg.Time = timeLabel(at.Time, now)
 		switch author {
@@ -230,14 +235,36 @@ func withDirectTeachers(teachers []ParentTeacherSummary, direct []ParentMessageT
 	return out
 }
 
-// sendDirect writes the parent's message into a direct conversation through the messages package.
-func (s *PostgresStore) sendDirect(ctx context.Context, parent, id int64, text string) (ParentChatMessage, error) {
+// sentFile is a file sent in a direct conversation, with a link to it.
+func (s *PostgresStore) sentFile(media, name string, bytes int64) *MessageFile {
+	if media == "" || s.photos == nil {
+		return nil
+	}
+	return &MessageFile{Name: name, Size: sizeLabel(bytes), URL: s.photos.File(media)}
+}
+
+// sizeLabel writes a size as the page shows it: "240 KB", "1.2 MB".
+func sizeLabel(bytes int64) string {
+	const kb, mb = 1000, 1000 * 1000
+	if bytes >= mb {
+		return fmt.Sprintf("%.1f MB", float64(bytes)/mb)
+	}
+	return fmt.Sprintf("%d KB", max(1, (bytes+kb/2)/kb))
+}
+
+// sendDirect writes the parent's message, and the file sent with it, into a direct conversation through the messages
+// package.
+func (s *PostgresStore) sendDirect(ctx context.Context, parent, id int64, in SendParentMessageInput) (ParentChatMessage, error) {
 	var name string
 	if err := s.pool.QueryRow(ctx, `SELECT full_name FROM accounts_user WHERE id = $1`, parent).Scan(&name); err != nil {
 		return ParentChatMessage{}, fmt.Errorf("load name: %w", err)
 	}
-	text = strings.TrimSpace(text)
-	err := messages.NewPostgresStore(s.pool).Reply(ctx, parent, name, id, text)
+	text := strings.TrimSpace(in.Text)
+	var file *messages.SentFile
+	if in.hasFile() {
+		file = &messages.SentFile{Media: in.Media, Name: in.FileName}
+	}
+	err := messages.NewPostgresStore(s.pool).ReplyWithFile(ctx, parent, name, id, text, file)
 	if errors.Is(err, messages.ErrNotFound) || errors.Is(err, messages.ErrReadOnly) {
 		return ParentChatMessage{}, ErrNotFound
 	}
@@ -246,10 +273,14 @@ func (s *PostgresStore) sendDirect(ctx context.Context, parent, id int64, text s
 	}
 	msg := ParentChatMessage{From: "me", Text: text}
 	var at pgtype.Timestamptz
-	if err := s.pool.QueryRow(ctx, `SELECT id, created_at FROM msg_messages WHERE thread_id = $1 AND author_id = $2
-		ORDER BY id DESC LIMIT 1`, id, parent).Scan(&msg.ID, &at); err != nil {
+	var media, fileName string
+	var bytes int64
+	if err := s.pool.QueryRow(ctx, `SELECT m.id, m.created_at, COALESCE(f.media_id::text, ''), COALESCE(f.name, ''), COALESCE(mf.size_bytes, 0)
+		FROM msg_messages m LEFT JOIN msg_message_files f ON f.message_id = m.id LEFT JOIN media_files mf ON mf.id = f.media_id
+		WHERE m.thread_id = $1 AND m.author_id = $2 ORDER BY m.id DESC LIMIT 1`, id, parent).Scan(&msg.ID, &at, &media, &fileName, &bytes); err != nil {
 		return ParentChatMessage{}, fmt.Errorf("reload message: %w", err)
 	}
+	msg.File = s.sentFile(media, fileName, bytes)
 	msg.Time = timeLabel(at.Time, time.Now())
 	return msg, nil
 }

@@ -4,7 +4,7 @@
  * types and choices) and its block pictures live here, so real builds never read the sample module.
  */
 import { Maple } from '@/constants/maple';
-import { fileSize } from '@/features/teacher/library/library-data';
+import { fileSize } from '@/lib/format/file-size';
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
 import type { BlockKind, BuilderLesson, BuilderModule, BuilderSection, ContentBlock, CourseBuilder, Mark } from '@/mock/teacher-course';

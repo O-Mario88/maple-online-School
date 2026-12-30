@@ -187,7 +187,7 @@ export interface ChatMessage {
   text: string;
   time: string;
   voice?: string;
-  file?: { name: string; size: string };
+  file?: { name: string; size: string; /** Opens the file; the sample's files are names only. */ url?: string };
 }
 
 export interface BookingDay {

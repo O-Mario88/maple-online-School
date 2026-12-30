@@ -91,6 +91,7 @@ type Message struct {
 	Author    Person    `json:"author"`
 	Body      string    `json:"body"`
 	CreatedAt time.Time `json:"created_at"`
+	File      *File     `json:"file,omitempty"`
 }
 
 type Thread struct {
@@ -138,9 +139,17 @@ type Recipient struct {
 
 // ---- store -------------------------------------------------------------------
 
-type PostgresStore struct{ pool *pgxpool.Pool }
+type PostgresStore struct {
+	pool  *pgxpool.Pool
+	files FileLinks
+}
 
 func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore { return &PostgresStore{pool: pool} }
+
+// WithFiles lets the people in a conversation open the files sent in it; without it they see no file.
+func (s *PostgresStore) WithFiles(links FileLinks) *PostgresStore {
+	return &PostgresStore{pool: s.pool, files: links}
+}
 
 func leaderSchools(ctx context.Context, q *dbgen.Queries, viewer int64) ([]int64, error) {
 	ids, err := q.StaffSchoolIDs(ctx, dbgen.StaffSchoolIDsParams{UserID: viewer, StaffRoles: roles.Leaders})
@@ -217,7 +226,7 @@ func (s *PostgresStore) Start(ctx context.Context, viewer int64, viewerName stri
 	if err != nil {
 		return 0, fmt.Errorf("create thread: %w", err)
 	}
-	if err := post(ctx, q, id, viewer, viewerName, in.Body); err != nil {
+	if err := post(ctx, q, id, viewer, viewerName, in.Body, nil); err != nil {
 		return 0, err
 	}
 	if err := q.MarkThreadRead(ctx, dbgen.MarkThreadReadParams{ThreadID: id, UserID: viewer}); err != nil {
@@ -232,7 +241,7 @@ func messagingOff(w http.ResponseWriter) {
 	httpx.WriteError(w, http.StatusForbidden, "messaging_off", "Your parent or guardian has switched off messaging teachers. Ask them to switch it on.")
 }
 
-func post(ctx context.Context, q *dbgen.Queries, threadID, author int64, authorName, body string) error {
+func post(ctx context.Context, q *dbgen.Queries, threadID, author int64, authorName, body string, file *SentFile) error {
 	off, err := q.MessagingOff(ctx, author)
 	if err != nil {
 		return fmt.Errorf("guardian permission: %w", err)
@@ -240,8 +249,12 @@ func post(ctx context.Context, q *dbgen.Queries, threadID, author int64, authorN
 	if off {
 		return ErrMessagingOff
 	}
-	if _, err := q.AddMessage(ctx, dbgen.AddMessageParams{ThreadID: threadID, AuthorID: author, Body: body}); err != nil {
+	added, err := q.AddMessage(ctx, dbgen.AddMessageParams{ThreadID: threadID, AuthorID: author, Body: body})
+	if err != nil {
 		return fmt.Errorf("add message: %w", err)
+	}
+	if err := attach(ctx, q, added.ID, file); err != nil {
+		return err
 	}
 	if err := q.TouchThread(ctx, threadID); err != nil {
 		return fmt.Errorf("touch thread: %w", err)
@@ -358,12 +371,18 @@ func (s *PostgresStore) Thread(ctx context.Context, viewer, id int64) (Thread, e
 		Messages:   make([]Message, 0, len(rows)),
 	}
 	for _, r := range rows {
-		out.Messages = append(out.Messages, Message{ID: r.ID, Author: Person{r.AuthorID, r.AuthorName}, Body: r.Body, CreatedAt: r.CreatedAt.Time})
+		out.Messages = append(out.Messages, Message{ID: r.ID, Author: Person{r.AuthorID, r.AuthorName}, Body: r.Body, CreatedAt: r.CreatedAt.Time,
+			File: s.fileOf(r.FileID, r.FileName, r.FileBytes)})
 	}
 	return out, nil
 }
 
 func (s *PostgresStore) Reply(ctx context.Context, viewer int64, viewerName string, id int64, body string) error {
+	return s.ReplyWithFile(ctx, viewer, viewerName, id, body, nil)
+}
+
+// ReplyWithFile writes in a conversation and sends a file the writer has uploaded with it. Neither goes without the other.
+func (s *PostgresStore) ReplyWithFile(ctx context.Context, viewer int64, viewerName string, id int64, body string, file *SentFile) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin: %w", err)
@@ -387,10 +406,14 @@ func (s *PostgresStore) Reply(ctx context.Context, viewer int64, viewerName stri
 	case readOnly:
 		return ErrReadOnly
 	}
-	if reason := safety.Check(body); t.Kind == directKind && reason != "" {
+	written := body
+	if file != nil {
+		written += " " + file.Name
+	}
+	if reason := safety.Check(written); t.Kind == directKind && reason != "" {
 		return HeldBack{reason}
 	}
-	if err := post(ctx, q, id, viewer, viewerName, body); err != nil {
+	if err := post(ctx, q, id, viewer, viewerName, body, file); err != nil {
 		return err
 	}
 	if err := q.MarkThreadRead(ctx, dbgen.MarkThreadReadParams{ThreadID: id, UserID: viewer}); err != nil {

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { API_URL, session } from '@/lib/api/client';
+import { type LocalFile, uploadFeedbackMedia } from '@/lib/network/feedback-media';
 
 import type { ApiParentChatMessage, ApiParentMeeting, ApiParentMessagesResponse } from './messages-data';
 
@@ -37,11 +38,14 @@ export function useParentMessages() {
 export function useSendParentMessage() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ threadId, text, file }: { threadId: string; text: string; file?: { name: string; size: string } }) =>
-      msgFetch<ApiParentChatMessage>(`${BASE}threads/${encodeURIComponent(threadId)}/messages/`, {
+    mutationFn: async ({ threadId, text, file }: { threadId: string; text: string; file?: LocalFile }) => {
+      const up = file ? await uploadFeedbackMedia('document', file) : null;
+      if (up && 'detail' in up) throw new Error(up.detail);
+      return msgFetch<ApiParentChatMessage>(`${BASE}threads/${encodeURIComponent(threadId)}/messages/`, {
         method: 'POST',
-        body: JSON.stringify({ text, file_name: file?.name ?? '', file_size: file?.size ?? '' }),
-      }),
+        body: JSON.stringify({ text, ...(up && file ? { media: up.id, file_name: file.name } : {}) }),
+      });
+    },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: PARENT_MESSAGES_KEY });
     },

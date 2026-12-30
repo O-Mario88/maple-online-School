@@ -141,10 +141,21 @@ WHERE (t.staff_id = sqlc.arg(viewer)::bigint AND (t.kind = 'direct' OR EXISTS (
          WHERE pp.user_id = sqlc.arg(viewer)::bigint AND sp.user_id = t.student_id AND l.consent_status <> 'revoked')));
 
 -- name: ThreadMessages :many
-SELECT m.id, m.author_id, u.full_name AS author_name, m.body, m.created_at
+SELECT m.id, m.author_id, u.full_name AS author_name, m.body, m.created_at,
+       COALESCE(f.media_id::text, '')::text AS file_id, COALESCE(f.name, '')::text AS file_name, COALESCE(mf.size_bytes, 0)::int AS file_bytes
 FROM msg_messages m JOIN accounts_user u ON u.id = m.author_id
+LEFT JOIN msg_message_files f ON f.message_id = m.id
+LEFT JOIN media_files mf ON mf.id = f.media_id
 WHERE m.thread_id = $1
 ORDER BY m.created_at, m.id;
+
+-- name: AddMessageFile :execrows
+-- Keeps the file sent with a message: a PDF or a picture its writer uploaded, or nothing.
+INSERT INTO msg_message_files (message_id, media_id, name)
+SELECT m.id, mf.id, sqlc.arg(name)
+FROM msg_messages m JOIN media_files mf ON mf.owner_id = m.author_id
+WHERE m.id = sqlc.arg(message_id) AND mf.id = sqlc.arg(media_id)::uuid
+  AND (mf.content_type = 'application/pdf' OR mf.content_type LIKE 'image/%');
 
 -- name: MessageContacts :many
 -- Staff a learner's family can write to: their teachers and their school's leaders, each person once, as their

@@ -19756,7 +19756,7 @@ paths:
         "201":
           description: Created
           content: { application/json: { schema: { $ref: "#/components/schemas/FamilyParentChatMessage" } } }
-        "400": { description: "Please provide a message. (invalid_json); Message text is required. (empty_message); Refused (held_back)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "400": { description: "Please provide a message. (invalid_json); Message text is required. (empty_message); Refused (held_back); The file can't be sent (bad_file)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { description: "Conversation not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/family/messages/threads/{threadKey}/read/:
@@ -29534,6 +29534,11 @@ components:
               author: { $ref: "#/components/schemas/NamedRef" }
               body: { type: string }
               created_at: { type: string, format: date-time }
+              file:
+                type: object
+                description: The PDF or picture sent with the message. Its url is a signed link that stops working after a while.
+                required: [name, size_bytes, url]
+                properties: { name: { type: string }, size_bytes: { type: integer }, url: { type: string } }
     NamedRef:
       type: object
       required: [id, name]
@@ -38427,7 +38432,7 @@ components:
     FamilyParentMessagesResponse:
       { type: object, required: [me, children, threads, messages_by_thread, booking, meetings, announcements, teachers, help_art], properties: { me: { $ref: "#/components/schemas/FamilyPortalMe" }, children: { type: array, items: { $ref: "#/components/schemas/FamilyPortalChild" } }, threads: { type: array, items: { $ref: "#/components/schemas/FamilyParentMessageThread" } }, messages_by_thread: { type: object, additionalProperties: { type: array, items: { $ref: "#/components/schemas/FamilyParentChatMessage" } } }, booking: { $ref: "#/components/schemas/FamilyParentBookingConfig" }, meetings: { type: array, items: { $ref: "#/components/schemas/FamilyParentMeeting" } }, announcements: { type: array, items: { $ref: "#/components/schemas/FamilyParentAnnouncement" } }, teachers: { type: array, items: { $ref: "#/components/schemas/FamilyParentTeacherSummary" } }, help_art: { type: string } } }
     FamilySendParentMessageInput:
-      { type: object, required: [text], properties: { text: { type: string }, file_name: { type: string }, file_size: { type: string } } }
+      { type: object, required: [text], properties: { text: { type: string }, media: { type: string, format: uuid, description: "The parent's upload (POST /api/v1/media/?kind=document) to send with the message: a PDF or a picture." }, file_name: { type: string, maxLength: 200 } } }
     FamilyParentChatMessage:
       { type: object, required: [id, from, text, time], properties: { id: { type: integer, format: int64 }, from: { type: string }, text: { type: string }, time: { type: string }, voice: { type: string }, file: { allOf: [{ $ref: "#/components/schemas/FamilyMessageFile" }], nullable: true }, by: { type: string } } }
     FamilyBookMeetingInput:
@@ -38493,7 +38498,7 @@ components:
     FamilyParentTeacherSummary:
       { type: object, required: [name, detail, avatar], properties: { name: { type: string }, detail: { type: string }, avatar: { type: string } } }
     FamilyMessageFile:
-      { type: object, required: [name, size], properties: { name: { type: string }, size: { type: string } } }
+      { type: object, required: [name, size], properties: { name: { type: string }, size: { type: string }, url: { type: string, description: A signed link that stops working after a while } } }
     FamilyAttendanceChildOption:
       { type: object, required: [id, name], properties: { id: { type: integer, format: int64 }, name: { type: string } } }
     FamilyAttendanceFeedDay:

@@ -5,7 +5,7 @@
  * 15 Dec 2026); everything else keeps the design.
  */
 import { iconArt, type Picture } from '@/components/picture';
-import { fileSize } from '@/features/teacher/library/library-data';
+import { fileSize } from '@/lib/format/file-size';
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
 import type { TeacherDest } from '@/lib/teacher-home';

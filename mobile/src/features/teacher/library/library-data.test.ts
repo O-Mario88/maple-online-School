@@ -1,4 +1,6 @@
-import { fileSize, libraryDay, libraryFromApi, newFolderHome, placeOfCrumb, twoLineName } from './library-data';
+import { fileSize } from '@/lib/format/file-size';
+
+import { libraryDay, libraryFromApi, newFolderHome, placeOfCrumb, twoLineName } from './library-data';
 
 const base = 'http://api.test';
 

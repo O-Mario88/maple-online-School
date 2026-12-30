@@ -5285,6 +5285,12 @@ type MsgMessage struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type MsgMessageFile struct {
+	MessageID int64
+	MediaID   pgtype.UUID
+	Name      string
+}
+
 type MsgThread struct {
 	ID            int64
 	SchoolID      pgtype.Int8

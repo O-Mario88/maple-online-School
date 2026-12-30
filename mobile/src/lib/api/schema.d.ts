@@ -56435,7 +56435,7 @@ export interface paths {
                         "application/json": components["schemas"]["FamilyParentChatMessage"];
                     };
                 };
-                /** @description Please provide a message. (invalid_json); Message text is required. (empty_message); Refused (held_back) */
+                /** @description Please provide a message. (invalid_json); Message text is required. (empty_message); Refused (held_back); The file can't be sent (bad_file) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -71950,6 +71950,12 @@ export interface components {
                 body: string;
                 /** Format: date-time */
                 created_at: string;
+                /** @description The PDF or picture sent with the message. Its url is a signed link that stops working after a while. */
+                file?: {
+                    name: string;
+                    size_bytes: number;
+                    url: string;
+                };
             }[];
         };
         NamedRef: {
@@ -81937,8 +81943,12 @@ export interface components {
         };
         FamilySendParentMessageInput: {
             text: string;
+            /**
+             * Format: uuid
+             * @description The parent's upload (POST /api/v1/media/?kind=document) to send with the message: a PDF or a picture.
+             */
+            media?: string;
             file_name?: string;
-            file_size?: string;
         };
         FamilyParentChatMessage: {
             /** Format: int64 */
@@ -82239,6 +82249,8 @@ export interface components {
         FamilyMessageFile: {
             name: string;
             size: string;
+            /** @description A signed link that stops working after a while */
+            url?: string;
         };
         FamilyAttendanceChildOption: {
             /** Format: int64 */

@@ -1,5 +1,6 @@
 import type { ChatMessage, ParentMessagesPortalData, SubjectTone, Thread } from '@/features/portal/portalTypes';
 import type { IconName } from '@/lib/icons';
+import type { LocalFile } from '@/lib/network/feedback-media';
 
 import { type ApiPortalChild, type ApiPortalMe, resolveSiteAsset } from '../settings/settings-data';
 
@@ -9,7 +10,7 @@ export interface ApiParentChatMessage {
   text: string;
   time: string;
   voice?: string;
-  file?: { name: string; size: string };
+  file?: { name: string; size: string; url?: string };
   by?: string;
 }
 
@@ -83,7 +84,10 @@ export interface ApiParentMessagesResponse {
 }
 
 export interface ParentMessagesLive {
-  onSendMessage: (threadId: string, text: string, file?: { name: string; size: string }) => void;
+  /** Whether the message went: one that didn't stays in the box, with its file. */
+  onSendMessage: (threadId: string, text: string, file?: LocalFile) => Promise<boolean>;
+  /** A PDF or picture from the parent's device, or null when they change their mind. */
+  onPickFile: () => Promise<LocalFile | null>;
   onMarkRead: (threadId: string) => void;
   onBookMeeting: (input: { teacher: string; subject?: string; child?: string; meeting_type: string; mode: string; when: string }) => void;
   onRescheduleMeeting: (id: number, when: string) => void;
@@ -115,7 +119,7 @@ export function adaptParentMessages(api: ApiParentMessagesResponse, apiUrl: stri
       text: m.text,
       time: m.time,
       voice: m.voice || undefined,
-      file: m.file,
+      file: m.file && { ...m.file, url: m.file.url && `${apiUrl}${m.file.url}` },
     }));
   }
 
