@@ -19,8 +19,8 @@ import { CARD_MIN_WIDTH, type CardLayout, ResourceCard } from './ResourceCard';
 export const GRID_GAP = 16;
 /** The space between the left column and the books. */
 export const COLUMN_GAP = 28;
-/** The most columns, even on the widest screens: two wide cards to a row, as in the layout Edwin chose. */
-const MAX_COLUMNS = 2;
+/** The most columns, even on the widest screens: three books to a row on a laptop, as Edwin asked (30 Dec 2026). */
+const MAX_COLUMNS = 3;
 /** Rows of cards on a page. */
 const ROWS_PER_PAGE = 4;
 const ONE_COLUMN_PAGE = 10;
