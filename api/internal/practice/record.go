@@ -216,11 +216,19 @@ func (h *Handler) attempt(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		serverError(w, err)
 	default:
-		httpx.WriteJSON(w, http.StatusCreated, Kept{Attempt: saved, Solutions: paper.unlocked(answeredIn(in.Answers), in.Completed)})
+		httpx.WriteJSON(w, http.StatusCreated, Kept{Attempt: saved, Solutions: paper.unlocked(answeredIn(in.Answers), in.Completed), Answers: sheet(in.Answers)})
 	}
 }
 
 var errTooMany = errors.New("too many practice attempts")
+
+// sheet is a sheet of answers as it is sent: an empty one is {}, never null.
+func sheet(answers map[string]int) map[string]int {
+	if answers == nil {
+		return map[string]int{}
+	}
+	return answers
+}
 
 // store keeps the attempt, replacing the learner's unfinished attempt at the paper, if any.
 func (h *Handler) store(r *http.Request, user int64, paper Paper, in attemptIn, answered, correct int) (Attempt, error) {

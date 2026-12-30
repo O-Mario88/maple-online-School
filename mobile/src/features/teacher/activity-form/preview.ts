@@ -53,6 +53,9 @@ export function previewOf(draft: Draft, lists: FormLists, art: Picture | null, p
     situation: {
       text: draft.situation,
       table: draft.table ? { title: 'Item', columns: draft.table.columns.map((label) => ({ label, picture: null })), rows: draft.table.rows.map((r) => ({ label: r.label, short: r.label, cells: r.cells.map((text) => ({ text })) })) } : null,
+      given: '',
+      output: '',
+      materials: '',
     },
     outcomes: lists.outcomes.filter((o) => draft.outcomes.includes(o.key)).map((o) => o.label),
     criteria: draft.criteria.filter((c) => c.part !== 'two' || draft.partTwo.on).map((c) => ({ name: c.name, marks: whole(c.marks, 1, 100), look: c.look })),

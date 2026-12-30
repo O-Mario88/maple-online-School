@@ -12,6 +12,7 @@ import { AnswerBox, BLUE, BODY, CheckAnswer, Crumbs, INK, leaveExam, ORANGE, Que
 import { SolutionTabs } from '@/features/learner/exam/ExamSolution';
 import { type Exam, type ExamState, type HeldResult, type MarkAnswer, type Solution, useExam } from '@/features/learner/exam/useExam';
 import { SittingChoice } from '@/features/learner/exam/SittingChoice';
+import { type Answers, type KeptAnswers, keptAnswersFrom, RETRY_MS } from '@/features/learner/exam/useMockAnswers';
 import { asMock, examFromPaper, openedAt, paperToOpen, solutionFrom } from '@/features/learner/exam/live-exam';
 import { type Filmed, isFilmed, walkthroughLabel, WalkthroughPlayer } from '@/features/learner/exam/Walkthrough';
 import { RefScale } from '@/features/public/home/RefScale';
@@ -19,6 +20,7 @@ import { useAccess } from '@/lib/access/access-context';
 import { API_URL } from '@/lib/api/client';
 import { type SittingPlace, useAnswerPracticeQuestion, usePracticePaper, usePracticePapers, useRecordPracticeAttempt, useStartMock } from '@/lib/learning/queries';
 import { mockData } from '@/lib/mock';
+import { type DeviceCopy, useDeviceCopy } from '@/lib/work/device-copy';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -98,7 +100,7 @@ function WalkthroughSheet({ exam, s, open, onClose }: { exam: Exam; s: ExamState
 
 /** Said under Submit when the submitted attempt could not be kept; a mock's answers are on the server already. */
 function KeepFailed({ mock }: { mock: boolean }) {
-  return <ErrorText message={mock ? 'Your paper could not be handed in. Your answers are kept: open the paper again and submit.' : 'Your result could not be saved to your practice history.'} />;
+  return <ErrorText message={mock ? 'Your paper is not handed in yet. Keep this page open: Maple hands it in when your connection is back.' : 'Your result could not be saved to your practice history.'} />;
 }
 
 function OtherSection({ exam, s }: { exam: Exam; s: ExamState }) {
@@ -289,6 +291,7 @@ function LivePaper() {
   const paperId = data?.id;
   const mode = sitting?.mode ?? 'practice';
   const answer = useAnswerPracticeQuestion();
+  const copy = useDeviceCopy(`paper.${open ?? 0}`, keptAnswersFrom);
   const keep = useMemo<Keep | undefined>(
     () =>
       paperId
@@ -296,6 +299,7 @@ function LivePaper() {
             const kept = await record({ id: paperId, answers, completed, mode, ...place });
             return {
               solutions: kept.solutions.map((x) => ({ n: x.n, solution: solutionFrom(x.solution) })),
+              answers: kept.answers,
               held: kept.solutions_open_on && kept.correct !== null ? { correct: kept.correct, opensOn: kept.solutions_open_on } : null,
             };
           }
@@ -326,7 +330,8 @@ function LivePaper() {
         onMock={() => startMock.mutate(data.id, { onSuccess: (seconds) => setSitting({ mode: 'mock', seconds }) })}
       />
     );
-  if (exam) return <ExamView key={exam.id} exam={exam} keep={keep} markAnswer={markAnswer} />;
+  // The device's copy belongs to a person, so the paper waits until it is known who is sitting it.
+  if (exam && copy) return <ExamView key={exam.id} exam={exam} keep={keep} markAnswer={markAnswer} copy={copy} />;
   const failed = paper.error ?? (open === null ? papers.error : null);
   const empty = open === null && papers.isSuccess;
   return (
@@ -349,30 +354,41 @@ function LivePaper() {
  * Keeps an attempt in the learner's practice history, with where they were when left part-way, and returns the
  * solutions it opens (every question's once submitted, or only the marks where they wait for a day); throws when it could not.
  */
-type Keep = (answers: Readonly<Record<number, number>>, completed: boolean, place?: SittingPlace) => Promise<{ solutions: readonly { n: number; solution: Solution }[]; held: HeldResult | null }>;
+type Keep = (answers: Readonly<Record<number, number>>, completed: boolean, place?: SittingPlace) => Promise<{ solutions: readonly { n: number; solution: Solution }[]; answers: Answers; held: HeldResult | null }>;
 
 /**
  * Keeps the attempt: once when the paper is submitted or the clock runs out, and as an unfinished attempt
- * when the learner leaves part-way with answers checked. Returns whether keeping the submitted one failed.
+ * when the learner leaves part-way with answers checked. A mock that could not be handed in is tried again until it is;
+ * handing it in twice changes nothing. Returns whether keeping the submitted one failed.
  * Sample builds pass no keep and keep nothing.
  */
 function useKeepAttempt(s: ExamState, keep?: Keep): boolean {
   const [failed, setFailed] = useState(false);
   const place = (): SittingPlace => ({ current: s.sheet.current, flagged: s.sheet.flagged, seconds_left: s.left });
-  const latest = useRef({ answers: s.sheet.answers, done: s.done, keep, place: place(), open: s.open, hold: s.hold });
+  const now = () => ({ answers: s.sheet.answers, done: s.done, keep, place: place(), open: s.open, hold: s.hold, handedIn: s.handedIn, mock: s.mock });
+  const latest = useRef(now());
   // Declared first, so the effects below read this render's answers and place.
   useEffect(() => {
-    latest.current = { answers: s.sheet.answers, done: s.done, keep, place: place(), open: s.open, hold: s.hold };
+    latest.current = now();
   });
   useEffect(() => {
     if (!s.done || !latest.current.keep) return;
-    latest.current
-      .keep(latest.current.answers, true)
-      .then((kept) => {
-        latest.current.open(kept.solutions);
-        if (kept.held) latest.current.hold(kept.held);
-      })
-      .catch(() => setFailed(true));
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const send = () =>
+      latest.current
+        .keep?.(latest.current.answers, true)
+        .then((kept) => {
+          setFailed(false);
+          if (latest.current.mock) latest.current.handedIn(kept.answers);
+          latest.current.open(kept.solutions);
+          if (kept.held) latest.current.hold(kept.held);
+        })
+        .catch(() => {
+          setFailed(true);
+          if (latest.current.mock) again = setTimeout(send, RETRY_MS);
+        });
+    void send();
+    return () => clearTimeout(again);
   }, [s.done]);
   useEffect(
     () => () => {
@@ -388,8 +404,8 @@ function useKeepAttempt(s: ExamState, keep?: Keep): boolean {
   return failed;
 }
 
-function ExamView({ exam, keep, markAnswer }: { exam: Exam; keep?: Keep; markAnswer?: MarkAnswer }) {
-  const s = useExam(exam, markAnswer);
+function ExamView({ exam, keep, markAnswer, copy }: { exam: Exam; keep?: Keep; markAnswer?: MarkAnswer; copy?: DeviceCopy<KeptAnswers> }) {
+  const s = useExam(exam, markAnswer, copy);
   const keepFailed = useKeepAttempt(s, keep);
   const [sheet, setSheet] = useState(false);
   const { wide } = useShell();

@@ -255,6 +255,11 @@ describe('a learner’s activity from the API, as the page draws it', () => {
     ]);
   });
 
+  it('gives the page the facts, the output and the materials the activity sets', () => {
+    const view = viewFromApi('class-49', read({ activity: activity({ supporting_info: 'Printer A: UGX 9,000.', expected_output: 'A one-page plan.', materials: 'A calculator.' }) }), BASE);
+    expect(view.situation).toMatchObject({ given: 'Printer A: UGX 9,000.', output: 'A one-page plan.', materials: 'A calculator.' });
+  });
+
   it('locks the first part once it is handed in and keeps it open when it is returned', () => {
     const handedIn = viewFromApi('class-49', read({ attempt: attempt({ status: 'submitted', submissions: 1, work }) }), BASE);
     const returned = viewFromApi('class-49', read({ attempt: attempt({ status: 'returned', submissions: 1, work }) }), BASE);

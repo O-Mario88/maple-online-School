@@ -7,7 +7,7 @@ import { Icon } from '@/components/icon';
 import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Space, TypeScale } from '@/constants/maple';
 
-import { type ActivityView, partTimeline, stepProgress } from './activity-page';
+import { type ActivityView, partOneDone, partTimeline, stepProgress } from './activity-page';
 import { ui } from './page-style';
 import { Done, Face, FaceStack, LinkButton, PageButton, PageCard, Ring } from './parts';
 import type { ActivityPageState } from './useActivityPage';
@@ -18,6 +18,7 @@ const RING_LINE = 9;
 /** How far through the four steps the learner is, and whether the draft is kept. */
 export function ProgressCard({ s }: { s: ActivityPageState }) {
   const { view, draft, saved } = s;
+  const done = partOneDone(view);
   const progress = stepProgress(view.steps.map((st) => st.key), draft.step);
   const step = view.steps.find((st) => st.key === draft.step);
   const kept = saved || view.savedAt !== null;
@@ -26,12 +27,12 @@ export function ProgressCard({ s }: { s: ActivityPageState }) {
   return (
     <PageCard title="Activity progress">
       <View style={styles.progress}>
-        <Ring percent={view.partOneIn ? 100 : progress.percent} size={RING} line={RING_LINE} says={`${view.partOneIn ? 100 : progress.percent} percent of the steps`} />
+        <Ring percent={done ? 100 : progress.percent} size={RING} line={RING_LINE} says={`${done ? 100 : progress.percent} percent of the steps`} />
         <View style={styles.rule} />
         <View style={[ui.grow, ui.stackTight]}>
-          <Text style={ui.text}>{view.partOneIn ? 'All steps' : `Step ${progress.number} of ${progress.total}`}</Text>
-          <Text style={ui.title}>{view.partOneIn ? 'Submitted' : (step?.label ?? '')}</Text>
-          {(!view.partOneIn && kept) || s.unsaved ? (
+          <Text style={ui.text}>{done ? 'All steps' : `Step ${progress.number} of ${progress.total}`}</Text>
+          <Text style={ui.title}>{done ? 'Submitted' : (step?.label ?? '')}</Text>
+          {(!done && kept) || s.unsaved ? (
             <View style={ui.row}>
               <Icon name={icon} size={20} color={tone} />
               <Text style={[styles.saved, s.unsaved && styles.onDevice]}>{says}</Text>

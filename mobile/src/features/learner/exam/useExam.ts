@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import type { Picture } from '@/components/picture';
 import { type AnswerSheet, domainIdentifiers, tally } from '@/lib/exam';
+import type { DeviceCopy } from '@/lib/work/device-copy';
+
+import { type Answers, answersOnDevice, type KeptAnswers, useMockAnswers } from './useMockAnswers';
 
 /** One objective question: its options and the right one, the worked steps, the official scheme and the topic it tests. */
 export interface Question {
@@ -70,14 +73,17 @@ const TICK_MS = 1000;
  * worked solution and scheme open once the open question is checked, or once the paper is submitted. On a live
  * paper, `markAnswer` has the server mark each answer and send the solution it kept back until then.
  * In a timed mock a chosen option goes straight on the sheet and may be changed; nothing is marked until the end.
+ * `copy` is where the device keeps a mock's answers that Maple does not have yet.
  */
-export function useExam(exam: Exam, markAnswer?: MarkAnswer) {
+export function useExam(exam: Exam, markAnswer?: MarkAnswer, copy?: DeviceCopy<KeptAnswers>) {
   // Both are the sitting's own: the paper read again after it is submitted no longer says it was a mock.
   const [mock] = useState(exam.mode === 'mock');
   const [endsAt] = useState(() => Date.now() + exam.secondsLeft * TICK_MS);
   const [left, setLeft] = useState(exam.secondsLeft);
   const [current, setCurrent] = useState(exam.start.current);
-  const [answers, setAnswers] = useState<Readonly<Record<number, number>>>(exam.start.answers);
+  const [found] = useState(() => (mock ? answersOnDevice(copy?.read() ?? null, exam, endsAt) : {}));
+  const [answers, setAnswers] = useState<Answers>({ ...exam.start.answers, ...found });
+  const [late, setLate] = useState(0);
   const [picked, setPicked] = useState<Readonly<Record<number, number>>>({});
   const [flagged, setFlagged] = useState<readonly number[]>(exam.start.flagged);
   const [section, setSection] = useState(exam.sections[0].key);
@@ -90,8 +96,7 @@ export function useExam(exam: Exam, markAnswer?: MarkAnswer) {
   const questions = useMemo(() => exam.questions.map((x) => (opened[x.n] ? { ...x, ...opened[x.n] } : x)), [exam.questions, opened]);
   const isLocked = (n: number) => !opened[n] && (exam.locked ?? []).includes(n);
   const marked = !mock || (done && exam.questions.every((x) => !isLocked(x.n)));
-  // The mock's answers go to the server one after another, so the last one chosen is the one it keeps.
-  const sending = useRef<Promise<void>>(Promise.resolve());
+  const { waiting, onDevice, choose: sendMockAnswer, settle } = useMockAnswers({ found, endsAt, done, send: mock ? markAnswer : undefined, copy: mock ? copy : undefined });
 
   useEffect(() => {
     if (done) return;
@@ -105,11 +110,7 @@ export function useExam(exam: Exam, markAnswer?: MarkAnswer) {
   const checked = !mock && answers[current] != null;
   const keepMockAnswer = (n: number, option: number) => {
     setAnswers((a) => ({ ...a, [n]: option }));
-    if (!markAnswer) return;
-    sending.current = sending.current
-      .then(() => markAnswer(n, option))
-      .then(() => setMarkFailed(false))
-      .catch(() => setMarkFailed(true));
+    if (markAnswer) sendMockAnswer(n, option);
   };
   return {
     /** Whether this is a timed mock. */
@@ -139,6 +140,11 @@ export function useExam(exam: Exam, markAnswer?: MarkAnswer) {
     marking,
     /** Whether the server could not mark the last answer checked; it may be checked again. */
     markFailed,
+    /** A mock's answers that could not be sent yet, and whether the device has them. */
+    waiting,
+    onDevice,
+    /** How many answers reached Maple too late to be marked. */
+    late,
     marks: tally(questions, answers),
     domains: domainIdentifiers(questions, answers),
     go: (n: number) => {
@@ -177,6 +183,12 @@ export function useExam(exam: Exam, markAnswer?: MarkAnswer) {
     open: (solutions: readonly { n: number; solution: Solution }[]) =>
       setOpened((o) => ({ ...o, ...Object.fromEntries(solutions.map((x) => [x.n, x.solution])) })),
     hold: (result: HeldResult) => setHeld(result),
+    /** The mock is handed in: the sheet becomes the one Maple marked. */
+    handedIn: (kept: Answers) => {
+      setLate(Object.entries(answers).filter(([n, option]) => kept[Number(n)] !== option).length);
+      setAnswers(kept);
+      settle();
+    },
     toggleFlag: () => setFlagged((f) => (f.includes(current) ? f.filter((n) => n !== current) : [...f, current])),
     submit: () => setSubmitted(true),
   };

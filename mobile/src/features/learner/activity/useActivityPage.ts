@@ -127,7 +127,7 @@ export function useActivityPage(view: ActivityView, actions: ActivityActions, st
       if (!filesIn()) return;
       const sent = await send(now, () => attempt(() => actions.handIn(draft)));
       // "Submit Part 1" leads on: the second part opens with the hand-in, so that is where the learner goes.
-      if (sent && view.hasPartTwo) setTab('part2');
+      if (sent && view.hasPartTwo && !view.partTwo?.handedIn) setTab('part2');
     },
     answers,
     answer: (index, next) => change((w) => ({ ...w, answers: view.partTwo?.questions.map((_, i) => (i === index ? next : (w.answers[i] ?? {}))) ?? w.answers })),

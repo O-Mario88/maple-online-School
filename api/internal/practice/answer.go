@@ -49,6 +49,9 @@ type Unlocked struct {
 type Kept struct {
 	Attempt
 	Solutions []Unlocked `json:"solutions"`
+	// Answers is the sheet kept, by question number: what a submitted paper was marked on. A mock's answers sent after
+	// its time ran out are not on it.
+	Answers map[string]int `json:"answers"`
 	// SolutionsOpenOn is the day the solutions open, where a teacher set the paper to be timed and it is not yet due.
 	SolutionsOpenOn *string `json:"solutions_open_on"`
 }

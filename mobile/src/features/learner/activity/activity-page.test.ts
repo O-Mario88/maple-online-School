@@ -63,6 +63,12 @@ describe('the status in the hero', () => {
     expect(heroStatus({ ...base, status: 'submitted', partOneIn: true, hasPartTwo: false }).label).toBe('Submitted');
   });
 
+  it('has the first part open again, not done, once the work is returned', () => {
+    const returned: Gate = { ...base, status: 'returned', partOneIn: true, partTwo: { handedIn: true } as ActivityView['partTwo'] };
+    expect(stateOf(returned)).toMatchObject({ activity: 'open', part2: 'done' });
+    expect(partTimeline(returned)[0]).toEqual({ label: 'Part 1', text: 'To improve', state: 'current' });
+  });
+
   it('names assessed, returned and unstarted work', () => {
     expect(heroStatus({ ...base, status: 'assessed' })).toEqual({ label: 'Assessed', tone: 'good' });
     expect(heroStatus({ ...base, status: 'returned' })).toEqual({ label: 'Returned for improvement', tone: 'warning' });

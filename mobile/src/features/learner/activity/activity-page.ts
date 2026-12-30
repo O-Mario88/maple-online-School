@@ -43,6 +43,17 @@ export interface SituationTable {
   readonly rows: readonly { readonly label: string; readonly short: string; readonly cells: readonly Cell[] }[];
 }
 
+/** The situation and what the task needs; each part is '' where the activity leaves it out. */
+export interface Situation {
+  readonly text: string;
+  readonly table: SituationTable | null;
+  /** The facts the learner works from. */
+  readonly given: string;
+  /** What they hand in. */
+  readonly output: string;
+  readonly materials: string;
+}
+
 export interface Person {
   readonly name: string;
   readonly role: string;
@@ -280,7 +291,7 @@ export interface ActivityView {
   /** Whether the first part can still be written. */
   readonly editable: boolean;
   readonly savedAt: string | null;
-  readonly situation: { readonly text: string; readonly table: SituationTable | null };
+  readonly situation: Situation;
   readonly outcomes: readonly string[];
   readonly criteria: readonly { readonly name: string; readonly marks: number | null; readonly look: string }[];
   readonly steps: readonly WorkStep[];
@@ -332,11 +343,16 @@ export interface TabInfo {
 
 type Gate = Pick<ActivityView, 'status' | 'partOneIn' | 'hasPartTwo' | 'partTwo' | 'squad' | 'results' | 'followUp'>;
 
+/** Whether the first part is with the teacher or marked, and not returned to be improved. */
+export function partOneDone(view: Pick<ActivityView, 'status' | 'partOneIn'>): boolean {
+  return view.partOneIn && view.status !== 'returned';
+}
+
 /** The tabs an activity has and which of them are open: each opens at its own release point. */
 export function tabsOf(view: Gate): TabInfo[] {
   const marked = view.status === 'assessed' || view.status === 'returned';
   const tabs: (TabInfo | null)[] = [
-    { key: 'activity', label: 'Activity', state: view.partOneIn ? 'done' : 'open' },
+    { key: 'activity', label: 'Activity', state: partOneDone(view) ? 'done' : 'open' },
     view.hasPartTwo ? { key: 'part2', label: 'Part 2', state: !view.partOneIn || !view.partTwo ? 'locked' : view.partTwo.handedIn ? 'done' : 'open' } : null,
     view.squad ? { key: 'discussion', label: 'Discussion', state: 'open' } : null,
     { key: 'results', label: 'Results & Feedback', state: marked && view.results ? 'open' : 'locked' },
@@ -462,7 +478,7 @@ export function partTimeline(view: Gate): TimelineRow[] {
   const twoIn = view.partTwo?.handedIn === true;
   const marked = view.status === 'assessed' || view.status === 'returned';
   return [
-    { label: 'Part 1', text: view.partOneIn ? 'Submitted' : 'In progress', state: view.partOneIn ? 'done' : 'current' },
+    { label: 'Part 1', text: view.status === 'returned' ? 'To improve' : view.partOneIn ? 'Submitted' : 'In progress', state: partOneDone(view) ? 'done' : 'current' },
     { label: 'Part 2', text: twoIn ? 'Submitted' : 'In progress', state: twoIn ? 'done' : view.partOneIn ? 'current' : 'locked' },
     { label: 'Results', text: marked ? 'Ready' : twoIn ? 'Awaiting marking' : 'Awaiting submission', state: marked ? 'done' : 'locked' },
   ];

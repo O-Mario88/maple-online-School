@@ -101,6 +101,11 @@ export function Understand({ s, prompt }: { s: ActivityPageState; prompt: string
   const set = (next: Partial<typeof draft.understand>) => change({ understand: { ...draft.understand, ...next } });
   return (
     <StepBox icon="bulb" title="Understand the problem" prompt={prompt} folded={view.support.folded}>
+      <View style={ui.stack}>
+        {view.tasks.map((task, i) => (
+          <Numbered key={i} number={i + 1} prompt={task} />
+        ))}
+      </View>
       <TextBox label="What are you being asked to do?" placeholder="Explain the task in your own words..." tall maxLength={WORK_LIMITS.understand} editable={view.editable} value={draft.understand.task} onChangeText={(task) => set({ task })} />
       <TextBox label="What information matters?" placeholder="Identify the key facts and limits..." maxLength={WORK_LIMITS.understand} editable={view.editable} value={draft.understand.information} onChangeText={(information) => set({ information })} tools={files.tools} />
       {files.list}

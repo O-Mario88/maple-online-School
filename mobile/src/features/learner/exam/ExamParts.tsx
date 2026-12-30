@@ -146,9 +146,20 @@ function Option({ q, i, s, phone }: { q: Question; i: number; s: ExamState; phon
   );
 }
 
+const answersIn = (n: number) => (n === 1 ? '1 answer' : `${n} answers`);
+
+/** Where a mock's answers are when Maple does not have them all, or that some came too late; nothing otherwise. */
+function mockNote(s: ExamState): string | null {
+  if (s.late > 0) return `${answersIn(s.late)} did not reach Maple before the time ran out, so ${s.late === 1 ? 'it was' : 'they were'} not marked.`;
+  const waiting = Object.keys(s.waiting).length;
+  if (waiting === 0 || s.done) return null;
+  const where = s.onDevice ? `${answersIn(waiting)} saved on this device only.` : `${answersIn(waiting)} not saved yet. Keep this page open.`;
+  return `${where} Maple sends ${waiting === 1 ? 'it' : 'them'} when your connection is back.`;
+}
+
 /** Submits the picked option for marking; gone once the question is checked or the paper is over. */
 export function CheckAnswer({ s }: { s: ExamState }) {
-  if (s.mock) return s.markFailed && !s.done ? <ErrorText message="Your answer could not be kept. Check your connection and choose it again." /> : null;
+  if (s.mock) return <ErrorText message={mockNote(s)} />;
   if (s.checked || s.done) return null;
   return (
     <>
@@ -179,6 +190,7 @@ function idleNote(s: ExamState, chosen: boolean): string {
   if (s.done && s.held) return `${chosen ? 'Handed in' : 'Not answered'}. The solution opens on ${dayMonthYear(s.held.opensOn)}.`;
   if (s.done) return chosen ? 'Handed in. The marks are on their way.' : 'Not answered.';
   if (!s.mock) return 'Choose an answer, then Check Answer to see it marked.';
+  if (s.waiting[s.q.n] != null) return s.onDevice ? 'Answer saved on this device. You can change it until you submit.' : 'Answer not saved yet. Keep this page open.';
   return chosen ? 'Answer kept. You can change it until you submit.' : 'Choose an answer. You can change it until you submit.';
 }
 

@@ -51,7 +51,7 @@ function viewOf(sample: Sample, kept: Kept): ActivityView {
     status: assessed ? 'assessed' : allIn ? 'submitted' : 'in_progress',
     editable: !partOneIn,
     savedAt: kept.saved ? new Date().toISOString() : null,
-    situation: sample.situation,
+    situation: { ...sample.situation, given: '', output: '', materials: '' },
     outcomes: sample.outcomes,
     criteria: sample.criteria,
     steps: sample.steps,

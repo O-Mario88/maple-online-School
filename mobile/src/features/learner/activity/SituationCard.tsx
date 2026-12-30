@@ -34,11 +34,26 @@ function Table({ table, short = false }: { table: SituationTable; short?: boolea
   );
 }
 
+/** One thing the task needs, under its own heading; nothing where the activity leaves it out. */
+function Needed({ title, text }: { title: string; text: string }) {
+  if (!text.trim()) return null;
+  return (
+    <View style={ui.stackTight}>
+      <Text style={ui.label}>{title}</Text>
+      <Text style={styles.text}>{text}</Text>
+    </View>
+  );
+}
+
 export function SituationCard({ view }: { view: ActivityView }) {
+  const { text, table, given, output, materials } = view.situation;
   return (
     <PageCard title="The situation" icon="doc" wide>
-      <Text style={styles.text}>{view.situation.text}</Text>
-      {view.situation.table ? <Table table={view.situation.table} /> : null}
+      <Text style={styles.text}>{text}</Text>
+      {table ? <Table table={table} /> : null}
+      <Needed title="What you are given" text={given} />
+      <Needed title="What to hand in" text={output} />
+      <Needed title="What you need" text={materials} />
     </PageCard>
   );
 }

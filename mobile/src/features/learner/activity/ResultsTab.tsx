@@ -89,6 +89,11 @@ function Breakdown({ s, results }: { s: ActivityPageState; results: Results }) {
           </View>
         </View>
       ) : null}
+      {s.view.status === 'returned' && s.view.editable ? (
+        <View style={ui.wrap}>
+          <PageButton label="Improve your work" icon="edit" onPress={() => s.setTab('activity')} />
+        </View>
+      ) : null}
     </PageCard>
   );
 }

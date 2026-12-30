@@ -120,6 +120,43 @@ describe('the activity page', () => {
     expect(screen.getByRole('button', { name: 'Submit Part 1' })).toBeDisabled();
   });
 
+  // Acceptance audit A36: "Two printers have offered to print them", and their prices were nowhere on the page.
+  it('gives the learner everything the task needs before they start: the facts, what to do, what to hand in and what to use', async () => {
+    const facts = { given: 'Printer A asks UGX 9,000 a shirt; Printer B asks UGX 7,500 and UGX 60,000 to set up.', output: 'A one-page recommendation.', materials: 'Paper and a calculator.' };
+    await drawChanged((view) => ({ ...view, situation: { ...view.situation, ...facts }, tasks: ['Work out the profit.', 'Choose a printer.'] }), 'activity', 'start');
+
+    expect(screen.getByText('What you are given')).toBeTruthy();
+    expect(screen.getByText(facts.given)).toBeTruthy();
+    expect(screen.getByText('What to hand in')).toBeTruthy();
+    expect(screen.getByText(facts.output)).toBeTruthy();
+    expect(screen.getByText('What you need')).toBeTruthy();
+    expect(screen.getByText(facts.materials)).toBeTruthy();
+    // The first step asks what the task is, so the tasks are there to read.
+    expect(screen.getByLabelText('What are you being asked to do?')).toBeTruthy();
+    expect(screen.getByText('Work out the profit.')).toBeTruthy();
+    expect(screen.getByText('Choose a printer.')).toBeTruthy();
+  });
+
+  it('heads no part of the situation the activity leaves out', async () => {
+    await draw('start');
+
+    for (const heading of ['What you are given', 'What to hand in', 'What you need']) expect(screen.queryByText(heading)).toBeNull();
+  });
+
+  // Acceptance audit A37: returned work said it could no longer be changed.
+  it('opens returned work again with the teacher’s note, and offers to submit it again', async () => {
+    const returned = (view: ActivityView): ActivityView => ({ ...view, status: 'returned', editable: true, partOneIn: true, results: view.results && { ...view.results, score: null, max: null, feedback: 'Include transport in the cost.' }, followUp: null });
+    await drawChanged(returned, 'results');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Improve your work' }));
+
+    expect(screen.queryByText(/it can no longer be changed/)).toBeNull();
+    expect(screen.getByText('Your teacher returned this for you to improve. Change your work, then submit it again.')).toBeTruthy();
+    expect(screen.getByText('Include transport in the cost.')).toBeTruthy();
+    expect(screen.queryByText('Submitted')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Submit again' })).toBeEnabled();
+  });
+
   it('shows the changed condition and the three questions of Part 2, with the discussion closed until it is in', async () => {
     await draw('part2');
 

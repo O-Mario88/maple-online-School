@@ -243,7 +243,7 @@ func (h *Handler) attemptMock(ctx context.Context, user int64, paper Paper, in a
 				return nil
 			}
 			sat = true
-			if out.Attempt, err = lastMock(ctx, tx, user, paper); err != nil {
+			if out.Attempt, out.Answers, err = lastMock(ctx, tx, user, paper); err != nil {
 				return err
 			}
 			out.Solutions, out.SolutionsOpenOn, err = open(ctx, tx, user, paper)
@@ -256,8 +256,10 @@ func (h *Handler) attemptMock(ctx context.Context, user int64, paper Paper, in a
 		out.Solutions = []Unlocked{}
 		switch {
 		case s.over:
+			out.Answers = s.answers
 			out.Attempt, err = finishMock(ctx, tx, user, paper, s.id, s.answers)
 		case in.Completed:
+			out.Answers = sheet(in.Answers)
 			out.Attempt, err = finishMock(ctx, tx, user, paper, s.id, in.Answers)
 		default:
 			if err := keepPlace(ctx, tx, s.id, in); err != nil {
@@ -266,6 +268,7 @@ func (h *Handler) attemptMock(ctx context.Context, user int64, paper Paper, in a
 			if err := updateMock(ctx, tx, s.id, in.Answers, len(in.Answers), 0, false); err != nil {
 				return err
 			}
+			out.Answers = sheet(in.Answers)
 			out.Attempt, err = kept(ctx, tx, paper, s.id, len(in.Answers), nil)
 			return err
 		}
@@ -278,19 +281,25 @@ func (h *Handler) attemptMock(ctx context.Context, user int64, paper Paper, in a
 	return out, sat, err
 }
 
-// lastMock is the learner's latest marked mock at the paper.
-func lastMock(ctx context.Context, tx pgx.Tx, user int64, paper Paper) (Attempt, error) {
+// lastMock is the learner's latest marked mock at the paper, with the answers it was marked on.
+func lastMock(ctx context.Context, tx pgx.Tx, user int64, paper Paper) (Attempt, map[string]int, error) {
 	var id int64
 	var answered, correct int
-	err := tx.QueryRow(ctx, `SELECT id, answered, correct FROM practice_attempts
-		WHERE user_id = $1 AND paper_id = $2 AND completed AND mode = 'mock' ORDER BY id DESC LIMIT 1`, user, paper.ID).Scan(&id, &answered, &correct)
+	var raw []byte
+	err := tx.QueryRow(ctx, `SELECT id, answered, correct, answers FROM practice_attempts
+		WHERE user_id = $1 AND paper_id = $2 AND completed AND mode = 'mock' ORDER BY id DESC LIMIT 1`, user, paper.ID).Scan(&id, &answered, &correct, &raw)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Attempt{}, errNoMock
+		return Attempt{}, nil, errNoMock
 	}
 	if err != nil {
-		return Attempt{}, fmt.Errorf("read the latest mock: %w", err)
+		return Attempt{}, nil, fmt.Errorf("read the latest mock: %w", err)
 	}
-	return kept(ctx, tx, paper, id, answered, &correct)
+	answers := map[string]int{}
+	if err := json.Unmarshal(raw, &answers); err != nil {
+		return Attempt{}, nil, fmt.Errorf("the mock's answers are not valid: %w", err)
+	}
+	out, err := kept(ctx, tx, paper, id, answered, &correct)
+	return out, answers, err
 }
 
 // closeOver marks the learner's mock at the paper once its time is up, for a learner who never came back to submit.

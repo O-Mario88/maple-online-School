@@ -501,7 +501,7 @@ function CreateAssignmentDialogBody({
                   ) : null}
                   {selectedProgSubject && (currTopics.data?.length ?? 0) > 0 ? (
                     <View style={styles.chipWrap}>
-                      {(currTopics.data ?? []).slice(0, 12).map((t) => {
+                      {(currTopics.data ?? []).map((t) => {
                         const on = currTopicId === t.id;
                         return (
                           <Tap
@@ -523,7 +523,7 @@ function CreateAssignmentDialogBody({
                   ) : null}
                   {selectedProgTopic && currOutcomes.outcomes.length > 0 ? (
                     <View style={styles.chipWrap}>
-                      {currOutcomes.outcomes.slice(0, 8).map((o) => {
+                      {currOutcomes.outcomes.map((o) => {
                         const on = currOutcomeIds.includes(o.id);
                         return (
                           <Tap

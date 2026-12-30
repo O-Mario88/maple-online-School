@@ -3,7 +3,7 @@
  * API, marks an answer as it is chosen, and offers the worked solution without a walkthrough video, since
  * Maple keeps none. With no practice papers it says so.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { components } from '@/lib/api/schema';
@@ -58,7 +58,10 @@ const SOLUTION = {
 };
 
 let mockPapers: { id: number }[] = [{ id: 7 }];
-const mockKeep = jest.fn(async (_: unknown): Promise<{ solutions: { n: number; solution: typeof SOLUTION }[]; correct?: number; solutions_open_on?: string }> => ({ solutions: [] }));
+type MockKept = { solutions: { n: number; solution: typeof SOLUTION }[]; answers?: Record<number, number>; correct?: number; solutions_open_on?: string };
+const mockKeep = jest.fn(async (_: { answers: Record<number, number>; completed: boolean }): Promise<MockKept> => ({ solutions: [] }));
+/** The device's store of unsent work, by its name. */
+const mockDevice = new Map<string, unknown>();
 let mockResume: ApiPaper['resume'] = null;
 let mockSet: ApiPaper['set'] = null;
 let mockLabel: ApiPaper['label'] = 'unclassified';
@@ -75,8 +78,18 @@ jest.mock('@/lib/learning/queries', () => ({
   usePracticePapers: () => ({ data: mockPapers, isSuccess: true, error: null }),
   usePracticePaper: (id: number | null) => ({ data: id === 7 ? { ...mockPaper, resume: mockResume, set: mockSet, label: mockLabel } : undefined, error: null, isFetchedAfterMount: true }),
   useStartMock: () => ({ mutate: mockStart, isPending: false, error: null }),
-  useRecordPracticeAttempt: () => mockKeep,
+  // The server answers with the sheet it kept: the one sent, unless a test says otherwise.
+  useRecordPracticeAttempt: () => async (sent: { answers: Record<number, number>; completed: boolean }) => ({ answers: sent.answers, ...(await mockKeep(sent)) }),
   useAnswerPracticeQuestion: () => mockAnswer,
+}));
+jest.mock('@/lib/auth/auth-context', () => ({ useMe: () => ({ data: { id: 1 } }) }));
+jest.mock('@/lib/work/unsent', () => ({
+  readUnsent: (_: number, work: string) => mockDevice.get(work) ?? null,
+  keepUnsent: (_: number, work: string, value: unknown) => {
+    mockDevice.set(work, JSON.parse(JSON.stringify(value)));
+    return true;
+  },
+  dropUnsent: (_: number, work: string) => void mockDevice.delete(work),
 }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
@@ -256,11 +269,76 @@ describe('a timed mock', () => {
     expect(screen.getByText('Submitted • 1 / 2 marks')).toBeTruthy();
   });
 
-  it('says so when an answer could not be kept', async () => {
-    mockAnswer.mockRejectedValueOnce(new Error('offline'));
-    await draw();
-    await fireEvent.press(screen.getByRole('radio', { name: /^A\. 7 cm/ }));
-    expect(await screen.findByText('Your answer could not be kept. Check your connection and choose it again.')).toBeTruthy();
+  // Acceptance audit A46: an answer chosen with no connection showed as kept, was never sent, and was gone on a reload.
+  describe('with no connection', () => {
+    const offline = async () => {
+      throw new Error('offline');
+    };
+    const waitingNote = '1 answer saved on this device only. Maple sends it when your connection is back.';
+    beforeEach(() => mockDevice.clear());
+    afterEach(() => jest.useRealTimers());
+
+    it('says the answer is on this device only, and sends it once the connection is back', async () => {
+      jest.useFakeTimers();
+      mockAnswer.mockImplementationOnce(offline);
+      await draw();
+      await fireEvent.press(screen.getByRole('radio', { name: /^A\. 7 cm/ }));
+      expect(await screen.findByText(waitingNote)).toBeTruthy();
+      expect(screen.queryByText('Answer kept. You can change it until you submit.')).toBeNull();
+
+      await act(async () => jest.advanceTimersByTime(5000));
+      expect(mockAnswer).toHaveBeenCalledTimes(2);
+      expect(mockAnswer).toHaveBeenLastCalledWith({ id: 7, n: 1, option: 0, mode: 'mock' });
+      expect(screen.queryByText(waitingNote)).toBeNull();
+      expect(screen.getByText('Answer kept. You can change it until you submit.')).toBeTruthy();
+      expect(mockDevice.size).toBe(0);
+    });
+
+    it('still has the answer when the page is opened again, and sends it', async () => {
+      mockAnswer.mockImplementation(offline);
+      mockKeep.mockImplementation(offline);
+      const first = await draw();
+      await fireEvent.press(screen.getByRole('radio', { name: /^A\. 7 cm/ }));
+      await screen.findByText(waitingNote);
+      await first.unmount();
+
+      mockAnswer.mockReset();
+      mockAnswer.mockImplementation(async ({ n, option }) => ({ n, option, correct: null, solution: null }));
+      await draw();
+      expect(screen.getByText('1 of 2 answered')).toBeTruthy();
+      await waitFor(() => expect(mockAnswer).toHaveBeenCalledWith({ id: 7, n: 1, option: 0, mode: 'mock' }));
+    });
+
+    it('gives a later mock nothing of an earlier one', async () => {
+      mockDevice.set('paper.7', { endsAt: Date.now() - 3_600_000, answers: { 1: 0 } });
+      await draw();
+      expect(screen.getByText('0 of 2 answered')).toBeTruthy();
+      expect(mockAnswer).not.toHaveBeenCalled();
+    });
+
+    it('hands the paper in once the connection is back', async () => {
+      jest.useFakeTimers();
+      mockKeep.mockImplementationOnce(offline);
+      await draw();
+      await fireEvent.press(screen.getByRole('radio', { name: /^C\. 10 cm/ }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
+      expect(await screen.findByText(/^Your paper is not handed in yet/)).toBeTruthy();
+
+      await act(async () => jest.advanceTimersByTime(5000));
+      expect(mockKeep).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText(/^Your paper is not handed in yet/)).toBeNull();
+      expect(screen.getByText('Submitted • 1 / 2 marks')).toBeTruthy();
+    });
+
+    it('marks only what Maple had in time, and says what came too late', async () => {
+      mockAnswer.mockImplementation(offline);
+      mockKeep.mockImplementation(async () => ({ solutions: [open(1), open(2)], answers: {} }));
+      await draw();
+      await fireEvent.press(screen.getByRole('radio', { name: /^C\. 10 cm/ }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
+      expect(await screen.findByText('1 answer did not reach Maple before the time ran out, so it was not marked.')).toBeTruthy();
+      expect(screen.getByText('Submitted • 0 / 2 marks')).toBeTruthy();
+    });
   });
 
   it('is offered beside practice on every paper', async () => {

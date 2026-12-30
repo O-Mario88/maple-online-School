@@ -103,6 +103,10 @@ func TestAMockEndsWhenItsTimeIsUpWithTheAnswersKept(t *testing.T) {
 	if code != http.StatusCreated || late["correct"] != float64(1) || late["answered"] != float64(1) || len(late["solutions"].([]any)) != 3 {
 		t.Fatalf("a late sheet = %d %v", code, late)
 	}
+	// The learner is told which answers were marked, so an answer that came too late isn't shown as one of them.
+	if sheet := fmt.Sprint(late["answers"]); sheet != "map[1:2]" {
+		t.Errorf("answers marked = %s, want the one kept in time", sheet)
+	}
 	_, record := m.w.Call(m.learner, http.MethodGet, pathRecord, nil)
 	if rows := record["attempts"].([]any); len(rows) != 1 || rows[0].(map[string]any)["completed"] != true {
 		t.Errorf("record = %v", rows)
@@ -120,7 +124,7 @@ func TestAMocksSheetSentTwiceIsMarkedOnce(t *testing.T) {
 	}
 	m.call(http.MethodPost, "mock/", nil)
 	_, first := m.call(http.MethodPost, "attempts/", sheet)
-	if code, second := m.call(http.MethodPost, "attempts/", sheet); code != http.StatusCreated || second["id"] != first["id"] {
+	if code, second := m.call(http.MethodPost, "attempts/", sheet); code != http.StatusCreated || second["id"] != first["id"] || fmt.Sprint(second["answers"]) != "map[1:2]" {
 		t.Errorf("sent twice = %d %v, first %v", code, second["id"], first["id"])
 	}
 }
