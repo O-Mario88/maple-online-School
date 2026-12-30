@@ -155,3 +155,27 @@ func TestASubjectRemarkNeedsWorkTheTeacherSetOrMarkedThisTerm(t *testing.T) {
 		t.Fatalf("a mark saved alone keeps the remark: %d %q", code, kept())
 	}
 }
+
+// The acceptance audit's A04, for a mark entered class by class: changing it takes the term's approvals back.
+func TestAClassMarkChangedAfterApprovalIsApprovedAgain(t *testing.T) {
+	w, s := newWorld(t)
+	_, url := draftCard(t, w, s)
+	entry := func(summative string) map[string]any {
+		return map[string]any{"student": s.student, "formative_score": "17", "summative_score": summative}
+	}
+	enterMarks(w, s.teacher, s, entry("60"))
+	for _, step := range signOffSteps {
+		if _, err := w.Pool.Exec(t.Context(), `INSERT INTO school_report_signoffs (class_id, term_id, step, by_id) VALUES ($1, $2, $3, $4)`, s.class, s.term, step, s.head); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if code, body := enterMarks(w, s.teacher, s, entry("60")); code != http.StatusOK || body["reopened"] != false {
+		t.Fatalf("the same mark sent again: %d %v", code, body)
+	}
+	if code, body := enterMarks(w, s.teacher, s, entry("41")); code != http.StatusOK || body["reopened"] != true {
+		t.Fatalf("a changed mark: %d %v", code, body)
+	}
+	if code, body := w.Call(s.head, http.MethodPatch, url, map[string]any{"is_published": true}); code != http.StatusConflict || body["code"] != "not_signed_off" {
+		t.Errorf("a mark nobody approved is not published: %d %v", code, body)
+	}
+}

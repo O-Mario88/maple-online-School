@@ -36,6 +36,12 @@ type marksIn struct {
 	Marks   []markIn `json:"marks"`
 }
 
+// savedJSON is how many marks were saved, and whether a changed one took the class's approvals back.
+type savedJSON struct {
+	Saved    int  `json:"saved"`
+	Reopened bool `json:"reopened"`
+}
+
 // saveMarks is PUT marks/: the subject's marks for some or all of the class, all or none.
 func (h *Handler) saveMarks(w http.ResponseWriter, r *http.Request) {
 	v, err := h.staff(r)
@@ -48,64 +54,76 @@ func (h *Handler) saveMarks(w http.ResponseWriter, r *http.Request) {
 		answer(w, "save marks", invalid("Send the term, class, subject and marks."))
 		return
 	}
-	if err := h.change(r.Context(), in.Class, func(tx pgx.Tx) error { return v.save(r.Context(), tx, in) }); err != nil {
+	var out savedJSON
+	err = h.change(r.Context(), in.Class, func(tx pgx.Tx) error {
+		var err error
+		out, err = v.save(r.Context(), tx, in)
+		return err
+	})
+	if err != nil {
 		answer(w, "save marks", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]int{"saved": len(in.Marks)})
+	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
-// save checks the viewer may mark the subject in the class and that every learner is in it, then upserts the marks.
-func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) error {
+// save checks the viewer may mark the subject in the class and that every learner is in it, then upserts the marks. A mark
+// changed after the term was approved takes the approvals back.
+func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) (savedJSON, error) {
+	out := savedJSON{Saved: len(in.Marks)}
 	if len(in.Marks) == 0 || len(in.Marks) > maxMarks {
-		return invalid(fmt.Sprintf("Send between 1 and %d marks.", maxMarks))
+		return out, invalid(fmt.Sprintf("Send between 1 and %d marks.", maxMarks))
 	}
 	for _, m := range in.Marks {
 		if m.Mark == nil || *m.Mark < 0 || *m.Mark > 100 {
-			return invalid("Each mark is out of 100.")
+			return out, invalid("Each mark is out of 100.")
 		}
 		if m.Comment != nil && len(*m.Comment) > maxComment {
-			return invalid(fmt.Sprintf("Keep each comment under %d characters.", maxComment))
+			return out, invalid(fmt.Sprintf("Keep each comment under %d characters.", maxComment))
 		}
 	}
 	if err := v.classAt(ctx, tx, in.Class, in.Term); err != nil {
-		return err
+		return out, err
 	}
 	role, err := v.in(ctx, tx, in.Class, in.Term)
 	if err != nil {
-		return err
+		return out, err
 	}
 	taught, err := subjects(ctx, tx, in.Class, in.Term)
 	if err != nil {
-		return err
+		return out, err
 	}
 	if !hasSubject(taught, in.Subject) {
-		return errNoSubject
+		return out, errNoSubject
 	}
 	if !role.marks(in.Subject) {
-		return errNotYours
+		return out, errNotYours
 	}
 	if err := v.mayComment(ctx, tx, in); err != nil {
-		return err
+		return out, err
 	}
 	graded, err := scaleFor(ctx, tx, in.Class)
 	if err != nil {
-		return err
+		return out, err
 	}
+	changed := false
 	for _, m := range in.Marks {
-		var enrolled, published bool
+		var enrolled, published, same bool
 		if err := tx.QueryRow(ctx, `SELECT
 			  EXISTS (SELECT 1 FROM classes_classenrollment WHERE enrolled_class_id = $1 AND student_id = $2 AND status = 'active'),
-			  EXISTS (SELECT 1 FROM grading_reportcard WHERE student_id = $2 AND term_id = $3 AND is_published)`,
-			in.Class, m.Student, in.Term).Scan(&enrolled, &published); err != nil {
-			return fmt.Errorf("the learner: %w", err)
+			  EXISTS (SELECT 1 FROM grading_reportcard WHERE student_id = $2 AND term_id = $3 AND is_published),
+			  EXISTS (SELECT 1 FROM grading_subjectgrade WHERE student_id = $2 AND assigned_class_id = $1 AND term_id = $3 AND subject_id = $4
+			    AND total_score = $5::numeric(5,2))`,
+			in.Class, m.Student, in.Term, in.Subject, *m.Mark).Scan(&enrolled, &published, &same); err != nil {
+			return out, fmt.Errorf("the learner: %w", err)
 		}
 		if !enrolled {
-			return errNotEnroled
+			return out, errNotEnroled
 		}
 		if published {
-			return errPublished
+			return out, errPublished
 		}
+		changed = changed || !same
 		g := graded.grade(*m.Mark)
 		if _, err := tx.Exec(ctx, `INSERT INTO grading_subjectgrade (student_id, assigned_class_id, term_id, subject_id,
 			  formative_score, summative_score, total_score, grade_letter, descriptor, teacher_remarks, finalized_by_id, finalized_at)
@@ -116,10 +134,14 @@ func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) error {
 			    teacher_remarks = CASE WHEN $10 THEN EXCLUDED.teacher_remarks ELSE grading_subjectgrade.teacher_remarks END,
 			    finalized_by_id = EXCLUDED.finalized_by_id, finalized_at = now()`,
 			m.Student, in.Class, in.Term, in.Subject, *m.Mark, g.letter, g.descriptor, said(m.Comment), v.id, m.Comment != nil); err != nil {
-			return fmt.Errorf("save the mark: %w", err)
+			return out, fmt.Errorf("save the mark: %w", err)
 		}
 	}
-	return nil
+	if !changed {
+		return out, nil
+	}
+	out.Reopened, err = reportrights.Reopen(ctx, tx, in.Class, in.Term, v.id)
+	return out, err
 }
 
 // said is a comment as it is kept, empty when there is none.
@@ -211,7 +233,7 @@ func (h *Handler) importMarks(w http.ResponseWriter, r *http.Request) {
 		answer(w, "import marks", invalid("Send the term, class, subject and the spreadsheet as CSV, up to 256 KB."))
 		return
 	}
-	saved := 0
+	var out savedJSON
 	err = h.change(r.Context(), in.Class, func(tx pgx.Tx) error {
 		if err := v.classAt(r.Context(), tx, in.Class, in.Term); err != nil {
 			return err
@@ -225,14 +247,14 @@ func (h *Handler) importMarks(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		saved = len(marks)
-		return v.save(r.Context(), tx, marksIn{Term: in.Term, Class: in.Class, Subject: in.Subject, Marks: marks})
+		out, err = v.save(r.Context(), tx, marksIn{Term: in.Term, Class: in.Class, Subject: in.Subject, Marks: marks})
+		return err
 	})
 	if err != nil {
 		answer(w, "import marks", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]int{"saved": saved})
+	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
 // csvColumns says which column holds each field; -1 where the sheet has none.

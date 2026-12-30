@@ -27,6 +27,9 @@ export interface PageQuery {
   subject?: number;
 }
 
+/** Added to what a save says when a changed mark took the class’s approvals back. */
+export const REOPENED = ' The approvals for this class are needed again.';
+
 /** Which marks an action is about: a class's subject in a term. */
 export interface Where {
   term: number;
@@ -35,9 +38,9 @@ export interface Where {
 }
 
 export interface ReportCardsActions {
-  saveMark: (where: Where, mark: { student: number; mark: number; comment?: string }) => Promise<Answer<unknown>>;
-  moderate: (where: Where, change: { student: number; mark: number; reason: string }) => Promise<Answer<unknown>>;
-  importCsv: (where: Where, csv: string) => Promise<Answer<{ saved: number }>>;
+  saveMark: (where: Where, mark: { student: number; mark: number; comment?: string }) => Promise<Answer<{ reopened: boolean }>>;
+  moderate: (where: Where, change: { student: number; mark: number; reason: string }) => Promise<Answer<{ reopened: boolean }>>;
+  importCsv: (where: Where, csv: string) => Promise<Answer<{ saved: number; reopened: boolean }>>;
   exportCsv: (where: Where) => Promise<Answer<string>>;
   signOff: (where: { term: number; class: number }, step: Step) => Promise<Answer<unknown>>;
   publish: (where: { term: number; class: number }) => Promise<Answer<{ published: number }>>;

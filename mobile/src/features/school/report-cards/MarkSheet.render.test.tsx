@@ -4,8 +4,12 @@
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { toast } from '@/lib/toast';
+
 import { MarkSheet } from './MarkSheet';
 import type { ReportCardsActions } from './report-cards-api';
+
+jest.mock('@/lib/toast', () => ({ toast: jest.fn() }));
 
 const act = { saveMark: jest.fn(), moderate: jest.fn() } as unknown as ReportCardsActions;
 const where = { term: 1, class: 5, subject: 3 };
@@ -42,6 +46,14 @@ describe('the mark sheet', () => {
     await render(<MarkSheet learner={{ ...learner, proposed }} subject="Mathematics" where={where} canMark act={act} onClose={jest.fn()} />);
     expect(screen.getByLabelText('Mark (100)').props.value).toBe('63');
     expect(screen.getByText('This term’s marked work gives 80, from 1 test. No coursework is marked, so it rests on tests alone.')).toBeTruthy();
+  });
+
+  it('says the approvals are needed again when a changed mark took them back', async () => {
+    const saveMark = jest.fn(async () => ({ data: { saved: 1, reopened: true } }));
+    await render(<MarkSheet learner={learner} subject="Mathematics" where={where} canMark act={{ ...act, saveMark } as unknown as ReportCardsActions} onClose={jest.fn()} />);
+    await fireEvent.changeText(screen.getByLabelText('Mark (100)'), '60');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save mark' }));
+    expect(toast).toHaveBeenLastCalledWith('Sarah Nabwire’s Mathematics mark is 60. The approvals for this class are needed again.');
   });
 
   it('sends the comment only when it was changed, and an empty one to take it away', async () => {

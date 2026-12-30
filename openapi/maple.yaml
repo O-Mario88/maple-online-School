@@ -332,7 +332,7 @@ paths:
               schema: { $ref: "#/components/schemas/SubjectMarkPage" }
     post:
       summary: Enter a class's marks for a term (class teacher or school leader)
-      description: Formative out of 20 plus summative out of 80; the total and grade are worked out. Saving again updates. Marks behind a published report are locked (409).
+      description: Formative out of 20 plus summative out of 80; the total and grade are worked out. Saving again updates. Marks behind a published report are locked (409). A mark changed after the term was approved takes the approvals back.
       requestBody:
         required: true
         content:
@@ -13309,7 +13309,7 @@ paths:
       summary: Enter a subject's marks
       description: >-
         Out of 100, by a leader, the class teacher or the subject's teacher; all or none. A published card's marks are
-        locked. A comment is written by a leader or by a teacher whose own assignment, exercise, activity, project or
+        locked. A mark changed after the term was approved takes the approvals back. A comment is written by a leader or by a teacher whose own assignment, exercise, activity, project or
         Study Squad in the subject the learner took this term (403 not_supported). A comment left out keeps the one
         that is there; an empty one takes it away.
       parameters:
@@ -13333,7 +13333,7 @@ paths:
       responses:
         "200":
           description: The marks saved
-          content: { application/json: { schema: { type: object, required: [saved], properties: { saved: { type: integer } } } } }
+          content: { application/json: { schema: { type: object, required: [saved, reopened], properties: { saved: { type: integer }, reopened: { type: boolean, description: A changed mark took the class's approvals for the term back } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -13352,7 +13352,7 @@ paths:
       responses:
         "200":
           description: The marks saved
-          content: { application/json: { schema: { type: object, required: [saved], properties: { saved: { type: integer } } } } }
+          content: { application/json: { schema: { type: object, required: [saved, reopened], properties: { saved: { type: integer }, reopened: { type: boolean, description: A changed mark took the class's approvals for the term back } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -13386,7 +13386,7 @@ paths:
       responses:
         "200":
           description: The moderated mark
-          content: { application/json: { schema: { type: object, required: [student, mark], properties: { student: { type: integer, format: int64 }, mark: { type: number } } } } }
+          content: { application/json: { schema: { type: object, required: [student, mark, reopened], properties: { student: { type: integer, format: int64 }, mark: { type: number }, reopened: { type: boolean, description: A changed mark took the class's approvals for the term back } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }

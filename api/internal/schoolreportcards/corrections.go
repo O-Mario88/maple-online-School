@@ -82,7 +82,7 @@ func (h *Handler) correctIn(ctx context.Context, tx pgx.Tx, v viewer, in moderat
 	if err != nil {
 		return correctedJSON{}, err
 	}
-	if err := v.setMark(ctx, tx, in, true); err != nil {
+	if _, err := v.setMark(ctx, tx, in, true); err != nil {
 		return correctedJSON{}, err
 	}
 	after, err := buildCards(ctx, tx, v.school, in.Class, in.Term)
@@ -106,8 +106,8 @@ func (h *Handler) correctIn(ctx context.Context, tx pgx.Tx, v viewer, in moderat
 		return out, errNoChange
 	}
 	c.Edition = max(was.Edition, 1) + 1
-	if _, err := tx.Exec(ctx, `INSERT INTO school_report_card_editions (card_id, edition, verification_id, passport, signature, published_at, replaced_by, reason)
-		SELECT id, edition, verification_id, passport, signature, published_at, $2, $3 FROM grading_reportcard WHERE id = $1`, id, v.id, in.Reason); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO school_report_card_editions (card_id, edition, verification_id, passport, signature, published_at, kept, replaced_by, reason)
+		SELECT id, edition, verification_id, passport, signature, published_at, kept, $2, $3 FROM grading_reportcard WHERE id = $1`, id, v.id, in.Reason); err != nil {
 		return out, fmt.Errorf("keep the replaced edition: %w", err)
 	}
 	if _, err := h.save(ctx, tx, *c); err != nil {

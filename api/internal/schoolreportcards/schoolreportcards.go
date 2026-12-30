@@ -23,6 +23,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/reportrights"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
@@ -196,8 +197,8 @@ func (h *Handler) read(ctx context.Context, fn func(tx pgx.Tx) error) error {
 // change runs fn in a transaction holding the class's report lock, so marks, sign-offs and publishing don't race.
 func (h *Handler) change(ctx context.Context, class int64, fn func(tx pgx.Tx) error) error {
 	return pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))`, fmt.Sprintf("report-cards:%d", class)); err != nil {
-			return fmt.Errorf("lock the class's reports: %w", err)
+		if err := reportrights.LockClass(ctx, tx, class); err != nil {
+			return err
 		}
 		return fn(tx)
 	})

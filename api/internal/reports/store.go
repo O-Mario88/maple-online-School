@@ -178,9 +178,15 @@ func (s *PostgresStore) Term(ctx context.Context, school int64, requested *int64
 }
 
 // SaveMarks records every entry or none. Marks behind a published report are locked.
-func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, entries []MarkEntry, by Author) error {
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+// A changed mark takes the term's approvals back, which it reports.
+func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, entries []MarkEntry, by Author) (bool, error) {
+	reopened := false
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if err := reportrights.LockClass(ctx, tx, c.ID); err != nil {
+			return err
+		}
 		q := s.q.WithTx(tx)
+		changed := false
 		roster, err := q.ActiveRosterIDs(ctx, c.ID)
 		if err != nil {
 			return fmt.Errorf("load roster: %w", err)
@@ -208,6 +214,13 @@ func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, 
 				return ErrReportPublished
 			}
 			result := grade(e.Formative + e.Summative)
+			var same bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM grading_subjectgrade WHERE student_id = $1 AND assigned_class_id = $2
+				AND term_id = $3 AND subject_id IS NULL AND formative_score = $4 AND summative_score = $5)`,
+				e.Student, c.ID, term, numeric(e.Formative), numeric(e.Summative)).Scan(&same); err != nil {
+				return fmt.Errorf("the mark as it stands: %w", err)
+			}
+			changed = changed || !same
 			params := dbgen.UpsertSubjectGradeParams{
 				StudentID: e.Student, AssignedClassID: c.ID, TermID: term,
 				FormativeScore: numeric(e.Formative), SummativeScore: numeric(e.Summative), TotalScore: numeric(result.Total),
@@ -218,8 +231,13 @@ func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, 
 				return fmt.Errorf("save mark: %w", err)
 			}
 		}
-		return nil
+		if !changed {
+			return nil
+		}
+		reopened, err = reportrights.Reopen(ctx, tx, c.ID, term, by.ID)
+		return err
 	})
+	return reopened, err
 }
 
 // mayRemark refuses a remark on a learner the teacher did not support in the class's subject this term. A remark sent
@@ -309,11 +327,15 @@ func (s *PostgresStore) Generate(ctx context.Context, c ClassInfo, term int64) (
 }
 
 func (s *PostgresStore) ListMarks(ctx context.Context, staff, learners []int64, f Filter, page httpx.Page) ([]SubjectMark, int64, error) {
-	count, err := s.q.CountSubjectMarks(ctx, dbgen.CountSubjectMarksParams{StaffSchools: staff, LearnerIds: learners, ClassID: opt(f.Class), TermID: opt(f.Term), StudentID: opt(f.Student)})
+	return listMarks(ctx, s.q, staff, learners, f, page)
+}
+
+func listMarks(ctx context.Context, q *dbgen.Queries, staff, learners []int64, f Filter, page httpx.Page) ([]SubjectMark, int64, error) {
+	count, err := q.CountSubjectMarks(ctx, dbgen.CountSubjectMarksParams{StaffSchools: staff, LearnerIds: learners, ClassID: opt(f.Class), TermID: opt(f.Term), StudentID: opt(f.Student)})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count marks: %w", err)
 	}
-	rows, err := s.q.ListSubjectMarks(ctx, dbgen.ListSubjectMarksParams{
+	rows, err := q.ListSubjectMarks(ctx, dbgen.ListSubjectMarksParams{
 		StaffSchools: staff, LearnerIds: learners, ClassID: opt(f.Class), TermID: opt(f.Term), StudentID: opt(f.Student),
 		PageLimit: page.Limit, PageOffset: page.Offset,
 	})
@@ -360,13 +382,25 @@ func (s *PostgresStore) GetReport(ctx context.Context, staff, learners []int64, 
 		return Report{}, fmt.Errorf("get report: %w", err)
 	}
 	r := toReport(row)
+	var then *kept
+	if r.IsPublished {
+		if then, err = s.keptWith(ctx, id); err != nil {
+			return Report{}, err
+		}
+	}
 	// The report is visible, so the student's marks for that term are too.
-	subjects, _, err := s.ListMarks(ctx, []int64{r.Institution}, nil, Filter{Term: &r.Term, Student: &r.Student}, httpx.Page{Number: 1, Limit: 100})
+	subjects, _, err := s.ListMarks(ctx, []int64{r.Institution}, nil, Filter{Term: &r.Term, Student: &r.Student}, cardMarks)
 	if err != nil {
 		return Report{}, err
 	}
 	for i := range subjects {
-		records, _, err := s.classRecords(ctx, subjects[i].AssignedClass, []int64{r.Student})
+		if then != nil {
+			if record, ok := then.Constructs[subjects[i].AssignedClass]; ok {
+				subjects[i].Constructs = &record
+			}
+			continue
+		}
+		records, _, err := classRecords(ctx, s.q, subjects[i].AssignedClass, []int64{r.Student})
 		if err != nil {
 			return Report{}, err
 		}
@@ -375,33 +409,40 @@ func (s *PostgresStore) GetReport(ctx context.Context, staff, learners []int64, 
 		}
 	}
 	r.Subjects = subjects
+	if then != nil {
+		r.CoCurricular = then.CoCurricular
+		return r, nil
+	}
 	co, err := cocurricular.LearnerTermRecords(ctx, s.q, r.Student, &r.Term)
 	if err != nil {
 		return Report{}, fmt.Errorf("report co-curricular record: %w", err)
 	}
 	r.CoCurricular = co
+	if r.IsPublished {
+		r.CoCurricular = writtenBy(co, r.PublishedAt)
+	}
 	return r, nil
 }
 
 // classRecords reads the construct records of learners in a class's subject on the curriculum version its class
 // level reads (docs/curriculum-ncdc.md, N5d), and the subject's name. It is nil where the subject is not assessed by
 // constructs.
-func (s *PostgresStore) classRecords(ctx context.Context, classID int64, learners []int64) (map[int64]activities.ConstructRecord, string, error) {
-	c, err := s.q.ClassCurriculumSubject(ctx, classID)
+func classRecords(ctx context.Context, q *dbgen.Queries, classID int64, learners []int64) (map[int64]activities.ConstructRecord, string, error) {
+	c, err := q.ClassCurriculumSubject(ctx, classID)
 	if err != nil {
 		return nil, "", fmt.Errorf("class subject: %w", err)
 	}
 	if c.SubjectID == 0 {
 		return nil, c.SubjectName, nil
 	}
-	version, err := s.q.ProgressVersion(ctx, c.ClassLevelID)
+	version, err := q.ProgressVersion(ctx, c.ClassLevelID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, c.SubjectName, nil
 	}
 	if err != nil {
 		return nil, "", fmt.Errorf("class curriculum: %w", err)
 	}
-	records, err := activities.ConstructRecords(ctx, s.q, version.ID, c.SubjectID, learners)
+	records, err := activities.ConstructRecords(ctx, q, version.ID, c.SubjectID, learners)
 	if err != nil {
 		return nil, "", err
 	}
@@ -419,7 +460,7 @@ func (s *PostgresStore) ClassConstructs(ctx context.Context, c ClassInfo) (Class
 	for i, l := range roster {
 		ids[i] = l.StudentID
 	}
-	records, subject, err := s.classRecords(ctx, c.ID, ids)
+	records, subject, err := classRecords(ctx, s.q, c.ID, ids)
 	if err != nil {
 		return out, err
 	}
@@ -460,9 +501,31 @@ var ErrNotSignedOff = errors.New("the class is not signed off for the term")
 // signOffSteps are the Report Cards page's sign-offs, all needed before a card goes to the family.
 var signOffSteps = []string{"moderation", "class_teacher", "head_teacher"}
 
+// lockLearnersClasses holds the marks and approvals of the learner's classes in the school still while the card goes out.
+func lockLearnersClasses(ctx context.Context, tx pgx.Tx, student, school int64) error {
+	rows, err := tx.Query(ctx, `SELECT DISTINCT c.id FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id
+		WHERE e.student_id = $1 AND e.status = 'active' AND c.institution_id = $2 ORDER BY c.id`, student, school)
+	if err != nil {
+		return fmt.Errorf("the learner's classes: %w", err)
+	}
+	classes, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return fmt.Errorf("the learner's classes: %w", err)
+	}
+	for _, class := range classes {
+		if err := reportrights.LockClass(ctx, tx, class); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // PublishReport publishes one card once its class is signed off for the term, and tells the learner's parents.
 func (s *PostgresStore) PublishReport(ctx context.Context, r Report, c ReportChange) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if err := lockLearnersClasses(ctx, tx, r.Student, r.Institution); err != nil {
+			return err
+		}
 		if n, err := s.q.WithTx(tx).UpdateReport(ctx, changeParams(r.ID, c)); err != nil {
 			return fmt.Errorf("the remarks it is published with: %w", err)
 		} else if n == 0 {
@@ -473,7 +536,7 @@ func (s *PostgresStore) PublishReport(ctx context.Context, r Report, c ReportCha
 		err := tx.QueryRow(ctx, `SELECT coalesce(max(n), 0) FROM (
 			SELECT count(DISTINCT so.step) AS n FROM grading_reportcard c
 			JOIN classes_classenrollment e ON e.student_id = c.student_id AND e.status = 'active' AND (c.class_id IS NULL OR e.enrolled_class_id = c.class_id)
-			JOIN school_report_signoffs so ON so.class_id = e.enrolled_class_id AND so.term_id = c.term_id AND so.step = ANY($2)
+			JOIN school_report_signoffs so ON so.class_id = e.enrolled_class_id AND so.term_id = c.term_id AND so.step = ANY($2) AND so.reopened_at IS NULL
 			WHERE c.id = $1 GROUP BY e.enrolled_class_id) signed`, r.ID, signOffSteps).Scan(&signed)
 		if err != nil {
 			return fmt.Errorf("the class's sign-offs: %w", err)
@@ -487,6 +550,9 @@ func (s *PostgresStore) PublishReport(ctx context.Context, r Report, c ReportCha
 		}
 		if tag.RowsAffected() == 0 {
 			return nil // published meanwhile: the family was told then
+		}
+		if err := Keep(ctx, tx, r.ID); err != nil {
+			return err
 		}
 		first := strings.Fields(r.StudentName + " ")[0]
 		note := inbox.Note{Kind: "report_card", Title: fmt.Sprintf("%s's %s report card", first, r.TermName),

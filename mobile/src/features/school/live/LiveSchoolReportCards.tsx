@@ -12,7 +12,7 @@ import { Button, EmptyState, ErrorText, Loading, Screen, useShell } from '@/comp
 import { type Admin, ReportCardsDesk, type ReportCardsLive, ReportCardsPhone } from '@/features/school/admin/ReportCardViews';
 import { AdminDesk, AdminPhone, PageHead } from '@/features/school/kit/AdminKit';
 import { MarkSheet } from '@/features/school/report-cards/MarkSheet';
-import { type PageQuery, useReportCard, useReportCardsActions, useReportCardsPage } from '@/features/school/report-cards/report-cards-api';
+import { type PageQuery, REOPENED, useReportCard, useReportCardsActions, useReportCardsPage } from '@/features/school/report-cards/report-cards-api';
 import {
   activityFromApi,
   cardView,
@@ -130,7 +130,7 @@ function ReportCards({ school, runsProgramme }: { school: SchoolRef; runsProgram
         void pickUpload('.csv,text/csv').then(async (file) => {
           if (!file) return;
           const r = await act.importCsv(marksAt, await file.blob.text());
-          said(r, r.data ? `${countOf(r.data.saved, `${subject?.name} mark`)} saved for ${cls.name} from ${file.name}.` : '');
+          said(r, r.data ? `${countOf(r.data.saved, `${subject?.name} mark`)} saved for ${cls.name} from ${file.name}.${r.data.reopened ? REOPENED : ''}` : '');
         });
       },
       exportCsv: () => {

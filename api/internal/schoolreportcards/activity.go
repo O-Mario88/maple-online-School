@@ -22,6 +22,7 @@ var signedTitles = map[string]string{
 	stepModeration:   "Moderation completed",
 	stepClassTeacher: "Class teacher approved the marks",
 	stepHeadTeacher:  "Head teacher approved the term",
+	"reopened":       "A mark changed, so the approvals are needed again",
 }
 
 // activity is the class's marks by subject, moderations, sign-offs and publishing this term, newest first.
@@ -36,6 +37,8 @@ func activity(ctx context.Context, tx pgx.Tx, class *classJSON, term int64, taug
 		  JOIN grading_subjectgrade g ON g.id = m.mark_id JOIN accounts_user u ON u.id = g.student_id
 		  WHERE g.assigned_class_id = $1 AND g.term_id = $2
 		UNION ALL SELECT 'signoff', NULL, step, created_at FROM school_report_signoffs WHERE class_id = $1 AND term_id = $2
+		UNION ALL SELECT DISTINCT 'signoff', NULL::bigint, 'reopened', reopened_at FROM school_report_signoffs
+		  WHERE class_id = $1 AND term_id = $2 AND reopened_at IS NOT NULL
 		UNION ALL SELECT 'publish', NULL, '', max(rc.published_at) FROM grading_reportcard rc
 		  WHERE rc.class_id = $1 AND rc.term_id = $2 AND rc.is_published HAVING max(rc.published_at) IS NOT NULL`, class.ID, term)
 	if err != nil {

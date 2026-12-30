@@ -2880,6 +2880,7 @@ type GradingReportcard struct {
 	Signature           pgtype.Text
 	Passport            pgtype.Text
 	Edition             int16
+	Kept                []byte
 }
 
 type GradingReporttemplate struct {
@@ -7174,6 +7175,7 @@ type SchoolReportCardEdition struct {
 	ReplacedAt     pgtype.Timestamptz
 	ReplacedBy     pgtype.Int8
 	Reason         string
+	Kept           []byte
 }
 
 type SchoolReportModeration struct {
@@ -7187,12 +7189,14 @@ type SchoolReportModeration struct {
 }
 
 type SchoolReportSignoff struct {
-	ID        int64
-	ClassID   int64
-	TermID    int64
-	Step      string
-	ByID      int64
-	CreatedAt pgtype.Timestamptz
+	ID         int64
+	ClassID    int64
+	TermID     int64
+	Step       string
+	ByID       int64
+	CreatedAt  pgtype.Timestamptz
+	ReopenedAt pgtype.Timestamptz
+	ReopenedBy pgtype.Int8
 }
 
 type SchoolReportStamp struct {

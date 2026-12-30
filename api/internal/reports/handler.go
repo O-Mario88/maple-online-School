@@ -30,7 +30,7 @@ type Store interface {
 	SchoolsWithRoles(ctx context.Context, userID int64, rs []string) ([]int64, error)
 	Class(ctx context.Context, id int64) (ClassInfo, error)
 	Term(ctx context.Context, school int64, requested *int64) (int64, error)
-	SaveMarks(ctx context.Context, c ClassInfo, term int64, entries []MarkEntry, by Author) error
+	SaveMarks(ctx context.Context, c ClassInfo, term int64, entries []MarkEntry, by Author) (bool, error)
 	Generate(ctx context.Context, c ClassInfo, term int64) (int, int, error)
 	ListMarks(ctx context.Context, staff, learners []int64, f Filter, page httpx.Page) ([]SubjectMark, int64, error)
 	ListReports(ctx context.Context, staff, learners []int64, f Filter, page httpx.Page) ([]Report, int64, error)
@@ -203,7 +203,7 @@ func (h *Handler) saveMarks(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	err := h.store.SaveMarks(r.Context(), c, term, entries, Author{ID: v.id, Leader: slices.Contains(v.leader, c.Institution)})
+	reopened, err := h.store.SaveMarks(r.Context(), c, term, entries, Author{ID: v.id, Leader: slices.Contains(v.leader, c.Institution)})
 	switch {
 	case errors.Is(err, ErrNotEnrolled):
 		httpx.WriteError(w, http.StatusBadRequest, "not_enrolled", "One of the students isn't enrolled in this class.")
@@ -214,7 +214,7 @@ func (h *Handler) saveMarks(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		serverError(w, "save marks", err)
 	default:
-		httpx.WriteJSON(w, http.StatusOK, map[string]any{"saved": len(entries), "class": c.ID, "term": term})
+		httpx.WriteJSON(w, http.StatusOK, map[string]any{"saved": len(entries), "class": c.ID, "term": term, "reopened": reopened})
 	}
 }
 

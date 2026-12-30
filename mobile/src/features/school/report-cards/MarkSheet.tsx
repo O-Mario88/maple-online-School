@@ -14,7 +14,7 @@ import { Input } from '@/features/shared/DesignForm';
 import type { components } from '@/lib/api/schema';
 import { toast } from '@/lib/toast';
 
-import type { ReportCardsActions, Where } from './report-cards-api';
+import { REOPENED, type ReportCardsActions, type Where } from './report-cards-api';
 
 type Learner = components['schemas']['SchoolReportCardsPage']['learners'][number];
 
@@ -76,7 +76,8 @@ export function MarkSheet({ learner, subject, where, canMark, act, onClose }: Ma
         : await act.moderate(where, { student: learner.id, mark: typed.mark, reason: reason.trim() });
     setBusy(null);
     if (r.error) return setProblem(r.error);
-    toast(kind === 'save' ? `${learner.name}’s ${subject} mark is ${typed.mark}.` : `${learner.name}’s ${subject} mark moderated to ${typed.mark}. The reason is on record.`);
+    const ok = kind === 'save' ? `${learner.name}’s ${subject} mark is ${typed.mark}.` : `${learner.name}’s ${subject} mark moderated to ${typed.mark}. The reason is on record.`;
+    toast(r.data?.reopened ? ok + REOPENED : ok);
     onClose();
   };
 

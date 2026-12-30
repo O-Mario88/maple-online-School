@@ -21,6 +21,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/reports"
 )
 
 var (
@@ -373,7 +374,7 @@ func (h *Handler) save(ctx context.Context, tx pgx.Tx, c card) (int64, error) {
 	if err != nil {
 		return 0, fmt.Errorf("publish the card: %w", err)
 	}
-	return id, nil
+	return id, reports.Keep(ctx, tx, id)
 }
 
 func firstName(full string) string {

@@ -829,7 +829,7 @@ export interface paths {
         put?: never;
         /**
          * Enter a class's marks for a term (class teacher or school leader)
-         * @description Formative out of 20 plus summative out of 80; the total and grade are worked out. Saving again updates. Marks behind a published report are locked (409).
+         * @description Formative out of 20 plus summative out of 80; the total and grade are worked out. Saving again updates. Marks behind a published report are locked (409). A mark changed after the term was approved takes the approvals back.
          */
         post: {
             parameters: {
@@ -36423,7 +36423,7 @@ export interface paths {
         get?: never;
         /**
          * Enter a subject's marks
-         * @description Out of 100, by a leader, the class teacher or the subject's teacher; all or none. A published card's marks are locked. A comment is written by a leader or by a teacher whose own assignment, exercise, activity, project or Study Squad in the subject the learner took this term (403 not_supported). A comment left out keeps the one that is there; an empty one takes it away.
+         * @description Out of 100, by a leader, the class teacher or the subject's teacher; all or none. A published card's marks are locked. A mark changed after the term was approved takes the approvals back. A comment is written by a leader or by a teacher whose own assignment, exercise, activity, project or Study Squad in the subject the learner took this term (403 not_supported). A comment left out keeps the one that is there; an empty one takes it away.
          */
         put: {
             parameters: {
@@ -36461,6 +36461,8 @@ export interface paths {
                     content: {
                         "application/json": {
                             saved: number;
+                            /** @description A changed mark took the class's approvals for the term back */
+                            reopened: boolean;
                         };
                     };
                 };
@@ -36527,6 +36529,8 @@ export interface paths {
                     content: {
                         "application/json": {
                             saved: number;
+                            /** @description A changed mark took the class's approvals for the term back */
+                            reopened: boolean;
                         };
                     };
                 };
@@ -36642,6 +36646,8 @@ export interface paths {
                             /** Format: int64 */
                             student: number;
                             mark: number;
+                            /** @description A changed mark took the class's approvals for the term back */
+                            reopened: boolean;
                         };
                     };
                 };

@@ -187,15 +187,18 @@ func issued(ctx context.Context, tx pgx.Tx, out *cardJSON, student, term int64) 
 }
 
 // signers are the class teacher's and head teacher's sign-offs with their signatures, and the school's seal. Before
-// the class teacher signs, the class's teacher is named without a date.
+// the class teacher signs, the class's teacher is named without a date. A published card names whoever had approved it
+// when it went out, even if a later mark has taken the class's approvals back since.
 func (h *Handler) signers(ctx context.Context, tx pgx.Tx, out *cardJSON, school, class, term int64) error {
 	rows, err := tx.Query(ctx, `SELECT s.step, u.full_name, s.created_at::date::text, st.media_id::text
-		FROM school_report_signoffs s JOIN accounts_user u ON u.id = s.by_id
+		FROM (SELECT DISTINCT ON (step) step, by_id, created_at FROM school_report_signoffs
+		  WHERE class_id = $1 AND term_id = $2 AND step IN ('class_teacher', 'head_teacher') AND ($4::timestamptz IS NOT NULL OR reopened_at IS NULL)
+		  ORDER BY step, (created_at <= $4) DESC NULLS LAST, created_at DESC) s
+		JOIN accounts_user u ON u.id = s.by_id
 		LEFT JOIN school_report_stamps st ON st.school_id = $3 AND st.user_id = s.by_id
-		WHERE s.class_id = $1 AND s.term_id = $2 AND s.step IN ('class_teacher', 'head_teacher')
 		UNION ALL SELECT 'teacher', u.full_name, '', st.media_id::text FROM classes_class c JOIN accounts_user u ON u.id = c.teacher_id
 		LEFT JOIN school_report_stamps st ON st.school_id = $3 AND st.user_id = u.id WHERE c.id = $1
-		UNION ALL SELECT 'seal', '', '', media_id::text FROM school_report_stamps WHERE school_id = $3 AND user_id IS NULL`, class, term, school)
+		UNION ALL SELECT 'seal', '', '', media_id::text FROM school_report_stamps WHERE school_id = $3 AND user_id IS NULL`, class, term, school, out.PublishedAt)
 	if err != nil {
 		return fmt.Errorf("the card's signers: %w", err)
 	}

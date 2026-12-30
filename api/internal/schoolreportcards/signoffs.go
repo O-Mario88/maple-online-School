@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/reportrights"
 )
 
 // The sign-off steps, in the order the design's Moderation tab shows them.
@@ -66,17 +67,23 @@ func (h *Handler) moderate(w http.ResponseWriter, r *http.Request) {
 		answer(w, "moderate", err)
 		return
 	}
+	reopened := false
 	err = h.change(r.Context(), in.Class, func(tx pgx.Tx) error {
 		if err := v.classAt(r.Context(), tx, in.Class, in.Term); err != nil {
 			return err
 		}
-		return v.setMark(r.Context(), tx, in, false)
+		changed, err := v.setMark(r.Context(), tx, in, false)
+		if err != nil || !changed {
+			return err
+		}
+		reopened, err = reportrights.Reopen(r.Context(), tx, in.Class, in.Term, v.id)
+		return err
 	})
 	if err != nil {
 		answer(w, "moderate", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"student": in.Student, "mark": *in.Mark})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"student": in.Student, "mark": *in.Mark, "reopened": reopened})
 }
 
 // problem is why the change can't be taken as sent, nil when it can.
@@ -91,8 +98,8 @@ func (in moderationIn) problem() error {
 }
 
 // setMark changes a learner's mark and keeps the old one with the reason. A mark on a published card changes only when
-// that card is being corrected.
-func (v viewer) setMark(ctx context.Context, tx pgx.Tx, in moderationIn, correcting bool) error {
+// that card is being corrected. It reports whether the mark is a different one.
+func (v viewer) setMark(ctx context.Context, tx pgx.Tx, in moderationIn, correcting bool) (bool, error) {
 	var mark int64
 	var old float64
 	var published bool
@@ -101,33 +108,33 @@ func (v viewer) setMark(ctx context.Context, tx pgx.Tx, in moderationIn, correct
 		FROM grading_subjectgrade g WHERE g.student_id = $1 AND g.assigned_class_id = $2 AND g.term_id = $3 AND g.subject_id = $4`,
 		in.Student, in.Class, in.Term, in.Subject).Scan(&mark, &old, &published)
 	if err == pgx.ErrNoRows {
-		return errNoMark
+		return false, errNoMark
 	}
 	if err != nil {
-		return fmt.Errorf("the mark: %w", err)
+		return false, fmt.Errorf("the mark: %w", err)
 	}
 	if published && !correcting {
-		return errPublished
+		return false, errPublished
 	}
 	graded, err := scaleFor(ctx, tx, in.Class)
 	if err != nil {
-		return err
+		return false, err
 	}
 	g := graded.grade(*in.Mark)
 	if _, err := tx.Exec(ctx, `UPDATE grading_subjectgrade SET summative_score = $2, total_score = $2, formative_score = 0,
 		grade_letter = $3, descriptor = $4 WHERE id = $1`, mark, *in.Mark, g.letter, g.descriptor); err != nil {
-		return fmt.Errorf("change the mark: %w", err)
+		return false, fmt.Errorf("change the mark: %w", err)
 	}
 	if *in.Mark != old {
 		if err := replaceInHistory(ctx, tx, mark); err != nil {
-			return err
+			return false, err
 		}
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO school_report_moderations (mark_id, old_score, new_score, reason, by_id) VALUES ($1, $2, $3, $4, $5)`,
 		mark, old, *in.Mark, in.Reason, v.id); err != nil {
-		return fmt.Errorf("record the moderation: %w", err)
+		return false, fmt.Errorf("record the moderation: %w", err)
 	}
-	return nil
+	return *in.Mark != old, nil
 }
 
 // replaceInHistory puts the mark just changed in the place of the one it corrects, from the day that was given, so a
@@ -248,7 +255,7 @@ func (v viewer) maySign(ctx context.Context, tx pgx.Tx, in signOffIn) error {
 // 22 Dec 2026): a school's cards need two people to approve them.
 func secondApprover(ctx context.Context, tx pgx.Tx, in signOffIn, by int64) error {
 	var same bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM school_report_signoffs WHERE class_id = $1 AND term_id = $2 AND step = $3 AND by_id = $4)`,
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM school_report_signoffs WHERE class_id = $1 AND term_id = $2 AND step = $3 AND by_id = $4 AND reopened_at IS NULL)`,
 		in.Class, in.Term, stepClassTeacher, by).Scan(&same); err != nil {
 		return fmt.Errorf("the class teacher's approval: %w", err)
 	}
@@ -267,7 +274,7 @@ type signedJSON struct {
 // signedSteps are the class's sign-offs this term, by step.
 func signedSteps(ctx context.Context, tx pgx.Tx, class, term int64) (map[string]*signedJSON, error) {
 	rows, err := tx.Query(ctx, `SELECT s.step, u.full_name, s.created_at FROM school_report_signoffs s
-		JOIN accounts_user u ON u.id = s.by_id WHERE s.class_id = $1 AND s.term_id = $2`, class, term)
+		JOIN accounts_user u ON u.id = s.by_id WHERE s.class_id = $1 AND s.term_id = $2 AND s.reopened_at IS NULL`, class, term)
 	if err != nil {
 		return nil, fmt.Errorf("the sign-offs: %w", err)
 	}
