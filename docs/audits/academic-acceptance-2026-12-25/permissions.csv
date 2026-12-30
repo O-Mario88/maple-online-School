@@ -1,0 +1,626 @@
+operation,record,visitor,unassigned,tutor,seed_teacher_math,seed_institution,seed_student,second,indep,parent2,revoked,seed_parent,teacher,learner,parent,head,deputy,seed_admin,reached_by,status
+GET /assessments/assessment/{id}/,one of the audit's records,401,200,404,404,404,404,200,404,200,404,404,200,200,200,200,200,404,unassigned second parent2 teacher learner parent head deputy,see cases PERM-*
+GET /classes/{id}/,one of the audit's records,401,404,404,404,404,404,200,404,200,404,404,200,200,200,200,200,404,second parent2 teacher learner parent head deputy,see cases PERM-*
+GET /classes/{id}/roster/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,200,403,403,200,200,404,teacher head deputy,see cases PERM-*
+GET /grading/reports/{id}/,one of the audit's records,401,200,404,404,404,404,404,404,404,404,404,200,200,200,200,200,404,unassigned teacher learner parent head deputy,see cases PERM-*
+GET /family/report-cards/{id}.pdf,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,200,200,404,404,404,learner parent,see cases PERM-*
+GET /insights/classes/{id}/learners/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+GET /messages/threads/{id}/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,200,200,404,404,404,teacher learner parent,see cases PERM-*
+GET /curriculum/programmes/{country}/,record 1 of the seed,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,N/A
+GET /learner/national-ids/{country}/,record 1 of the seed,401,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+GET /schools/{school}/sba-records/,one of the audit's records,401,200,403,403,403,403,403,403,403,403,403,200,403,403,200,200,403,unassigned teacher head deputy,see cases PERM-*
+GET /schools/{school}/assessments/knec-export,record 1 of the seed,401,403,403,403,400,403,403,403,403,403,403,403,403,403,403,403,403,seed_institution,see cases PERM-*
+GET /curriculum/schools/{school}/senior-pathways/,one of the audit's records,401,200,403,403,403,403,403,403,403,403,403,200,403,403,200,200,403,unassigned teacher head deputy,see cases PERM-*
+GET /learner/counselling/sessions/{id}/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+GET /parent/children/{id}/study-support/,one of the audit's records,401,403,403,403,403,403,403,403,404,404,404,403,403,200,403,403,403,parent,see cases PERM-*
+GET /network/prospectus/{slug}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+GET /schools/{school}/academic-structure/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/academic-structure/export/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/lessons/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/lessons/{session}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/recruitment/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/recruitment/applications/{app}/documents/{key}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+GET /national-exams/applications/{app}/,one of the audit's records,401,403,403,403,403,404,404,200,403,403,403,403,404,403,403,403,403,indep,see cases PERM-*
+GET /national-exams/applications/{app}/documents/{doc}/file/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+GET /national-exams/applications/{app}/appointments/,one of the audit's records,401,403,403,403,403,404,404,409,403,403,403,403,404,403,403,403,403,indep,see cases PERM-*
+GET /national-exams/applications/{app}/appointment-pass/,one of the audit's records,401,403,403,403,403,404,404,409,403,403,403,403,404,403,403,403,403,indep,see cases PERM-*
+GET /national-exams/applications/{app}/timetable/,one of the audit's records,401,403,403,403,403,404,404,200,403,403,403,403,404,403,403,403,403,indep,see cases PERM-*
+GET /national-exams/applications/{app}/confirmation/,one of the audit's records,401,403,403,403,403,404,404,409,403,403,403,403,404,403,403,403,403,indep,see cases PERM-*
+GET /national-exams/applications/{app}/timeline/,one of the audit's records,401,403,403,403,403,404,404,200,403,403,403,403,404,403,403,403,403,indep,see cases PERM-*
+GET /national-exams/applications/{app}/centre/,one of the audit's records,401,403,403,403,403,404,404,200,403,403,403,403,404,403,403,403,403,indep,see cases PERM-*
+GET /national-exams/applications/{app}/subjects/,one of the audit's records,401,403,403,403,403,404,404,200,403,403,403,403,404,403,403,403,403,indep,see cases PERM-*
+GET /schools/{school}/exam-centre/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/exam-visits/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/exam-applications/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/exam-applications/{app}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+GET /schools/{school}/exam-applications/{app}/documents/{doc}/file/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+GET /schools/{school}/exam-applications/{app}/visit/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+GET /schools/{school}/exam-applications/{app}/visit/slip/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+GET /learner/work/{id}/draft/,one of the audit's records,401,403,403,403,403,404,200,404,403,403,403,403,200,403,403,403,403,second learner,see cases PERM-*
+GET /learner/assignments/{ref}/work/,one of the audit's records,401,403,403,403,403,404,200,404,403,403,403,403,200,403,403,403,403,second learner,see cases PERM-*
+GET /learner/assignments/{ref}/feedback/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,200,403,403,403,403,learner,see cases PERM-*
+GET /learner/assignments/{ref}/feedback/pages.pdf,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+GET /learner/assignments/{ref}/uploads/{upload}/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,200,403,403,403,403,learner,see cases PERM-*
+GET /learner/assignments/{ref}/files/{key}/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+GET /teacher/submissions/{id}/files/{key},one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+GET /learner/subjects/{key}/,one of the audit's records,401,403,403,403,403,404,200,404,403,403,403,403,200,403,403,403,403,second learner,see cases PERM-*
+GET /learner/subjects/{key}/topics/{topic}/,one of the audit's records,401,403,403,403,403,404,200,404,403,403,403,403,200,403,403,403,403,second learner,see cases PERM-*
+GET /learner/subjects/{key}/activities/{activity}/,one of the audit's records,401,403,403,403,403,404,200,404,403,403,403,403,200,403,403,403,403,second learner,see cases PERM-*
+GET /learner/subjects/{key}/follow-ups/,one of the audit's records,401,403,403,403,403,404,200,404,403,403,403,403,200,403,403,403,403,second learner,see cases PERM-*
+GET /learner/subjects/{key}/activities/{activity}/attempt/files/{file}/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+GET /learner/subjects/{key}/activities/{activity}/discussion/,one of the audit's records,401,403,403,403,403,404,200,404,403,403,403,403,200,403,403,403,403,second learner,see cases PERM-*
+GET /learner/progress/subjects/{key}/,one of the audit's records,401,403,403,403,403,404,200,404,403,403,403,403,200,403,403,403,403,second learner,see cases PERM-*
+GET /learners/{id}/progress/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,200,404,404,404,teacher parent,see cases PERM-*
+GET /learners/{id}/progress/subjects/{key}/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,200,404,404,404,teacher parent,see cases PERM-*
+GET /parent/children/{id}/term-progress/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,403,parent,see cases PERM-*
+GET /parent/children/{id}/monthly-report/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,403,parent,see cases PERM-*
+GET /teacher/classes/{id}/support/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,teacher head deputy,see cases PERM-*
+GET /teacher/classes/{id}/photos/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,404,404,404,404,teacher,see cases PERM-*
+GET /curriculum/schools/{school}/delivery/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /curriculum/schools/{school}/delivery/classes/{class}/,record 1 of the seed,401,403,403,403,404,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+GET /learner/subjects/{key}/projects/{activity}/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+GET /learner/subjects/{key}/exercises/{exercise}/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+GET /activities/attempts/{id}/,one of the audit's records,401,200,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,unassigned teacher head deputy,see cases PERM-*
+GET /activities/attempts/{id}/files/{file}/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+GET /activities/attempts/{id}/follow-ups/tasks/,one of the audit's records,401,200,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,unassigned teacher head deputy,see cases PERM-*
+GET /activities/attempts/{id}/follow-up-plan/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+GET /activities/{id}/,one of the audit's records,401,200,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,unassigned teacher head deputy,see cases PERM-*
+GET /activities/{id}/submissions/,one of the audit's records,401,200,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,unassigned teacher head deputy,see cases PERM-*
+GET /activities/form/classes/{id}/,one of the audit's records,401,404,403,404,404,403,403,403,403,403,403,200,403,403,404,404,403,teacher,see cases PERM-*
+GET /activities/templates/{id}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+GET /activities/{id}/follow-up-candidates/,one of the audit's records,401,200,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,unassigned teacher head deputy,see cases PERM-*
+GET /activities/{id}/guidance/,one of the audit's records,401,200,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,unassigned teacher head deputy,see cases PERM-*
+GET /activities/projects/{team}/,one of the audit's records,401,200,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,unassigned teacher head deputy,see cases PERM-*
+GET /activities/{id}/groups/,one of the audit's records,401,500,500,500,500,500,500,500,500,500,500,200,404,404,200,200,404,teacher head deputy,see cases PERM-*
+GET /activities/exercises/{id}/,one of the audit's records,401,404,404,200,404,404,404,404,404,404,404,404,404,404,404,404,404,seed_teacher_math,see cases PERM-*
+GET /learner/lesson/{id}/class-questions/,one of the audit's records,401,403,403,403,403,200,404,404,403,403,403,403,404,403,403,403,403,seed_student,see cases PERM-*
+GET /learner/practice-papers/{id}/,one of the audit's records,401,404,404,404,404,200,200,200,404,404,404,404,200,404,404,404,404,seed_student second indep learner,see cases PERM-*
+GET /navigation/sidebar/{scope}/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+GET /learner/class-spaces/{code}/,record 1 of the seed,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+GET /teacher/grading/submissions/{id}/marks/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,200,403,403,404,404,403,teacher,see cases PERM-*
+GET /curriculum/schools/{school}/offerings/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /curriculum/schools/{school}/accommodations/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/co-curricular/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/co-curricular/unrecorded/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/counselling/,record 1 of the seed,401,403,403,403,200,403,403,403,403,403,403,403,403,403,403,403,403,seed_institution,see cases PERM-*
+GET /co-curricular/{activity}/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+GET /curriculum/schemes/{id}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+GET /curriculum/lesson-plans/{id}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+GET /curriculum/coverage/classes/{class}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,404,,NOT RUN
+GET /curriculum/coverage/classes/{class}/subjects/{subject}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,404,,NOT RUN
+GET /curriculum/content-queue/classes/{class}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,404,,NOT RUN
+GET /curriculum/book-plans/classes/{class}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,404,,NOT RUN
+GET /curriculum/book-plans/classes/{class}/subjects/{subject}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,404,,NOT RUN
+GET /curriculum/alignment/levels/{level}/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,200,seed_admin,see cases PERM-*
+GET /curriculum/alignment/{kind}/{ref}/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,404,,NOT RUN
+GET /curriculum/subjects/{id}/,record 1 of the seed,401,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+GET /curriculum/topics/{id}/,record 1 of the seed,401,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+GET /lessons/lesson/{id}/,one of the audit's records,401,404,404,404,404,404,200,404,200,404,404,200,200,200,200,200,404,second parent2 teacher learner parent head deputy,see cases PERM-*
+GET /lessons/lesson/{id}/video-prompts/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,200,403,403,200,200,404,teacher head deputy,see cases PERM-*
+GET /lessons/lesson/{id}/quick-check/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,200,403,403,200,200,404,teacher head deputy,see cases PERM-*
+GET /lessons/lesson/{id}/baseline/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,200,403,403,200,200,404,teacher head deputy,see cases PERM-*
+GET /live-sessions/live-session/{id}/,one of the audit's records,401,404,404,404,404,404,200,404,200,404,404,200,200,200,200,200,404,second parent2 teacher learner parent head deputy,see cases PERM-*
+GET /live-sessions/live-session/{id}/host/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,200,403,403,200,200,404,teacher head deputy,see cases PERM-*
+GET /live-sessions/live-session/{id}/questions/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,200,403,403,200,200,404,teacher head deputy,see cases PERM-*
+GET /live-sessions/recordings/{file},record 1 of the seed,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,N/A
+GET /guardian-consent/{token}/,record 1 of the seed,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,N/A
+GET /auth/qr-sessions/{poll}/,record 1 of the seed,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,N/A
+GET /schools/{school}/roster-imports/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/admissions/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/profile/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/prospectus/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/prospectus/preview/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,409,409,403,head deputy,see cases PERM-*
+GET /schools/{school}/library/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/library/public/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/library/network/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/library/requests/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/report-cards/,one of the audit's records,401,200,403,403,403,403,403,403,403,403,403,200,403,403,200,200,403,unassigned teacher head deputy,see cases PERM-*
+GET /schools/{school}/report-cards/marks.csv,one of the audit's records,401,404,403,403,403,403,403,403,403,403,403,404,403,403,404,404,403,,NOT RUN
+GET /schools/{school}/report-cards/cards/{student}/,record 1 of the seed,401,404,403,403,403,403,403,403,403,403,403,404,403,403,404,404,403,,NOT RUN
+GET /schools/{school}/report-cards/cards/{student}.pdf,record 1 of the seed,401,404,403,403,403,403,403,403,403,403,403,404,403,403,404,404,403,,NOT RUN
+GET /verify/report-cards/{id}/,one of the audit's records,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,N/A
+GET /schools/{school}/timetable/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/timetable/lessons/{id}/substitutes/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+GET /schools/{school}/subscription/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/settings/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/settings/activity/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/settings/activity.csv,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/settings/people.csv,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/scanner/,one of the audit's records,401,200,403,403,403,403,403,403,403,403,403,200,403,403,200,200,403,unassigned teacher head deputy,see cases PERM-*
+GET /schools/{school}/scanner/people/,one of the audit's records,401,200,403,403,403,403,403,403,403,403,403,200,403,403,200,200,403,unassigned teacher head deputy,see cases PERM-*
+GET /schools/{school}/badges/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/books/accounts/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,head,see cases PERM-*
+GET /schools/{school}/books/entries/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,head,see cases PERM-*
+GET /schools/{school}/books/entries/{id}/files/{file}/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,403,403,,NOT RUN
+GET /schools/{school}/books/entries/{id}/pdf/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,403,403,,NOT RUN
+GET /schools/{school}/books/access/me/,one of the audit's records,401,200,403,403,403,403,403,403,403,403,403,200,403,403,200,200,403,unassigned teacher head deputy,see cases PERM-*
+GET /schools/{school}/books/access/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,head,see cases PERM-*
+GET /schools/{school}/books/authorizations/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,head,see cases PERM-*
+GET /schools/{school}/books/settings/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,head,see cases PERM-*
+GET /schools/{school}/books/tax-profile/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,403,403,,NOT RUN
+GET /schools/{school}/books/tax/bridge/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,403,403,head,see cases PERM-*
+GET /schools/{school}/books/tax/year-pack.zip,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,403,403,head,see cases PERM-*
+GET /schools/{school}/books/periods/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,head,see cases PERM-*
+GET /schools/{school}/books/periods/{id}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,403,403,,NOT RUN
+GET /schools/{school}/books/bank/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,head,see cases PERM-*
+GET /schools/{school}/books/budget/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,head,see cases PERM-*
+GET /schools/{school}/books/bills/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,head,see cases PERM-*
+GET /schools/{school}/books/suppliers/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,head,see cases PERM-*
+GET /schools/{school}/books/suppliers/{id}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,403,403,,NOT RUN
+GET /schools/{school}/books/suppliers/{id}/statement/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,403,403,,NOT RUN
+GET /schools/{school}/books/payables/aging/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,head,see cases PERM-*
+GET /schools/{school}/books/expenses/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,head,see cases PERM-*
+GET /schools/{school}/books/expenses/{id}/receipt/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,403,403,,NOT RUN
+GET /schools/{school}/books/income/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,head,see cases PERM-*
+GET /schools/{school}/books/reports/{kind}/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,head,see cases PERM-*
+GET /schools/{school}/books/overview/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,head,see cases PERM-*
+GET /schools/{school}/growth/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /library/items/{id}/,one of the audit's records,401,404,404,404,404,404,200,404,200,404,404,200,200,200,200,200,404,second parent2 teacher learner parent head deputy,see cases PERM-*
+GET /library/items/{id}/progress/,one of the audit's records,401,403,403,403,403,404,200,404,403,403,403,403,200,403,403,403,403,second learner,see cases PERM-*
+GET /library/items/{id}/file/,one of the audit's records,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,N/A
+GET /library/items/{id}/notes/,one of the audit's records,401,404,404,404,404,404,200,404,200,404,404,200,200,200,200,200,404,second parent2 teacher learner parent head deputy,see cases PERM-*
+GET /library/items/{id}/bookmarks/,one of the audit's records,401,404,404,404,404,404,200,404,200,404,404,200,200,200,200,200,404,second parent2 teacher learner parent head deputy,see cases PERM-*
+GET /library/items/{id}/related/,one of the audit's records,401,404,404,404,404,404,200,404,200,404,404,200,200,200,200,200,404,second parent2 teacher learner parent head deputy,see cases PERM-*
+GET /library/items/{id}/highlights/,one of the audit's records,401,404,404,404,404,404,200,404,200,404,404,200,200,200,200,200,404,second parent2 teacher learner parent head deputy,see cases PERM-*
+GET /library/items/{id}/questions/,one of the audit's records,401,404,404,404,404,404,200,404,200,404,404,200,200,200,200,200,404,second parent2 teacher learner parent head deputy,see cases PERM-*
+GET /library/items/{id}/questions/{class}/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,200,403,403,200,200,404,teacher head deputy,see cases PERM-*
+GET /offline/devices/{id}/licenses/,record 1 of the seed,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+GET /library/classes/{class}/reading-list/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,200,403,403,200,200,403,teacher head deputy,see cases PERM-*
+GET /network/schools/{id}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+GET /network/schools/{id}/insights/,record 1 of the seed,401,403,403,403,200,403,403,403,403,403,403,403,403,403,403,403,403,seed_institution,see cases PERM-*
+GET /network/applications/{id}/documents/{key}/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+GET /bootcamps/{slug}/,record 1 of the seed,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,N/A
+GET /teacher-application/documents/{id}/file/,record 1 of the seed,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,N/A
+GET /teacher-applications/{user}/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,404,,NOT RUN
+GET /network/posts/{id}/,one of the audit's records,401,404,404,404,200,200,404,404,404,404,404,404,404,404,404,404,404,seed_institution seed_student,see cases PERM-*
+GET /network/posts/{id}/answers/,one of the audit's records,401,404,404,404,200,200,404,404,404,404,404,404,404,404,404,404,404,seed_institution seed_student,see cases PERM-*
+GET /network/posts/{id}/review/,one of the audit's records,401,404,404,404,403,403,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+GET /network/posts/{id}/comments/,one of the audit's records,401,404,404,404,200,200,404,404,404,404,404,404,404,404,404,404,404,seed_institution seed_student,see cases PERM-*
+GET /teacher/courses/{id}/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,200,403,403,404,404,403,teacher,see cases PERM-*
+GET /teacher/courses/{id}/files/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,200,403,403,404,404,403,teacher,see cases PERM-*
+GET /teacher/courses/files/{id}/download/,one of the audit's records,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,N/A
+GET /teacher/courses/lessons/{id}/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,200,403,403,404,404,403,teacher,see cases PERM-*
+GET /learner/squads/{slug}/messages/{message}/file/,one of the audit's records,401,403,403,403,403,403,404,403,403,403,403,403,404,403,403,403,403,,NOT RUN
+GET /class-squads/{squad}/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,teacher head deputy,see cases PERM-*
+GET /class-squads/{squad}/resources/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,teacher head deputy,see cases PERM-*
+GET /class-squads/{squad}/progress/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,teacher head deputy,see cases PERM-*
+GET /class-squads/{squad}/invitations/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,404,404,404,404,teacher,see cases PERM-*
+GET /class-squads/{squad}/tasks/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,teacher head deputy,see cases PERM-*
+GET /class-squads/{squad}/messages/{message}/file/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+GET /class-squads/{squad}/sessions/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,teacher head deputy,see cases PERM-*
+GET /shared/classroom/{slug}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+GET /learner/mastery/subjects/{key}/,one of the audit's records,401,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+GET /learners/{id}/mastery/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,200,404,404,404,teacher parent,see cases PERM-*
+GET /learners/{id}/activity/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,200,404,404,404,teacher parent,see cases PERM-*
+GET /teacher/learners/{id}/intelligence/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,200,403,403,200,403,200,teacher head seed_admin,see cases PERM-*
+GET /parent/children/{id}/intelligence/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,403,parent,see cases PERM-*
+GET /teacher/study-recommendations/{rec}/outcomes/,one of the audit's records,401,404,404,404,403,403,403,403,403,403,403,200,403,403,403,404,403,teacher,see cases PERM-*
+GET /activities/attempts/{id}/independence/,one of the audit's records,401,200,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,unassigned teacher head deputy,see cases PERM-*
+GET /teacher/attendance/{session}/report/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,200,403,403,200,200,403,teacher head deputy,see cases PERM-*
+GET /schools/{school}/attendance/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+GET /schools/{school}/books/accounts/{id}/trend/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,403,403,head,see cases PERM-*
+POST /institutions/{id}/bulk_invite/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /institutions/{id}/verify/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,200,seed_admin,see cases PERM-*
+POST /accounts/{id}/verify/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,200,seed_admin,see cases PERM-*
+POST /institution-memberships/{id}/accept/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /family/links/{id}/approve/,record 1 of the seed,401,404,404,404,200,404,404,404,404,404,403,404,404,404,404,404,404,seed_institution,see cases PERM-*
+POST /tutoring/bookings/{id}/schedule/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /tutoring/bookings/{id}/pay/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /inbox/{id}/read/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /career-requests/{id}/status/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,400,seed_admin,see cases PERM-*
+POST /messages/threads/{id}/messages/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /schools/{school}/sba-records/,one of the audit's records,401,404,403,403,403,403,403,403,403,403,403,404,403,403,404,404,403,,NOT RUN
+POST /parent/children/{id}/study-support/{rec}/{action}/,one of the audit's records,401,403,403,403,403,403,403,403,404,404,404,403,403,400,403,403,403,parent,see cases PERM-*
+POST /schools/{school}/academic-structure/template/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+POST /schools/{school}/academic-structure/campuses/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/academic-structure/years/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/academic-structure/terms/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/academic-structure/streams/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/academic-structure/scales/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/academic-structure/frameworks/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/recruitment/invitations/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/recruitment/applications/{app}/{action}/,one of the audit's records,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /national-exams/applications/{app}/documents/,one of the audit's records,401,403,403,403,403,400,400,400,403,403,403,403,400,403,403,403,403,seed_student second indep learner,see cases PERM-*
+POST /national-exams/applications/{app}/appointments/,one of the audit's records,401,403,403,403,403,404,404,409,403,403,403,403,404,403,403,403,403,indep,see cases PERM-*
+POST /national-exams/applications/{app}/guardian-consent/,one of the audit's records,401,403,403,403,403,404,404,409,403,403,403,403,404,403,403,403,403,indep,see cases PERM-*
+POST /national-exams/guardian-consents/{app}/,one of the audit's records,401,403,403,403,403,403,403,403,400,400,400,403,403,400,403,403,403,parent2 revoked seed_parent parent,see cases PERM-*
+POST /schools/{school}/exam-centre/slots/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/exam-applications/{app}/documents/{doc}/review/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/exam-applications/{app}/evidence/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/exam-applications/{app}/{action}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+POST /learner/assignments/{ref}/feedback/messages/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,400,403,403,403,403,learner,see cases PERM-*
+POST /learner/assignments/{ref}/practice/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+POST /learner/assignments/{ref}/uploads/,one of the audit's records,401,403,403,403,403,400,400,400,403,403,403,403,400,403,403,403,403,seed_student second indep learner,see cases PERM-*
+POST /learner/subjects/{key}/activities/{activity}/attempt/,one of the audit's records,401,403,403,403,403,404,200,404,403,403,403,403,200,403,403,403,403,second learner,see cases PERM-*
+POST /learner/subjects/{key}/activities/{activity}/attempt/files/,one of the audit's records,401,403,403,403,403,404,400,404,403,403,403,403,400,403,403,403,403,second learner,see cases PERM-*
+POST /learner/subjects/{key}/activities/{activity}/discussion/messages/,one of the audit's records,401,403,403,403,403,404,403,404,403,403,403,403,400,403,403,403,403,learner,see cases PERM-*
+POST /teacher/classes/{id}/photos/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,400,404,404,404,404,404,teacher,see cases PERM-*
+POST /learner/subjects/{key}/projects/{activity}/start/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+POST /learner/subjects/{key}/projects/{activity}/journal/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+POST /learner/subjects/{key}/projects/{activity}/first-answer/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+POST /learner/subjects/{key}/projects/{activity}/contribution/question/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+POST /learner/subjects/{key}/projects/{activity}/defence/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+POST /learner/subjects/{key}/exercises/{exercise}/attempts/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+POST /activities/attempts/{id}/assessment/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+POST /activities/attempts/{id}/assessment/correction/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+POST /activities/attempts/{id}/working/comments/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /activities/attempts/{id}/follow-ups/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+POST /activities/attempts/{id}/suggestion/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+POST /activities/follow-ups/{id}/reschedule/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+POST /activities/follow-ups/{id}/decision/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+POST /activities/attempts/{id}/follow-up-plan/schedule/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+POST /activities/follow-up-plans/{id}/reschedule/,one of the audit's records,401,404,404,400,404,404,404,404,404,404,404,404,404,404,404,404,404,seed_teacher_math,see cases PERM-*
+POST /activities/{id}/follow-up-candidates/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /activities/{id}/guidance/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /activities/{id}/discussions/{squad}/messages/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /activities/projects/{team}/proposal/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+POST /activities/projects/{team}/milestones/{milestone}/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+POST /activities/projects/{team}/members/{learner}/defence/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+POST /activities/projects/{team}/rotate-roles/,one of the audit's records,401,200,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,unassigned teacher head deputy,see cases PERM-*
+POST /activities/projects/{team}/marks/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+POST /activities/projects/{team}/contribution-questions/{question}/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+POST /activities/{id}/groups/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+POST /learner/lesson/{id}/check/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /learner/practice-papers/{id}/attempts/,one of the audit's records,401,404,404,404,404,400,400,400,404,404,404,404,400,404,404,404,404,seed_student second indep learner,see cases PERM-*
+POST /learner/practice-papers/{id}/mock/,one of the audit's records,401,404,404,404,404,409,201,201,404,404,404,404,201,404,404,404,404,seed_student second indep learner,see cases PERM-*
+POST /learner/practice-papers/{id}/answers/,one of the audit's records,401,404,404,404,404,400,400,400,404,404,404,404,400,404,404,404,404,seed_student second indep learner,see cases PERM-*
+POST /learner/class-spaces/{code}/,record 1 of the seed,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+POST /teacher/library/files/{id}/restore/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,404,403,403,404,404,403,,NOT RUN
+POST /teacher/library/files/{id}/open/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,200,403,403,404,404,403,teacher,see cases PERM-*
+POST /teacher/library/files/{id}/download/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,200,403,403,404,404,403,teacher,see cases PERM-*
+POST /teacher/grading/submissions/{id}/suggestion/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,400,403,403,404,404,403,teacher,see cases PERM-*
+POST /teacher/grading/assignments/{id}/release/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,200,403,403,404,404,403,teacher,see cases PERM-*
+POST /curriculum/schools/{school}/accommodations/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/co-curricular/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /learner/co-curricular/{activity}/join/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+POST /schools/{school}/counselling/counsellors/,record 1 of the seed,401,403,403,403,400,403,403,403,403,403,403,403,403,403,403,403,403,seed_institution,see cases PERM-*
+POST /co-curricular/{activity}/members/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /co-curricular/{activity}/meetings/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /co-curricular/{activity}/turns/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /curriculum/schemes/{id}/review/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /curriculum/schemes/{id}/entries/{entry}/lessons/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /curriculum/alignment/{kind}/{ref}/mappings/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,404,,NOT RUN
+POST /live-sessions/live-session/{id}/join/,one of the audit's records,401,404,404,404,404,404,409,404,403,404,404,409,409,403,409,409,404,second teacher learner head deputy,see cases PERM-*
+POST /live-sessions/live-session/{id}/questions/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /live-sessions/live-session/{id}/questions/{question}/open/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,404,403,403,404,404,404,,NOT RUN
+POST /live-sessions/live-session/{id}/teams-meeting/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,503,403,403,503,503,404,,NOT RUN
+POST /guardian-consent/{token}/decision/,record 1 of the seed,404,404,404,404,404,404,404,404,404,404,404,404,404,429,429,404,404,,N/A
+POST /schools/{school}/roster-imports/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/roster-imports/rows/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/roster-imports/{id}/import/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/roster-imports/{id}/claim-codes/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/profile/results/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /schools/{school}/profile/photos/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/prospectus/submissions/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,409,409,403,head deputy,see cases PERM-*
+POST /schools/{school}/onboarding/classes/,record 1 of the seed,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /schools/{school}/library/folders/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/library/items/,record 1 of the seed,401,403,403,403,400,403,403,403,403,403,403,403,403,403,403,403,403,seed_institution,see cases PERM-*
+POST /schools/{school}/library/items/{id}/download/,record 1 of the seed,401,403,403,403,404,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/library/network/{id}/access/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+POST /schools/{school}/library/requests/{request}/messages/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/report-cards/marks/import/,one of the audit's records,401,404,403,403,403,403,403,403,403,403,403,404,403,403,404,404,403,,NOT RUN
+POST /schools/{school}/report-cards/moderations/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/report-cards/corrections/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/report-cards/signoffs/,one of the audit's records,401,404,403,403,403,403,403,403,403,403,403,404,403,403,404,404,403,,NOT RUN
+POST /schools/{school}/timetable/lessons/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/timetable/lessons/{id}/duplicate/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+POST /schools/{school}/timetable/lessons/{id}/covers/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+POST /schools/{school}/timetable/schedule/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/timetable/auto-schedule/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/timetable/conflicts/{id}/resolve/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+POST /schools/{school}/subscription/change/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/subscription/seats/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,409,409,403,head deputy,see cases PERM-*
+POST /schools/{school}/scanner/scans/,one of the audit's records,401,400,403,403,403,403,403,403,403,403,403,400,403,403,400,400,403,unassigned teacher head deputy,see cases PERM-*
+POST /schools/{school}/books/accounts/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/accounts/import/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/groups/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/entries/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/entries/{id}/post/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/entries/import/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/entries/{id}/files/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/entries/{id}/reverse/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/authorizations/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,403,403,head,see cases PERM-*
+POST /schools/{school}/books/tax-profile/verify/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,403,403,,NOT RUN
+POST /schools/{school}/books/entries/{id}/approve/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,403,403,,NOT RUN
+POST /schools/{school}/books/entries/{id}/reject/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /schools/{school}/books/periods/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/periods/{id}/reopen/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/bank/statements/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/bank/statements/{id}/reconcile/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/bills/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/bills/{id}/approve/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/bills/{id}/pay/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/suppliers/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/expenses/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/expenses/{id}/approve/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,403,403,,NOT RUN
+POST /schools/{school}/books/expenses/{id}/reject/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /schools/{school}/books/expenses/{id}/post/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/expenses/{id}/repeat/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/expenses/{id}/receipt/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/books/income/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /schools/{school}/admissions/inquiries/{id}/advance/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+POST /schools/{school}/admissions/exports/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/admissions/campaigns/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+POST /schools/{school}/learners/{learner}/badge/,record 1 of the seed,401,403,403,403,201,403,403,403,403,403,403,403,403,403,403,403,403,seed_institution,see cases PERM-*
+POST /library/items/{id}/notes/,one of the audit's records,401,404,404,404,404,404,400,404,400,404,404,400,400,400,400,400,404,second parent2 teacher learner parent head deputy,see cases PERM-*
+POST /library/items/{id}/highlights/,one of the audit's records,401,404,404,404,404,404,400,404,400,404,404,400,400,400,400,400,404,second parent2 teacher learner parent head deputy,see cases PERM-*
+POST /offline/devices/{id}/renew/,record 1 of the seed,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /offline/licenses/{id}/renew/,record 1 of the seed,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /library/items/{id}/moderate/,one of the audit's records,401,404,404,404,404,404,400,404,400,404,404,400,400,400,400,400,404,second parent2 teacher learner parent head deputy,see cases PERM-*
+POST /library/items/{id}/share/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /network/schools/{id}/applications/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /network/applications/{id}/documents/,one of the audit's records,401,404,404,404,404,404,404,409,404,404,404,404,404,404,404,404,404,indep,see cases PERM-*
+POST /bootcamps/{id}/enrol/,record 1 of the seed,401,403,403,403,403,200,402,402,400,400,400,403,402,400,403,403,403,seed_student second indep parent2 revoked seed_parent learner parent,see cases PERM-*
+POST /bootcamps/sessions/{id}/join/,record 1 of the seed,401,404,404,404,404,409,404,404,404,404,404,404,404,404,404,404,404,seed_student,see cases PERM-*
+POST /teacher-applications/{user}/approve/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,404,,NOT RUN
+POST /shorts/{id}/comments/,record 1 of the seed,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /open-classes/{id}/join/,record 1 of the seed,401,403,403,403,403,409,409,403,403,403,403,403,409,403,403,403,403,seed_student second learner,see cases PERM-*
+POST /network/posts/{id}/answers/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /network/answers/{id}/feedback/,record 1 of the seed,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /network/posts/{id}/remind/,one of the audit's records,401,404,404,404,403,403,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /network/posts/{id}/share/,one of the audit's records,401,404,404,404,204,204,404,404,404,404,404,404,404,404,404,404,404,seed_institution seed_student,see cases PERM-*
+POST /network/posts/{id}/comments/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /network/posts/{id}/report/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /network/posts/{id}/moderate/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /teacher/courses/{id}/duplicate/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,201,403,403,404,404,403,teacher,see cases PERM-*
+POST /teacher/courses/{id}/modules/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,400,403,403,404,404,403,teacher,see cases PERM-*
+POST /teacher/courses/{id}/order/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,400,403,403,404,404,403,teacher,see cases PERM-*
+POST /teacher/courses/{id}/files/,one of the audit's records,401,400,400,400,400,403,403,403,403,403,403,400,403,403,400,400,403,unassigned tutor seed_teacher_math seed_institution teacher head deputy,see cases PERM-*
+POST /teacher/courses/modules/{id}/lessons/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,400,403,403,404,404,403,teacher,see cases PERM-*
+POST /family/messages/threads/{threadKey}/messages/,record 1 of the seed,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /family/messages/threads/{threadKey}/read/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /family/portal/approvals/{id}/decide/,record 1 of the seed,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /family/portal/office-hours/{id}/book/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,200,404,404,404,404,404,404,seed_parent,see cases PERM-*
+POST /learner/shorts/{slug}/save/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /learner/squads/{slug}/messages/,one of the audit's records,401,403,403,403,403,403,400,403,403,403,403,403,400,403,403,403,403,second learner,see cases PERM-*
+POST /learner/squads/{slug}/messages/{message}/answered/,one of the audit's records,401,403,403,403,403,403,404,403,403,403,403,403,404,403,403,403,403,,NOT RUN
+POST /learner/squads/{slug}/sessions/{session}/join/,one of the audit's records,401,404,404,404,404,404,409,404,404,404,404,404,409,404,404,404,404,second learner,see cases PERM-*
+POST /learner/squads/{slug}/reports/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /class-squads/{squad}/members/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /class-squads/{squad}/resources/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /class-squads/{squad}/moderate/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,404,404,404,404,teacher,see cases PERM-*
+POST /class-squads/{squad}/chat/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,teacher head deputy,see cases PERM-*
+POST /class-squads/{squad}/members/{learner}/role/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,404,404,404,404,teacher,see cases PERM-*
+POST /class-squads/{squad}/members/{learner}/mute/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,teacher head deputy,see cases PERM-*
+POST /class-squads/{squad}/invitations/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,400,404,404,404,404,404,teacher,see cases PERM-*
+POST /learner/squads/invitations/{invitation}/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /learner/squads/{slug}/leave/,one of the audit's records,401,404,404,404,404,404,409,404,404,404,404,404,409,404,404,404,404,second learner,see cases PERM-*
+POST /class-squads/{squad}/tasks/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,409,404,404,404,404,404,teacher,see cases PERM-*
+POST /class-squads/{squad}/tasks/{activity}/remind/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /class-squads/{squad}/members/{learner}/restore/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,teacher head deputy,see cases PERM-*
+POST /class-squads/cases/{case}/decide/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /class-squads/{squad}/messages/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,400,404,404,404,404,404,teacher,see cases PERM-*
+POST /class-squads/{squad}/messages/{message}/restore/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,teacher head deputy,see cases PERM-*
+POST /class-squads/{squad}/messages/{message}/escalate/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,teacher head deputy,see cases PERM-*
+POST /class-squads/{squad}/messages/{message}/pin/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,404,404,404,404,teacher,see cases PERM-*
+POST /class-squads/{squad}/messages/{message}/verify/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,404,404,404,404,teacher,see cases PERM-*
+POST /class-squads/{squad}/messages/{message}/correct/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,404,404,404,404,teacher,see cases PERM-*
+POST /class-squads/{squad}/messages/{message}/answered/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /class-squads/{squad}/sessions/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,400,404,404,404,404,404,teacher,see cases PERM-*
+POST /class-squads/{squad}/sessions/{session}/written/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,400,404,404,404,404,404,teacher,see cases PERM-*
+POST /class-squads/{squad}/sessions/{session}/join/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,409,404,404,404,404,404,teacher,see cases PERM-*
+POST /shared/classroom/{slug}/chat/,record 1 of the seed,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /parent/children/{id}/encouragements/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,400,403,403,403,parent,see cases PERM-*
+POST /institution-memberships/{id}/decline/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /family/links/{id}/decline/,record 1 of the seed,401,404,404,404,200,404,404,404,404,404,403,404,404,404,404,404,404,seed_institution,see cases PERM-*
+POST /tutoring/bookings/{id}/decline/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /learner/study-recommendations/{rec}/events/,one of the audit's records,401,403,403,403,403,400,400,400,403,403,403,403,400,403,403,403,403,seed_student second indep learner,see cases PERM-*
+POST /national-exams/applications/{app}/submit/,one of the audit's records,401,403,403,403,403,400,400,400,403,403,403,403,400,403,403,403,403,seed_student second indep learner,see cases PERM-*
+POST /national-exams/applications/{app}/withdraw/,one of the audit's records,401,403,403,403,403,404,404,409,403,403,403,403,404,403,403,403,403,indep,see cases PERM-*
+POST /learner/assignments/{ref}/submit/,one of the audit's records,401,403,403,403,403,404,409,404,403,403,403,403,409,403,403,403,403,second learner,see cases PERM-*
+POST /learner/subjects/{key}/activities/{activity}/attempt/submit/,one of the audit's records,401,403,403,403,403,404,400,404,403,403,403,403,400,403,403,403,403,second learner,see cases PERM-*
+POST /learner/subjects/{key}/activities/{activity}/attempt/second-part/submit/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+POST /learner/subjects/{key}/projects/{activity}/proposal/submit/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+POST /learner/subjects/{key}/projects/{activity}/milestones/{milestone}/submit/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+POST /learner/subjects/{key}/projects/{activity}/final/submit/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+POST /activities/follow-ups/{id}/cancel/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+POST /activities/follow-up-plans/{id}/cancel/,one of the audit's records,401,404,404,400,404,404,404,404,404,404,404,404,404,404,404,404,404,seed_teacher_math,see cases PERM-*
+POST /activities/{id}/archive/,one of the audit's records,401,200,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,unassigned teacher head deputy,see cases PERM-*
+POST /activities/projects/{team}/return/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+POST /activities/exercises/{id}/archive/,one of the audit's records,401,404,404,200,404,404,404,404,404,404,404,404,404,404,404,404,404,seed_teacher_math,see cases PERM-*
+POST /curriculum/schools/{school}/accommodations/{id}/withdraw/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+POST /curriculum/schemes/{id}/submit/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /curriculum/content-tasks/{id}/submit/,record 1 of the seed,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /curriculum/content-tasks/{id}/decline/,record 1 of the seed,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /curriculum/content-tasks/{id}/cancel/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,400,seed_admin,see cases PERM-*
+POST /live-sessions/live-session/{id}/end/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,200,403,403,200,200,404,teacher head deputy,see cases PERM-*
+POST /live-sessions/live-session/{id}/questions/{question}/close/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,404,403,403,404,404,404,,NOT RUN
+POST /schools/{school}/roster-imports/{id}/remove/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+POST /schools/{school}/profile/publish/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,409,409,403,head deputy,see cases PERM-*
+POST /schools/{school}/report-cards/publish/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+POST /schools/{school}/books/periods/{id}/close/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+POST /network/applications/{id}/submit/,one of the audit's records,401,404,404,404,404,404,404,409,404,404,404,404,404,404,404,404,404,indep,see cases PERM-*
+POST /teacher-applications/{user}/decline/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,400,seed_admin,see cases PERM-*
+POST /teacher/courses/{id}/publish/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,200,403,403,404,404,403,teacher,see cases PERM-*
+POST /class-squads/{squad}/resources/remove/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+POST /class-squads/{squad}/end/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,400,404,404,404,404,404,teacher,see cases PERM-*
+POST /class-squads/{squad}/members/{learner}/move/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,400,404,404,404,404,404,teacher,see cases PERM-*
+POST /class-squads/{squad}/invitations/{invitation}/withdraw/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+POST /class-squads/{squad}/messages/{message}/remove/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,teacher head deputy,see cases PERM-*
+POST /class-squads/{squad}/members/{learner}/remove/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,teacher head deputy,see cases PERM-*
+POST /class-squads/{squad}/sessions/{session}/move/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,400,404,404,404,404,404,teacher,see cases PERM-*
+POST /class-squads/{squad}/sessions/{session}/cancel/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,404,404,404,404,404,teacher,see cases PERM-*
+POST /class-squads/{squad}/sessions/{session}/close/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,409,404,404,404,404,404,teacher,see cases PERM-*
+PUT /learner/national-ids/{country}/,record 1 of the seed,401,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+PUT /schools/{school}/learners/{learner}/national-ids/{country}/,record 1 of the seed,401,403,403,403,200,403,403,403,403,403,403,403,403,403,403,403,403,seed_institution,see cases PERM-*
+PUT /curriculum/schools/{school}/senior-pathways/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+PUT /schools/{school}/academic-structure/subjects/{id}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+PUT /schools/{school}/exam-centre/offers/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+PUT /schools/{school}/exam-applications/{app}/visit/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+PUT /learner/work/{id}/draft/,one of the audit's records,401,403,403,403,403,404,200,404,403,403,403,403,409,403,403,403,403,second learner,see cases PERM-*
+PUT /learner/assignments/{ref}/work/,one of the audit's records,401,403,403,403,403,404,200,404,403,403,403,403,409,403,403,403,403,second learner,see cases PERM-*
+PUT /learner/assignments/{ref}/reflection/,one of the audit's records,401,403,403,403,403,404,400,404,403,403,403,403,400,403,403,403,403,second learner,see cases PERM-*
+PUT /learner/subjects/{key}/activities/{activity}/attempt/,one of the audit's records,401,403,403,403,403,404,200,404,403,403,403,403,400,403,403,403,403,second learner,see cases PERM-*
+PUT /learner/subjects/{key}/activities/{activity}/attempt/second-part/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+PUT /learner/subjects/{key}/activities/{activity}/attempt/reflection/,one of the audit's records,401,403,403,403,403,404,400,404,403,403,403,403,200,403,403,403,403,second learner,see cases PERM-*
+PUT /teacher/learners/{id}/digest-voice-note/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,400,404,404,404,404,404,teacher,see cases PERM-*
+PUT /learner/subjects/{key}/projects/{activity}/proposal/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+PUT /learner/subjects/{key}/projects/{activity}/milestones/{milestone}/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+PUT /learner/subjects/{key}/projects/{activity}/contribution/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+PUT /learner/subjects/{key}/projects/{activity}/final/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+PUT /learner/subjects/{key}/projects/{activity}/reflection/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+PUT /learner/subjects/{key}/exercises/{exercise}/attempts/latest/self-check/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+PUT /learner/subjects/{key}/exercises/{exercise}/attempts/latest/thought/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+PUT /activities/attempts/{id}/working/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+PUT /activities/attempts/{id}/follow-up-plan/,one of the audit's records,401,400,404,404,404,404,404,404,404,404,404,400,404,404,400,400,404,unassigned teacher head deputy,see cases PERM-*
+PUT /activities/{id}/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+PUT /activities/{id}/follow-up-rule/,one of the audit's records,401,200,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,unassigned teacher head deputy,see cases PERM-*
+PUT /activities/{id}/groups/{team}/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+PUT /activities/exercises/{id}/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+PUT /learner/video-lessons/{id}/progress/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+PUT /learner/video-lessons/{id}/saved/{list}/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+PUT /learner/lesson/{id}/prompts/{prompt}/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+PUT /learner/lesson/{id}/class-questions/{question}/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+PUT /learner/lesson/{id}/notes-read/,one of the audit's records,401,403,403,403,403,204,404,404,403,403,403,403,404,403,403,403,403,seed_student,see cases PERM-*
+PUT /learner/lesson/{id}/saved/,one of the audit's records,401,403,403,403,403,204,404,404,403,403,403,403,404,403,403,403,403,seed_student,see cases PERM-*
+PUT /learner/practice-papers/{id}/save/,one of the audit's records,401,404,404,404,404,200,200,200,404,404,404,404,200,404,404,404,404,seed_student second indep learner,see cases PERM-*
+PUT /learner/home/day-goals/{id}/,record 1 of the seed,401,403,403,403,403,400,400,400,403,403,403,403,400,403,403,403,403,seed_student second indep learner,see cases PERM-*
+PUT /navigation/sidebar/{scope}/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+PUT /teacher/library/files/{id}/favorite/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,204,403,403,404,404,403,teacher,see cases PERM-*
+PUT /teacher/library/files/{id}/shares/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,204,403,403,404,404,403,teacher,see cases PERM-*
+PUT /teacher/grading/submissions/{id}/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,200,403,403,404,404,403,teacher,see cases PERM-*
+PUT /teacher/grading/submissions/{id}/draft/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,200,403,403,404,404,403,teacher,see cases PERM-*
+PUT /curriculum/schools/{school}/offerings/{class}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+PUT /schools/{school}/co-curricular/{activity}/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+PUT /counselling/{session}/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,200,403,403,404,404,404,teacher,see cases PERM-*
+PUT /co-curricular/{activity}/members/{learner}/consent/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+PUT /co-curricular/{activity}/meetings/{meeting}/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+PUT /co-curricular/{activity}/records/{learner}/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+PUT /co-curricular/{activity}/visit/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+PUT /curriculum/schemes/{id}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+PUT /curriculum/lesson-plans/{id}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+PUT /curriculum/book-plans/classes/{class}/subjects/{subject}/pages/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,400,seed_admin,see cases PERM-*
+PUT /curriculum/alignment/{kind}/{ref}/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,404,,NOT RUN
+PUT /lessons/lesson/{id}/video-prompts/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,409,403,403,409,409,404,teacher head deputy,see cases PERM-*
+PUT /lessons/lesson/{id}/quick-check/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,400,403,403,400,400,404,teacher head deputy,see cases PERM-*
+PUT /live-sessions/live-session/{id}/questions/{question}/shared/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,404,403,403,404,404,404,,NOT RUN
+PUT /schools/{school}/roster-imports/{id}/mapping/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+PUT /schools/{school}/profile/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+PUT /schools/{school}/prospectus/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,409,409,403,head deputy,see cases PERM-*
+PUT /schools/{school}/onboarding/curriculum/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+PUT /schools/{school}/onboarding/import/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+PUT /schools/{school}/onboarding/plan/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+PUT /schools/{school}/library/items/{id}/shares/,record 1 of the seed,401,403,403,403,404,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+PUT /schools/{school}/report-cards/marks/,one of the audit's records,401,400,403,403,403,403,403,403,403,403,403,400,403,403,400,400,403,unassigned teacher head deputy,see cases PERM-*
+PUT /schools/{school}/report-cards/stamps/,one of the audit's records,401,400,403,403,403,403,403,403,403,403,403,400,403,403,400,400,403,unassigned teacher head deputy,see cases PERM-*
+PUT /schools/{school}/timetable/periods/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+PUT /schools/{school}/timetable/requirements/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+PUT /schools/{school}/settings/permissions/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+PUT /schools/{school}/settings/system/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+PUT /schools/{school}/books/access/staff/{user}/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,403,403,head,see cases PERM-*
+PUT /schools/{school}/books/settings/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,403,403,head,see cases PERM-*
+PUT /schools/{school}/books/tax-profile/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+PUT /schools/{school}/books/tax/treatments/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+PUT /schools/{school}/books/tax/allowances/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+PUT /schools/{school}/books/budget/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+PUT /library/items/{id}/file/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,415,403,403,403,403,404,,NOT RUN
+PUT /library/items/{id}/bookmarks/{page}/,one of the audit's records,401,404,404,404,404,404,200,404,200,404,404,200,200,200,200,200,404,second parent2 teacher learner parent head deputy,see cases PERM-*
+PUT /library/items/{id}/questions/{class}/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,409,403,403,409,409,404,teacher head deputy,see cases PERM-*
+PUT /library/questions/{question}/answer/,record 1 of the seed,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+PUT /library/schools/{school}/review/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,400,400,403,head deputy,see cases PERM-*
+PUT /library/items/{id}/save/,one of the audit's records,401,404,404,404,404,404,200,404,200,404,404,200,200,200,200,200,404,second parent2 teacher learner parent head deputy,see cases PERM-*
+PUT /network/schools/{id}/save/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+PUT /network/applications/{id}/draft/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+PUT /bootcamps/{id}/save/,record 1 of the seed,401,204,204,204,204,204,204,204,204,204,204,204,204,204,204,204,204,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+PUT /open-classes/{id}/save/,record 1 of the seed,401,403,403,403,403,200,200,200,403,403,403,403,200,403,403,403,403,seed_student second indep learner,see cases PERM-*
+PUT /shorts/{id}/reaction/,record 1 of the seed,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+PUT /network/answers/{id}/helpful/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+PUT /network/answers/{id}/draft/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+PUT /network/posts/{id}/reactions/{kind}/,one of the audit's records,401,404,404,404,204,204,404,404,404,404,404,404,404,404,404,404,404,seed_institution seed_student,see cases PERM-*
+PUT /network/schools/{id}/follow/,record 1 of the seed,401,204,204,204,204,204,204,204,204,204,204,204,204,204,204,204,204,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+PUT /teacher/courses/{id}/objectives/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,200,403,403,404,404,403,teacher,see cases PERM-*
+PUT /teacher/courses/lessons/{id}/blocks/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,200,403,403,404,404,403,teacher,see cases PERM-*
+PUT /teacher/courses/lessons/{id}/questions/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,200,403,403,404,404,403,teacher,see cases PERM-*
+PUT /learner/squads/{slug}/messages/{message}/reactions/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+PUT /learner/squads/{slug}/notices/,one of the audit's records,401,403,403,403,403,403,200,403,403,403,403,403,200,403,403,403,403,second learner,see cases PERM-*
+PUT /class-squads/{squad}/settings/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,400,404,404,404,404,404,teacher,see cases PERM-*
+PUT /teacher/attendance/{session}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,200,403,403,200,200,403,teacher head deputy,see cases PERM-*
+PUT /schools/{school}/library/public/{id}/recommendations/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+PATCH /grading/reports/{id}/,one of the audit's records,401,200,404,404,404,404,404,404,404,404,404,200,404,404,200,200,404,unassigned teacher head deputy,see cases PERM-*
+PATCH /institutions/{id}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,200,200,403,head deputy,see cases PERM-*
+PATCH /institution-memberships/{id}/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,200,200,404,head deputy,see cases PERM-*
+PATCH /schools/{school}/academic-structure/campuses/{id}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+PATCH /schools/{school}/academic-structure/years/{id}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+PATCH /schools/{school}/academic-structure/terms/{id}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+PATCH /schools/{school}/academic-structure/streams/{id}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+PATCH /schools/{school}/academic-structure/scales/{id}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+PATCH /schools/{school}/academic-structure/frameworks/{id}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+PATCH /national-exams/applications/{app}/,one of the audit's records,401,403,403,403,403,404,404,409,403,403,403,403,404,403,403,403,403,indep,see cases PERM-*
+PATCH /teacher/learners/cohorts/{id}/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,404,403,403,404,404,403,,NOT RUN
+PATCH /teacher/class-spaces/{id}/,record 1 of the seed,401,404,404,404,404,403,403,403,403,403,403,404,403,403,404,404,403,,NOT RUN
+PATCH /lessons/lesson/{id}/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,200,403,403,200,200,404,teacher head deputy,see cases PERM-*
+PATCH /lessons/lesson-note/{id}/,record 1 of the seed,401,404,404,404,400,403,404,404,404,404,403,404,404,404,404,404,404,seed_institution,see cases PERM-*
+PATCH /live-sessions/live-session/{id}/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,200,403,403,200,200,404,teacher head deputy,see cases PERM-*
+PATCH /live-sessions/missed-recovery/{id}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+PATCH /schools/{school}/roster-imports/{id}/rows/{n}/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+PATCH /schools/{school}/library/items/{id}/,record 1 of the seed,401,403,403,403,404,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+PATCH /schools/{school}/timetable/lessons/{id}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+PATCH /schools/{school}/books/accounts/{id}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+PATCH /schools/{school}/books/entries/{id}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+PATCH /schools/{school}/books/suppliers/{id}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+PATCH /library/items/{id}/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,200,403,403,403,403,404,teacher,see cases PERM-*
+PATCH /library/notes/{note}/,one of the audit's records,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+PATCH /network/posts/{id}/question/,one of the audit's records,401,404,404,404,403,403,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+PATCH /teacher/courses/{id}/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,200,403,403,404,404,403,teacher,see cases PERM-*
+PATCH /teacher/courses/modules/{id}/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,400,403,403,404,404,403,teacher,see cases PERM-*
+PATCH /teacher/courses/lessons/{id}/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,200,403,403,404,404,403,teacher,see cases PERM-*
+PATCH /family/settings/guardians/{id}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,200,404,404,404,404,404,404,seed_parent,see cases PERM-*
+PATCH /family/messages/meetings/{id}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,200,404,404,404,404,404,404,seed_parent,see cases PERM-*
+PATCH /learner/project-board/{slug}/tasks/{taskId}/,record 1 of the seed,401,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,400,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+PATCH /learner/squads/{slug}/tasks/{taskId}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+PATCH /interventions/{id}/,record 1 of the seed,401,404,404,404,404,403,403,403,403,403,403,404,403,403,404,404,404,,NOT RUN
+PATCH /messages/threads/{id}/state/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,200,200,200,404,404,404,teacher learner parent,see cases PERM-*
+PATCH /teacher/study-recommendations/{rec}/,one of the audit's records,401,404,404,404,403,403,403,403,403,403,403,409,403,403,403,404,403,teacher,see cases PERM-*
+DELETE /scheduling/timetable/{id}/,record 1 of the seed,401,404,404,404,204,404,404,404,404,404,404,404,404,404,404,404,404,seed_institution,see cases PERM-*
+DELETE /learner/counselling/sessions/{id}/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+DELETE /learner/assignments/{ref}/uploads/{upload}/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,409,403,403,403,403,learner,see cases PERM-*
+DELETE /learner/subjects/{key}/activities/{activity}/attempt/files/{file}/,one of the audit's records,401,403,403,403,403,404,404,404,403,403,403,403,404,403,403,403,403,,NOT RUN
+DELETE /teacher/classes/{id}/photos/{photo}/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+DELETE /activities/templates/{id}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+DELETE /learner/video-lessons/{id}/saved/{list}/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+DELETE /learner/lesson/{id}/saved/,one of the audit's records,401,403,403,403,403,204,404,404,403,403,403,403,404,403,403,403,403,seed_student,see cases PERM-*
+DELETE /learner/practice-papers/{id}/save/,one of the audit's records,401,204,204,204,204,204,204,204,204,204,204,204,204,204,204,204,204,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+DELETE /teacher/class-spaces/{id}/,record 1 of the seed,401,404,404,404,404,403,403,403,403,403,403,404,403,403,404,404,403,,NOT RUN
+DELETE /teacher/library/files/{id}/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,204,403,403,404,404,403,teacher,see cases PERM-*
+DELETE /teacher/library/files/{id}/favorite/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,404,403,403,404,404,403,,NOT RUN
+DELETE /teacher/grading/submissions/{id}/draft/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,204,403,403,404,404,403,teacher,see cases PERM-*
+DELETE /schools/{school}/co-curricular/{activity}/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+DELETE /schools/{school}/counselling/counsellors/{user}/,record 1 of the seed,401,403,403,403,200,403,403,403,403,403,403,403,403,403,403,403,403,seed_institution,see cases PERM-*
+DELETE /co-curricular/{activity}/members/{learner}/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+DELETE /co-curricular/{activity}/turns/{turn}/,one of the audit's records,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+DELETE /curriculum/schemes/{id}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+DELETE /curriculum/lesson-plans/{id}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+DELETE /curriculum/coverage/exemptions/{id}/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,404,,NOT RUN
+DELETE /curriculum/alignment/{kind}/{ref}/mappings/{mapping}/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,404,,NOT RUN
+DELETE /lessons/lesson/{id}/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,409,403,403,409,409,404,teacher head deputy,see cases PERM-*
+DELETE /lessons/lesson/{id}/quick-check/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,200,403,403,200,200,404,teacher head deputy,see cases PERM-*
+DELETE /lessons/lesson-note/{id}/,record 1 of the seed,401,404,404,404,204,404,404,404,404,404,404,404,404,404,404,404,404,seed_institution,see cases PERM-*
+DELETE /lessons/lesson-recording/{id}/,one of the audit's records,401,404,404,404,204,404,404,404,404,404,404,404,404,404,404,404,404,seed_institution,see cases PERM-*
+DELETE /live-sessions/live-session/{id}/questions/{question}/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,404,403,403,404,404,404,,NOT RUN
+DELETE /live-sessions/session-reminder/{id}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+DELETE /schools/{school}/library/items/{id}/,record 1 of the seed,401,403,403,403,404,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+DELETE /schools/{school}/timetable/lessons/{id}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+DELETE /schools/{school}/settings/people/{membership}/,record 1 of the seed,401,403,403,403,403,403,403,403,403,403,403,403,403,403,404,404,403,,NOT RUN
+DELETE /schools/{school}/books/accounts/{id}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,403,,NOT RUN
+DELETE /schools/{school}/learners/{learner}/badge/,record 1 of the seed,401,403,403,403,204,403,403,403,403,403,403,403,403,403,403,403,403,seed_institution,see cases PERM-*
+DELETE /library/items/{id}/,one of the audit's records,401,404,404,404,404,404,403,404,403,404,404,404,404,404,404,404,404,,NOT RUN
+DELETE /library/notes/{note}/,one of the audit's records,401,404,404,404,404,204,404,404,404,404,404,404,404,404,404,404,404,seed_student,see cases PERM-*
+DELETE /library/items/{id}/bookmarks/{page}/,one of the audit's records,401,404,404,404,404,404,204,404,204,404,404,404,404,404,404,404,404,second parent2,see cases PERM-*
+DELETE /library/highlights/{highlight}/,one of the audit's records,401,404,404,404,404,404,204,404,404,404,404,404,404,404,404,404,404,second,see cases PERM-*
+DELETE /offline/devices/{id}/,record 1 of the seed,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+DELETE /offline/licenses/{id}/,record 1 of the seed,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+DELETE /library/items/{id}/share/{class}/,one of the audit's records,401,403,403,403,403,403,403,403,403,403,403,404,403,403,404,404,403,,NOT RUN
+DELETE /library/items/{id}/save/,one of the audit's records,401,404,404,404,404,404,200,404,200,404,404,404,404,404,404,404,404,second parent2,see cases PERM-*
+DELETE /network/schools/{id}/save/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+DELETE /bootcamps/{id}/save/,record 1 of the seed,401,204,204,204,204,204,204,204,204,204,204,204,204,204,204,204,204,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+DELETE /open-classes/{id}/save/,record 1 of the seed,401,403,403,403,403,204,204,204,403,403,403,403,204,403,403,403,403,seed_student second indep learner,see cases PERM-*
+DELETE /teacher-application/documents/{id}/,record 1 of the seed,401,404,404,404,403,403,403,403,403,403,403,404,403,403,403,404,403,,NOT RUN
+DELETE /network/posts/{id}/reactions/{kind}/,one of the audit's records,401,404,404,404,204,204,404,404,404,404,404,404,404,404,404,404,404,seed_institution seed_student,see cases PERM-*
+DELETE /network/schools/{id}/follow/,record 1 of the seed,401,204,204,204,204,204,204,204,204,204,204,204,204,204,204,204,204,unassigned tutor seed_teacher_math seed_institution seed_student second indep parent2 revoked seed_parent teacher learner parent head deputy seed_admin,see cases PERM-*
+DELETE /teacher/courses/files/{id}/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,404,403,403,404,404,403,,NOT RUN
+DELETE /teacher/courses/modules/{id}/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,409,403,403,404,404,403,teacher,see cases PERM-*
+DELETE /teacher/courses/lessons/{id}/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,409,403,403,404,404,403,teacher,see cases PERM-*
+DELETE /family/settings/guardians/{id}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,204,404,404,404,404,404,404,seed_parent,see cases PERM-*
+DELETE /family/messages/meetings/{id}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,204,404,404,404,404,404,404,seed_parent,see cases PERM-*
+DELETE /teacher/earnings/methods/{id}/,record 1 of the seed,401,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,404,,NOT RUN
+DELETE /teacher/calendar/events/{id}/,one of the audit's records,401,404,404,404,404,403,403,403,403,403,403,204,403,403,404,404,403,teacher,see cases PERM-*

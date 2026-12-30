@@ -1,0 +1,1402 @@
+[
+ {
+  "id": "A01",
+  "title": "Twelve activity saves at once stop the server for everyone",
+  "cause": "activities/learner.go change and 18 more functions of that package, and classsquads/cases.go decide, hold a transaction and ask the pool for a second connection",
+  "fix": "Do the permission reads on the transaction's own connection, or before it opens",
+  "test": "Go: 3 times the pool size saves at once on a 4-connection pool all succeed; a source check that nothing inside BeginFunc uses the pool",
+  "draw": false,
+  "cases": [
+   "LOAD-activity-save",
+   "LOAD-activity-groups"
+  ]
+ },
+ {
+  "id": "A02",
+  "title": "Any teacher of a school can read, change and assess activity and project work of learners they do not teach",
+  "cause": "activities/store.go assessorRoles and mayManage, activities.sql AssessableAttempt: same school is enough",
+  "fix": "Require that the teacher owns the work, teaches that class, or leads the school",
+  "test": "Go: unassigned teacher gets 404 on every activity, attempt, project and follow-up operation; class teacher and head still pass",
+  "draw": false,
+  "cases": [
+   "PERM-project-staff",
+   "PERM-activity-staff"
+  ]
+ },
+ {
+  "id": "A03",
+  "title": "A published report card can be changed, and is open to every member of staff",
+  "cause": "the older grading/reports/{id} route checks only the school",
+  "fix": "Limit reading to the learner's teachers and leaders; refuse any change to a published card except the correction route",
+  "test": "Go: unassigned teacher 404; PATCH on a published card 409 for everyone",
+  "draw": false,
+  "cases": [
+   "RPT-remark",
+   "PERM-card-remark",
+   "RPT-staff-read"
+  ]
+ },
+ {
+  "id": "A04",
+  "title": "Approved report-card marks can still change, and a card can be withdrawn without reason or history",
+  "cause": "schoolreportcards marks.go:102, signoffs.go",
+  "fix": "A changed mark clears the approvals; withdrawing asks for a reason and keeps the edition",
+  "test": "Go: mark after approval reopens sign-off; withdraw and publish again gives edition 2",
+  "draw": false,
+  "cases": [
+   "RPT-after-approval",
+   "RPT-withdraw"
+  ]
+ },
+ {
+  "id": "A05",
+  "title": "A published report card cannot be corrected from any page, and an old one is called genuine",
+  "cause": "corrections.go has no screen; verify.go does not look for a later edition",
+  "fix": "Draw the correction box; the public check says \"replaced by a corrected edition\"",
+  "test": "Go verify; browser correction by the deputy",
+  "draw": true,
+  "cases": [
+   "J09c-screen",
+   "RPT-old-genuine"
+  ]
+ },
+ {
+  "id": "A06",
+  "title": "Report card figures are wrong or misleading",
+  "cause": "reports: activity marks ignored in favour of levels; coursework line shows 0 while the total sits in the exam box; year taken from the term's first day; green tick while marks are missing",
+  "fix": "Use the mark where one was given; put coursework in its own line; take the year from the academic year; show missing as missing",
+  "test": "Go known-answer tests from the audit's figures",
+  "draw": false,
+  "cases": [
+   "RPT-proposal",
+   "RPT-split",
+   "RPT-year",
+   "RPT-empty"
+  ]
+ },
+ {
+  "id": "A07",
+  "title": "A learner is not told that their report card is published",
+  "cause": "only linked parents get the notice",
+  "fix": "Tell the learner too",
+  "test": "Go: notice to learner with no parent",
+  "draw": false,
+  "cases": [
+   "RPT-learner-told"
+  ]
+ },
+ {
+  "id": "A08",
+  "title": "The report card PDF has a line through its heading row and no QR code",
+  "cause": "card PDF drawing",
+  "fix": "Fix the row and draw the QR code",
+  "test": "Go: PDF has the QR image; picture compared by eye",
+  "draw": false,
+  "cases": [
+   "RPT-pdf"
+  ]
+ },
+ {
+  "id": "A09",
+  "title": "A marked assignment gives no evidence for a learning outcome, and the Skill Tree, plan and next steps ignore it",
+  "cause": "the rubric is never tied to outcomes; mastery_engine.py wants published Maple assessments per topic",
+  "fix": "Let a rubric line name its outcome and level; count teacher-assessed work as evidence; say when evidence is not enough",
+  "test": "Python and Go: Liam's 15/20 and 9/10 give the expected level on topics 72 and 82; never a zero for untested topics",
+  "draw": true,
+  "cases": [
+   "MRK-outcome",
+   "J08b",
+   "J08c",
+   "J08d",
+   "TCH-intel",
+   "SUBJ-notstarted",
+   "MRK-gap",
+   "TREE-five"
+  ]
+ },
+ {
+  "id": "A10",
+  "title": "Topics and subjects nobody assessed read as 0%, \"On track\", \"Developing\" or \"Needs attention\"",
+  "cause": "averages treat missing as zero",
+  "fix": "Say \"Not assessed yet\" and leave them out of averages",
+  "test": "Go and Python: no evidence gives null, not 0",
+  "draw": false,
+  "cases": [
+   "PLAN-level",
+   "PLAN-zero",
+   "TCH-ontrack",
+   "TCH-zero",
+   "TCH-assessed"
+  ]
+ },
+ {
+  "id": "A11",
+  "title": "A teacher cannot see a learner's gaps or class on the learners pages",
+  "cause": "the cohort heatmap is a separate typed table with no way to choose a class",
+  "fix": "Draw the heatmap from recorded evidence for the teacher's own classes; choose a class in the box",
+  "test": "Go: heatmap equals Skill Tree for the same learner; browser: teacher of 112 sees Liam's gap",
+  "draw": true,
+  "cases": [
+   "J05a",
+   "TCH-heatmap",
+   "PT-heat-scores",
+   "CLS-create",
+   "CLS-list"
+  ]
+ },
+ {
+  "id": "A12",
+  "title": "\"Send Pack\", \"Send Update\", support groups and catch-up only write a log line",
+  "cause": "heatmap actions and learner card have no delivery",
+  "fix": "Set real work, a real message and a real group, or use the study recommendation that exists",
+  "test": "Go: learner gets the task, parent gets the message, once",
+  "draw": true,
+  "cases": [
+   "PT06",
+   "PT-parent-update",
+   "PT07",
+   "TCH-catchup"
+  ]
+ },
+ {
+  "id": "A13",
+  "title": "An imported learner is placed in no class and cannot sign in",
+  "cause": "importer drops the class; BadgesCard is drawn by no page",
+  "fix": "Place the learner in the class named; show the badges page and a way to it",
+  "test": "Go import; browser: imported learner signs in by badge and sees the class",
+  "draw": true,
+  "cases": [
+   "J01e-class",
+   "J01e-place",
+   "J01e-signin",
+   "J01g"
+  ]
+ },
+ {
+  "id": "A14",
+  "title": "The learner import hides what is wrong",
+  "cause": "only \"Missing email\" is said; birth date and unknown class dropped",
+  "fix": "Report every wrong field per row and refuse the row",
+  "test": "Go import table test",
+  "draw": false,
+  "cases": [
+   "J01e-invalid"
+  ]
+ },
+ {
+  "id": "A15",
+  "title": "A school cannot give a class its subject and teacher",
+  "cause": "no page or operation makes a subject class",
+  "fix": "Draw it on the Academic Structure page",
+  "test": "Go and browser: S1 Mathematics with its teacher appears in the teacher's form",
+  "draw": true,
+  "cases": [
+   "J01b"
+  ]
+ },
+ {
+  "id": "A16",
+  "title": "The timetable offers no compulsory subjects, double-books a class's learners, and teachers and learners never see it",
+  "cause": "reads school_subject_offerings, which holds electives only; clash check by class id only",
+  "fix": "Offer the class's subjects; check learners in common; show it to teachers and learners",
+  "test": "Go: clash between stream and subject class refused; browser: both see the lesson",
+  "draw": true,
+  "cases": [
+   "J01c",
+   "SR01"
+  ]
+ },
+ {
+  "id": "A17",
+  "title": "Sign-up steps for a school and a parent contradict each other",
+  "cause": "the school starts unverified though its founder was; the claim page asks for a parent account that sign-up will not make",
+  "fix": "Carry the founder's verification over; let the claim make the parent account",
+  "test": "Go; browser from the paper card to the child's page",
+  "draw": true,
+  "cases": [
+   "J01a",
+   "J01f-claim"
+  ]
+ },
+ {
+  "id": "A18",
+  "title": "People are signed in with an unconfirmed email unless a setting is turned on",
+  "cause": "REQUIRE_EMAIL_VERIFICATION is off by default and production starts without it",
+  "fix": "Refuse to start in production without it",
+  "test": "Go configuration test",
+  "draw": false,
+  "cases": [
+   "AUTH01-gate"
+  ]
+ },
+ {
+  "id": "A19",
+  "title": "After a password reset, sessions opened before it keep working",
+  "cause": "the reset does not end older refresh tokens",
+  "fix": "End every session of the person on reset",
+  "test": "Go: old refresh token 401 after reset",
+  "draw": false,
+  "cases": [
+   "AUTH07"
+  ]
+ },
+ {
+  "id": "A20",
+  "title": "Signing in again loses the page the person was on, and gives no reason",
+  "cause": "sign-in ignores the return address",
+  "fix": "Return to the page; say that the sign-in ran out",
+  "test": "browser",
+  "draw": true,
+  "cases": [
+   "AUTH11",
+   "AUTH09"
+  ]
+ },
+ {
+  "id": "A21",
+  "title": "Sign-up shows one error at a time, away from its field",
+  "cause": "SignUpCard.tsx:182",
+  "fix": "Show each error by its field and focus the first",
+  "test": "jest",
+  "draw": false,
+  "cases": [
+   "AUTH04"
+  ]
+ },
+ {
+  "id": "A22",
+  "title": "The activity form falls back to an old form without saying why",
+  "cause": "no subject class, so the approved form finds no class",
+  "fix": "Say what is missing and who sets it; keep one form",
+  "test": "jest and browser",
+  "draw": false,
+  "cases": [
+   "J02-form"
+  ]
+ },
+ {
+  "id": "A23",
+  "title": "Setting work tells nobody",
+  "cause": "publishing an activity, sharing a file, placing in a squad, opening a follow-up or a timed paper sends no notice",
+  "fix": "One notice per learner, once, for each; and a line on Home and Assignments",
+  "test": "Go: one notice per learner, none on a second publish",
+  "draw": false,
+  "cases": [
+   "J02-told",
+   "ACT-publish-told",
+   "J02b",
+   "SQD-told",
+   "SQ-role-told",
+   "FUP-open-told",
+   "AL04",
+   "COC-told",
+   "ARR-told"
+  ]
+ },
+ {
+  "id": "A24",
+  "title": "A teacher is not told that work, a proposal or a review decision is waiting",
+  "cause": "no notice for activity hand-ins, project proposals, library or course review; the counter reads assignments only",
+  "fix": "Send them and count all waiting work",
+  "test": "Go; browser: header count matches",
+  "draw": false,
+  "cases": [
+   "ACT-told",
+   "PJ-teacher-told",
+   "PUB05",
+   "PUB-told",
+   "VID-publish-told",
+   "PLN-told"
+  ]
+ },
+ {
+  "id": "A25",
+  "title": "A parent cannot see set work or how to help",
+  "cause": "GET /parent/children/{id}/study-support/ is called by no page",
+  "fix": "Draw it on the child's page",
+  "test": "browser",
+  "draw": true,
+  "cases": [
+   "J02c",
+   "PAR-nowork"
+  ]
+ },
+ {
+  "id": "A26",
+  "title": "A message from a teacher cannot be answered, and a parent cannot start one",
+  "cause": "no thread is opened; the parent's list has nobody to choose",
+  "fix": "Open a thread; list the child's teachers",
+  "test": "Go and browser",
+  "draw": true,
+  "cases": [
+   "MSG-family",
+   "PT03"
+  ]
+ },
+ {
+  "id": "A27",
+  "title": "An assignment cannot be edited, withdrawn or returned, and a saved draft is lost",
+  "cause": "no control; the server has no return operation",
+  "fix": "Add open, edit, publish, delete, withdraw and return with a note",
+  "test": "Go and browser",
+  "draw": true,
+  "cases": [
+   "AN-draft",
+   "AN-edit",
+   "J06a",
+   "MRK-draft"
+  ]
+ },
+ {
+  "id": "A28",
+  "title": "Twelve topics and eight outcomes are all the assignment form shows",
+  "cause": "CreateAssignmentModal.tsx:504 and :526 cut the lists",
+  "fix": "Show them all with a search",
+  "test": "jest with 14 topics",
+  "draw": false,
+  "cases": [
+   "ASN-topics",
+   "ASN-outcomes"
+  ]
+ },
+ {
+  "id": "A29",
+  "title": "A book or link attached to an assignment never reaches the learner, and a teacher cannot attach their own file",
+  "cause": "assignmentwork/brief.go has no field for them; the list is six fixed titles",
+  "fix": "Send them; draw where the learner opens them; offer the teacher's library",
+  "test": "Go and browser",
+  "draw": true,
+  "cases": [
+   "AE01",
+   "ASN-attach-own"
+  ]
+ },
+ {
+  "id": "A30",
+  "title": "Options in the assignment form do nothing",
+  "cause": "nothing reads any of the four",
+  "fix": "Remove what nothing reads, with approval; never offer an AI-use guess",
+  "test": "jest",
+  "draw": false,
+  "cases": [
+   "ASN-dead-options"
+  ]
+ },
+ {
+  "id": "A31",
+  "title": "A learner's second attempt hides the first, and quick comments, strategies and expectations are never shown",
+  "cause": "the answer carries only the latest; no page reads the others",
+  "fix": "Show each attempt and what was kept",
+  "test": "Go and browser",
+  "draw": true,
+  "cases": [
+   "J06b",
+   "MRK-quick",
+   "MRK-plan"
+  ]
+ },
+ {
+  "id": "A32",
+  "title": "The same mark is worded two ways, by Kenyan bands, in a Ugandan school",
+  "cause": "grading-data.ts:209 and judge.go:101",
+  "fix": "One wording from the learner's curriculum",
+  "test": "Go and jest: 15/20 gives one word for both",
+  "draw": false,
+  "cases": [
+   "MRK-label"
+  ]
+ },
+ {
+  "id": "A33",
+  "title": "A released mark can change with no reason",
+  "cause": "the server accepts it and the page never asks",
+  "fix": "Ask for the reason and refuse without it",
+  "test": "Go 400 without a reason",
+  "draw": true,
+  "cases": [
+   "SM09"
+  ]
+ },
+ {
+  "id": "A34",
+  "title": "A late answer is not marked late",
+  "cause": "no page says so and no rule is shown",
+  "fix": "Show \"Late\" to both",
+  "test": "Go and browser",
+  "draw": true,
+  "cases": [
+   "SM03"
+  ]
+ },
+ {
+  "id": "A35",
+  "title": "An older piece of work is scored on different criteria from others in its class",
+  "cause": "the seed gives one submission its own rubric",
+  "fix": "Read the assignment's rubric for everyone",
+  "test": "Go",
+  "draw": false,
+  "cases": [
+   "MRK-criteria"
+  ]
+ },
+ {
+  "id": "A36",
+  "title": "The figures of a task are left out, so the task cannot be done",
+  "cause": "activity facts, materials and output reach the browser and are not drawn (84 of 194)",
+  "fix": "Draw them",
+  "test": "jest over every published activity",
+  "draw": true,
+  "cases": [
+   "ACT-facts",
+   "ACT-task"
+  ]
+ },
+ {
+  "id": "A37",
+  "title": "A returned activity cannot be improved",
+  "cause": "the page keeps the handed-in state",
+  "fix": "Open the answer again with the teacher's note",
+  "test": "browser",
+  "draw": false,
+  "cases": [
+   "ACT-returned"
+  ]
+ },
+ {
+  "id": "A38",
+  "title": "An activity can be published with no outcome, and assesses nothing",
+  "cause": "no check on publishing",
+  "fix": "Refuse, saying which criterion has none",
+  "test": "Go",
+  "draw": false,
+  "cases": [
+   "ACT-nooutcome"
+  ]
+ },
+ {
+  "id": "A39",
+  "title": "In examination conditions the page still shows prompts and strategies",
+  "cause": "the page's stock prompts are not switched off",
+  "fix": "Show none",
+  "test": "jest",
+  "draw": false,
+  "cases": [
+   "ACT-exam"
+  ]
+ },
+ {
+  "id": "A40",
+  "title": "Handing in an activity or a paper happens on one press",
+  "cause": "no question before the last step",
+  "fix": "Ask first, naming what is blank",
+  "test": "browser",
+  "draw": true,
+  "cases": [
+   "ACT-submit",
+   "PP-submit-blank"
+  ]
+ },
+ {
+  "id": "A41",
+  "title": "Follow-up plans reach neither the parent, the calendar nor the learner's retention date",
+  "cause": "saved and read by nothing",
+  "fix": "Send, show and open them on the day",
+  "test": "Go with a moved clock; browser",
+  "draw": true,
+  "cases": [
+   "FUP-notices",
+   "FUP-retention",
+   "J08e"
+  ]
+ },
+ {
+  "id": "A42",
+  "title": "A compulsory follow-up never opened is called completed",
+  "cause": "completed when its sibling is assessed",
+  "fix": "Complete each task by its own work",
+  "test": "Go",
+  "draw": false,
+  "cases": [
+   "FUP-done"
+  ]
+ },
+ {
+  "id": "A43",
+  "title": "A squad session cannot be planned or answered by anyone on a page",
+  "cause": "the server has it; no control does",
+  "fix": "Draw plan, move, close and answer",
+  "test": "browser",
+  "draw": true,
+  "cases": [
+   "J07a",
+   "SQ11",
+   "SQD-session",
+   "SQD-start-written"
+  ]
+ },
+ {
+  "id": "A44",
+  "title": "Squad invitations, asking to join and leaving have no page",
+  "cause": "direct placement only",
+  "fix": "Draw them after the owner's answer on invitations",
+  "test": "browser",
+  "draw": true,
+  "cases": [
+   "SQ02",
+   "SQ03",
+   "SQ04",
+   "SQ05"
+  ]
+ },
+ {
+  "id": "A45",
+  "title": "A finished practice paper cannot be opened again, has no worked solutions, and gives the wrong size",
+  "cause": "no address for a marked sitting; steps empty; header fixed",
+  "fix": "Open the marked sitting; write the steps; count from the questions",
+  "test": "Go and browser",
+  "draw": true,
+  "cases": [
+   "PP-reopen",
+   "PP-solution",
+   "PP-marks",
+   "PP04",
+   "PP-withdrawn"
+  ]
+ },
+ {
+  "id": "A46",
+  "title": "An answer chosen while offline shows as saved and is lost",
+  "cause": "the paper page does not queue it",
+  "fix": "Keep it on the device, send it on return, and say so",
+  "test": "browser with the connection cut",
+  "draw": true,
+  "cases": [
+   "PP05"
+  ]
+ },
+ {
+  "id": "A47",
+  "title": "Papers are labelled UNEB, and offered to the wrong year",
+  "cause": "board column shows UNEB; no filter by level",
+  "fix": "Label as Maple practice; show the learner's level",
+  "test": "jest and Go",
+  "draw": false,
+  "cases": [
+   "PP-label",
+   "PLAN-uneb-words"
+  ]
+ },
+ {
+  "id": "A48",
+  "title": "A teacher cannot set a timed paper or mark written answers",
+  "cause": "no page; every question is multiple choice",
+  "fix": "Draw both",
+  "test": "Go and browser",
+  "draw": true,
+  "cases": [
+   "PP08-screen",
+   "PP09"
+  ]
+ },
+ {
+  "id": "A49",
+  "title": "A class cannot be scheduled for its learners, moved or cancelled from a page",
+  "cause": "HostViews and Schedule a Session do not name the class",
+  "fix": "Choose the class; add move and cancel",
+  "test": "Go and browser: learners see it and are told",
+  "draw": true,
+  "cases": [
+   "VID05",
+   "VID06",
+   "VID07"
+  ]
+ },
+ {
+  "id": "A50",
+  "title": "The live class page says LIVE early and counts people who are not there",
+  "cause": "sample figures in the host view",
+  "fix": "Read attendance",
+  "test": "jest",
+  "draw": false,
+  "cases": [
+   "VID-host"
+  ]
+ },
+ {
+  "id": "A51",
+  "title": "A video lesson forgets where it stopped, is not counted by the course, and says nothing when it cannot load",
+  "cause": "player ignores the kept place; course/course.go:229 counts attendance",
+  "fix": "Start at the kept place; count watching; show an error",
+  "test": "browser",
+  "draw": true,
+  "cases": [
+   "VID03",
+   "VID-course",
+   "VID-play",
+   "VID-broken"
+  ]
+ },
+ {
+  "id": "A52",
+  "title": "A course has no Next or Previous, and Continue opens an empty course",
+  "cause": "no link between lessons; stream class chosen",
+  "fix": "Add them; open the last work",
+  "test": "browser",
+  "draw": true,
+  "cases": [
+   "SUBJ04",
+   "AUTH10"
+  ]
+ },
+ {
+  "id": "A53",
+  "title": "A course a teacher publishes cannot be opened by any learner",
+  "cause": "catalogue page exists only as a public page; no learner page reads it",
+  "fix": "Draw the learner's course page and list it",
+  "test": "browser: teacher publishes, Maple approves, learner watches",
+  "draw": true,
+  "cases": [
+   "VID10"
+  ]
+ },
+ {
+  "id": "A54",
+  "title": "A course can go live blank, or change after approval, unchecked",
+  "cause": "publish.go checks no fields; later edits skip review",
+  "fix": "Require title, subject and level; send changes back to review",
+  "test": "Go",
+  "draw": false,
+  "cases": [
+   "VID-publish-blank",
+   "VID-publish-after"
+  ]
+ },
+ {
+  "id": "A55",
+  "title": "The library leaves out most items, and its links and counts are wrong",
+  "cause": "page 2 never read; View All has no address; sample counts added",
+  "fix": "Rerun after the redesigned library (PR 66) merges",
+  "test": "browser",
+  "draw": false,
+  "cases": [
+   "LIB01",
+   "LIB02",
+   "LIB03",
+   "LIB04",
+   "LIB06",
+   "LIB-card-label",
+   "LIB-level",
+   "LIB-continue"
+  ]
+ },
+ {
+  "id": "A56",
+  "title": "The reader's tools column covers its last buttons",
+  "cause": "fixed width",
+  "fix": "Let the bar wrap",
+  "test": "browser at 1440 and 1024",
+  "draw": false,
+  "cases": [
+   "READ-toolbar"
+  ]
+ },
+ {
+  "id": "A57",
+  "title": "A teacher's upload keeps no subject, level, versions or sharing, and removing it warns nobody",
+  "cause": "the form and tabs do not ask or show them",
+  "fix": "Draw them",
+  "test": "Go and browser",
+  "draw": true,
+  "cases": [
+   "PUB01",
+   "PUB02",
+   "PUB08",
+   "PUB-share-tab",
+   "PUB09"
+  ]
+ },
+ {
+  "id": "A58",
+  "title": "When the free month ends everything is locked, though the page promises otherwise",
+  "cause": "lib/access/route.ts sends every paid page to /plans; the free allowance needs sample data",
+  "fix": "Keep open what the page promises, once the owner says what stays free",
+  "test": "jest and browser",
+  "draw": false,
+  "cases": [
+   "LIB08",
+   "ACC-paused-promise",
+   "ACC-free-allowance",
+   "ACC-link-lost"
+  ]
+ },
+ {
+  "id": "A59",
+  "title": "The Plans page says it was paid or asked for when nothing was sent",
+  "cause": "sample dialogs on a real page",
+  "fix": "Use the working Billing payment; send the extension request",
+  "test": "browser with the sandbox",
+  "draw": false,
+  "cases": [
+   "ACC-plans-pay",
+   "ACC-extension"
+  ]
+ },
+ {
+  "id": "A60",
+  "title": "Billing says \"No charge today\" and charges, and Pro cannot be bought after the free month",
+  "cause": "BillingDialogs.tsx, ended month treated as current",
+  "fix": "Say the charge; allow any plan once it has ended",
+  "test": "browser and Go",
+  "draw": false,
+  "cases": [
+   "ACC-nocharge",
+   "ACC-pro-off",
+   "ACC-preview-words"
+  ]
+ },
+ {
+  "id": "A61",
+  "title": "A payment, or a failed one, tells nobody",
+  "cause": "no notice",
+  "fix": "Send both",
+  "test": "Go",
+  "draw": false,
+  "cases": [
+   "ACC-pay-told"
+  ]
+ },
+ {
+  "id": "A62",
+  "title": "The server does not hold back paid work",
+  "cause": "only the page checks the plan",
+  "fix": "Check on the server too",
+  "test": "Go: 402 for papers, lessons and courses",
+  "draw": false,
+  "cases": [
+   "ACC-server"
+  ]
+ },
+ {
+  "id": "A63",
+  "title": "\"Someone made me feel unsafe\" is filed as an ordinary ticket",
+  "cause": "shared_pages.go looks for \"safety\"",
+  "fix": "Treat it as urgent, with four hours",
+  "test": "Go over every reason offered",
+  "draw": false,
+  "cases": [
+   "ADJ-unsafe"
+  ]
+ },
+ {
+  "id": "A64",
+  "title": "Nothing leads to the Report a concern form",
+  "cause": "no menu or help link",
+  "fix": "Link it from Help and More, with approval",
+  "test": "navigation test",
+  "draw": true,
+  "cases": [
+   "ADJ-concern-nolink"
+  ]
+ },
+ {
+  "id": "A65",
+  "title": "Career Compass's Programs page crashes",
+  "cause": "two components set each other's state (React error 185)",
+  "fix": "One owner of the choice",
+  "test": "jest and browser",
+  "draw": false,
+  "cases": [
+   "ADJ03-crash"
+  ]
+ },
+ {
+  "id": "A66",
+  "title": "My Plan's Career Path and Save Plan do nothing for a real learner",
+  "cause": "CareerPath.tsx:26 draws the sample only; Save Plan sends nothing",
+  "fix": "Draw the saved career; save the plan",
+  "test": "browser: reload keeps them",
+  "draw": true,
+  "cases": [
+   "PLAN-career-blank",
+   "PR02"
+  ]
+ },
+ {
+  "id": "A67",
+  "title": "A school is never shown an application, and the learner's notice leads nowhere",
+  "cause": "recruitment is in no menu; the notice's address has no page; status and reference wrong",
+  "fix": "Link it, tell the school, fix the address",
+  "test": "browser both sides",
+  "draw": true,
+  "cases": [
+   "ADJ-app-unseen",
+   "ADJ-offer-link",
+   "ADJ-app-ref",
+   "ADJ-offer-status"
+  ]
+ },
+ {
+  "id": "A68",
+  "title": "A teacher named as counsellor is locked out",
+  "cause": "lib roles.ts keeps the page for leaders",
+  "fix": "Open it to named counsellors",
+  "test": "browser and Go",
+  "draw": false,
+  "cases": [
+   "PT-counsel-page"
+  ]
+ },
+ {
+  "id": "A69",
+  "title": "The term-marks page cannot be reached or saved by the teacher",
+  "cause": "no link; the exam box refuses more than 80 while cards store 95",
+  "fix": "Link it; keep coursework and exam apart",
+  "test": "browser",
+  "draw": true,
+  "cases": [
+   "SR04"
+  ]
+ },
+ {
+  "id": "A70",
+  "title": "A term cannot be closed, and dates may overlap",
+  "cause": "no operation",
+  "fix": "Close and lock; refuse overlap",
+  "test": "Go",
+  "draw": true,
+  "cases": [
+   "SR08",
+   "SR-term-overlap"
+  ]
+ },
+ {
+  "id": "A71",
+  "title": "Learners cannot be promoted, transferred or withdrawn from a page",
+  "cause": "no page; class-enrollments is called by none",
+  "fix": "Draw it",
+  "test": "Go and browser",
+  "draw": true,
+  "cases": [
+   "SR09",
+   "WDR-screen"
+  ]
+ },
+ {
+  "id": "A72",
+  "title": "After leaving, a learner's marked work and its feedback no longer open",
+  "cause": "the subject check needs a current class",
+  "fix": "Let past work open for the learner, their former teacher and the school",
+  "test": "Go",
+  "draw": false,
+  "cases": [
+   "WDR-history",
+   "SUBJ-key"
+  ]
+ },
+ {
+  "id": "A73",
+  "title": "A parent's link cannot be ended, or made for a learner with no school",
+  "cause": "no page; claim codes come only from schools",
+  "fix": "Draw both",
+  "test": "Go and browser",
+  "draw": true,
+  "cases": [
+   "PAR-end-link",
+   "EX-guardian"
+  ]
+ },
+ {
+  "id": "A74",
+  "title": "A parent's notification switches and permissions change nothing",
+  "cause": "nothing outside Settings reads them",
+  "fix": "Read them before each notice",
+  "test": "Go: a switched-off notice is not sent",
+  "draw": false,
+  "cases": [
+   "PT10"
+  ]
+ },
+ {
+  "id": "A75",
+  "title": "A signed-in parent is shown the public digest page",
+  "cause": "the route does not look for a session",
+  "fix": "Show their digest",
+  "test": "browser",
+  "draw": true,
+  "cases": [
+   "PT02"
+  ]
+ },
+ {
+  "id": "A76",
+  "title": "An independent learner's home needs a school to fill",
+  "cause": "average and announcements are school-only",
+  "fix": "Draw it from their own practice",
+  "test": "browser",
+  "draw": true,
+  "cases": [
+   "IND-home",
+   "J10a",
+   "IND-streak"
+  ]
+ },
+ {
+  "id": "A77",
+  "title": "A learner with a school and their own study cannot switch between them",
+  "cause": "the box lists one mode",
+  "fix": "Draw the switch",
+  "test": "browser",
+  "draw": true,
+  "cases": [
+   "J10b"
+  ]
+ },
+ {
+  "id": "A78",
+  "title": "An existing learner cannot be invited to a school",
+  "cause": "no control",
+  "fix": "Draw it",
+  "test": "browser",
+  "draw": true,
+  "cases": [
+   "DUAL-invite"
+  ]
+ },
+ {
+  "id": "A79",
+  "title": "\"8,000\" is refused as an answer",
+  "cause": "number check",
+  "fix": "Accept separators",
+  "test": "jest and Go",
+  "draw": false,
+  "cases": [
+   "IND-comma"
+  ]
+ },
+ {
+  "id": "A80",
+  "title": "Notifications open the wrong page, and the school bell says 0",
+  "cause": "links to home pages; label reads a different count",
+  "fix": "Link the record; one count",
+  "test": "Go and jest",
+  "draw": false,
+  "cases": [
+   "ADJ-bell-school",
+   "ADJ-notice-teacher",
+   "ADJ-notice-parent",
+   "CUR-task-link",
+   "SQD-notice-404"
+  ]
+ },
+ {
+  "id": "A81",
+  "title": "A learner's approved network post is not shown to them, and no one is told",
+  "cause": "live-feed.ts:26-33 drops it",
+  "fix": "Keep it; send the notices",
+  "test": "jest and Go",
+  "draw": false,
+  "cases": [
+   "ADJ-net-lost",
+   "ADJ-net-told"
+  ]
+ },
+ {
+  "id": "A82",
+  "title": "Explore's cards open general lists",
+  "cause": "fixed links",
+  "fix": "Open the item",
+  "test": "jest",
+  "draw": false,
+  "cases": [
+   "ADJ01"
+  ]
+ },
+ {
+  "id": "A83",
+  "title": "A project can be changed after it is assessed",
+  "cause": "no lock",
+  "fix": "Lock, or ask for a reason",
+  "test": "Go",
+  "draw": false,
+  "cases": [
+   "PJ-after"
+  ]
+ },
+ {
+  "id": "A84",
+  "title": "Controls with no name for a screen reader",
+  "cause": "no role or label",
+  "fix": "Name them",
+  "test": "axe",
+  "draw": false,
+  "cases": [
+   "A11Y-teachlib",
+   "SR-register-names",
+   "TUT-verify-controls",
+   "CUR-cell-names",
+   "ATT-names",
+   "A11Y-axe"
+  ]
+ },
+ {
+  "id": "A85",
+  "title": "Layout breaks at some laptop and phone widths",
+  "cause": "fixed columns",
+  "fix": "Let them wrap",
+  "test": "browser at 1024 and 1440",
+  "draw": false,
+  "cases": [
+   "VIS-network-1024",
+   "IND-setup",
+   "SUBJ08",
+   "LAY-phone-cut",
+   "VIS-paper-title"
+  ]
+ },
+ {
+  "id": "A86",
+  "title": "Small faults in subjects and answers",
+  "cause": "see cases",
+  "fix": "See cases",
+  "test": "jest",
+  "draw": false,
+  "cases": [
+   "SUBJ02",
+   "AE05",
+   "AE07",
+   "AE12",
+   "FB07",
+   "SR-cover",
+   "PLN-nonote",
+   "COC-patron-search",
+   "WORDS-misleading",
+   "NAV-unmatched"
+  ]
+ },
+ {
+  "id": "A88",
+  "title": "Buttons that open the list already on the screen do nothing",
+  "cause": "live.tsx: the link chooses the tab that is open",
+  "fix": "Open the full list",
+  "test": "browser",
+  "draw": false,
+  "cases": [
+   "LIVE-all-links",
+   "ADJ-same-list"
+  ]
+ },
+ {
+  "id": "A87",
+  "title": "A teacher can open another teacher's assignment in the same school",
+  "cause": "the assessment route asks only for the school",
+  "fix": "Require the class or leadership",
+  "test": "Go",
+  "draw": false,
+  "cases": [
+   "PERM-assignment-read"
+  ]
+ },
+ {
+  "id": "A89",
+  "title": "A published and signed report card changes when a patron writes a record later",
+  "cause": "report/[id] reads the co-curricular record as it is now, not as published",
+  "fix": "Keep the words with the edition; a later record goes into a corrected edition",
+  "test": "Go: a record written after publishing is absent from edition 2",
+  "draw": false,
+  "cases": [
+   "RPT-late-record"
+  ]
+ },
+ {
+  "id": "A90",
+  "title": "\"Create Scheme of Work\" and \"Create Lesson Plan\" open other pages",
+  "cause": "links to /curriculum and /teach/studio",
+  "fix": "Open the forms they name",
+  "test": "browser",
+  "draw": false,
+  "cases": [
+   "PLN-shortcuts"
+  ]
+ },
+ {
+  "id": "A91",
+  "title": "Attendance can be saved for a meeting that has not happened",
+  "cause": "no check on the date",
+  "fix": "Refuse a future date",
+  "test": "Go",
+  "draw": false,
+  "cases": [
+   "COC-future"
+  ]
+ },
+ {
+  "id": "A92",
+  "title": "Papers a tutor sends are marked \"Verified\" before anyone opens them",
+  "cause": "TrustQueueViews.tsx:291 writes \"Verified\" beside every file unless the pre-screening marked it bad, and applications made on Maple are not pre-screened",
+  "fix": "Say \"Not checked yet\" until a reviewer opens and confirms each paper; refuse approval while the ID or certificate is unchecked",
+  "test": "jest and Go: a new application shows none verified, and approving with an unopened ID is refused",
+  "draw": false,
+  "cases": [
+   "TUT-verified-label"
+  ]
+ },
+ {
+  "id": "A93",
+  "title": "Maple's curriculum pages call things covered that are not",
+  "cause": "Development treats a subject with no topics as having no gaps; one assessment item makes an outcome covered",
+  "fix": "Say \"No topics yet\"; count an outcome as covered only when something teaches it, practises it and assesses it",
+  "test": "Go and jest: English S1 reads \"No topics yet\"; an outcome with one assessment item is not in the covered total",
+  "draw": false,
+  "cases": [
+   "CUR-no-topics-covered",
+   "CUR-covered-word"
+  ]
+ },
+ {
+  "id": "A94",
+  "title": "A library item approved for its class, topic and outcomes is still \"not mapped, Unverified\" in the curriculum review",
+  "cause": "the library's placement and review are kept apart from resource_alignments",
+  "fix": "Carry the approved placement and reviewer into the alignment record",
+  "test": "Go: approving a placed item leaves it mapped to the same outcomes",
+  "draw": false,
+  "cases": [
+   "CUR-two-records"
+  ]
+ },
+ {
+  "id": "A95",
+  "title": "The tutor application takes subject names Maple cannot match, and two of its messages are wrong",
+  "cause": "the list mixes exam names with curriculum subjects and takes any typed word; the phone check names the number when the code is missing; the refusal after approval says it is being reviewed",
+  "fix": "Offer the curriculum's subjects and map the older names; name the dialling code; close the boxes once approved",
+  "test": "Go and jest: a tutor who chose Core Mathematics is offered for Mathematics",
+  "draw": false,
+  "cases": [
+   "TUT-subject-names",
+   "TUT-phone-code",
+   "TUT-after-approval"
+  ]
+ },
+ {
+  "id": "A96",
+  "title": "Book report, Video-based activity and Past-paper practice have no place to choose the book, the video or the paper",
+  "cause": "no source field on the form, though the server keeps a book, chapter and pages",
+  "fix": "Add the source to the Details tab; refuse to publish without it",
+  "test": "Go and browser: a book report with no book is refused; with one, the learner opens it at its pages",
+  "draw": true,
+  "cases": [
+   "ACT-source-types"
+  ]
+ },
+ {
+  "id": "A97",
+  "title": "The school's \"Learner arrangements\" row does not open the arrangements",
+  "cause": "SchoolCurriculumCard.tsx links to /admin/academics only",
+  "fix": "Open the arrangements from the row",
+  "test": "browser",
+  "draw": false,
+  "cases": [
+   "ARR-row"
+  ]
+ },
+ {
+  "id": "A98",
+  "title": "On the teacher's Attendance page nine side items and three tabs open nothing, and Play plays nothing",
+  "cause": "AttendanceViews.tsx:292,329 only move the highlight; no recording is not said",
+  "fix": "Open what each names from the class's records; say there is no recording yet",
+  "test": "jest and browser: each opens its own content",
+  "draw": true,
+  "cases": [
+   "ATT-nav",
+   "ATT-play"
+  ]
+ },
+ {
+  "id": "A99",
+  "title": "A teacher cannot preview a course or a lesson",
+  "cause": "Preview opens the learner's address, which refuses teachers",
+  "fix": "Let the course's own teacher read it in preview, marked as a preview",
+  "test": "Go and browser",
+  "draw": false,
+  "cases": [
+   "SUBJ-preview"
+  ]
+ },
+ {
+  "id": "A100",
+  "title": "Share does nothing in a browser that cannot share",
+  "cause": "save-text.ts:24 drops the failure",
+  "fix": "Copy the link and say so; show the QR code where one is promised",
+  "test": "jest",
+  "draw": true,
+  "cases": [
+   "ADJ-share-silent"
+  ]
+ },
+ {
+  "id": "A101",
+  "title": "A career community's live session cannot be registered for",
+  "cause": "its id is not among the career events (mine.go:143), and the page says Registered first",
+  "fix": "Check it against the community's sessions; say Registered after it is saved",
+  "test": "Go and jest",
+  "draw": false,
+  "cases": [
+   "ADJ-community-register"
+  ]
+ },
+ {
+  "id": "A102",
+  "title": "A parent's attached file is made up, and dropped without a word",
+  "cause": "MessagesParts.tsx:140 attaches a fixed name; sendDirect ignores it",
+  "fix": "Let the parent choose a file, store it privately, show it to both; refuse what cannot be kept",
+  "test": "Go and browser: the teacher opens the same file",
+  "draw": false,
+  "cases": [
+   "PT-attach-file"
+  ]
+ },
+ {
+  "id": "A103",
+  "title": "A parent with no child linked has no menu and no way to sign out",
+  "cause": "the first-child card replaces the whole frame",
+  "fix": "Draw it inside the parent's frame",
+  "test": "browser",
+  "draw": false,
+  "cases": [
+   "PT-no-child"
+  ]
+ },
+ {
+  "id": "A104",
+  "title": "Printing claim cards again leaves the lost card working",
+  "cause": "new codes are added, old ones never ended",
+  "fix": "End a child's unused codes when a card is printed again, and say so",
+  "test": "Go",
+  "draw": false,
+  "cases": [
+   "ENR-claim-reprint"
+  ]
+ },
+ {
+  "id": "A105",
+  "title": "A sample live classroom with named people opens for anyone signed in",
+  "cause": "shared_pages.go:21 serves a stored sample by its address with no enrolment check",
+  "fix": "Retire the page and its operation, or serve it only to that class",
+  "test": "Go: a learner outside the class gets 404",
+  "draw": false,
+  "cases": [
+   "VID-sample-room"
+  ]
+ },
+ {
+  "id": "A106",
+  "title": "A parent's Academics page says no teacher has written, while Messages holds the teachers' messages",
+  "cause": "the card reads msg_threads only and the parent's own conversations are in parent_chat_messages (portal_academics_records.go:388)",
+  "fix": "Read both",
+  "test": "Go: a teacher's message in either place shows in the card",
+  "draw": false,
+  "cases": [
+   "VIS-parent-notes"
+  ]
+ },
+ {
+  "id": "A107",
+  "title": "A teacher who opens the learner's live page gets a page outside the approved design",
+  "cause": "learn/live.tsx draws a separate Teach live page for a teacher",
+  "fix": "Draw the approved teacher page, or send a teacher to Classes; Edwin chooses",
+  "test": "browser",
+  "draw": true,
+  "cases": [
+   "VIS-teach-live"
+  ]
+ },
+ {
+  "id": "A108",
+  "title": "Ways to sign in or link a child in the approved design are not on the real page",
+  "cause": "scanning a claim card or badge with the camera, and WhatsApp, phone, Google, Apple and passkey sign-in, were never connected",
+  "fix": "Connect the scanner first; the sign-in providers need accounts, so Edwin chooses which",
+  "test": "browser with a test camera picture",
+  "draw": false,
+  "cases": [
+   "VIS-claim-scan"
+  ]
+ },
+ {
+  "id": "A109",
+  "title": "A deployment not given the API's address when it runs shows a broken picture on the consent page",
+  "cause": "the web server draws pages itself and falls back to localhost:8080; docs/production-setup.md doesn't mention it",
+  "fix": "Fix the address into the build, or name the setting in the set-up steps",
+  "test": "build check",
+  "draw": false,
+  "cases": [
+   "SETUP-ssr-address"
+  ]
+ },
+ {
+  "id": "A110",
+  "title": "Registering for a career group session is refused while the page says Registered",
+  "cause": "group sessions are not in the list of events registrations are checked against (compass/mine.go:140), and the page changes before the answer",
+  "fix": "Accept group sessions in the check, and change the page only on a yes",
+  "test": "Go, app",
+  "draw": false,
+  "cases": [
+   "CAR-group-register"
+  ]
+ },
+ {
+  "id": "A111",
+  "title": "Adding a career event to My Plan is refused with a technical message",
+  "cause": "the step's id repeats one already in the plan (compass/mine.go:116)",
+  "fix": "Give each step its own id, and say when it is there already",
+  "test": "Go, app",
+  "draw": false,
+  "cases": [
+   "CAR-event-plan"
+  ]
+ },
+ {
+  "id": "A112",
+  "title": "Opening a class room that has no link does nothing",
+  "cause": "the 409 answer is dropped by the host page and the calendar",
+  "fix": "Show the server's words and where to add the link",
+  "test": "app",
+  "draw": false,
+  "cases": [
+   "LIVE-room-silent"
+  ]
+ },
+ {
+  "id": "A113",
+  "title": "Buttons are offered that the server always refuses",
+  "cause": "the page does not ask whether the action applies",
+  "fix": "Hide or relabel them for that kind of record",
+  "test": "app",
+  "draw": false,
+  "cases": [
+   "TS-network-decide",
+   "STO-public-unpublished",
+   "SQD-written-start"
+  ]
+ },
+ {
+  "id": "A114",
+  "title": "A button that can do nothing neither looks off nor says why",
+  "cause": "the press returns early with no message: an empty box, one page, one choice, or the limit reached",
+  "fix": "Turn it off, or say what is missing",
+  "test": "jest",
+  "draw": false,
+  "cases": [
+   "CTL-silent"
+  ]
+ },
+ {
+  "id": "A115",
+  "title": "The search box on every School Network page goes nowhere",
+  "cause": "NetworkFrame.tsx:192 draws the box with no action",
+  "fix": "Search posts, people and schools the person may see, or take the box out; Edwin chooses",
+  "test": "Go, browser",
+  "draw": true,
+  "cases": [
+   "NET-search"
+  ]
+ }
+]

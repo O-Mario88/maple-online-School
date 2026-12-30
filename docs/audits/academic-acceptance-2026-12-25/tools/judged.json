@@ -1,0 +1,5 @@
+{
+ "link|See All|Live Classes & CBC Timetable": {"status":"FAIL","severity":"P3","why":"On the tutor tab it opens the tab it is on (live.tsx), so nothing happens","defect":"A88"},
+ "link|View All|Live Classes & CBC Timetable": {"status":"FAIL","severity":"P3","why":"On the bootcamp tab it opens the tab it is on (live.tsx), so nothing happens","defect":"A88"},
+ "link|View All|Digital Library": {"status":"FAIL","severity":"P2","why":"No address and no action (LIB03)","defect":"A55"}
+}

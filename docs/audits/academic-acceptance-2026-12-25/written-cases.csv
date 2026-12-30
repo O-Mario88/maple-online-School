@@ -1,0 +1,227 @@
+module,id,role,device,route,what,must,status,met_by
+J,J01a,school_admin,desktop,/admin/onboarding,Create the school and set its term,"The school exists once, verified, with the term's dates",FAIL,J01a
+J,J01b,school_admin,desktop,/admin/academics,"Set the class, curriculum and subjects",S1 Mathematics on the NCDC curriculum is offered and the class shows it,MISSING,J01b
+J,J01c,school_admin,desktop,/admin/timetable,Put the class on the timetable,The teacher's and the learner's calendars show the lesson,FAIL,J01c
+J,J01d,school_admin,desktop,/admin/settings,Invite the teacher,The invited teacher joins from the email and has only this school's workspace,PASS,J01d
+J,J01e,school_admin,desktop,/admin/rosters,Enrol the learner,The learner is on the class roster once and sees the class,FAIL,J01e-class J01e-place
+J,J01f,school_admin,desktop,/admin/rosters,Issue the claim code and approve the guardian,The guardian sees this child and no other,FAIL,J01f-claim J01f-link
+J,J02a,teacher,desktop,/teach/library,Publish a resource to the class,Learners of the class can open exactly this version,PASS,J02a
+J,J02b,teacher,desktop,/teach/learners,Set a precise reading task with pages and a due date,"The learner is told once and the task names teacher, class, pages and date",FAIL,J02b
+J,J02c,parent,desktop,/family/academics,See the support note for the task,"The guardian sees what was set and the parent prompt, not the teacher's private note",MISSING,J02c
+J,J03a,learner,desktop,/learn/plan,Open the task from the notification,The right book opens at the set page,PASS,J02d-resume
+J,J03b,learner,desktop,/learn/library/:id,Read and bookmark,History and bookmark are kept on the server,PASS,J02d-resume
+J,J03c,learner,phone,/learn/library/:id,Resume on a second device,It opens at the same page with the bookmark,PASS,J02d-resume
+J,J03d,learner,desktop,/learn/progress,Compare mastery before and after reading,Assessed mastery has not moved,PASS,J03d
+J,J04a,learner,desktop,/learn/subjects/:key,Try practice with a known error,Marks equal the hand calculation and the wrong outcome is named,PASS,J04a
+J,J04b,learner,desktop,/learn/paper,Answer a past-paper question with a known error,Score equals the hand calculation; the solution follows the policy,PASS,J04b
+J,J05a,teacher,desktop,/teach/learners,See the gap,The gap names the outcome and its evidence,FAIL,J05a
+J,J05b,teacher,desktop,/teach/assignments/new,Set an assignment on the same skill,The learner of the class is told once; others are not,PASS,J05b
+J,J05c,learner,desktop,/learn/assignments/:id,"Open from the notification, work offline, reconnect, submit","One submission with the offline words, in the right teacher's queue",PASS,J05c
+J,J06a,teacher,desktop,/teach/grading/:assignmentId,Return it for correction,The learner is told and sees the note; no mark is released,MISSING,J06a
+J,J06b,learner,desktop,/learn/assignments/:id,Revise and resubmit,Both attempts are kept,FAIL,J06b
+J,J06c,teacher,desktop,/teach/grading/:assignmentId,Mark and release,The exact grade is the same on every screen that shows it,PASS,J06c
+J,J06d,parent,desktop,/family/academics,See the released mark,The guardian sees the mark only after release,PASS,J06d
+J,J07a,teacher,desktop,/teach/squads,Hold a Study Squad session on the weak skill,The learner takes part in the squad,MISSING,J07a
+J,J07b,learner,desktop,/learn/squads/:id,Do their own follow-up,The learner's own evidence is separate from the group's,PASS,J07b
+J,J08a,learner,desktop,/learn/assignments,Take a fresh reassessment,The mark is new evidence beside the old,PASS,J08a
+J,J08b,learner,desktop,/learn/progress,"Reconcile Progress, Skill Tree, My Plan and readiness","All agree with the evidence, worked out by hand",FAIL,J08b
+J,J08c,learner,desktop,/learn/plan,The next recommendation changes,It follows the documented policy,FAIL,J08c
+J,J08d,strong_learner,desktop,/learn/plan,A strong learner is offered harder work,"The next step is a challenge, not support",FAIL,J08d
+J,J08e,learner,desktop,/learn/plan,Delayed review,The skill is checked again after the set number of days,FAIL,J08e
+J,J09a,school_admin,desktop,/admin/report-cards,"Moderate, sign off twice and publish",Nobody outside staff sees the card before publication,PASS,J09a
+J,J09b,parent,desktop,/family/academics,Open the published card,"Teacher, school, learner and guardian read the same marks",PASS,J09b
+J,J09c,school_admin,desktop,/admin/report-cards,Correct a published mark,A new edition with a reason; the old one says replaced; parents are told once,PASS,J09c
+J,J10a,independent_learner,desktop,/learn/subjects,Repeat the learning steps without a school,"Practice, reading, plan and progress work and no school feature shows",FAIL,J10a
+J,J10b,dual_learner,desktop,/learn/home,Switch between personal and school work,Each context shows its own work only,MISSING,J10b
+J,J10c,school_admin,desktop,/admin/rosters,Withdraw the enrolment,School records close; personal history stays,PASS,J10c
+J,J10d,school_admin,desktop,/admin/rosters,Revoke the guardian,"Old links, caches and downloads no longer open",PASS,J10d
+AUTH,AUTH01,visitor,desktop,/sign-up,Sign up as an adult learner,"An account, one email, no access before verification",PASS,AUTH01
+AUTH,AUTH02,visitor,desktop,/sign-up,Sign up as a learner under 18,Everything waits for the guardian,PASS,AUTH02
+AUTH,AUTH03,visitor,desktop,/guardian-consent,Guardian agrees,Access opens; the choice is recorded,PASS,AUTH03
+AUTH,AUTH04,visitor,desktop,/sign-up,"Missing, invalid, short, duplicate and spaced values",Each error is beside its field and what was typed is kept,FAIL,AUTH04
+AUTH,AUTH05,visitor,desktop,/activate,"A used, wrong and expired link",A clear refusal and a way to ask again,PASS,AUTH05
+AUTH,AUTH06,visitor,desktop,/sign-in,"Wrong password, unknown email",The same words for both,PASS,AUTH06
+AUTH,AUTH07,visitor,desktop,/forgot-password,Reset the password,The old password and old sessions stop,FAIL,AUTH07
+AUTH,AUTH08,new_learner,desktop,/get-started,"Choose curriculum, class and subjects",Subjects and home follow the choice,PASS,AUTH08
+AUTH,AUTH09,learner,desktop,/,Session expires during work,Work is kept and the person signs in again to the same place,FAIL,AUTH09
+AUTH,AUTH10,learner,desktop,/,"Each home card, deadline and Continue Learning",Each opens the record it names,FAIL,AUTH10
+AUTH,AUTH11,learner,desktop,/sign-in,Open a deep link signed out,After sign-in the linked page opens,FAIL,AUTH11
+AUTH,AUTH12,learner,desktop,/,"Sign out, then Back",Nothing of the account shows,PASS,AUTH12
+AUTH,AUTH13,visitor,desktop,/qr-login,Sign in by phone code,Only the approved computer signs in,PASS,AUTH13
+SUBJ,SUBJ01,learner,desktop,/learn/subjects,The list of subjects,"Exactly the learner's classes and set-up, with right counts",PASS,SUBJ01
+SUBJ,SUBJ02,learner,desktop,/learn/subjects/:key,Each tab,Each lists the subject's own records,FAIL,SUBJ02
+SUBJ,SUBJ03,learner,desktop,/learn/subjects/:key,Topics in order with prerequisites,Order and count match the syllabus,PASS,SUBJ03
+SUBJ,SUBJ04,learner,desktop,/learn/course,Next and previous,They follow the course's order and keep the return place,FAIL,SUBJ04
+SUBJ,SUBJ05,learner,desktop,/learn/subjects/:key,A subject the learner does not take,"Not found, with a way back",PASS,SUBJ05
+SUBJ,SUBJ06,no_enrolment,desktop,/learn/subjects,No class and no set-up,The page asks to set up and says so,PASS,SUBJ06
+SUBJ,SUBJ07,learner,desktop,/learn/subjects/:key,A completed activity,It shows done and opens its result,PASS,SUBJ07
+SUBJ,SUBJ08,learner,phone,/learn/subjects/:key,The same on a phone,"Same records, no sideways scroll",FAIL,SUBJ08
+LIB,LIB01,learner,desktop,/learn/library,Every shelf and its count,Counts equal the scoped query,FAIL,LIB01
+LIB,LIB02,learner,desktop,/learn/library,Carousel both ways,Each arrow moves and stops at its end,FAIL,LIB02
+LIB,LIB03,learner,desktop,/learn/library,View All of each shelf,Each opens that shelf's list,FAIL,LIB03
+LIB,LIB04,learner,desktop,/learn/library,"Class, subject, topic and kind filters",Results match and the address keeps them,FAIL,LIB04
+LIB,LIB05,learner,desktop,/learn/library,"Search, sort, clear",Results match; clear restores,PASS,LIB05
+LIB,LIB06,learner,desktop,/learn/library,Paging,No repeats or gaps,FAIL,LIB06
+LIB,LIB07,learner,desktop,/learn/library,A missing cover and a long title,A cover stands in; the title is readable,PASS,LIB07
+LIB,LIB08,expired_learner,desktop,/learn/library,Access has expired,What stays free opens; the rest explains,FAIL,LIB08
+LIB,LIB09,outsider,desktop,/learn/library/:id,Another school's private book,"Not found, with no title shown",PASS,LIB09
+LIB,LIB10,learner,desktop,/learn/library/read,Old address,It forwards to the library,PASS,LIB10
+READ,READ01,learner,desktop,/learn/library/:id,"Contents, exact page, previous and next",The right page shows,PASS,READ01
+READ,READ02,learner,desktop,/learn/library/:id,Search in the book,"Hits, count and marks are right",NOT RUN,READ02
+READ,READ03,learner,desktop,/learn/library/:id,"Zoom, appearance, full width",Kept while reading,NOT RUN,READ03
+READ,READ04,learner,desktop,/learn/library/:id,"Highlight, note, edit, delete",Kept after reload and on a second device,NOT RUN,READ04
+READ,READ05,learner,desktop,/learn/library/:id,Bookmarks,"Added, listed, removed",PASS,J02d-resume
+READ,READ06,learner,desktop,/learn/library/:id,Last place,Resumes on this and another device,PASS,J02d-resume
+READ,READ07,learner,desktop,/learn/library/:id,Finish too early,Refused with the reason,NOT RUN,READ07
+READ,READ08,learner,native,/learn/offline,"Save offline, reopen, delete, expire",The licence rules hold,NOT RUN,READ08
+READ,READ09,learner,native,/learn/offline,Interrupted download,Nothing half-saved opens,NOT RUN,READ09
+READ,READ10,learner,desktop,/learn/library/:id,Two devices edit a note,Both edits are kept or the clash is shown,NOT RUN,READ10
+READ,READ11,learner,desktop,/learn/library/:id,The file itself,The bytes are the uploaded book; no address works without access,PASS,READ11
+PUB,PUB01,teacher,desktop,/teach/library,"Upload with title, subject, level",Kept as a draft of the teacher's own,FAIL,PUB01
+PUB,PUB02,teacher,desktop,/teach/library,"Wrong type, empty, too big, same name","Refused or numbered, with the reason",FAIL,PUB02
+PUB,PUB03,teacher,desktop,/teach/library,Preview,The uploaded file shows,PASS,PUB03
+PUB,PUB04,teacher,desktop,/teach/library,Send for moderation,The reviewer sees it once,PASS,PUB04
+PUB,PUB05,reviewer,desktop,/library-review,Reject with a reason,The teacher is told and can correct it,FAIL,PUB05
+PUB,PUB06,reviewer,desktop,/library-review,Approve,It is found in search by those who may see it,PASS,PUB06
+PUB,PUB07,teacher,desktop,/teach/library,Share with a class,Only that class sees it,PASS,PUB07
+PUB,PUB08,teacher,desktop,/teach/library,Replace the file,A new version; learners' notes are handled as documented,MISSING,PUB08
+PUB,PUB09,teacher,desktop,/teach/library,Withdraw,It stops opening and the learner is told why,FAIL,PUB09
+PUB,PUB10,tutor,desktop,/teach/library,A tutor with no school publishes,The same without a school,PASS,PUB10
+VID,VID01,learner,desktop,/learn/lessons,"List, filter, counts",Match the records,PASS,VID01
+VID,VID02,learner,desktop,/learn/lesson,"Play, seek, speed, captions, transcript",Each works,BLOCKED,VID02
+VID,VID03,learner,desktop,/learn/lesson,Resume and complete,The place is kept; watching gives no mastery,FAIL,VID03
+VID,VID04,learner,desktop,/learn/shorts,Shorts,"Play, like, save, comment",PASS,VID04
+VID,VID05,teacher,desktop,/teach/new-session,Schedule a class,It is on both calendars; learners are told once,FAIL,VID05
+VID,VID06,teacher,desktop,/teach/host,Move it,Both calendars and one notice follow,MISSING,VID06
+VID,VID07,teacher,desktop,/teach/host,Cancel it,It leaves both calendars; learners are told,MISSING,VID07
+VID,VID08,learner,desktop,/learn/live,"Join, drop, join again",Attendance counts once from the first join,PASS,VID08
+VID,VID09,teacher,desktop,/teach/host,End it,Attendance is recorded and can be corrected,PASS,VID09
+VID,VID10,teacher,desktop,/teach/course-editor,Publish the recording,Those with the class can replay it,FAIL,VID10
+VID,VID11,learner,desktop,/learn/live,Microsoft Teams join,A real meeting opens,BLOCKED,VID11
+VID,VID12,outsider,desktop,/learn/live,Join another school's class,Refused with no side effect,PASS,VID12
+PP,PP01,learner,desktop,/learn/past-papers,"Board, level, subject and year",Only matching papers,PASS,PP01
+PP,PP02,learner,desktop,/learn/paper,"Order, figures, maths and instructions",As stored,PASS,PP02
+PP,PP03,learner,desktop,/learn/paper,"Timer, expiry",It hands in at the end with what was answered,PASS,PP03
+PP,PP04,learner,desktop,/learn/paper,"Flag, skip, move between questions",Kept,FAIL,PP04
+PP,PP05,learner,desktop,/learn/paper,Reload and lost connection,Answers and time are kept,FAIL,PP05
+PP,PP06,learner,desktop,/learn/paper,"Submit, score, review",Equals the hand calculation,PASS,PP06
+PP,PP07,learner,desktop,/learn/paper,Try again,The first sitting stays first,PASS,PP07
+PP,PP08,learner,desktop,/learn/paper,A paper set as timed,Solutions wait for the due date,PASS,PP08
+PP,PP09,teacher,desktop,/teach/assignments,Mark written answers,The teacher's mark reaches the learner,MISSING,PP09
+PP,PP10,learner,desktop,/learn/past-papers,Navigation owner,Past Papers stays lit,PASS,PP10
+AL,AL01,learner,desktop,/learn/assignments,"All, Due soon, Offline drafts, Submitted, Marked",Each lists the right records and count,PASS,AL01
+AL,AL02,learner,desktop,/learn/assignments,Due just before and after midnight in Kampala,On the right day,PASS,AL02
+AL,AL03,learner,desktop,/learn/assignments,Scores and badges,Match the marks,PASS,AL03
+AL,AL04,learner,desktop,/learn/assignments,Project milestones and activities,They are listed and open the right record,FAIL,AL04
+AL,AL05,learner,desktop,/learn/assignments/:id,Another learner's or a wrong id,Not found,PASS,AL05
+AL,AL06,no_enrolment,desktop,/learn/assignments,None,Says there are none and what to do,PASS,AL06
+AL,AL07,learner,desktop,/learn/assignments/activity/:subject/:activity,Open an activity,The right activity with its own state,PASS,AL07
+AE,AE01,learner,desktop,/learn/assignments/:id,"Instructions, scenario and attachments",As the teacher set them; files open,FAIL,AE01
+AE,AE02,learner,desktop,/learn/assignments/:id,"Bold, list, undo, redo, fraction, preview",Each works and is kept,PASS,AE02
+AE,AE03,learner,desktop,/learn/assignments/:id,Upload a photo and a PDF,"Kept, listed, opened, removed",PASS,AE03
+AE,AE04,learner,desktop,/learn/assignments/:id,"Wrong type, empty, too big",Refused with the reason,PASS,AE04
+AE,AE05,learner,phone,/learn/assignments/:id,"Scan 1 to 6 pages, then a seventh","Six kept, the seventh refused",FAIL,AE05
+AE,AE06,learner,phone,/learn/assignments/:id,Camera refused,It says so and offers another way,PASS,AE06
+AE,AE07,learner,desktop,/learn/assignments/:id,"Record: start, pause, resume, stop at 60 seconds, play, delete",Each works,FAIL,AE07
+AE,AE08,learner,desktop,/learn/assignments/:id,"Microphone refused, then allowed",It says so and works on retry,PASS,AE08
+AE,AE09,learner,desktop,/learn/assignments/:id,Reopen,Words and files are as left,PASS,AE09
+AE,AE10,learner,desktop,/learn/assignments/:id,Two devices,Neither device's words are lost,PASS,AE10
+AE,AE11,learner,desktop,/learn/assignments/:id,Chat with the teacher,The message arrives and the reply comes back,PASS,AE11
+AE,AE12,learner,desktop,/learn/assignments/:id,"Code, where the work allows it","Offered only then, and it runs",FAIL,AE12
+SM,SM01,learner,desktop,/learn/assignments/:id,Submit with nothing or a part missing,Blocked with what is missing,PASS,SM01
+SM,SM02,learner,desktop,/learn/assignments/:id,"Submit, pressed twice",One submission and one receipt,PASS,SM02
+SM,SM03,learner,desktop,/learn/assignments/:id,"Submit just before, at and after the deadline",Late is marked late by the policy,FAIL,SM03
+SM,SM04,learner,desktop,/learn/assignments/:id,Interrupted upload,Nothing half-kept; it can be sent again,PASS,SM04
+SM,SM05,teacher,desktop,/teach/grading/:assignmentId,See the handed-in version,Exactly what was sent,PASS,SM05
+SM,SM06,teacher,desktop,/teach/grading/:assignmentId,Mark by the rubric,Weights and total equal the hand calculation,PASS,SM06
+SM,SM07,teacher,desktop,/teach/grading/:assignmentId,A mark over the maximum,Refused,PASS,SM07
+SM,SM08,teacher,desktop,/teach/grading/:assignmentId,"Draft, finish, release",The learner sees nothing before release,FAIL,MRK-draft
+SM,SM09,teacher,desktop,/teach/grading/:assignmentId,Change a released mark,A reason is asked for and history kept,FAIL,SM09
+SM,SM10,teacher,desktop,/teach/grading,Two teachers mark at once,The second is told,PASS,SM10
+SM,SM11,unassigned_teacher,desktop,/teach/grading/:assignmentId,Open another teacher's queue,Refused,PASS,SM11
+SM,SM12,teacher,desktop,/teach/grading/activity/:activity,Mark an activity by levels,"Evidence at that level, once",PASS,SM12
+SM,SM13,teacher,desktop,/teach/assignments/new,"The form: required, limits, spaces, long values, cancel, edit, archive",Each behaves and nothing is lost,FAIL,AN-validate AN-draft AN-edit AN-double
+FB,FB01,learner,desktop,/learn/assignments/:id/feedback,Every tab,Each shows this work's record,PASS,FB01
+FB,FB02,learner,desktop,/learn/assignments/:id/feedback,"Marks on each page, zoom, full screen",Where the teacher put them,PASS,FB02
+FB,FB03,learner,desktop,/learn/assignments/:id/feedback,PDF,The same marks as the page,PASS,FB03
+FB,FB04,learner,desktop,/learn/assignments/:id/feedback,Voice note seek and speed,Works,PASS,FB04
+FB,FB05,learner,desktop,/learn/assignments/:id/feedback,"Video chapters, captions, transcript",Works,PASS,FB05
+FB,FB06,learner,desktop,/learn/assignments/:id/feedback,"The five questions, score, retry",Scored right; the mark is unchanged,PASS,FB06
+FB,FB07,learner,desktop,/learn/assignments/:id/feedback,Ask the teacher; book tutoring,Each reaches the right place,FAIL,FB07
+FB,FB08,learner,phone,/learn/assignments/:id/feedback,The same on a phone,All reachable,PASS,FB08
+FB,FB09,second_learner,desktop,/learn/assignments/:id/feedback,Another learner's feedback,Not found,PASS,FB09
+SQ,SQ01,teacher,desktop,/teach/squads,Create a squad,Only the class's learners can be chosen,PASS,SQ01
+SQ,SQ02,teacher,desktop,/teach/squads,Invite a learner,A control exists and the learner is told,MISSING,SQ02
+SQ,SQ03,learner,desktop,/learn/squads,"Accept, decline",Each is kept; declining costs nothing,MISSING,SQ03
+SQ,SQ04,learner,desktop,/learn/squads,Discover and join,Only their class's squads; full ones refuse,FAIL,SQ04
+SQ,SQ05,learner,desktop,/learn/squads/:id,Leave,A control exists and history stays,MISSING,SQ05
+SQ,SQ06,teacher,desktop,/teach/squads,Remove a member,Their old link stops,PASS,SQ06
+SQ,SQ07,teacher,desktop,/teach/squads,Hand the lead to another,Supported or refused clearly,PASS,SQ07
+SQ,SQ08,learner,desktop,/learn/squads/:id,"Write in the chat, react, report",Seen by the squad; the report reaches the teacher,PASS,SQ08
+SQ,SQ09,teacher,desktop,/teach/squads,Moderate,A held message shows only after approval,PASS,SQ09
+SQ,SQ10,learner,desktop,/learn/squads/:id,Resources and unread counts,Right records and count,PASS,SQ10
+SQ,SQ11,teacher,desktop,/teach/squads,Plan and hold a session,A control exists; attendance is kept,MISSING,SQ11
+SQ,SQ12,learner,desktop,/learn/squads/:id,Individual marks,Nobody's marks show to a peer,PASS,SQ12
+SQ,SQ13,outsider,desktop,/learn/squads/:id,Open a squad of another class,Not found,PASS,SQ13
+PJ,PJ01,teacher,desktop,/teach/assignments/new,Create a project with milestones and teams,Learners see it once,PASS,PJ01
+PJ,PJ02,learner,desktop,/learn/subjects/:key,"Plan, milestone, evidence",Kept and seen by the teacher,PASS,PJ02
+PJ,PJ03,learner,desktop,/learn/subjects/:key,A teammate saves at the same time,Nothing is lost,PASS,PJ03
+PJ,PJ04,learner,desktop,/learn/subjects/:key,"Final report, defence",Handed in once,PASS,PJ04
+PJ,PJ05,teacher,desktop,/teach/grading,"Review, return, mark","Team mark once, own marks apart",PASS,PJ05
+PJ,PJ06,teacher,desktop,/teach/grading,Verify a practical,Counts only when supervised,PASS,PJ06
+PJ,PJ07,learner,desktop,/learn/projects,The board,Lists their projects and opens each,PASS,PJ07
+PJ,PJ08,learner,desktop,/learn/passport,Portfolio,Holds the assessed work,PASS,PJ08
+PJ,PJ09,school_admin,desktop,/admin/school-profile,Showcase: approve and withdraw,Needs consent; withdrawal hides it,PASS,PJ09
+PR,PR01,learner,desktop,/learn/progress,Topic and subject figures,Equal the hand calculation from the evidence,PASS,PR01
+PR,PR02,learner,desktop,/learn/plan,Set and change goals and schedule,Kept and used,FAIL,PR02
+PR,PR03,learner,desktop,/learn/progress,Missing evidence,"Said, not shown as zero",PASS,PR03
+PR,PR04,learner,desktop,/learn/progress,"Reading, watching, squads and a parent's tick",None changes mastery,PASS,PR04
+PR,PR05,teacher,desktop,/teach/learners,Override or correct,"The learner's figures follow, with history",PASS,PR05
+PR,PR06,learner,desktop,/learn/progress,"Analytics stopped, then started",Marks are kept and reach the tree,PASS,PR06
+PR,PR07,learner,desktop,/learn/progress,A late mark,It counts from its own date,BLOCKED,PR07
+PR,PR08,learner,desktop,/learn/plan,The resource does not open,Another way is offered,PASS,PR08
+PR,PR09,learner,desktop,/learn/passport,Achievements,Match what was earned,PASS,PR09
+PR,PR10,learner,desktop,/learn/home,No AI for learners,No page or answer offers it,PASS,PR10
+PT,PT01,parent_two,desktop,/,Switch between two children,Every page follows the chosen child,PASS,PT01
+PT,PT02,parent,desktop,/digest,The digest,Same figures as Progress,FAIL,PT02
+PT,PT03,parent,desktop,/messages,Write to a teacher and get a reply,Both see it once,FAIL,PT03
+PT,PT04,parent,desktop,/family/approvals,Approve and refuse a request,Kept and followed,PASS,PT04
+PT,PT05,parent,desktop,/family/attendance,Excuse an absence,Reaches the class teacher,PASS,PT05
+PT,PT06,teacher,desktop,/teach/learners,Heatmap and gaps,Match the evidence,FAIL,PT06
+PT,PT07,teacher,desktop,/teach/learners,Set a group intervention and follow it up,Reaches each learner once,FAIL,PT07
+PT,PT08,revoked_parent,desktop,/family/academics,A parent whose link ended,"Nothing of the child, by page, link or file",PASS,PT08
+PT,PT09,parent,desktop,/family/academics,Another family's child by address,Refused,PASS,PT09
+PT,PT10,parent,desktop,/family/settings,Notices and permissions,Followed by the server,FAIL,PT10
+PT,PT11,counsellor,desktop,/admin/counselling,A private counselling note,Only its writer reads it,PASS,PT11
+SR,SR01,school_admin,desktop,/admin/timetable,"Lessons, clashes, cover",Clashes refused; calendars follow,FAIL,SR01
+SR,SR02,teacher,desktop,/teach/attendance,Take and correct a register,History kept; parents told once,PASS,SR02
+SR,SR03,school_admin,desktop,/admin/attendance,The day's figures,Equal the register,PASS,SR03
+SR,SR04,teacher,desktop,/teach/grading,Enter term marks,A control exists and marks start from the term's work,FAIL,SR04
+SR,SR05,school_admin,desktop,/admin/report-cards,Moderation and two sign-offs,By two people; no short cut,PASS,J09a RPT-order RPT-who
+SR,SR06,school_admin,desktop,/admin/report-cards,Publish and download,PDF equals the page,FAIL,RPT-pdf
+SR,SR07,visitor,desktop,/verify,Verify a card,"Genuine, replaced and unknown each say so",FAIL,RPT-old-genuine
+SR,SR08,school_admin,desktop,/admin/academics,Close the term,Marks lock; the next term opens,MISSING,SR08
+SR,SR09,school_admin,desktop,/admin/rosters,Promote and transfer,History stays with the learner,MISSING,SR09
+SR,SR10,former_learner,desktop,/learn/passport,After leaving,Their own past cards still open,PASS,J10c
+EX,EX01,learner,desktop,/learn/exams,Home and requirements,For the learner's own level,PASS,EX01
+EX,EX02,learner,desktop,/learn/exams/centres,"Centres, filters",Only verified centres with a number,PASS,EX02
+EX,EX03,learner,desktop,/learn/exams/directory,Directory,Matches the centres,PASS,EX03
+EX,EX04,learner,desktop,/learn/exams/compare,Compare,The chosen centres,PASS,EX04
+EX,EX05,learner,desktop,/learn/exams/schools/:slug,A centre's page,"Code, venue and capacity right",PASS,EX05
+EX,EX06,independent_learner,desktop,/learn/exams/apply,Apply with documents,Kept once with its files,PASS,EX06
+EX,EX07,parent,desktop,/family/approvals,Guardian's part,Needed before it goes on,PASS,EX07
+EX,EX08,school_admin,desktop,/admin/exam-applications,Ask for a correction; accept; full centre,Each state reaches the learner,PASS,EX08
+EX,EX09,independent_learner,desktop,/learn/exams/visit,Book the visit,A place is taken once,PASS,EX09
+EX,EX10,independent_learner,desktop,/learn/exams/pass,The pass and confirmation,Only after confirmation,PASS,EX10
+EX,EX11,independent_learner,desktop,/learn/exams,Cancel,The place is freed,PASS,EX11
+EX,EX12,independent_learner,desktop,/learn/subjects,Registration alone,No enrolment follows,PASS,EX12
+ADJ,ADJ01,learner,desktop,/learn/explore,Each result,Opens what it names,FAIL,ADJ01
+ADJ,ADJ02,learner,desktop,/learn/careers,Careers to subjects,Links to real subjects,PASS,ADJ02
+ADJ,ADJ03,learner,desktop,/universities/:slug,University facts and application,Sources shown,PASS,ADJ03
+ADJ,ADJ04,learner,desktop,/learn/schools,Apply to a school,Reaches the school; the answer comes back,PASS,ADJ04
+ADJ,ADJ05,learner,desktop,/network,Network feed,"Safe, reportable, own school's rules",PASS,ADJ05
+ADJ,ADJ06,learner,desktop,/learn/billing,"Sandbox pay, cancel, expire, restore",Access follows each,PASS,ADJ06
+ADJ,ADJ07,learner,desktop,/:handle,Book tutoring in the sandbox,Once; both see it,PASS,ADJ07
+ADJ,ADJ08,learner,desktop,/inbox,Each notice,Opens what it names,PASS,ADJ08
+ADJ,ADJ09,learner,desktop,/help,Help and report a concern,Reaches support; the outcome comes back,PASS,ADJ09
+ADJ,ADJ10,second_school,desktop,/admin/rosters,Another school's records,Nothing readable or writable,PASS,ADJ10
