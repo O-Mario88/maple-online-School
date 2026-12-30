@@ -18307,6 +18307,20 @@ paths:
               schema: { $ref: "#/components/schemas/TeacherApplication" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher-applications/{user}/documents/{id}/open/:
+    parameters:
+      - { name: user, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Open a paper of an application; Maple keeps who opened it first (Maple administrators)
+      responses:
+        "200":
+          description: The paper with a fresh signed link
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeacherApplicationDocument" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher-applications/{user}/approve/:
     parameters: [{ name: user, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
@@ -18319,7 +18333,7 @@ paths:
               schema: { $ref: "#/components/schemas/TeacherApplication" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: The application isn't waiting for a decision }
+        "409": { description: "The application isn't waiting for a decision (not_submitted), or its ID or a certificate hasn't been opened by an administrator (unchecked)" }
   /api/v1/teacher-applications/{user}/decline/:
     parameters: [{ name: user, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
@@ -35001,11 +35015,12 @@ components:
           type: array
           items:
             type: object
-            required: [title, file, stored]
+            required: [title, file, stored, opened]
             properties:
               title: { type: string }
               file: { type: string }
               stored: { type: boolean, description: Whether Maple keeps the file }
+              opened: { type: boolean, description: Whether a Maple administrator has opened a stored file }
         history:
           type: array
           items:
@@ -35081,11 +35096,12 @@ components:
           type: array
           items:
             type: object
-            required: [title, file, stored]
+            required: [title, file, stored, opened]
             properties:
               title: { type: string }
               file: { type: string }
               stored: { type: boolean }
+              opened: { type: boolean }
         history: { type: array, items: { $ref: "#/components/schemas/TrustDecision" } }
         assigned_to: { type: string }
         maple:

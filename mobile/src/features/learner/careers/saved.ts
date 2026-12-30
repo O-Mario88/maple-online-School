@@ -39,7 +39,8 @@ const subscribe = (l: () => void) => {
   };
 };
 
-const EMPTY: Saves = { careers: [], programs: [], institutions: [], actions: [], events: {}, scholarships: [], scholarshipPlans: [], communities: [] };
+/** No saves: a visitor's, or before anyone's have loaded. */
+export const EMPTY: Saves = { careers: [], programs: [], institutions: [], actions: [], events: {}, scholarships: [], scholarshipPlans: [], communities: [] };
 const snapshot = () => state ?? EMPTY;
 
 /** Whose saves these are (a real build), so a learner who signs in after another never sees theirs. */
@@ -47,10 +48,11 @@ let owner: string | undefined;
 
 /**
  * Seeds the saves without replacing anything the learner has changed: once in a sample build, and
- * in a real one whenever another learner's Career Compass loads.
+ * in a real one whenever another learner's Career Compass loads. A part of the page that doesn't know whose saves they
+ * are leaves the ones the page has loaded alone: when each put its own back, they never stopped (audit A65).
  */
 export function seedSaves(s: Omit<Saves, Extras> & Partial<Pick<Saves, Extras>>, from?: string): void {
-  if (state && from === owner) return;
+  if (state && (from === undefined || from === owner)) return;
   owner = from;
   state = { ...EMPTY, ...s };
 }

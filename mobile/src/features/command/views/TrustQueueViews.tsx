@@ -49,7 +49,7 @@ export interface QueueDetail {
   /** Whether the AI pre-screened it; applications made on Maple aren't yet. */
   screened: boolean;
   read: QueueRead | null;
-  documents: readonly { title: string; file: string; stored: boolean }[];
+  documents: readonly { title: string; file: string; stored: boolean; /** A Maple administrator has opened the stored file. */ opened?: boolean }[];
   assignedTo: string;
   /** The audit trail, newest first, as sentences. */
   trail: readonly string[];
@@ -178,6 +178,15 @@ function summaryFor(t: T, a: QueueRow, read?: QueueRead | null) {
 
 const RESULT_TONE = { ok: 'green', warn: 'orange', fail: 'red' } as const;
 
+/**
+ * What stands beside a paper. The AI pre-screen's papers are verified unless it failed them; one sent on Maple is
+ * verified only by the person who approves it, so until then it says whether anybody has opened it.
+ */
+export function paperMark(p: { unscreened: boolean; failed: boolean; opened?: boolean; approved: boolean }) {
+  if (p.unscreened && !p.approved) return p.opened ? ({ label: 'Opened', tone: 'blue', icon: 'eye' } as const) : ({ label: 'Not checked yet', tone: 'orange', icon: 'alert' } as const);
+  return p.failed ? ({ label: 'Needs Review', tone: 'red', icon: 'alert' } as const) : ({ label: 'Verified', tone: 'green', icon: 'check' } as const);
+}
+
 /** The applicant panel: who, the AI summary, quality fit, documents and the decision buttons. */
 function Applicant({ t, q, phone = false }: { t: T; q: Q; phone?: boolean }) {
   const a = q.open;
@@ -277,7 +286,8 @@ function Applicant({ t, q, phone = false }: { t: T; q: Q; phone?: boolean }) {
           </View>
           {documents.length === 0 ? <Text style={styles.small}>No documents uploaded yet.</Text> : null}
           {documents.map((d, i) => {
-            const bad = (i === 0 && a.checks[0]?.state === 'fail') || (i === 1 && a.checks[1]?.state === 'fail');
+            const failed = !unscreened && i < 2 && a.checks[i]?.state === 'fail';
+            const mark = paperMark({ unscreened, failed, opened: 'opened' in d && d.opened === true, approved: a.status === 'approved' });
             const file = d.file;
             return (
               <Pressable key={`${d.title}-${i}`} style={styles.doc} onPress={() => openDocument(file, i)} accessibilityRole="button" accessibilityHint="Opens the document">
@@ -288,7 +298,7 @@ function Applicant({ t, q, phone = false }: { t: T; q: Q; phone?: boolean }) {
                   <Text style={styles.docTitle}>{d.title}</Text>
                   <Text style={styles.small}>{file}</Text>
                 </View>
-                <Pill label={bad ? 'Needs Review' : 'Verified'} tone={bad ? 'red' : 'green'} icon={bad ? 'alert' : 'check'} size={11.5} />
+                <Pill {...mark} size={11.5} />
               </Pressable>
             );
           })}

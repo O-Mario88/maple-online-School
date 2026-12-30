@@ -257,6 +257,29 @@ func TestATeacherSubmitsOnlyACompleteApplicationAndAnAdministratorDecides(t *tes
 	if code, _ := d.w.Call(d.teacher, http.MethodPost, mine+"submit/", confirm); code != http.StatusOK {
 		t.Fatalf("resubmit: %d", code)
 	}
+	// Nobody has opened the ID or the certificate yet (acceptance audit A92).
+	if code, out := d.w.Call(d.admin, http.MethodPost, one+"approve/", nil); code != http.StatusConflict || out["code"] != "unchecked" {
+		t.Fatalf("approved with papers nobody opened: %d %v", code, out)
+	}
+	opening := func(who int64, doc map[string]any) (int, map[string]any) {
+		return d.w.Call(who, http.MethodPost, one+"documents/"+doc["id"].(string)+"/open/", nil)
+	}
+	papers := docs(full)
+	if code, _ := opening(d.teacher, papers[0]); code != http.StatusForbidden {
+		t.Errorf("only an administrator's opening counts: %d", code)
+	}
+	if code, _ := d.w.Call(d.admin, http.MethodPost, queueURL+itoa(d.other)+"/documents/"+papers[0]["id"].(string)+"/open/", nil); code != http.StatusNotFound {
+		t.Errorf("a paper of another application: %d", code)
+	}
+	if code, out := opening(d.admin, papers[0]); code != http.StatusOK || d.open(out["url"].(string)).Code != http.StatusOK {
+		t.Fatalf("an administrator opens a paper: %d %v", code, out)
+	}
+	if code, out := d.w.Call(d.admin, http.MethodPost, one+"approve/", nil); code != http.StatusConflict || out["code"] != "unchecked" {
+		t.Fatalf("approved with one paper still unopened: %d %v", code, out)
+	}
+	if code, _ := opening(d.admin, papers[1]); code != http.StatusOK {
+		t.Fatalf("the second paper: %d", code)
+	}
 	code, approved := d.w.Call(d.admin, http.MethodPost, one+"approve/", nil)
 	if code != http.StatusOK || approved["status"] != "approved" || d.w.Notes(d.teacher, "teacher_application") != 2 {
 		t.Fatalf("approve: %d %v", code, approved)

@@ -170,6 +170,16 @@ func TestForgotAndResetPassword(t *testing.T) {
 		}
 	}
 	token := tokenFrom(t, reset)
+	// Two devices were signed in before the reset (acceptance audit A19).
+	ctx := context.Background()
+	var id int64
+	if err := e.w.Pool.QueryRow(ctx, `SELECT id FROM accounts_user WHERE email = $1`, addr).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.w.Pool.Exec(ctx, `INSERT INTO identity_sessions (user_id, refresh_id, expires_at, device)
+		SELECT $1::bigint, 'reset-' || $1::bigint || '-' || n, now() + interval '7 days', 'Phone' FROM generate_series(1, 2) n`, id); err != nil {
+		t.Fatal(err)
+	}
 
 	if code, _ := e.post("/api/v1/auth/reset-password/", map[string]any{"token": token, "password": "password123"}); code != http.StatusBadRequest {
 		t.Errorf("a weak new password is refused: %d", code)
@@ -180,6 +190,16 @@ func TestForgotAndResetPassword(t *testing.T) {
 	after, verified := e.passwordOf(t, addr)
 	if ok, _ := identity.CheckPassword("New-Harvest-Moon-77", after); !ok || after == before || !verified {
 		t.Errorf("the new password works and the email counts as verified")
+	}
+	var open, revoked int
+	var signedOut bool
+	if err := e.w.Pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM identity_sessions WHERE user_id = $1 AND ended_at IS NULL),
+		(SELECT count(*) FROM identity_revoked_tokens WHERE user_id = $1), COALESCE(tokens_from > now() - interval '1 minute', false)
+		FROM accounts_user WHERE id = $1`, id).Scan(&open, &revoked, &signedOut); err != nil {
+		t.Fatal(err)
+	}
+	if open != 0 || revoked != 2 || !signedOut {
+		t.Errorf("a reset signs every device out: %d open, %d revoked, tokens refused %v", open, revoked, signedOut)
 	}
 	if code, _ := e.post("/api/v1/auth/reset-password/", map[string]any{"token": token, "password": "Another-Moon-88"}); code != http.StatusBadRequest {
 		t.Errorf("a reset link works once: %d", code)

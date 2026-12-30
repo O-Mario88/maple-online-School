@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -200,8 +201,15 @@ func (s *PostgresStore) AcceptInvitations(ctx context.Context, id int64) error {
 	return nil
 }
 
+// SetPassword saves a new password and signs the person out everywhere, so whoever was signed in with the old one is out.
 func (s *PostgresStore) SetPassword(ctx context.Context, id int64, hash string) error {
-	if err := s.q.SetAccountPassword(ctx, dbgen.SetAccountPasswordParams{ID: id, Password: hash}); err != nil {
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if err := s.q.WithTx(tx).SetAccountPassword(ctx, dbgen.SetAccountPasswordParams{ID: id, Password: hash}); err != nil {
+			return err
+		}
+		return identity.SignOutEverywhere(ctx, tx, id)
+	})
+	if err != nil {
 		return fmt.Errorf("set password: %w", err)
 	}
 	return nil

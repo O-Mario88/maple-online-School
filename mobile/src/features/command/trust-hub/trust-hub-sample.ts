@@ -89,7 +89,7 @@ export const TRUST_HUB_API: TrustHubApi = {
         { label: 'Teaching Certificate', text: 'Not uploaded', state: 'fail', view: false },
       ],
       summary: 'Applications made on Maple aren’t reviewed by the AI yet: a person checks the documents.',
-      documents: [{ title: 'National ID / Passport', file: 'passport.pdf', stored: true }],
+      documents: [{ title: 'National ID / Passport', file: 'passport.pdf', stored: true, opened: false }],
       history: [],
       assigned_to: '',
       maple: { user_id: 42, country: 'ke', subjects: ['physics'], levels: ['a_level'] },

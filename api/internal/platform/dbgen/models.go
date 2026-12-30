@@ -8167,6 +8167,8 @@ type TeacherApplicationDocument struct {
 	Sha256      string
 	StorageKey  string
 	CreatedAt   pgtype.Timestamptz
+	OpenedAt    pgtype.Timestamptz
+	OpenedBy    pgtype.Int8
 }
 
 type TeacherAttendanceEntry struct {

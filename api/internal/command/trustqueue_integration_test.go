@@ -94,14 +94,21 @@ func TestTheQueueListsScreenedApplicationsThenMapleOnesAndCountsTheTabs(t *testi
 		t.Fatalf("Maple application: %v", m)
 	}
 	checks := m["checks"].([]any)
-	if checks[0].(map[string]any)["state"] != "ok" || checks[1].(map[string]any)["state"] != "fail" || checks[2].(map[string]any)["state"] != "warn" {
+	if checks[0].(map[string]any)["state"] != "warn" || checks[0].(map[string]any)["label"] != "Government ID not checked yet" || checks[1].(map[string]any)["state"] != "fail" || checks[2].(map[string]any)["state"] != "warn" {
 		t.Fatalf("a Maple application's checks are its documents: %v", checks)
 	}
 	if m["photo"] != fmt.Sprintf("/photo-%d", teacher) || a["photo"] != nil {
 		t.Fatalf("a Maple applicant's own photo, and none for a screened one without: %v %v", m["photo"], a["photo"])
 	}
-	if m["documents"].([]any)[0].(map[string]any)["stored"] != true {
-		t.Fatalf("a Maple application's documents are stored: %v", m["documents"])
+	if doc := m["documents"].([]any)[0].(map[string]any); doc["stored"] != true || doc["opened"] != false {
+		t.Fatalf("a Maple application's documents are stored, and not yet opened: %v", m["documents"])
+	}
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE teacher_application_documents SET opened_at = now(), opened_by = $2 WHERE user_id = $1`, teacher, admin); err != nil {
+		t.Fatal(err)
+	}
+	seen := applicationOn(queuePage(t, w, admin), fmt.Sprintf("TA-%06d", teacher))
+	if check := seen["checks"].([]any)[0].(map[string]any); check["state"] != "ok" || check["label"] != "Government ID" || seen["documents"].([]any)[0].(map[string]any)["opened"] != true {
+		t.Fatalf("once an administrator has opened it: %v %v", seen["checks"], seen["documents"])
 	}
 	f := page["figures"].(map[string]any)
 	for key, more := range map[string]float64{"total": 4, "ready": 1, "review": 2, "flagged": 1} {

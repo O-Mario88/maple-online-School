@@ -65,6 +65,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Delete(docsPath+"{id}/", h.removeDocument)
 		r.Get(queuePath, h.queue)
 		r.Get(queuePath+"{user}/", h.review)
+		r.Post(queuePath+"{user}/documents/{id}/open/", h.openDocument)
 		r.Post(queuePath+"{user}/approve/", h.approve)
 		r.Post(queuePath+"{user}/decline/", h.decline)
 	})
@@ -421,6 +422,9 @@ func (h *Handler) decline(w http.ResponseWriter, r *http.Request) {
 	h.decide(w, r, admin.ID, id, "declined", reason, note)
 }
 
+// errUnchecked is an approval of an application whose ID or certificates nobody has opened.
+var errUnchecked = errors.New("papers not opened")
+
 // decide approves or declines a submitted application, tells the teacher in their inbox and, on approval,
 // verifies their account, all at once.
 func (h *Handler) decide(w http.ResponseWriter, r *http.Request, admin, user int64, status, reason string, note inbox.Note) {
@@ -429,12 +433,22 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request, admin, user int
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "This person hasn't applied to teach.")
 		return
 	}
-	decided := false
+	decided, unchecked := false, false
 	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
+		if status == "approved" {
+			unopened, err := q.UnopenedApplicationPapers(ctx, user)
+			if err != nil {
+				return fmt.Errorf("papers nobody opened: %w", err)
+			}
+			unchecked = unopened > 0
+		}
 		n, err := q.DecideTeacherApplication(ctx, dbgen.DecideTeacherApplicationParams{Status: status, DecidedBy: pgtype.Int8{Int64: admin, Valid: true}, DeclineReason: reason, UserID: user})
 		if err != nil || n == 0 {
 			return err
+		}
+		if unchecked {
+			return errUnchecked
 		}
 		decided = true
 		if status == "approved" {
@@ -444,6 +458,10 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request, admin, user int
 		}
 		return inbox.Notify(ctx, q, user, note)
 	})
+	if errors.Is(err, errUnchecked) {
+		httpx.WriteError(w, http.StatusConflict, "unchecked", "Open the ID and every academic certificate before you approve. At least one hasn't been looked at yet.")
+		return
+	}
 	if err != nil {
 		serverError(w, "decide application", err)
 		return

@@ -5,7 +5,7 @@ import type { Program } from '@/mock/career-compass';
 
 import { programStatus, subjectFit } from './careers';
 import { type DirFilters, type DirSort, filterInstitutions, INSTITUTION_TYPES, NO_FILTERS, paginate, programMatches, sortInstitutions } from './directory';
-import { seedSaves, toggleInstitution, toggleProgram, useCareerSaves } from './saved';
+import { EMPTY, seedSaves, toggleInstitution, toggleProgram, useCareerSaves } from './saved';
 import type { CC } from './useCompass';
 
 const unique = (xs: readonly string[]) => [...new Set(xs)].sort();
@@ -21,8 +21,9 @@ export function useDirectory(cc: CC, canSave = true) {
   const [sort, setSort] = useState<DirSort>('relevant');
   const [page, setPage] = useState(1);
   const [programId, openProgram] = useState<string | null>(null);
-  seedSaves({ ...cc.saved, actions: cc.actions, events: cc.registrations });
-  const saves = useCareerSaves();
+  if (canSave) seedSaves({ ...cc.saved, actions: cc.actions, events: cc.registrations });
+  const kept = useCareerSaves();
+  const saves = canSave ? kept : EMPTY;
   const today = todayISO();
 
   const set = (patch: Partial<DirFilters>) => {

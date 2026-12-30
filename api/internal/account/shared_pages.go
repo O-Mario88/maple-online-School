@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -262,6 +263,16 @@ func (h *Handler) getSharedConcerns(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, resp)
 }
 
+// ordinaryConcerns are the reasons that aren't about how someone was treated.
+var ordinaryConcerns = []string{"payment", "billing", "technical", "something else"}
+
+// urgentConcern says a report is about someone's safety, to be answered within four hours. A reason Maple doesn't know
+// is urgent, so one added later isn't missed.
+func urgentConcern(kind string) bool {
+	low := strings.ToLower(kind)
+	return !slices.ContainsFunc(ordinaryConcerns, func(word string) bool { return strings.Contains(low, word) })
+}
+
 func (h *Handler) postSharedConcern(w http.ResponseWriter, r *http.Request) {
 	user := identity.UserFrom(r.Context())
 	var in ConcernSubmitInput
@@ -289,12 +300,9 @@ func (h *Handler) postSharedConcern(w http.ResponseWriter, r *http.Request) {
 
 		// Escalate directly into Command Support Escalations so Platform Admins see safeguarding reports immediately.
 		ticketRef := fmt.Sprintf("SAFE-%d", rec.ID)
-		lowerKind := strings.ToLower(kind)
 		status := "Open"
 		slaHours := 24
-		if strings.Contains(lowerKind, "safety") || strings.Contains(lowerKind, "child") ||
-			strings.Contains(lowerKind, "abuse") || strings.Contains(lowerKind, "bully") ||
-			strings.Contains(lowerKind, "harass") || strings.Contains(lowerKind, "harm") {
+		if urgentConcern(kind) {
 			status = "Escalated"
 			slaHours = 4
 		}

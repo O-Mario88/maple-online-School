@@ -211,6 +211,36 @@ func (h *Handler) removeDocument(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// openDocument gives an administrator the link to a paper and keeps that they opened it: an application is approved only
+// once its ID and certificates have been.
+func (h *Handler) openDocument(w http.ResponseWriter, r *http.Request) {
+	admin, ok := administrator(w, r)
+	if !ok {
+		return
+	}
+	user, ok := applicant(w, r)
+	if !ok {
+		return
+	}
+	id, ok := parseUUID(chi.URLParam(r, "id"))
+	if !ok {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
+		return
+	}
+	d, err := h.q.OpenTeacherApplicationDocument(r.Context(), dbgen.OpenTeacherApplicationDocumentParams{Admin: admin.ID, ID: id, UserID: user})
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "This document has been removed.")
+		return
+	}
+	if err != nil {
+		serverError(w, "open document", err)
+		return
+	}
+	name := uuidString(d.ID)
+	httpx.WriteJSON(w, http.StatusOK, Document{ID: name, Kind: d.Kind, FileName: d.FileName, ContentType: d.ContentType, Size: int(d.SizeBytes),
+		UploadedAt: d.CreatedAt.Time, URL: h.documentLink(name, h.now())})
+}
+
 func (h *Handler) serveDocument(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	exp, err := strconv.ParseInt(r.URL.Query().Get("exp"), 10, 64)

@@ -50941,6 +50941,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher-applications/{user}/documents/{id}/open/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user: number;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open a paper of an application; Maple keeps who opened it first (Maple administrators) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    user: number;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The paper with a fresh signed link */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherApplicationDocument"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher-applications/{user}/approve/": {
         parameters: {
             query?: never;
@@ -50975,7 +51019,7 @@ export interface paths {
                 };
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
-                /** @description The application isn't waiting for a decision */
+                /** @description The application isn't waiting for a decision (not_submitted), or its ID or a certificate hasn't been opened by an administrator (unchecked) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -77728,6 +77772,8 @@ export interface components {
                 file: string;
                 /** @description Whether Maple keeps the file */
                 stored: boolean;
+                /** @description Whether a Maple administrator has opened a stored file */
+                opened: boolean;
             }[];
             history: {
                 /** @enum {string} */
@@ -77801,6 +77847,7 @@ export interface components {
                 title: string;
                 file: string;
                 stored: boolean;
+                opened: boolean;
             }[];
             history: components["schemas"]["TrustDecision"][];
             assigned_to: string;
