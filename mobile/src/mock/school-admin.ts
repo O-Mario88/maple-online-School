@@ -42,6 +42,35 @@ export interface RosterRow {
   status: RosterStatus;
 }
 
+const p4 = (id: number, name: string, teacher: string, enrolled: number, maths: string) => ({
+  id, name, teacher, enrolled, capacity: 40,
+  subject_classes: [
+    { id: id + 10, name: `Mathematics ${name}`, teacher: maths, core: true },
+    { id: id + 20, name: `English ${name}`, teacher, core: true },
+  ],
+});
+const linked = (link_id: number, name: string, relationship: string) => [{ link_id, name, relationship, linked_at: '2026-10-05T09:00:00Z' }];
+const learner = (id: number, name: string, class_id: number | null, cls: string, parents: ReturnType<typeof linked>, badge: boolean) => ({
+  id, name, admission: `KHS-0${id}`, class_id, class: cls, parents, badge, active: true,
+  subject_classes: class_id ? [class_id + 10, class_id + 20] : [],
+});
+
+/** Learners in your school: the sample of the card above the import. */
+export const schoolLearners = {
+  counts: { learners: 5, no_class: 1, no_badge: 2 },
+  streams: [p4(1, 'P4A', 'Sarah Namutebi', 38, 'Peter Kato'), p4(2, 'P4B', 'John Okello', 36, 'Peter Kato'), p4(3, 'P4C', 'Grace Auma', 40, 'Peter Kato')],
+  learners: [
+    learner(41, 'Brian Mugisha', 1, 'P4A', linked(1, 'Rose Mugisha', 'mother'), true),
+    learner(42, 'Joan Nabirye', 1, 'P4A', linked(2, 'Paul Nabirye', 'father'), true),
+    learner(43, 'Moses Kato', null, '', linked(3, 'Rita Kato', 'mother'), false),
+    learner(44, 'Peter Opio', 3, 'P4C', linked(4, 'Stephen Opio', 'father'), true),
+    learner(45, 'Stella Among', 2, 'P4B', [], false),
+  ],
+  count: 5,
+  page: 1,
+  page_size: 25,
+};
+
 export const roster = {
   file: { name: 'Primary 4 Students.csv', size: '12,450 KB', rows: 320 },
   steps: [

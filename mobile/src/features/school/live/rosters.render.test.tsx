@@ -63,6 +63,16 @@ jest.mock('@/lib/school/roster-import-queries', () => ({
   useRosterPage: () => ({ ...mockQuery, refetch: mockRefetch }),
   useRosterActions: () => mockActions,
 }));
+// The learners card has its own tests (admin/school-learners.render.test.tsx).
+jest.mock('@/lib/school/learners', () => ({ ...jest.requireActual('@/lib/school/learners'), useSchoolLearners: () => mockLearners }));
+const mockLearners = {
+  page: {
+    counts: { learners: 1, no_class: 1, no_badge: 1 }, streams: [], count: 1, page: 1, page_size: 25,
+    learners: [{ id: 501, name: 'Moses Kato', admission: 'AHS-004', class_id: null, class: '', subject_classes: [], parents: [], badge: false, active: true }],
+  },
+  failed: false, retry: jest.fn(), view: { q: '', cls: '', status: 'active' }, setView: jest.fn(),
+  makeBadges: () => Promise.resolve({ badges: [{ learner_id: 501, name: 'Moses Kato', class: '', badge: 'ABCDEFGHJK23', pin: '4071' }], problem: null }),
+};
 jest.mock('@/lib/auth/auth-context', () => ({
   ...jest.requireActual('@/lib/auth/auth-context'),
   useMe: () => ({ isPending: false, data: { full_name: 'Mary Nakato', role: 'teacher', children: [], memberships: [{ institution_id: 7, institution_name: 'Kampala Hill School', role: 'headteacher', status: 'active' }] } }),
@@ -266,4 +276,20 @@ describe('the Roster Manager on the design’s own page', () => {
     await settle();
     expect(mockActions.importRows).toHaveBeenCalledWith(9, [1]);
   });
+});
+
+it('lists the learners in the school above the import, and saves the sheet of badges it makes', async () => {
+  mockSaveFile.mockResolvedValue(undefined);
+  mockQuery = { data: PAGE, isError: false };
+  await draw();
+  await settle();
+  expect(screen.getByText('Learners in your school')).toBeTruthy();
+  expect(screen.getByText('Moses Kato')).toBeTruthy();
+  await press('Print badges');
+  await press('Make and print badges');
+  const [name, bytes] = mockSaveFile.mock.calls.at(-1)!;
+  expect(name).toBe('sign-in-badges.html');
+  expect(new TextDecoder().decode(bytes as ArrayBuffer)).toContain('ABCD EFGH JK23');
+  await act(async () => fireEvent.press(screen.getByRole('tab', { name: 'Parents' })));
+  expect(screen.queryByText('Learners in your school')).toBeNull();
 });

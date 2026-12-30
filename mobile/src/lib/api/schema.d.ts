@@ -35385,7 +35385,7 @@ export interface paths {
         put?: never;
         /**
          * Import the ticked rows
-         * @description Each ticked row that is ready is imported; the others are skipped. A student becomes the school's learner, with no mailbox (they sign in with the badge and PIN the school prints), placed in the class the file names when the school has it ("P4A" finds "Primary 4A"). A teacher or parent is invited by email, as the school's own invitations are (only a verified school and leader may). Once no row is left that could be imported, the import is finished.
+         * @description Each ticked row that is ready is imported; the others are skipped. A student becomes the school's learner, with no mailbox (they sign in with the badge and PIN the school prints), placed in the class the file names when the school has it ("P4A" finds "Primary 4A") and the subject classes every learner of it takes; the answer counts those left in no class. A teacher or parent is invited by email, as the school's own invitations are (only a verified school and leader may). Once no row is left that could be imported, the import is finished.
          */
         post: {
             parameters: {
@@ -35417,6 +35417,7 @@ export interface paths {
                         "application/json": {
                             imported: number;
                             skipped: number;
+                            no_class: number;
                             detail: string;
                         };
                     };
@@ -44057,6 +44058,184 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/learners/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * The school's learners, the class each is in, their parents and whether they have a sign-in badge
+         * @description For the school's leaders and registrar. The counts are of every learner at the school now, whatever is searched.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Part of a name or admission number */
+                    q?: string;
+                    /** @description A class's id, or none for learners in no class */
+                    class?: string;
+                    status?: "active" | "left";
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of learners */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLearners"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/learners/{learner}/class/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                learner: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Put a learner in a class and its subject classes, out of the class they were in; the learner is told */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        stream_id: number;
+                        /** @description The class's subject classes they join; they leave its others */
+                        subject_classes: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description In the class */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The class is full */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/sign-in-badges/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make sign-in badges for learners who have none, some at a time; codes and PINs are answered this once
+         * @description A badge already given out is left alone. Ask again while any are left.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: int64
+                         * @description Only this class's learners
+                         */
+                        class_id?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The badges made and how many learners still have none */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            badges: components["schemas"]["NewLearnerBadge"][];
+                            left: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
             };
         };
@@ -72976,6 +73155,67 @@ export interface components {
             class_level_id: number;
             subject_ids: number[];
         };
+        SchoolLearners: {
+            counts: {
+                learners: number;
+                no_class: number;
+                no_badge: number;
+            };
+            /** @description The classes a learner can be put in */
+            streams: components["schemas"]["SchoolLearnerStream"][];
+            learners: components["schemas"]["SchoolLearner"][];
+            /** @description How many learners the search and filters find */
+            count: number;
+            page: number;
+            page_size: number;
+        };
+        SchoolLearnerStream: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            teacher: string;
+            capacity: number | null;
+            enrolled: number;
+            subject_classes: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                teacher: string;
+                /** @description Every learner of the class takes it */
+                core: boolean;
+            }[];
+        };
+        SchoolLearner: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            admission: string;
+            /** Format: int64 */
+            class_id: number | null;
+            /** @description Empty while they are in no class */
+            class: string;
+            subject_classes: number[];
+            parents: {
+                /** Format: int64 */
+                link_id: number;
+                name: string;
+                relationship: string;
+                /** Format: date-time */
+                linked_at: string;
+            }[];
+            /** @description They have a sign-in badge in use */
+            badge: boolean;
+            /** @description At the school now */
+            active: boolean;
+        };
+        NewLearnerBadge: {
+            /** Format: int64 */
+            learner_id: number;
+            name: string;
+            class: string;
+            badge: string;
+            pin: string;
+        };
         SetupPage: {
             role: string;
             setup: components["schemas"]["Setup"] | null;
@@ -72994,6 +73234,15 @@ export interface components {
                 class_level_id: number;
                 subject_ids: number[];
             }[];
+            /** @description Where a school's learner begins: the class their school put them in, or only its curriculum while they are in none. */
+            school_class: {
+                school: string;
+                /** Format: int64 */
+                track_id: number;
+                /** Format: int64 */
+                class_level_id: number | null;
+                class_name: string;
+            } | null;
             /** @description The codes of the alternatives (such as GSC) the learner's schools have arranged for them; a learner may take one in place of what it replaces. */
             arranged_alternatives: string[];
         };

@@ -172,6 +172,9 @@ export function SignInCard({ art, phone = false }: { art?: Art; phone?: boolean 
         </>
       )}
 
+      <Link href="/qr-login" style={[styles.link, styles.badge, p && styles.linkP]} accessibilityRole="link">
+        Have a school badge? Use Classroom login
+      </Link>
       {startFree ? (
         <Pressable onPress={startFree} accessibilityRole="button" style={styles.browseFree}>
           <Text style={[styles.link, p && styles.linkP]}>Not ready to sign up? Browse free resources first</Text>
@@ -257,6 +260,7 @@ const styles = StyleSheet.create({
   secureTextP: { marginTop: 3, fontSize: 10.5, lineHeight: 15 },
   form: { gap: 14, marginTop: 24 },
   formLinks: { flexDirection: 'row', justifyContent: 'space-between' },
+  badge: { marginTop: 12, textAlign: 'center' },
   link: { fontSize: 14, fontWeight: '600', color: Brand.blue, paddingVertical: 6 },
   browseFree: { alignSelf: 'center', marginTop: 4 },
   linkP: { fontSize: 13 },

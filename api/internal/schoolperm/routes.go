@@ -89,6 +89,9 @@ var routes = []route{
 	at(reads, `^/api/v1/class-enrollments/$`, "students.view"),
 	at(post, `^/api/v1/class-enrollments/$`, "students.edit", "Enrolled a student", "records"),
 	at([]string{http.MethodDelete}, `^/api/v1/class-enrollments/(?P<id>\d+)/$`, "students.edit", "Removed a student from a class", "records", "enrollment"),
+	at(reads, `^/api/v1/schools/(?P<school>\d+)/learners/$`, "students.view"),
+	at([]string{http.MethodPut}, `^/api/v1/schools/(?P<school>\d+)/learners/\d+/class/$`, "students.edit", "Put a student in a class", "records"),
+	at(post, `^/api/v1/schools/(?P<school>\d+)/sign-in-badges/$`, "students.edit", "Made sign-in badges", "records"),
 	at(all, `^/api/v1/schools/(?P<school>\d+)/roster-imports/`, "students.import", "Imported a roster", "records"),
 	at(post, `^/api/v1/schools/(?P<school>\d+)/onboarding/classes/$`, "students.import", "Imported classes", "records"),
 

@@ -318,6 +318,64 @@ func TestImportingLearnersAddsThemToTheSchoolAndTheirClassThenTheImportIsDone(t 
 	}
 }
 
+// Audit J01e: a file naming a class the school calls something else, or doesn't have, left its learners in no class and
+// said nothing about it.
+func TestImportedLearnersJoinTheClassesOfTheirStreamAndTheSchoolHearsWhoHasNone(t *testing.T) {
+	w, _ := rosterWorld(t)
+	id, head := school(t, w)
+	class := func(title, level string, stream int64) int64 {
+		var made int64
+		if err := w.Pool.QueryRow(t.Context(), `INSERT INTO classes_class (title, visibility, is_published, created_at, class_level_id, institution_id, teacher_id, description, is_stream, stream_id, institution_subject_id)
+			SELECT $1, 'institution', true, now(), l.id, $2, $3, '', $4::bigint = 0, NULLIF($4::bigint, 0),
+			       CASE WHEN $4::bigint <> 0 THEN (SELECT s.id FROM institutions_institutionsubject s WHERE s.institution_id = $2) END
+			  FROM curriculum_classlevel l WHERE l.name = $5 RETURNING id`, title, id, head, stream, level).Scan(&made); err != nil {
+			t.Fatal(err)
+		}
+		return made
+	}
+	if _, err := w.Pool.Exec(t.Context(), `INSERT INTO institutions_institutionsubject (is_offered, custom_name, institution_id, subject_id)
+		SELECT true, '', $1, s.id FROM curriculum_subject s JOIN curriculum_subjectcombination x ON x.subject_id = s.id
+		  JOIN curriculum_classlevel l ON l.id = x.class_level_id WHERE s.name = 'Mathematics' AND l.name = 'S1'`, id); err != nil {
+		t.Fatal(err)
+	}
+	blue := class("S1 Blue", "S1", 0)
+	maths := class("Mathematics S1 Blue", "S1", blue)
+	t.Cleanup(func() {
+		for _, q := range []string{
+			`DELETE FROM classes_classenrollment WHERE enrolled_class_id IN (SELECT id FROM classes_class WHERE institution_id = $1)`,
+			`DELETE FROM classes_class WHERE institution_id = $1`,
+			`DELETE FROM institutions_institutionsubject WHERE institution_id = $1`,
+		} {
+			if _, err := w.Pool.Exec(context.Background(), q, id); err != nil {
+				t.Errorf("cleanup: %v", err)
+			}
+		}
+	})
+	upload(t, w, head, id, "students", "New learners.csv", header+
+		"Moses,Kato,2013-03-12,Male,Senior 1,,moses.kato@gmail.com\n"+
+		"Ruth,Apio,2012-11-05,Female,S2,,ruth.apio@gmail.com\n"+
+		"Tom,Okot,2012-11-06,Male,,,tom.okot@gmail.com\n")
+	open := openImport(t, w, head, id)
+	rows := []float64{rowNumber(t, open, "Moses"), rowNumber(t, open, "Ruth"), rowNumber(t, open, "Tom")}
+	code, out := w.Call(head, http.MethodPost, fmt.Sprintf("%s%v/import/", base(id), open["id"]), map[string]any{"rows": rows})
+	trackImported(t, w, int64(open["id"].(float64)))
+	if code != http.StatusOK || out["imported"] != 3.0 || out["no_class"] != 2.0 {
+		t.Fatalf("import: %d %v", code, out)
+	}
+	if want := "Imported 3 students. 2 are in no class yet: your school has no class called S2. Put them in one from Learners in your school."; out["detail"] != want {
+		t.Errorf("the school hears who was left out:\n %v\n want %s", out["detail"], want)
+	}
+	var in []int64
+	if err := w.Pool.QueryRow(t.Context(), `SELECT array_agg(e.enrolled_class_id ORDER BY e.enrolled_class_id) FROM classes_classenrollment e
+		JOIN accounts_user u ON u.id = e.student_id JOIN roster_import_rows r ON r.person_id = u.id
+		WHERE r.import_id = $1 AND e.status = 'active'`, int64(open["id"].(float64))).Scan(&in); err != nil {
+		t.Fatal(err)
+	}
+	if len(in) != 2 || in[0] != blue || in[1] != maths {
+		t.Errorf("Senior 1 is the school's only S1 class, with its core subjects: %v, want %v", in, []int64{blue, maths})
+	}
+}
+
 // trackImported removes the accounts an import made when the test ends.
 func trackImported(t *testing.T, w *testkit.World, imp int64) {
 	t.Helper()

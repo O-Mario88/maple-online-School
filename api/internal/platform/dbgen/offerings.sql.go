@@ -41,6 +41,49 @@ func (q *Queries) ClearSchoolOfferedSubjects(ctx context.Context, arg ClearSchoo
 	return err
 }
 
+const learnerSchoolClass = `-- name: LearnerSchoolClass :one
+SELECT t.id AS track_id, i.name AS school, COALESCE(cls.class_level_id, 0)::bigint AS class_level_id, COALESCE(cls.class_name, '')::text AS class_name
+FROM institutions_institutionmembership m
+JOIN institutions_institution i ON i.id = m.institution_id
+LEFT JOIN LATERAL (
+  SELECT cl.id AS class_level_id, cl.name AS class_name, el.track_id
+  FROM classes_classenrollment e
+  JOIN classes_class c ON c.id = e.enrolled_class_id AND c.institution_id = m.institution_id
+  JOIN curriculum_classlevel cl ON cl.id = c.class_level_id AND cl.offered
+  JOIN curriculum_educationlevel el ON el.id = cl.level_id
+  WHERE e.student_id = m.user_id AND e.status = 'active'
+  ORDER BY c.is_stream DESC, c.id LIMIT 1
+) cls ON true
+JOIN LATERAL (
+  SELECT t.id FROM curriculum_curriculumtrack t LEFT JOIN curriculum_country co ON co.id = t.country_id
+  WHERE t.status = 'published' AND CASE WHEN cls.track_id IS NULL THEN co.code = i.country_code ELSE t.id = cls.track_id END
+  ORDER BY t.id LIMIT 1
+) t ON true
+WHERE m.user_id = $1 AND m.role = 'student' AND m.status = 'active'
+ORDER BY cls.class_level_id IS NULL, m.joined_at, m.id LIMIT 1
+`
+
+type LearnerSchoolClassRow struct {
+	TrackID      int64
+	School       string
+	ClassLevelID int64
+	ClassName    string
+}
+
+// Where a school's learner begins their set-up: the class their school has put them in (a stream first), or, in no
+// class yet, the curriculum of the school's country. No row for a learner at no school.
+func (q *Queries) LearnerSchoolClass(ctx context.Context, userID int64) (LearnerSchoolClassRow, error) {
+	row := q.db.QueryRow(ctx, learnerSchoolClass, userID)
+	var i LearnerSchoolClassRow
+	err := row.Scan(
+		&i.TrackID,
+		&i.School,
+		&i.ClassLevelID,
+		&i.ClassName,
+	)
+	return i, err
+}
+
 const learnerSchoolOfferings = `-- name: LearnerSchoolOfferings :many
 SELECT o.class_level_id,
        COALESCE(array_agg(DISTINCT s.subject_id) FILTER (WHERE s.subject_id IS NOT NULL), '{}')::bigint[] AS subject_ids

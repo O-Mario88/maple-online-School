@@ -12871,7 +12871,8 @@ paths:
       description: >-
         Each ticked row that is ready is imported; the others are skipped. A student becomes the school's learner, with
         no mailbox (they sign in with the badge and PIN the school prints), placed in the class the file names when the
-        school has it ("P4A" finds "Primary 4A"). A teacher or parent is invited by email, as the school's own
+        school has it ("P4A" finds "Primary 4A") and the subject classes every learner of it takes; the answer counts
+        those left in no class. A teacher or parent is invited by email, as the school's own
         invitations are (only a verified school and leader may). Once no row is left that could be imported, the import
         is finished.
       parameters:
@@ -12893,10 +12894,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [imported, skipped, detail]
+                required: [imported, skipped, no_class, detail]
                 properties:
                   imported: { type: integer }
                   skipped: { type: integer }
+                  no_class: { type: integer }
                   detail: { type: string }
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -16069,6 +16071,91 @@ paths:
           description: The scheduled campaign
           content: { application/json: { schema: { $ref: "#/components/schemas/AdmissionsCampaign" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/learners/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: The school's learners, the class each is in, their parents and whether they have a sign-in badge
+      description: >-
+        For the school's leaders and registrar. The counts are of every learner at the school now, whatever is searched.
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: Part of a name or admission number }
+        - { name: class, in: query, schema: { type: string }, description: "A class's id, or none for learners in no class" }
+        - { name: status, in: query, schema: { type: string, enum: [active, left] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: A page of learners
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SchoolLearners" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/learners/{learner}/class/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: learner, in: path, required: true, schema: { type: integer, format: int64 } }
+    put:
+      summary: Put a learner in a class and its subject classes, out of the class they were in; the learner is told
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stream_id, subject_classes]
+              properties:
+                stream_id: { type: integer, format: int64 }
+                subject_classes: { type: array, items: { type: integer, format: int64 }, description: The class's subject classes they join; they leave its others }
+      responses:
+        "200":
+          description: In the class
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: { type: integer, format: int64 }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The class is full
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/schools/{school}/sign-in-badges/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      summary: Make sign-in badges for learners who have none, some at a time; codes and PINs are answered this once
+      description: A badge already given out is left alone. Ask again while any are left.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                class_id: { type: integer, format: int64, description: Only this class's learners }
+      responses:
+        "201":
+          description: The badges made and how many learners still have none
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [badges, left]
+                properties:
+                  badges:
+                    type: array
+                    items: { $ref: "#/components/schemas/NewLearnerBadge" }
+                  left: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/schools/{school}/learners/{learner}/badge/:
     parameters:
@@ -30085,9 +30172,80 @@ components:
         track_id: { type: integer, format: int64 }
         class_level_id: { type: integer, format: int64 }
         subject_ids: { type: array, items: { type: integer, format: int64 } }
+    SchoolLearners:
+      type: object
+      required: [counts, streams, learners, count, page, page_size]
+      properties:
+        counts:
+          type: object
+          required: [learners, no_class, no_badge]
+          properties:
+            learners: { type: integer }
+            no_class: { type: integer }
+            no_badge: { type: integer }
+        streams:
+          type: array
+          description: The classes a learner can be put in
+          items: { $ref: "#/components/schemas/SchoolLearnerStream" }
+        learners:
+          type: array
+          items: { $ref: "#/components/schemas/SchoolLearner" }
+        count: { type: integer, description: How many learners the search and filters find }
+        page: { type: integer }
+        page_size: { type: integer }
+    SchoolLearnerStream:
+      type: object
+      required: [id, name, teacher, capacity, enrolled, subject_classes]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        teacher: { type: string }
+        capacity: { type: integer, nullable: true }
+        enrolled: { type: integer }
+        subject_classes:
+          type: array
+          items:
+            type: object
+            required: [id, name, teacher, core]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              teacher: { type: string }
+              core: { type: boolean, description: Every learner of the class takes it }
+    SchoolLearner:
+      type: object
+      required: [id, name, admission, class_id, class, subject_classes, parents, badge, active]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        admission: { type: string }
+        class_id: { type: integer, format: int64, nullable: true }
+        class: { type: string, description: Empty while they are in no class }
+        subject_classes: { type: array, items: { type: integer, format: int64 } }
+        parents:
+          type: array
+          items:
+            type: object
+            required: [link_id, name, relationship, linked_at]
+            properties:
+              link_id: { type: integer, format: int64 }
+              name: { type: string }
+              relationship: { type: string }
+              linked_at: { type: string, format: date-time }
+        badge: { type: boolean, description: They have a sign-in badge in use }
+        active: { type: boolean, description: At the school now }
+    NewLearnerBadge:
+      type: object
+      required: [learner_id, name, class, badge, pin]
+      properties:
+        learner_id: { type: integer, format: int64 }
+        name: { type: string }
+        class: { type: string }
+        badge: { type: string, pattern: "^[A-Z2-9]{12}$" }
+        pin: { type: string, pattern: "^[0-9]{4}$" }
     SetupPage:
       type: object
-      required: [role, setup, countries, home_countries, school_offerings, arranged_alternatives]
+      required: [role, setup, countries, home_countries, school_offerings, school_class, arranged_alternatives]
       properties:
         role: { type: string }
         setup:
@@ -30119,6 +30277,16 @@ components:
             properties:
               class_level_id: { type: integer, format: int64 }
               subject_ids: { type: array, items: { type: integer, format: int64 } }
+        school_class:
+          type: object
+          nullable: true
+          description: "Where a school's learner begins: the class their school put them in, or only its curriculum while they are in none."
+          required: [school, track_id, class_level_id, class_name]
+          properties:
+            school: { type: string }
+            track_id: { type: integer, format: int64 }
+            class_level_id: { type: integer, format: int64, nullable: true }
+            class_name: { type: string }
         arranged_alternatives:
           type: array
           description: >-

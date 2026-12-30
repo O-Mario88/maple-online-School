@@ -1,15 +1,17 @@
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, SOFT, type Tone, WHITE } from '@/features/portal/tokens';
+import { type SchoolLearners, useSampleLearners } from '@/lib/school/learners';
 import type { RosterDesign } from '@/lib/school/roster-import';
 import { toast } from '@/lib/toast';
 import type { RosterRow, RosterStatus } from '@/mock/school-admin';
 
 import { AdminDesk, type AdminMe, AdminPhone, Cell, type Column, DataTable, ListCard, ListRow, MiniBtn, PageHead, Search, Segments, StatusCell, Steps, useSelection } from '../kit/AdminKit';
 import { Donut, DonutLabel } from '../kit/Charts';
+import { SchoolLearnersCard } from './SchoolLearners';
 import { filtered, filterLabel, NO_FILTER, type RosterFilter, RosterFilters, RowMenu } from './RosterMenus';
 import { Maple, Radii } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
@@ -20,6 +22,14 @@ type Roster = RosterDesign;
 export interface RosterData {
   me: AdminMe;
   roster: Roster;
+  /** Learners in your school, in design builds; the real page passes the card on the API instead. */
+  schoolLearners?: SchoolLearners;
+}
+
+/** Design builds: the learners card on the sample. */
+function SampleLearners({ sample, phone = false }: { sample: SchoolLearners; phone?: boolean }) {
+  const desk = useSampleLearners(sample);
+  return <SchoolLearnersCard desk={desk} phone={phone} print={(badges) => toast(`A sheet of ${badges.length === 1 ? '1 badge' : `${badges.length} badges`} to print is saved.`)} />;
 }
 
 /**
@@ -212,7 +222,7 @@ function EmailField({ value, onChange, label = 'Parent email' }: { value: string
 }
 
 /** Roster Manager on the desktop reference. */
-export function RosterDesk({ a, live }: { a: RosterData; live?: RosterLive }) {
+export function RosterDesk({ a, live, learners }: { a: RosterData; live?: RosterLive; learners?: ReactNode }) {
   const r = a.roster;
   const imp = useImport(r, live);
   const [audience, setAudience] = useState<string>(live?.audience ?? 'Students');
@@ -262,6 +272,7 @@ export function RosterDesk({ a, live }: { a: RosterData; live?: RosterLive }) {
         <MiniBtn label="View Import History" icon="doc" onPress={() => (live ? live.history() : toast('3 imports this term: 165 records added, 3 errors fixed.'))} />
         <Btn label="Add Individual" icon="plus" onPress={() => (live ? live.addIndividual(audience) : toast(`Add one ${audience.slice(0, -1).toLowerCase()} by hand.`))} height={44} />
       </View>
+      {audience === 'Students' ? (learners ?? (a.schoolLearners ? <SampleLearners sample={a.schoolLearners} /> : null)) : null}
       <Steps steps={r.steps} current={0} />
       <Card style={styles.importCard}>
         <View style={styles.dropCol}>
@@ -380,7 +391,7 @@ function RecordCard({ x, onFix }: { x: RosterRow; onFix: (email: string) => void
 }
 
 /** The phone reference: audience tabs, the drop zone, templates, recent imports and quick actions. */
-export function RosterPhone({ a, live }: { a: RosterData; live?: RosterLive }) {
+export function RosterPhone({ a, live, learners }: { a: RosterData; live?: RosterLive; learners?: ReactNode }) {
   const r = a.roster;
   const imp = useImport(r, live);
   const [audience, setAudience] = useState<string>(live?.audience ?? 'Students');
@@ -394,6 +405,7 @@ export function RosterPhone({ a, live }: { a: RosterData; live?: RosterLive }) {
     <AdminPhone me={a.me}>
       <PageHead title="Roster Manager" subtitle="Import and manage students, teachers and parents." phone />
       <Segments items={AUDIENCES} active={audience} onChange={setAudience} stretch />
+      {audience === 'Students' ? (learners ?? (a.schoolLearners ? <SampleLearners sample={a.schoolLearners} phone /> : null)) : null}
       {loaded ? (
         <>
           <Card style={styles.phoneCard}>

@@ -29,6 +29,41 @@ type SubjectClass struct {
 	Teacher    string `json:"teacher"`
 	Curriculum string `json:"curriculum"`
 	Learners   int    `json:"learners"`
+	// ClassLevelID is the class the stream is of, and Core whether every learner of that class takes the subject here.
+	ClassLevelID int64 `json:"-"`
+	Core         bool  `json:"-" db:"-"`
+}
+
+// SubjectClasses are the school's subject classes, each saying whether its subject is core for the class it is of.
+func SubjectClasses(ctx context.Context, db dbgen.DBTX, school int64) ([]SubjectClass, error) {
+	out, err := subjectClasses(ctx, db, school)
+	if err != nil {
+		return nil, err
+	}
+	grid, err := curriculum.SchoolGrid(ctx, db, school)
+	if err != nil {
+		return nil, err
+	}
+	periods, err := subjectPeriods(ctx, db, school)
+	if err != nil {
+		return nil, err
+	}
+	core := map[classSubject]bool{}
+	for _, c := range grid {
+		for _, s := range c.Subjects {
+			k := classSubject{c.ClassID, s.ID}
+			core[k] = s.Compulsory || (s.Offered && !s.Alternative && periods[k].required)
+		}
+	}
+	for i, c := range out {
+		out[i].Core = core[classSubject{c.ClassLevelID, c.SubjectID}]
+	}
+	return out, nil
+}
+
+// Streams are the school's grade streams in class order.
+func Streams(ctx context.Context, db dbgen.DBTX, school int64) ([]Stream, error) {
+	return streams(ctx, db, school)
 }
 
 // subjectClasses are the school's classes that take a subject and haven't finished. A class made here knows its
@@ -37,7 +72,7 @@ func subjectClasses(ctx context.Context, db dbgen.DBTX, school int64) ([]Subject
 	rows, err := db.Query(ctx, `
 		SELECT c.id, c.title, l.level_id, st.id, COALESCE(st.title, ''), o.subject_id,
 		       COALESCE(NULLIF(ss.display_name, ''), NULLIF(o.custom_name, ''), s.name), c.teacher_id, COALESCE(u.full_name, ''), t.name,
-		       (SELECT count(*) FROM classes_classenrollment e WHERE e.enrolled_class_id = c.id AND e.status = 'active')
+		       (SELECT count(*) FROM classes_classenrollment e WHERE e.enrolled_class_id = c.id AND e.status = 'active'), c.class_level_id
 		  FROM classes_class c
 		  JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
 		  JOIN curriculum_subject s ON s.id = o.subject_id
