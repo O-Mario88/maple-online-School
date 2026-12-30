@@ -54,6 +54,8 @@ interface CatalogueProps {
   choosesWhere?: boolean;
   /** Whether a book is in one of the learner's collections. */
   collected?: (id: string) => boolean;
+  /** Every book on the shelf is approved: one note says so, and the cards carry no mark that tells them apart. */
+  allApproved?: boolean;
 }
 
 function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
@@ -156,6 +158,12 @@ export function Catalogue(p: CatalogueProps) {
       <View style={styles.head}>
         <Tabs tab={p.tab} onTab={p.onTab} />
         <View style={styles.headRight}>
+          {p.allApproved ? (
+            <View style={styles.approved} accessible accessibilityLabel="Every book here is academically approved: a reviewer checked it against the curriculum">
+              <Icon name="check" size={13} color={Maple.successText} />
+              <Text style={styles.approvedText}>All approved</Text>
+            </View>
+          ) : null}
           <Text style={styles.count}>{count}</Text>
           <LayoutSwitch layout={layout} onLayout={p.onLayout} />
         </View>
@@ -189,6 +197,7 @@ export function Catalogue(p: CatalogueProps) {
               onSave={p.onSave}
               choosesWhere={p.choosesWhere}
               collected={p.collected?.(b.id)}
+              markApproved={!p.allApproved}
             />
           ))}
         </View>
@@ -211,6 +220,8 @@ const styles = StyleSheet.create({
   tabText: { ...TypeScale.label, fontWeight: '600', color: Maple.secondary },
   tabTextOn: { fontWeight: '700', color: Maple.navy },
   headRight: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingBottom: 6, marginLeft: 'auto' },
+  approved: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  approvedText: { ...TypeScale.meta, fontWeight: '600', color: Maple.successText },
   count: { ...TypeScale.meta, color: Maple.secondary, fontVariant: ['tabular-nums'] },
   switches: { flexDirection: 'row', gap: 4 },
   switch: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },

@@ -1,7 +1,7 @@
 /**
  * The library's catalogue in the look Edwin chose on 25 Dec 2026 (a bookshop's layout, without its prices): the tabs
- * across the top, the words on each book's open button and its row of stars. Pure, so the page and its tests share
- * them.
+ * across the top, the words on each book's open button and how a row of cards is fitted. Pure, so the page and its
+ * tests share them.
  */
 import type { ShelfType } from './hub';
 
@@ -14,7 +14,6 @@ export const CATALOGUE_TABS: readonly { key: CatalogueTab; label: string }[] = [
   { key: 'top-rated', label: 'Top Rated' },
 ];
 
-export const MAX_STARS = 5;
 
 interface Ranked {
   id: string;
@@ -24,9 +23,13 @@ interface Ranked {
   added?: number;
 }
 
-/** What For You puts first, in this order: books the learner has started, their teachers' picks, the recommended. */
+/**
+ * What For You puts first, in this order: books the learner has started, their teachers' picks, the recommended. The
+ * books already in Continue reading, above the shelf, are left out of For You so it does not show them twice.
+ */
 export interface ForYou {
   started: readonly string[];
+  reading?: readonly string[];
   teacherPicks: readonly string[];
   recommended: readonly string[];
 }
@@ -42,6 +45,8 @@ export function tabOrder<T extends Ranked>(books: readonly T[], tab: CatalogueTa
     case 'top-rated':
       return list.sort((a, b) => b.rating - a.rating);
     case 'for-you': {
+      const reading = new Set(mine.reading ?? []);
+      const fresh = list.filter((b) => !reading.has(b.id));
       const firsts = [mine.started, mine.teacherPicks, mine.recommended];
       const rank = (id: string) => {
         for (let group = 0; group < firsts.length; group += 1) {
@@ -50,7 +55,7 @@ export function tabOrder<T extends Ranked>(books: readonly T[], tab: CatalogueTa
         }
         return firsts.length * books.length;
       };
-      return list.sort((a, b) => rank(a.id) - rank(b.id) || b.rating - a.rating);
+      return fresh.sort((a, b) => rank(a.id) - rank(b.id) || b.rating - a.rating);
     }
   }
 }
@@ -68,11 +73,6 @@ const OPEN_WORDS: Readonly<Record<ShelfType, string>> = {
 /** The words on a card's open button: Continue once started, otherwise what the learner will do with it. */
 export function openLabel(type: ShelfType, started: boolean): string {
   return started ? 'Continue' : OPEN_WORDS[type];
-}
-
-/** A rating out of five as whole stars, rounded to the nearest. */
-export function starsOf(rating: number): number {
-  return Math.min(MAX_STARS, Math.max(0, Math.round(rating)));
 }
 
 /** How a row of cards is fitted: the narrowest a card may be, the most to a row, and the space between them. */

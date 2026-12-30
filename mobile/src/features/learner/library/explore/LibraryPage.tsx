@@ -146,7 +146,9 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [],
   const onShelf = (books: readonly ShelfBook[]) =>
     filterBooks(books, { subject: s.subject, topic: s.topic, query: s.query, types: s.types, languages: s.languages, publishers: s.publishers });
   const base = view.kind === 'all' ? s.results : onShelf(view.kind === 'collection' ? hub.books.filter((b) => opened?.items.includes(b.id)) : shelves[view.kind]);
-  const shown = tabOrder(base, tab, { started: hub.continue.map((c) => c.id), teacherPicks: hub.teacherPicks, recommended: hub.recommended });
+  const reading = hub.continue.map((c) => c.id);
+  const shown = tabOrder(base, tab, { started: reading, reading, teacherPicks: hub.teacherPicks, recommended: hub.recommended });
+  const allApproved = shown.length > 0 && shown.every((b) => b.approved);
   const progress = new Map(hub.continue.map((c) => [c.id, c.progress]));
   const mostRead = hub.popular.slice(0, MOST_READ_RIBBONS);
   const ribbonOf = (id: string) => (hub.teacherPicks.includes(id) ? 'Teacher’s pick' : mostRead.includes(id) ? 'Most read' : undefined);
@@ -253,6 +255,7 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [],
               onSave={keep}
               choosesWhere={choosesWhere}
               collected={(id) => inCollection.has(id)}
+              allApproved={allApproved}
             />
           </View>
         </View>

@@ -1,12 +1,12 @@
 /**
  * The library's left column, in the bookshop layout Edwin chose on 25 Dec 2026: grouped lists the learner browses by.
  * My library holds their shelves (all books, My Books, what their teachers set, past papers for their class, books to
- * read again) and their study collections; then the subjects, with a chosen subject's topics under it; the classes;
- * and the resource type, language and publisher ticks. On a laptop it sits beside the books; on a phone it opens from
- * Subjects and filters.
+ * read again) and their study collections; then the subjects, with a chosen subject's topics under it. The classes and
+ * the resource type, language and publisher ticks wait behind More filters, so the column stays short (Edwin's review,
+ * 30 Dec 2026). On a laptop it sits beside the books; on a phone it opens from Subjects and filters.
  */
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -99,6 +99,7 @@ export function BrowseColumn({ hub, s, view, onView, shelves, collections, searc
   const classes = classChoices(hub.levels, hub.ownLevels);
   // My Books is always offered; the other shelves only when something is on them.
   const offered = SHELF_ORDER.filter((kind) => kind === 'saved' || shelves[kind].length > 0);
+  const [more, setMore] = useState(false);
   return (
     <View style={styles.column}>
       {search}
@@ -126,7 +127,17 @@ export function BrowseColumn({ hub, s, view, onView, shelves, collections, searc
           </View>
         ))}
       </Group>
-      {classes.length > 1 ? (
+      <Pressable
+        onPress={() => setMore((open) => !open)}
+        style={({ hovered }: { hovered?: boolean }) => [styles.more, hovered && styles.rowHover]}
+        accessibilityRole="button"
+        accessibilityLabel="More filters"
+        accessibilityState={{ expanded: more }}>
+        <Icon name="sliders" size={15} color={Maple.navy} />
+        <Text style={styles.moreText}>More filters</Text>
+        <Icon name={more ? 'chevronUp' : 'chevronDown'} size={15} color={Maple.secondary} />
+      </Pressable>
+      {more && classes.length > 1 ? (
         <Group title="Class">
           <Row label="All classes" on={s.level === ALL_CLASSES} onPress={() => s.setLevel(ALL_CLASSES)} />
           {classes.map((lv) => (
@@ -134,9 +145,11 @@ export function BrowseColumn({ hub, s, view, onView, shelves, collections, searc
           ))}
         </Group>
       ) : null}
-      <View style={styles.group}>
-        <MoreChoices hub={hub} s={s} />
-      </View>
+      {more ? (
+        <View style={styles.group}>
+          <MoreChoices hub={hub} s={s} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -153,6 +166,8 @@ const styles = StyleSheet.create({
   nestedText: { ...TypeScale.meta },
   rowTextOn: { fontWeight: '700', color: Maple.navy },
   count: { ...TypeScale.meta, color: Maple.secondary, fontVariant: ['tabular-nums'] },
+  more: { minHeight: ControlHeight.standard, flexDirection: 'row', alignItems: 'center', gap: Space.xs, paddingHorizontal: Space.xs, borderRadius: Radii.control, borderTopWidth: 1, borderTopColor: Maple.border },
+  moreText: { ...TypeScale.label, flex: 1, fontWeight: '700', color: Maple.navy },
   link: { minHeight: ControlHeight.compact, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: Space.xs },
   linkText: { ...TypeScale.meta, fontWeight: '600', color: Maple.blue },
 });

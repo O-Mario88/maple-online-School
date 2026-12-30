@@ -157,11 +157,23 @@ describe('a book on the Library shelf', () => {
 });
 
 describe('an academically approved book', () => {
-  it('carries a small Approved mark that explains itself to a screen reader', async () => {
-    mockHub = libraryHubFrom({ items: [{ ...BOOK, approved: true }], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+  it('carries a small Approved mark that explains itself to a screen reader, beside books nobody reviewed', async () => {
+    const unreviewed: LibraryItem = { ...BOOK, id: 'u1', title: 'Unreviewed' };
+    mockHub = libraryHubFrom({ items: [{ ...BOOK, approved: true }, unreviewed], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
     await draw();
-    expect(screen.getAllByText('Approved').length).toBeGreaterThan(0);
-    expect(screen.getAllByLabelText(/^Academically approved/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Approved').length).toBe(1);
+    expect(screen.getAllByLabelText(/^Academically approved/).length).toBe(1);
+  });
+
+  // A mark on every card tells the learner nothing (Edwin's review, 30 Dec 2026): when every book is approved, one note
+  // says so instead.
+  it('says once that every book is approved when all of them are, instead of marking each card', async () => {
+    const other: LibraryItem = { ...BOOK, id: 'b2', title: 'Map Reading', approved: true };
+    mockHub = libraryHubFrom({ items: [{ ...BOOK, approved: true }, other], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+    await draw();
+    expect(screen.queryByText('Approved')).toBeNull();
+    expect(screen.getByText('All approved')).toBeTruthy();
+    expect(screen.getByLabelText('Every book here is academically approved: a reviewer checked it against the curriculum')).toBeTruthy();
   });
 
   it('is not claimed for a book nobody reviewed', async () => {
@@ -236,6 +248,7 @@ describe('the Library for a Senior 3 learner', () => {
     expect(screen.getByText('Find your next read, Test. Books for Uganda CBC, Senior 3.')).toBeTruthy();
     expect(screen.queryByText(/DIGITAL LIBRARY {2}\//)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Subjects and filters' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'More filters' }));
     expect(screen.getByRole('button', { name: 'Senior 3' })).toHaveProp('accessibilityState', expect.objectContaining({ selected: true }));
     expect(screen.getByRole('button', { name: 'Senior 4' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Primary 7' })).toBeNull();
@@ -280,6 +293,10 @@ describe('the Library filters', () => {
   it.each([1400, 820])('sit in a column beside the books on a page %i wide', async (width) => {
     await drawAt(width);
     expect(screen.getByRole('header', { name: 'Subjects' })).toBeTruthy();
+    // Class and formats wait behind More filters, so the column stays short (Edwin's review, 30 Dec 2026).
+    expect(screen.queryByText('Resource type')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'More filters' }));
+    expect(screen.getByRole('button', { name: 'More filters' })).toHaveProp('accessibilityState', expect.objectContaining({ expanded: true }));
     expect(screen.getByText('Resource type')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Subjects and filters' })).toBeNull();
     await fireEvent.press(screen.getByRole('checkbox', { name: /^Videos/ }));
@@ -290,6 +307,7 @@ describe('the Library filters', () => {
     await draw();
     expect(screen.queryByText('Resource type')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Subjects and filters' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'More filters' }));
     expect(screen.getByText('Resource type')).toBeTruthy();
   });
 });
@@ -337,6 +355,10 @@ describe('the Library recommendations', () => {
     expect(screen.getByRole('heading', { name: 'Recommended for you' })).toBeTruthy();
     expect(screen.getByText('Recommended by Ms. Achieng')).toBeTruthy();
     expect(screen.getByText('Your last test showed map symbols need practice.')).toBeTruthy();
+    // A slim card: what to do opens on press, so the books are not pushed below the fold (Edwin's review, 30 Dec 2026).
+    expect(screen.queryByText('Read pages 12 to 15')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'What to do for Our Environment' }));
+    expect(screen.getByRole('button', { name: 'What to do for Our Environment' })).toHaveProp('accessibilityState', expect.objectContaining({ expanded: true }));
     expect(screen.getByText('Read pages 12 to 15')).toBeTruthy();
     expect(screen.getByText('Name four map symbols correctly')).toBeTruthy();
     expect(screen.getByText('About 20 min')).toBeTruthy();
@@ -442,6 +464,16 @@ describe('the Library catalogue', () => {
     await draw();
     await fireEvent.press(screen.getByRole('button', { name: 'Read notes Cell notes' }));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/library/[id]', params: { id: 'n1' } });
+  });
+
+  // Books in Continue reading sit above, so For You does not show them a second time (Edwin's review, 30 Dec 2026).
+  it('leaves the books in Continue reading out of For You, and the other tabs keep them', async () => {
+    const started = { item: 'b1', title: 'Our Environment', content_type: 'textbook', external_url: '', file_url: null, completion_percentage: '40.00', last_position: 4 };
+    mockHub = libraryHubFrom({ items: [{ ...BOOK, class_level_name: '' }, newer], continueReading: [started], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+    await draw();
+    expect(order()).toEqual(['Map Reading']);
+    await fireEvent.press(screen.getByRole('tab', { name: 'New Releases' }));
+    expect(order()).toEqual(['Map Reading', 'Our Environment']);
   });
 
   it('rates each book in stars, and says when nobody has yet', async () => {

@@ -1,8 +1,8 @@
 /**
  * The library's catalogue in the look Edwin chose (25 Dec 2026): tabs of For You, New Releases, Most Read and Top
- * Rated, the words on each book's open button, and its stars. No prices: nothing in Maple's library is sold.
+ * Rated, the words on each book's open button, and how a row of cards is fitted. No prices: nothing in Maple's library is sold.
  */
-import { openLabel, rowColumns, starsOf, tabOrder } from './catalogue';
+import { openLabel, rowColumns, tabOrder } from './catalogue';
 
 const book = (id: string, over: Partial<{ views: number; rating: number; added: number }> = {}) => ({
   id,
@@ -28,6 +28,12 @@ describe('tabOrder', () => {
     expect(order.map((b) => b.id)).toEqual(['c', 'd', 'b', 'a']);
   });
 
+  test('For You leaves out the books already in Continue reading', () => {
+    const order = tabOrder(books, 'for-you', { ...none, reading: ['a', 'c'] });
+    expect(order.map((b) => b.id)).toEqual(['d', 'b']);
+    expect(tabOrder(books, 'new', { ...none, reading: ['a', 'c'] })).toHaveLength(4);
+  });
+
   test('New Releases is newest first, Most Read most viewed first and Top Rated best rated first', () => {
     expect(tabOrder(books, 'new', none).map((b) => b.id)).toEqual(['d', 'b', 'c', 'a']);
     expect(tabOrder(books, 'most-read', none).map((b) => b.id)).toEqual(['b', 'd', 'a', 'c']);
@@ -51,16 +57,6 @@ describe('openLabel', () => {
     expect(openLabel('Practice Papers', false)).toBe('Open paper');
     expect(openLabel('Teacher Guides', false)).toBe('Open');
     expect(openLabel('Flashcards', false)).toBe('Practise');
-  });
-});
-
-describe('starsOf', () => {
-  test('whole stars to the nearest one, kept between none and five', () => {
-    expect(starsOf(4.6)).toBe(5);
-    expect(starsOf(4.4)).toBe(4);
-    expect(starsOf(0)).toBe(0);
-    expect(starsOf(7)).toBe(5);
-    expect(starsOf(-1)).toBe(0);
   });
 });
 

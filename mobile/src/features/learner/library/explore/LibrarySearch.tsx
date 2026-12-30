@@ -26,7 +26,7 @@ export function LibrarySearch({ query, onQuery, fill = true }: LibrarySearchProp
   ) : null;
   return (
     <View style={fill ? styles.box : undefined}>
-      <SearchField label="Search the library" placeholder="Search books, topics or authors" value={query} onChangeText={(t) => onQuery(t.slice(0, MAX_QUERY))} trailing={clear} />
+      <SearchField label="Search the library" placeholder="Title, topic or author" value={query} onChangeText={(t) => onQuery(t.slice(0, MAX_QUERY))} trailing={clear} />
     </View>
   );
 }

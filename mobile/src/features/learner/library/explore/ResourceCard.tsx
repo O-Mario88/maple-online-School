@@ -1,15 +1,15 @@
 /**
  * One book in the library, in the bookshop layout Edwin chose on 25 Dec 2026, without its prices: a large cover on the
  * left (with a ribbon when it is a teacher's pick or among the most read), then the title, the subject and class, the
- * stars, and at the foot a dark button that opens the book or the notes in Maple's reader at once, beside a heart that
- * keeps it in My Books. A list row shows more about the book: its topic, who uploaded it and its format.
+ * rating (one star and its number), and at the foot a dark button that opens the book or the notes in Maple's reader at once, beside a heart that
+ * keeps it in My Books. A grid card names the topic too; a list row adds who uploaded it and its format.
  */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { formatCount, ratingLabel } from '@/lib/engagement';
-import { MAX_STARS, openLabel, starsOf } from '@/lib/library/catalogue';
+import { openLabel } from '@/lib/library/catalogue';
 import { cardTitle, formatLine, shortLevel } from '@/lib/library/explore';
 import type { ShelfBook } from '@/lib/library/hub';
 
@@ -23,7 +23,7 @@ const COVER_MIN = 96;
 const COVER_MAX = 150;
 const COVER_LIST = 104;
 const COVER_ASPECT = 1.45;
-const STAR_SIZE = 15;
+const STAR_SIZE = 14;
 
 export type CardLayout = 'grid' | 'list';
 
@@ -42,25 +42,26 @@ interface ResourceCardProps {
   choosesWhere?: boolean;
   /** The book is in one of the learner's collections, which fills the heart as My Books does. */
   collected?: boolean;
+  /** Shows the Approved mark; off when every book on the shelf is approved and the mark would tell them nothing apart. */
+  markApproved?: boolean;
 }
 
-function Stars({ b }: { b: ShelfBook }) {
+/** One star and the rating's number, as a bookshop shows it: five full stars on nearly every book told them nothing apart. */
+function Rating({ b }: { b: ShelfBook }) {
   const rated = b.rating > 0;
-  const full = starsOf(b.rating);
   const views = `${formatCount(b.views)} ${b.views === 1 ? 'view' : 'views'}`;
   return (
     <View style={styles.stars} accessible accessibilityLabel={rated ? `Rated ${ratingLabel(b.rating)} out of 5, ${views}` : 'Not yet rated'}>
-      {Array.from({ length: MAX_STARS }, (_, i) => (
-        <Icon key={i} name={i < full ? 'starFill' : 'star'} size={STAR_SIZE} color={i < full ? Maple.warning : Maple.faint} />
-      ))}
+      <Icon name={rated ? 'starFill' : 'star'} size={STAR_SIZE} color={rated ? Maple.warning : Maple.faint} />
+      {rated ? <Text style={styles.ratingNumber}>{ratingLabel(b.rating)}</Text> : null}
       <Text style={styles.starsText} numberOfLines={1}>
-        {rated ? `${ratingLabel(b.rating)} · ${views}` : 'Not yet rated'}
+        {rated ? views : 'Not yet rated'}
       </Text>
     </View>
   );
 }
 
-export function ResourceCard({ b, width, layout = 'grid', progress, ribbon, onOpen, onSave, choosesWhere = false, collected = false }: ResourceCardProps) {
+export function ResourceCard({ b, width, layout = 'grid', progress, ribbon, onOpen, onSave, choosesWhere = false, collected = false, markApproved = true }: ResourceCardProps) {
   const kept = b.saved === true || collected;
   const saveLabel = choosesWhere ? `Save ${b.title}` : b.saved ? `Remove ${b.title} from My Books` : `Save ${b.title} to My Books`;
   const list = layout === 'list';
@@ -95,7 +96,7 @@ export function ResourceCard({ b, width, layout = 'grid', progress, ribbon, onOp
           <Text style={styles.subject} numberOfLines={1}>
             {level ? `${b.subject} · ${level}` : b.subject}
           </Text>
-          {list && b.topic ? (
+          {b.topic ? (
             <Text style={styles.meta} numberOfLines={1}>
               {b.topic}
             </Text>
@@ -105,13 +106,13 @@ export function ResourceCard({ b, width, layout = 'grid', progress, ribbon, onOp
               {b.uploader}
             </Text>
           ) : null}
-          <Stars b={b} />
+          <Rating b={b} />
           {list ? (
             <Text style={styles.meta} numberOfLines={1}>
               {formatLine(b)}
             </Text>
           ) : null}
-          {b.approved ? (
+          {b.approved && markApproved ? (
             <View style={styles.approved} accessible accessibilityLabel="Academically approved: a reviewer checked it against the curriculum">
               <Icon name="check" size={13} color={Maple.successText} />
               <Text style={styles.approvedText}>Approved</Text>
@@ -141,7 +142,7 @@ export function ResourceCard({ b, width, layout = 'grid', progress, ribbon, onOp
               accessibilityRole="button"
               accessibilityLabel={saveLabel}
               accessibilityState={{ selected: kept }}>
-              <Icon name={kept ? 'heartFill' : 'heart'} size={18} color={kept ? Maple.white : Maple.navy} />
+              <Icon name={kept ? 'heartFill' : 'heart'} size={18} color={Maple.navy} />
             </Pressable>
           ) : null}
         </View>
@@ -162,8 +163,9 @@ const styles = StyleSheet.create({
   title: { ...TypeScale.cardTitle, fontSize: 17, lineHeight: 23, fontWeight: '700', color: Maple.navy, letterSpacing: -0.2 },
   subject: { ...TypeScale.meta, fontWeight: '600', color: Maple.blue },
   meta: { ...TypeScale.meta, color: Maple.secondary },
-  stars: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  starsText: { ...TypeScale.meta, flexShrink: 1, marginLeft: 6, fontSize: 12.5, color: Maple.secondary, fontVariant: ['tabular-nums'] },
+  stars: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  ratingNumber: { ...TypeScale.meta, fontSize: 12.5, fontWeight: '700', color: Maple.navy, fontVariant: ['tabular-nums'] },
+  starsText: { ...TypeScale.meta, flexShrink: 1, fontSize: 12.5, color: Maple.secondary, fontVariant: ['tabular-nums'] },
   approved: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   approvedText: { ...TypeScale.meta, fontWeight: '600', color: Maple.successText },
   progress: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
@@ -175,5 +177,5 @@ const styles = StyleSheet.create({
   openHover: { opacity: 0.9 },
   openText: { ...TypeScale.button, color: Maple.white },
   heart: { width: ControlHeight.standard, height: ControlHeight.standard, alignItems: 'center', justifyContent: 'center', borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
-  heartOn: { borderColor: Maple.navy, backgroundColor: Maple.navy },
+  heartOn: { borderColor: Maple.blueSelected, backgroundColor: Maple.blueSelected },
 });
