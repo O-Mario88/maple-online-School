@@ -16,6 +16,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/academic"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/masteryqueue"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
@@ -266,6 +267,9 @@ func (h *Handler) store(r *http.Request, user int64, paper Paper, in attemptIn, 
 			return fmt.Errorf("store the attempt at practice paper %d: %w", paper.ID, err)
 		}
 		if err := keepPlace(ctx, tx, row.ID, in); err != nil {
+			return err
+		}
+		if err := masteryqueue.Changed(ctx, tx, user); err != nil {
 			return err
 		}
 		return studyrecs.PaperSat(ctx, tx, user, paper.ID, slices.Collect(maps.Keys(in.Answers)), in.Completed, false)

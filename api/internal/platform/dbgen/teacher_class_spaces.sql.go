@@ -11,6 +11,65 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const classForSpace = `-- name: ClassForSpace :one
+SELECT v.name::text AS grade_level, COALESCE(s.name, '')::text AS subject, COALESCE(t.name, '')::text AS term, t.start_date AS term_starts, t.end_date AS term_ends
+FROM classes_class c
+JOIN curriculum_classlevel v ON v.id = c.class_level_id
+LEFT JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
+LEFT JOIN curriculum_subject s ON s.id = o.subject_id
+LEFT JOIN LATERAL (SELECT a.name, a.start_date, a.end_date FROM scheduling_academicterm a
+                   WHERE a.institution_id = c.institution_id AND a.is_active ORDER BY a.start_date DESC LIMIT 1) t ON true
+WHERE c.id = $1
+`
+
+type ClassForSpaceRow struct {
+	GradeLevel string
+	Subject    string
+	Term       string
+	TermStarts pgtype.Date
+	TermEnds   pgtype.Date
+}
+
+// What a class space takes from the school class it is for.
+func (q *Queries) ClassForSpace(ctx context.Context, id int64) (ClassForSpaceRow, error) {
+	row := q.db.QueryRow(ctx, classForSpace, id)
+	var i ClassForSpaceRow
+	err := row.Scan(
+		&i.GradeLevel,
+		&i.Subject,
+		&i.Term,
+		&i.TermStarts,
+		&i.TermEnds,
+	)
+	return i, err
+}
+
+const countTeachersLearners = `-- name: CountTeachersLearners :one
+SELECT count(*)::int FROM (
+    SELECT l.student_id
+    FROM teacher_class_spaces s
+    JOIN class_space_learners l ON l.space_id = s.id
+    WHERE s.id = ANY($1::bigint[])
+    UNION
+    SELECT e.student_id
+    FROM classes_classenrollment e
+    WHERE e.enrolled_class_id = ANY($2::bigint[]) AND e.status = 'active'
+) learners
+`
+
+type CountTeachersLearnersParams struct {
+	Spaces  []int64
+	Classes []int64
+}
+
+// The learners in the teacher's active class spaces and school classes of this workspace, each counted once.
+func (q *Queries) CountTeachersLearners(ctx context.Context, arg CountTeachersLearnersParams) (int32, error) {
+	row := q.db.QueryRow(ctx, countTeachersLearners, arg.Spaces, arg.Classes)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const createTeacherClassSpace = `-- name: CreateTeacherClassSpace :one
 INSERT INTO teacher_class_spaces (
     teacher_id,
@@ -291,6 +350,36 @@ func (q *Queries) JoinableClassSpace(ctx context.Context, arg JoinableClassSpace
 	return i, err
 }
 
+const levelNamesForTeacher = `-- name: LevelNamesForTeacher :many
+SELECT v.name::text AS name
+FROM curriculum_classlevel v
+JOIN curriculum_educationlevel e ON e.id = v.level_id
+WHERE v.offered AND e.track_id IN (SELECT teacher_tracks FROM teacher_tracks($1::bigint))
+GROUP BY v.name
+ORDER BY min(v.internal_canonical_grade), v.name
+`
+
+// The levels Maple teaches in the teacher's country, or all it teaches where the country has none.
+func (q *Queries) LevelNamesForTeacher(ctx context.Context, teacherID int64) ([]string, error) {
+	rows, err := q.db.Query(ctx, levelNamesForTeacher, teacherID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAssignmentClasses = `-- name: ListAssignmentClasses :many
 SELECT x.kind, x.id, x.title, x.detail, x.learner_ids
 FROM (
@@ -471,7 +560,7 @@ LEFT JOIN LATERAL (SELECT a.name, a.start_date, a.end_date FROM scheduling_acade
                    WHERE a.institution_id = i.id AND a.is_active ORDER BY a.start_date DESC LIMIT 1) t ON true
 WHERE c.teacher_id = $1
   AND ($2::bigint = 0 OR c.institution_id = $2::bigint)
-  AND NOT EXISTS (SELECT 1 FROM teacher_class_spaces x WHERE x.class_id = c.id AND x.teacher_id = c.teacher_id)
+  AND NOT EXISTS (SELECT 1 FROM teacher_class_spaces x WHERE x.class_id = c.id AND x.teacher_id = c.teacher_id AND x.status <> 'archived')
 ORDER BY v.internal_canonical_grade, c.title, c.id
 `
 
@@ -555,6 +644,38 @@ func (q *Queries) MoveTeacherClassSpace(ctx context.Context, arg MoveTeacherClas
 		arg.Personal,
 	)
 	return err
+}
+
+const subjectNamesForTeacher = `-- name: SubjectNamesForTeacher :many
+SELECT s.name::text AS name
+FROM curriculum_subject s
+WHERE EXISTS (SELECT 1 FROM curriculum_topic t
+              JOIN curriculum_classlevel v ON v.id = t.class_level_id AND v.offered
+              JOIN curriculum_educationlevel e ON e.id = v.level_id
+              WHERE t.subject_id = s.id AND e.track_id IN (SELECT teacher_tracks FROM teacher_tracks($1::bigint)))
+GROUP BY s.name
+ORDER BY s.name
+`
+
+// The subjects with topics at those levels.
+func (q *Queries) SubjectNamesForTeacher(ctx context.Context, teacherID int64) ([]string, error) {
+	rows, err := q.db.Query(ctx, subjectNamesForTeacher, teacherID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateTeacherClassSpace = `-- name: UpdateTeacherClassSpace :one

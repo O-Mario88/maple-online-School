@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/masteryqueue"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
@@ -360,6 +361,9 @@ func (s *store) keepTry(ctx context.Context, tx pgx.Tx, p Place, id int64, answe
 	if err != nil {
 		return fmt.Errorf("insert attempt: %w", err)
 	}
+	if err := masteryqueue.Changed(ctx, tx, p.Learner); err != nil {
+		return err
+	}
 	return saveOutcomeMarks(ctx, q, attempt, marksByOutcome(ex.Questions, results, nil, ex.OutcomeID))
 }
 
@@ -402,6 +406,9 @@ func (s *store) selfCheck(ctx context.Context, p Place, id int64, checks map[str
 		}
 		if err := q.SaveExerciseSelfChecks(ctx, dbgen.SaveExerciseSelfChecksParams{SelfChecks: saved, Score: int16(score), Checked: checked, ID: row.ID}); err != nil {
 			return fmt.Errorf("save self-checks: %w", err)
+		}
+		if err := masteryqueue.Changed(ctx, tx, p.Learner); err != nil {
+			return err
 		}
 		return saveOutcomeMarks(ctx, q, row.ID, marksByOutcome(ex.Questions, results, merged, ex.OutcomeID))
 	})

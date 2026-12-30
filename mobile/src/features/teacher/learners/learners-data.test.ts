@@ -25,8 +25,8 @@ describe('teacher learners data helpers', () => {
 
   it('converts API payload, filters students, finds lowest competencies, and exports CSV', () => {
     const vm = fromApi({
-      cohorts: [{ id: 1, title: 'O-Level Mathematics', term: 'Term 3', color_key: 'blue', student_count: 2 }],
-      active_cohort: { id: 1, title: 'O-Level Mathematics', term: 'Term 3', color_key: 'blue', student_count: 2 },
+      cohorts: [{ id: 1, title: 'O-Level Mathematics', term: 'Term 3', color_key: 'blue', student_count: 2, recorded: true }],
+      active_cohort: { id: 1, title: 'O-Level Mathematics', term: 'Term 3', color_key: 'blue', student_count: 2, recorded: true },
       kpis: { total: 2, on_track: 1, needs_support: 0, at_risk: 1, no_data: 0 },
       overall_avg: 72,
       competencies: [
@@ -40,9 +40,11 @@ describe('teacher learners data helpers', () => {
           email: 'amina@maple.test',
           avatar_url: '/api/v1/site/images/a.jpg',
           scores: [92, 84],
+          so_far: [false, false],
           overall: 88,
           status: 'on_track',
           weakest_competency: 'Trigonometry',
+          gaps: [],
         },
         {
           id: 102,
@@ -50,14 +52,29 @@ describe('teacher learners data helpers', () => {
           email: 'david@maple.test',
           avatar_url: '',
           scores: [68, 44],
+          so_far: [false, false],
           overall: 56,
           status: 'at_risk',
           weakest_competency: 'Trigonometry',
+          gaps: [
+            {
+              topic_id: 11,
+              topic: 'Trigonometry',
+              summary: 'Below the standard.',
+              outcomes: [{ outcome: 'Finds a height', level: 'developing', work: 'Flagpole', at: '2027-02-10T08:00:00Z' }],
+            },
+          ],
         },
       ],
       interventions: [],
       groups: [],
+      classes: [{ id: 5, title: 'Mathematics', grade_level: 'S1', subject: 'Mathematics', school: 'Hill School', term: 'Term 1' }],
+      term: 'Term 1',
     });
+
+    expect(vm.activeCohort?.recorded).toBe(true);
+    expect(vm.term).toBe('Term 1');
+    expect(vm.students[1].gaps[0]).toMatchObject({ topicId: 11, outcomes: [{ outcome: 'Finds a height', work: 'Flagpole' }] });
 
     expect(filterStudents(vm.students, '', 'at_risk').map((s) => s.name)).toEqual(['David M.']);
     expect(filterStudents(vm.students, 'amina', 'all').map((s) => s.name)).toEqual(['Amina K.']);

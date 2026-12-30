@@ -27,6 +27,7 @@ import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import { Panel } from '@/features/learner/home/DashboardKit';
 import { viewedProgressHref } from '@/features/learner/progress/ViewedProgressScreen';
+import { SelectBox } from '@/features/teacher/marking/marking-parts';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { toast } from '@/lib/toast';
@@ -56,6 +57,7 @@ import {
   type MasteryViewModel,
   type StatusFilter,
 } from './learners-data';
+import { LearnerGaps } from './LearnerGaps';
 import { TeacherSupportCasePanel } from './TeacherSupportCasePanel';
 
 type MainTab = 'heatmap' | 'competencies' | 'interventions' | 'parents';
@@ -205,7 +207,7 @@ interface BoardProps {
   /** Opens the learner's Skill Tree and progress, read-only; the real app only. */
   onSkillTree?: (student: { id: number; name: string }) => void;
   onSelectCohort: (id: number) => void;
-  onCreateCohort: (input: { title: string; term: string; color_key: CohortColorKey }) => Promise<void>;
+  onCreateCohort: (input: { title: string; term: string; color_key: CohortColorKey; class_id?: number }) => Promise<void>;
   onLogIntervention: (input: {
     cohort_id: number;
     student_ids: number[];
@@ -246,7 +248,12 @@ function TeacherLearnersBoard({
 
   const [cohortSheetOpen, setCohortSheetOpen] = useState(false);
   const [cohortTitle, setCohortTitle] = useState('');
-  const [cohortTerm, setCohortTerm] = useState('Term 3');
+  // Null until the teacher types one: a class goes by its school's term.
+  const [typedTerm, setTypedTerm] = useState<string | null>(null);
+  const [classId, setClassId] = useState<number | null>(null);
+  const cohortClass = vm.classes.find((c) => c.id === classId) ?? vm.classes[0];
+  const cohortTerm = typedTerm ?? (cohortClass?.term || vm.term);
+  const recorded = vm.activeCohort?.recorded ?? false;
   const [cohortColor, setCohortColor] = useState<CohortColorKey>('blue');
   const [cohortError, setCohortError] = useState<string | null>(null);
 
@@ -428,10 +435,12 @@ function TeacherLearnersBoard({
     try {
       await onCreateCohort({
         title: cohortTitle.trim(),
-        term: cohortTerm.trim() || 'Term 3',
+        term: cohortTerm.trim(),
         color_key: cohortColor,
+        class_id: cohortClass?.id,
       });
       setCohortTitle('');
+      setTypedTerm(null);
       setCohortSheetOpen(false);
     } catch (e) {
       setCohortError(e instanceof Error ? e.message : 'Could not create cohort.');
@@ -799,14 +808,16 @@ function TeacherLearnersBoard({
 
                                 {vm.competencies.map((comp, cIdx) => {
                                   const sc = st.scores[cIdx] ?? null;
-                                  const tier = scoreTier(sc);
+                                  const soFar = st.soFar[cIdx] ?? false;
+                                  const tier = soFar ? 'none' : scoreTier(sc);
                                   const colors = TIER_STYLES[tier];
                                   return (
                                     <View key={comp.id} style={styles.colComp}>
                                       <Tap
-                                        label={`Edit ${st.name} ${comp.label} score`}
+                                        label={recorded ? `${st.name}, ${comp.label}: ${sc === null ? 'nothing marked yet' : soFar ? `${sc}% so far, too little marked to judge` : `${sc}%`}` : `Edit ${st.name} ${comp.label} score`}
                                         onPress={() => {
                                           setSelectedId(st.id);
+                                          if (recorded) return;
                                           setScoreError(null);
                                           setScoreEdit({
                                             student: st,
@@ -897,7 +908,7 @@ function TeacherLearnersBoard({
                         { color: Palette.green300, label: '70–84% On Track' },
                         { color: Maple.warning, label: '55–69% Needs Support' },
                         { color: Maple.error, label: '< 55% At Risk' },
-                        { color: Maple.muted, label: 'Tap any cell to edit score' },
+                        { color: Maple.muted, label: recorded ? 'Grey: too little marked yet' : 'Tap any cell to edit score' },
                       ].map((item) => (
                         <View key={item.label} style={styles.legendItem}>
                           <View style={[styles.legendDot, { backgroundColor: item.color }]} />
@@ -920,7 +931,7 @@ function TeacherLearnersBoard({
                         const origIdx = vm.competencies.findIndex((c) => c.id === comp.id);
                         const atRiskCount = vm.students.filter((st) => {
                           const s = st.scores[origIdx];
-                          return s !== null && s !== undefined && s < 60;
+                          return s !== null && s !== undefined && !st.soFar[origIdx] && s < 60;
                         }).length;
                         const barColor =
                           comp.avgTone === 'red'
@@ -1078,7 +1089,9 @@ function TeacherLearnersBoard({
                       <Type role="meta">
                         {weakestTwo.length > 0
                           ? `${weakestTwo.map((c) => `${c.label} (${c.avg}%)`).join(' and ')} have the lowest class averages.`
-                          : 'Record competency scores to surface class-wide gaps.'}
+                          : recorded
+                            ? 'Mark work in this class to surface class-wide gaps.'
+                            : 'Record competency scores to surface class-wide gaps.'}
                       </Type>
                     </View>
                     <Button
@@ -1185,14 +1198,15 @@ function TeacherLearnersBoard({
                   {drawerTab === 'overview' || drawerTab === 'gaps' ? (
                     <View style={styles.sectionBlock}>
                       <Type role="label">
-                        {drawerTab === 'gaps' ? 'Priority Learning Gaps (< 75%)' : 'Competency Breakdown'}
+                        {drawerTab !== 'gaps' ? 'Competency Breakdown' : recorded ? 'Learning gaps' : 'Priority Learning Gaps (< 75%)'}
                       </Type>
-                      {vm.competencies
-                        .map((comp, idx) => ({ comp, sc: selectedStudent.scores[idx] ?? null }))
+                      {recorded && drawerTab === 'gaps' ? <LearnerGaps gaps={selectedStudent.gaps} name={selectedStudent.name} /> : null}
+                      {(recorded && drawerTab === 'gaps' ? [] : vm.competencies)
+                        .map((comp, idx) => ({ comp, sc: selectedStudent.scores[idx] ?? null, soFar: selectedStudent.soFar[idx] ?? false }))
                         .filter(({ sc }) => (drawerTab === 'gaps' ? sc === null || sc < 75 : true))
-                        .map(({ comp, sc }) => {
+                        .map(({ comp, sc, soFar }) => {
                           const barColor =
-                            sc === null
+                            sc === null || soFar
                               ? Maple.border
                               : sc >= 80
                                 ? Maple.successText
@@ -1202,8 +1216,12 @@ function TeacherLearnersBoard({
                           return (
                             <Tap
                               key={comp.id}
-                              label={`Edit ${comp.label} score`}
+                              label={recorded ? `${comp.label}: see learning gaps` : `Edit ${comp.label} score`}
                               onPress={() => {
+                                if (recorded) {
+                                  setDrawerTab('gaps');
+                                  return;
+                                }
                                 setScoreError(null);
                                 setScoreEdit({
                                   student: selectedStudent,
@@ -1361,14 +1379,25 @@ function TeacherLearnersBoard({
       {/* Sheet 1: New Cohort */}
       <Sheet visible={cohortSheetOpen} onClose={() => setCohortSheetOpen(false)} title="New Class Cohort">
         <View style={styles.sheetBody}>
-          <Type role="meta">Creates a mastery matrix with core competencies ready to score.</Type>
+          <Type role="meta">
+            {cohortClass ? "Names and colours one of your classes. Its learners, topics and percentages come from the class's own work." : 'Creates a mastery matrix with core competencies ready to score.'}
+          </Type>
+          {cohortClass ? (
+            <SelectBox
+              label="Class"
+              showLabel
+              value={String(cohortClass.id)}
+              options={vm.classes.map((c) => ({ key: String(c.id), label: `${c.title} · ${c.grade_level} · ${c.school}` }))}
+              onChange={(key) => setClassId(Number(key))}
+            />
+          ) : null}
           <Field
             label="Class name"
             value={cohortTitle}
             onChangeText={setCohortTitle}
             placeholder="e.g. S4 Physics Revision"
           />
-          <Field label="Term" value={cohortTerm} onChangeText={setCohortTerm} placeholder="Term 3" />
+          <Field label="Term" value={cohortTerm} onChangeText={setTypedTerm} placeholder="Term 3" />
           <View style={styles.colorRow}>
             {(['blue', 'green', 'amber', 'red'] as const).map((c) => {
               const on = cohortColor === c;

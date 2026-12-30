@@ -35,6 +35,7 @@ import { subjectHrefFor } from '@/features/learner/subjects/subject-nav';
 import { useWaitingActivityWork } from '@/features/teacher/activities/activities-api';
 import { useStaffExercises } from '@/features/teacher/activities/exercises-api';
 import { useWaitingTeams } from '@/features/teacher/activities/projects-api';
+import { SelectBox } from '@/features/teacher/marking/marking-parts';
 import { useTeacherCalendarApi } from '@/features/teacher/calendar/calendar-api';
 import { useTeacherHome } from '@/features/teacher/home/home-api';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -58,15 +59,13 @@ import {
 } from './class-spaces-api';
 import {
   buildWeekStrip,
+  classAbout,
   fillPercent,
   filterAndSortSpaces,
   fromApi,
   fromMock,
-  GRADE_OPTIONS,
   inviteShareMessage,
   SORT_LABELS,
-  SUBJECT_OPTIONS,
-  TERM_OPTIONS,
   uniqueSubjects,
   uniqueTerms,
   type ClassSpaceItem,
@@ -326,9 +325,10 @@ export function SampleTeacherClassSpacesScreen({
         avgCoverage: active > 0 ? Math.round(covSum / active) : 0,
       },
       spaces,
+      box: base.box,
       referralUrl: base.referralUrl,
     };
-  }, [base.referralUrl, spaces]);
+  }, [base.box, base.referralUrl, spaces]);
 
   const weekStrip = useMemo(() => buildWeekStrip(), []);
   const weekSlots = useMemo<WeekScheduleSlot[]>(
@@ -437,6 +437,16 @@ export function SampleTeacherClassSpacesScreen({
   );
 }
 
+/** Opens the term marks of a class the school gave; a home class has no subject to mark. */
+function MarksButton({ item }: { readonly item: ClassSpaceItem }) {
+  const { schoolClass } = item;
+  if (!schoolClass || !item.subject) return null;
+  return <Button label="Marks" variant="secondary" compact onPress={() => router.push(`/marks/${schoolClass.id}` as Href)} />;
+}
+
+/** Picks a class space of no school class. */
+const NO_CLASS = 'none';
+
 interface HubProps {
   vm: ClassSpacesViewModel;
   liveMode?: boolean;
@@ -456,6 +466,7 @@ interface HubProps {
     capacity?: number;
     join_method?: JoinMethod;
     status?: SpaceStatus;
+    class_id?: number;
   }) => Promise<void>;
   onUpdate: (
     id: number,
@@ -507,8 +518,13 @@ function TeacherClassesHub({
   // Create Class Sheet
   const [createOpen, setCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
-  const [newGrade, setNewGrade] = useState<string>(GRADE_OPTIONS[0]);
-  const [newSubject, setNewSubject] = useState<string>(SUBJECT_OPTIONS[0]);
+  // Null until the teacher picks: the box starts on the first of what it offers.
+  const [pickedClass, setPickedClass] = useState<string | null>(null);
+  const [pickedGrade, setNewGrade] = useState<string | null>(null);
+  const [pickedSubject, setNewSubject] = useState<string | null>(null);
+  const newGrade = pickedGrade ?? vm.box.grades[0] ?? '';
+  const newSubject = pickedSubject ?? vm.box.subjects[0] ?? '';
+  const newClass = pickedClass === NO_CLASS ? undefined : (vm.box.classes.find((c) => String(c.id) === pickedClass) ?? vm.box.classes[0]);
   const [newTermIdx, setNewTermIdx] = useState(0);
   const [newCapacity, setNewCapacity] = useState(50);
   const [newJoinMethod, setNewJoinMethod] = useState<JoinMethod>('code');
@@ -541,9 +557,11 @@ function TeacherClassesHub({
     [selectedDay, weekSlots],
   );
 
-  const heroTerm = termFilter !== 'All Terms' ? termFilter : TERM_OPTIONS[0].label;
+  const heroTerm = termFilter !== 'All Terms' ? termFilter : (vm.box.terms[0]?.label ?? '');
   const totalCount = vm.spaces.length;
   const activeSpaces = useMemo(() => vm.spaces.filter((s) => s.status === 'active'), [vm.spaces]);
+  // Coverage is typed for a class space; a school class's comes from its lessons, in the panel above the list.
+  const ownSpaces = useMemo(() => vm.spaces.filter((s) => !s.schoolClass), [vm.spaces]);
 
   const cycleTerm = () => {
     const idx = terms.indexOf(termFilter);
@@ -570,14 +588,18 @@ function TeacherClassesHub({
       return;
     }
     setCreateError(null);
-    const chosenTerm = TERM_OPTIONS[newTermIdx % TERM_OPTIONS.length];
+    if (vm.box.needsClass && !newClass) {
+      setCreateError('Your school has not given you a class yet. Ask it to, then open a class space for it.');
+      return;
+    }
+    const chosenTerm = vm.box.terms[newTermIdx % vm.box.terms.length];
     try {
       await onCreate({
         title: clean,
-        grade_level: newGrade,
-        subject: newSubject,
-        term_title: chosenTerm.label,
-        term_dates: chosenTerm.dates,
+        // A school class's space takes its level, subject and term from the class.
+        ...(newClass
+          ? { class_id: newClass.id }
+          : { grade_level: newGrade, subject: newSubject, term_title: chosenTerm.label, term_dates: chosenTerm.dates }),
         capacity: newCapacity,
         join_method: newJoinMethod,
         status,
@@ -1002,16 +1024,18 @@ function TeacherClassesHub({
                                       {sp.title}
                                     </Type>
                                     <Type role="meta" lines={1}>
-                                      {sp.gradeLevel} · {sp.subject}
+                                      {classAbout(sp.gradeLevel, sp.subject)}
                                     </Type>
                                   </View>
                                   <Badge label={statusTitle(sp.status)} tone={statusTone(sp.status)} />
-                                  <Tap
-                                    label={`Manage ${sp.title}`}
-                                    onPress={() => openManage(sp)}
-                                    style={styles.moreBtn}>
-                                    <Icon name="more" size={15} color={Maple.muted} />
-                                  </Tap>
+                                  {sp.schoolClass ? null : (
+                                    <Tap
+                                      label={`Manage ${sp.title}`}
+                                      onPress={() => openManage(sp)}
+                                      style={styles.moreBtn}>
+                                      <Icon name="more" size={15} color={Maple.muted} />
+                                    </Tap>
+                                  )}
                                 </View>
 
                                 {/* Meta Strip: Students · Term · Code · Invite */}
@@ -1020,7 +1044,7 @@ function TeacherClassesHub({
                                     <Icon name="people" size={13} color={Maple.muted} />
                                     <View>
                                       <Text style={[TypeScale.meta, { color: Maple.navy }]}>
-                                        {sp.studentsCount} / {sp.capacity}
+                                        {sp.schoolClass ? sp.studentsCount : `${sp.studentsCount} / ${sp.capacity}`}
                                       </Text>
                                       <Type role="meta">Students</Type>
                                     </View>
@@ -1038,32 +1062,48 @@ function TeacherClassesHub({
                                     </View>
                                   </View>
 
-                                  <Tap
-                                    label={`Copy join code ${sp.joinCode}`}
-                                    onPress={() => void copyOrShare(sp.joinCode, `Copied join code ${sp.joinCode}.`)}
-                                    style={styles.codePill}>
-                                    <Icon name="grid" size={12} color={Maple.blue} />
-                                    <Text style={[TypeScale.meta, { color: Maple.navy }]}>{sp.joinCode}</Text>
-                                    <Icon name="clipboard" size={12} color={Maple.muted} />
-                                  </Tap>
+                                  {sp.schoolClass ? (
+                                    <View style={styles.metaChip}>
+                                      <Icon name="school" size={13} color={Maple.muted} />
+                                      <View style={styles.flexOne}>
+                                        <Text style={[TypeScale.meta, { color: Maple.navy }]} numberOfLines={1}>
+                                          {sp.schoolClass.school}
+                                        </Text>
+                                        <Type role="meta">School class</Type>
+                                      </View>
+                                    </View>
+                                  ) : (
+                                    <>
+                                      <Tap
+                                        label={`Copy join code ${sp.joinCode}`}
+                                        onPress={() => void copyOrShare(sp.joinCode, `Copied join code ${sp.joinCode}.`)}
+                                        style={styles.codePill}>
+                                        <Icon name="grid" size={12} color={Maple.blue} />
+                                        <Text style={[TypeScale.meta, { color: Maple.navy }]}>{sp.joinCode}</Text>
+                                        <Icon name="clipboard" size={12} color={Maple.muted} />
+                                      </Tap>
 
-                                  <Tap
-                                    label={`Share invite for ${sp.title}`}
-                                    onPress={() => void shareText(inviteShareMessage(sp))}
-                                    style={styles.invitePill}>
-                                    <Icon name="send" size={12} color={Maple.successText} />
-                                    <Text style={[TypeScale.meta, { color: Maple.successText }]}>Invite</Text>
-                                  </Tap>
+                                      <Tap
+                                        label={`Share invite for ${sp.title}`}
+                                        onPress={() => void shareText(inviteShareMessage(sp))}
+                                        style={styles.invitePill}>
+                                        <Icon name="send" size={12} color={Maple.successText} />
+                                        <Text style={[TypeScale.meta, { color: Maple.successText }]}>Invite</Text>
+                                      </Tap>
+                                    </>
+                                  )}
                                 </View>
 
                                 {/* Curriculum Coverage Progress */}
-                                <View style={styles.coverageRow}>
-                                  <Type role="meta">Curriculum Coverage</Type>
-                                  <View style={styles.coverageTrack}>
-                                    <View style={[styles.coverageFill, { width: `${sp.curriculumCoverage}%` }]} />
+                                {sp.schoolClass ? null : (
+                                  <View style={styles.coverageRow}>
+                                    <Type role="meta">Curriculum Coverage</Type>
+                                    <View style={styles.coverageTrack}>
+                                      <View style={[styles.coverageFill, { width: `${sp.curriculumCoverage}%` }]} />
+                                    </View>
+                                    <Text style={[TypeScale.label, { color: Maple.navy }]}>{sp.curriculumCoverage}%</Text>
                                   </View>
-                                  <Text style={[TypeScale.label, { color: Maple.navy }]}>{sp.curriculumCoverage}%</Text>
-                                </View>
+                                )}
                               </View>
 
                               {/* Bottom Footer Actions */}
@@ -1102,7 +1142,11 @@ function TeacherClassesHub({
                                   </Tap>
                                 </View>
 
-                                <Button label="Manage" variant="secondary" compact onPress={() => openManage(sp)} />
+                                {sp.schoolClass ? (
+                                  <MarksButton item={sp} />
+                                ) : (
+                                  <Button label="Manage" variant="secondary" compact onPress={() => openManage(sp)} />
+                                )}
                               </View>
                             </View>
                           ) : (
@@ -1155,32 +1199,40 @@ function TeacherClassesHub({
                               {sp.title}
                             </Type>
                             <Type role="meta" lines={1}>
-                              {sp.gradeLevel} · {sp.subject}
+                              {classAbout(sp.gradeLevel, sp.subject)}
                             </Type>
                           </View>
                         </View>
 
                         <View style={styles.colStudents}>
                           <Type role="meta">
-                            {sp.studentsCount} / {sp.capacity} ({fillPercent(sp.studentsCount, sp.capacity)}%)
+                            {sp.schoolClass
+                              ? sp.studentsCount
+                              : `${sp.studentsCount} / ${sp.capacity} (${fillPercent(sp.studentsCount, sp.capacity)}%)`}
                           </Type>
                         </View>
 
                         <View style={[styles.colCoverage, styles.tableCovCell]}>
-                          <View style={styles.coverageTrack}>
-                            <View style={[styles.coverageFill, { width: `${sp.curriculumCoverage}%` }]} />
-                          </View>
-                          <Type role="meta">{sp.curriculumCoverage}%</Type>
+                          {sp.schoolClass ? null : (
+                            <>
+                              <View style={styles.coverageTrack}>
+                                <View style={[styles.coverageFill, { width: `${sp.curriculumCoverage}%` }]} />
+                              </View>
+                              <Type role="meta">{sp.curriculumCoverage}%</Type>
+                            </>
+                          )}
                         </View>
 
                         <View style={styles.colCode}>
-                          <Tap
-                            label={`Copy code ${sp.joinCode}`}
-                            onPress={() => void copyOrShare(sp.joinCode, `Copied join code ${sp.joinCode}.`)}
-                            style={styles.codePill}>
-                            <Text style={[TypeScale.meta, { color: Maple.navy }]}>{sp.joinCode}</Text>
-                            <Icon name="clipboard" size={11} color={Maple.muted} />
-                          </Tap>
+                          {sp.schoolClass ? null : (
+                            <Tap
+                              label={`Copy code ${sp.joinCode}`}
+                              onPress={() => void copyOrShare(sp.joinCode, `Copied join code ${sp.joinCode}.`)}
+                              style={styles.codePill}>
+                              <Text style={[TypeScale.meta, { color: Maple.navy }]}>{sp.joinCode}</Text>
+                              <Icon name="clipboard" size={11} color={Maple.muted} />
+                            </Tap>
+                          )}
                         </View>
 
                         <View style={styles.colStatus}>
@@ -1188,7 +1240,11 @@ function TeacherClassesHub({
                         </View>
 
                         <View style={styles.colAct}>
-                          <Button label="Manage" variant="secondary" compact onPress={() => openManage(sp)} />
+                          {sp.schoolClass ? (
+                            <MarksButton item={sp} />
+                          ) : (
+                            <Button label="Manage" variant="secondary" compact onPress={() => openManage(sp)} />
+                          )}
                         </View>
                       </View>
                     ))}
@@ -1215,7 +1271,7 @@ function TeacherClassesHub({
                       <View style={styles.flexOne}>
                         <Type role="label">{sp.title}</Type>
                         <Type role="meta">
-                          {sp.termTitle} · {sp.curriculumCoverage}% curriculum covered
+                          {sp.schoolClass ? sp.termTitle : `${sp.termTitle} · ${sp.curriculumCoverage}% curriculum covered`}
                         </Type>
                       </View>
                       <View style={styles.rowBtns}>
@@ -1259,7 +1315,7 @@ function TeacherClassesHub({
                   />
                 </View>
                 <View style={styles.subList}>
-                  {vm.spaces.map((sp) => (
+                  {ownSpaces.map((sp) => (
                     <View key={sp.id} style={styles.covItemCard}>
                       <View style={styles.covItemTop}>
                         <View style={styles.flexOne}>
@@ -1314,7 +1370,7 @@ function TeacherClassesHub({
                     <View style={styles.flexOne}>
                       <Type role="label">{sp.title}</Type>
                       <Type role="meta">
-                        {sp.studentsCount} students · Join code {sp.joinCode}
+                        {sp.studentsCount} students · {sp.schoolClass ? sp.schoolClass.school : `Join code ${sp.joinCode}`}
                       </Type>
                     </View>
                     <View style={styles.rowBtns}>
@@ -1359,7 +1415,9 @@ function TeacherClassesHub({
                     <View style={styles.flexOne}>
                       <Type role="label">{sp.title}</Type>
                       <Type role="meta">
-                        {sp.studentsCount} / {sp.capacity} enrolled · {sp.curriculumCoverage}% coverage
+                        {sp.schoolClass
+                          ? `${sp.studentsCount} enrolled`
+                          : `${sp.studentsCount} / ${sp.capacity} enrolled · ${sp.curriculumCoverage}% coverage`}
                       </Type>
                     </View>
                     <View style={styles.rowBtns}>
@@ -1534,53 +1592,74 @@ function TeacherClassesHub({
             placeholder="e.g. O-Level Mathematics"
           />
 
-          <View style={styles.pickerBlock}>
-            <Type role="meta">Grade / Level</Type>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-              {GRADE_OPTIONS.map((opt) => {
-                const on = newGrade === opt;
-                return (
-                  <Tap
-                    key={opt}
-                    label={`Grade ${opt}`}
-                    selected={on}
-                    onPress={() => setNewGrade(opt)}
-                    style={[styles.selectChip, on && styles.selectChipOn]}>
-                    <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>{opt}</Text>
-                  </Tap>
-                );
-              })}
-            </ScrollView>
-          </View>
+          {newClass || pickedClass === NO_CLASS ? (
+            <View style={styles.pickerBlock}>
+              <SelectBox
+                label="Your class"
+                showLabel
+                value={newClass ? String(newClass.id) : NO_CLASS}
+                options={[
+                  ...vm.box.classes.map((c) => ({ key: String(c.id), label: c.label })),
+                  ...(vm.box.needsClass ? [] : [{ key: NO_CLASS, label: 'My own teaching, not a school class' }]),
+                ]}
+                onChange={setPickedClass}
+              />
+              {newClass ? <Type role="meta">{newClass.about}</Type> : null}
+            </View>
+          ) : null}
 
-          <View style={styles.pickerBlock}>
-            <Type role="meta">Subject</Type>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-              {SUBJECT_OPTIONS.map((opt) => {
-                const on = newSubject === opt;
-                return (
-                  <Tap
-                    key={opt}
-                    label={`Subject ${opt}`}
-                    selected={on}
-                    onPress={() => setNewSubject(opt)}
-                    style={[styles.selectChip, on && styles.selectChipOn]}>
-                    <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>{opt}</Text>
-                  </Tap>
-                );
-              })}
-            </ScrollView>
-          </View>
+          {newClass ? null : (
+            <>
+              <View style={styles.pickerBlock}>
+                <Type role="meta">Grade / Level</Type>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+                  {vm.box.grades.map((opt) => {
+                    const on = newGrade === opt;
+                    return (
+                      <Tap
+                        key={opt}
+                        label={`Grade ${opt}`}
+                        selected={on}
+                        onPress={() => setNewGrade(opt)}
+                        style={[styles.selectChip, on && styles.selectChipOn]}>
+                        <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>{opt}</Text>
+                      </Tap>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+
+              <View style={styles.pickerBlock}>
+                <Type role="meta">Subject</Type>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+                  {vm.box.subjects.map((opt) => {
+                    const on = newSubject === opt;
+                    return (
+                      <Tap
+                        key={opt}
+                        label={`Subject ${opt}`}
+                        selected={on}
+                        onPress={() => setNewSubject(opt)}
+                        style={[styles.selectChip, on && styles.selectChipOn]}>
+                        <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>{opt}</Text>
+                      </Tap>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            </>
+          )}
 
           <View style={styles.twoColRow}>
             <View style={styles.flexOne}>
               <Type role="meta">Term</Type>
               <Tap
                 label="Change term"
+                disabled={Boolean(newClass)}
                 onPress={() => setNewTermIdx((i) => i + 1)}
                 style={styles.selectBox}>
                 <Text style={[TypeScale.meta, { color: Maple.navy }]}>
-                  {TERM_OPTIONS[newTermIdx % TERM_OPTIONS.length].label}
+                  {newClass ? newClass.term || 'No term set' : vm.box.terms[newTermIdx % vm.box.terms.length]?.label}
                 </Text>
                 <Icon name="chevronDown" size={12} color={Maple.muted} />
               </Tap>
@@ -2002,7 +2081,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: Maple.canvas,
   },
-  cardLinksRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.sm },
+  cardLinksRow: { flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1, alignItems: 'center', gap: Space.sm },
   footerLink: { flexDirection: 'row', alignItems: 'center', gap: Space.xxs },
 
   /* Table View */

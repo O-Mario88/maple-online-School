@@ -18,6 +18,18 @@ export interface CohortItem {
   readonly term: string;
   readonly colorKey: CohortColorKey;
   readonly studentCount: number;
+  /** Its figures come from marked work, so they can't be typed. */
+  readonly recorded: boolean;
+}
+
+/** One of the teacher's subject classes a new cohort may be on. */
+export type ClassChoice = components['schemas']['TeacherLearnersPage']['classes'][number];
+
+export interface LearnerGap {
+  readonly topicId: number;
+  readonly topic: string;
+  readonly summary: string;
+  readonly outcomes: readonly { readonly outcome: string; readonly level: string; readonly work: string; readonly at: string }[];
 }
 
 export interface CompetencyItem {
@@ -36,9 +48,12 @@ export interface MasteryStudent {
   readonly email: string;
   readonly avatar: AvatarSource | null;
   readonly scores: readonly (number | null)[];
+  /** For each score, whether too little work is marked yet to judge the learner by it. */
+  readonly soFar: readonly boolean[];
   readonly overall: number | null;
   readonly status: LearnerStatus;
   readonly weakestCompetency: string;
+  readonly gaps: readonly LearnerGap[];
 }
 
 export interface InterventionItem {
@@ -81,6 +96,9 @@ export interface MasteryViewModel {
   readonly students: readonly MasteryStudent[];
   readonly interventions: readonly InterventionItem[];
   readonly groups: readonly GroupItem[];
+  readonly classes: readonly ClassChoice[];
+  /** The term a new cohort starts on. */
+  readonly term: string;
 }
 
 export function scoreTier(score: number | null): HeatTier {
@@ -103,6 +121,11 @@ export function statusLabel(status: LearnerStatus): string {
     case 'no_data':
       return 'Not Enough Data';
   }
+}
+
+/** A learning outcome's level below Demonstrating, in words. */
+export function outcomeLevelLabel(level: string): string {
+  return level === 'developing' ? 'Developing' : 'Further practice recommended';
 }
 
 export function interventionKindLabel(kind: InterventionKind): string {
@@ -185,6 +208,7 @@ export function fromApi(data: components['schemas']['TeacherLearnersPage']): Mas
     term: c.term,
     colorKey: c.color_key,
     studentCount: c.student_count,
+    recorded: c.recorded,
   }));
   const activeCohort: CohortItem | null = data.active_cohort
     ? {
@@ -193,6 +217,7 @@ export function fromApi(data: components['schemas']['TeacherLearnersPage']): Mas
         term: data.active_cohort.term,
         colorKey: data.active_cohort.color_key,
         studentCount: data.active_cohort.student_count,
+        recorded: data.active_cohort.recorded,
       }
     : null;
   const competencies: CompetencyItem[] = data.competencies.map((c) => ({
@@ -208,9 +233,11 @@ export function fromApi(data: components['schemas']['TeacherLearnersPage']): Mas
     email: st.email,
     avatar: resolveAvatarUrl(st.avatar_url),
     scores: st.scores.map((s) => (s === null || s === undefined ? null : s)),
+    soFar: st.so_far,
     overall: st.overall ?? null,
     status: st.status,
     weakestCompetency: st.weakest_competency,
+    gaps: st.gaps.map((g) => ({ topicId: g.topic_id, topic: g.topic, summary: g.summary, outcomes: g.outcomes })),
   }));
   const interventions: InterventionItem[] = data.interventions.map((iv) => ({
     id: iv.id,
@@ -248,6 +275,8 @@ export function fromApi(data: components['schemas']['TeacherLearnersPage']): Mas
     students,
     interventions,
     groups,
+    classes: data.classes,
+    term: data.term,
   };
 }
 
@@ -259,6 +288,7 @@ export function fromMock(m: MasteryHeatmap): MasteryViewModel {
     term: m.term,
     colorKey: colors[idx % colors.length],
     studentCount: idx === 0 ? m.students.length : 6,
+    recorded: false,
   }));
   const competencies: CompetencyItem[] = m.competencies.map((c, idx) => ({
     id: idx + 1,
@@ -287,9 +317,11 @@ export function fromMock(m: MasteryHeatmap): MasteryViewModel {
       email: `${st.name.toLowerCase().replace(/[^a-z]/g, '')}@maple.school`,
       avatar: st.photo,
       scores: [...st.scores],
+      soFar: st.scores.map(() => false),
       overall: st.overall,
       status: statusMap[st.status],
       weakestCompetency: weakest,
+      gaps: [],
     };
   });
   let onTrack = 0;
@@ -309,5 +341,7 @@ export function fromMock(m: MasteryHeatmap): MasteryViewModel {
     students,
     interventions: [],
     groups: [],
+    classes: [],
+    term: m.term,
   };
 }

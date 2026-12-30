@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"math"
 	"net/http"
 	"slices"
 	"strconv"
@@ -25,6 +24,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolterm"
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 )
 
@@ -64,6 +64,18 @@ type CohortSummary struct {
 	Term         string `json:"term"`
 	ColorKey     string `json:"color_key"`
 	StudentCount int    `json:"student_count"`
+	// Recorded is whether its figures come from marked work, and so can't be typed.
+	Recorded bool `json:"recorded"`
+}
+
+// ClassChoice is a class of the teacher's a new cohort may be on.
+type ClassChoice struct {
+	ID         int64  `json:"id"`
+	Title      string `json:"title"`
+	GradeLevel string `json:"grade_level"`
+	Subject    string `json:"subject"`
+	School     string `json:"school"`
+	Term       string `json:"term"`
 }
 
 type KPIs struct {
@@ -92,6 +104,9 @@ type StudentRow struct {
 	Overall           *int   `json:"overall"`
 	Status            string `json:"status"`
 	WeakestCompetency string `json:"weakest_competency"`
+	// SoFar says of each score whether too little work is marked yet to judge the learner by it.
+	SoFar []bool `json:"so_far"`
+	Gaps  []Gap  `json:"gaps"`
 }
 
 type Intervention struct {
@@ -126,6 +141,8 @@ type LearnersResponse struct {
 	Students      []StudentRow        `json:"students"`
 	Interventions []Intervention      `json:"interventions"`
 	Groups        []InterventionGroup `json:"groups"`
+	Classes       []ClassChoice       `json:"classes"`
+	Term          string              `json:"term"`
 }
 
 type Handler struct {
@@ -179,6 +196,10 @@ func (h *Handler) getLearners(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if err := q.KeepClassCohorts(ctx, dbgen.KeepClassCohortsParams{TeacherID: user.ID, WorkspaceSchool: ws.Filter}); err != nil {
+		failed(w, err)
+		return
+	}
 	rows, err := q.ListTeacherCohorts(ctx, dbgen.ListTeacherCohortsParams{
 		TeacherID: user.ID, WorkspaceSchool: ws.Filter, ShowUnsorted: ws.ShowsUnsorted(),
 	})
@@ -195,6 +216,7 @@ func (h *Handler) getLearners(w http.ResponseWriter, r *http.Request) {
 			Term:         row.Term,
 			ColorKey:     row.ColorKey,
 			StudentCount: int(row.StudentCount),
+			Recorded:     row.Recorded,
 		})
 	}
 
@@ -204,6 +226,10 @@ func (h *Handler) getLearners(w http.ResponseWriter, r *http.Request) {
 		Students:      []StudentRow{},
 		Interventions: []Intervention{},
 		Groups:        []InterventionGroup{},
+	}
+	if resp.Classes, resp.Term, err = classChoices(ctx, q, user.ID, ws.Filter); err != nil {
+		failed(w, err)
+		return
 	}
 
 	if len(cohorts) == 0 {
@@ -235,195 +261,40 @@ func (h *Handler) getLearners(w http.ResponseWriter, r *http.Request) {
 	active := cohorts[activeIdx]
 	resp.ActiveCohort = &active
 
-	compRows, err := q.ListCohortCompetencies(ctx, active.ID)
+	board, err := readSheet(ctx, q, active)
 	if err != nil {
 		failed(w, err)
 		return
 	}
-	studentRows, err := q.ListCohortStudents(ctx, active.ID)
+	board.draw(&resp)
+	support, err := q.ListCohortInterventions(ctx, dbgen.ListCohortInterventionsParams{CohortID: active.ID, TeacherID: user.ID})
 	if err != nil {
 		failed(w, err)
 		return
 	}
-	scoreRows, err := q.ListCohortMasteryScores(ctx, active.ID)
-	if err != nil {
-		failed(w, err)
-		return
-	}
-	intRows, err := q.ListCohortInterventions(ctx, dbgen.ListCohortInterventionsParams{
-		CohortID:  active.ID,
-		TeacherID: user.ID,
-	})
-	if err != nil {
-		failed(w, err)
-		return
-	}
-
-	// Index scores by (studentID, competencyID).
-	type scoreKey struct {
-		studentID    int64
-		competencyID int64
-	}
-	scoreMap := make(map[scoreKey]int, len(scoreRows))
-	for _, sr := range scoreRows {
-		if sr.Score.Valid {
-			scoreMap[scoreKey{studentID: sr.StudentID, competencyID: sr.CompetencyID}] = int(sr.Score.Int32)
-		}
-	}
-
-	compSums := make([]int, len(compRows))
-	compCounts := make([]int, len(compRows))
-
-	students := make([]StudentRow, 0, len(studentRows))
-	var overallSum, overallCount int
-
-	for _, st := range studentRows {
-		scores := make([]*int, len(compRows))
-		var sum, count int
-		minScore := 101
-		weakest := ""
-
-		for i, comp := range compRows {
-			val, exists := scoreMap[scoreKey{studentID: st.StudentID, competencyID: comp.ID}]
-			if !exists {
-				continue
-			}
-			v := val
-			scores[i] = &v
-			sum += val
-			count++
-			compSums[i] += val
-			compCounts[i]++
-			if val < minScore {
-				minScore = val
-				weakest = comp.Label
-			}
-		}
-
-		var overall *int
-		status := "no_data"
-		if count > 0 {
-			avg := int(math.Round(float64(sum) / float64(count)))
-			overall = &avg
-			overallSum += avg
-			overallCount++
-			switch {
-			case avg >= 80 && minScore >= 55:
-				status = "on_track"
-				resp.KPIs.OnTrack++
-			case avg < 64 || minScore < 55:
-				status = "at_risk"
-				resp.KPIs.AtRisk++
-			default:
-				status = "needs_support"
-				resp.KPIs.NeedsSupport++
-			}
-		} else {
-			resp.KPIs.NoData++
-		}
-		resp.KPIs.Total++
-
-		avatarURL := avatarLink(st.AvatarKey)
-		name := strings.TrimSpace(st.FullName)
-		if name == "" {
-			name = st.Email
-		}
-
-		students = append(students, StudentRow{
-			ID:                st.StudentID,
-			Name:              name,
-			Email:             st.Email,
-			AvatarURL:         avatarURL,
-			Scores:            scores,
-			Overall:           overall,
-			Status:            status,
-			WeakestCompetency: weakest,
-		})
-	}
-
-	competencies := make([]Competency, 0, len(compRows))
-	for i, comp := range compRows {
-		var avg *int
-		tone := "muted"
-		if compCounts[i] > 0 {
-			v := int(math.Round(float64(compSums[i]) / float64(compCounts[i])))
-			avg = &v
-			switch {
-			case v >= 76:
-				tone = "green"
-			case v >= 70:
-				tone = "yellow"
-			default:
-				tone = "red"
-			}
-		}
-		competencies = append(competencies, Competency{
-			ID:       comp.ID,
-			Slug:     comp.Slug,
-			Label:    comp.Label,
-			Avg:      avg,
-			AvgTone:  tone,
-			Position: int(comp.Position),
-		})
-	}
-
-	if overallCount > 0 {
-		v := int(math.Round(float64(overallSum) / float64(overallCount)))
-		resp.OverallAvg = &v
-	}
-
-	interventions := make([]Intervention, 0, len(intRows))
-	groupIndex := make(map[string]int)
-	groups := make([]InterventionGroup, 0)
-
-	for _, row := range intRows {
-		name := strings.TrimSpace(row.StudentName)
-		if name == "" {
-			name = row.StudentEmail
-		}
-		item := Intervention{
-			ID:               row.ID,
-			CohortID:         row.CohortID,
-			StudentID:        row.StudentID,
-			StudentName:      name,
-			Kind:             row.Kind,
-			Summary:          row.Summary,
-			CompetencyLabel:  row.CompetencyLabel,
-			GroupName:        row.GroupName,
-			IncludeVideo:     row.IncludeVideo,
-			IncludeQuestions: row.IncludeQuestions,
-			AutoAssign:       row.AutoAssign,
-			CreatedAt:        row.CreatedAt.Time,
-		}
-		interventions = append(interventions, item)
-
-		if row.Kind == "small_group" && strings.TrimSpace(row.GroupName) != "" {
-			gName := strings.TrimSpace(row.GroupName)
-			idx, ok := groupIndex[gName]
-			if !ok {
-				idx = len(groups)
-				groupIndex[gName] = idx
-				groups = append(groups, InterventionGroup{
-					Name:            gName,
-					CompetencyLabel: row.CompetencyLabel,
-					StudentIDs:      []int64{},
-					StudentNames:    []string{},
-					UpdatedAt:       row.CreatedAt.Time,
-				})
-			}
-			if !slices.Contains(groups[idx].StudentIDs, row.StudentID) {
-				groups[idx].StudentIDs = append(groups[idx].StudentIDs, row.StudentID)
-				groups[idx].StudentNames = append(groups[idx].StudentNames, name)
-			}
-		}
-	}
-
-	resp.Competencies = competencies
-	resp.Students = students
-	resp.Interventions = interventions
-	resp.Groups = groups
+	resp.Interventions, resp.Groups = history(support)
 
 	httpx.WriteJSON(w, http.StatusOK, resp)
+}
+
+// classChoices is the classes a cohort may be on in this workspace, and the term a new one starts on: the first class's
+// school's own, or the usual one of the day.
+func classChoices(ctx context.Context, q *dbgen.Queries, teacher, workspace int64) ([]ClassChoice, string, error) {
+	rows, err := q.ListTeacherClassChoices(ctx, dbgen.ListTeacherClassChoicesParams{TeacherID: teacher, WorkspaceSchool: workspace})
+	if err != nil {
+		return nil, "", fmt.Errorf("the teacher's classes: %w", err)
+	}
+	out, term := make([]ClassChoice, 0, len(rows)), ""
+	for _, c := range rows {
+		out = append(out, ClassChoice{ID: c.ID, Title: c.Title, GradeLevel: c.GradeLevel, Subject: c.Subject, School: c.School, Term: c.Term})
+		if term == "" {
+			term = c.Term
+		}
+	}
+	if term == "" {
+		term = schoolterm.Usual(time.Now())
+	}
+	return out, term, nil
 }
 
 // moveCohort moves a cohort the teacher can see in this workspace into one of their classes here
@@ -452,14 +323,19 @@ func (h *Handler) moveCohort(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if _, err := q.GetTeacherCohortByID(ctx, dbgen.GetTeacherCohortByIDParams{
+	cohort, err := q.GetTeacherCohortByID(ctx, dbgen.GetTeacherCohortByIDParams{
 		ID: id, TeacherID: user.ID, WorkspaceSchool: ws.Filter, ShowUnsorted: ws.ShowsUnsorted(),
-	}); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			httpx.WriteError(w, http.StatusNotFound, "not_found", "Cohort not found.")
-			return
-		}
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Cohort not found.")
+		return
+	}
+	if err != nil {
 		failed(w, err)
+		return
+	}
+	if cohort.OfClass {
+		httpx.WriteError(w, http.StatusConflict, "conflict", "This heatmap follows the class your school gave you, so it stays with that class.")
 		return
 	}
 	class, personal, err := ws.MoveTo(ctx, q, user, in.ClassID, in.Personal)
@@ -497,9 +373,6 @@ func (h *Handler) createCohort(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	term := strings.TrimSpace(in.Term)
-	if term == "" {
-		term = "Term 3"
-	}
 	if len(term) > 40 {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Term label is too long.")
 		return
@@ -524,9 +397,21 @@ func (h *Handler) createCohort(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if term == "" && !classID.Valid { // a class's cohort goes by its school's current term
+		term = schoolterm.Usual(time.Now())
+	}
+
 	var created CohortSummary
 	err = pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
+		named, err := q.NameClassCohort(ctx, dbgen.NameClassCohortParams{TeacherID: user.ID, ClassID: classID, Title: title, Term: term, ColorKey: colorKey})
+		if err == nil {
+			created = CohortSummary{ID: named.ID, Title: named.Title, Term: named.Term, ColorKey: named.ColorKey}
+			return nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("name the class's cohort: %w", err)
+		}
 		row, err := q.CreateTeacherCohort(ctx, dbgen.CreateTeacherCohortParams{
 			TeacherID: user.ID,
 			ClassID:   classID,
@@ -756,17 +641,22 @@ func (h *Handler) upsertScore(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if _, err := q.GetTeacherCohortByID(ctx, dbgen.GetTeacherCohortByIDParams{
+	cohort, err := q.GetTeacherCohortByID(ctx, dbgen.GetTeacherCohortByIDParams{
 		ID:              in.CohortID,
 		TeacherID:       user.ID,
 		WorkspaceSchool: ws.Filter,
 		ShowUnsorted:    ws.ShowsUnsorted(),
-	}); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			httpx.WriteError(w, http.StatusNotFound, "not_found", "Cohort not found.")
-			return
-		}
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Cohort not found.")
+		return
+	}
+	if err != nil {
 		failed(w, err)
+		return
+	}
+	if cohort.Recorded {
+		httpx.WriteError(w, http.StatusConflict, "conflict", "These figures come from marked work. Mark the learner's work to change them.")
 		return
 	}
 	enrolled, err := q.CohortHasStudent(ctx, dbgen.CohortHasStudentParams{

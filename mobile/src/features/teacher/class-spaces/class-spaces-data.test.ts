@@ -25,7 +25,15 @@ describe('teacher class spaces helpers', () => {
   it('maps API payload, filters by status/subject/term/search, and sorts cleanly', () => {
     const vm = fromApi({
       counts: { active: 2, draft: 1, archived: 0, total_students: 50, subjects_count: 2, avg_coverage: 73 },
-      school_classes: [],
+      school_classes: [
+        { id: 112, title: 'Mathematics', grade_level: 'S1', subject: 'Mathematics', school: 'Hill School', students_count: 3, term_title: 'Term 1', term_starts: '2027-02-02', term_ends: '2027-04-30' },
+      ],
+      needs_class: true,
+      classes: [{ id: 112, title: 'Mathematics', grade_level: 'S1', subject: 'Mathematics', school: 'Hill School', term_title: 'Term 1', term_dates: '2 Feb – 30 Apr' }],
+      grade_levels: ['S1'],
+      subjects: ['Mathematics'],
+      term_title: 'Term 1',
+      term_dates: '2 Feb – 30 Apr',
       referral_url: 'https://maple.school/upgrade?ref=sarah',
       spaces: [
         {
@@ -85,12 +93,16 @@ describe('teacher class spaces helpers', () => {
       ],
     });
 
-    expect(uniqueTerms(vm.spaces)).toEqual(['All Terms', 'Term 3 (2026)', 'Holiday 2026', 'Term 1 (2027)']);
+    expect(uniqueTerms(vm.spaces)).toEqual(['All Terms', 'Term 3 (2026)', 'Holiday 2026', 'Term 1 (2027)', 'Term 1']);
     expect(uniqueSubjects(vm.spaces)).toEqual(['All Subjects', 'Mathematics', 'Science']);
-    expect(filterAndSortSpaces(vm.spaces, 'all', '', 'All Subjects', 'All Terms', 'recent').map((s) => s.id)).toEqual([2, 3, 1]);
-    expect(filterAndSortSpaces(vm.spaces, 'active', '', 'All Subjects', 'All Terms', 'coverage').map((s) => s.id)).toEqual([1, 2]);
+    expect(filterAndSortSpaces(vm.spaces, 'all', '', 'All Subjects', 'All Terms', 'recent').map((s) => s.id)).toEqual([2, 3, 1, -112]);
+    expect(filterAndSortSpaces(vm.spaces, 'active', '', 'All Subjects', 'All Terms', 'coverage').map((s) => s.id)).toEqual([1, 2, -112]);
     expect(filterAndSortSpaces(vm.spaces, 'active', '901', 'All Subjects', 'All Terms', 'recent').map((s) => s.id)).toEqual([2]);
-    expect(filterAndSortSpaces(vm.spaces, 'active', '', 'Mathematics', 'All Terms', 'recent').map((s) => s.id)).toEqual([1]);
+    expect(filterAndSortSpaces(vm.spaces, 'active', '', 'Mathematics', 'All Terms', 'recent').map((s) => s.id)).toEqual([1, -112]);
+
+    // The class the school gave stands in the list with its learners and term, and the box starts on it.
+    expect(vm.spaces.find((s) => s.schoolClass)).toMatchObject({ schoolClass: { id: 112, school: 'Hill School' }, studentsCount: 3, termTitle: 'Term 1', termDates: '2 Feb – 30 Apr', joinCode: '' });
+    expect(vm.box).toMatchObject({ needsClass: true, classes: [{ id: 112, label: 'Mathematics · S1 · Mathematics' }], terms: [{ label: 'Term 1', dates: '2 Feb – 30 Apr' }] });
 
     expect(inviteShareMessage(vm.spaces[0])).toContain('482 915');
     expect(inviteShareMessage(vm.spaces[0])).toContain('https://maple.school/join/482915');

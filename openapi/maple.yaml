@@ -10279,6 +10279,9 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The figures come from marked work, so they can't be typed
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/navigation/sidebar/{scope}/:
     parameters:
       - name: scope
@@ -38121,13 +38124,14 @@ components:
         pending_payments: { type: integer }
     TeacherCohortSummary:
       type: object
-      required: [id, title, term, color_key, student_count]
+      required: [id, title, term, color_key, student_count, recorded]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
         term: { type: string }
         color_key: { type: string, enum: [blue, green, amber, red] }
         student_count: { type: integer }
+        recorded: { type: boolean, description: Its figures come from marked work and can't be typed }
     TeacherLearnersKPIs:
       type: object
       required: [total, on_track, needs_support, at_risk, no_data]
@@ -38149,7 +38153,7 @@ components:
         position: { type: integer }
     TeacherMasteryStudent:
       type: object
-      required: [id, name, email, avatar_url, scores, overall, status, weakest_competency]
+      required: [id, name, email, avatar_url, scores, so_far, overall, status, weakest_competency, gaps]
       properties:
         id: { type: integer, format: int64 }
         name: { type: string }
@@ -38158,9 +38162,34 @@ components:
         scores:
           type: array
           items: { type: [integer, "null"] }
+        so_far:
+          type: array
+          description: For each score, whether too little work is marked yet to judge the learner by it. Such a score counts in no average.
+          items: { type: boolean }
         overall: { type: [integer, "null"] }
         status: { type: string, enum: [on_track, needs_support, at_risk, no_data] }
         weakest_competency: { type: string }
+        gaps:
+          type: array
+          description: The topics of the class the learner has shown a weakness in, as their own page names them
+          items:
+            type: object
+            required: [topic_id, topic, summary, outcomes]
+            properties:
+              topic_id: { type: integer, format: int64 }
+              topic: { type: string }
+              summary: { type: string }
+              outcomes:
+                type: array
+                description: The learning outcomes last assessed below Demonstrating
+                items:
+                  type: object
+                  required: [outcome, level, work, at]
+                  properties:
+                    outcome: { type: string }
+                    level: { type: string }
+                    work: { type: string }
+                    at: { type: string, format: date-time }
     TeacherLearnerIntervention:
       type: object
       required: [id, cohort_id, student_id, student_name, kind, summary, competency_label, group_name, include_video, include_questions, auto_assign, created_at]
@@ -38188,7 +38217,7 @@ components:
         updated_at: { type: string, format: date-time }
     TeacherLearnersPage:
       type: object
-      required: [cohorts, active_cohort, kpis, overall_avg, competencies, students, interventions, groups]
+      required: [cohorts, active_cohort, kpis, overall_avg, competencies, students, interventions, groups, classes, term]
       properties:
         cohorts: { type: array, items: { $ref: "#/components/schemas/TeacherCohortSummary" } }
         active_cohort:
@@ -38201,6 +38230,20 @@ components:
         students: { type: array, items: { $ref: "#/components/schemas/TeacherMasteryStudent" } }
         interventions: { type: array, items: { $ref: "#/components/schemas/TeacherLearnerIntervention" } }
         groups: { type: array, items: { $ref: "#/components/schemas/TeacherInterventionGroup" } }
+        classes:
+          type: array
+          description: The teacher's subject classes a new cohort may be on
+          items:
+            type: object
+            required: [id, title, grade_level, subject, school, term]
+            properties:
+              id: { type: integer, format: int64 }
+              title: { type: string }
+              grade_level: { type: string }
+              subject: { type: string }
+              school: { type: string }
+              term: { type: string }
+        term: { type: string, description: "The school's current term, or the usual one of the day" }
     NewTeacherCohort:
       type: object
       required: [title]
@@ -38415,7 +38458,7 @@ components:
         url: { type: string }
     TeacherClassSpacesPage:
       type: object
-      required: [counts, spaces, school_classes, referral_url]
+      required: [counts, spaces, school_classes, referral_url, needs_class, classes, grade_levels, subjects, term_title, term_dates]
       properties:
         counts: { $ref: "#/components/schemas/TeacherClassSpaceCounts" }
         spaces: { type: array, items: { $ref: "#/components/schemas/TeacherClassSpace" } }
@@ -38436,6 +38479,25 @@ components:
               term_starts: { type: string, format: date, nullable: true }
               term_ends: { type: string, format: date, nullable: true }
         referral_url: { type: string }
+        needs_class: { type: boolean, description: "In a school's workspace a new space has to be for one of the classes" }
+        classes:
+          type: array
+          description: The teacher's school classes a new space may be for. It takes the class's level, subject and term.
+          items:
+            type: object
+            required: [id, title, grade_level, subject, school, term_title, term_dates]
+            properties:
+              id: { type: integer, format: int64 }
+              title: { type: string }
+              grade_level: { type: string }
+              subject: { type: string }
+              school: { type: string }
+              term_title: { type: string }
+              term_dates: { type: string }
+        grade_levels: { type: array, items: { type: string }, description: "The levels taught in the teacher's country, for a space of no school class" }
+        subjects: { type: array, items: { type: string } }
+        term_title: { type: string, description: "The school's current term, or the usual one of the day" }
+        term_dates: { type: string }
     TeacherWorkspaces:
       type: object
       required: [schools, personal]

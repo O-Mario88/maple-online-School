@@ -3640,6 +3640,7 @@ type LearnerSkillMastery struct {
 	CalculationRevision    int64
 	LatestEvidenceAt       pgtype.Timestamptz
 	CalculatedAt           pgtype.Timestamptz
+	ScoreSoFar             pgtype.Numeric
 }
 
 type LearnerSquadMessage struct {
@@ -8309,6 +8310,7 @@ type TeacherCohort struct {
 	ColorKey  string
 	CreatedAt pgtype.Timestamptz
 	Personal  bool
+	OfClass   bool
 }
 
 type TeacherCohortCompetency struct {
@@ -8319,12 +8321,27 @@ type TeacherCohortCompetency struct {
 	Position int32
 }
 
+type TeacherCohortLearner struct {
+	CohortID  int64
+	StudentID int64
+}
+
 type TeacherCohortMastery struct {
 	CohortID     int64
 	StudentID    int64
 	CompetencyID int64
 	Score        pgtype.Int4
 	UpdatedAt    pgtype.Timestamptz
+}
+
+type TeacherCohortSource struct {
+	CohortID      int64
+	ClassID       int64
+	ClassLevelID  int64
+	SubjectID     pgtype.Int8
+	ClassTitle    string
+	InstitutionID int64
+	Recorded      pgtype.Bool
 }
 
 type TeacherCohortStudent struct {

@@ -160,8 +160,52 @@ LEFT JOIN LATERAL (SELECT a.name, a.start_date, a.end_date FROM scheduling_acade
                    WHERE a.institution_id = i.id AND a.is_active ORDER BY a.start_date DESC LIMIT 1) t ON true
 WHERE c.teacher_id = sqlc.arg(teacher_id)
   AND (sqlc.arg(workspace_school)::bigint = 0 OR c.institution_id = sqlc.arg(workspace_school)::bigint)
-  AND NOT EXISTS (SELECT 1 FROM teacher_class_spaces x WHERE x.class_id = c.id AND x.teacher_id = c.teacher_id)
+  AND NOT EXISTS (SELECT 1 FROM teacher_class_spaces x WHERE x.class_id = c.id AND x.teacher_id = c.teacher_id AND x.status <> 'archived')
 ORDER BY v.internal_canonical_grade, c.title, c.id;
+
+-- name: ClassForSpace :one
+-- What a class space takes from the school class it is for.
+SELECT v.name::text AS grade_level, COALESCE(s.name, '')::text AS subject, COALESCE(t.name, '')::text AS term, t.start_date AS term_starts, t.end_date AS term_ends
+FROM classes_class c
+JOIN curriculum_classlevel v ON v.id = c.class_level_id
+LEFT JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
+LEFT JOIN curriculum_subject s ON s.id = o.subject_id
+LEFT JOIN LATERAL (SELECT a.name, a.start_date, a.end_date FROM scheduling_academicterm a
+                   WHERE a.institution_id = c.institution_id AND a.is_active ORDER BY a.start_date DESC LIMIT 1) t ON true
+WHERE c.id = $1;
+
+-- name: CountTeachersLearners :one
+-- The learners in the teacher's active class spaces and school classes of this workspace, each counted once.
+SELECT count(*)::int FROM (
+    SELECT l.student_id
+    FROM teacher_class_spaces s
+    JOIN class_space_learners l ON l.space_id = s.id
+    WHERE s.id = ANY(sqlc.arg(spaces)::bigint[])
+    UNION
+    SELECT e.student_id
+    FROM classes_classenrollment e
+    WHERE e.enrolled_class_id = ANY(sqlc.arg(classes)::bigint[]) AND e.status = 'active'
+) learners;
+
+-- name: LevelNamesForTeacher :many
+-- The levels Maple teaches in the teacher's country, or all it teaches where the country has none.
+SELECT v.name::text AS name
+FROM curriculum_classlevel v
+JOIN curriculum_educationlevel e ON e.id = v.level_id
+WHERE v.offered AND e.track_id IN (SELECT * FROM teacher_tracks(sqlc.arg(teacher_id)::bigint))
+GROUP BY v.name
+ORDER BY min(v.internal_canonical_grade), v.name;
+
+-- name: SubjectNamesForTeacher :many
+-- The subjects with topics at those levels.
+SELECT s.name::text AS name
+FROM curriculum_subject s
+WHERE EXISTS (SELECT 1 FROM curriculum_topic t
+              JOIN curriculum_classlevel v ON v.id = t.class_level_id AND v.offered
+              JOIN curriculum_educationlevel e ON e.id = v.level_id
+              WHERE t.subject_id = s.id AND e.track_id IN (SELECT * FROM teacher_tracks(sqlc.arg(teacher_id)::bigint)))
+GROUP BY s.name
+ORDER BY s.name;
 
 -- name: JoinableClassSpace :one
 -- The active class space a join code opens, as one learner sees it.

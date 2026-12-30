@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/masteryqueue"
 )
 
 const (
@@ -164,7 +165,7 @@ func jobsOf(batch []pendingEvent) []job {
 	at := map[group]int{}
 	jobs := make([]job, 0, len(batch))
 	for _, ev := range batch {
-		together := ev.Type == activityAssessed || ev.Type == assignmentGraded
+		together := ev.Type == activityAssessed || ev.Type == assignmentGraded || ev.Type == masteryqueue.EvidenceChanged
 		key := group{ev.Type, ev.LearnerID}
 		if i, ok := at[key]; ok && together {
 			jobs[i].events = append(jobs[i].events, ev)
@@ -181,7 +182,7 @@ func (d *OutboxDispatcher) work(ctx context.Context, j job) error {
 	case activityAssessed:
 		// The events are marked processed with the measures they were counted in (independence.go).
 		return d.refreshIndependence(ctx, j.learner)
-	case assignmentGraded:
+	case assignmentGraded, masteryqueue.EvidenceChanged:
 		if err := d.refreshMastery(ctx, j.learner); err != nil {
 			return err
 		}

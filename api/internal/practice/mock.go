@@ -13,6 +13,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/masteryqueue"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
@@ -165,6 +166,9 @@ func finishMock(ctx context.Context, tx pgx.Tx, user int64, paper Paper, id int6
 		return Attempt{}, err
 	}
 	if err := updateMock(ctx, tx, id, answers, answered, correct, true); err != nil {
+		return Attempt{}, err
+	}
+	if err := masteryqueue.Changed(ctx, tx, user); err != nil {
 		return Attempt{}, err
 	}
 	if err := studyrecs.PaperSat(ctx, tx, user, paper.ID, slices.Collect(maps.Keys(answers)), true, true); err != nil {

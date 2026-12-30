@@ -301,8 +301,8 @@ const keepSkillSQL = `
 	INSERT INTO learner_skill_mastery (
 		learner_id, skill_code, subject_key, weighted_mastery_score, status,
 		evidence_sufficiency, calculation_explanation, recommended_next_action,
-		source_evidence_json, calculated_at
-	) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, now())
+		source_evidence_json, score_so_far, calculated_at
+	) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, now())
 	ON CONFLICT (learner_id, skill_code) DO UPDATE SET
 		weighted_mastery_score  = EXCLUDED.weighted_mastery_score,
 		status                  = EXCLUDED.status,
@@ -310,10 +310,12 @@ const keepSkillSQL = `
 		calculation_explanation = EXCLUDED.calculation_explanation,
 		recommended_next_action = EXCLUDED.recommended_next_action,
 		source_evidence_json    = EXCLUDED.source_evidence_json,
+		score_so_far            = EXCLUDED.score_so_far,
 		calculation_revision    = learner_skill_mastery.calculation_revision + 1,
 		calculated_at           = now()`
 
-// keepSkillSnapshots keeps each skill Python answered with for the learner and what changed, all of it or none.
+// keepSkillSnapshots keeps each skill Python answered with for the learner, what changed and the gaps it found, all of it
+// or none.
 func keepSkillSnapshots(ctx context.Context, pool *pgxpool.Pool, learnerID int64, out map[string]any) error {
 	skills, _ := out["skills"].([]any)
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
@@ -321,6 +323,7 @@ func keepSkillSnapshots(ctx context.Context, pool *pgxpool.Pool, learnerID int64
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('learner-mastery'), hashint8($1))`, learnerID); err != nil {
 			return fmt.Errorf("wait for the learner's turn: %w", err)
 		}
+		codes := make([]string, 0, len(skills))
 		for _, item := range skills {
 			m, _ := item.(map[string]any)
 			text := func(key string) string {
@@ -331,10 +334,14 @@ func keepSkillSnapshots(ctx context.Context, pool *pgxpool.Pool, learnerID int64
 			if code == "" {
 				continue
 			}
-			var score *float64
+			var score, soFar *float64
 			if v, ok := m["weighted_mastery_score"].(float64); ok {
 				score = &v
 			}
+			if v, ok := m["score_so_far"].(float64); ok {
+				soFar = &v
+			}
+			codes = append(codes, code)
 			var evidenceAt *time.Time
 			if at, err := time.Parse(time.RFC3339, text("latest_evidence_date")); err == nil {
 				evidenceAt = &at
@@ -348,11 +355,11 @@ func keepSkillSnapshots(ctx context.Context, pool *pgxpool.Pool, learnerID int64
 				return fmt.Errorf("sources of skill %s: %w", code, err)
 			}
 			if _, err := tx.Exec(ctx, keepSkillSQL, learnerID, code, text("subject_key"), score, text("status"), text("evidence_sufficiency"),
-				text("calculation_explanation"), text("recommended_next_action"), string(sources)); err != nil {
+				text("calculation_explanation"), text("recommended_next_action"), string(sources), soFar); err != nil {
 				return fmt.Errorf("keep skill %s: %w", code, err)
 			}
 		}
-		return nil
+		return keepGaps(ctx, tx, learnerID, codes, out)
 	})
 }
 

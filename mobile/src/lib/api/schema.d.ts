@@ -27684,6 +27684,15 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description The figures come from marked work, so they can't be typed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         post?: never;
@@ -81871,6 +81880,8 @@ export interface components {
             /** @enum {string} */
             color_key: "blue" | "green" | "amber" | "red";
             student_count: number;
+            /** @description Its figures come from marked work and can't be typed */
+            recorded: boolean;
         };
         TeacherLearnersKPIs: {
             total: number;
@@ -81896,10 +81907,27 @@ export interface components {
             email: string;
             avatar_url: string;
             scores: (number | null)[];
+            /** @description For each score, whether too little work is marked yet to judge the learner by it. Such a score counts in no average. */
+            so_far: boolean[];
             overall: number | null;
             /** @enum {string} */
             status: "on_track" | "needs_support" | "at_risk" | "no_data";
             weakest_competency: string;
+            /** @description The topics of the class the learner has shown a weakness in, as their own page names them */
+            gaps: {
+                /** Format: int64 */
+                topic_id: number;
+                topic: string;
+                summary: string;
+                /** @description The learning outcomes last assessed below Demonstrating */
+                outcomes: {
+                    outcome: string;
+                    level: string;
+                    work: string;
+                    /** Format: date-time */
+                    at: string;
+                }[];
+            }[];
         };
         TeacherLearnerIntervention: {
             /** Format: int64 */
@@ -81937,6 +81965,18 @@ export interface components {
             students: components["schemas"]["TeacherMasteryStudent"][];
             interventions: components["schemas"]["TeacherLearnerIntervention"][];
             groups: components["schemas"]["TeacherInterventionGroup"][];
+            /** @description The teacher's subject classes a new cohort may be on */
+            classes: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                grade_level: string;
+                subject: string;
+                school: string;
+                term: string;
+            }[];
+            /** @description The school's current term, or the usual one of the day */
+            term: string;
         };
         NewTeacherCohort: {
             title: string;
@@ -82176,6 +82216,25 @@ export interface components {
                 term_ends: string | null;
             }[];
             referral_url: string;
+            /** @description In a school's workspace a new space has to be for one of the classes */
+            needs_class: boolean;
+            /** @description The teacher's school classes a new space may be for. It takes the class's level, subject and term. */
+            classes: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                grade_level: string;
+                subject: string;
+                school: string;
+                term_title: string;
+                term_dates: string;
+            }[];
+            /** @description The levels taught in the teacher's country, for a space of no school class */
+            grade_levels: string[];
+            subjects: string[];
+            /** @description The school's current term, or the usual one of the day */
+            term_title: string;
+            term_dates: string;
         };
         TeacherWorkspaces: {
             schools: {
