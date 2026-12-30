@@ -329,17 +329,17 @@ func (s *PostgresStore) Generate(ctx context.Context, c ClassInfo, term int64) (
 	return written, skipped, err
 }
 
-func (s *PostgresStore) ListMarks(ctx context.Context, staff, learners []int64, f Filter, page httpx.Page) ([]SubjectMark, int64, error) {
-	return listMarks(ctx, s.q, staff, learners, f, page)
+func (s *PostgresStore) ListMarks(ctx context.Context, by Reader, f Filter, page httpx.Page) ([]SubjectMark, int64, error) {
+	return listMarks(ctx, s.q, by, f, page)
 }
 
-func listMarks(ctx context.Context, q *dbgen.Queries, staff, learners []int64, f Filter, page httpx.Page) ([]SubjectMark, int64, error) {
-	count, err := q.CountSubjectMarks(ctx, dbgen.CountSubjectMarksParams{StaffSchools: staff, LearnerIds: learners, ClassID: opt(f.Class), TermID: opt(f.Term), StudentID: opt(f.Student)})
+func listMarks(ctx context.Context, q *dbgen.Queries, by Reader, f Filter, page httpx.Page) ([]SubjectMark, int64, error) {
+	count, err := q.CountSubjectMarks(ctx, dbgen.CountSubjectMarksParams{LeadSchools: by.Leads, Teacher: by.Teacher, LearnerIds: by.Learners, ClassID: opt(f.Class), TermID: opt(f.Term), StudentID: opt(f.Student)})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count marks: %w", err)
 	}
 	rows, err := q.ListSubjectMarks(ctx, dbgen.ListSubjectMarksParams{
-		StaffSchools: staff, LearnerIds: learners, ClassID: opt(f.Class), TermID: opt(f.Term), StudentID: opt(f.Student),
+		LeadSchools: by.Leads, Teacher: by.Teacher, LearnerIds: by.Learners, ClassID: opt(f.Class), TermID: opt(f.Term), StudentID: opt(f.Student),
 		PageLimit: page.Limit, PageOffset: page.Offset,
 	})
 	if err != nil {
@@ -357,13 +357,13 @@ func listMarks(ctx context.Context, q *dbgen.Queries, staff, learners []int64, f
 	return out, count, nil
 }
 
-func (s *PostgresStore) ListReports(ctx context.Context, staff, learners []int64, f Filter, page httpx.Page) ([]Report, int64, error) {
-	count, err := s.q.CountReports(ctx, dbgen.CountReportsParams{StaffSchools: staff, LearnerIds: learners, TermID: opt(f.Term), StudentID: opt(f.Student)})
+func (s *PostgresStore) ListReports(ctx context.Context, by Reader, f Filter, page httpx.Page) ([]Report, int64, error) {
+	count, err := s.q.CountReports(ctx, dbgen.CountReportsParams{LeadSchools: by.Leads, Teacher: by.Teacher, LearnerIds: by.Learners, TermID: opt(f.Term), StudentID: opt(f.Student)})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count reports: %w", err)
 	}
 	rows, err := s.q.ListReports(ctx, dbgen.ListReportsParams{
-		StaffSchools: staff, LearnerIds: learners, TermID: opt(f.Term), StudentID: opt(f.Student), PageLimit: page.Limit, PageOffset: page.Offset,
+		LeadSchools: by.Leads, Teacher: by.Teacher, LearnerIds: by.Learners, TermID: opt(f.Term), StudentID: opt(f.Student), PageLimit: page.Limit, PageOffset: page.Offset,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("list reports: %w", err)
@@ -375,9 +375,10 @@ func (s *PostgresStore) ListReports(ctx context.Context, staff, learners []int64
 	return out, count, nil
 }
 
-// GetReport returns a visible report with its subject marks.
-func (s *PostgresStore) GetReport(ctx context.Context, staff, learners []int64, id int64) (Report, error) {
-	row, err := s.q.GetReport(ctx, dbgen.GetReportParams{ID: id, StaffSchools: staff, LearnerIds: learners})
+// GetReport returns a report the reader may see, with the subject marks they may: a teacher who isn't the learner's class
+// teacher has the card with their own subjects' marks.
+func (s *PostgresStore) GetReport(ctx context.Context, by Reader, id int64) (Report, error) {
+	row, err := s.q.GetReport(ctx, dbgen.GetReportParams{ID: id, LeadSchools: by.Leads, Teacher: by.Teacher, LearnerIds: by.Learners})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Report{}, ErrNotFound
 	}
@@ -391,8 +392,7 @@ func (s *PostgresStore) GetReport(ctx context.Context, staff, learners []int64, 
 			return Report{}, err
 		}
 	}
-	// The report is visible, so the student's marks for that term are too.
-	subjects, _, err := s.ListMarks(ctx, []int64{r.Institution}, nil, Filter{Term: &r.Term, Student: &r.Student}, cardMarks)
+	subjects, _, err := s.ListMarks(ctx, by, Filter{Term: &r.Term, Student: &r.Student}, cardMarks)
 	if err != nil {
 		return Report{}, err
 	}

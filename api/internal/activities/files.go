@@ -342,12 +342,12 @@ func (s *Service) staffFile(w http.ResponseWriter, r *http.Request) {
 
 func (s *store) handedInFile(ctx context.Context, assessor, attempt, file int64) (dbgen.HandedInActivityFileRow, error) {
 	var none dbgen.HandedInActivityFileRow
-	schools, err := teachingSchools(ctx, dbgen.New(s.pool), assessor)
+	q := dbgen.New(s.pool)
+	schools, leads, err := teachesAndLeads(ctx, q, assessor)
 	if err != nil {
 		return none, err
 	}
-	q := dbgen.New(s.pool)
-	if _, err := q.AssessableAttempt(ctx, dbgen.AssessableAttemptParams{ID: attempt, Schools: schools, Assessor: assessor}); err != nil {
+	if _, err := q.AssessableAttempt(ctx, dbgen.AssessableAttemptParams{ID: attempt, Schools: schools, Leads: leads, Assessor: assessor}); err != nil {
 		return none, fmt.Errorf("the file's work: %w", err)
 	}
 	f, err := q.HandedInActivityFile(ctx, dbgen.HandedInActivityFileParams{ID: file, AttemptID: attempt})

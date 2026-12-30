@@ -112,7 +112,7 @@ func (s *store) teamsWaiting(ctx context.Context, user identity.User) ([]Waiting
 	if err != nil {
 		return nil, err
 	}
-	rows, err := dbgen.New(s.pool).TeamsWaiting(ctx, dbgen.TeamsWaitingParams{Schools: schools, Creator: user.ID})
+	rows, err := dbgen.New(s.pool).TeamsWaiting(ctx, dbgen.TeamsWaitingParams{Schools: schools, Teacher: user.ID})
 	if err != nil {
 		return nil, fmt.Errorf("teams waiting: %w", err)
 	}
@@ -131,7 +131,7 @@ func reviewable(ctx context.Context, q *dbgen.Queries, user identity.User, team 
 	if err != nil {
 		return err
 	}
-	ok, err := q.MayReviewTeam(ctx, dbgen.MayReviewTeamParams{ID: team, Schools: schools, Creator: user.ID})
+	ok, err := q.MayReviewTeam(ctx, dbgen.MayReviewTeamParams{ID: team, Schools: schools, Teacher: user.ID})
 	if err != nil {
 		return fmt.Errorf("may review team: %w", err)
 	}

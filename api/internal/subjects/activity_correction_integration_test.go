@@ -119,11 +119,11 @@ func TestATeacherCorrectsAnAssessmentAndItsEarlierEvidenceNoLongerCounts(t *test
 	}
 }
 
-// Two teachers who press Assess on the same work at the same moment make one assessment and one piece of evidence.
+// A teacher and the head who press Assess on the same work at the same moment make one assessment and one piece of evidence.
 func TestWorkAssessedTwiceAtOnceIsAssessedOnce(t *testing.T) {
 	aw := newActivityWorld(t)
 	attempt, withOutcome, without := aw.handedIn(t)
-	colleague := aw.w.Person("teacher", "subject_teacher", aw.school)
+	colleague := aw.w.Person("institution", "headteacher", aw.school)
 	body := map[string]any{"outcome": "assessed", "feedback": "A fair plan.", "criteria": []map[string]any{
 		{"criterion_id": withOutcome, "level": "developing", "marks": 6}, {"criterion_id": without, "level": "developing"}}}
 

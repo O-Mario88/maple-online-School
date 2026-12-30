@@ -36,7 +36,7 @@ and Maple checks them wherever that permission is used. Finance switches outside
 | Finance | Manage bank reconciliation | bursar |
 | Finance | Edit chart of accounts | bursar |
 | Finance | Manage staff payroll | bursar |
-| Academic | View marks and report cards | staff (leaders, teachers, registrar) |
+| Academic | View marks and report cards | leaders; teachers, for the learners they teach (since 30 Dec 2026 the registrar reads none) |
 | Academic | Moderate and approve marks | headteacher, deputy, dos, exam_officer (nothing in Maple moderates marks yet; the switch takes effect when Report Cards' moderation is built) |
 | Academic | Edit the timetable | leaders |
 | Academic | Publish report cards | leaders |

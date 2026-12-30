@@ -14,13 +14,14 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
-// listExercises is the exercises the person writes for: their schools', and Maple's for a platform admin.
+// listExercises is the exercises the person may open: those they wrote or whose class they teach, every one of a school
+// they lead, and Maple's for a platform admin.
 func (s *store) listExercises(ctx context.Context, user identity.User) ([]ExerciseRow, error) {
-	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
+	schools, leads, err := teachesAndLeads(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := dbgen.New(s.pool).StaffExercises(ctx, dbgen.StaffExercisesParams{Schools: schools, PlatformAdmin: user.Role == platformAdminRole})
+	rows, err := dbgen.New(s.pool).StaffExercises(ctx, dbgen.StaffExercisesParams{Schools: schools, Leads: leads, Person: user.ID, PlatformAdmin: user.Role == platformAdminRole})
 	if err != nil {
 		return nil, fmt.Errorf("staff exercises: %w", err)
 	}
@@ -155,7 +156,7 @@ func lockManagedExercise(ctx context.Context, q *dbgen.Queries, user identity.Us
 	if err != nil {
 		return cur, fmt.Errorf("lock exercise: %w", err)
 	}
-	ok, err := mayManage(ctx, q, user, cur.Origin, cur.InstitutionID)
+	ok, err := mayManageExercise(ctx, q, user, id, cur.Origin)
 	if err != nil {
 		return cur, err
 	}
@@ -172,7 +173,7 @@ func (s *store) getExercise(ctx context.Context, user identity.User, id int64) (
 	if err != nil {
 		return out, err
 	}
-	ok, err := mayManage(ctx, q, user, out.Origin, pgInt8(out.SchoolID))
+	ok, err := mayManageExercise(ctx, q, user, id, out.Origin)
 	if err != nil {
 		return Exercise{}, err
 	}

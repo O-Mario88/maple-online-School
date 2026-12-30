@@ -6386,6 +6386,14 @@ type ProjectRoleChange struct {
 	ChangedAt pgtype.Timestamptz
 }
 
+type ProjectSetting struct {
+	ID         int64
+	ActivityID int64
+	ClassID    int64
+	SetBy      int64
+	SetAt      pgtype.Timestamptz
+}
+
 type ProjectTeam struct {
 	ID                  int64
 	ActivityID          int64

@@ -78,7 +78,9 @@ JOIN curriculum_classlevel cl ON cl.id = e.class_level_id
 JOIN curriculum_subject s ON s.id = e.subject_id
 JOIN curriculum_topic t ON t.id = e.topic_id
 LEFT JOIN institutions_institution i ON i.id = e.institution_id
-WHERE (e.origin = 'school' AND e.institution_id = ANY(sqlc.arg(schools)::bigint[]))
+WHERE (e.origin = 'school' AND e.institution_id = ANY(sqlc.arg(schools)::bigint[])
+       AND (e.created_by = sqlc.arg(person)::bigint OR e.institution_id = ANY(sqlc.arg(leads)::bigint[])
+            OR teaches_level_subject(sqlc.arg(person)::bigint, e.institution_id, e.class_level_id, e.subject_id, NULL)))
    OR (e.origin = 'maple' AND sqlc.arg(platform_admin)::bool)
 ORDER BY e.updated_at DESC, e.id DESC
 LIMIT 200;
@@ -142,3 +144,11 @@ WHERE id = sqlc.arg(id);
 
 -- name: SaveExerciseThought :exec
 UPDATE exercise_attempts SET thought = sqlc.arg(thought) WHERE id = sqlc.arg(id);
+
+-- name: MayManageSchoolExercise :one
+-- Whether a school's exercise is this person's to open and change: they wrote it, teach its class, or lead the school.
+SELECT EXISTS (
+    SELECT 1 FROM exercises e
+    WHERE e.id = sqlc.arg(id) AND e.origin = 'school' AND e.institution_id = ANY(sqlc.arg(schools)::bigint[])
+      AND (e.created_by = sqlc.arg(person)::bigint OR e.institution_id = ANY(sqlc.arg(leads)::bigint[])
+           OR teaches_level_subject(sqlc.arg(person)::bigint, e.institution_id, e.class_level_id, e.subject_id, NULL)))::bool;

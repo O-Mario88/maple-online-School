@@ -24,10 +24,17 @@ ON CONFLICT (student_id, assigned_class_id, term_id) WHERE subject_id IS NULL DO
       finalized_by_id = EXCLUDED.finalized_by_id, finalized_at = now();
 
 -- name: CountSubjectMarks :one
+-- The marks a person reads: every one of a school they lead; as a teacher, those of the classes and subjects they teach and
+-- all of a learner whose class teacher they are; and a family's own, once the card is published.
 SELECT count(*)
 FROM grading_subjectgrade g
 JOIN classes_class c ON c.id = g.assigned_class_id
-WHERE (c.institution_id = ANY(sqlc.arg(staff_schools)::bigint[])
+LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
+WHERE (c.institution_id = ANY(sqlc.arg(lead_schools)::bigint[])
+       OR (works_at(sqlc.arg(teacher)::bigint, c.institution_id)
+           AND (c.teacher_id = sqlc.arg(teacher)::bigint
+                OR teaches_class_subject(sqlc.arg(teacher)::bigint, c.id, COALESCE(g.subject_id, isub.subject_id))
+                OR is_class_teacher_of(sqlc.arg(teacher)::bigint, g.student_id, c.institution_id)))
        OR (g.student_id = ANY(sqlc.arg(learner_ids)::bigint[])
            AND EXISTS (SELECT 1 FROM grading_reportcard r
                        WHERE r.student_id = g.student_id AND r.term_id = g.term_id AND r.is_published)))
@@ -49,7 +56,11 @@ LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subjec
 LEFT JOIN curriculum_subject cs ON cs.id = isub.subject_id
 JOIN accounts_user u ON u.id = g.student_id
 JOIN scheduling_academicterm t ON t.id = g.term_id
-WHERE (c.institution_id = ANY(sqlc.arg(staff_schools)::bigint[])
+WHERE (c.institution_id = ANY(sqlc.arg(lead_schools)::bigint[])
+       OR (works_at(sqlc.arg(teacher)::bigint, c.institution_id)
+           AND (c.teacher_id = sqlc.arg(teacher)::bigint
+                OR teaches_class_subject(sqlc.arg(teacher)::bigint, c.id, COALESCE(g.subject_id, isub.subject_id))
+                OR is_class_teacher_of(sqlc.arg(teacher)::bigint, g.student_id, c.institution_id)))
        OR (g.student_id = ANY(sqlc.arg(learner_ids)::bigint[])
            AND EXISTS (SELECT 1 FROM grading_reportcard r
                        WHERE r.student_id = g.student_id AND r.term_id = g.term_id AND r.is_published)))
@@ -77,9 +88,14 @@ ON CONFLICT (student_id, term_id) DO UPDATE
   WHERE NOT grading_reportcard.is_published;
 
 -- name: CountReports :one
+-- The report cards a person reads: a school's leaders every one, a teacher those of the learners they teach, and a family its
+-- own once published.
 SELECT count(*)
 FROM grading_reportcard r
-WHERE (r.institution_id = ANY(sqlc.arg(staff_schools)::bigint[])
+WHERE (r.institution_id = ANY(sqlc.arg(lead_schools)::bigint[])
+       OR teaches_learner_at(sqlc.arg(teacher)::bigint, r.student_id, r.institution_id)
+       OR (works_at(sqlc.arg(teacher)::bigint, r.institution_id)
+           AND EXISTS (SELECT 1 FROM classes_class c WHERE c.id = r.class_id AND c.teacher_id = sqlc.arg(teacher)::bigint))
        OR (r.student_id = ANY(sqlc.arg(learner_ids)::bigint[]) AND r.is_published))
   AND (sqlc.narg(term_id)::bigint IS NULL OR r.term_id = sqlc.narg(term_id)::bigint)
   AND (sqlc.narg(student_id)::bigint IS NULL OR r.student_id = sqlc.narg(student_id)::bigint);
@@ -91,7 +107,10 @@ SELECT r.id, r.institution_id, r.student_id, u.full_name AS student_name, r.term
 FROM grading_reportcard r
 JOIN accounts_user u ON u.id = r.student_id
 JOIN scheduling_academicterm t ON t.id = r.term_id
-WHERE (r.institution_id = ANY(sqlc.arg(staff_schools)::bigint[])
+WHERE (r.institution_id = ANY(sqlc.arg(lead_schools)::bigint[])
+       OR teaches_learner_at(sqlc.arg(teacher)::bigint, r.student_id, r.institution_id)
+       OR (works_at(sqlc.arg(teacher)::bigint, r.institution_id)
+           AND EXISTS (SELECT 1 FROM classes_class c WHERE c.id = r.class_id AND c.teacher_id = sqlc.arg(teacher)::bigint))
        OR (r.student_id = ANY(sqlc.arg(learner_ids)::bigint[]) AND r.is_published))
   AND (sqlc.narg(term_id)::bigint IS NULL OR r.term_id = sqlc.narg(term_id)::bigint)
   AND (sqlc.narg(student_id)::bigint IS NULL OR r.student_id = sqlc.narg(student_id)::bigint)
@@ -106,7 +125,10 @@ FROM grading_reportcard r
 JOIN accounts_user u ON u.id = r.student_id
 JOIN scheduling_academicterm t ON t.id = r.term_id
 WHERE r.id = sqlc.arg(id)
-  AND (r.institution_id = ANY(sqlc.arg(staff_schools)::bigint[])
+  AND (r.institution_id = ANY(sqlc.arg(lead_schools)::bigint[])
+       OR teaches_learner_at(sqlc.arg(teacher)::bigint, r.student_id, r.institution_id)
+       OR (works_at(sqlc.arg(teacher)::bigint, r.institution_id)
+           AND EXISTS (SELECT 1 FROM classes_class c WHERE c.id = r.class_id AND c.teacher_id = sqlc.arg(teacher)::bigint))
        OR (r.student_id = ANY(sqlc.arg(learner_ids)::bigint[]) AND r.is_published));
 
 -- name: UpdateReport :execrows

@@ -226,6 +226,9 @@ JOIN accounts_user u ON u.id = e.student_id
 LEFT JOIN activity_attempts at ON at.activity_id = $1 AND at.learner_id = u.id AND at.status <> 'in_progress'
 WHERE c.institution_id = ANY($2::bigint[])
   AND c.class_level_id = $3 AND offered.subject_id = $4
+  -- Another teacher's class is read only by who made the work and by the school's leaders.
+  AND ($5::bool OR c.institution_id = ANY($6::bigint[])
+       OR teaches_class_subject($7::bigint, c.id, offered.subject_id))
   AND learning_activity_given($1, u.id)
 ORDER BY u.id, c.id
 LIMIT 1000
@@ -236,6 +239,9 @@ type ActivityClassQueueParams struct {
 	Schools    []int64
 	ClassLevel int64
 	Subject    int64
+	EveryClass bool
+	Leads      []int64
+	Teacher    int64
 }
 
 type ActivityClassQueueRow struct {
@@ -265,6 +271,9 @@ func (q *Queries) ActivityClassQueue(ctx context.Context, arg ActivityClassQueue
 		arg.Schools,
 		arg.ClassLevel,
 		arg.Subject,
+		arg.EveryClass,
+		arg.Leads,
+		arg.Teacher,
 	)
 	if err != nil {
 		return nil, err
@@ -839,10 +848,13 @@ FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN accounts_user u ON u.id = at.learner_id
 WHERE at.id = $1
-  AND (a.kind <> 'project' OR (a.origin = 'school' AND a.created_by = $2::bigint))
+  AND (a.kind <> 'project' OR marks_project_of($2::bigint, a.id, at.learner_id))
   AND (EXISTS (SELECT 1 FROM institutions_institutionmembership lm
                WHERE lm.user_id = at.learner_id AND lm.status = 'active' AND lm.institution_id = ANY($3::bigint[])
-                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
+                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id)
+                 AND (a.kind = 'project' OR a.created_by = $2::bigint AND a.origin = 'school'
+                      OR lm.institution_id = ANY($4::bigint[])
+                      OR teaches_learner_subject($2::bigint, at.learner_id, a.subject_id)))
        -- An independent learner's Maple work goes to the teachers who set them work in its subject and class.
        OR (a.origin = 'maple'
            AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership lm WHERE lm.user_id = at.learner_id AND lm.status = 'active')
@@ -857,6 +869,7 @@ type AssessableAttemptParams struct {
 	ID       int64
 	Assessor int64
 	Schools  []int64
+	Leads    []int64
 }
 
 type AssessableAttemptRow struct {
@@ -883,10 +896,16 @@ type AssessableAttemptRow struct {
 	LearnerName       string
 }
 
-// An attempt the teacher may assess, whatever its status, with its learner's name. Work on a project is for the
-// teacher who created the project and nobody else (Edwin, 30 Dec 2026).
+// An attempt the teacher may assess, whatever its status, with its learner's name: they made the activity, teach the
+// learner its subject, or lead the learner's school. Work on a project is for the teacher who created or set it, and
+// nobody else (marks_project_of).
 func (q *Queries) AssessableAttempt(ctx context.Context, arg AssessableAttemptParams) (AssessableAttemptRow, error) {
-	row := q.db.QueryRow(ctx, assessableAttempt, arg.ID, arg.Assessor, arg.Schools)
+	row := q.db.QueryRow(ctx, assessableAttempt,
+		arg.ID,
+		arg.Assessor,
+		arg.Schools,
+		arg.Leads,
+	)
 	var i AssessableAttemptRow
 	err := row.Scan(
 		&i.ID,
@@ -1706,6 +1725,37 @@ func (q *Queries) LockAttemptByID(ctx context.Context, id int64) (string, error)
 	return status, err
 }
 
+const mayManageSchoolActivity = `-- name: MayManageSchoolActivity :one
+SELECT EXISTS (
+    SELECT 1 FROM learning_activities a
+    WHERE a.id = $1 AND a.origin = 'school' AND a.institution_id = ANY($2::bigint[])
+      AND (a.created_by = $3::bigint
+           OR (a.kind <> 'project'
+               AND (a.institution_id = ANY($4::bigint[])
+                    OR teaches_level_subject($3::bigint, a.institution_id, a.class_level_id, a.subject_id, a.audience_class_id)))))::bool
+`
+
+type MayManageSchoolActivityParams struct {
+	ID      int64
+	Schools []int64
+	Person  int64
+	Leads   []int64
+}
+
+// Whether a school's activity is this person's to open and change: they made it, or it is no project and they teach its
+// class or lead the school.
+func (q *Queries) MayManageSchoolActivity(ctx context.Context, arg MayManageSchoolActivityParams) (bool, error) {
+	row := q.db.QueryRow(ctx, mayManageSchoolActivity,
+		arg.ID,
+		arg.Schools,
+		arg.Person,
+		arg.Leads,
+	)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const publishedFramework = `-- name: PublishedFramework :one
 
 SELECT id FROM learning_frameworks
@@ -2146,8 +2196,11 @@ JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 LEFT JOIN institutions_institution i ON i.id = a.institution_id
 WHERE (a.origin = 'school' AND a.institution_id = ANY($1::bigint[])
-       AND (a.kind <> 'project' OR a.created_by = $2::bigint)) -- a project is its creator's alone
-   OR (a.origin = 'maple' AND $3::bool)
+       AND (a.created_by = $2::bigint
+            OR (a.kind <> 'project' -- a project is its creator's alone
+                AND (a.institution_id = ANY($3::bigint[])
+                     OR teaches_level_subject($2::bigint, a.institution_id, a.class_level_id, a.subject_id, a.audience_class_id)))))
+   OR (a.origin = 'maple' AND $4::bool)
 ORDER BY a.updated_at DESC, a.id DESC
 LIMIT 200
 `
@@ -2155,6 +2208,7 @@ LIMIT 200
 type StaffActivitiesParams struct {
 	Schools       []int64
 	Person        int64
+	Leads         []int64
 	PlatformAdmin bool
 }
 
@@ -2177,7 +2231,12 @@ type StaffActivitiesRow struct {
 // much waits for a teacher: an activity's handed-in attempts; a project's teams with a proposal, milestones or a final
 // report waiting.
 func (q *Queries) StaffActivities(ctx context.Context, arg StaffActivitiesParams) ([]StaffActivitiesRow, error) {
-	rows, err := q.db.Query(ctx, staffActivities, arg.Schools, arg.Person, arg.PlatformAdmin)
+	rows, err := q.db.Query(ctx, staffActivities,
+		arg.Schools,
+		arg.Person,
+		arg.Leads,
+		arg.PlatformAdmin,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -2478,7 +2537,10 @@ JOIN accounts_user u ON u.id = at.learner_id
 WHERE at.status = 'submitted' AND a.kind IN ('integration', 'practical')
   AND (EXISTS (SELECT 1 FROM institutions_institutionmembership lm
                WHERE lm.user_id = at.learner_id AND lm.status = 'active' AND lm.institution_id = ANY($1::bigint[])
-                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
+                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id)
+                 AND (a.created_by = $2::bigint AND a.origin = 'school'
+                      OR lm.institution_id = ANY($3::bigint[])
+                      OR teaches_learner_subject($2::bigint, at.learner_id, a.subject_id)))
        -- An independent learner's Maple work goes to the teachers who set them work in its subject and class.
        OR (a.origin = 'maple'
            AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership lm WHERE lm.user_id = at.learner_id AND lm.status = 'active')
@@ -2494,6 +2556,7 @@ LIMIT 200
 type WaitingAttemptsParams struct {
 	Schools  []int64
 	Assessor int64
+	Leads    []int64
 }
 
 type WaitingAttemptsRow struct {
@@ -2511,9 +2574,10 @@ type WaitingAttemptsRow struct {
 }
 
 // Submitted attempts of Activities of Integration and practicals a teacher may assess, oldest first (a project's
-// wait by team): their school's learners', and independent learners' they set work in the subject.
+// wait by team): work on what they made, their own learners' in its subject, all of a school they lead, and independent
+// learners' they set work in the subject.
 func (q *Queries) WaitingAttempts(ctx context.Context, arg WaitingAttemptsParams) ([]WaitingAttemptsRow, error) {
-	rows, err := q.db.Query(ctx, waitingAttempts, arg.Schools, arg.Assessor)
+	rows, err := q.db.Query(ctx, waitingAttempts, arg.Schools, arg.Assessor, arg.Leads)
 	if err != nil {
 		return nil, err
 	}

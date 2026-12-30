@@ -10,7 +10,9 @@ Edwin asked for these on 30 December 2026, before the audit was finished. They a
 - The class teacher's remark is the class teacher's own. A school leader may write any remark.
 - A published card can't be changed at all. Correcting one needs the correction, which has no page yet (A05).
 
-Still open: every member of a school's staff can read every card (case RPT-staff-read). A class teacher may still enter a colleague's marks, though not their comments.
+Fixed after the verdict, 30 Dec: every member of a school's staff could read every card (case RPT-staff-read). Now a school's leaders read every card and mark, a teacher those of the learners they teach (their own subjects' marks, or all of them as class teacher), and other staff none. Failed first: `internal/reports/readers_integration_test.go`.
+
+Still open: a class teacher may enter a colleague's marks, though not their comments.
 
 Failed first: `internal/reports/remarks_integration_test.go`, `internal/schoolreportcards` `TestACommentIsTheSubjectTeachersOwn`, `internal/reportrights`.
 
@@ -19,11 +21,11 @@ Failed first: `internal/reports/remarks_integration_test.go`, `internal/schoolre
 **Rule, in Edwin's words:** "it should only the the project they have created strictly. This should be a strict rule for every teacher."
 
 - Only the teacher who created a project sees it in their lists, opens it, changes it, forms its groups, or opens, returns, accepts or assesses work on it. Everyone else is told it isn't there, the head teacher and the class teacher included.
-- A project Maple wrote has no teacher who created it, so no teacher opens work on it. Who should is Edwin's to decide.
+- A project Maple wrote has no teacher who created it. Edwin, later the same day: "the project should be marked by the teacher who set them." The teacher who set it for the class marks it; where none did, the learner's own subject teacher. Maple didn't record who set one, so the server now does. No page has a control for it yet: that needs a drawing.
 
-Still open: other activities (case PERM-activity-staff), which any teacher of the school can still open and assess.
+Fixed after the verdict, 30 Dec: any teacher of the school could open, change and assess other activities (case PERM-activity-staff). Now only the teacher who made it, the learners' own teachers of the subject and the school's leaders can, exercises included.
 
-Failed first: `internal/subjects/project_owner_integration_test.go`. An older test said that an independent learner's subject teacher assesses their work on Maple's own project; it now says nobody does.
+Failed first: `internal/subjects/project_owner_integration_test.go`.
 
 ## A01. The server stops when a class saves together
 

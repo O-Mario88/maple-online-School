@@ -85,18 +85,20 @@ func (s *store) askContribution(ctx context.Context, p Place, id int64, text str
 	})
 }
 
-// tellTeamsTeacher tells whoever set the project that a member has asked, without saying who or what: a notice can be
+// tellTeamsTeacher tells whoever marks the project that a member has asked, without saying who or what: a notice can be
 // read over a shoulder.
 func tellTeamsTeacher(ctx context.Context, w teamWork) error {
-	teacher, err := w.q.ActivityAuthor(ctx, w.activity.ID)
+	markers, err := w.q.ProjectMarkers(ctx, dbgen.ProjectMarkersParams{ActivityID: w.activity.ID, LearnerID: w.learner})
 	if err != nil {
-		return fmt.Errorf("who set the project: %w", err)
+		return fmt.Errorf("who marks the project: %w", err)
 	}
-	if !teacher.Valid {
-		return nil
+	for _, teacher := range markers {
+		if err := inbox.Notify(ctx, w.q, teacher, inbox.Note{Kind: projectNoticeKind, Title: "Who did what: " + w.activity.Title,
+			Body: "A member of a group asks you to check the record of who did what. Answer before you assess the group.", Link: projectMarkingLink}); err != nil {
+			return err
+		}
 	}
-	return inbox.Notify(ctx, w.q, teacher.Int64, inbox.Note{Kind: projectNoticeKind, Title: "Who did what: " + w.activity.Title,
-		Body: "A member of a group asks you to check the record of who did what. Answer before you assess the group.", Link: projectMarkingLink})
+	return nil
 }
 
 // answerContribution settles a member's question about who did what.

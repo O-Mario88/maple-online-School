@@ -234,7 +234,10 @@ JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 LEFT JOIN institutions_institution i ON i.id = a.institution_id
 WHERE (a.origin = 'school' AND a.institution_id = ANY(sqlc.arg(schools)::bigint[])
-       AND (a.kind <> 'project' OR a.created_by = sqlc.arg(person)::bigint)) -- a project is its creator's alone
+       AND (a.created_by = sqlc.arg(person)::bigint
+            OR (a.kind <> 'project' -- a project is its creator's alone
+                AND (a.institution_id = ANY(sqlc.arg(leads)::bigint[])
+                     OR teaches_level_subject(sqlc.arg(person)::bigint, a.institution_id, a.class_level_id, a.subject_id, a.audience_class_id)))))
    OR (a.origin = 'maple' AND sqlc.arg(platform_admin)::bool)
 ORDER BY a.updated_at DESC, a.id DESC
 LIMIT 200;
@@ -357,7 +360,8 @@ SELECT criterion_id, level, marks, comment FROM activity_assessment_criteria WHE
 
 -- name: WaitingAttempts :many
 -- Submitted attempts of Activities of Integration and practicals a teacher may assess, oldest first (a project's
--- wait by team): their school's learners', and independent learners' they set work in the subject.
+-- wait by team): work on what they made, their own learners' in its subject, all of a school they lead, and independent
+-- learners' they set work in the subject.
 SELECT at.id, at.activity_id, a.kind, a.title, cl.name::text AS class_name, s.name::text AS subject_name, at.learner_id,
        u.full_name::text AS learner_name, at.submitted_at, at.submissions,
        -- What it is marked out of, or -1 where no criterion carries marks.
@@ -370,7 +374,10 @@ JOIN accounts_user u ON u.id = at.learner_id
 WHERE at.status = 'submitted' AND a.kind IN ('integration', 'practical')
   AND (EXISTS (SELECT 1 FROM institutions_institutionmembership lm
                WHERE lm.user_id = at.learner_id AND lm.status = 'active' AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
-                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
+                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id)
+                 AND (a.created_by = sqlc.arg(assessor)::bigint AND a.origin = 'school'
+                      OR lm.institution_id = ANY(sqlc.arg(leads)::bigint[])
+                      OR teaches_learner_subject(sqlc.arg(assessor)::bigint, at.learner_id, a.subject_id)))
        -- An independent learner's Maple work goes to the teachers who set them work in its subject and class.
        OR (a.origin = 'maple'
            AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership lm WHERE lm.user_id = at.learner_id AND lm.status = 'active')
@@ -383,8 +390,9 @@ ORDER BY at.submitted_at, at.id
 LIMIT 200;
 
 -- name: AssessableAttempt :one
--- An attempt the teacher may assess, whatever its status, with its learner's name. Work on a project is for the
--- teacher who created the project and nobody else (Edwin, 30 Dec 2026).
+-- An attempt the teacher may assess, whatever its status, with its learner's name: they made the activity, teach the
+-- learner its subject, or lead the learner's school. Work on a project is for the teacher who created or set it, and
+-- nobody else (marks_project_of).
 SELECT at.id, at.activity_id, at.learner_id, at.status, at.plan, at.response, at.evidence, at.self_assessment, at.reflection,
        at.submissions, at.started_at, at.saved_at, at.submitted_at, at.revision, at.understanding, at.guidance_id,
        at.second_response, at.second_submitted_at, at.work, at.second_answers, u.full_name::text AS learner_name
@@ -392,10 +400,13 @@ FROM activity_attempts at
 JOIN learning_activities a ON a.id = at.activity_id
 JOIN accounts_user u ON u.id = at.learner_id
 WHERE at.id = sqlc.arg(id)
-  AND (a.kind <> 'project' OR (a.origin = 'school' AND a.created_by = sqlc.arg(assessor)::bigint))
+  AND (a.kind <> 'project' OR marks_project_of(sqlc.arg(assessor)::bigint, a.id, at.learner_id))
   AND (EXISTS (SELECT 1 FROM institutions_institutionmembership lm
                WHERE lm.user_id = at.learner_id AND lm.status = 'active' AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
-                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
+                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id)
+                 AND (a.kind = 'project' OR a.created_by = sqlc.arg(assessor)::bigint AND a.origin = 'school'
+                      OR lm.institution_id = ANY(sqlc.arg(leads)::bigint[])
+                      OR teaches_learner_subject(sqlc.arg(assessor)::bigint, at.learner_id, a.subject_id)))
        -- An independent learner's Maple work goes to the teachers who set them work in its subject and class.
        OR (a.origin = 'maple'
            AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership lm WHERE lm.user_id = at.learner_id AND lm.status = 'active')
@@ -552,6 +563,9 @@ JOIN accounts_user u ON u.id = e.student_id
 LEFT JOIN activity_attempts at ON at.activity_id = sqlc.arg(activity) AND at.learner_id = u.id AND at.status <> 'in_progress'
 WHERE c.institution_id = ANY(sqlc.arg(schools)::bigint[])
   AND c.class_level_id = sqlc.arg(class_level) AND offered.subject_id = sqlc.arg(subject)
+  -- Another teacher's class is read only by who made the work and by the school's leaders.
+  AND (sqlc.arg(every_class)::bool OR c.institution_id = ANY(sqlc.arg(leads)::bigint[])
+       OR teaches_class_subject(sqlc.arg(teacher)::bigint, c.id, offered.subject_id))
   AND learning_activity_given(sqlc.arg(activity), u.id)
 ORDER BY u.id, c.id
 LIMIT 1000;
@@ -582,3 +596,14 @@ WHERE attempt_id = sqlc.arg(attempt_id) AND submission = sqlc.arg(submission) AN
 -- name: AddWorkComment :exec
 INSERT INTO activity_work_comments (attempt_id, submission, part, line, author_id, body)
 VALUES (sqlc.arg(attempt_id), sqlc.arg(submission), sqlc.arg(part), sqlc.arg(line), sqlc.arg(author_id), sqlc.arg(body));
+
+-- name: MayManageSchoolActivity :one
+-- Whether a school's activity is this person's to open and change: they made it, or it is no project and they teach its
+-- class or lead the school.
+SELECT EXISTS (
+    SELECT 1 FROM learning_activities a
+    WHERE a.id = sqlc.arg(id) AND a.origin = 'school' AND a.institution_id = ANY(sqlc.arg(schools)::bigint[])
+      AND (a.created_by = sqlc.arg(person)::bigint
+           OR (a.kind <> 'project'
+               AND (a.institution_id = ANY(sqlc.arg(leads)::bigint[])
+                    OR teaches_level_subject(sqlc.arg(person)::bigint, a.institution_id, a.class_level_id, a.subject_id, a.audience_class_id)))))::bool;

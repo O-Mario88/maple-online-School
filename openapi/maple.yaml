@@ -318,7 +318,10 @@ paths:
   /api/v1/grading/subjects/:
     get:
       summary: Subject marks the user can see
-      description: Staff see their schools'. Students and approved parents see marks only for terms whose report card is published.
+      description: >-
+        A school's leaders see all of its marks; a teacher those of the classes and subjects they teach, and all of a
+        learner whose class teacher they are. Students and approved parents see marks only for terms whose report card is
+        published.
       parameters:
         - { $ref: "#/components/parameters/Page" }
         - { name: class, in: query, schema: { type: integer, format: int64 } }
@@ -350,6 +353,7 @@ paths:
   /api/v1/grading/reports/:
     get:
       summary: Report cards the user can see (families see published ones only)
+      description: A school's leaders see all of its cards, a teacher those of the learners they teach.
       parameters:
         - { $ref: "#/components/parameters/Page" }
         - { name: term, in: query, schema: { type: integer, format: int64 } }
@@ -415,6 +419,9 @@ paths:
   /api/v1/grading/reports/{id}/:
     get:
       summary: One report card with its subject marks
+      description: >-
+        A teacher who isn't the learner's class teacher has it with their own subjects' marks only. 404 for staff who
+        don't teach the learner.
       parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
       responses:
         "200":
@@ -8880,6 +8887,41 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/{id}/set/:
+    post:
+      summary: Set one of Maple's projects for a class
+      description: >-
+        Sets a published project Maple wrote for a class the signed-in teacher teaches its subject. The teacher who
+        set it marks the class's work on it, and nobody else does; where no teacher has set it, the learner's own
+        subject teacher does. Setting it again changes nothing. 409 when another teacher who still works at the
+        school set it for the class. 400 for a teacher's own project, which is given to its class on its form.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [class_id]
+              properties: { class_id: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The class the project is set for
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [activity_id, class_id, class_name, set_at]
+                properties:
+                  activity_id: { type: integer, format: int64 }
+                  class_id: { type: integer, format: int64 }
+                  class_name: { type: string }
+                  set_at: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Another teacher set the project for the class, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/activities/{id}/submissions/:
     get:
       summary: The class's submissions for an activity, for the teacher's marking workspace
@@ -8887,9 +8929,9 @@ paths:
         Every learner of the signed-in teacher's schools with a place today in a class of the activity's level and
         subject, each with where their work stands; a learner who has left the class is not listed. The server
         works the standing out on every read. A draft is the learner's own until it is handed in and is never
-        named: such a learner stands at not_handed_in, or missing once the activity's due date has passed. A
-        school's activity is read by that school's teachers; Maple's by the teachers of any school, each for their
-        own learners. 404 for anyone else.
+        named: such a learner stands at not_handed_in, or missing once the activity's due date has passed. The teacher
+        who made the activity and the school's leaders have every class; another teacher the classes they teach the
+        subject. A project's is its creator's alone. 404 for anyone else.
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
       responses:
@@ -9647,9 +9689,10 @@ paths:
                 allOf:
                   - { $ref: "#/components/schemas/PracticeAttempt" }
                   - type: object
-                    required: [solutions, solutions_open_on]
+                    required: [solutions, solutions_open_on, answers]
                     properties:
                       solutions: { type: array, items: { $ref: "#/components/schemas/PracticeUnlocked" } }
+                      answers: { type: object, additionalProperties: { type: integer }, description: "The option kept for each question number: what a submitted paper was marked on. Answers sent after a mock's time ran out are not among them." }
                       solutions_open_on: { type: string, nullable: true, description: "YYYY-MM-DD, where a teacher set the paper to be timed and it is not yet due: the marks are given and the solutions wait" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }

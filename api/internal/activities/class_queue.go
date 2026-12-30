@@ -88,8 +88,8 @@ type ClassQueue struct {
 }
 
 // classQueue lists the learners of the teacher's schools who have a place today in a class of the activity's level
-// and subject, each with where their work stands. A school's activity is read by that school's teachers; Maple's by
-// the teachers of any school, each for their own learners; a project by the teacher who created it.
+// and subject, each with where their work stands: every class for the teacher who made the activity and a school's
+// leaders, else the classes the teacher takes. A project's is its creator's.
 func (s *store) classQueue(ctx context.Context, user identity.User, id int64, now time.Time) (ClassQueue, error) {
 	q := dbgen.New(s.pool)
 	a, err := loadActivity(ctx, q, id)
@@ -99,12 +99,13 @@ func (s *store) classQueue(ctx context.Context, user identity.User, id int64, no
 	if err != nil {
 		return ClassQueue{}, err
 	}
-	schools, err := teachingSchools(ctx, q, user.ID)
+	schools, leads, err := teachesAndLeads(ctx, q, user.ID)
 	if err != nil {
 		return ClassQueue{}, err
 	}
+	made := false
 	if a.Kind == KindProject || a.Origin != "maple" {
-		ok, err := mayManageActivity(ctx, q, user, id, a.Kind, a.Origin, pgInt8(a.SchoolID))
+		ok, err := mayManageActivity(ctx, q, user, id, a.Origin)
 		if err != nil {
 			return ClassQueue{}, err
 		}
@@ -112,11 +113,16 @@ func (s *store) classQueue(ctx context.Context, user identity.User, id int64, no
 			return ClassQueue{}, errNotFound
 		}
 		schools = []int64{*a.SchoolID}
+		author, err := q.ActivityAuthor(ctx, id)
+		if err != nil {
+			return ClassQueue{}, fmt.Errorf("who made the activity: %w", err)
+		}
+		made = author.Valid && author.Int64 == user.ID
 	}
 	if len(schools) == 0 {
 		return ClassQueue{}, errNotFound
 	}
-	rows, err := q.ActivityClassQueue(ctx, dbgen.ActivityClassQueueParams{Activity: id, Schools: schools, ClassLevel: a.ClassLevelID, Subject: a.SubjectID})
+	rows, err := q.ActivityClassQueue(ctx, dbgen.ActivityClassQueueParams{Activity: id, Schools: schools, Leads: leads, EveryClass: made, Teacher: user.ID, ClassLevel: a.ClassLevelID, Subject: a.SubjectID})
 	if err != nil {
 		return ClassQueue{}, fmt.Errorf("class queue: %w", err)
 	}

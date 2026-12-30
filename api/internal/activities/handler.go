@@ -106,6 +106,7 @@ func (s *Service) MountStaff(r chi.Router) {
 	r.Get(staffPrefix+"{id}/", s.get)
 	r.Put(staffPrefix+"{id}/", s.replace)
 	r.Post(staffPrefix+"{id}/archive/", s.archive)
+	r.Post(staffPrefix+"{id}/set/", s.setProject)
 	r.Get(staffPrefix+"{id}/submissions/", s.classQueue)
 	r.Put(staffPrefix+"{id}/follow-up-rule/", s.setFollowUpRule)
 	r.Get(staffPrefix+"{id}/follow-up-candidates/", s.candidates)

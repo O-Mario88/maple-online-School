@@ -63,10 +63,13 @@ func TestOnlyTheClassTeacherOrALeaderWritesTheClassTeachersRemark(t *testing.T) 
 	colleague := w.Person("teacher", "class_teacher", s.school)
 	librarian := w.Person("teacher", "librarian", s.school)
 	handIn(t, w, colleague, s.class, s.student) // supporting the learner in a subject doesn't make them the class teacher
+	exec(t, w, `INSERT INTO scheduling_timetableslot (day_of_week, start_time, end_time, is_active, is_draft, assigned_class_id, institution_id, teacher_id, term_id)
+		VALUES (1, '08:00', '09:00', true, false, $1, $2, $3, $4)`, s.class, s.school, colleague, s.term)
 
-	for name, who := range map[string]int64{"a colleague": colleague, "the librarian": librarian} {
-		if code, body := w.Call(who, http.MethodPatch, url, map[string]any{"class_teacher_remarks": "Not mine to write."}); code != http.StatusForbidden {
-			t.Errorf("%s writing the class teacher's remark: want 403, got %d %v", name, code, body)
+	// The librarian doesn't teach the learner, so there is no card for them to write on.
+	for who, want := range map[int64]int{colleague: http.StatusForbidden, librarian: http.StatusNotFound} {
+		if code, body := w.Call(who, http.MethodPatch, url, map[string]any{"class_teacher_remarks": "Not mine to write."}); code != want {
+			t.Errorf("person %d writing the class teacher's remark: want %d, got %d %v", who, want, code, body)
 		}
 	}
 	if class, _ := remarksOf(t, w, card); class != "" {

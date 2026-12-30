@@ -33,7 +33,7 @@ func Keep(ctx context.Context, tx pgx.Tx, card int64) error {
 	if err := tx.QueryRow(ctx, `SELECT student_id, term_id, institution_id FROM grading_reportcard WHERE id = $1`, card).Scan(&student, &term, &school); err != nil {
 		return fmt.Errorf("the card to keep: %w", err)
 	}
-	marks, _, err := listMarks(ctx, q, []int64{school}, nil, Filter{Term: &term, Student: &student}, cardMarks)
+	marks, _, err := listMarks(ctx, q, Reader{Leads: []int64{school}}, Filter{Term: &term, Student: &student}, cardMarks)
 	if err != nil {
 		return err
 	}

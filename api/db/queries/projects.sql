@@ -228,16 +228,17 @@ SELECT m.attempt_id, sqlc.arg(assessor_id), 'returned', sqlc.arg(feedback)
 FROM project_team_members m WHERE m.team_id = sqlc.arg(team_id);
 
 -- name: MayReviewTeam :one
--- A team's work is for the teacher who created its project, while they teach at its school, and nobody else (Edwin,
--- 30 Dec 2026).
+-- A team's work is for the teacher who created or set its project, while they teach at the school, and nobody else
+-- (Edwin, 30 Dec 2026).
 SELECT EXISTS (
     SELECT 1 FROM project_teams t
     JOIN learning_activities a ON a.id = t.activity_id
-    WHERE t.id = sqlc.arg(id) AND a.origin = 'school' AND a.institution_id = ANY(sqlc.arg(schools)::bigint[])
-      AND a.created_by = sqlc.arg(creator)::bigint)::bool;
+    WHERE t.id = sqlc.arg(id) AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
+      AND EXISTS (SELECT 1 FROM project_team_members m
+                  WHERE m.team_id = t.id AND marks_project_of(sqlc.arg(teacher)::bigint, a.id, m.learner_id)))::bool;
 
 -- name: TeamsWaiting :many
--- Teams waiting for the teacher who created their project: a proposal to approve, milestones to review, or a final
+-- Teams waiting for the teacher who created or set their project: a proposal to approve, milestones to review, or a final
 -- report to assess, oldest first.
 SELECT t.id, t.name, t.status, a.id AS activity_id, a.title, cl.name::text AS class_name, s.name::text AS subject_name,
        coalesce((SELECT string_agg(u.full_name, ', ' ORDER BY u.full_name) FROM project_team_members m
@@ -252,7 +253,9 @@ JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 WHERE (t.status IN ('proposal_submitted', 'final_submitted')
        OR EXISTS (SELECT 1 FROM project_milestone_work w WHERE w.team_id = t.id AND w.status = 'submitted'))
-  AND a.origin = 'school' AND a.institution_id = ANY(sqlc.arg(schools)::bigint[]) AND a.created_by = sqlc.arg(creator)::bigint
+  AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
+  AND EXISTS (SELECT 1 FROM project_team_members m
+              WHERE m.team_id = t.id AND marks_project_of(sqlc.arg(teacher)::bigint, a.id, m.learner_id))
 ORDER BY waiting_since, t.id
 LIMIT 200;
 
@@ -322,3 +325,31 @@ FROM project_defences d
 LEFT JOIN accounts_user u ON u.id = d.recorded_by
 WHERE d.team_id = sqlc.arg(team_id) AND d.learner_id = sqlc.arg(learner_id)
 ORDER BY d.submission DESC;
+
+-- name: ProjectMarkers :many
+-- Who marks a learner's work on a project: whoever created or set it, else the learner's own teachers of its subject.
+SELECT u.id FROM accounts_user u
+WHERE u.id IN (SELECT a.created_by FROM learning_activities a WHERE a.id = sqlc.arg(activity_id)
+               UNION SELECT p.set_by FROM project_settings p WHERE p.activity_id = sqlc.arg(activity_id)
+               UNION SELECT c.teacher_id FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id
+                     WHERE e.student_id = sqlc.arg(learner_id) AND e.status = 'active'
+               UNION SELECT t.teacher_id FROM classes_classenrollment e JOIN scheduling_timetableslot t ON t.assigned_class_id = e.enrolled_class_id
+                     WHERE e.student_id = sqlc.arg(learner_id) AND e.status = 'active' AND t.is_active)
+  AND marks_project_of(u.id, sqlc.arg(activity_id), sqlc.arg(learner_id))
+ORDER BY u.id;
+
+-- name: ProjectToSet :one
+-- A published project Maple wrote and the class to set it for, where the class is one the teacher teaches its subject.
+SELECT c.id, c.title, c.institution_id FROM classes_class c
+JOIN learning_activities a ON a.id = sqlc.arg(activity_id)
+WHERE c.id = sqlc.arg(class_id) AND c.class_level_id = a.class_level_id AND c.institution_id = ANY(sqlc.arg(schools)::bigint[])
+  AND teaches_class_subject(sqlc.arg(teacher)::bigint, c.id, a.subject_id);
+
+-- name: SetProject :one
+-- Sets a Maple project for a class. The teacher who set it first keeps it while they work at the school; no row is another
+-- teacher's.
+INSERT INTO project_settings AS p (activity_id, class_id, set_by) VALUES (sqlc.arg(activity_id), sqlc.arg(class_id), sqlc.arg(set_by))
+ON CONFLICT (activity_id, class_id) DO UPDATE SET set_by = EXCLUDED.set_by,
+    set_at = CASE WHEN p.set_by = EXCLUDED.set_by THEN p.set_at ELSE now() END
+WHERE p.set_by = EXCLUDED.set_by OR NOT works_at(p.set_by, (SELECT c.institution_id FROM classes_class c WHERE c.id = p.class_id))
+RETURNING p.set_at;

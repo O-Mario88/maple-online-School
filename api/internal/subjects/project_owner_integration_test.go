@@ -88,23 +88,126 @@ func TestOnlyTheTeacherWhoCreatedAProjectOpensOrAcceptsItsWork(t *testing.T) {
 	}
 }
 
-// A project Maple wrote was created by no teacher, so under the strict rule no teacher opens a learner's work on it.
-func TestNoTeacherOpensWorkOnAProjectMapleWrote(t *testing.T) {
+// A project Maple wrote has no teacher who created it. The teacher who set it for the class marks it; where none did, the
+// learner's own subject teacher (Edwin, 30 Dec 2026: "the project should be marked by the teacher who set them").
+func TestAMapleProjectIsMarkedByTheTeacherWhoSetItElseTheLearnersOwn(t *testing.T) {
 	aw := newActivityWorld(t)
+	head := aw.w.Person("institution", "headteacher", aw.school)
+	aw.exec(`UPDATE institutions_institutionmembership SET role = 'subject_teacher' WHERE user_id = $1`, aw.teacher)
 	_, created := aw.staff(aw.w.Person("admin", "", 0), http.MethodPost, "", aw.garden("individual", true))
 	id := num(created["id"])
-	_, view := aw.projectCall(aw.learner, http.MethodPost, id, "start/", nil)
-	_, view = aw.projectCall(aw.learner, http.MethodPost, id, "proposal/submit/", map[string]string{"title": "Beds", "aim": "Compare.", "method": "Weigh."})
+	aw.projectCall(aw.learner, http.MethodPost, id, "start/", nil)
+	_, view := aw.projectCall(aw.learner, http.MethodPost, id, "proposal/submit/", map[string]string{"title": "Beds", "aim": "Compare.", "method": "Weigh."})
 	team := num(teamOf(view)["id"])
 	if team == 0 {
 		t.Fatalf("the learner's team = %v", view)
 	}
-	for _, who := range []int64{aw.teacher, aw.teacher2} {
-		if code, _ := aw.staff(who, http.MethodGet, fmt.Sprintf("projects/%d/", team), nil); code != http.StatusNotFound {
-			t.Errorf("opening it = %d", code)
+	opens := func(stage string, want map[int64]bool) {
+		t.Helper()
+		for who, may := range want {
+			code, _ := aw.staff(who, http.MethodGet, fmt.Sprintf("projects/%d/", team), nil)
+			_, waiting := aw.staff(who, http.MethodGet, "projects/", nil)
+			if (code == http.StatusOK) != may || (len(list(waiting["results"])) == 1) != may {
+				t.Errorf("%s: teacher %d opens it %d and is listed %d", stage, who, code, len(list(waiting["results"])))
+			}
 		}
-		if _, waiting := aw.staff(who, http.MethodGet, "projects/", nil); len(list(waiting["results"])) != 0 {
-			t.Errorf("it waits for a teacher who didn't create it: %v", waiting)
+	}
+	// aw.teacher takes the class; aw.teacher2 only works at the school.
+	opens("nobody set it", map[int64]bool{aw.teacher: true, aw.teacher2: false, head: false})
+
+	set := func(who int64) (int, map[string]any) {
+		return aw.staff(who, http.MethodPost, fmt.Sprintf("%d/set/", id), map[string]any{"class_id": aw.class})
+	}
+	if code, _ := set(aw.teacher2); code != http.StatusNotFound {
+		t.Errorf("a teacher sets it for a class they don't teach = %d", code)
+	}
+	// The timetable gives them the subject there, so they teach it too.
+	term := aw.w.Term(aw.school)
+	aw.exec(`INSERT INTO scheduling_timetableslot (day_of_week, start_time, end_time, is_active, is_draft, assigned_class_id, institution_id, teacher_id, term_id, subject_id)
+		VALUES (1, '08:00', '09:00', true, false, $1, $2, $3, $4, $5)`, aw.class, aw.school, aw.teacher2, term, aw.maths)
+	if code, body := set(aw.teacher2); code != http.StatusOK || num(body["class_id"]) != aw.class {
+		t.Fatalf("the subject's teacher sets it = %d %v", code, body)
+	}
+	if code, _ := set(aw.teacher2); code != http.StatusOK {
+		t.Errorf("setting it again = %d", code)
+	}
+	if code, body := set(aw.teacher); code != http.StatusConflict {
+		t.Errorf("a second teacher sets it for the same class = %d %v", code, body)
+	}
+	opens("teacher2 set it", map[int64]bool{aw.teacher: false, aw.teacher2: true, head: false})
+
+	aw.exec(`UPDATE institutions_institutionmembership SET status = 'inactive' WHERE user_id = $1`, aw.teacher2)
+	opens("the teacher who set it has left", map[int64]bool{aw.teacher2: false})
+	if code, body := set(aw.teacher); code != http.StatusOK {
+		t.Errorf("the class's teacher takes it over = %d %v", code, body)
+	}
+	opens("the class's teacher set it again", map[int64]bool{aw.teacher: true})
+
+	_, own := aw.staff(aw.teacher, http.MethodPost, "", aw.garden("individual", true))
+	if code, _ := aw.staff(aw.teacher, http.MethodPost, fmt.Sprintf("%d/set/", num(own["id"])), map[string]any{"class_id": aw.class}); code != http.StatusBadRequest {
+		t.Errorf("a teacher's own project is given to its class on its form, not set = %d", code)
+	}
+}
+
+// Acceptance audit A02: a teacher with no class at the school opened, changed and assessed activity work of learners
+// they don't teach. The teacher who made the work, one who teaches the class, and the school's leaders still do.
+func TestActivityWorkIsForTheLearnersTeachersAndLeaders(t *testing.T) {
+	aw := newActivityWorld(t)
+	maker := aw.w.Person("teacher", "subject_teacher", aw.school)
+	head := aw.w.Person("institution", "headteacher", aw.school)
+	aw.exec(`UPDATE institutions_institutionmembership SET role = 'subject_teacher' WHERE user_id = $1`, aw.teacher)
+	_, created := aw.staff(maker, http.MethodPost, "", aw.water(true))
+	id := num(created["id"])
+	if id == 0 {
+		t.Fatalf("the activity = %v", created)
+	}
+	path := fmt.Sprintf("activities/%d/attempt/", id)
+	aw.learnerCall(http.MethodPost, path, nil)
+	aw.learnerCall(http.MethodPut, path, map[string]any{"plan": "Shares first", "response": "Each family gets 75 litres.", "evidence": map[string]any{
+		"data_calculations": map[string]string{"text": "600 ÷ 8 = 75"}, "recommended_solution": map[string]string{"text": "Share by people."}}})
+	if code, body := aw.learnerCall(http.MethodPost, path+"submit/", nil); code != http.StatusOK {
+		t.Fatalf("the learner hands in = %d %v", code, body)
+	}
+	attempt := aw.scalar(`SELECT id FROM activity_attempts WHERE activity_id = $1 AND learner_id = $2`, id, aw.learner)
+	reads := []string{fmt.Sprintf("%d/", id), fmt.Sprintf("%d/submissions/", id), fmt.Sprintf("%d/guidance/", id), fmt.Sprintf("%d/follow-up-candidates/", id),
+		fmt.Sprintf("attempts/%d/", attempt), fmt.Sprintf("attempts/%d/independence/", attempt)}
+	for name, who := range map[string]int64{"the maker": maker, "the class's teacher": aw.teacher, "the head": head} {
+		for _, p := range reads {
+			if code, body := aw.staff(who, http.MethodGet, p, nil); code != http.StatusOK {
+				t.Errorf("%s: GET %s = %d %v", name, p, code, body)
+			}
 		}
+		if _, waiting := aw.staff(who, http.MethodGet, "attempts/", nil); len(list(waiting["results"])) != 1 {
+			t.Errorf("%s has %d waiting", name, len(list(waiting["results"])))
+		}
+	}
+	for _, p := range reads {
+		if code, _ := aw.staff(aw.teacher2, http.MethodGet, p, nil); code != http.StatusNotFound {
+			t.Errorf("a teacher with no class there: GET %s = %d", p, code)
+		}
+	}
+	for p, body := range map[string]any{
+		fmt.Sprintf("%d/archive/", id):                        nil,
+		fmt.Sprintf("attempts/%d/assessment/", attempt):       map[string]any{"outcome": "returned", "feedback": "Again."},
+		fmt.Sprintf("attempts/%d/working/comments/", attempt): map[string]any{"part": "response", "line": 1, "text": "Why?"},
+	} {
+		if code, answer := aw.staff(aw.teacher2, http.MethodPost, p, body); code != http.StatusNotFound {
+			t.Errorf("a teacher with no class there: POST %s = %d %v", p, code, answer)
+		}
+	}
+	for _, page := range []string{"", "attempts/"} {
+		if _, mine := aw.staff(aw.teacher2, http.MethodGet, page, nil); len(list(mine["results"])) != 0 {
+			t.Errorf("a teacher with no class there is listed %v at %q", mine["results"], page)
+		}
+	}
+
+	// Maple's own activity: the work is still the learner's teachers'.
+	_, maple := aw.staff(aw.w.Person("admin", "", 0), http.MethodPost, "", aw.water(true))
+	queue := fmt.Sprintf("%d/submissions/", num(maple["id"]))
+	if _, all := aw.staff(aw.teacher, http.MethodGet, queue, nil); len(list(all["results"])) == 0 {
+		t.Error("the class's teacher sees nobody on Maple's activity")
+	}
+	if _, none := aw.staff(aw.teacher2, http.MethodGet, queue, nil); len(list(none["results"])) != 0 {
+		t.Errorf("a teacher with no class there sees learners on Maple's activity: %v", none["results"])
 	}
 }

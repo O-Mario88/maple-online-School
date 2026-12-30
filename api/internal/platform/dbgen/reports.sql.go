@@ -66,21 +66,28 @@ const countReports = `-- name: CountReports :one
 SELECT count(*)
 FROM grading_reportcard r
 WHERE (r.institution_id = ANY($1::bigint[])
-       OR (r.student_id = ANY($2::bigint[]) AND r.is_published))
-  AND ($3::bigint IS NULL OR r.term_id = $3::bigint)
-  AND ($4::bigint IS NULL OR r.student_id = $4::bigint)
+       OR teaches_learner_at($2::bigint, r.student_id, r.institution_id)
+       OR (works_at($2::bigint, r.institution_id)
+           AND EXISTS (SELECT 1 FROM classes_class c WHERE c.id = r.class_id AND c.teacher_id = $2::bigint))
+       OR (r.student_id = ANY($3::bigint[]) AND r.is_published))
+  AND ($4::bigint IS NULL OR r.term_id = $4::bigint)
+  AND ($5::bigint IS NULL OR r.student_id = $5::bigint)
 `
 
 type CountReportsParams struct {
-	StaffSchools []int64
-	LearnerIds   []int64
-	TermID       pgtype.Int8
-	StudentID    pgtype.Int8
+	LeadSchools []int64
+	Teacher     int64
+	LearnerIds  []int64
+	TermID      pgtype.Int8
+	StudentID   pgtype.Int8
 }
 
+// The report cards a person reads: a school's leaders every one, a teacher those of the learners they teach, and a family its
+// own once published.
 func (q *Queries) CountReports(ctx context.Context, arg CountReportsParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countReports,
-		arg.StaffSchools,
+		arg.LeadSchools,
+		arg.Teacher,
 		arg.LearnerIds,
 		arg.TermID,
 		arg.StudentID,
@@ -94,26 +101,35 @@ const countSubjectMarks = `-- name: CountSubjectMarks :one
 SELECT count(*)
 FROM grading_subjectgrade g
 JOIN classes_class c ON c.id = g.assigned_class_id
+LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
 WHERE (c.institution_id = ANY($1::bigint[])
-       OR (g.student_id = ANY($2::bigint[])
+       OR (works_at($2::bigint, c.institution_id)
+           AND (c.teacher_id = $2::bigint
+                OR teaches_class_subject($2::bigint, c.id, COALESCE(g.subject_id, isub.subject_id))
+                OR is_class_teacher_of($2::bigint, g.student_id, c.institution_id)))
+       OR (g.student_id = ANY($3::bigint[])
            AND EXISTS (SELECT 1 FROM grading_reportcard r
                        WHERE r.student_id = g.student_id AND r.term_id = g.term_id AND r.is_published)))
-  AND ($3::bigint IS NULL OR g.assigned_class_id = $3::bigint)
-  AND ($4::bigint IS NULL OR g.term_id = $4::bigint)
-  AND ($5::bigint IS NULL OR g.student_id = $5::bigint)
+  AND ($4::bigint IS NULL OR g.assigned_class_id = $4::bigint)
+  AND ($5::bigint IS NULL OR g.term_id = $5::bigint)
+  AND ($6::bigint IS NULL OR g.student_id = $6::bigint)
 `
 
 type CountSubjectMarksParams struct {
-	StaffSchools []int64
-	LearnerIds   []int64
-	ClassID      pgtype.Int8
-	TermID       pgtype.Int8
-	StudentID    pgtype.Int8
+	LeadSchools []int64
+	Teacher     int64
+	LearnerIds  []int64
+	ClassID     pgtype.Int8
+	TermID      pgtype.Int8
+	StudentID   pgtype.Int8
 }
 
+// The marks a person reads: every one of a school they lead; as a teacher, those of the classes and subjects they teach and
+// all of a learner whose class teacher they are; and a family's own, once the card is published.
 func (q *Queries) CountSubjectMarks(ctx context.Context, arg CountSubjectMarksParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countSubjectMarks,
-		arg.StaffSchools,
+		arg.LeadSchools,
+		arg.Teacher,
 		arg.LearnerIds,
 		arg.ClassID,
 		arg.TermID,
@@ -133,13 +149,17 @@ JOIN accounts_user u ON u.id = r.student_id
 JOIN scheduling_academicterm t ON t.id = r.term_id
 WHERE r.id = $1
   AND (r.institution_id = ANY($2::bigint[])
-       OR (r.student_id = ANY($3::bigint[]) AND r.is_published))
+       OR teaches_learner_at($3::bigint, r.student_id, r.institution_id)
+       OR (works_at($3::bigint, r.institution_id)
+           AND EXISTS (SELECT 1 FROM classes_class c WHERE c.id = r.class_id AND c.teacher_id = $3::bigint))
+       OR (r.student_id = ANY($4::bigint[]) AND r.is_published))
 `
 
 type GetReportParams struct {
-	ID           int64
-	StaffSchools []int64
-	LearnerIds   []int64
+	ID          int64
+	LeadSchools []int64
+	Teacher     int64
+	LearnerIds  []int64
 }
 
 type GetReportRow struct {
@@ -160,7 +180,12 @@ type GetReportRow struct {
 }
 
 func (q *Queries) GetReport(ctx context.Context, arg GetReportParams) (GetReportRow, error) {
-	row := q.db.QueryRow(ctx, getReport, arg.ID, arg.StaffSchools, arg.LearnerIds)
+	row := q.db.QueryRow(ctx, getReport,
+		arg.ID,
+		arg.LeadSchools,
+		arg.Teacher,
+		arg.LearnerIds,
+	)
 	var i GetReportRow
 	err := row.Scan(
 		&i.ID,
@@ -189,20 +214,24 @@ FROM grading_reportcard r
 JOIN accounts_user u ON u.id = r.student_id
 JOIN scheduling_academicterm t ON t.id = r.term_id
 WHERE (r.institution_id = ANY($1::bigint[])
-       OR (r.student_id = ANY($2::bigint[]) AND r.is_published))
-  AND ($3::bigint IS NULL OR r.term_id = $3::bigint)
-  AND ($4::bigint IS NULL OR r.student_id = $4::bigint)
+       OR teaches_learner_at($2::bigint, r.student_id, r.institution_id)
+       OR (works_at($2::bigint, r.institution_id)
+           AND EXISTS (SELECT 1 FROM classes_class c WHERE c.id = r.class_id AND c.teacher_id = $2::bigint))
+       OR (r.student_id = ANY($3::bigint[]) AND r.is_published))
+  AND ($4::bigint IS NULL OR r.term_id = $4::bigint)
+  AND ($5::bigint IS NULL OR r.student_id = $5::bigint)
 ORDER BY t.start_date DESC, u.full_name
-LIMIT $6 OFFSET $5
+LIMIT $7 OFFSET $6
 `
 
 type ListReportsParams struct {
-	StaffSchools []int64
-	LearnerIds   []int64
-	TermID       pgtype.Int8
-	StudentID    pgtype.Int8
-	PageOffset   int32
-	PageLimit    int32
+	LeadSchools []int64
+	Teacher     int64
+	LearnerIds  []int64
+	TermID      pgtype.Int8
+	StudentID   pgtype.Int8
+	PageOffset  int32
+	PageLimit   int32
 }
 
 type ListReportsRow struct {
@@ -224,7 +253,8 @@ type ListReportsRow struct {
 
 func (q *Queries) ListReports(ctx context.Context, arg ListReportsParams) ([]ListReportsRow, error) {
 	rows, err := q.db.Query(ctx, listReports,
-		arg.StaffSchools,
+		arg.LeadSchools,
+		arg.Teacher,
 		arg.LearnerIds,
 		arg.TermID,
 		arg.StudentID,
@@ -278,24 +308,29 @@ LEFT JOIN curriculum_subject cs ON cs.id = isub.subject_id
 JOIN accounts_user u ON u.id = g.student_id
 JOIN scheduling_academicterm t ON t.id = g.term_id
 WHERE (c.institution_id = ANY($1::bigint[])
-       OR (g.student_id = ANY($2::bigint[])
+       OR (works_at($2::bigint, c.institution_id)
+           AND (c.teacher_id = $2::bigint
+                OR teaches_class_subject($2::bigint, c.id, COALESCE(g.subject_id, isub.subject_id))
+                OR is_class_teacher_of($2::bigint, g.student_id, c.institution_id)))
+       OR (g.student_id = ANY($3::bigint[])
            AND EXISTS (SELECT 1 FROM grading_reportcard r
                        WHERE r.student_id = g.student_id AND r.term_id = g.term_id AND r.is_published)))
-  AND ($3::bigint IS NULL OR g.assigned_class_id = $3::bigint)
-  AND ($4::bigint IS NULL OR g.term_id = $4::bigint)
-  AND ($5::bigint IS NULL OR g.student_id = $5::bigint)
+  AND ($4::bigint IS NULL OR g.assigned_class_id = $4::bigint)
+  AND ($5::bigint IS NULL OR g.term_id = $5::bigint)
+  AND ($6::bigint IS NULL OR g.student_id = $6::bigint)
 ORDER BY t.start_date DESC, c.title, u.full_name
-LIMIT $7 OFFSET $6
+LIMIT $8 OFFSET $7
 `
 
 type ListSubjectMarksParams struct {
-	StaffSchools []int64
-	LearnerIds   []int64
-	ClassID      pgtype.Int8
-	TermID       pgtype.Int8
-	StudentID    pgtype.Int8
-	PageOffset   int32
-	PageLimit    int32
+	LeadSchools []int64
+	Teacher     int64
+	LearnerIds  []int64
+	ClassID     pgtype.Int8
+	TermID      pgtype.Int8
+	StudentID   pgtype.Int8
+	PageOffset  int32
+	PageLimit   int32
 }
 
 type ListSubjectMarksRow struct {
@@ -321,7 +356,8 @@ type ListSubjectMarksRow struct {
 // A mark with a subject of its own was entered out of 100 in Report Cards; one without came in two parts, 20 and 80.
 func (q *Queries) ListSubjectMarks(ctx context.Context, arg ListSubjectMarksParams) ([]ListSubjectMarksRow, error) {
 	rows, err := q.db.Query(ctx, listSubjectMarks,
-		arg.StaffSchools,
+		arg.LeadSchools,
+		arg.Teacher,
 		arg.LearnerIds,
 		arg.ClassID,
 		arg.TermID,

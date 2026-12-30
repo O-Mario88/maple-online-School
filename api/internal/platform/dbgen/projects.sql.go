@@ -659,20 +659,21 @@ const mayReviewTeam = `-- name: MayReviewTeam :one
 SELECT EXISTS (
     SELECT 1 FROM project_teams t
     JOIN learning_activities a ON a.id = t.activity_id
-    WHERE t.id = $1 AND a.origin = 'school' AND a.institution_id = ANY($2::bigint[])
-      AND a.created_by = $3::bigint)::bool
+    WHERE t.id = $1 AND (a.origin = 'maple' OR a.institution_id = ANY($2::bigint[]))
+      AND EXISTS (SELECT 1 FROM project_team_members m
+                  WHERE m.team_id = t.id AND marks_project_of($3::bigint, a.id, m.learner_id)))::bool
 `
 
 type MayReviewTeamParams struct {
 	ID      int64
 	Schools []int64
-	Creator int64
+	Teacher int64
 }
 
-// A team's work is for the teacher who created its project, while they teach at its school, and nobody else (Edwin,
-// 30 Dec 2026).
+// A team's work is for the teacher who created or set its project, while they teach at the school, and nobody else
+// (Edwin, 30 Dec 2026).
 func (q *Queries) MayReviewTeam(ctx context.Context, arg MayReviewTeamParams) (bool, error) {
-	row := q.db.QueryRow(ctx, mayReviewTeam, arg.ID, arg.Schools, arg.Creator)
+	row := q.db.QueryRow(ctx, mayReviewTeam, arg.ID, arg.Schools, arg.Teacher)
 	var column_1 bool
 	err := row.Scan(&column_1)
 	return column_1, err
@@ -744,6 +745,44 @@ func (q *Queries) ProjectBriefOf(ctx context.Context, activityID int64) (Project
 	return i, err
 }
 
+const projectMarkers = `-- name: ProjectMarkers :many
+SELECT u.id FROM accounts_user u
+WHERE u.id IN (SELECT a.created_by FROM learning_activities a WHERE a.id = $1
+               UNION SELECT p.set_by FROM project_settings p WHERE p.activity_id = $1
+               UNION SELECT c.teacher_id FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id
+                     WHERE e.student_id = $2 AND e.status = 'active'
+               UNION SELECT t.teacher_id FROM classes_classenrollment e JOIN scheduling_timetableslot t ON t.assigned_class_id = e.enrolled_class_id
+                     WHERE e.student_id = $2 AND e.status = 'active' AND t.is_active)
+  AND marks_project_of(u.id, $1, $2)
+ORDER BY u.id
+`
+
+type ProjectMarkersParams struct {
+	ActivityID int64
+	LearnerID  int64
+}
+
+// Who marks a learner's work on a project: whoever created or set it, else the learner's own teachers of its subject.
+func (q *Queries) ProjectMarkers(ctx context.Context, arg ProjectMarkersParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, projectMarkers, arg.ActivityID, arg.LearnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const projectMilestonesOf = `-- name: ProjectMilestonesOf :many
 SELECT id, activity_id, position, title, description, evidence_kind, due_on FROM project_milestones WHERE activity_id = $1 ORDER BY position
 `
@@ -774,6 +813,39 @@ func (q *Queries) ProjectMilestonesOf(ctx context.Context, activityID int64) ([]
 		return nil, err
 	}
 	return items, nil
+}
+
+const projectToSet = `-- name: ProjectToSet :one
+SELECT c.id, c.title, c.institution_id FROM classes_class c
+JOIN learning_activities a ON a.id = $1
+WHERE c.id = $2 AND c.class_level_id = a.class_level_id AND c.institution_id = ANY($3::bigint[])
+  AND teaches_class_subject($4::bigint, c.id, a.subject_id)
+`
+
+type ProjectToSetParams struct {
+	ActivityID int64
+	ClassID    int64
+	Schools    []int64
+	Teacher    int64
+}
+
+type ProjectToSetRow struct {
+	ID            int64
+	Title         string
+	InstitutionID int64
+}
+
+// A published project Maple wrote and the class to set it for, where the class is one the teacher teaches its subject.
+func (q *Queries) ProjectToSet(ctx context.Context, arg ProjectToSetParams) (ProjectToSetRow, error) {
+	row := q.db.QueryRow(ctx, projectToSet,
+		arg.ActivityID,
+		arg.ClassID,
+		arg.Schools,
+		arg.Teacher,
+	)
+	var i ProjectToSetRow
+	err := row.Scan(&i.ID, &i.Title, &i.InstitutionID)
+	return i, err
 }
 
 const removeTeamMember = `-- name: RemoveTeamMember :exec
@@ -1029,6 +1101,29 @@ type SetMilestoneWorkStatusParams struct {
 func (q *Queries) SetMilestoneWorkStatus(ctx context.Context, arg SetMilestoneWorkStatusParams) error {
 	_, err := q.db.Exec(ctx, setMilestoneWorkStatus, arg.Status, arg.TeamID, arg.MilestoneID)
 	return err
+}
+
+const setProject = `-- name: SetProject :one
+INSERT INTO project_settings AS p (activity_id, class_id, set_by) VALUES ($1, $2, $3)
+ON CONFLICT (activity_id, class_id) DO UPDATE SET set_by = EXCLUDED.set_by,
+    set_at = CASE WHEN p.set_by = EXCLUDED.set_by THEN p.set_at ELSE now() END
+WHERE p.set_by = EXCLUDED.set_by OR NOT works_at(p.set_by, (SELECT c.institution_id FROM classes_class c WHERE c.id = p.class_id))
+RETURNING p.set_at
+`
+
+type SetProjectParams struct {
+	ActivityID int64
+	ClassID    int64
+	SetBy      int64
+}
+
+// Sets a Maple project for a class. The teacher who set it first keeps it while they work at the school; no row is another
+// teacher's.
+func (q *Queries) SetProject(ctx context.Context, arg SetProjectParams) (pgtype.Timestamptz, error) {
+	row := q.db.QueryRow(ctx, setProject, arg.ActivityID, arg.ClassID, arg.SetBy)
+	var set_at pgtype.Timestamptz
+	err := row.Scan(&set_at)
+	return set_at, err
 }
 
 const setSquadTeam = `-- name: SetSquadTeam :exec
@@ -1315,14 +1410,16 @@ JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 WHERE (t.status IN ('proposal_submitted', 'final_submitted')
        OR EXISTS (SELECT 1 FROM project_milestone_work w WHERE w.team_id = t.id AND w.status = 'submitted'))
-  AND a.origin = 'school' AND a.institution_id = ANY($1::bigint[]) AND a.created_by = $2::bigint
+  AND (a.origin = 'maple' OR a.institution_id = ANY($1::bigint[]))
+  AND EXISTS (SELECT 1 FROM project_team_members m
+              WHERE m.team_id = t.id AND marks_project_of($2::bigint, a.id, m.learner_id))
 ORDER BY waiting_since, t.id
 LIMIT 200
 `
 
 type TeamsWaitingParams struct {
 	Schools []int64
-	Creator int64
+	Teacher int64
 }
 
 type TeamsWaitingRow struct {
@@ -1338,10 +1435,10 @@ type TeamsWaitingRow struct {
 	WaitingSince      pgtype.Timestamptz
 }
 
-// Teams waiting for the teacher who created their project: a proposal to approve, milestones to review, or a final
+// Teams waiting for the teacher who created or set their project: a proposal to approve, milestones to review, or a final
 // report to assess, oldest first.
 func (q *Queries) TeamsWaiting(ctx context.Context, arg TeamsWaitingParams) ([]TeamsWaitingRow, error) {
-	rows, err := q.db.Query(ctx, teamsWaiting, arg.Schools, arg.Creator)
+	rows, err := q.db.Query(ctx, teamsWaiting, arg.Schools, arg.Teacher)
 	if err != nil {
 		return nil, err
 	}

@@ -32,9 +32,9 @@ type Store interface {
 	Term(ctx context.Context, school int64, requested *int64) (int64, error)
 	SaveMarks(ctx context.Context, c ClassInfo, term int64, entries []MarkEntry, by Author) (bool, error)
 	Generate(ctx context.Context, c ClassInfo, term int64) (int, int, error)
-	ListMarks(ctx context.Context, staff, learners []int64, f Filter, page httpx.Page) ([]SubjectMark, int64, error)
-	ListReports(ctx context.Context, staff, learners []int64, f Filter, page httpx.Page) ([]Report, int64, error)
-	GetReport(ctx context.Context, staff, learners []int64, id int64) (Report, error)
+	ListMarks(ctx context.Context, by Reader, f Filter, page httpx.Page) ([]SubjectMark, int64, error)
+	ListReports(ctx context.Context, by Reader, f Filter, page httpx.Page) ([]Report, int64, error)
+	GetReport(ctx context.Context, by Reader, id int64) (Report, error)
 	IsClassTeacher(ctx context.Context, card, person int64) (bool, error)
 	UpdateReport(ctx context.Context, id int64, c ReportChange) error
 	PublishReport(ctx context.Context, r Report, c ReportChange) error
@@ -72,10 +72,23 @@ func (h *Handler) Mount(r chi.Router) {
 	}
 }
 
+// Reader is who reads report cards and marks: the schools they lead, themself as a teacher there, and the learners whose
+// published cards are theirs as family.
+type Reader struct {
+	Leads    []int64
+	Teacher  int64
+	Learners []int64
+}
+
 type viewer struct {
 	id            int64
 	leader, staff []int64
 	learners      []int64
+}
+
+// reader is whose report cards and marks the viewer reads.
+func (v viewer) reader() Reader {
+	return Reader{Leads: v.leader, Teacher: v.id, Learners: v.learners}
 }
 
 func (h *Handler) viewer(w http.ResponseWriter, r *http.Request) (viewer, bool) {
@@ -138,7 +151,7 @@ func (h *Handler) listMarks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page := httpx.ParsePage(r)
-	list, count, err := h.store.ListMarks(r.Context(), v.staff, v.learners, filterFrom(r), page)
+	list, count, err := h.store.ListMarks(r.Context(), v.reader(), filterFrom(r), page)
 	if err != nil {
 		serverError(w, "list marks", err)
 		return
@@ -291,7 +304,7 @@ func (h *Handler) listReports(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page := httpx.ParsePage(r)
-	list, count, err := h.store.ListReports(r.Context(), v.staff, v.learners, filterFrom(r), page)
+	list, count, err := h.store.ListReports(r.Context(), v.reader(), filterFrom(r), page)
 	if err != nil {
 		serverError(w, "list reports", err)
 		return
@@ -304,7 +317,7 @@ func (h *Handler) getReport(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	report, err := h.store.GetReport(r.Context(), v.staff, v.learners, pathID(r))
+	report, err := h.store.GetReport(r.Context(), v.reader(), pathID(r))
 	if errors.Is(err, ErrNotFound) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
 		return
@@ -352,7 +365,7 @@ func (h *Handler) updateReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := pathID(r)
-	report, err := h.store.GetReport(r.Context(), v.staff, nil, id) // staff only
+	report, err := h.store.GetReport(r.Context(), Reader{Leads: v.leader, Teacher: v.id}, id) // staff only
 	if errors.Is(err, ErrNotFound) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
 		return
@@ -385,7 +398,7 @@ func (h *Handler) updateReport(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	updated, err := h.store.GetReport(r.Context(), v.staff, nil, id)
+	updated, err := h.store.GetReport(r.Context(), Reader{Leads: v.leader, Teacher: v.id}, id)
 	if err != nil {
 		serverError(w, "reload report", err)
 		return

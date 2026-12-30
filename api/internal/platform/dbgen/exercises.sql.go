@@ -505,6 +505,34 @@ func (q *Queries) LockLatestExerciseAttempt(ctx context.Context, arg LockLatestE
 	return i, err
 }
 
+const mayManageSchoolExercise = `-- name: MayManageSchoolExercise :one
+SELECT EXISTS (
+    SELECT 1 FROM exercises e
+    WHERE e.id = $1 AND e.origin = 'school' AND e.institution_id = ANY($2::bigint[])
+      AND (e.created_by = $3::bigint OR e.institution_id = ANY($4::bigint[])
+           OR teaches_level_subject($3::bigint, e.institution_id, e.class_level_id, e.subject_id, NULL)))::bool
+`
+
+type MayManageSchoolExerciseParams struct {
+	ID      int64
+	Schools []int64
+	Person  int64
+	Leads   []int64
+}
+
+// Whether a school's exercise is this person's to open and change: they wrote it, teach its class, or lead the school.
+func (q *Queries) MayManageSchoolExercise(ctx context.Context, arg MayManageSchoolExerciseParams) (bool, error) {
+	row := q.db.QueryRow(ctx, mayManageSchoolExercise,
+		arg.ID,
+		arg.Schools,
+		arg.Person,
+		arg.Leads,
+	)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const saveExerciseAttemptOutcome = `-- name: SaveExerciseAttemptOutcome :exec
 INSERT INTO exercise_attempt_outcomes (attempt_id, outcome_id, marks, max_marks)
 VALUES ($1, $2, $3, $4)
@@ -583,14 +611,18 @@ JOIN curriculum_classlevel cl ON cl.id = e.class_level_id
 JOIN curriculum_subject s ON s.id = e.subject_id
 JOIN curriculum_topic t ON t.id = e.topic_id
 LEFT JOIN institutions_institution i ON i.id = e.institution_id
-WHERE (e.origin = 'school' AND e.institution_id = ANY($1::bigint[]))
-   OR (e.origin = 'maple' AND $2::bool)
+WHERE (e.origin = 'school' AND e.institution_id = ANY($1::bigint[])
+       AND (e.created_by = $2::bigint OR e.institution_id = ANY($3::bigint[])
+            OR teaches_level_subject($2::bigint, e.institution_id, e.class_level_id, e.subject_id, NULL)))
+   OR (e.origin = 'maple' AND $4::bool)
 ORDER BY e.updated_at DESC, e.id DESC
 LIMIT 200
 `
 
 type StaffExercisesParams struct {
 	Schools       []int64
+	Person        int64
+	Leads         []int64
 	PlatformAdmin bool
 }
 
@@ -616,7 +648,12 @@ type StaffExercisesRow struct {
 // tries, learners, the average of each learner's latest checked try, and how many learners' latest checked try
 // shows a gap (under half the marks).
 func (q *Queries) StaffExercises(ctx context.Context, arg StaffExercisesParams) ([]StaffExercisesRow, error) {
-	rows, err := q.db.Query(ctx, staffExercises, arg.Schools, arg.PlatformAdmin)
+	rows, err := q.db.Query(ctx, staffExercises,
+		arg.Schools,
+		arg.Person,
+		arg.Leads,
+		arg.PlatformAdmin,
+	)
 	if err != nil {
 		return nil, err
 	}

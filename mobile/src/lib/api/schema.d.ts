@@ -798,7 +798,7 @@ export interface paths {
         };
         /**
          * Subject marks the user can see
-         * @description Staff see their schools'. Students and approved parents see marks only for terms whose report card is published.
+         * @description A school's leaders see all of its marks; a teacher those of the classes and subjects they teach, and all of a learner whose class teacher they are. Students and approved parents see marks only for terms whose report card is published.
          */
         get: {
             parameters: {
@@ -877,7 +877,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Report cards the user can see (families see published ones only) */
+        /**
+         * Report cards the user can see (families see published ones only)
+         * @description A school's leaders see all of its cards, a teacher those of the learners they teach.
+         */
         get: {
             parameters: {
                 query?: {
@@ -1032,7 +1035,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One report card with its subject marks */
+        /**
+         * One report card with its subject marks
+         * @description A teacher who isn't the learner's class teacher has it with their own subjects' marks only. 404 for staff who don't teach the learner.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -24136,6 +24142,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/{id}/set/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set one of Maple's projects for a class
+         * @description Sets a published project Maple wrote for a class the signed-in teacher teaches its subject. The teacher who set it marks the class's work on it, and nobody else does; where no teacher has set it, the learner's own subject teacher does. Setting it again changes nothing. 409 when another teacher who still works at the school set it for the class. 400 for a teacher's own project, which is given to its class on its form.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        class_id: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The class the project is set for */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            activity_id: number;
+                            /** Format: int64 */
+                            class_id: number;
+                            class_name: string;
+                            /** Format: date-time */
+                            set_at: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description Another teacher set the project for the class */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/{id}/submissions/": {
         parameters: {
             query?: never;
@@ -24145,7 +24219,7 @@ export interface paths {
         };
         /**
          * The class's submissions for an activity, for the teacher's marking workspace
-         * @description Every learner of the signed-in teacher's schools with a place today in a class of the activity's level and subject, each with where their work stands; a learner who has left the class is not listed. The server works the standing out on every read. A draft is the learner's own until it is handed in and is never named: such a learner stands at not_handed_in, or missing once the activity's due date has passed. A school's activity is read by that school's teachers; Maple's by the teachers of any school, each for their own learners. 404 for anyone else.
+         * @description Every learner of the signed-in teacher's schools with a place today in a class of the activity's level and subject, each with where their work stands; a learner who has left the class is not listed. The server works the standing out on every read. A draft is the learner's own until it is handed in and is never named: such a learner stands at not_handed_in, or missing once the activity's due date has passed. The teacher who made the activity and the school's leaders have every class; another teacher the classes they teach the subject. A project's is its creator's alone. 404 for anyone else.
          */
         get: {
             parameters: {
@@ -26055,6 +26129,10 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["PracticeAttempt"] & {
                             solutions: components["schemas"]["PracticeUnlocked"][];
+                            /** @description The option kept for each question number: what a submitted paper was marked on. Answers sent after a mock's time ran out are not among them. */
+                            answers: {
+                                [key: string]: number;
+                            };
                             /** @description YYYY-MM-DD, where a teacher set the paper to be timed and it is not yet due: the marks are given and the solutions wait */
                             solutions_open_on: string | null;
                         };
