@@ -6380,6 +6380,47 @@ paths:
         "409":
           description: Another one of the school's already has that name (duplicate)
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/academic-structure/subject-classes/:
+    parameters: [{ name: school, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: >-
+        Give a stream a subject and its teacher: a class of that subject, made for the stream. The stream's class must take the subject, and the teacher is on the school's staff with a checked profile. The teacher is told.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicSubjectClassInput" }
+      responses:
+        "201": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/AcademicSaved" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The stream already has a class for that subject (duplicate)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/academic-structure/subject-classes/{id}/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    patch:
+      summary: Give a subject's class to another teacher, who is told. Its learners and work stay with it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [teacher_id]
+              properties:
+                teacher_id: { type: integer, format: int64 }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/AcademicSaved" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/schools/{school}/academic-structure/subjects/{id}/:
     parameters:
       - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -27931,6 +27972,15 @@ components:
         campus_id: { type: integer, format: int64 }
         pathway: { type: string, maxLength: 60 }
         is_active: { type: boolean }
+    AcademicSubjectClassInput:
+      type: object
+      additionalProperties: false
+      required: [stream_id, subject_id, teacher_id]
+      properties:
+        stream_id: { type: integer, format: int64 }
+        subject_id: { type: integer, format: int64 }
+        teacher_id: { type: integer, format: int64 }
+        all_learners: { type: boolean, description: "Put every learner of the stream in the class. Without it, the class starts empty." }
     AcademicSubjectInput:
       type: object
       additionalProperties: false
@@ -28050,7 +28100,7 @@ components:
             min_cohort_size: { type: integer }
     AcademicStructure:
       type: object
-      required: [school, year, years, campuses, terms, levels, streams, subjects, scales, mastery_threshold, frameworks, teachers]
+      required: [school, year, years, campuses, terms, levels, streams, subject_classes, subjects, scales, mastery_threshold, frameworks, teachers]
       properties:
         school:
           type: object
@@ -28148,6 +28198,24 @@ components:
               campus: { type: string }
               pathway: { type: string }
               is_active: { type: boolean }
+        subject_classes:
+          type: array
+          description: Who teaches each subject to each stream. Classes that have finished are left out.
+          items:
+            type: object
+            required: [id, name, level_id, stream_id, stream, subject_id, subject, teacher_id, teacher, curriculum, learners]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              level_id: { type: integer, format: int64 }
+              stream_id: { type: integer, format: int64, nullable: true, description: "Null when its learners come from several streams, or from none." }
+              stream: { type: string }
+              subject_id: { type: integer, format: int64 }
+              subject: { type: string }
+              teacher_id: { type: integer, format: int64 }
+              teacher: { type: string }
+              curriculum: { type: string, description: "The curriculum it follows, such as Uganda CBC." }
+              learners: { type: integer }
         subjects:
           type: array
           items:
@@ -28212,10 +28280,11 @@ components:
           description: The school's staff who can be a class teacher.
           items:
             type: object
-            required: [id, name]
+            required: [id, name, checked]
             properties:
               id: { type: integer, format: int64 }
               name: { type: string }
+              checked: { type: boolean, description: "Whether Maple has checked their profile, which a subject's teacher needs." }
     SchoolLessons:
       type: object
       required: [school, period, back, start, end, term, totals, trend, teachers, classes, lessons, count, page, page_size]

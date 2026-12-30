@@ -96,6 +96,21 @@ export function offeredSubjects(s: Structure): StructureSubject[] {
   return s.subjects.filter((sub) => sub.cells.some((c) => isOffered(c.status)));
 }
 
+/** The subjects a stream can be given a class for: those its class takes that have none for it yet. */
+export function subjectsFor(s: Structure, stream: number): StructureSubject[] {
+  const level = s.streams.find((x) => x.id === stream)?.class_level_id;
+  const given = new Set(s.subject_classes.filter((c) => c.stream_id === stream).map((c) => c.subject_id));
+  return s.subjects.filter((sub) => !given.has(sub.id) && sub.cells.some((c) => c.class_level_id === level && isOffered(c.status)));
+}
+
+/** "Core in S1. The approved Uganda CBC syllabus is attached.", or what stands behind the subject instead. */
+export function subjectNote(s: Structure, stream: Structure['streams'][number], sub: StructureSubject): string {
+  const core = sub.cells.some((c) => c.class_level_id === stream.class_level_id && c.status === 'core');
+  const standing = sub.verification[String(stream.level_id)];
+  const syllabus = standing === 'verified' ? `The approved ${s.school.authority} syllabus is attached.` : standing === 'adapted' ? 'Maple’s own topics are attached.' : 'Its syllabus isn’t on Maple yet.';
+  return `${core ? 'Core' : 'Elective'} in ${stream.class_level}. ${syllabus}`;
+}
+
 function campusCaption(s: Structure): string {
   const active = s.campuses.filter((c) => c.is_active);
   if (active.length === 0) return 'None active';
@@ -375,6 +390,7 @@ export interface Writes {
   year: components['schemas']['AcademicYearInput'];
   term: components['schemas']['AcademicTermInput'];
   stream: components['schemas']['AcademicStreamInput'];
+  subjectClass: components['schemas']['AcademicSubjectClassInput'];
   scale: components['schemas']['AcademicScaleInput'];
   framework: components['schemas']['AcademicFrameworkInput'];
   subject: components['schemas']['AcademicSubjectInput'];

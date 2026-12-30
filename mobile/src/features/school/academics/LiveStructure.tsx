@@ -29,6 +29,9 @@ const SEND: { [K in keyof Writes]: Send<K> } = {
     id ? api.PATCH(`${BASE}/terms/{id}/`, { params: { path: { school, id } }, body }) : api.POST(`${BASE}/terms/`, { params: { path: { school } }, body }),
   stream: (school, id, body) =>
     id ? api.PATCH(`${BASE}/streams/{id}/`, { params: { path: { school, id } }, body }) : api.POST(`${BASE}/streams/`, { params: { path: { school } }, body }),
+  // A class keeps its stream and subject; only its teacher changes.
+  subjectClass: (school, id, body) =>
+    id ? api.PATCH(`${BASE}/subject-classes/{id}/`, { params: { path: { school, id } }, body: { teacher_id: body.teacher_id } }) : api.POST(`${BASE}/subject-classes/`, { params: { path: { school } }, body }),
   scale: (school, id, body) =>
     id ? api.PATCH(`${BASE}/scales/{id}/`, { params: { path: { school, id } }, body }) : api.POST(`${BASE}/scales/`, { params: { path: { school } }, body }),
   framework: (school, id, body) =>

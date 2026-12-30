@@ -15,18 +15,19 @@ import (
 
 // Page is everything the Academic Structure page draws.
 type Page struct {
-	School           School      `json:"school"`
-	Year             int64       `json:"year"`
-	Years            []Year      `json:"years"`
-	Campuses         []Campus    `json:"campuses"`
-	Terms            []Term      `json:"terms"`
-	Levels           []Level     `json:"levels"`
-	Streams          []Stream    `json:"streams"`
-	Subjects         []Subject   `json:"subjects"`
-	Scales           []Scale     `json:"scales"`
-	MasteryThreshold int         `json:"mastery_threshold"`
-	Frameworks       []Framework `json:"frameworks"`
-	Teachers         []Person    `json:"teachers"`
+	School           School         `json:"school"`
+	Year             int64          `json:"year"`
+	Years            []Year         `json:"years"`
+	Campuses         []Campus       `json:"campuses"`
+	Terms            []Term         `json:"terms"`
+	Levels           []Level        `json:"levels"`
+	Streams          []Stream       `json:"streams"`
+	SubjectClasses   []SubjectClass `json:"subject_classes"`
+	Subjects         []Subject      `json:"subjects"`
+	Scales           []Scale        `json:"scales"`
+	MasteryThreshold int            `json:"mastery_threshold"`
+	Frameworks       []Framework    `json:"frameworks"`
+	Teachers         []Person       `json:"teachers"`
 }
 
 // School names the school and its curriculum's publisher (NCDC, KICD).
@@ -175,10 +176,12 @@ type Area struct {
 	Description string `json:"description"`
 }
 
-// Person is a member of staff who can be a class teacher.
+// Person is a member of staff who can be a class teacher. Checked says Maple has checked their profile, which a
+// subject's teacher needs.
 type Person struct {
-	ID   int64  `json:"id"`
-	Name string `json:"name"`
+	ID      int64  `json:"id"`
+	Name    string `json:"name"`
+	Checked bool   `json:"checked"`
 }
 
 const (
@@ -227,6 +230,7 @@ func (h *Handler) load(ctx context.Context, db dbgen.DBTX, school, year int64) (
 			return
 		},
 		func() (err error) { p.Streams, err = streams(ctx, db, school); return },
+		func() (err error) { p.SubjectClasses, err = subjectClasses(ctx, db, school); return },
 		func() (err error) { p.Campuses, err = campuses(ctx, db, school); return },
 		func() (err error) { p.Subjects, err = subjects(ctx, db, school, grid); return },
 		func() (err error) { p.Scales, err = scales(ctx, db, school); return },
@@ -415,7 +419,7 @@ func campuses(ctx context.Context, db dbgen.DBTX, school int64) ([]Campus, error
 
 // staff are the school's leaders and teachers, who can be class teachers.
 func staff(ctx context.Context, db dbgen.DBTX, school int64) ([]Person, error) {
-	rows, err := db.Query(ctx, `SELECT DISTINCT u.id, u.full_name FROM institutions_institutionmembership m
+	rows, err := db.Query(ctx, `SELECT DISTINCT u.id, u.full_name, u.verified_at IS NOT NULL FROM institutions_institutionmembership m
 		JOIN accounts_user u ON u.id = m.user_id
 		WHERE m.institution_id = $1 AND m.status = 'active' AND m.role = ANY($2) ORDER BY u.full_name, u.id`,
 		school, classTeacherRoles)
@@ -426,7 +430,7 @@ func staff(ctx context.Context, db dbgen.DBTX, school int64) ([]Person, error) {
 	out := []Person{}
 	for rows.Next() {
 		var p Person
-		if err := rows.Scan(&p.ID, &p.Name); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.Checked); err != nil {
 			return nil, fmt.Errorf("staff member: %w", err)
 		}
 		out = append(out, p)

@@ -947,6 +947,7 @@ type ClassesClass struct {
 	Capacity             pgtype.Int4
 	CampusID             pgtype.Int8
 	Pathway              string
+	StreamID             pgtype.Int8
 }
 
 type ClassesClassenrollment struct {

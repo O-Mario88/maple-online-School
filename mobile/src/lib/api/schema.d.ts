@@ -17250,6 +17250,116 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/schools/{school}/academic-structure/subject-classes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give a stream a subject and its teacher: a class of that subject, made for the stream. The stream's class must take the subject, and the teacher is on the school's staff with a checked profile. The teacher is told. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcademicSubjectClassInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The stream already has a class for that subject (duplicate) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/subject-classes/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Give a subject's class to another teacher, who is told. Its learners and work stay with it. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        teacher_id: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        trace?: never;
+    };
     "/api/v1/schools/{school}/academic-structure/subjects/{id}/": {
         parameters: {
             query?: never;
@@ -70703,6 +70813,16 @@ export interface components {
             pathway?: string;
             is_active?: boolean;
         };
+        AcademicSubjectClassInput: {
+            /** Format: int64 */
+            stream_id: number;
+            /** Format: int64 */
+            subject_id: number;
+            /** Format: int64 */
+            teacher_id: number;
+            /** @description Put every learner of the stream in the class. Without it, the class starts empty. */
+            all_learners?: boolean;
+        };
         AcademicSubjectInput: {
             display_name?: string;
             code?: string;
@@ -70894,6 +71014,29 @@ export interface components {
                 pathway: string;
                 is_active: boolean;
             }[];
+            /** @description Who teaches each subject to each stream. Classes that have finished are left out. */
+            subject_classes: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** Format: int64 */
+                level_id: number;
+                /**
+                 * Format: int64
+                 * @description Null when its learners come from several streams, or from none.
+                 */
+                stream_id: number | null;
+                stream: string;
+                /** Format: int64 */
+                subject_id: number;
+                subject: string;
+                /** Format: int64 */
+                teacher_id: number;
+                teacher: string;
+                /** @description The curriculum it follows, such as Uganda CBC. */
+                curriculum: string;
+                learners: number;
+            }[];
             subjects: {
                 /** Format: int64 */
                 id: number;
@@ -70950,6 +71093,8 @@ export interface components {
                 /** Format: int64 */
                 id: number;
                 name: string;
+                /** @description Whether Maple has checked their profile, which a subject's teacher needs. */
+                checked: boolean;
             }[];
         };
         SchoolLessons: {

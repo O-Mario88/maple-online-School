@@ -55,6 +55,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Patch(basePath+"terms/{id}/", h.write(h.editTerm, http.StatusOK))
 		r.Post(basePath+"streams/", h.write(h.addStream, http.StatusCreated))
 		r.Patch(basePath+"streams/{id}/", h.write(h.editStream, http.StatusOK))
+		r.Post(basePath+"subject-classes/", h.write(h.addSubjectClass, http.StatusCreated))
+		r.Patch(basePath+"subject-classes/{id}/", h.write(h.editSubjectClass, http.StatusOK))
 		r.Put(basePath+"subjects/{id}/", h.write(h.saveSubject, http.StatusOK))
 		r.Post(basePath+"scales/", h.write(h.addScale, http.StatusCreated))
 		r.Patch(basePath+"scales/{id}/", h.write(h.editScale, http.StatusOK))

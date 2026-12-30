@@ -63,6 +63,28 @@ function withStream(s: Structure, id: number, b: Writes['stream']): Structure {
   return { ...s, streams: put(s.streams, row) };
 }
 
+function withSubjectClass(s: Structure, id: number, b: Writes['subjectClass']): Structure {
+  const teacher = s.teachers.find((t) => t.id === b.teacher_id)?.name ?? '';
+  const was = s.subject_classes.find((c) => c.id === id);
+  if (was) return { ...s, subject_classes: put(s.subject_classes, { ...was, teacher_id: b.teacher_id, teacher }) };
+  const stream = s.streams.find((x) => x.id === b.stream_id);
+  const subject = s.subjects.find((x) => x.id === b.subject_id)?.name ?? '';
+  const row = {
+    id: nextId(s.subject_classes),
+    name: `${subject} ${stream?.name ?? ''}`,
+    level_id: stream?.level_id ?? 0,
+    stream_id: b.stream_id,
+    stream: stream?.name ?? '',
+    subject_id: b.subject_id,
+    subject,
+    teacher_id: b.teacher_id,
+    teacher,
+    curriculum: s.school.authority,
+    learners: b.all_learners ? (stream?.enrolled ?? 0) : 0,
+  };
+  return { ...s, subject_classes: put(s.subject_classes, row) };
+}
+
 function withScale(s: Structure, id: number, b: Writes['scale']): Structure {
   const was = s.scales.find((x) => x.id === id);
   const merged = { id: id || nextId(s.scales), name: '', kind: 'letters' as const, level_id: 0, pass_mark: 50, is_active: true, bands: [], ...was, ...b };
@@ -96,7 +118,7 @@ function withSubject(s: Structure, id: number, b: Writes['subject']): Structure 
 
 /** The sample as it stands once a form is saved. */
 export function applySample<K extends Kind>(s: Structure, kind: K, id: number, body: Writes[K]): Structure {
-  const by: { [P in Kind]: (s: Structure, id: number, b: Writes[P]) => Structure } = { campus: withCampus, year: withYear, term: withTerm, stream: withStream, scale: withScale, framework: withFramework, subject: withSubject };
+  const by: { [P in Kind]: (s: Structure, id: number, b: Writes[P]) => Structure } = { campus: withCampus, year: withYear, term: withTerm, stream: withStream, subjectClass: withSubjectClass, scale: withScale, framework: withFramework, subject: withSubject };
   return by[kind](s, id, body);
 }
 

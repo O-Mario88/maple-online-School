@@ -15,13 +15,16 @@ interface TabProps {
   onOpen: (unit: Unit, id: number) => void;
 }
 
-function Section({ title, add, onAdd, children }: { title: string; add?: string; onAdd?: () => void; children: ReactNode }) {
+function Section({ title, note, add, onAdd, children }: { title: string; note?: string; add?: string; onAdd?: () => void; children: ReactNode }) {
   return (
     <View style={st.section}>
       <View style={st.sectionHead}>
-        <Text style={st.sectionTitle} accessibilityRole="header">
-          {title}
-        </Text>
+        <View style={st.flex}>
+          <Text style={st.sectionTitle} accessibilityRole="header">
+            {title}
+          </Text>
+          {note ? <Text style={st.note}>{note}</Text> : null}
+        </View>
         {add && onAdd ? <MiniBtn label={add} icon="plus" onPress={onAdd} /> : null}
       </View>
       {children}
@@ -104,9 +107,10 @@ export function CalendarTab({ s, onOpen, today }: TabProps & { today: Date }) {
   );
 }
 
-export function StreamsTab({ s, onOpen, phone }: TabProps & { phone?: boolean }) {
+export function StreamsTab({ s, onOpen, onSubjectClass, phone }: TabProps & { onSubjectClass: (id: number) => void; phone?: boolean }) {
   const [level, setLevel] = useState<LevelChoice>('all');
   const rows = s.streams.filter((x) => level === 'all' || x.level_id === level);
+  const taught = s.subject_classes.filter((x) => level === 'all' || x.level_id === level);
   return (
     <View style={st.tab}>
       <View style={[st.bar, phone && st.barPhone]}>
@@ -139,6 +143,18 @@ export function StreamsTab({ s, onOpen, phone }: TabProps & { phone?: boolean })
           ],
         }))}
       />
+      <Section title="Subject Classes" note="Who teaches each subject to each stream" add="Add Subject Class" onAdd={() => onSubjectClass(0)}>
+        <Grid
+          columns={[{ title: 'Subject class', flex: 1.8 }, { title: 'Stream', flex: 1 }, { title: 'Teacher', flex: 1.7 }, { title: 'Curriculum', flex: 1.5 }, { title: 'Learners', flex: 1 }]}
+          empty="No subject classes here yet."
+          rows={taught.map((x) => ({
+            key: String(x.id),
+            hint: `${x.name}. Open to change its teacher`,
+            onPress: () => onSubjectClass(x.id),
+            cells: [x.name, x.stream || '—', x.teacher || 'Not assigned', x.curriculum, x.learners],
+          }))}
+        />
+      </Section>
     </View>
   );
 }

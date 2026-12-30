@@ -23,6 +23,7 @@ import { ClassSheet, StructureLeadership } from './StructureLeadership';
 import { StructureMatrix } from './StructureMatrix';
 import { Tiles, TabRow } from './StructureParts';
 import { CalendarCard, GradingCard } from './StructureRail';
+import { SubjectClassBox } from './SubjectClassBox';
 import { SubjectForm } from './StructureSubjectForm';
 import { CalendarTab, CompetenciesTab, OverviewTab, ScalesTab, StreamsTab } from './StructureTabs';
 
@@ -85,7 +86,7 @@ interface BodyProps {
   sheets?: ReactNode;
 }
 
-type Open = { unit: Unit; id: number } | { subject: number } | 'menu' | null;
+type Open = { unit: Unit; id: number } | { subject: number } | { subjectClass: number } | 'menu' | null;
 
 export function StructureBody({ me, s, live, phone, leadership, actions, sheets }: BodyProps) {
   const { width } = useWindowDimensions();
@@ -126,6 +127,7 @@ export function StructureBody({ me, s, live, phone, leadership, actions, sheets 
   );
   const unit = open && typeof open === 'object' && 'unit' in open ? open : null;
   const subject = open && typeof open === 'object' && 'subject' in open ? open.subject : null;
+  const subjectClass = open && typeof open === 'object' && 'subjectClass' in open ? open.subjectClass : null;
   const Form = unit ? FORMS[unit.unit] : null;
   const named = unit ? UNITS.find((u) => u.key === unit.unit)?.label : '';
   return (
@@ -139,7 +141,7 @@ export function StructureBody({ me, s, live, phone, leadership, actions, sheets 
           <TabRow tab={tab} onTab={setTab} />
           {tab === 'overview' ? <OverviewTab s={s} /> : null}
           {tab === 'calendar' ? <CalendarTab s={s} onOpen={openUnit} today={today} /> : null}
-          {tab === 'streams' ? <StreamsTab s={s} onOpen={openUnit} phone={room === 'phone'} /> : null}
+          {tab === 'streams' ? <StreamsTab s={s} onOpen={openUnit} onSubjectClass={(id) => setOpen({ subjectClass: id })} phone={room === 'phone'} /> : null}
           {tab === 'matrix' ? <StructureMatrix s={s} level={level} onLevel={setLevel} onMap={() => setOpen({ subject: 0 })} onSubject={(id) => setOpen({ subject: id })} phone={room === 'phone'} /> : null}
           {tab === 'scales' ? <ScalesTab s={s} onOpen={openUnit} /> : null}
           {tab === 'competencies' ? <CompetenciesTab s={s} onOpen={openUnit} /> : null}
@@ -164,6 +166,7 @@ export function StructureBody({ me, s, live, phone, leadership, actions, sheets 
       <FormSheet visible={subject !== null} title={subject ? 'Subject' : 'Map Subject'} onClose={close}>
         {subject !== null ? <SubjectForm key={subject} s={s} level={level} id={subject} live={live} onClose={close} /> : null}
       </FormSheet>
+      {subjectClass !== null ? <SubjectClassBox key={subjectClass} s={s} id={subjectClass} live={live} onClose={close} /> : null}
     </StructureFrame>
   );
 }
