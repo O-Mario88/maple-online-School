@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 import { api, API_URL, session } from '@/lib/api/client';
 import { collectPages } from '@/lib/api/pages';
@@ -223,4 +224,73 @@ export function useOfflineStatus() {
     },
     staleTime: 5 * 60 * 1000,
   });
+}
+
+export type StudyCollection = components['schemas']['LibraryCollection'];
+
+/** The reader's own study collections, latest changed first. */
+export function useCollections(enabled = true) {
+  return useQuery({
+    queryKey: ['library', 'collections'],
+    enabled,
+    queryFn: async (): Promise<StudyCollection[]> => {
+      const { data, error } = await api.GET('/api/v1/library/collections/');
+      if (error || !data) fail(error, 'Could not load your collections.');
+      return data.results;
+    },
+  });
+}
+
+/** Makes, renames and deletes the reader's collections and puts books in or takes them out; each refreshes the list. */
+export function useCollectionActions() {
+  const client = useQueryClient();
+  const done = () => client.invalidateQueries({ queryKey: ['library', 'collections'] });
+  const make = useMutation({
+    mutationFn: async (name: string) => {
+      const { data, error } = await api.POST('/api/v1/library/collections/', { body: { name } });
+      if (error || !data) fail(error, 'Could not make the collection.');
+      return data;
+    },
+    onSuccess: done,
+  });
+  const rename = useMutation({
+    mutationFn: async ({ id, name }: { id: number; name: string }) => {
+      const { data, error } = await api.PATCH('/api/v1/library/collections/{collection}/', { params: { path: { collection: id } }, body: { name } });
+      if (error || !data) fail(error, 'Could not rename the collection.');
+      return data;
+    },
+    onSuccess: done,
+  });
+  const remove = useMutation({
+    mutationFn: async (id: number) => {
+      const { error } = await api.DELETE('/api/v1/library/collections/{collection}/', { params: { path: { collection: id } } });
+      if (error) fail(error, 'Could not delete the collection.');
+    },
+    onSuccess: done,
+  });
+  const collect = useMutation({
+    mutationFn: async ({ id, item, collected }: { id: number; item: string; collected: boolean }) => {
+      const params = { path: { collection: id, id: item } };
+      const { data, error } = collected
+        ? await api.PUT('/api/v1/library/collections/{collection}/items/{id}/', { params })
+        : await api.DELETE('/api/v1/library/collections/{collection}/items/{id}/', { params });
+      if (error || !data) fail(error, collected ? 'Could not add the book to the collection.' : 'Could not take the book out of the collection.');
+      return data.collected;
+    },
+    onSuccess: done,
+  });
+  // mutateAsync keeps its identity, so the actions do too and the page needn't redraw for them.
+  const { mutateAsync: makeOne } = make;
+  const { mutateAsync: renameOne } = rename;
+  const { mutateAsync: removeOne } = remove;
+  const { mutateAsync: collectOne } = collect;
+  return useMemo(
+    () => ({
+      make: (name: string) => makeOne(name),
+      rename: (id: number, name: string) => renameOne({ id, name }),
+      remove: (id: number) => removeOne(id),
+      setCollected: (id: number, item: string, collected: boolean) => collectOne({ id, item, collected }),
+    }),
+    [makeOne, renameOne, removeOne, collectOne],
+  );
 }

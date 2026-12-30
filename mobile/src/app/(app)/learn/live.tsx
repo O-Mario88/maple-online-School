@@ -11,6 +11,7 @@ import { BootcampRow, Head, LiveClassCard, LiveClassRow, TutorCard, WeekRow } fr
 import { BookingSheet, EnrolSheet } from '@/features/learner/live/PaySheets';
 import { BODY, CalendarHeader, DayStrip, dayTitle, INK, MonthGrid, ScheduleRow } from '@/features/learner/live/HubSchedule';
 import { type Hub, type HubOps, type HubState, hubTabFrom, TABS, useLiveHub } from '@/features/learner/live/useLiveHub';
+import { useCanOpen } from '@/lib/access/use-role';
 import { useMe } from '@/lib/auth/auth-context';
 import { useLiveClassesHub } from '@/lib/classes-hub/live';
 import { RefScale } from '@/features/public/home/RefScale';
@@ -103,6 +104,8 @@ function Tutors({ hub, s }: { hub: Hub; s: HubState }) {
 }
 
 function Desktop({ hub, s }: { hub: Hub; s: HubState }) {
+  // Explore is the learner's page: a role that can't open it (Maple's staff) isn't offered View All.
+  const mayOpen = useCanOpen();
   return (
     <View style={styles.canvas}>
       <Hero hub={hub} s={s} />
@@ -115,7 +118,7 @@ function Desktop({ hub, s }: { hub: Hub; s: HubState }) {
             <Schedule hub={hub} s={s} />
           </View>
           <View style={[styles.card, styles.upcoming]}>
-            <Head title="Upcoming Live Classes" link="View All" onLink={() => router.push('/learn/explore')} />
+            <Head title="Upcoming Live Classes" link={mayOpen('/learn/explore') ? 'View All' : undefined} onLink={() => router.push('/learn/explore')} />
             <View style={styles.classes}>
               {hub.liveClasses.map((c) => (
                 <LiveClassCard key={c.id} hub={hub} c={c} s={s} />
@@ -153,6 +156,7 @@ function Desktop({ hub, s }: { hub: Hub; s: HubState }) {
 
 function Phone({ hub, s, avatar }: { hub: Hub; s: HubState; avatar?: number }) {
   const titleType = usePageTitle();
+  const mayOpen = useCanOpen();
   return (
     <View style={styles.phoneRoot}>
       <PageScroll contentContainerStyle={styles.phone}>
@@ -184,7 +188,7 @@ function Phone({ hub, s, avatar }: { hub: Hub; s: HubState; avatar?: number }) {
           ))}
         </ScrollView>
         <View style={styles.gapP}>
-          <Head title="Upcoming Live Classes" link="See All" onLink={() => router.push('/learn/explore')} small />
+          <Head title="Upcoming Live Classes" link={mayOpen('/learn/explore') ? 'See All' : undefined} onLink={() => router.push('/learn/explore')} small />
         </View>
         <View style={styles.listP}>
           {hub.liveClasses.map((c) => (
