@@ -19,6 +19,8 @@ type schoolWeek struct {
 	all  []lesson
 	day  []period
 	set  bool // the school set its periods (rather than the lessons' times standing in for them)
+	// shared says which classes have learners in common, so their lessons can't be at once.
+	shared sharing
 }
 
 // load reads the school's week in the term (the active or latest one when term is 0).
@@ -31,8 +33,20 @@ func load(ctx context.Context, tx pgx.Tx, school, term int64) (schoolWeek, error
 	if t == nil || (term != 0 && t.ID != term) {
 		return schoolWeek{}, errNoTerm
 	}
-	wk := schoolWeek{term: t.ID}
-	if wk.all, err = lessons(ctx, tx, school, t.ID); err != nil {
+	return readWeek(ctx, tx, school, t)
+}
+
+// readWeek reads the school's week in the term; a school with no term yet has no lessons.
+func readWeek(ctx context.Context, tx pgx.Tx, school int64, t *termJSON) (schoolWeek, error) {
+	var wk schoolWeek
+	var err error
+	if t != nil {
+		wk.term = t.ID
+		if wk.all, err = lessons(ctx, tx, school, t.ID); err != nil {
+			return wk, err
+		}
+	}
+	if wk.shared, err = sharedLearners(ctx, tx, school); err != nil {
 		return wk, err
 	}
 	wk.day, wk.set, err = periods(ctx, tx, school, wk.all)
@@ -148,7 +162,7 @@ func (wk schoolWeek) save(ctx context.Context, tx pgx.Tx, school int64, l lesson
 	if err := wk.fits(l); err != nil {
 		return l, err
 	}
-	if c := clashes(wk.all, l); len(c) > 0 {
+	if c := wk.clashes(l); len(c) > 0 {
 		return l, clashError{c}
 	}
 	return stored(ctx, tx, school, wk.term, l)
@@ -305,7 +319,7 @@ func (h *Handler) duplicate(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			l.ID = 0
-			if l, err = place(wk.all, wk.day, l, 0, 0, nil); err != nil {
+			if l, err = wk.place(l, 0, 0, nil); err != nil {
 				return err
 			}
 			out, err = stored(r.Context(), tx, v.school, wk.term, l)

@@ -220,8 +220,10 @@ func (s *PostgresStore) AddSlot(ctx context.Context, in NewSlot) (int64, []Clash
 			return fmt.Errorf("check clashes: %w", err)
 		}
 		for _, r := range rows {
-			reason := "the class already has a lesson then"
+			reason := "some of the class's learners already have a lesson then"
 			switch {
+			case r.SameClass:
+				reason = "the class already has a lesson then"
 			case r.SameTeacher:
 				reason = "the teacher is already teaching then"
 			case r.SameRoom:

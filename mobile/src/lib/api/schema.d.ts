@@ -37547,6 +37547,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/timetable/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The learner's lessons at school in a week
+         * @description The lessons on the timetables of the classes the learner is in, on the days of the school's term, with whoever teaches each that day. My Plan's Study Schedule draws them beside the learner's own study sessions.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Any date in the week; this week without one */
+                    week?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The week from its Monday, in order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            week_start: string;
+                            lessons: {
+                                /** Format: int64 */
+                                id: number;
+                                /** Format: date */
+                                date: string;
+                                /** @description 24-hour, such as 08:40 */
+                                start: string;
+                                end: string;
+                                /** @description The period's own name (Guidance), else its subject, else its class */
+                                name: string;
+                                /** @description Empty for a period that is not a subject's */
+                                subject: string;
+                                class: string;
+                                room: string;
+                                teacher: string;
+                            }[];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/timetable/": {
         parameters: {
             query?: never;
@@ -69447,6 +69510,7 @@ export interface components {
             id: string;
             /** Format: int64 */
             event_id: number | null;
+            /** @description timetable for a lesson of the school's timetable, which its leaders keep */
             source: string;
             editable: boolean;
             title: string;
@@ -75003,8 +75067,11 @@ export interface components {
             }[];
             requirements: components["schemas"]["SchoolTimetableRequirement"][];
             conflicts: {
-                /** @enum {string} */
-                kind: "teacher" | "room" | "class";
+                /**
+                 * @description What the two share; learners when some of one class are in the other
+                 * @enum {string}
+                 */
+                kind: "teacher" | "room" | "class" | "learners";
                 lesson: components["schemas"]["SchoolTimetableLesson"];
                 with: components["schemas"]["SchoolTimetableLesson"];
             }[];

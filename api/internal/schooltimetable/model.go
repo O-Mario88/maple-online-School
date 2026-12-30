@@ -141,41 +141,22 @@ func (e clashError) Error() string {
 	return "That would collide: " + e.clashes[0].Reason + " (" + e.clashes[0].Class + ")."
 }
 
-// clashes are the lessons l would collide with: the same class, teacher or room at an overlapping time.
-func clashes(all []lesson, l lesson) []clash {
-	var out []clash
-	for _, o := range all {
-		if o.ID == l.ID || !overlaps(o, l) {
-			continue
-		}
-		switch {
-		case o.Class.ID == l.Class.ID:
-			out = append(out, clash{o.ID, o.Class.Name, "the class already has a lesson then"})
-		case l.Teacher != nil && o.Teacher != nil && o.Teacher.ID == l.Teacher.ID:
-			out = append(out, clash{o.ID, o.Class.Name, l.Teacher.Name + " is already teaching then"})
-		case l.Room != nil && o.Room != nil && o.Room.ID == l.Room.ID:
-			out = append(out, clash{o.ID, o.Class.Name, l.Room.Name + " is already booked then"})
-		}
-	}
-	return out
-}
-
 // errNoFreePeriod is a lesson with nowhere to go.
 var errNoFreePeriod = refusal{status: 409, code: "no_free_period", detail: "There is no free period this week where the class, its teacher and the room are all free."}
 
 // place finds the first free period for l, starting on day from and at minute after, and moving on through the week:
-// the class, the teacher and the room must all be free, and when rooms are given and l's room isn't free, the first
-// free one of them is used.
-func place(all []lesson, day []period, l lesson, from, after int, rooms []ref) (lesson, error) {
+// the class, its learners, the teacher and the room must all be free, and when rooms are given and l's room isn't
+// free, the first free one of them is used.
+func (wk schoolWeek) place(l lesson, from, after int, rooms []ref) (lesson, error) {
 	for d := range schoolDays {
 		on := (from + d) % schoolDays
-		for _, p := range day {
+		for _, p := range wk.day {
 			if p.Label != "" || (d == 0 && p.Start < after) {
 				continue
 			}
 			try := l
 			try.Day, try.Start, try.End = on, p.Start, p.End
-			if len(clashes(all, try)) == 0 {
+			if len(wk.clashes(try)) == 0 {
 				return try, nil
 			}
 			if len(rooms) == 0 || l.Room == nil {
@@ -183,7 +164,7 @@ func place(all []lesson, day []period, l lesson, from, after int, rooms []ref) (
 			}
 			for _, r := range rooms {
 				try.Room = &r
-				if len(clashes(all, try)) == 0 {
+				if len(wk.clashes(try)) == 0 {
 					return try, nil
 				}
 			}

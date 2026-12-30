@@ -32,14 +32,17 @@ export interface Session {
   kind: 'study' | 'break';
 }
 
+/** What a week shows: the learner's own sessions, which the plan keeps, and their lessons at school, which it never does. */
+export type WeekItem = Session | (Omit<Session, 'kind'> & { kind: 'lesson' });
+
 const minutes = (t: string) => {
   const [h, m] = t.split(':').map(Number);
   return h * 60 + m;
 };
-export const sessionMinutes = (s: Session) => minutes(s.end) - minutes(s.start);
+export const sessionMinutes = (s: WeekItem) => minutes(s.end) - minutes(s.start);
 
 /** Study minutes on a day (breaks don't count). */
-export const dayTotal = (sessions: readonly Session[], day: string) =>
+export const dayTotal = (sessions: readonly WeekItem[], day: string) =>
   sessions.filter((s) => s.day === day && s.kind === 'study').reduce((n, s) => n + sessionMinutes(s), 0);
 
 export function formatMinutes(total: number): string {
@@ -48,8 +51,16 @@ export function formatMinutes(total: number): string {
   return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`;
 }
 
+/** What a day holds in a word or two: its study time, else its lessons at school; null for a day of rest. */
+export function dayLabel(sessions: readonly WeekItem[], day: string): string | null {
+  const total = dayTotal(sessions, day);
+  if (total) return formatMinutes(total);
+  const lessons = sessions.filter((s) => s.day === day && s.kind === 'lesson').length;
+  return lessons ? `${lessons} ${lessons === 1 ? 'lesson' : 'lessons'}` : null;
+}
+
 /** Study minutes per subject for the week, biggest first, each with its whole-percent share. */
-export function weeklyBreakdown(sessions: readonly Session[]) {
+export function weeklyBreakdown(sessions: readonly WeekItem[]) {
   const study = sessions.filter((s) => s.kind === 'study');
   const total = study.reduce((n, s) => n + sessionMinutes(s), 0);
   const by = new Map<string, number>();
@@ -81,12 +92,12 @@ export function weekRange(today: string, offset: number) {
 
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 
-/** The week's study sessions as a calendar file (local times), for Export Schedule. */
-export function scheduleIcs(sessions: readonly Session[], weekStart: string): string {
+/** The week's study sessions and lessons as a calendar file (local times), for Export Schedule. */
+export function scheduleIcs(sessions: readonly WeekItem[], weekStart: string): string {
   const { days } = weekRange(weekStart, 0);
   const stamp = (date: string, t: string) => `${date.replace(/-/g, '')}T${t.replace(':', '')}00`;
   const events = sessions
-    .filter((s) => s.kind === 'study')
+    .filter((s) => s.kind !== 'break')
     .map((s, i) => {
       const date = days[WEEKDAYS.indexOf(s.day as (typeof WEEKDAYS)[number])];
       return [

@@ -346,7 +346,9 @@ WHERE s.is_active AND s.term_id = $4 AND s.day_of_week = $5
   AND s.start_time < $6::time AND s.end_time > $7::time
   AND (s.assigned_class_id = $1
        OR (s.teacher_id IS NOT NULL AND s.teacher_id = $2::bigint)
-       OR (s.room_id IS NOT NULL AND s.room_id = $3::bigint))
+       OR (s.room_id IS NOT NULL AND s.room_id = $3::bigint)
+       OR EXISTS (SELECT 1 FROM classes_classenrollment a JOIN classes_classenrollment b ON b.student_id = a.student_id AND b.status = 'active'
+                  WHERE a.enrolled_class_id = s.assigned_class_id AND a.status = 'active' AND b.enrolled_class_id = $1))
 `
 
 type SlotClashesParams struct {
@@ -368,7 +370,7 @@ type SlotClashesRow struct {
 }
 
 // Active slots in the same term and day that overlap in time and share the
-// class, the teacher or the room.
+// class, some of its learners, the teacher or the room.
 func (q *Queries) SlotClashes(ctx context.Context, arg SlotClashesParams) ([]SlotClashesRow, error) {
 	rows, err := q.db.Query(ctx, slotClashes,
 		arg.ClassID,

@@ -37,6 +37,21 @@ New tables (migration 00243): `school_timetable_periods`, `school_timetable_requ
 `school_timetable_covers`. Lessons stay in `scheduling_timetableslot`, so the teacher, learner and parent timetables
 see the same lessons.
 
+## Who else sees it, and what counts as a collision (30 Dec 2026)
+
+- **Subjects.** A class is offered the subjects it takes (`curriculum.SchoolGrid`): those the curriculum requires in its
+  class level and those the school offers there. A subject's own class has its subject first.
+- **Periods per week.** A class uses its own (`school_timetable_requirements`) or, until it has any, those saved in the
+  subject matrix in Academics (`school_subject_periods`). A lesson of a subject's class counts towards the stream its
+  learners are in.
+- **Collisions.** Besides the class, the teacher and the room, two classes that share an active learner can't have
+  lessons at once (a stream and its Mathematics class).
+- **Teachers** have their lessons on their calendar (`/teach/calendar`), as events they can't edit. A covered lesson
+  moves to the teacher covering it for that date. Upcoming Sessions leaves them out.
+- **Learners** have their classes' lessons on My Plan › Study Schedule (`GET /api/v1/learner/timetable/`), beside their
+  own study sessions. They are never saved in the plan or counted as study time.
+- Lessons show on the days of their term only.
+
 ## Phases
 
 - **T1, the API.** The routes above, with integration tests.

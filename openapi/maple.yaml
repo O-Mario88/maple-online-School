@@ -13720,6 +13720,41 @@ paths:
           description: The check
           content: { application/json: { schema: { $ref: "#/components/schemas/ReportCardCheck" } } }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/timetable/:
+    get:
+      summary: The learner's lessons at school in a week
+      description: >-
+        The lessons on the timetables of the classes the learner is in, on the days of the school's term, with whoever
+        teaches each that day. My Plan's Study Schedule draws them beside the learner's own study sessions.
+      parameters:
+        - { name: week, in: query, description: Any date in the week; this week without one, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The week from its Monday, in order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [week_start, lessons]
+                properties:
+                  week_start: { type: string, format: date }
+                  lessons:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, date, start, end, name, subject, class, room, teacher]
+                      properties:
+                        id: { type: integer, format: int64 }
+                        date: { type: string, format: date }
+                        start: { type: string, description: "24-hour, such as 08:40" }
+                        end: { type: string }
+                        name: { type: string, description: "The period's own name (Guidance), else its subject, else its class" }
+                        subject: { type: string, description: "Empty for a period that is not a subject's" }
+                        class: { type: string }
+                        room: { type: string }
+                        teacher: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/schools/{school}/timetable/:
     get:
       summary: School admin Timetable
@@ -26736,7 +26771,7 @@ components:
       properties:
         id: { type: string }
         event_id: { type: integer, format: int64, nullable: true }
-        source: { type: string }
+        source: { type: string, description: "timetable for a lesson of the school's timetable, which its leaders keep" }
         editable: { type: boolean }
         title: { type: string }
         subtitle: { type: string }
@@ -32282,7 +32317,7 @@ components:
             type: object
             required: [kind, lesson, with]
             properties:
-              kind: { type: string, enum: [teacher, room, class] }
+              kind: { type: string, enum: [teacher, room, class, learners], description: What the two share; learners when some of one class are in the other }
               lesson: { $ref: "#/components/schemas/SchoolTimetableLesson" }
               with: { $ref: "#/components/schemas/SchoolTimetableLesson" }
         rooms:

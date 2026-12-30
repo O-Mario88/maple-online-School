@@ -114,7 +114,12 @@ export const gradeName = (grade: string): string => grade.replace(/^P(\d)$/, 'Pr
 export function conflictFromApi(c: { kind: string; lesson: ApiLesson; with: ApiLesson }): { title: string; body: string } {
   const [a, b] = [c.with, c.lesson];
   const who = c.kind === 'teacher' ? b.teacher?.name : c.kind === 'room' ? b.room?.name : b.class.name;
-  const title = c.kind === 'class' ? `${who} has two lessons at once` : `${who} is double-booked`;
+  const title =
+    c.kind === 'learners'
+      ? `${shortClass(a.class.name)} and ${shortClass(b.class.name)} share learners`
+      : c.kind === 'class'
+        ? `${who} has two lessons at once`
+        : `${who} is double-booked`;
   const what =
     nameOf(a) === nameOf(b)
       ? `${nameOf(a)} for ${shortClass(a.class.name)} and ${shortClass(b.class.name)}`

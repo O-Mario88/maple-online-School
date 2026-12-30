@@ -52,7 +52,7 @@ LIMIT 500;
 
 -- name: SlotClashes :many
 -- Active slots in the same term and day that overlap in time and share the
--- class, the teacher or the room.
+-- class, some of its learners, the teacher or the room.
 SELECT s.id, c.title AS class_title,
        COALESCE(s.assigned_class_id = sqlc.arg(class_id), false)::boolean AS same_class,
        COALESCE(s.teacher_id = sqlc.narg(teacher_id)::bigint, false)::boolean AS same_teacher,
@@ -63,7 +63,9 @@ WHERE s.is_active AND s.term_id = sqlc.arg(term_id) AND s.day_of_week = sqlc.arg
   AND s.start_time < sqlc.arg(end_time)::time AND s.end_time > sqlc.arg(start_time)::time
   AND (s.assigned_class_id = sqlc.arg(class_id)
        OR (s.teacher_id IS NOT NULL AND s.teacher_id = sqlc.narg(teacher_id)::bigint)
-       OR (s.room_id IS NOT NULL AND s.room_id = sqlc.narg(room_id)::bigint));
+       OR (s.room_id IS NOT NULL AND s.room_id = sqlc.narg(room_id)::bigint)
+       OR EXISTS (SELECT 1 FROM classes_classenrollment a JOIN classes_classenrollment b ON b.student_id = a.student_id AND b.status = 'active'
+                  WHERE a.enrolled_class_id = s.assigned_class_id AND a.status = 'active' AND b.enrolled_class_id = sqlc.arg(class_id)));
 
 -- name: CreateSlot :one
 INSERT INTO scheduling_timetableslot (institution_id, term_id, assigned_class_id, day_of_week, start_time, end_time,
