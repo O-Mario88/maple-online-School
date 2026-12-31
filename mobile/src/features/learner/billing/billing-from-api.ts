@@ -5,7 +5,7 @@
  */
 import { iconArt, type Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
-import type { Cycle } from '@/lib/billing';
+import { CYCLE_OF } from '@/lib/billing';
 import { dayMonthYear } from '@/lib/format/dates';
 import type { ApiStudyCredits } from '@/lib/study-credits/queries';
 
@@ -28,7 +28,6 @@ export interface BillingInput {
   purchases: readonly ApiPurchase[];
 }
 
-const CYCLE_OF: Readonly<Record<string, Cycle>> = { Monthly: 'monthly', Termly: 'term', Annual: 'annual' };
 const STANDING: Readonly<Record<ApiAccess['phase'], Hub['current']['standing']>> = { paid: 'paid', trial: 'trial', locked: 'ended' };
 /** The design draws its icons as tiles (mock/icon-art.ts), not the reference's cropped images. */
 const PLAN_ICON: Readonly<Record<string, Picture>> = { basic: iconArt('book', 'slate'), pro: iconArt('bolt', 'blue'), premium: iconArt('crown', 'amber') };

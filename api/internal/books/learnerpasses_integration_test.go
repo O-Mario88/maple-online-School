@@ -121,33 +121,39 @@ func TestALearnerBuysTheirOwnPassThroughTheirSavedNumber(t *testing.T) {
 // everything stays open.
 func TestAPassPaidInTheFreeMonthStartsWhenItEnds(t *testing.T) {
 	w, h, _ := payWorld(t)
-	plan := testPlan(t, w, "learner", 50_000)
-	learner := w.Person("student", "", 0)
-	method := savedNumber(t, w, learner)
-	joined(t, w, learner, -5)
-	start := eatToday().AddDate(0, 0, -5)
-	sub, err := access.NewPostgresStore(w.Pool).PersonSubscription(t.Context(), "learner", learner)
-	if err != nil {
-		t.Fatal(err)
-	}
-	ends := access.TrialEnd(sub.TrialStart)
-
-	if code, out := w.Call(learner, http.MethodPost, passPath, map[string]any{"plan": plan, "billing": "Monthly", "method_id": method}); code != http.StatusAccepted {
-		t.Fatalf("buy in the free month: %d %v", code, out)
-	}
-	ref, amount := orderRef(t, w, learner)
-	if err := h.Confirm(t.Context(), "sandbox", ref, true, amount, "UGX", ""); err != nil {
-		t.Fatal(err)
-	}
-	if got, want := passOf(t, w, learner).renews, ends.AddDate(0, 1, 0).Format(time.DateOnly); got != want {
-		t.Errorf("paid until %s, want %s: a month from the end of the free one", got, want)
-	}
-	var trial time.Time
-	if err := w.Pool.QueryRow(t.Context(), `SELECT trial_start FROM access_subscriptions WHERE user_id = $1`, learner).Scan(&trial); err != nil {
-		t.Fatal(err)
-	}
-	if trial.Format(time.DateOnly) != start.Format(time.DateOnly) {
-		t.Errorf("the free month now starts %s, want the day they joined, %s", trial.Format(time.DateOnly), start.Format(time.DateOnly))
+	plan := testPlan(t, w, "learner", 60_000)
+	for billing, c := range map[string]struct {
+		months int
+		price  int64
+	}{"Monthly": {1, 60_000}, "Termly": {4, 216_000}, "Annual": {12, 576_000}} {
+		learner := w.Person("student", "", 0)
+		method := savedNumber(t, w, learner)
+		joined(t, w, learner, -5)
+		sub, err := access.NewPostgresStore(w.Pool).PersonSubscription(t.Context(), "learner", learner)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if code, out := w.Call(learner, http.MethodPost, passPath, map[string]any{"plan": plan, "billing": billing, "method_id": method}); code != http.StatusAccepted {
+			t.Fatalf("%s: buy in the free month: %d %v", billing, code, out)
+		}
+		ref, amount := orderRef(t, w, learner)
+		if amount != c.price {
+			t.Errorf("%s: asked for %d, want %d", billing, amount, c.price)
+		}
+		if err := h.Confirm(t.Context(), "sandbox", ref, true, amount, "UGX", ""); err != nil {
+			t.Fatal(err)
+		}
+		want := access.TrialEnd(sub.TrialStart).AddDate(0, c.months, 0).Format(time.DateOnly)
+		if got := passOf(t, w, learner).renews; got != want {
+			t.Errorf("%s: paid until %s, want %s: the free days, then the time paid for", billing, got, want)
+		}
+		var trial time.Time
+		if err := w.Pool.QueryRow(t.Context(), `SELECT trial_start FROM access_subscriptions WHERE user_id = $1`, learner).Scan(&trial); err != nil {
+			t.Fatal(err)
+		}
+		if !trial.Equal(sub.TrialStart) {
+			t.Errorf("%s: the free month now starts %s, want the day they joined, %s", billing, trial.Format(time.DateOnly), sub.TrialStart.Format(time.DateOnly))
+		}
 	}
 }
 

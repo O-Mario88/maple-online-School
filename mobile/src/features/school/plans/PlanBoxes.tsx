@@ -4,18 +4,18 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Loading } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { LengthToggle } from '@/features/access/LengthToggle';
 import { PageButton, TextBox } from '@/features/learner/activity/parts';
 import { CheckLine } from '@/features/public/for-teachers/apply/FormParts';
 import { Drawer, Problem, SelectBox } from '@/features/teacher/marking/marking-parts';
 import {
   type Asked,
-  type Billing,
   type Choice,
   choiceOf,
   firstChoice,
   type LearnerPlan,
   type LearnerPlans,
-  lengthPicks,
+  lengthsOf,
   localPhone,
   money,
   networks,
@@ -33,8 +33,8 @@ const NOT_BEFORE = 'Nothing is taken until the parent enters their own PIN. Neve
 function ChoiceFields({ page, choice, onChange }: { page: LearnerPlans; choice: Choice; onChange: (c: Choice) => void }) {
   return (
     <>
-      <SelectBox label="Plan" showLabel value={choice.plan} options={planPicks(page)} onChange={(plan) => onChange({ ...choice, plan })} />
-      <SelectBox label="Pay for" showLabel value={choice.billing} options={lengthPicks(page, choice.plan)} onChange={(billing: Billing) => onChange({ ...choice, billing })} />
+      <SelectBox label="Plan" showLabel value={choice.plan} options={planPicks(page, choice.billing)} onChange={(plan) => onChange({ ...choice, plan })} />
+      <LengthToggle compact lengths={lengthsOf(page, choice.plan)} value={choice.billing} onChange={(billing) => onChange({ ...choice, billing })} />
     </>
   );
 }

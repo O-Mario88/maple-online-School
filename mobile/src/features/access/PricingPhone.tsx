@@ -6,9 +6,11 @@ import { PageScroll } from '@/components/shell/PageScroll';
 import { PageTitle } from '@/components/ui';
 import { Maple, Radii } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
+import { CYCLE_LENGTHS } from '@/lib/billing';
 import { PAGE_GUTTER_PHONE } from '@/lib/layout';
 
-import { C, Pill, PlanIcon, Popular, per, type Pricing, STUDENT, ugx, usePricing } from './pricing-parts';
+import { LengthToggle } from './LengthToggle';
+import { C, Pill, PlanIcon, Popular, type Pricing, STUDENT, usePricing } from './pricing-parts';
 
 function Header({ p }: { p: Pricing }) {
   return (
@@ -52,7 +54,7 @@ function PlanRows({ p }: { p: Pricing }) {
             onPress={() => p.setChosen(x.id)}
             accessibilityRole="radio"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={`${x.name}, ${ugx(x.monthly)} ${per(p.school)}`}>
+            accessibilityLabel={`${x.name}, ${p.priceOf(x).amount} ${p.priceOf(x).unit}`}>
             {x.popular ? (
               <View style={s.popularAt}>
                 <Popular size={11} height={22} />
@@ -65,8 +67,8 @@ function PlanRows({ p }: { p: Pricing }) {
             </View>
             <View style={s.rowLine} />
             <View style={s.rowPrice}>
-              <Text style={s.rowAmount}>{x.monthly ? ugx(x.monthly) : 'UGX 0'}</Text>
-              <Text style={s.rowPer}>{per(p.school)}</Text>
+              <Text style={s.rowAmount}>{p.priceOf(x).amount}</Text>
+              <Text style={s.rowPer}>{p.priceOf(x).unit}</Text>
             </View>
             <View style={[s.radio, on && s.radioOn]}>{on ? <View style={s.radioDot} /> : null}</View>
           </Pressable>
@@ -92,7 +94,7 @@ export function PricingPhone() {
           <Icon name="people" size={24} color={C.blue} />
           <View style={s.flex}>
             <Text style={s.cardTitle}>{p.modeLabel}</Text>
-            <Text style={s.cardBody}>{p.currentId && p.currentId !== 'free' ? 'Carry on with everything in your plan.' : p.learner ? 'Free plan: 5 lessons and 10 papers a month, 2 live classes a week.' : p.modeBody}</Text>
+            <Text style={s.cardBody}>{p.onPlan ? 'Carry on with everything in your plan.' : p.learner ? 'Free plan: 5 lessons and 10 papers a month, 2 live classes a week.' : p.modeBody}</Text>
           </View>
           <Icon name="arrowRight" size={20} color={C.muted} />
         </Pressable>
@@ -100,6 +102,7 @@ export function PricingPhone() {
           <Text style={s.planHead}>Choose Your Plan</Text>
           <Text style={s.planSub}>Get back to full learning and reach your goals faster.</Text>
         </View>
+        {p.lengths ? <LengthToggle compact lengths={CYCLE_LENGTHS} value={p.cycle} onChange={p.setCycle} /> : null}
         <PlanRows p={p} />
         {plan && plan.id === p.currentId ? (
           <View style={[s.pay, s.payCurrent]} accessibilityLabel={`${plan.name} is your current plan`}>
@@ -162,7 +165,7 @@ const s = StyleSheet.create({
   rowName: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: C.ink },
   rowBlurb: { marginTop: 2, fontSize: 12, lineHeight: 17, color: C.muted },
   rowLine: { width: 1, alignSelf: 'stretch', backgroundColor: C.line },
-  rowPrice: { width: 92 },
+  rowPrice: { width: 104 },
   rowAmount: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: C.ink },
   rowPer: { marginTop: 2, fontSize: 12, lineHeight: 16, color: C.muted },
   radio: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center', borderRadius: 11, borderWidth: 1.5, borderColor: Maple.faint },

@@ -5,6 +5,8 @@
  * bought on its own. Dates are plain days ("2026-11-03").
  */
 
+import type { Cycle } from '@/lib/billing';
+
 export type Phase = 'trial' | 'paid' | 'locked';
 
 /** Plan levels, lowest first: each opens everything the one below it does. */
@@ -33,6 +35,8 @@ export interface Access {
   daysLeft: number;
   /** The level paid for, while paid. */
   tier?: Tier;
+  /** How long that plan is paid for at a time. */
+  cycle?: Cycle;
 }
 
 export interface Resource {

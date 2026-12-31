@@ -8,6 +8,7 @@ import { type PaywallState, paywallCopy } from '@/lib/access/paywall-copy';
 import { pageAfterPricing } from '@/lib/access/route';
 import { dayLabel, planOverride } from '@/lib/access/trial';
 import { formatMoney } from '@/lib/finance/fees';
+import { type Cycle, planPrice } from '@/lib/billing';
 import { askForExtension } from '@/lib/access/extension';
 import { mockData } from '@/lib/mock';
 import { PORTAL_LABELS } from '@/lib/navigation';
@@ -53,6 +54,20 @@ export function usePricing() {
   const needs = planOverride(typeof need === 'string' ? `plan=${need}` : '');
   const needed = needs ? a.plans.find((p) => p.tier === needs) : undefined;
   const current = a.access?.phase === 'paid' ? a.plans.find((p) => p.tier === a.access?.tier) : undefined;
+  // Learners pay for a month, a term or a year; a school's and a teacher's plans are priced by the month.
+  const lengths = a.payer === 'learner';
+  const held = (current && a.access?.cycle) || 'monthly';
+  const [picked, setCycle] = useState<Cycle | null>(null);
+  const cycle = lengths ? (picked ?? held) : 'monthly';
+  const priceOf = (plan: PayPlan) => {
+    const long = cycle !== 'monthly' && plan.monthly > 0;
+    const price = planPrice(plan.monthly, long ? cycle : 'monthly');
+    return {
+      amount: plan.monthly ? ugx(price.total) : 'UGX 0',
+      unit: long ? (cycle === 'term' ? '/ term' : '/ year') : per(a.payer === 'school'),
+      note: long ? `${ugx(price.perMonth)} a month, ${price.saving}% off` : null,
+    };
+  };
   const state: PaywallState =
     a.access?.phase === 'locked'
       ? { kind: 'ended' }
@@ -72,9 +87,9 @@ export function usePricing() {
   const popular = a.plans.find((p) => p.popular)?.id ?? a.plans[0]?.id ?? '';
   const [chosen, setChosen] = useState(needed?.id ?? popular);
   const pay = (planId: string) => {
-    if (sample) return toast(`${a.pay(planId)} Everything is open again.`);
+    if (sample) return toast(`${a.pay(planId, cycle)} Everything is open again.`);
     // Nothing is paid on this page: a learner pays on Billing, a school on its own Subscription page.
-    if (a.payer === 'learner') return router.push({ pathname: '/learn/billing', params: { plan: planId } });
+    if (a.payer === 'learner') return router.push({ pathname: '/learn/billing', params: { plan: planId, cycle } });
     if (a.payer === 'school') return router.push('/admin/subscription' as Href);
     toast('Paying for a teacher plan isn’t open yet. Nothing has been charged.');
   };
@@ -91,7 +106,14 @@ export function usePricing() {
     chosen,
     setChosen,
     /** The plan they are on: a paid one, or Free once the free month is over. */
-    currentId: current?.id ?? (onFree ? freePlan?.id : undefined),
+    currentId: (current && cycle === held ? current.id : undefined) ?? (onFree ? freePlan?.id : undefined),
+    /** Whether they pay for a plan now, at whatever length. */
+    onPlan: Boolean(current),
+    /** Whether a length can be chosen, the one shown, and each plan's price for it. */
+    lengths,
+    cycle,
+    setCycle,
+    priceOf,
     /** Every plan to choose from on phones, Free first. */
     phonePlans: freePlan ? [freePlan, ...a.plans] : a.plans,
     pay,

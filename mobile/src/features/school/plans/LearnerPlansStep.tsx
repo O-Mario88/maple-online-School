@@ -8,6 +8,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Button, ErrorText, Loading, Tap } from '@/components/ui';
 import { Maple, Radii, Space } from '@/constants/maple';
+import { LengthToggle } from '@/features/access/LengthToggle';
 import { PickMenu } from '@/features/command/users-growth/PickMenu';
 import { Btn, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, NAVY, WHITE } from '@/features/portal/tokens';
@@ -15,14 +16,13 @@ import { Cell, type Column, DataTable, MiniBtn } from '@/features/school/kit/Adm
 import {
   anyAsked,
   type Asked,
-  type Billing,
   type Choice,
   choiceName,
   choiceOf,
   firstChoice,
   type LearnerPlan,
   type LearnerPlans,
-  lengthPicks,
+  lengthsOf,
   localPhone,
   money,
   paidLine,
@@ -100,10 +100,10 @@ function PlanPicks({ page, step, phone = false }: { page: LearnerPlans; step: St
   return (
     <>
       <View style={phone ? undefined : s.pickBox}>
-        <PickField label="Plan" picks={planPicks(page)} chosen={c.plan} onPick={(plan) => step.setEveryone({ ...c, plan })} />
+        <PickField label="Plan" picks={planPicks(page, c.billing)} chosen={c.plan} onPick={(plan) => step.setEveryone({ ...c, plan })} />
       </View>
-      <View style={phone ? undefined : s.pickBox}>
-        <PickField label="Pay for" picks={lengthPicks(page, c.plan)} chosen={c.billing} onPick={(billing) => step.setEveryone({ ...c, billing: billing as Billing })} />
+      <View style={phone ? undefined : s.lengths}>
+        <LengthToggle compact={phone} lengths={lengthsOf(page, c.plan)} value={c.billing} onChange={(billing) => step.setEveryone({ ...c, billing })} />
       </View>
     </>
   );
@@ -271,7 +271,8 @@ const s = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   start: { alignSelf: 'flex-start' },
   controls: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', gap: 14 },
-  pickBox: { width: 270 },
+  pickBox: { width: 330 },
+  lengths: { minHeight: 44, justifyContent: 'center' },
   field: { gap: 6 },
   label: { fontSize: 13.5, fontWeight: '600', color: NAVY },
   pick: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, height: 44, paddingHorizontal: 14, borderRadius: Radii.controlLarge, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
+import type { Cycle } from '@/lib/billing';
 import { billingHub } from '@/mock/billing-hub';
 
 import { CurrentPlan, Plans } from './BillingCards';
@@ -10,8 +11,8 @@ const payPlan = jest.fn(async () => 'Approve the prompt.');
 const addMethod = jest.fn(async () => 'MTN Mobile Money added');
 const ops = { payPlan, addMethod } as unknown as BillingOps;
 
-function Page({ hub, live = true, wanted }: { hub: Hub; live?: boolean; wanted?: string }) {
-  const s = useBilling(hub, live ? ops : undefined, wanted);
+function Page({ hub, live = true, wanted, cycle }: { hub: Hub; live?: boolean; wanted?: string; cycle?: Cycle }) {
+  const s = useBilling(hub, live ? ops : undefined, wanted, cycle);
   return (
     <>
       <CurrentPlan s={s} />
@@ -62,6 +63,16 @@ describe('paying for a pass on Billing', () => {
       await jest.runAllTimersAsync();
     });
     expect(payPlan).toHaveBeenCalledWith('pro', 'monthly', expect.anything());
+  });
+
+  it('pays for the length chosen on the Plans page, and says the free days are kept', async () => {
+    await render(<Page hub={standing({ plan: '', standing: 'trial', renews: '5 Jan 2027' })} wanted="basic" cycle="annual" />);
+    expect(screen.getByText('Your free days are kept: the time you pay for starts on 5 Jan 2027.')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Pay UGX 576,000'));
+    await act(async () => {
+      await jest.runAllTimersAsync();
+    });
+    expect(payPlan).toHaveBeenCalledWith('basic', 'annual', expect.anything());
   });
 
   it('asks for a number first where none is saved, then goes on to the payment', async () => {

@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
+import { CYCLE_OF, lengthOf } from '@/lib/billing';
 import { dayMonthYear } from '@/lib/format/dates';
 
 export type LearnerPlans = components['schemas']['SchoolLearnerPlans'];
@@ -43,7 +44,7 @@ const WAITING_MS = 5000;
 const SEND_FAILED = 'That didn’t go through. Please try again.';
 const TERM: Billing = 'Termly';
 
-const LENGTH: Readonly<Record<Billing, string>> = { Monthly: 'One month', Termly: 'One term, 4 months', Annual: 'One year' };
+const A: Readonly<Record<Billing, string>> = { Monthly: 'a month', Termly: 'a term', Annual: 'a year' };
 const SHORT: Readonly<Record<Billing, string>> = { Monthly: 'one month', Termly: 'one term', Annual: 'one year' };
 
 export const money = (currency: string, amount: number) => `${currency} ${amount.toLocaleString('en-US')}`;
@@ -51,11 +52,13 @@ export const money = (currency: string, amount: number) => `${currency} ${amount
 /** "+256772410226" as people there write it: "0772 410 226". */
 export const localPhone = (phone: string) => phone.replace(/^\+\d{3}(\d{3})(\d{3})(\d{3})$/, '0$1 $2 $3');
 
-export const planPicks = (page: LearnerPlans) =>
-  page.plans.map((p) => ({ key: p.id, label: `${p.name} · ${money(page.currency, p.prices.find((x) => x.billing === 'Monthly')?.amount ?? 0)} a month` }));
+/** The plans with what each costs for the length chosen: "Basic · UGX 216,000 a term". */
+export const planPicks = (page: LearnerPlans, billing: Billing) =>
+  page.plans.map((p) => ({ key: p.id, label: `${p.name} · ${money(page.currency, priceOf(page, { plan: p.id, billing }))} ${A[billing]}` }));
 
-export const lengthPicks = (page: LearnerPlans, plan: string) =>
-  (page.plans.find((p) => p.id === plan)?.prices ?? []).map((x) => ({ key: x.billing as Billing, label: `${LENGTH[x.billing]}${x.off > 0 ? ` (${x.off}% off)` : ''}` }));
+/** The lengths a plan is sold for, with what each saves. */
+export const lengthsOf = (page: LearnerPlans, plan: string) =>
+  (page.plans.find((p) => p.id === plan)?.prices ?? []).map((x) => lengthOf(x.billing as Billing, CYCLE_OF[x.billing], x.off));
 
 /** The cheapest plan for a term, until the school chooses. */
 export const firstChoice = (page: LearnerPlans): Choice => ({ plan: page.plans[0]?.id ?? '', billing: TERM });

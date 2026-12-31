@@ -115,13 +115,13 @@ export function currentWords(hub: Hub, current: Hub['current']) {
 const PAY_MS = 1200;
 
 /**
- * The Billing & Subscriptions page state. wanted is a pass chosen on the Plans page, whose payment opens first. With ops (the live page) every button calls the API and the records
+ * The Billing & Subscriptions page state. wanted is a pass chosen on the Plans page, and wantedCycle its length, whose payment opens first. With ops (the live page) every button calls the API and the records
  * shown are the hub's; without (the design build on sample data) payments are simulated.
  */
-export function useBilling(hub: Hub, ops?: BillingOps, wanted?: string) {
-  const asked = wanted ? choiceDialog(hub, hub.current, wanted, 'monthly') : null;
+export function useBilling(hub: Hub, ops?: BillingOps, wanted?: string, wantedCycle: Cycle = 'monthly') {
+  const asked = wanted ? choiceDialog(hub, hub.current, wanted, wantedCycle) : null;
   const needsMethod = asked?.kind === 'pay' && hub.methods.length === 0;
-  const [cycleTab, setCycleTab] = useState<Cycle>('monthly');
+  const [cycleTab, setCycleTab] = useState<Cycle>(wanted ? wantedCycle : 'monthly');
   const [samplePending, setPending] = useState<{ plan: Plan['id']; cycle: Cycle } | null>(null);
   const [sampleBalance, setBalance] = useState(hub.credits.balance);
   const [pack, setPack] = useState(1);

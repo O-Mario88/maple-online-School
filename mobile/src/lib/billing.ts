@@ -13,11 +13,36 @@ export const CYCLES: Readonly<Record<Cycle, { months: number; saving: number; la
   annual: { months: 12, saving: 20, label: 'Annual', unit: 'per year' },
 };
 
+export const isCycle = (value: unknown): value is Cycle => typeof value === 'string' && Object.keys(CYCLES).includes(value);
+
+/** The API's name for each billing cycle. */
+export const BILLING_OF: Readonly<Record<Cycle, 'Monthly' | 'Termly' | 'Annual'>> = { monthly: 'Monthly', term: 'Termly', annual: 'Annual' };
+export const CYCLE_OF: Readonly<Record<string, Cycle>> = { Monthly: 'monthly', Termly: 'term', Annual: 'annual' };
+
 export function planPrice(monthly: number, cycle: Cycle): { total: number; months: number; perMonth: number; saving: number } {
   const c = CYCLES[cycle];
   const total = Math.round(monthly * c.months * (1 - c.saving / 100));
   return { total, months: c.months, perMonth: Math.round(total / c.months), saving: c.saving };
 }
+
+/** A length to pay for, as the month, term and year switch shows it. */
+export interface Length<K extends string> {
+  key: K;
+  label: string;
+  /** The label where there is little room. */
+  short: string;
+  /** What paying for this long saves: "Save 10%". */
+  saving?: string;
+}
+
+export const lengthOf = <K extends string>(key: K, cycle: Cycle, off: number): Length<K> => ({
+  key,
+  label: CYCLES[cycle].label,
+  short: cycle === 'term' ? 'Term' : CYCLES[cycle].label,
+  ...(off > 0 ? { saving: `Save ${off}%` } : {}),
+});
+
+export const CYCLE_LENGTHS: readonly Length<Cycle>[] = (['monthly', 'term', 'annual'] as const).map((c) => lengthOf(c, c, CYCLES[c].saving));
 
 export type Network = 'mtn' | 'airtel';
 const PREFIXES: Readonly<Record<Network, readonly string[]>> = { mtn: ['76', '77', '78', '79'], airtel: ['70', '74', '75'] };

@@ -25,7 +25,7 @@ const page = (learners: LearnerPlan[], over: Partial<LearnerPlans> = {}): Learne
   ...over,
 });
 const desk = (p: LearnerPlans): PlansDesk => ({ page: p, failed: false, retry: jest.fn(), load: jest.fn().mockResolvedValue(p), setPhone: jest.fn().mockResolvedValue(null), ask: jest.fn().mockResolvedValue(null) });
-const press = (role: 'button' | 'checkbox', name: string | RegExp) => act(async () => fireEvent.press(screen.getByRole(role, { name })));
+const press = (role: 'button' | 'checkbox' | 'tab', name: string | RegExp) => act(async () => fireEvent.press(screen.getByRole(role, { name })));
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -43,6 +43,21 @@ it('asks only the ticked learners’ parents, once the school says they agreed',
   await press('button', 'Send the request');
   expect(d.ask).toHaveBeenCalledWith([{ learner_id: 1, plan: 'basic', billing: 'Termly' }]);
   expect(screen.queryByLabelText(/PIN/)).toBeNull();
+});
+
+it('switches everybody between a month, a term and a year, with the prices', async () => {
+  const d = desk(page([learner(1, 'Diana Auma'), learner(2, 'Joy Nabirye')]));
+  await render(<LearnerPlansStep desk={d} />);
+  expect(screen.getByRole('button', { name: 'Plan: Basic · UGX 216,000 a term' })).toBeTruthy();
+  await press('tab', /^Annual/);
+  expect(screen.getByRole('button', { name: 'Plan: Basic · UGX 576,000 a year' })).toBeTruthy();
+  expect(screen.getAllByText('UGX 576,000')).toHaveLength(2);
+  await press('tab', /^Monthly/);
+  expect(screen.getAllByText('UGX 60,000')).toHaveLength(2);
+  await press('button', 'Ask 2 parents to pay');
+  await press('checkbox', 'These parents have agreed');
+  await press('button', 'Send the requests');
+  expect(d.ask).toHaveBeenCalledWith([{ learner_id: 1, plan: 'basic', billing: 'Monthly' }, { learner_id: 2, plan: 'basic', billing: 'Monthly' }]);
 });
 
 it('shows who has paid, and asks again only where a request wasn’t paid', async () => {

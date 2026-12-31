@@ -7,9 +7,11 @@ import { PageScroll } from '@/components/shell/PageScroll';
 import { PageTitle, useContentWidth } from '@/components/ui';
 import { Maple, Radii, TypeScale } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
+import { CYCLE_LENGTHS } from '@/lib/billing';
 import { PAGE_GUTTER, PAGE_TOP } from '@/lib/layout';
 
-import { C, Pill, PlanIcon, Popular, per, type Pricing, STUDENT, ugx, usePricing } from './pricing-parts';
+import { LengthToggle } from './LengthToggle';
+import { C, Pill, PlanIcon, Popular, type Pricing, STUDENT, usePricing } from './pricing-parts';
 
 /** Under this much room the plans drop below the heading instead of sitting beside it. */
 const STACK_BELOW = 1080;
@@ -55,6 +57,11 @@ function Plans({ p }: { p: Pricing }) {
     <>
       <Text style={s.planHead}>Choose Your Plan</Text>
       <Text style={s.planSub}>Get back to full learning and reach your goals faster.</Text>
+      {p.lengths ? (
+        <View style={s.lengths}>
+          <LengthToggle lengths={CYCLE_LENGTHS} value={p.cycle} onChange={p.setCycle} />
+        </View>
+      ) : null}
       <View style={s.cards}>
         {p.plans.map((plan) => (
           <View key={plan.id} role="group" accessibilityLabel={`${plan.name} plan`} style={[s.card, s.plan, plan.popular && s.planPopular]}>
@@ -66,8 +73,9 @@ function Plans({ p }: { p: Pricing }) {
             <PlanIcon plan={plan} size={40} />
             <Text style={s.planName}>{plan.name}</Text>
             <Text style={s.planBlurb}>{plan.blurb}</Text>
-            <Text style={s.planPrice}>{ugx(plan.monthly)}</Text>
-            <Text style={s.planPer}>{per(p.school)}</Text>
+            <Text style={s.planPrice}>{p.priceOf(plan).amount}</Text>
+            <Text style={s.planPer}>{p.priceOf(plan).unit}</Text>
+            {p.priceOf(plan).note ? <Text style={s.planNote}>{p.priceOf(plan).note}</Text> : null}
             <View style={s.features}>
               {plan.features.map((f) => (
                 <View key={f} style={s.feature}>
@@ -213,6 +221,7 @@ const s = StyleSheet.create({
 
   planHead: { ...TypeScale.sectionTitle, color: C.ink },
   planSub: { marginTop: 2, fontSize: 13.5, lineHeight: 20, color: C.muted },
+  lengths: { marginTop: 14 },
   cards: { flex: 1, marginTop: 24, flexDirection: 'row', alignItems: 'stretch', gap: 14 },
   plan: { flex: 1, minWidth: 0 },
   planPopular: { borderColor: C.goldLine, backgroundColor: C.goldSoft },
@@ -221,6 +230,7 @@ const s = StyleSheet.create({
   planBlurb: { marginTop: 4, minHeight: 54, fontSize: 12.5, lineHeight: 18, color: C.muted },
   planPrice: { ...TypeScale.sectionTitle, marginTop: 10, color: C.ink },
   planPer: { fontSize: 12.5, lineHeight: 18, color: C.muted },
+  planNote: { fontSize: 12.5, lineHeight: 18, color: C.green },
   features: { flex: 1, marginTop: 12, marginBottom: 16, gap: 7 },
   feature: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   featureText: { flex: 1, fontSize: 12.5, lineHeight: 17, color: C.ink },

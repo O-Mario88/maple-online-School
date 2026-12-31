@@ -4,6 +4,7 @@ import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, us
 
 import { api } from '@/lib/api/client';
 import { useAuth, useMe } from '@/lib/auth/auth-context';
+import { CYCLES, type Cycle } from '@/lib/billing';
 import { createAppContext } from '@/lib/dev-context';
 import { schoolDay } from '@/lib/format/dates';
 import { mockData } from '@/lib/mock';
@@ -34,7 +35,7 @@ interface AccessValue {
   plans: readonly PayPlan[];
   payWith: string;
   /** Pay for a plan in the design build: everything Maple's opens again for a month. */
-  pay: (planId: string) => string;
+  pay: (planId: string, cycle?: Cycle) => string;
   /** Why this page won't open, or null. */
   lockFor: (path: string, courseId?: string) => Lock | null;
   /** Whether the free plan opens this page now (every library book; 5 lessons and 10 past papers a month, 2 live classes a week). */
@@ -68,7 +69,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   const [previewTier, setPreviewTier] = useState(askedTier);
   if (asked && asked !== preview) setPreview(asked);
   if (askedTier && askedTier !== previewTier) setPreviewTier(askedTier);
-  const [paid, setPaid] = useState<Partial<Record<Payer, { until: string; tier?: Tier }>>>({});
+  const [paid, setPaid] = useState<Partial<Record<Payer, { until: string; tier?: Tier; cycle: Cycle }>>>({});
   // A reload is still the same visit, so a real account isn't sent to Pricing again by one.
   const [pricingSeen, setPricingSeen] = useState(() => !mock && pricingSeenThisVisit());
   const markPricingSeen = useCallback(() => {
@@ -90,20 +91,21 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     const standing = sampleStanding(payer, pathname);
     const plan = samplePlan(sample.trialDaysUsed[payer], today, preview ?? (joinedFromGuest ? 'active' : standing), previewTier ?? (standing === 'paid' ? 'premium' : 'pro'));
     const bought = paid[payer];
-    return accessOn(bought ? { ...plan, paidUntil: bought.until, tier: bought.tier } : plan, today);
+    return bought ? { ...accessOn({ ...plan, paidUntil: bought.until, tier: bought.tier }, today), cycle: bought.cycle } : accessOn(plan, today);
   }, [payer, pathname, sample, today, preview, previewTier, paid, joinedFromGuest, live.data]);
 
   const pay = useCallback(
-    (planId: string) => {
+    (planId: string, cycle: Cycle = 'monthly') => {
       if (!payer) return '';
       // Only the design build marks a plan paid here; a real account pays on its Billing page.
       if (!sample) return '';
-      const until = trialEnd(today);
+      const from = access && access.daysLeft > 0 ? access.trialEnds : today;
+      const until = Array.from({ length: CYCLES[cycle].months }).reduce<string>((day) => trialEnd(day), from);
       const chosen = sample.plans[payer].find((x) => x.id === planId);
-      setPaid((p) => ({ ...p, [payer]: { until, tier: chosen?.tier } }));
+      setPaid((p) => ({ ...p, [payer]: { until, tier: chosen?.tier, cycle } }));
       return `${chosen?.name ?? 'Your plan'} is paid until ${dayLabel(until)}.`;
     },
-    [payer, today, sample],
+    [payer, today, sample, access],
   );
 
   // The free allowance is counted per week (live classes) and month (the rest); the sample starts each visit with none used.

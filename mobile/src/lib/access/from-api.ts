@@ -1,5 +1,6 @@
 import { Maple } from '@/constants/maple';
 import type { components } from '@/lib/api/schema';
+import { CYCLE_OF } from '@/lib/billing';
 import type { IconName } from '@/lib/icons';
 import type { PayPlan } from '@/mock/access';
 
@@ -25,7 +26,7 @@ export function freeUseFromApi(use: components['schemas']['FreePlanUse']): FreeU
 }
 
 export function accessFromApi(res: ApiAccess): { access: Access; plans: PayPlan[]; freeUse?: FreeUse } {
-  const access: Access = { phase: res.phase, trialEnds: res.trial_ends, daysLeft: res.days_left, ...(res.tier ? { tier: res.tier as Tier } : {}) };
+  const access: Access = { phase: res.phase, trialEnds: res.trial_ends, daysLeft: res.days_left, ...(res.tier ? { tier: res.tier as Tier } : {}), ...(res.phase === 'paid' && res.billing ? { cycle: CYCLE_OF[res.billing] } : {}) };
   const plans = res.plans.map(
     (p): PayPlan => ({
       id: p.id,

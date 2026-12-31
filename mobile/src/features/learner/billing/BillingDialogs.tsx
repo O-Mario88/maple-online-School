@@ -62,6 +62,7 @@ function PayDialog({ s, what }: { s: BillingState; what: PayFor }) {
         <Text style={styles.sumTitle}>{p.title}</Text>
         <Text style={styles.sumAmount}>{ugx(p.amount)}</Text>
       </View>
+      {what.type === 'plan' && s.current.standing === 'trial' ? <Text style={styles.note}>{`Your free days are kept: the time you pay for starts on ${s.current.renews}.`}</Text> : null}
       <Text style={styles.label}>Pay with</Text>
       {s.methods.map((x) => {
         const on = x.id === s.payWith;
