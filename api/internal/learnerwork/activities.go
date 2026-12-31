@@ -27,7 +27,7 @@ func Everything(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 	if err != nil {
 		return nil, err
 	}
-	reading, err := reading(ctx, db, learnerID)
+	reading, err := Reading(ctx, db, learnerID)
 	if err != nil {
 		return nil, err
 	}
@@ -95,8 +95,9 @@ func setActivities(ctx context.Context, db Querier, learnerID int64) ([]Work, er
 	return out, nil
 }
 
-// reading leaves the list once the learner has finished it: nobody hands it in or marks it.
-func reading(ctx context.Context, db Querier, learnerID int64) ([]Work, error) {
+// Reading is the learner's required reading with a day to finish it by. It leaves the list once they have finished it:
+// nobody hands it in or marks it.
+func Reading(ctx context.Context, db Querier, learnerID int64) ([]Work, error) {
 	rows, err := db.Query(ctx, `
 		SELECT i.title, COALESCE(l.name, ''), COALESCE(sb.name, ''), r.due_date, '/learn/library/' || i.id
 		  FROM resources_contentassignment r

@@ -8,7 +8,8 @@ import (
 )
 
 // childWork is everything the child's Academics page counts as their work: assignments and tests, and the activities,
-// projects and practicals set for them. An activity goes by minus its number, so it never reads as an assignment's.
+// projects and practicals set for them, and required reading with a day to finish it by. An activity goes by minus its
+// number, so it never reads as an assignment's, and a reading by its place beyond every activity's.
 func (s *PostgresStore) childWork(ctx context.Context, learner int64) ([]learnerwork.Work, map[int64]workNotes, error) {
 	work, err := learnerwork.ForLearner(ctx, s.pool, learner)
 	if err != nil {
@@ -26,7 +27,24 @@ func (s *PostgresStore) childWork(ctx context.Context, learner int64) ([]learner
 	if err != nil {
 		return nil, nil, err
 	}
-	return append(append(work, marked...), due...), notes, nil
+	reading, err := learnerwork.Reading(ctx, s.pool, learner)
+	if err != nil {
+		return nil, nil, err
+	}
+	return append(append(append(work, marked...), due...), numbered(reading)...), notes, nil
+}
+
+// firstReading is beyond any activity's number.
+const firstReading = -(int64(1) << 40)
+
+// numbered gives each required reading, which has no number of its own, one that no other work in the list has.
+func numbered(reading []learnerwork.Work) []learnerwork.Work {
+	out := make([]learnerwork.Work, 0, len(reading))
+	for i, w := range reading {
+		w.ID = firstReading - int64(i)
+		out = append(out, w)
+	}
+	return out
 }
 
 // markedActivities is the child's assessed activities that carry marks, as they stand after any correction. One

@@ -11,6 +11,7 @@ import { toast } from '@/lib/toast';
 import { downloadReportCardFile, useParentAcademics } from './academics-api';
 import { adaptParentAcademics, type ParentAcademicsLive } from './academics-data';
 import { AcademicsDesk, AcademicsPhone, AcademicsTablet } from './AcademicsViews';
+import { HelpCard } from './HelpCard';
 import { type OpenedWork, WorkSheet } from './WorkSheet';
 
 const DESK_FROM = 1280;
@@ -53,6 +54,7 @@ export function LiveParentAcademics() {
     },
     onOpenHomework: (item) => setOpened({ kind: 'homework', item }),
     onOpenGrade: (item) => setOpened({ kind: 'grade', item }),
+    help: child?.student_user_id ? <HelpCard key={child.student_user_id} child={{ learnerId: child.student_user_id, name: child.name }} /> : undefined,
     skillTree: child?.student_user_id ? { learnerId: child.student_user_id, name: child.name } : undefined,
   };
 

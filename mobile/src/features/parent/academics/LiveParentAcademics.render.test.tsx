@@ -109,6 +109,7 @@ function renderLive() {
 describe('LiveParentAcademics', () => {
   beforeEach(() => {
     mockFetch.mockReset();
+    mockGet.mockReset().mockResolvedValue({ data: { child: 'Daniel', results: [] } });
     mockSave.mockReset();
     (router.push as jest.Mock).mockClear();
   });
@@ -144,6 +145,20 @@ describe('LiveParentAcademics', () => {
       expect(calls.some((u) => u.includes('/api/v1/family/report-cards/10.pdf'))).toBe(true);
     });
     await waitFor(() => expect(mockSave).toHaveBeenCalledWith('term-1-report-card.pdf', expect.anything(), 'application/pdf'));
+  });
+
+  // Fault A25: what the teachers set, and how to help with it, was shown on no page.
+  it('shows how to help with what was set on the Overview, for the child who is open', async () => {
+    mockFetch.mockImplementation(async () => ({ ok: true, status: 200, json: async () => mockPayload }) as Response);
+    const set = { id: 7, subject: 'Mathematics', skill: 'Profit', resource_kind: 'exercise', resource_title: 'Profit and Loss Exercise', effort_minutes: 10, due_on: '2030-01-01', home_action: 'Ask about one thing you sold.', teacher: 'Tessa Nakimuli', actions: [] };
+    mockGet.mockResolvedValue({ data: { child: 'Daniel', results: [set] } });
+    await renderLive();
+
+    expect(await screen.findByText('How you can help Daniel this week')).toBeTruthy();
+    expect(screen.getByText('Ask about one thing you sold.')).toBeTruthy();
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/parent/children/{id}/study-support/', { params: { path: { id: 5 } } });
+    await fireEvent.press(screen.getByRole('tab', { name: 'Assignments' }));
+    expect(screen.queryByText('How you can help Daniel this week')).toBeNull();
   });
 
   // Audit finding F-015: the page opens the child's own work, and never a learner's page a parent can't use.

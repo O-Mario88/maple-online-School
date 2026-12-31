@@ -301,8 +301,8 @@ func TestAnApprovedParentGetsAPracticalWayToHelpAndCannotFinishTheWork(t *testin
 	if code, _ := s.w.Call(s.parent, http.MethodPost, help, map[string]any{"note": "The book isn't at home"}); code != http.StatusCreated {
 		t.Errorf("request help: %d", code)
 	}
-	if n := s.w.Notes(s.teacher, "study"); n != 1 {
-		t.Errorf("the teacher hears the parent's request: %d", n)
+	if n := s.w.Notes(s.teacher, "study"); n != 2 {
+		t.Errorf("the teacher hears that the parent helped, and the parent's request: %d", n)
 	}
 	if code, _ := s.w.Call(s.parent, http.MethodPost, fmt.Sprintf("%s%d/finished/", support, num(pub["id"])), nil); code != http.StatusBadRequest {
 		t.Errorf("there is no parent action that finishes the work: %d", code)

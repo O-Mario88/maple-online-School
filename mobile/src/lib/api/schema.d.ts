@@ -16468,11 +16468,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A parent's help with one recommendation. It never marks the work done; asking for help or another format tells the teacher. */
+        /** A parent's help with one recommendation. It never marks the work done. The teacher is told of help given, once, and of a request for help or another format; the parent is reminded at a time they schedule, which must be to come. */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description One key per intent (one press of Send, kept for its retries). A repeat with the same key gets the first answer instead of saving again; the same key with a different request is refused (422). */
+                    "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                };
                 path: {
                     id: number;
                     rec: number;
@@ -71309,6 +71312,7 @@ export interface components {
                 outcome: string;
                 objective: string;
                 done_when: string;
+                resource_kind: string;
                 resource_title: string;
                 effort_minutes: number;
                 due_on: string;
@@ -71320,6 +71324,8 @@ export interface components {
                 actions: {
                     action: string;
                     at: string;
+                    /** @description The time the parent chose */
+                    scheduled_for: string | null;
                 }[];
                 choices: string[];
             }[];

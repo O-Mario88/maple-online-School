@@ -83,7 +83,7 @@ export function momentOf(iso: string | Date): Moment {
 
 const dayAfter = (day: string): string => new Date(Date.parse(`${day}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
 
-function dayLabel(day: string): string {
+export function dayLabel(day: string): string {
   const [y, m, d] = day.split('-').map(Number);
   return `${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${d} ${MONTH_SHORT[m - 1]}`;
 }

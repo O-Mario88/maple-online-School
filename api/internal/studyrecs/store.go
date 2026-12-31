@@ -319,7 +319,7 @@ func (s *Store) Publish(ctx context.Context, teacher int64, teacherName, key str
 		if err != nil {
 			return err
 		}
-		out, err = publishIn(ctx, tx, teacher, teacherName, key, setting{notify: true}, in)
+		out, err = publishIn(ctx, tx, teacher, teacherName, key, setting{notify: true, family: true}, in)
 		return err
 	})
 	if errors.Is(err, errRetried) {
@@ -329,12 +329,13 @@ func (s *Store) Publish(ctx context.Context, teacher int64, teacherName, key str
 	return out, err
 }
 
-// setting is how study is set: the follow-up plan it belongs to, or nil, whether each learner is told, and whether it
-// stays off their My Plan, on the page of the work it follows.
+// setting is how study is set: the follow-up plan it belongs to, or nil, whether each learner is told, whether their
+// parents are told here (a plan and a support action tell them in their own words), and whether it stays off their My
+// Plan, on the page of the work it follows.
 type setting struct {
-	plan           any
-	notify, hidden bool
-	page           string
+	plan                   any
+	notify, family, hidden bool
+	page                   string
 }
 
 // publishIn sets the recommendation inside a transaction: the row, its first version, and each learner's copy.
@@ -431,6 +432,9 @@ func deliver(ctx context.Context, tx pgx.Tx, teacher int64, teacherName string, 
 		}); err != nil {
 			return err
 		}
+	}
+	if how.family {
+		return tellFamilies(ctx, q, teacherName, title, in, to)
 	}
 	return nil
 }

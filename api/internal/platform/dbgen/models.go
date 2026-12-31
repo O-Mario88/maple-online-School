@@ -8166,6 +8166,7 @@ type StudySupportAction struct {
 	Note             string
 	ScheduledFor     pgtype.Timestamptz
 	CreatedAt        pgtype.Timestamptz
+	RemindedAt       pgtype.Timestamptz
 }
 
 type TaxAlertLog struct {

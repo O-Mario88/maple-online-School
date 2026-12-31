@@ -25,6 +25,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 	"github.com/O-Mario88/maple-online-School/api/internal/squadweek"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
 
@@ -247,6 +248,11 @@ func (s *PostgresStore) Run(ctx context.Context, every time.Duration) {
 			slog.Error("study reminders", "err", err)
 		} else if n > 0 {
 			slog.Info("study reminders sent", "count", n)
+		}
+		if n, err := studyrecs.RemindFamilies(ctx, s.pool, time.Now()); err != nil {
+			slog.Error("families' times", "err", err)
+		} else if n > 0 {
+			slog.Info("families reminded", "count", n)
 		}
 		select {
 		case <-ctx.Done():

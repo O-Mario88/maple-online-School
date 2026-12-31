@@ -77,6 +77,7 @@ export function AcademicsDesk({ p, live }: { p: ParentAcademicsPortalData; live?
       <UnderTabs items={TABS} active={tab} onChange={setTab} size={16} style={styles.tabs} />
       {tab === 'Overview' ? (
         <>
+          {live?.help}
           <View style={styles.row}>
             <Card style={[styles.col, styles.colSubjects, styles.gap]}>
               <CardHead title="Subject Performance" link={live ? 'Skill Tree' : undefined} onLink={() => setTab('Skill Tree')} />
@@ -167,6 +168,7 @@ export function AcademicsTablet({ p, live }: { p: ParentAcademicsPortalData; liv
       <View style={styles.tabletMain}>
         <Heading p={p} wide live={live} />
         <UnderTabs items={TABS} active={tab} onChange={setTab} size={18} style={styles.tabs} />
+        {tab === 'Overview' ? live?.help : null}
         {tab === 'Overview' ? (
           <View style={styles.row}>
             <View style={[styles.col, styles.tCol1]}>
@@ -232,6 +234,7 @@ export function AcademicsPhone({ p, live }: { p: ParentAcademicsPortalData; live
           <UnderTabs items={TABS} active={tab} onChange={setTab} size={14.5} spread style={styles.phoneTabs} />
         </ScrollView>
         <View style={styles.phoneBody}>
+          {tab === 'Overview' ? live?.help : null}
           {show('Assignments') ? (
             <View style={styles.phoneSectionWrap}>
               <SectionHead title="Upcoming Homework" onAll={tab === 'Overview' ? () => setTab('Assignments') : undefined} />
