@@ -3,11 +3,12 @@
  * scored it. The audit of 24 December 2026 (F-49) found the real page opening every unmarked hand-in
  * at 78 of 100, "B (Good)", with Save & Next Student ready, so one press recorded a mark nobody gave.
  */
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { TeacherSpeedGraderBoard } from './TeacherGradingScreen';
 import { fromApi } from './grading-data';
+import { KEEP_AFTER_MS } from './useKeptMarks';
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
@@ -51,6 +52,7 @@ const page = fromApi({
       levels: {},
       draft: null,
       suggestion: null,
+      returns: [],
     },
   ],
   assistant: false,
@@ -116,4 +118,94 @@ it('shows what a mark counts towards and saves the level it shows (audit A09)', 
   await fireEvent.press(screen.getByRole('button', { name: 'Save Only' }));
   await screen.findByText('Outstanding');
   expect(save).toHaveBeenCalledWith(7, expect.objectContaining({ score: 3, rubric_scores: { c1: 3, c2: 0 }, levels: { c1: 'demonstrating' } }));
+});
+
+describe('returning work for changes, and a mark left unfinished (audit A27)', () => {
+  const board = (extra: object, vm = page) => (
+    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1280, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+      <TeacherSpeedGraderBoard vm={vm} showModeTabs={false} activitiesWaiting={0} projectsWaiting={0} busy={false} onSelectAssignment={() => undefined} onSaveGrade={async () => undefined} {...extra} />
+    </SafeAreaProvider>
+  );
+  const as = (change: object) => ({ ...page, submissions: page.submissions.map((s) => ({ ...s, ...change })) });
+  const back = { id: 3, note: 'Show the step where you divide.', handInBy: '2027-01-01T15:00:00Z', returnedAt: '2026-12-31T08:00:00Z', handedInAt: '2026-12-30T08:00:00Z', cameBackAt: null, answerText: 'My first answers.', handIn: null };
+
+  it('asks what to change and by when, and gives no mark', async () => {
+    const onReturnWork = jest.fn(async (_id: number, _request: { note: string; handInBy: string }) => undefined);
+    await render(board({ onReturnWork }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Return for changes' }));
+    expect(screen.getByText('No mark yet')).toBeTruthy();
+    expect(isOff('Return to Amina')).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('What to change'), '  Show the step where you divide. ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Return to Amina' }));
+    expect(onReturnWork).toHaveBeenCalledWith(7, { note: 'Show the step where you divide.', handInBy: expect.stringMatching(/T15:00:00.000Z$/) });
+    await waitFor(() => expect(screen.queryByText('No mark yet')).toBeNull());
+  });
+
+  it('keeps the box open with the server’s reason when it is refused', async () => {
+    await render(board({ onReturnWork: async () => Promise.reject(new Error('This work has a mark already.')) }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Return for changes' }));
+    await fireEvent.changeText(screen.getByLabelText('What to change'), 'Show it.');
+    await fireEvent.press(screen.getByRole('button', { name: 'Return to Amina' }));
+    expect(await screen.findByText('This work has a mark already.')).toBeTruthy();
+  });
+
+  it('can’t be marked or returned again while the learner has it back', async () => {
+    await render(board({ onReturnWork: jest.fn() }, as({ status: 'returned', returns: [back] })));
+    await fireEvent.press(screen.getByRole('tab', { name: /^All/ }));
+    expect(screen.getAllByText('Returned').length).toBeGreaterThan(0);
+    expect(screen.getByText('You asked: Show the step where you divide.')).toBeTruthy();
+    expect(screen.getByText('Returned Thu, 31 Dec. Amina has until Fri, 1 Jan · 6:00 PM to hand it in again.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Return for changes' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Increase Correctness' }));
+    expect(isOff('Save Only')).toBe(true);
+  });
+
+  it('shows the first answer beside the new one', async () => {
+    await render(board({ onReturnWork: jest.fn() }, as({ returns: [{ ...back, cameBackAt: '2027-01-01T08:00:00Z' }] })));
+    expect(screen.getByText('My answers.')).toBeTruthy();
+    expect(screen.getByText('First answer, handed in Wed, 30 Dec')).toBeTruthy();
+    expect(screen.getByText('My first answers.')).toBeTruthy();
+  });
+
+  it('opens on the mark the teacher left, and says it is not sent', async () => {
+    await render(board({}, as({ kept: { score: 60, feedback: 'Check question 2.', rubricScores: { correctness: 30, method: 20, communication: 6, presentation: 4 }, quickComments: ['Well done!'] } })));
+    expect(screen.getAllByText('Not sent yet').length).toBeGreaterThan(0);
+    expect(screen.getByText('30/40')).toBeTruthy();
+    expect(screen.getByDisplayValue('Check question 2.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Well done!' }).props.accessibilityState?.selected).toBe(true);
+    expect(isOff('Save Only')).toBe(false);
+  });
+
+  it('keeps an unfinished mark once, shortly after the last change, and never after the mark is saved', async () => {
+    jest.useFakeTimers();
+    try {
+      const onKeepMark = jest.fn(async () => undefined);
+      const onSaveGrade = jest.fn(async () => undefined);
+      await render(board({ onKeepMark, onSaveGrade }));
+      await fireEvent.changeText(screen.getByLabelText('Teacher feedback'), 'Good start.');
+      await act(async () => void jest.advanceTimersByTime(KEEP_AFTER_MS));
+      expect(onKeepMark).toHaveBeenLastCalledWith(7, { score: null, feedback: 'Good start.', rubricScores: {}, quickComments: [] });
+      await fireEvent.press(screen.getByRole('button', { name: 'Increase Correctness' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Increase Correctness' }));
+      await act(async () => void jest.advanceTimersByTime(KEEP_AFTER_MS));
+      expect(onKeepMark).toHaveBeenCalledTimes(2);
+      expect(onKeepMark).toHaveBeenLastCalledWith(7, expect.objectContaining({ score: 4, feedback: 'Good start.' }));
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Increase Correctness' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Save Only' }));
+      await act(async () => void jest.advanceTimersByTime(KEEP_AFTER_MS * 2));
+      expect(onSaveGrade).toHaveBeenCalledTimes(1);
+      expect(onKeepMark).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps what was typed when the teacher leaves the page at once', async () => {
+    const onKeepMark = jest.fn(async () => undefined);
+    await render(board({ onKeepMark }));
+    await fireEvent.changeText(screen.getByLabelText('Teacher feedback'), 'Good start.');
+    await screen.unmount();
+    await waitFor(() => expect(onKeepMark).toHaveBeenCalledTimes(1));
+  });
 });

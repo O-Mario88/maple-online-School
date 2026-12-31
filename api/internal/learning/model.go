@@ -56,6 +56,8 @@ type Assessment struct {
 	Questions     []Question      `json:"questions"`
 	// LearnersReached is how many learners newly published work reaches, each counted once.
 	LearnersReached *int64 `json:"learners_reached,omitempty"`
+	// WithdrawnAt is when its teacher took set work back; null for a draft and for work that is set.
+	WithdrawnAt *time.Time `json:"withdrawn_at"`
 }
 
 type Submission struct {
@@ -103,6 +105,14 @@ type NewAssessment struct {
 	Alignment Alignment
 	// Attached are the library items that go with the work (builder_config.attachments).
 	Attached []string
+}
+
+// config is how the work was built, as the database keeps it.
+func (in NewAssessment) config() json.RawMessage {
+	if len(in.BuilderConfig) == 0 {
+		return json.RawMessage(`{}`)
+	}
+	return in.BuilderConfig
 }
 
 // ---- decimals ---------------------------------------------------------------

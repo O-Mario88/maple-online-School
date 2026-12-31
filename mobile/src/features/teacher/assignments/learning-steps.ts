@@ -28,6 +28,12 @@ export const PROMPTS: readonly { readonly key: PromptKey; readonly label: string
   { key: 'reflect', label: 'Prompt for Reflect', hint: 'e.g. How did you check your answer?' },
 ];
 
+/** The steps saved work asks for, as the form shows them. Structured support, which the form doesn't offer, opens as Guided. */
+export function stepsOf(guidance: Guidance | undefined): StepsChoice {
+  if (!guidance) return NO_STEPS;
+  return { support: guidance.mode === 'structured' ? 'guided' : guidance.mode, prompts: guidance.prompts ?? {} };
+}
+
 export const hasPrompts = (support: StepSupport | null): boolean => support === 'guided' || support === 'light';
 
 /** What is sent with the assignment; undefined when it asks for no steps. Prompts go only with support that shows them. */

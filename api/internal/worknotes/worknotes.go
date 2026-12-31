@@ -38,6 +38,11 @@ func workLink(assessment int64) string {
 
 // Set tells every learner the published work reaches, and their approved parents, that it is there to do.
 func Set(ctx context.Context, q *dbgen.Queries, assessment int64) error {
+	return SetFor(ctx, q, assessment, nil)
+}
+
+// SetFor is Set for all but the learners in except, who already have the work.
+func SetFor(ctx context.Context, q *dbgen.Queries, assessment int64, except []int64) error {
 	d, err := q.WorkSetDetails(ctx, assessment)
 	if err != nil {
 		return fmt.Errorf("worknotes: read the work: %w", err)
@@ -49,6 +54,7 @@ func Set(ctx context.Context, q *dbgen.Queries, assessment int64) error {
 	body += handInBy(d.DueAt)
 	if err := q.AddWorkSetNotifications(ctx, dbgen.AddWorkSetNotificationsParams{
 		AssessmentID: assessment, Work: d.Title, Body: body, LearnerLink: workLink(assessment), ParentLink: parentWorkLink,
+		ExceptLearners: listed(except),
 	}); err != nil {
 		return fmt.Errorf("worknotes: tell the learners: %w", err)
 	}
@@ -60,16 +66,22 @@ func Set(ctx context.Context, q *dbgen.Queries, assessment int64) error {
 func HandedIn(ctx context.Context, tx pgx.Tx, assessment, learner int64) error {
 	var teacher *int64
 	var work, name string
-	err := tx.QueryRow(ctx, `SELECT a.created_by_id, a.title, u.full_name FROM assessments_assessment a, accounts_user u
-		WHERE a.id = $1 AND u.id = $2`, assessment, learner).Scan(&teacher, &work, &name)
+	var again bool
+	err := tx.QueryRow(ctx, `SELECT a.created_by_id, a.title, u.full_name,
+		       EXISTS (SELECT 1 FROM work_returns t JOIN assessments_submission s ON s.id = t.submission_id WHERE s.assessment_id = a.id AND s.student_id = u.id)
+		FROM assessments_assessment a, accounts_user u WHERE a.id = $1 AND u.id = $2`, assessment, learner).Scan(&teacher, &work, &name, &again)
 	if err != nil {
 		return fmt.Errorf("worknotes: read the handed-in work: %w", err)
 	}
 	if teacher == nil {
 		return nil
 	}
+	title, body := "Handed in: "+work, name+" handed in this work."
+	if again {
+		title, body = "Handed in again: "+work, name+" handed this work in again after you returned it."
+	}
 	return inbox.Notify(ctx, dbgen.New(tx), *teacher, inbox.Note{
-		Kind: handedInKind, Title: "Handed in: " + work, Body: name + " handed in this work.",
+		Kind: handedInKind, Title: title, Body: body,
 		Link: markingLink + strconv.FormatInt(assessment, 10),
 	})
 }

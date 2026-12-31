@@ -37,38 +37,56 @@ import type { SpeedGrader } from '@/mock/teacher-speed-grader';
 
 import { CountsTowards } from './CountsTowards';
 import { HandInWork } from './HandInWork';
-import { useAskForSuggestion, useSaveTeacherGrade, useTeacherGradingApi } from './grading-api';
+import { useAskForSuggestion, useKeepMark, useReturnWork, useSaveTeacherGrade, useTeacherGradingApi } from './grading-api';
 import {
   criterionMaxes,
+  earlierAnswers,
   filterQueue,
+  firstName,
   formatDueLabel,
   formatSubmittedTime,
   fromApi,
   fromMock,
   gradeBand,
   initialsOf,
-  initialRubricFor,
+  openingMark,
   QUICK_COMMENTS,
   levelsToSave,
   outcomeLevels,
   rubricFor,
-  startsScored,
-  statusLabel,
+  standingLabel,
   sumRubric,
   UNSCORED_BAND,
-  type GradingStatus,
+  withLearner,
   type GradingSubmission,
   type GradingViewModel,
+  type KeptMark,
   type QueueFilter,
 } from './grading-data';
+import { EarlierAnswers, ReturnBox, type ReturnRequest, WithLearnerNote } from './ReturnWork';
+import { type KeepMark, useKeptMarks } from './useKeptMarks';
 
 /** Criteria worth more than this move two marks at a time. */
 const SMALL_CRITERION = 10;
 
+interface MarkInHand {
+  readonly rubric: Record<string, number>;
+  readonly feedback: string;
+  readonly quickSelected: Record<string, boolean>;
+  /** False while the work has no score: nothing to save yet. */
+  readonly scored: boolean;
+}
+
+const chosen = (quick: Readonly<Record<string, boolean>>): string[] => Object.keys(quick).filter((k) => quick[k]);
+
+/** An unfinished mark as it is kept: work with no score yet keeps only what was written. */
+const toKeep = ({ rubric, feedback, quickSelected, scored }: MarkInHand): KeptMark => ({ score: scored ? sumRubric(rubric) : null, feedback, rubricScores: scored ? rubric : {}, quickComments: chosen(quickSelected) });
+
 type MarkingTab = 'assignments' | 'activities' | 'projects';
 
-function statusTone(status: GradingStatus): 'good' | 'info' | 'warning' {
-  if (status === 'graded') return 'good';
+function statusTone({ status, kept }: Pick<GradingSubmission, 'status' | 'kept'>): 'good' | 'info' | 'warning' | 'neutral' {
+  if (status === 'returned') return 'neutral';
+  if (status === 'graded' || kept) return 'good';
   if (status === 'ai_scored') return 'info';
   return 'warning';
 }
@@ -105,6 +123,8 @@ export function LiveTeacherGradingScreen({
 
   const query = useTeacherGradingApi(assignmentId);
   const saveGrade = useSaveTeacherGrade();
+  const keepMark = useKeepMark();
+  const returnWork = useReturnWork();
   const askForSuggestion = useAskForSuggestion(query.data);
   const activityWork = useWaitingActivityWork();
   const teams = useWaitingTeams();
@@ -191,6 +211,8 @@ export function LiveTeacherGradingScreen({
       onSaveGrade={async (submissionId, body) => {
         await saveGrade.mutateAsync({ submissionId, body });
       }}
+      onKeepMark={keepMark}
+      onReturnWork={(submissionId, request) => returnWork.mutateAsync({ submissionId, ...request })}
     />
   );
 }
@@ -243,6 +265,16 @@ export function SampleTeacherGradingScreen({
                   quickComments: body.quick_comments ?? [],
                   gradedAt: now,
                 }
+              : s,
+          ),
+        );
+      }}
+      onReturnWork={async (submissionId, { note, handInBy }) => {
+        const returnedAt = new Date().toISOString();
+        setSubmissions((prev) =>
+          prev.map((s) =>
+            s.id === submissionId
+              ? { ...s, status: 'returned', returns: [...s.returns, { id: s.returns.length + 1, note, handInBy, returnedAt, handedInAt: s.submittedAt, cameBackAt: null, answerText: s.answerText, handIn: s.handIn }] }
               : s,
           ),
         );
@@ -306,6 +338,10 @@ interface BoardProps {
   onSelectAssignment: (id: number) => void;
   /** Told which hand-in is on the page; it may be told of the same one again. */
   onOpenWork?: (submissionId: number) => void;
+  /** Keeps a mark the teacher hasn't finished; none in the sample. */
+  onKeepMark?: KeepMark;
+  /** Sends a hand-in back for changes. Rejects with the server's reason. */
+  onReturnWork?: (submissionId: number, request: ReturnRequest) => Promise<void>;
   onSaveGrade: (
     submissionId: number,
     body: {
@@ -331,6 +367,8 @@ export function TeacherSpeedGraderBoard({
   busy,
   onSelectAssignment,
   onOpenWork,
+  onKeepMark,
+  onReturnWork,
   onSaveGrade,
 }: BoardProps) {
   const { wide } = useShell();
@@ -340,21 +378,12 @@ export function TeacherSpeedGraderBoard({
   const [selectedId, setSelectedId] = useState<number | null>(initialSubmissionId ?? null);
   const [showHighlights, setShowHighlights] = useState(true);
   const [studentViewOpen, setStudentViewOpen] = useState(false);
+  const [returning, setReturning] = useState(false);
 
   // Per-submission draft overrides (keyed by submission id; avoids setState-in-effect).
-  const [drafts, setDrafts] = useState<
-    Record<
-      number,
-      {
-        rubric: Record<string, number>;
-        feedback: string;
-        quickSelected: Record<string, boolean>;
-        /** False while the work has no score: nothing to save yet. */
-        scored: boolean;
-      }
-    >
-  >({});
+  const [drafts, setDrafts] = useState<Record<number, MarkInHand>>({});
   const [saveError, setSaveError] = useState<string | null>(null);
+  const marks = useKeptMarks(onKeepMark, (e) => setSaveError(e instanceof Error ? e.message : 'Your mark could not be kept.'));
 
   const filteredQueue = useMemo(
     () => filterQueue(vm.submissions, queueFilter, query),
@@ -379,39 +408,28 @@ export function TeacherSpeedGraderBoard({
     [currentSub, vm.submissions],
   );
 
-  const activeDraft = useMemo(() => {
-    if (!currentSub) {
-      return {
-        rubric: {} as Record<string, number>,
-        feedback: '',
-        quickSelected: {} as Record<string, boolean>,
-        scored: false,
-      };
-    }
+  const activeDraft = useMemo<MarkInHand>(() => {
+    if (!currentSub) return { rubric: {}, feedback: '', quickSelected: {}, scored: false };
     const existing = drafts[currentSub.id];
     if (existing) return existing;
-    const quickMap: Record<string, boolean> = {};
-    for (const q of currentSub.quickComments) quickMap[q] = true;
-    return {
-      rubric: initialRubricFor(currentSub),
-      feedback: currentSub.feedback,
-      quickSelected: quickMap,
-      scored: startsScored(currentSub),
-    };
+    const opening = openingMark(currentSub);
+    return { ...opening, quickSelected: Object.fromEntries(opening.quickComments.map((q) => [q, true])) as Record<string, boolean> };
   }, [currentSub, drafts]);
 
   const { rubric, feedback, quickSelected, scored } = activeDraft;
 
   const updateDraft = (
-    updater: (cur: typeof activeDraft) => typeof activeDraft,
+    updater: (cur: MarkInHand) => MarkInHand,
   ) => {
     if (!currentSub) return;
-    setDrafts((prev) => {
-      const base = prev[currentSub.id] ?? activeDraft;
-      return { ...prev, [currentSub.id]: updater(base) };
-    });
+    const next = updater(activeDraft);
+    setSaveError(null);
+    setDrafts((prev) => ({ ...prev, [currentSub.id]: next }));
+    marks.keep(currentSub.id, toKeep(next));
   };
 
+  /** The return that has this work back with its learner: it can't be marked until they hand it in again. */
+  const back = currentSub ? withLearner(currentSub) : null;
   const maxScore = currentSub?.maxScore ?? vm.activeAssignment?.maxScore ?? 100;
   const criteria = rubricFor(currentSub);
   const maxes = useMemo(() => criterionMaxes(maxScore, criteria), [maxScore, criteria]);
@@ -457,16 +475,15 @@ export function TeacherSpeedGraderBoard({
   }
 
   async function handleSave(advanceNext: boolean) {
-    if (!currentSub || !scored) return;
+    if (!currentSub || !scored || back) return;
     setSaveError(null);
-    const chosenQuick = Object.entries(quickSelected)
-      .filter(([, on]) => on)
-      .map(([k]) => k);
+    const chosenQuick = chosen(quickSelected);
     const finalFeedback =
       feedback.trim() ||
       (chosenQuick.length > 0 ? chosenQuick.join(' ') : `Scored ${totalScore}/${maxScore} (${band.label}).`);
 
     try {
+      await marks.settle();
       await onSaveGrade(currentSub.id, {
         score: totalScore,
         feedback: finalFeedback,
@@ -475,7 +492,7 @@ export function TeacherSpeedGraderBoard({
         quick_comments: chosenQuick,
       });
       if (advanceNext) {
-        const nextUngraded = vm.submissions.find((s) => s.id !== currentSub.id && s.status !== 'graded');
+        const nextUngraded = vm.submissions.find((s) => s.id !== currentSub.id && s.status !== 'graded' && s.status !== 'returned');
         if (nextUngraded) {
           setSelectedId(nextUngraded.id);
           toast(`Saved ${currentSub.studentName} (${totalScore}/${maxScore}) · Next: ${nextUngraded.studentName}`);
@@ -487,6 +504,7 @@ export function TeacherSpeedGraderBoard({
       }
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Could not save grade.');
+      marks.keep(currentSub.id, toKeep(activeDraft));
     }
   }
 
@@ -687,7 +705,7 @@ export function TeacherSpeedGraderBoard({
                           ) : null}
                         </View>
                         <View style={styles.subBottomRow}>
-                          <Badge label={statusLabel(sub.status)} tone={statusTone(sub.status)} />
+                          <Badge label={standingLabel(sub)} tone={statusTone(sub)} />
                           <Type role="meta" lines={1} style={styles.flexOne}>
                             {sub.filename || formatSubmittedTime(sub.submittedAt)}
                           </Type>
@@ -709,7 +727,7 @@ export function TeacherSpeedGraderBoard({
                     <View style={styles.flexOne}>
                       <View style={styles.paperTitleRow}>
                         <Type role="cardTitle">{currentSub.studentName}</Type>
-                        <Badge label={statusLabel(currentSub.status)} tone={statusTone(currentSub.status)} />
+                        <Badge label={standingLabel(currentSub)} tone={statusTone(currentSub)} />
                       </View>
                       <Type role="meta">
                         {formatSubmittedTime(currentSub.submittedAt)}
@@ -717,6 +735,12 @@ export function TeacherSpeedGraderBoard({
                       </Type>
                     </View>
 
+                    {onReturnWork && !back && currentSub.status !== 'graded' ? (
+                      <Tap onPress={() => setReturning(true)} style={styles.returnButton}>
+                        <Icon name="undo" size={14} color={Maple.navy} />
+                        <Text style={[TypeScale.meta, styles.returnText]}>Return for changes</Text>
+                      </Tap>
+                    ) : null}
                     <Tap
                       hint="Turns the rubric highlights on or off"
                       selected={showHighlights}
@@ -735,6 +759,8 @@ export function TeacherSpeedGraderBoard({
                       <Type role="meta">{vm.activeAssignment.instructions}</Type>
                     </View>
                   ) : null}
+
+                  {back ? <WithLearnerNote work={back} name={currentSub.studentName} /> : null}
 
                   {/* Worked Steps Sheet */}
                   {currentSub.handIn ? (
@@ -786,6 +812,7 @@ export function TeacherSpeedGraderBoard({
                       </Type>
                     </View>
                   )}
+                  <EarlierAnswers answers={earlierAnswers(currentSub)} name={currentSub.studentName} />
                 </View>
 
                 <View style={styles.paperFooter}>
@@ -926,11 +953,12 @@ export function TeacherSpeedGraderBoard({
                 </View>
 
                 <View style={styles.saveActions}>
+                  {back ? <Type role="meta">{`This work is back with ${firstName(currentSub.studentName)}. Mark it once they hand it in again.`}</Type> : null}
                   <Button
                     label="Save & Next Student"
                     icon="check"
                     busy={busy}
-                    disabled={!scored}
+                    disabled={!scored || back !== null}
                     onPress={() => void handleSave(true)}
                   />
                   <Button
@@ -938,7 +966,7 @@ export function TeacherSpeedGraderBoard({
                     variant="secondary"
                     compact
                     busy={busy}
-                    disabled={!scored}
+                    disabled={!scored || back !== null}
                     onPress={() => void handleSave(false)}
                   />
                 </View>
@@ -947,6 +975,20 @@ export function TeacherSpeedGraderBoard({
           </Panel>
         </View>
       )}
+
+      {returning && currentSub && onReturnWork ? (
+        <ReturnBox
+          work={currentSub}
+          title={vm.activeAssignment?.title ?? ''}
+          onClose={() => setReturning(false)}
+          onReturn={async (request) => {
+            marks.send();
+            await marks.settle();
+            await onReturnWork(currentSub.id, request);
+            toast(`Returned to ${currentSub.studentName}.`);
+          }}
+        />
+      ) : null}
 
       {/* Student Feedback Preview Sheet */}
       <Sheet
@@ -1162,6 +1204,8 @@ const styles = StyleSheet.create({
     borderColor: Maple.border,
     backgroundColor: Maple.surface,
   },
+  returnButton: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, minHeight: 34, paddingHorizontal: Space.sm, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.borderStrong, backgroundColor: Maple.surface },
+  returnText: { color: Maple.navy, fontWeight: '600' },
   highlightToggleOn: { backgroundColor: Maple.blueSelected, borderColor: Maple.blueLine },
 
   promptBox: {

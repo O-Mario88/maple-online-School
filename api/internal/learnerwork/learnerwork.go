@@ -75,8 +75,8 @@ func (h *Handler) Mount(r chi.Router) {
 }
 
 // Visible is the rule for which work a learner sees, as the assessments API applies it: published work set for a class
-// they are in or a class space they joined, and what they handed in wherever they are now.
-const Visible = `a.is_published AND a.id IN (SELECT w.assessment_id FROM learner_work(ARRAY[$1::bigint]) w)`
+// they are in or a class space they joined, and what they handed in wherever they are now. Withdrawn work stays with those who had handed it in.
+const Visible = `learner_work_shown(a.id, ARRAY[$1::bigint]) AND a.id IN (SELECT w.assessment_id FROM learner_work(ARRAY[$1::bigint]) w)`
 
 func learner(w http.ResponseWriter, r *http.Request) (identity.User, bool) {
 	user := identity.UserFrom(r.Context())
@@ -112,7 +112,7 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 		SELECT a.id, a.title, a.type,
 		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,class_level_name}', ''), cls.level, ''),
 		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,subject_name}', ''), cls.subject, ''),
-		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,topic_name}', ''), tp.name), a.due_at, a.max_score::float8,
+		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,topic_name}', ''), tp.name), COALESCE(back.hand_in_by, a.due_at), a.max_score::float8,
 		       d.saved_at, sub.status, sub.submitted_at, g.score::float8, g.graded_at,
 		       COALESCE(steps.done, 0)::int, COALESCE(steps.total, 0)::int
 		FROM assessments_assessment a
@@ -132,6 +132,7 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 		LEFT JOIN LATERAL (SELECT id, status, submitted_at FROM assessments_submission
 		                   WHERE assessment_id = a.id AND student_id = $1 ORDER BY id DESC LIMIT 1) sub ON true
 		LEFT JOIN grading_graderecord g ON g.submission_id = sub.id
+		LEFT JOIN work_returns back ON back.submission_id = sub.id AND back.came_back_at IS NULL
 		LEFT JOIN LATERAL (
 			SELECT count(*) FILTER (WHERE c.step ->> 'done' = 'true') AS done, count(*) AS total
 			FROM (SELECT b.checklist_json FROM learner_assignment_briefs b
@@ -186,11 +187,13 @@ func later(a, b *time.Time) bool {
 }
 
 // stateOf is where the learner stands: marked once a mark is recorded (or the work was marked on submission),
-// handed in, a draft kept on Maple, or due.
+// handed in, a draft kept on Maple (as is work returned for changes), or due.
 func stateOf(status *string, score *float64, draft *time.Time) string {
 	switch {
 	case score != nil || (status != nil && *status == "graded"):
 		return "graded"
+	case status != nil && *status == "returned":
+		return "draft"
 	case status != nil:
 		return "submitted"
 	case draft != nil:
@@ -270,7 +273,7 @@ func (h *Handler) saveDraft(w http.ResponseWriter, r *http.Request) {
 	err = h.pool.QueryRow(r.Context(), `
 		INSERT INTO learner_work_drafts (assessment_id, student_id, answers_data, saved_at)
 		SELECT $1, $2, $3, now()
-		WHERE NOT EXISTS (SELECT 1 FROM assessments_submission WHERE assessment_id = $1 AND student_id = $2)
+		WHERE NOT EXISTS (SELECT 1 FROM assessments_submission WHERE assessment_id = $1 AND student_id = $2 AND status <> 'returned')
 		ON CONFLICT (assessment_id, student_id) DO UPDATE SET answers_data = EXCLUDED.answers_data, saved_at = EXCLUDED.saved_at
 		RETURNING saved_at`, id, user.ID, body).Scan(&saved)
 	if errors.Is(err, pgx.ErrNoRows) {

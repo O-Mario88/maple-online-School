@@ -7,7 +7,7 @@ import type { components } from '@/lib/api/schema';
 import { type Identifier, IDENTIFIER_LEVEL, identifierFor, RACE } from '@/lib/cbc';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
 
-export type GradingStatus = 'needs_review' | 'ai_scored' | 'graded';
+export type GradingStatus = 'needs_review' | 'ai_scored' | 'graded' | 'returned';
 export type QueueFilter = 'toGrade' | 'graded' | 'all';
 export type AvatarSource = number | { readonly uri: string };
 
@@ -91,6 +91,28 @@ export interface HandIn {
   readonly files: readonly { readonly key: string; readonly name: string; readonly kind: 'text' | 'image' | 'audio' | 'other'; readonly sizeBytes: number; readonly path: string }[];
 }
 
+/** A mark the teacher has begun, which only they see until they save it. */
+export interface KeptMark {
+  /** Null while no score is given yet. */
+  readonly score: number | null;
+  readonly feedback: string;
+  readonly rubricScores: Readonly<Record<string, number>>;
+  readonly quickComments: readonly string[];
+}
+
+/** One time a hand-in went back for changes, with the work as it was then. */
+export interface ReturnedWork {
+  readonly id: number;
+  readonly note: string;
+  readonly handInBy: string;
+  readonly returnedAt: string;
+  readonly handedInAt: string | null;
+  /** Null while the learner still has it. */
+  readonly cameBackAt: string | null;
+  readonly answerText: string;
+  readonly handIn: HandIn | null;
+}
+
 export interface GradingSubmission {
   readonly id: number;
   readonly assessmentId: number;
@@ -116,6 +138,9 @@ export interface GradingSubmission {
   readonly quickComments: readonly string[];
   /** The rubric the teacher wrote for the work; empty where they wrote none. */
   readonly ownRubric: readonly RubricCriterionDef[];
+  readonly kept: KeptMark | null;
+  /** The times it went back for changes, the first one first. */
+  readonly returns: readonly ReturnedWork[];
 }
 
 export interface GradingViewModel {
@@ -200,6 +225,22 @@ export function initialRubricFor(sub: GradingSubmission): Record<string, number>
   return shareOut(sub.score ?? sub.suggestedScore ?? 0, sub.maxScore, defs);
 }
 
+/** What the marking column opens with: the mark the teacher left unfinished, or else the one given or suggested. */
+export function openingMark(sub: GradingSubmission): { rubric: Record<string, number>; feedback: string; quickComments: readonly string[]; scored: boolean } {
+  const { kept } = sub;
+  if (!kept) return { rubric: initialRubricFor(sub), feedback: sub.feedback, quickComments: sub.quickComments, scored: startsScored(sub) };
+  const as = { ...sub, score: kept.score, rubricScores: kept.score === null ? {} : kept.rubricScores, suggestedScore: null, suggestedMarks: undefined };
+  return { rubric: initialRubricFor(as), feedback: kept.feedback, quickComments: kept.quickComments, scored: kept.score !== null };
+}
+
+/** The answers a learner handed in before the ones on the page, the first one first. */
+export const earlierAnswers = (sub: GradingSubmission): readonly ReturnedWork[] => sub.returns.filter((r) => r.cameBackAt !== null);
+
+/** The return that has the work back with its learner now. */
+export const withLearner = (sub: GradingSubmission): ReturnedWork | null => (sub.status === 'returned' ? (sub.returns.at(-1) ?? null) : null);
+
+export const firstName = (name: string): string => name.trim().split(/\s+/)[0] || 'the learner';
+
 export const sumRubric = (rubric: Readonly<Record<string, number>>): number => Object.values(rubric).reduce((sum, marks) => sum + marks, 0);
 
 export interface OutcomeLevel {
@@ -237,7 +278,11 @@ export function gradeBand(score: number, maxScore: number): { label: string; ton
   return { label: 'D (Needs Support)', tone: 'danger' };
 }
 
+/** Where work stands as the paper says it: a mark kept but not saved is not the learner's yet. */
+export const standingLabel = (sub: GradingSubmission): string => (sub.kept && sub.status !== 'returned' ? 'Not sent yet' : statusLabel(sub.status));
+
 export function statusLabel(status: GradingStatus): string {
+  if (status === 'returned') return 'Returned';
   if (status === 'graded') return 'Graded';
   if (status === 'ai_scored') return 'AI Scored';
   return 'Needs Review';
@@ -264,7 +309,7 @@ export function filterQueue(
 ): GradingSubmission[] {
   const q = query.trim().toLowerCase();
   return submissions.filter((s) => {
-    if (filter === 'toGrade' && s.status === 'graded') return false;
+    if (filter === 'toGrade' && (s.status === 'graded' || s.status === 'returned')) return false;
     if (filter === 'graded' && s.status !== 'graded') return false;
     if (!q) return true;
     return (
@@ -275,7 +320,9 @@ export function filterQueue(
   });
 }
 
-function handInOf(s: components['schemas']['TeacherGradingPage']['submissions'][number]): HandIn | null {
+type Answers = Pick<components['schemas']['TeacherGradingPage']['submissions'][number], 'solution' | 'final_answer' | 'graph' | 'code' | 'code_language' | 'files'>;
+
+function handInOf(s: Answers): HandIn | null {
   if (!s.solution && !s.final_answer && !s.code && s.files.length === 0) return null;
   return {
     solution: s.solution,
@@ -348,6 +395,8 @@ export function fromApi(data: components['schemas']['TeacherGradingPage']): Grad
     rubricScores: s.rubric_scores ?? {},
     quickComments: s.quick_comments ?? [],
     ownRubric,
+    kept: s.draft ? { score: s.draft.score ?? null, feedback: s.draft.feedback, rubricScores: s.draft.rubric_scores, quickComments: s.draft.quick_comments } : null,
+    returns: s.returns.map((r) => ({ id: r.id, note: r.note, handInBy: r.hand_in_by, returnedAt: r.returned_at, handedInAt: r.handed_in_at, cameBackAt: r.came_back_at, answerText: r.answer_text, handIn: handInOf(r) })),
   }));
   return {
     assignments,
@@ -397,6 +446,8 @@ export function fromMock(g: SpeedGrader, dueAt: string = g.dueAt): GradingViewMo
       rubricScores: s.score === null ? shareOut(Math.round(s.maxScore * SAMPLE_STARTING_SHARE), s.maxScore, RUBRIC_DEFS) : {},
       quickComments: status === 'graded' ? ['Great effort!'] : [],
       ownRubric: [],
+      kept: null,
+      returns: [],
     };
   });
   const graded = submissions.filter((s) => s.status === 'graded').length;

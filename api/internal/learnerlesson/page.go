@@ -268,7 +268,7 @@ func (h *Handler) activities(ctx context.Context, learner int64, _ *lessonRow, p
 		SELECT EXISTS (SELECT 1 FROM lesson_note_reads WHERE user_id = $1 AND lesson_id = $2),
 		       EXISTS (SELECT 1 FROM lesson_quick_check_answers WHERE user_id = $1 AND lesson_id = $2),
 		       EXISTS (SELECT 1 FROM practice_attempts WHERE user_id = $1 AND paper_id = $3 AND completed),
-		       EXISTS (SELECT 1 FROM assessments_submission WHERE student_id = $1 AND assessment_id = $4 AND submitted_at IS NOT NULL)`,
+		       EXISTS (SELECT 1 FROM assessments_submission WHERE student_id = $1 AND assessment_id = $4 AND submitted_at IS NOT NULL AND status <> 'returned')`,
 		learner, p.ID, p.PracticePaper, p.Quiz).Scan(&notesRead, &checked, &practised, &quizzed)
 	if err != nil {
 		return fmt.Errorf("read the learner's activities in the lesson: %w", err)

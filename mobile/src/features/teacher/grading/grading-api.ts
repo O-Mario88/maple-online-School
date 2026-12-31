@@ -11,6 +11,9 @@ import { rereadEvery, suggestionUse } from '@/features/teacher/marking/suggestio
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 
+import type { KeptMark } from './grading-data';
+import type { ReturnRequest } from './ReturnWork';
+
 const STALE_MS = 30_000;
 export const TEACHER_GRADING_KEY = ['teacher', 'grading'] as const;
 
@@ -82,11 +85,50 @@ export function versionRead(client: QueryClient, submissionId: number): number |
   return versions.length > 0 ? Math.max(...versions) : undefined;
 }
 
-/** Notes the version just saved, so saving again before the page has read itself afresh is not taken for an old page. */
-export function noteVersion(client: QueryClient, submissionId: number, version: number): void {
+function noteWork(client: QueryClient, submissionId: number, change: Partial<Page['submissions'][number]>): void {
   client.setQueriesData<Page>({ queryKey: TEACHER_GRADING_KEY }, (page) =>
-    page ? { ...page, submissions: page.submissions.map((s) => (s.id === submissionId ? { ...s, version } : s)) } : page,
+    page ? { ...page, submissions: page.submissions.map((s) => (s.id === submissionId ? { ...s, ...change } : s)) } : page,
   );
+}
+
+/**
+ * Notes the version just saved, so saving again before the page has read itself afresh is not taken for an old page. The
+ * mark given ends the one kept.
+ */
+export function noteVersion(client: QueryClient, submissionId: number, version: number): void {
+  noteWork(client, submissionId, { version, draft: null });
+}
+
+/** Keeps a mark the teacher hasn't finished. Only they see it. */
+export function useKeepMark() {
+  const client = useQueryClient();
+  const { mutateAsync } = useMutation({
+    mutationFn: async ({ submissionId, mark }: { submissionId: number; mark: KeptMark }) => {
+      const { data, error } = await api.PUT('/api/v1/teacher/grading/submissions/{id}/draft/', {
+        params: { path: { id: submissionId } },
+        body: { score: mark.score, feedback: mark.feedback, rubric_scores: { ...mark.rubricScores }, quick_comments: [...mark.quickComments], ready: false },
+      });
+      if (error || !data) throw new Error(problem(error, 'Your mark could not be kept. Check your connection.'));
+      return data;
+    },
+    onSuccess: (draft, { submissionId }) => noteWork(client, submissionId, { draft }),
+  });
+  return useCallback(async (submissionId: number, mark: KeptMark) => void (await mutateAsync({ submissionId, mark })), [mutateAsync]);
+}
+
+/** Sends a hand-in back to its learner for changes, with no mark. */
+export function useReturnWork() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ submissionId, note, handInBy }: ReturnRequest & { submissionId: number }) => {
+      const { error } = await api.POST('/api/v1/teacher/grading/submissions/{id}/return/', {
+        params: { path: { id: submissionId } },
+        body: { note, hand_in_by: handInBy },
+      });
+      if (error) throw new Error(problem(error, 'Could not return this work. Try again.'));
+    },
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: TEACHER_GRADING_KEY }), client.invalidateQueries({ queryKey: TEACHER_HOME_KEY })]),
+  });
 }
 
 export function useSaveTeacherGrade() {

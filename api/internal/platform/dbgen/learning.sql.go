@@ -225,7 +225,7 @@ WHERE ((NOT $1::boolean
                            AND m.institution_id = ANY($3::bigint[]))))
        OR ($1::boolean
          AND a.id IN (SELECT w.assessment_id FROM learner_work($4::bigint[]) w)))
-  AND (NOT $5::boolean OR a.is_published)
+  AND (NOT $5::boolean OR a.is_published OR $1::boolean AND learner_work_shown(a.id, $4::bigint[]))
   AND (NOT $6::boolean OR a.created_by_id = $2)
 `
 
@@ -259,7 +259,7 @@ INSERT INTO assessments_assessment (title, instructions, type, source, max_score
 VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8, $9)
 RETURNING id, title, instructions, type, source, max_score, is_published,
           created_at, created_by_id, target_group_id, term_id, topic_id, window_id, due_at,
-          builder_config
+          builder_config, withdrawn_at
 `
 
 type CreateAssessmentParams struct {
@@ -290,6 +290,7 @@ type CreateAssessmentRow struct {
 	WindowID      pgtype.Int8
 	DueAt         pgtype.Timestamptz
 	BuilderConfig []byte
+	WithdrawnAt   pgtype.Timestamptz
 }
 
 func (q *Queries) CreateAssessment(ctx context.Context, arg CreateAssessmentParams) (CreateAssessmentRow, error) {
@@ -321,6 +322,7 @@ func (q *Queries) CreateAssessment(ctx context.Context, arg CreateAssessmentPara
 		&i.WindowID,
 		&i.DueAt,
 		&i.BuilderConfig,
+		&i.WithdrawnAt,
 	)
 	return i, err
 }
@@ -370,6 +372,62 @@ func (q *Queries) CreateSubmission(ctx context.Context, arg CreateSubmissionPara
 	return i, err
 }
 
+const getOwnAssessment = `-- name: GetOwnAssessment :one
+SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_published,
+       a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at,
+       a.builder_config, a.withdrawn_at
+FROM assessments_assessment a
+WHERE a.id = $1 AND a.created_by_id = $2
+`
+
+type GetOwnAssessmentParams struct {
+	ID     int64
+	Author pgtype.Int8
+}
+
+type GetOwnAssessmentRow struct {
+	ID            int64
+	Title         string
+	Instructions  string
+	Type          string
+	Source        string
+	MaxScore      pgtype.Numeric
+	IsPublished   bool
+	CreatedAt     pgtype.Timestamptz
+	CreatedByID   pgtype.Int8
+	TargetGroupID pgtype.Int8
+	TermID        pgtype.Int8
+	TopicID       pgtype.Int8
+	WindowID      pgtype.Int8
+	DueAt         pgtype.Timestamptz
+	BuilderConfig []byte
+	WithdrawnAt   pgtype.Timestamptz
+}
+
+func (q *Queries) GetOwnAssessment(ctx context.Context, arg GetOwnAssessmentParams) (GetOwnAssessmentRow, error) {
+	row := q.db.QueryRow(ctx, getOwnAssessment, arg.ID, arg.Author)
+	var i GetOwnAssessmentRow
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Instructions,
+		&i.Type,
+		&i.Source,
+		&i.MaxScore,
+		&i.IsPublished,
+		&i.CreatedAt,
+		&i.CreatedByID,
+		&i.TargetGroupID,
+		&i.TermID,
+		&i.TopicID,
+		&i.WindowID,
+		&i.DueAt,
+		&i.BuilderConfig,
+		&i.WithdrawnAt,
+	)
+	return i, err
+}
+
 const getSubmissionForGrading = `-- name: GetSubmissionForGrading :one
 SELECT s.id, s.student_id, a.max_score
 FROM assessments_submission s
@@ -406,7 +464,7 @@ func (q *Queries) GetSubmissionForGrading(ctx context.Context, arg GetSubmission
 const getVisibleAssessment = `-- name: GetVisibleAssessment :one
 SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_published,
        a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at,
-       a.builder_config
+       a.builder_config, a.withdrawn_at
 FROM assessments_assessment a
 WHERE a.id = $1
   AND ((NOT $2::boolean
@@ -416,7 +474,7 @@ WHERE a.id = $1
                            AND m.institution_id = ANY($4::bigint[]))))
        OR ($2::boolean
          AND a.id IN (SELECT w.assessment_id FROM learner_work($5::bigint[]) w)))
-  AND (NOT $6::boolean OR a.is_published)
+  AND (NOT $6::boolean OR a.is_published OR $2::boolean AND learner_work_shown(a.id, $5::bigint[]))
 `
 
 type GetVisibleAssessmentParams struct {
@@ -444,6 +502,7 @@ type GetVisibleAssessmentRow struct {
 	WindowID      pgtype.Int8
 	DueAt         pgtype.Timestamptz
 	BuilderConfig []byte
+	WithdrawnAt   pgtype.Timestamptz
 }
 
 func (q *Queries) GetVisibleAssessment(ctx context.Context, arg GetVisibleAssessmentParams) (GetVisibleAssessmentRow, error) {
@@ -472,6 +531,7 @@ func (q *Queries) GetVisibleAssessment(ctx context.Context, arg GetVisibleAssess
 		&i.WindowID,
 		&i.DueAt,
 		&i.BuilderConfig,
+		&i.WithdrawnAt,
 	)
 	return i, err
 }
@@ -778,7 +838,7 @@ func (q *Queries) ListStudentSubmissions(ctx context.Context, arg ListStudentSub
 const listVisibleAssessments = `-- name: ListVisibleAssessments :many
 SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_published,
        a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at,
-       a.builder_config
+       a.builder_config, a.withdrawn_at
 FROM assessments_assessment a
 WHERE ((NOT $1::boolean
          AND (a.created_by_id = $2
@@ -787,7 +847,7 @@ WHERE ((NOT $1::boolean
                            AND m.institution_id = ANY($3::bigint[]))))
        OR ($1::boolean
          AND a.id IN (SELECT w.assessment_id FROM learner_work($4::bigint[]) w)))
-  AND (NOT $5::boolean OR a.is_published)
+  AND (NOT $5::boolean OR a.is_published OR $1::boolean AND learner_work_shown(a.id, $4::bigint[]))
   AND (NOT $6::boolean OR a.created_by_id = $2)
 ORDER BY a.created_at DESC, a.id DESC
 LIMIT $8 OFFSET $7
@@ -820,6 +880,7 @@ type ListVisibleAssessmentsRow struct {
 	WindowID      pgtype.Int8
 	DueAt         pgtype.Timestamptz
 	BuilderConfig []byte
+	WithdrawnAt   pgtype.Timestamptz
 }
 
 func (q *Queries) ListVisibleAssessments(ctx context.Context, arg ListVisibleAssessmentsParams) ([]ListVisibleAssessmentsRow, error) {
@@ -856,6 +917,7 @@ func (q *Queries) ListVisibleAssessments(ctx context.Context, arg ListVisibleAss
 			&i.WindowID,
 			&i.DueAt,
 			&i.BuilderConfig,
+			&i.WithdrawnAt,
 		); err != nil {
 			return nil, err
 		}

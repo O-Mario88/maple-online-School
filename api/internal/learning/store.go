@@ -101,14 +101,48 @@ func (s *PostgresStore) GetAssessment(ctx context.Context, sc Scope, id int64, p
 	return out[0], nil
 }
 
+// mayUse refuses classes the author doesn't teach and library items they can't give to learners.
+func mayUse(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, in NewAssessment) error {
+	if len(in.Spaces) > 0 {
+		own, err := q.CountOwnClassSpaces(ctx, dbgen.CountOwnClassSpacesParams{TeacherID: in.CreatedBy, SpaceIds: in.Spaces})
+		if err != nil {
+			return fmt.Errorf("check class spaces: %w", err)
+		}
+		if own != int64(len(in.Spaces)) {
+			return ErrNotYourClass
+		}
+	}
+	if len(in.SchoolClasses) > 0 {
+		own, err := q.CountOwnSchoolClasses(ctx, dbgen.CountOwnSchoolClassesParams{TeacherID: in.CreatedBy, ClassIds: in.SchoolClasses})
+		if err != nil {
+			return fmt.Errorf("check school classes: %w", err)
+		}
+		if own != int64(len(in.SchoolClasses)) {
+			return ErrNotYourClass
+		}
+	}
+	return workattach.Check(ctx, tx, in.CreatedBy, in.Attached)
+}
+
+// setClasses keeps the classes and class spaces the work is set for.
+func setClasses(ctx context.Context, q *dbgen.Queries, id int64, in NewAssessment) error {
+	if len(in.Spaces) > 0 {
+		if err := q.SetAssessmentSpaces(ctx, dbgen.SetAssessmentSpacesParams{AssessmentID: id, SpaceIds: in.Spaces}); err != nil {
+			return fmt.Errorf("set the assignment's classes: %w", err)
+		}
+	}
+	if len(in.SchoolClasses) > 0 {
+		if err := q.SetAssessmentSchoolClasses(ctx, dbgen.SetAssessmentSchoolClassesParams{AssessmentID: id, ClassIds: in.SchoolClasses}); err != nil {
+			return fmt.Errorf("set the assignment's school classes: %w", err)
+		}
+	}
+	return nil
+}
+
 func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) (Assessment, error) {
 	maxScore, err := toNumeric(in.MaxScore)
 	if err != nil {
 		return Assessment{}, err
-	}
-	cfg := in.BuilderConfig
-	if len(cfg) == 0 {
-		cfg = json.RawMessage(`{}`)
 	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -116,46 +150,19 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := s.q.WithTx(tx)
-	if len(in.Spaces) > 0 {
-		own, err := q.CountOwnClassSpaces(ctx, dbgen.CountOwnClassSpacesParams{TeacherID: in.CreatedBy, SpaceIds: in.Spaces})
-		if err != nil {
-			return Assessment{}, fmt.Errorf("check class spaces: %w", err)
-		}
-		if own != int64(len(in.Spaces)) {
-			return Assessment{}, ErrNotYourClass
-		}
-	}
-	if len(in.SchoolClasses) > 0 {
-		own, err := q.CountOwnSchoolClasses(ctx, dbgen.CountOwnSchoolClassesParams{
-			TeacherID: in.CreatedBy, ClassIds: in.SchoolClasses,
-		})
-		if err != nil {
-			return Assessment{}, fmt.Errorf("check school classes: %w", err)
-		}
-		if own != int64(len(in.SchoolClasses)) {
-			return Assessment{}, ErrNotYourClass
-		}
-	}
-	if err := workattach.Check(ctx, tx, in.CreatedBy, in.Attached); err != nil {
+	if err := mayUse(ctx, tx, q, in); err != nil {
 		return Assessment{}, err
 	}
 	row, err := q.CreateAssessment(ctx, dbgen.CreateAssessmentParams{
 		Title: in.Title, Instructions: in.Instructions, Type: in.Type, Source: "manual_school_test",
 		MaxScore: maxScore, IsPublished: in.IsPublished, CreatedByID: pgtype.Int8{Int64: in.CreatedBy, Valid: true},
-		DueAt: dueTime(in.DueAt), BuilderConfig: cfg,
+		DueAt: dueTime(in.DueAt), BuilderConfig: in.config(),
 	})
 	if err != nil {
 		return Assessment{}, fmt.Errorf("create assignment: %w", err)
 	}
-	if len(in.Spaces) > 0 {
-		if err := q.SetAssessmentSpaces(ctx, dbgen.SetAssessmentSpacesParams{AssessmentID: row.ID, SpaceIds: in.Spaces}); err != nil {
-			return Assessment{}, fmt.Errorf("set the assignment's classes: %w", err)
-		}
-	}
-	if len(in.SchoolClasses) > 0 {
-		if err := q.SetAssessmentSchoolClasses(ctx, dbgen.SetAssessmentSchoolClassesParams{AssessmentID: row.ID, ClassIds: in.SchoolClasses}); err != nil {
-			return Assessment{}, fmt.Errorf("set the assignment's school classes: %w", err)
-		}
+	if err := setClasses(ctx, q, row.ID, in); err != nil {
+		return Assessment{}, err
 	}
 	if row.TopicID, row.TermID, err = align(ctx, q, row.ID, in.Alignment); err != nil {
 		return Assessment{}, err
@@ -378,6 +385,9 @@ func (s *PostgresStore) Grade(ctx context.Context, staffSchools []int64, marker,
 		if err := q.LockSubmission(ctx, submissionID); err != nil {
 			return fmt.Errorf("hold the submission: %w", err)
 		}
+		if err := notReturned(ctx, tx, submissionID); err != nil {
+			return err
+		}
 		before, err := worknotes.MarkBefore(ctx, q, submissionID)
 		if err != nil {
 			return err
@@ -417,7 +427,7 @@ func toAssessment(r dbgen.ListVisibleAssessmentsRow) Assessment {
 		MaxScore: decimalString(r.MaxScore), IsPublished: r.IsPublished, CreatedAt: r.CreatedAt.Time,
 		CreatedBy: optionalID(r.CreatedByID), TargetGroup: optionalID(r.TargetGroupID),
 		Term: optionalID(r.TermID), Topic: optionalID(r.TopicID), Window: optionalID(r.WindowID),
-		DueAt: optionalTime(r.DueAt), BuilderConfig: cfg,
+		DueAt: optionalTime(r.DueAt), BuilderConfig: cfg, WithdrawnAt: optionalTime(r.WithdrawnAt),
 	}
 }
 

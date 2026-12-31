@@ -110,3 +110,69 @@ it('ties a rubric line to a learning outcome, with the level each mark shows (au
   expect(sent.builder_config.rubric[0]).toMatchObject({ outcome_id: 3, weight: line.weight });
   expect(sent.builder_config.rubric.slice(1).every((r) => r.outcome_id === undefined)).toBe(true);
 });
+
+describe('work opened to be changed (audit A27)', () => {
+  const config = {
+    format: 'homework' as const,
+    require_viva: false,
+    allow_late: true,
+    peer_review: false,
+    plagiarism_check: false,
+    allow_resubmit: true,
+    show_model_answer: false,
+    time_limit_minutes: 45,
+    class_ids: [],
+    school_class_ids: [5],
+    attachments: [{ item: 'f1', name: 'My S1 notes', meta: 'S1 · Notes' }],
+    rubric: [
+      { id: 'r1', criteria: 'Method', description: 'Shows each step.', weight: 60, levels: 4 as const },
+      { id: 'r2', criteria: 'Answer', description: 'Is right.', weight: 40, levels: 4 as const },
+    ],
+    curriculum: { country: 'UG', class_level_id: 11, class_level_name: 'Senior 1', subject_id: 2, subject_name: 'Maths', topic_id: 9, topic_name: 'Profit', outcome_ids: [3, 4], outcome_count: 2 },
+    guidance: { mode: 'guided' as const, prompts: { plan: 'What will you find first?' } },
+  };
+  const dueAt = '2027-03-01T20:59:00.000Z';
+  const open = async (standing: 'draft' | 'set' | 'withdrawn', type: 'assignment' | 'test' = 'assignment') => {
+    const onSubmit = jest.fn(async (_payload: unknown, _id?: number) => ({ status: 'ignored' as const }));
+    await render(
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1280, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+        <CreateAssignmentModal
+          visible
+          seed={{ title: 'Profit', instructions: 'Find the profit.', format: 'homework', maxScore: 20, requireViva: false, attachments: config.attachments, saved: { id: 88, standing, type, dueAt, config } }}
+          classes={[
+            { kind: 'space', id: 1, title: 'Another class', detail: '', learnerIds: [8] },
+            { kind: 'school_class', id: 5, title: 'S1', detail: '', learnerIds: [1] },
+          ]}
+          classesLoading={false}
+          classesError={null}
+          libraryItems={[]}
+          busy={false}
+          onClose={jest.fn()}
+          onSubmit={onSubmit}
+        />
+      </SafeAreaProvider>,
+    );
+    return onSubmit;
+  };
+
+  it('opens a draft as it was saved, and sends back everything the teacher left alone', async () => {
+    const onSubmit = await open('draft');
+    expect(screen.getByText('Edit Assignment')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Title'), 'Profit and loss');
+    await fireEvent.press(screen.getByText('Save Draft'));
+    expect(onSubmit).toHaveBeenLastCalledWith({ title: 'Profit and loss', instructions: 'Find the profit.', type: 'assignment', max_score: '20', is_published: false, due_at: dueAt, builder_config: config }, 88);
+    await fireEvent.press(screen.getByText('Publish & Assign'));
+    expect(onSubmit.mock.lastCall?.[0]).toMatchObject({ is_published: true });
+  });
+
+  it('saves set work for its learners, never as a draft, and keeps the kind of work it is', async () => {
+    const onSubmit = await open('set', 'test');
+    expect(screen.queryByText('Save Draft')).toBeNull();
+    expect(screen.queryByText('Publish & Assign')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('No due date'));
+    await fireEvent.press(screen.getByText('Save changes'));
+    const sent = onSubmit.mock.lastCall?.[0] as { is_published: boolean; type: string };
+    expect(sent).toMatchObject({ is_published: true, type: 'test' });
+    expect(sent).not.toHaveProperty('due_at');
+  });
+});

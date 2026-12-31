@@ -326,6 +326,141 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        /**
+         * Delete a draft
+         * @description Only its author, and only a draft that was never set for anybody.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The draft is gone */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The work was set for learners (still_set), or something else uses it (in_use) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Change an assignment
+         * @description Saves the whole assignment again. Only its author. Publishing a draft, or work that was withdrawn, tells its learners as setting it does. A change to work already set tells those who have not handed it in. Once somebody has, its marks, format, rubric, topic and classes stand, and classes can only be added.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewAssessment"];
+                };
+            };
+            responses: {
+                /** @description The assignment as it is now */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Assessment"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Learners have handed it in (handed_in), or set work was sent as a draft (still_set) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/assessments/assessment/{id}/withdraw/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw set work
+         * @description Only its author. Learners who have not handed it in are told why, with their parents, and stop seeing it. Those who have keep it and its mark. It can be changed and set again.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Withdrawn */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The work is not set for anybody now (not_set) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -21355,6 +21490,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/submissions/{id}/returns/{return}/files/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                return: number;
+                key: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Open a file of a hand-in as it was when it was returned
+         * @description Only for the teacher who set the work.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    return: number;
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/subjects/": {
         parameters: {
             query?: never;
@@ -28967,6 +29151,72 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/submissions/{id}/return/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Return a hand-in for changes
+         * @description Gives no mark. The learner is told what to change and by when, and can hand the work in again. The work as it was is kept beside the new one. Parents hear that it came back, without the note.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                        /** Format: date-time */
+                        hand_in_by: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The work is back with the learner */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The work has a mark (marked), or is back with the learner already (returned) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -75843,6 +76093,15 @@ export interface components {
              */
             due_at: string | null;
             questions: components["schemas"]["Question"][];
+            /** @description How the work was built, as its author sent it */
+            builder_config?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: date-time
+             * @description When its teacher took set work back; null for a draft and for work that is set
+             */
+            withdrawn_at: string | null;
             /** @description On creating published work: how many learners it reaches, each counted once */
             learners_reached?: number;
         };
@@ -82951,6 +83210,8 @@ export interface components {
             thread_id: number | null;
         };
         AssignmentWork: {
+            /** @description What the teacher asked to be changed, while the learner has the work back */
+            returned: components["schemas"]["WorkReturned"] | null;
             ref: string;
             /** @description Names the words as they are here; a save sends it in If-Match */
             version: string;
@@ -83022,6 +83283,37 @@ export interface components {
             /** Format: date-time */
             saved_at: string | null;
         };
+        WorkReturned: {
+            note: string;
+            /** Format: date-time */
+            hand_in_by: string;
+            /** Format: date-time */
+            returned_at: string;
+        };
+        /** @description One time a hand-in went back for changes, with the work as it was then. */
+        WorkReturn: {
+            /** Format: int64 */
+            id: number;
+            note: string;
+            /** Format: date-time */
+            hand_in_by: string;
+            /** Format: date-time */
+            returned_at: string;
+            /** Format: date-time */
+            handed_in_at: string | null;
+            /**
+             * Format: date-time
+             * @description Null while the learner still has it
+             */
+            came_back_at: string | null;
+            answer_text: string;
+            solution: string;
+            final_answer: string;
+            graph: string;
+            code: string;
+            code_language: string;
+            files: components["schemas"]["AssignmentFile"][];
+        };
         TeacherAnswerStep: {
             question: string;
             working: string;
@@ -83029,6 +83321,8 @@ export interface components {
             highlight: string;
         };
         TeacherGradingSubmission: {
+            /** @description The times the work went back for changes, the first one first */
+            returns: components["schemas"]["WorkReturn"][];
             /** @description The marking assistant's suggestion for the work as it stands, or null where nobody asked */
             suggestion: components["schemas"]["MarkingSuggestion"] | null;
             /** Format: int64 */
@@ -83041,7 +83335,7 @@ export interface components {
             student_email: string;
             avatar_url: string;
             /** @enum {string} */
-            status: "needs_review" | "ai_scored" | "graded";
+            status: "needs_review" | "ai_scored" | "graded" | "returned";
             /** Format: date-time */
             submitted_at: string | null;
             filename: string;

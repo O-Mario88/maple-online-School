@@ -439,7 +439,7 @@ SELECT count(*)::int AS total,
 FROM assessments_submission s
 JOIN assessments_assessment a ON a.id = s.assessment_id
 WHERE a.created_by_id = $1
-  AND s.status <> 'graded'
+  AND s.status NOT IN ('graded', 'returned') -- returned work is the learner's to do
   AND NOT EXISTS (SELECT 1 FROM grading_graderecord g WHERE g.submission_id = s.id)
   -- Workspace, as ListTeacherGradingAssignments: the school of the work's term or group.
   AND ($2::bigint = 0

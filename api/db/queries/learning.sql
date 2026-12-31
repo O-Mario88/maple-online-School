@@ -30,13 +30,13 @@ WHERE ((NOT sqlc.arg(as_learner)::boolean
                            AND m.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))))
        OR (sqlc.arg(as_learner)::boolean
          AND a.id IN (SELECT w.assessment_id FROM learner_work(sqlc.arg(learner_ids)::bigint[]) w)))
-  AND (NOT sqlc.arg(published_only)::boolean OR a.is_published)
+  AND (NOT sqlc.arg(published_only)::boolean OR a.is_published OR sqlc.arg(as_learner)::boolean AND learner_work_shown(a.id, sqlc.arg(learner_ids)::bigint[]))
   AND (NOT sqlc.arg(mine_only)::boolean OR a.created_by_id = sqlc.arg(viewer_id));
 
 -- name: ListVisibleAssessments :many
 SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_published,
        a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at,
-       a.builder_config
+       a.builder_config, a.withdrawn_at
 FROM assessments_assessment a
 WHERE ((NOT sqlc.arg(as_learner)::boolean
          AND (a.created_by_id = sqlc.arg(viewer_id)
@@ -45,7 +45,7 @@ WHERE ((NOT sqlc.arg(as_learner)::boolean
                            AND m.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))))
        OR (sqlc.arg(as_learner)::boolean
          AND a.id IN (SELECT w.assessment_id FROM learner_work(sqlc.arg(learner_ids)::bigint[]) w)))
-  AND (NOT sqlc.arg(published_only)::boolean OR a.is_published)
+  AND (NOT sqlc.arg(published_only)::boolean OR a.is_published OR sqlc.arg(as_learner)::boolean AND learner_work_shown(a.id, sqlc.arg(learner_ids)::bigint[]))
   AND (NOT sqlc.arg(mine_only)::boolean OR a.created_by_id = sqlc.arg(viewer_id))
 ORDER BY a.created_at DESC, a.id DESC
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
@@ -53,7 +53,7 @@ LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 -- name: GetVisibleAssessment :one
 SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_published,
        a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at,
-       a.builder_config
+       a.builder_config, a.withdrawn_at
 FROM assessments_assessment a
 WHERE a.id = sqlc.arg(id)
   AND ((NOT sqlc.arg(as_learner)::boolean
@@ -63,14 +63,21 @@ WHERE a.id = sqlc.arg(id)
                            AND m.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))))
        OR (sqlc.arg(as_learner)::boolean
          AND a.id IN (SELECT w.assessment_id FROM learner_work(sqlc.arg(learner_ids)::bigint[]) w)))
-  AND (NOT sqlc.arg(published_only)::boolean OR a.is_published);
+  AND (NOT sqlc.arg(published_only)::boolean OR a.is_published OR sqlc.arg(as_learner)::boolean AND learner_work_shown(a.id, sqlc.arg(learner_ids)::bigint[]));
+
+-- name: GetOwnAssessment :one
+SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_published,
+       a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at,
+       a.builder_config, a.withdrawn_at
+FROM assessments_assessment a
+WHERE a.id = sqlc.arg(id) AND a.created_by_id = sqlc.arg(author);
 
 -- name: CreateAssessment :one
 INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published, created_by_id, created_at, due_at, builder_config)
 VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8, $9)
 RETURNING id, title, instructions, type, source, max_score, is_published,
           created_at, created_by_id, target_group_id, term_id, topic_id, window_id, due_at,
-          builder_config;
+          builder_config, withdrawn_at;
 
 -- name: CountOwnClassSpaces :one
 SELECT count(*)

@@ -75,14 +75,16 @@ WITH reached AS (
     SELECT e.student_id FROM assessment_classes t
     JOIN classes_classenrollment e ON e.enrolled_class_id = t.class_id AND e.status = 'active'
     WHERE t.assessment_id = $5
+), told AS (
+    SELECT student_id FROM reached WHERE NOT (student_id = ANY($6::bigint[]))
 )
 INSERT INTO inbox_notifications (user_id, kind, title, body, link)
 SELECT r.student_id, 'assignment', 'New work: ' || $1::text, $2::text, $3::text
-FROM reached r
+FROM told r
 UNION ALL
 SELECT DISTINCT pp.user_id, 'assignment', 'New work for ' || split_part(u.full_name, ' ', 1) || ': ' || $1::text,
        $2::text, $4::text || r.student_id
-FROM reached r
+FROM told r
 JOIN accounts_user u ON u.id = r.student_id
 JOIN accounts_studentprofile sp ON sp.user_id = r.student_id
 JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
@@ -91,15 +93,16 @@ WHERE parent_takes(pp.user_id, 'assignment')
 `
 
 type AddWorkSetNotificationsParams struct {
-	Work         string
-	Body         string
-	LearnerLink  string
-	ParentLink   string
-	AssessmentID int64
+	Work           string
+	Body           string
+	LearnerLink    string
+	ParentLink     string
+	AssessmentID   int64
+	ExceptLearners []int64
 }
 
-// Each learner the work reaches once, and each parent the school has approved, once for each of their children. The
-// parent's link ends with the learner, so it opens on that child.
+// Each learner the work reaches once, less those in except_learners, and each parent the school has approved, once for
+// each of their children. The parent's link ends with the learner, so it opens on that child.
 func (q *Queries) AddWorkSetNotifications(ctx context.Context, arg AddWorkSetNotificationsParams) error {
 	_, err := q.db.Exec(ctx, addWorkSetNotifications,
 		arg.Work,
@@ -107,6 +110,7 @@ func (q *Queries) AddWorkSetNotifications(ctx context.Context, arg AddWorkSetNot
 		arg.LearnerLink,
 		arg.ParentLink,
 		arg.AssessmentID,
+		arg.ExceptLearners,
 	)
 	return err
 }
@@ -415,6 +419,57 @@ func (q *Queries) TellReadingSet(ctx context.Context, arg TellReadingSetParams) 
 		arg.DueDate,
 		arg.Teacher,
 		arg.Finish,
+	)
+	return err
+}
+
+const tellWorkLearners = `-- name: TellWorkLearners :exec
+WITH reached AS (
+    SELECT l.student_id FROM assessment_classes t JOIN class_space_learners l ON l.space_id = t.space_id
+    WHERE t.assessment_id = $7
+    UNION
+    SELECT e.student_id FROM assessment_classes t
+    JOIN classes_classenrollment e ON e.enrolled_class_id = t.class_id AND e.status = 'active'
+    WHERE t.assessment_id = $7
+), told AS (
+    SELECT student_id FROM reached WHERE NOT (student_id = ANY($8::bigint[]))
+)
+INSERT INTO inbox_notifications (user_id, kind, title, body, link)
+SELECT r.student_id, 'assignment', $1::text || $2::text, $3::text, $4::text
+FROM told r
+UNION ALL
+SELECT DISTINCT pp.user_id, 'assignment', $5::text || split_part(u.full_name, ' ', 1) || ': ' || $2::text,
+       $3::text, $6::text || r.student_id
+FROM told r
+JOIN accounts_user u ON u.id = r.student_id
+JOIN accounts_studentprofile sp ON sp.user_id = r.student_id
+JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
+JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+WHERE parent_takes(pp.user_id, 'assignment')
+`
+
+type TellWorkLearnersParams struct {
+	LearnerTitle   string
+	Work           string
+	Body           string
+	LearnerLink    string
+	ParentTitle    string
+	ParentLink     string
+	AssessmentID   int64
+	ExceptLearners []int64
+}
+
+// The learners the work reaches, less those in except_learners, and their approved parents, once for each child.
+func (q *Queries) TellWorkLearners(ctx context.Context, arg TellWorkLearnersParams) error {
+	_, err := q.db.Exec(ctx, tellWorkLearners,
+		arg.LearnerTitle,
+		arg.Work,
+		arg.Body,
+		arg.LearnerLink,
+		arg.ParentTitle,
+		arg.ParentLink,
+		arg.AssessmentID,
+		arg.ExceptLearners,
 	)
 	return err
 }

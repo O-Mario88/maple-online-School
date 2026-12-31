@@ -105,8 +105,14 @@ func (h *Handler) handIn(ctx context.Context, tx pgx.Tx, id int64, in draftIn) (
 		return false, err
 	}
 	same, err := alreadyIn(ctx, tx, b, content)
-	if err != nil || same {
+	if err != nil {
 		return false, err
+	}
+	if same && b.work.Returned != nil {
+		return false, errUnchanged
+	}
+	if same {
+		return false, nil
 	}
 	if err := b.refuses(); err != nil {
 		return false, err
@@ -159,6 +165,10 @@ func record(ctx context.Context, tx pgx.Tx, b brief, content []byte, ids []int64
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM learner_work_drafts WHERE assessment_id = $1 AND student_id = $2`, *b.assessment, b.learner); err != nil {
 		return fmt.Errorf("clear the draft: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE work_returns t SET came_back_at = now() FROM assessments_submission s
+		WHERE s.id = t.submission_id AND s.assessment_id = $1 AND s.student_id = $2 AND t.came_back_at IS NULL`, *b.assessment, b.learner); err != nil {
+		return fmt.Errorf("close the return: %w", err)
 	}
 	return worknotes.HandedIn(ctx, tx, *b.assessment, b.learner)
 }

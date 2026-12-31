@@ -32,8 +32,10 @@ import {
   computeDueDate,
   type CreateAssignmentPayload,
   type CurriculumAlignmentRef,
+  curriculumToSend,
   DUE_PRESETS,
-  type DuePreset,
+  type DueChoice,
+  dueOf,
   type DueTimeChoice,
   formatDueSummary,
   formatOptionByKey,
@@ -42,13 +44,15 @@ import {
   normalizeRubricWeights,
   publishedLine,
   type RubricRow,
+  savedClassKeys,
+  type SavedWork,
   startingChoice,
   studentsLabel,
   TIME_LIMIT_OPTIONS,
   totalRubricWeight,
   withOutcomes,
 } from './assignment-builder-data';
-import { NO_STEPS, type StepsChoice } from './learning-steps';
+import { type StepsChoice, stepsOf } from './learning-steps';
 import { LearningStepsCard } from './LearningStepsCard';
 import { RubricLineDrawer } from './RubricLineDrawer';
 
@@ -59,6 +63,8 @@ export interface CreateAssignmentDraftSeed {
   readonly maxScore?: number;
   readonly requireViva?: boolean;
   readonly attachments?: readonly AssignmentAttachment[];
+  /** The work being changed; left out for a new one. */
+  readonly saved?: SavedWork;
 }
 
 interface ModalProps {
@@ -72,7 +78,7 @@ interface ModalProps {
   busy: boolean;
   onClose: () => void;
   /** Saves the work once however often it is pressed, and says how many learners published work went to. */
-  onSubmit: (payload: CreateAssignmentPayload) => Promise<Submitted<SavedAssignment>>;
+  onSubmit: (payload: CreateAssignmentPayload, id?: number) => Promise<Submitted<SavedAssignment>>;
 }
 
 export function CreateAssignmentModal({
@@ -87,7 +93,7 @@ export function CreateAssignmentModal({
   onSubmit,
 }: ModalProps) {
   if (!visible) return null;
-  const seedKey = `${seed?.title ?? ''}|${seed?.format ?? 'homework'}|${seed?.maxScore ?? 100}`;
+  const seedKey = `${seed?.saved?.id ?? ''}|${seed?.title ?? ''}|${seed?.format ?? 'homework'}|${seed?.maxScore ?? 100}`;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.scrim}>
@@ -123,29 +129,33 @@ function CreateAssignmentDialogBody({
 
   const initialFmt: AssessmentFormatKey = seed?.format ?? 'homework';
   const initialViva = seed?.requireViva ?? true;
+  const saved = seed?.saved;
+  const config = saved?.config ?? {};
+  /** Learners have this work now, so it is saved for them or not at all. */
+  const isSet = saved?.standing === 'set';
 
   const [format, setFormat] = useState<AssessmentFormatKey>(initialFmt);
   const [title, setTitle] = useState(seed?.title ?? '');
   const [instructions, setInstructions] = useState(seed?.instructions ?? '');
-  const [steps, setSteps] = useState<StepsChoice>(NO_STEPS);
-  const [duePreset, setDuePreset] = useState<DuePreset>('one_week');
+  const [steps, setSteps] = useState<StepsChoice>(() => stepsOf(config.guidance));
+  const [duePreset, setDuePreset] = useState<DueChoice>(() => dueOf(saved));
   const [dueTime, setDueTime] = useState<DueTimeChoice>('23:59');
   const [attachments, setAttachments] = useState<AssignmentAttachment[]>([...(seed?.attachments ?? [])]);
 
   const [requireViva, setRequireViva] = useState(initialViva);
-  const [allowLate, setAllowLate] = useState(false);
-  const [peerReview, setPeerReview] = useState(false);
+  const [allowLate, setAllowLate] = useState(config.allow_late ?? false);
+  const [peerReview, setPeerReview] = useState(config.peer_review ?? false);
 
   const [maxScoreText, setMaxScoreText] = useState(String(seed?.maxScore ?? 100));
-  const [timeLimitMinutes, setTimeLimitMinutes] = useState<number | null>(null);
-  const [plagiarismCheck, setPlagiarismCheck] = useState(true);
-  const [allowResubmit, setAllowResubmit] = useState(false);
-  const [showModelAnswer, setShowModelAnswer] = useState(true);
+  const [timeLimitMinutes, setTimeLimitMinutes] = useState<number | null>(config.time_limit_minutes ?? null);
+  const [plagiarismCheck, setPlagiarismCheck] = useState(config.plagiarism_check ?? true);
+  const [allowResubmit, setAllowResubmit] = useState(config.allow_resubmit ?? false);
+  const [showModelAnswer, setShowModelAnswer] = useState(config.show_model_answer ?? true);
 
-  const [rubric, setRubric] = useState<RubricRow[]>(() => generateRubricFor(initialFmt, initialViva));
+  const [rubric, setRubric] = useState<RubricRow[]>(() => (saved ? (config.rubric ?? []).map((r, i) => ({ ...r, id: r.id || `saved-${i}`, levels: r.levels ?? 4 })) : generateRubricFor(initialFmt, initialViva)));
 
   const [classQuery, setClassQuery] = useState('');
-  const [selectedClasses, setSelectedClasses] = useState<Record<string, boolean> | null>(null);
+  const [selectedClasses, setSelectedClasses] = useState<Record<string, boolean> | null>(() => (saved ? savedClassKeys(config) : null));
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Inline sub-forms inside the floating dialog (avoids nested Modals on web/native)
@@ -171,10 +181,10 @@ function CreateAssignmentDialogBody({
     () => progLevels.flatMap((l) => l.classes),
     [progLevels],
   );
-  const [currClassId, setCurrClassId] = useState<number | null>(null);
-  const [currSubjectId, setCurrSubjectId] = useState<number | null>(null);
-  const [currTopicId, setCurrTopicId] = useState<number | null>(null);
-  const [currOutcomeIds, setCurrOutcomeIds] = useState<number[]>([]);
+  const [currClassId, setCurrClassId] = useState<number | null>(config.curriculum?.class_level_id ?? null);
+  const [currSubjectId, setCurrSubjectId] = useState<number | null>(config.curriculum?.subject_id ?? null);
+  const [currTopicId, setCurrTopicId] = useState<number | null>(config.curriculum?.topic_id ?? null);
+  const [currOutcomeIds, setCurrOutcomeIds] = useState<number[]>([...(config.curriculum?.outcome_ids ?? [])]);
   const selectedProgClass = allProgClasses.find((c) => c.id === currClassId) ?? null;
   const selectedProgSubject = selectedProgClass?.subjects.find((s) => s.id === currSubjectId) ?? null;
   const currTopics = useTopics(currClassId, currSubjectId);
@@ -312,7 +322,8 @@ function CreateAssignmentDialogBody({
     setAddingAttach(false);
   };
 
-  const dueISO = useMemo(() => computeDueDate(duePreset, dueTime), [duePreset, dueTime]);
+  const savedDue = saved?.dueAt ?? null;
+  const dueISO = useMemo(() => (duePreset === 'kept' ? savedDue : computeDueDate(duePreset, dueTime)), [duePreset, dueTime, savedDue]);
   const dueSummary = useMemo(() => formatDueSummary(dueISO), [dueISO]);
   const totalWeight = totalRubricWeight(rubric);
   const activeFormat = formatOptionByKey(format);
@@ -345,23 +356,27 @@ function CreateAssignmentDialogBody({
       classes: chosenClasses,
       attachments,
       rubric,
-      curriculum: curriculumRef,
+      curriculum: curriculumToSend(curriculumRef, config.curriculum, { level: currClassId, subject: currSubjectId, topic: currTopicId, outcomes: currOutcomeIds }),
       steps,
+      // Work of a kind this form doesn't offer, such as a test, stays that kind while its format does.
+      type: saved && format === initialFmt ? saved.type : undefined,
     });
     if (built.error || !built.payload) {
       setSubmitError(built.error ?? 'Check your assignment details.');
       return;
     }
-    const saved = await onSubmit(built.payload);
-    if (saved.status === 'ignored') return;
-    if (saved.status === 'failed') {
-      setSubmitError(saved.error.message);
+    const sent = await onSubmit(built.payload, saved?.id);
+    if (sent.status === 'ignored') return;
+    if (sent.status === 'failed') {
+      setSubmitError(sent.error.message);
       return;
     }
     toast(
-      publishNow
-        ? publishedLine(built.payload.title, saved.value.learnersReached ?? totalStudentsReached, chosenClasses.length)
-        : `Saved "${built.payload.title}" as draft.`,
+      isSet || (saved?.standing === 'withdrawn' && !publishNow)
+        ? `Saved your changes to “${built.payload.title}”.`
+        : publishNow
+          ? publishedLine(built.payload.title, sent.value.learnersReached ?? totalStudentsReached, chosenClasses.length)
+          : `Saved "${built.payload.title}" as draft.`,
     );
     onClose();
   };
@@ -372,14 +387,14 @@ function CreateAssignmentDialogBody({
       <View style={styles.dialogHead}>
         <View style={styles.flexOne}>
           <View style={styles.headTitleRow}>
-            <Type role="cardTitle">Create Assignment</Type>
+            <Type role="cardTitle">{saved ? 'Edit Assignment' : 'Create Assignment'}</Type>
             <Badge label={activeFormat.title} tone="info" />
           </View>
           <Type role="meta">
-            Configure format, instructions, rubric, and target classes.
+            {isSet ? 'Learners who haven’t handed it in are told that you changed it.' : 'Configure format, instructions, rubric, and target classes.'}
           </Type>
         </View>
-        <Tap label="Close Create Assignment" onPress={onClose} style={styles.closeBtn}>
+        <Tap label={saved ? 'Close Edit Assignment' : 'Close Create Assignment'} onPress={onClose} style={styles.closeBtn}>
           <Icon name="close" size={16} color={Maple.navy} />
         </Tap>
       </View>
@@ -600,6 +615,11 @@ function CreateAssignmentDialogBody({
                   <Type role="meta">{dueSummary}</Type>
                 </View>
                 <View style={styles.chipWrap}>
+                  {savedDue && dueOf(saved) === 'kept' ? (
+                    <Tap label="Keep the due time" selected={duePreset === 'kept'} onPress={() => setDuePreset('kept')} style={[styles.chip, duePreset === 'kept' && styles.chipOn]}>
+                      <Text style={[TypeScale.meta, { color: duePreset === 'kept' ? Maple.blue : Maple.body }]}>{formatDueSummary(savedDue)}</Text>
+                    </Tap>
+                  ) : null}
                   {DUE_PRESETS.map((p) => {
                     const on = duePreset === p.key;
                     return (
@@ -613,7 +633,7 @@ function CreateAssignmentDialogBody({
                       </Tap>
                     );
                   })}
-                  {duePreset !== 'none'
+                  {duePreset !== 'none' && duePreset !== 'kept'
                     ? (
                         [
                           { key: '17:00', label: '5:00 PM' },
@@ -930,20 +950,26 @@ function CreateAssignmentDialogBody({
         ) : null}
         <Button label="Cancel" variant="secondary" compact onPress={onClose} />
         <View style={styles.footRight}>
-          <Button
-            label="Save Draft"
-            variant="secondary"
-            compact
-            busy={busy}
-            onPress={() => void handleSave(false)}
-          />
-          <Button
-            label="Publish & Assign"
-            icon="send"
-            compact
-            busy={busy}
-            onPress={() => void handleSave(true)}
-          />
+          {isSet ? (
+            <Button label="Save changes" icon="check" compact busy={busy} onPress={() => void handleSave(true)} />
+          ) : (
+            <>
+              <Button
+                label={saved?.standing === 'withdrawn' ? 'Save changes' : 'Save Draft'}
+                variant="secondary"
+                compact
+                busy={busy}
+                onPress={() => void handleSave(false)}
+              />
+              <Button
+                label="Publish & Assign"
+                icon="send"
+                compact
+                busy={busy}
+                onPress={() => void handleSave(true)}
+              />
+            </>
+          )}
         </View>
       </View>
     </View>

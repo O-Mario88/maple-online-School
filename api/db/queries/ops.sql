@@ -28,9 +28,9 @@ WITH learners AS (
     -- Work set by the learner's own class teachers at the school.
     SELECT DISTINCT l.student_id, a.id AS assessment_id, a.due_at,
            (SELECT min(s.submitted_at) FROM assessments_submission s
-            WHERE s.assessment_id = a.id AND s.student_id = l.student_id AND s.status IN ('submitted', 'graded')) AS submitted_at,
+            WHERE s.assessment_id = a.id AND s.student_id = l.student_id AND s.status IN ('submitted', 'graded', 'returned')) AS submitted_at,
            EXISTS (SELECT 1 FROM assessments_submission s
-                   WHERE s.assessment_id = a.id AND s.student_id = l.student_id AND s.status IN ('submitted', 'graded')) AS done
+                   WHERE s.assessment_id = a.id AND s.student_id = l.student_id AND s.status IN ('submitted', 'graded', 'returned')) AS done
     FROM learners l
     JOIN classes_classenrollment e ON e.student_id = l.student_id AND e.status = 'active'
     JOIN classes_class c ON c.id = e.enrolled_class_id AND c.institution_id = sqlc.arg(school)

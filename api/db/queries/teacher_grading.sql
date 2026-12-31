@@ -29,7 +29,7 @@ WHERE a.created_by_id = $1
        OR EXISTS (SELECT 1 FROM assessment_classes wa JOIN classes_class wc ON wc.id = wa.class_id
                   WHERE wa.assessment_id = a.id AND wc.institution_id = sqlc.arg(workspace_school)::bigint))
 ORDER BY
-    (SELECT COUNT(*) FROM assessments_submission s WHERE s.assessment_id = a.id AND s.status <> 'graded') DESC,
+    (SELECT COUNT(*) FROM assessments_submission s WHERE s.assessment_id = a.id AND s.status NOT IN ('graded', 'returned')) DESC,
     a.created_at DESC,
     a.id ASC
 LIMIT 40;

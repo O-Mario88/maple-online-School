@@ -17,11 +17,13 @@ interface MomentBoxProps {
   readonly onChange: (to: Moment) => void;
   /** The first day that can be chosen, YYYY-MM-DD. */
   readonly min: string;
+  /** Names the year too, for a time that may be in the next one. */
+  readonly year?: boolean;
 }
 
-export function MomentBox({ label, value, onChange, min }: MomentBoxProps) {
+export function MomentBox({ label, value, onChange, min, year = false }: MomentBoxProps) {
   const [open, setOpen] = useState(false);
-  const words = momentLabel(value);
+  const words = year ? momentLabel(value).replace(' · ', ` ${value.day.slice(0, 4)} · `) : momentLabel(value);
   return (
     <View style={ui.stackTight}>
       <Text style={ui.label}>{label}</Text>

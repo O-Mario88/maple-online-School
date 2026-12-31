@@ -411,8 +411,8 @@ func TestUnsupportedMethodsAreNotForwardedToDjango(t *testing.T) {
 	w := newWorld(t)
 	school := w.school("Method School")
 	teacher := w.person("teacher", "subject_teacher", school)
-	if code, _ := w.call(teacher, http.MethodDelete, assessmentsURL+"1/", nil); code != http.StatusMethodNotAllowed {
-		t.Fatalf("DELETE on an owned path: want 405, got %d", code)
+	if code, _ := w.call(teacher, http.MethodPut, assessmentsURL+"1/", nil); code != http.StatusMethodNotAllowed {
+		t.Fatalf("PUT on an owned path: want 405, got %d", code)
 	}
 }
 

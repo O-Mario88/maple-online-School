@@ -128,6 +128,7 @@ describe('teacher grading speed-grader helpers', () => {
           levels: {},
           draft: null,
           suggestion: null,
+          returns: [],
         },
         {
           id: 11,
@@ -158,6 +159,7 @@ describe('teacher grading speed-grader helpers', () => {
           levels: {},
           draft: null,
           suggestion: null,
+          returns: [],
         },
       ],
     });
@@ -201,7 +203,7 @@ describe('the board and the other teacher samples', () => {
   });
 
   it('keeps what a learner handed in from their workspace, and nothing for other work', () => {
-    const page = (over: object) => ({ assignments: [], active_assignment: null, counts: { to_grade: 1, graded: 0, total: 1 }, submissions: [{ id: 1, assessment_id: 1, student_id: 1, student_name: 'Daniel', student_email: '', avatar_url: '', status: 'needs_review', submitted_at: null, filename: '', answer_text: 'x', solution: '', final_answer: '', graph: '', code: '', code_language: '', files: [], steps: [], score: null, suggested_score: null, max_score: 20, feedback: '', graded_at: null, rubric_scores: {}, quick_comments: [], ...over }] }) as unknown as Parameters<typeof fromApi>[0];
+    const page = (over: object) => ({ assignments: [], active_assignment: null, counts: { to_grade: 1, graded: 0, total: 1 }, submissions: [{ id: 1, assessment_id: 1, student_id: 1, student_name: 'Daniel', student_email: '', avatar_url: '', status: 'needs_review', submitted_at: null, filename: '', answer_text: 'x', solution: '', final_answer: '', graph: '', code: '', code_language: '', files: [], steps: [], score: null, suggested_score: null, max_score: 20, feedback: '', graded_at: null, rubric_scores: {}, quick_comments: [], returns: [], ...over }] }) as unknown as Parameters<typeof fromApi>[0];
 
     const typed = fromApi(page({ solution: 'Area', files: [{ key: 'scans', name: 'Pages.pdf', kind: 'image', size_bytes: 900, path: '/p' }] })).submissions[0].handIn;
 
@@ -252,6 +254,7 @@ describe('work nobody has marked yet', () => {
           levels: {},
           draft: null,
           suggestion: null,
+          returns: [],
           ...over,
         },
       ],

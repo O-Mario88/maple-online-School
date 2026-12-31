@@ -177,9 +177,18 @@ func (f File) OfTypedWords() bool { return f.Key == keySolution }
 
 // SubmittedFiles is a hand-in's files with where the teacher who set the work opens each.
 func SubmittedFiles(submission int64, files []File) []File {
+	return filesUnder(fmt.Sprintf("%s%d/files/", pathSubmissions, submission), files)
+}
+
+// ReturnedFiles are the files of a hand-in as it was when it was returned, each with the path its teacher opens it at.
+func ReturnedFiles(submission, returned int64, files []File) []File {
+	return filesUnder(fmt.Sprintf("%s%d/returns/%d/files/", pathSubmissions, submission, returned), files)
+}
+
+func filesUnder(path string, files []File) []File {
 	out := make([]File, 0, len(files))
 	for _, f := range files {
-		f.Path = fmt.Sprintf("%s%d/files/%s", pathSubmissions, submission, f.Key)
+		f.Path = path + f.Key
 		out = append(out, f)
 	}
 	return out

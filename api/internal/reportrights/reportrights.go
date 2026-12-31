@@ -41,7 +41,7 @@ const supported = `
 	    ORDER BY c.id = $2 DESC, EXISTS (SELECT 1 FROM classes_classenrollment e
 	      WHERE e.enrolled_class_id = c.id AND e.status = 'active' AND e.student_id = sub.student_id) DESC, ac.id
 	    LIMIT 1) set_in ON true
-	  WHERE sub.student_id = ANY($5) AND sub.submitted_at IS NOT NULL AND sub.status IN ('submitted', 'graded')
+	  WHERE sub.student_id = ANY($5) AND sub.submitted_at IS NOT NULL AND sub.status IN ('submitted', 'graded', 'returned')
 	    AND (a.created_by_id = $1 OR EXISTS (SELECT 1 FROM grading_graderecord g WHERE g.submission_id = sub.id AND g.marked_by_id = $1))
 	    AND CASE WHEN $3 = 0 THEN set_in.class = $2
 	             WHEN COALESCE(t.subject_id, set_in.subject) IS NULL THEN set_in.class = $2 AND (SELECT here FROM taught)

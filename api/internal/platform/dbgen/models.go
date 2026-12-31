@@ -535,6 +535,7 @@ type AssessmentsAssessment struct {
 	Title         string
 	DueAt         pgtype.Timestamptz
 	BuilderConfig []byte
+	WithdrawnAt   pgtype.Timestamptz
 }
 
 type AssessmentsAssessmentwindow struct {
@@ -9094,6 +9095,18 @@ type WhtLedger struct {
 	CreatedAt      pgtype.Timestamptz
 	ExpenseRef     pgtype.Text
 	PayeeName      string
+}
+
+type WorkReturn struct {
+	ID           int64
+	SubmissionID int64
+	Note         string
+	HandInBy     pgtype.Timestamptz
+	Answers      []byte
+	HandedInAt   pgtype.Timestamptz
+	ReturnedByID pgtype.Int8
+	ReturnedAt   pgtype.Timestamptz
+	CameBackAt   pgtype.Timestamptz
 }
 
 type YearEndAdjustment struct {

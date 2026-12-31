@@ -101,6 +101,15 @@ type Work struct {
 	Thinking *Thinking `json:"thinking"`
 	// Version names the words as they are here; a save sends it back in If-Match.
 	Version string `json:"version"`
+	// Returned is what the teacher asked to be changed, while the learner has the work back; null otherwise.
+	Returned *Returned `json:"returned"`
+}
+
+// Returned is why a hand-in came back and when it is wanted again.
+type Returned struct {
+	Note       string    `json:"note"`
+	HandInBy   time.Time `json:"hand_in_by"`
+	ReturnedAt time.Time `json:"returned_at"`
 }
 
 func (h *Handler) getWork(w http.ResponseWriter, r *http.Request) {

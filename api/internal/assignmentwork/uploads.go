@@ -318,11 +318,31 @@ func (h *Handler) openSubmittedFile(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// openReturnedFile opens one of the files of a hand-in as it was when it was returned, for the teacher who set the work.
+func (h *Handler) openReturnedFile(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	err := pgx.ErrNoRows
+	id, bad := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	returned, worse := strconv.ParseInt(chi.URLParam(r, "return"), 10, 64)
+	if bad == nil && worse == nil {
+		err = h.serveKept(ctx, w, chi.URLParam(r, "key"), `SELECT t.answers, s.student_id FROM work_returns t JOIN assessments_submission s ON s.id = t.submission_id
+			JOIN assessments_assessment a ON a.id = s.assessment_id WHERE s.id = $1 AND a.created_by_id = $2 AND t.id = $3`, id, identity.UserFrom(ctx).ID, returned)
+	}
+	if err != nil {
+		fail(w, "open a returned file", err)
+	}
+}
+
 func (h *Handler) serveSubmitted(ctx context.Context, w http.ResponseWriter, submission, teacher int64, key string) error {
+	return h.serveKept(ctx, w, key, `SELECT s.answers_data, s.student_id FROM assessments_submission s JOIN assessments_assessment a ON a.id = s.assessment_id
+		WHERE s.id = $1 AND a.created_by_id = $2 AND s.status <> 'in_progress'`, submission, teacher)
+}
+
+// serveKept opens a file of a hand-in kept in the row query finds, which is the work and whose it is.
+func (h *Handler) serveKept(ctx context.Context, w http.ResponseWriter, key, query string, args ...any) error {
 	var raw []byte
 	var learnerID int64
-	if err := h.pool.QueryRow(ctx, `SELECT s.answers_data, s.student_id FROM assessments_submission s JOIN assessments_assessment a ON a.id = s.assessment_id
-		WHERE s.id = $1 AND a.created_by_id = $2 AND s.status <> 'in_progress'`, submission, teacher).Scan(&raw, &learnerID); err != nil {
+	if err := h.pool.QueryRow(ctx, query, args...).Scan(&raw, &learnerID); err != nil {
 		return fmt.Errorf("find the hand-in: %w", err)
 	}
 	var in handedIn

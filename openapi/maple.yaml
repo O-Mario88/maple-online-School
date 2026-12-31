@@ -131,6 +131,55 @@ paths:
               schema: { $ref: "#/components/schemas/Assessment" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      summary: Change an assignment
+      description: >-
+        Saves the whole assignment again. Only its author. Publishing a draft, or work that was withdrawn, tells its learners as
+        setting it does. A change to work already set tells those who have not handed it in. Once somebody has, its marks, format,
+        rubric, topic and classes stand, and classes can only be added.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewAssessment" } } }
+      responses:
+        "200":
+          description: The assignment as it is now
+          content: { application/json: { schema: { $ref: "#/components/schemas/Assessment" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "Learners have handed it in (handed_in), or set work was sent as a draft (still_set)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      summary: Delete a draft
+      description: Only its author, and only a draft that was never set for anybody.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "204": { description: The draft is gone }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "The work was set for learners (still_set), or something else uses it (in_use)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/assessments/assessment/{id}/withdraw/:
+    post:
+      summary: Withdraw set work
+      description: >-
+        Only its author. Learners who have not handed it in are told why, with their parents, and stop seeing it. Those who have keep
+        it and its mark. It can be changed and set again.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, maxLength: 500 } } } } }
+      responses:
+        "204": { description: Withdrawn }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "The work is not set for anybody now (not_set)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/assessments/attachments/:
     get:
       summary: What a teacher can attach to an assignment
@@ -7723,6 +7772,18 @@ paths:
         "200": { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/submissions/{id}/returns/{return}/files/{key}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: return, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: key, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Open a file of a hand-in as it was when it was returned
+      description: Only for the teacher who set the work.
+      responses:
+        "200": { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/subjects/:
     get:
       summary: The signed-in learner's Subject Library
@@ -10773,6 +10834,26 @@ paths:
         "409":
           description: The work was marked again since the page read it (changed)
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/teacher/grading/submissions/{id}/return/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+    post:
+      summary: Return a hand-in for changes
+      description: >-
+        Gives no mark. The learner is told what to change and by when, and can hand the work in again. The work as it was is kept
+        beside the new one. Parents hear that it came back, without the note.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [note, hand_in_by], properties: { note: { type: string, maxLength: 1000 }, hand_in_by: { type: string, format: date-time } } } } }
+      responses:
+        "204": { description: The work is back with the learner }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "The work has a mark (marked), or is back with the learner already (returned)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/teacher/grading/submissions/{id}/draft/:
     parameters:
       - { $ref: "#/components/parameters/TeacherWorkspace" }
@@ -32498,7 +32579,7 @@ components:
         correct_answer: { type: string, description: Staff only }
     Assessment:
       type: object
-      required: [id, title, instructions, type, source, max_score, is_published, created_at, created_by, due_at, questions]
+      required: [id, title, instructions, type, source, max_score, is_published, created_at, created_by, due_at, questions, withdrawn_at]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
@@ -32517,6 +32598,8 @@ components:
         questions:
           type: array
           items: { $ref: "#/components/schemas/Question" }
+        builder_config: { type: object, additionalProperties: true, description: "How the work was built, as its author sent it" }
+        withdrawn_at: { type: [string, "null"], format: date-time, description: "When its teacher took set work back; null for a draft and for work that is set" }
         learners_reached: { type: integer, description: "On creating published work: how many learners it reaches, each counted once" }
     AssignmentClasses:
       type: object
@@ -39038,8 +39121,9 @@ components:
         thread_id: { type: integer, format: int64, nullable: true, description: The learner's conversation with this teacher }
     AssignmentWork:
       type: object
-      required: [ref, assessment_id, title, subject, subtitle, kind, due_at, scenario, competency, competency_tag, steps, diagram, graph, resources, solution, final_answer, code, code_language, code_filename, expected_output, expected_output_hint, checklist, uploads, files, viva, attempts_used, attempts_max, assessment_label, rubric, weight, status, editable, closed, receipt_code, submitted_at, saved_at, thinking, version]
+      required: [ref, assessment_id, title, subject, subtitle, kind, due_at, scenario, competency, competency_tag, steps, diagram, graph, resources, solution, final_answer, code, code_language, code_filename, expected_output, expected_output_hint, checklist, uploads, files, viva, attempts_used, attempts_max, assessment_label, rubric, weight, status, editable, closed, receipt_code, submitted_at, saved_at, thinking, version, returned]
       properties:
+        returned: { nullable: true, allOf: [{ $ref: "#/components/schemas/WorkReturned" }], description: "What the teacher asked to be changed, while the learner has the work back" }
         ref: { type: string }
         version: { type: string, description: Names the words as they are here; a save sends it in If-Match }
         assessment_id: { type: integer, format: int64, nullable: true }
@@ -39078,6 +39162,31 @@ components:
         receipt_code: { type: string }
         submitted_at: { type: string, format: date-time, nullable: true }
         saved_at: { type: string, format: date-time, nullable: true }
+    WorkReturned:
+      type: object
+      required: [note, hand_in_by, returned_at]
+      properties:
+        note: { type: string }
+        hand_in_by: { type: string, format: date-time }
+        returned_at: { type: string, format: date-time }
+    WorkReturn:
+      type: object
+      description: One time a hand-in went back for changes, with the work as it was then.
+      required: [id, note, hand_in_by, returned_at, handed_in_at, came_back_at, answer_text, solution, final_answer, graph, code, code_language, files]
+      properties:
+        id: { type: integer, format: int64 }
+        note: { type: string }
+        hand_in_by: { type: string, format: date-time }
+        returned_at: { type: string, format: date-time }
+        handed_in_at: { type: [string, "null"], format: date-time }
+        came_back_at: { type: [string, "null"], format: date-time, description: Null while the learner still has it }
+        answer_text: { type: string }
+        solution: { type: string }
+        final_answer: { type: string }
+        graph: { type: string }
+        code: { type: string }
+        code_language: { type: string }
+        files: { type: array, items: { $ref: "#/components/schemas/AssignmentFile" } }
     TeacherAnswerStep:
       type: object
       required: [question, working, answer, highlight]
@@ -39088,8 +39197,9 @@ components:
         highlight: { type: string }
     TeacherGradingSubmission:
       type: object
-      required: [id, assessment_id, student_id, student_name, student_email, avatar_url, status, submitted_at, filename, answer_text, solution, final_answer, graph, code, code_language, files, steps, score, suggested_score, max_score, feedback, graded_at, rubric_scores, levels, quick_comments, version, draft, suggestion]
+      required: [id, assessment_id, student_id, student_name, student_email, avatar_url, status, submitted_at, filename, answer_text, solution, final_answer, graph, code, code_language, files, steps, score, suggested_score, max_score, feedback, graded_at, rubric_scores, levels, quick_comments, version, draft, suggestion, returns]
       properties:
+        returns: { type: array, items: { $ref: "#/components/schemas/WorkReturn" }, description: "The times the work went back for changes, the first one first" }
         suggestion: { nullable: true, allOf: [{ $ref: "#/components/schemas/MarkingSuggestion" }], description: "The marking assistant's suggestion for the work as it stands, or null where nobody asked" }
         id: { type: integer, format: int64 }
         assessment_id: { type: integer, format: int64 }
@@ -39097,7 +39207,7 @@ components:
         student_name: { type: string }
         student_email: { type: string }
         avatar_url: { type: string }
-        status: { type: string, enum: [needs_review, ai_scored, graded] }
+        status: { type: string, enum: [needs_review, ai_scored, graded, returned] }
         submitted_at: { type: [string, "null"], format: date-time }
         filename: { type: string }
         answer_text: { type: string }

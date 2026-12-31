@@ -34,6 +34,9 @@ type Store interface {
 	ListAssessments(ctx context.Context, sc Scope, publishedOnly, withAnswers, mineOnly bool, page Paging) ([]Assessment, int64, error)
 	GetAssessment(ctx context.Context, sc Scope, id int64, publishedOnly, withAnswers bool) (Assessment, error)
 	CreateAssessment(ctx context.Context, in NewAssessment) (Assessment, error)
+	UpdateAssessment(ctx context.Context, id int64, in NewAssessment) (Assessment, error)
+	Withdraw(ctx context.Context, author, id int64, reason string) error
+	DeleteDraft(ctx context.Context, author, id int64) error
 	ListStudentSubmissions(ctx context.Context, studentID int64, page Paging) ([]Submission, int64, error)
 	ListStaffSubmissions(ctx context.Context, schools []int64, page Paging) ([]Submission, int64, error)
 	Submit(ctx context.Context, a Assessment, studentID int64, answers map[string]json.RawMessage) (Submission, error)
@@ -62,6 +65,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get("/api/v1/assessments/assessment/", h.listAssessments)
 		r.Post("/api/v1/assessments/assessment/", h.createAssessment)
 		r.Get("/api/v1/assessments/assessment/{id}/", h.getAssessment)
+		r.Patch("/api/v1/assessments/assessment/{id}/", h.updateAssessment)
+		r.Delete("/api/v1/assessments/assessment/{id}/", h.deleteDraft)
+		r.Post("/api/v1/assessments/assessment/{id}/withdraw/", h.withdraw)
 		r.Get("/api/v1/assessments/attachments/", h.attachable)
 		r.Get("/api/v1/assessments/submission/", h.listSubmissions)
 		r.Post("/api/v1/assessments/submission/", h.submit)
@@ -169,31 +175,14 @@ func (h *Handler) createAssessment(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
 		return
 	}
-	in, problem := validateAssessment(req, user.ID)
+	in, problem := validateAssessment(req, user.ID, time.Now())
 	if problem != "" {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", problem)
 		return
 	}
 	a, err := h.store.CreateAssessment(r.Context(), in)
-	if errors.Is(err, ErrNotYourClass) {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose classes you teach.")
-		return
-	}
-	if errors.Is(err, ErrNobodyReached) {
-		httpx.WriteError(w, http.StatusBadRequest, "no_learners",
-			"Nobody would receive this yet. Choose a class with learners in it, or save it as a draft.")
-		return
-	}
-	if errors.Is(err, workattach.ErrNotTheirs) {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "One of the attachments can't be given to learners. Choose your own files, your school's or Maple's published ones.")
-		return
-	}
-	if errors.Is(err, errUnknownTopic) || errors.Is(err, errOtherOutcomes) {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose the topic and its learning outcomes from the curriculum.")
-		return
-	}
 	if err != nil {
-		serverError(w, "create assignment", err)
+		writeWorkError(w, "create assignment", err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusCreated, a)
@@ -227,7 +216,8 @@ func queryID(r *http.Request, name string) int64 {
 	return id
 }
 
-func validateAssessment(req createAssessmentRequest, author int64) (NewAssessment, string) {
+// validateAssessment reads the work as sent. A due time before now is refused.
+func validateAssessment(req createAssessmentRequest, author int64, now time.Time) (NewAssessment, string) {
 	title := strings.TrimSpace(req.Title)
 	instructions := strings.TrimSpace(req.Instructions)
 	kind := strings.TrimSpace(req.Type)
@@ -250,7 +240,7 @@ func validateAssessment(req createAssessmentRequest, author int64) (NewAssessmen
 		}
 		maxScore = v
 	}
-	due, problem := parseDue(req.DueAt, time.Now())
+	due, problem := parseDue(req.DueAt, now)
 	if problem != "" {
 		return NewAssessment{}, problem
 	}
@@ -525,7 +515,7 @@ func (h *Handler) grade(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, ErrScoreTooHigh):
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Score is above the assignment's maximum.")
 	case err != nil:
-		serverError(w, "grade", err)
+		writeWorkError(w, "grade", err)
 	case created:
 		httpx.WriteJSON(w, http.StatusCreated, g)
 	default:

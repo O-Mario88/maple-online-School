@@ -66,6 +66,7 @@ function pageFrom(w: Sample, thinking: Thinking | null): WorkPage {
     rubric: [],
     weight: w.weight,
     status: 'draft',
+    returned: null,
     editable: true,
     closed: false,
     receipt_code: '',

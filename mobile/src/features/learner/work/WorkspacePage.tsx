@@ -11,6 +11,7 @@ import type { DeviceCopy } from '@/lib/work/device-copy';
 import { InstructionsCard, ResourcesCard } from './BriefCards';
 import { EditorCard } from './EditorCard';
 import { ChecklistCard, DetailsCard, FilesCard } from './SideCards';
+import { ReturnedCard } from './ReturnedCard';
 import { SubmitReview } from './SubmitReview';
 import { ThinkFirst } from './ThinkFirst';
 import type { UnsentDraft } from './useAutosave';
@@ -80,6 +81,7 @@ export function WorkspacePage({ work, actions, copy }: { work: WorkPage; actions
   return (
     <PageScroll style={styles.page} contentContainerStyle={[styles.content, phone && styles.contentPhone]} keyboardShouldPersistTaps="handled">
       <WorkHead s={s} tab={tab} onTab={onTab} phone={phone} />
+      {work.returned ? <ReturnedCard returned={work.returned} /> : null}
       {width >= DESKTOP ? (
         <View style={styles.columns}>
           <View style={styles.left}>{brief}</View>

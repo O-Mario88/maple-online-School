@@ -6,8 +6,8 @@ FROM assessments_assessment a LEFT JOIN accounts_user u ON u.id = a.created_by_i
 WHERE a.id = $1;
 
 -- name: AddWorkSetNotifications :exec
--- Each learner the work reaches once, and each parent the school has approved, once for each of their children. The
--- parent's link ends with the learner, so it opens on that child.
+-- Each learner the work reaches once, less those in except_learners, and each parent the school has approved, once for
+-- each of their children. The parent's link ends with the learner, so it opens on that child.
 WITH reached AS (
     SELECT l.student_id FROM assessment_classes t JOIN class_space_learners l ON l.space_id = t.space_id
     WHERE t.assessment_id = sqlc.arg(assessment_id)
@@ -15,14 +15,16 @@ WITH reached AS (
     SELECT e.student_id FROM assessment_classes t
     JOIN classes_classenrollment e ON e.enrolled_class_id = t.class_id AND e.status = 'active'
     WHERE t.assessment_id = sqlc.arg(assessment_id)
+), told AS (
+    SELECT student_id FROM reached WHERE NOT (student_id = ANY(sqlc.arg(except_learners)::bigint[]))
 )
 INSERT INTO inbox_notifications (user_id, kind, title, body, link)
 SELECT r.student_id, 'assignment', 'New work: ' || sqlc.arg(work)::text, sqlc.arg(body)::text, sqlc.arg(learner_link)::text
-FROM reached r
+FROM told r
 UNION ALL
 SELECT DISTINCT pp.user_id, 'assignment', 'New work for ' || split_part(u.full_name, ' ', 1) || ': ' || sqlc.arg(work)::text,
        sqlc.arg(body)::text, sqlc.arg(parent_link)::text || r.student_id
-FROM reached r
+FROM told r
 JOIN accounts_user u ON u.id = r.student_id
 JOIN accounts_studentprofile sp ON sp.user_id = r.student_id
 JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
@@ -153,3 +155,28 @@ JOIN accounts_studentprofile sp ON sp.user_id = r.student_id
 JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
 JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
 WHERE sqlc.arg(assignment_type)::text = 'required' AND parent_takes(pp.user_id, 'assignment');
+
+-- name: TellWorkLearners :exec
+-- The learners the work reaches, less those in except_learners, and their approved parents, once for each child.
+WITH reached AS (
+    SELECT l.student_id FROM assessment_classes t JOIN class_space_learners l ON l.space_id = t.space_id
+    WHERE t.assessment_id = sqlc.arg(assessment_id)
+    UNION
+    SELECT e.student_id FROM assessment_classes t
+    JOIN classes_classenrollment e ON e.enrolled_class_id = t.class_id AND e.status = 'active'
+    WHERE t.assessment_id = sqlc.arg(assessment_id)
+), told AS (
+    SELECT student_id FROM reached WHERE NOT (student_id = ANY(sqlc.arg(except_learners)::bigint[]))
+)
+INSERT INTO inbox_notifications (user_id, kind, title, body, link)
+SELECT r.student_id, 'assignment', sqlc.arg(learner_title)::text || sqlc.arg(work)::text, sqlc.arg(body)::text, sqlc.arg(learner_link)::text
+FROM told r
+UNION ALL
+SELECT DISTINCT pp.user_id, 'assignment', sqlc.arg(parent_title)::text || split_part(u.full_name, ' ', 1) || ': ' || sqlc.arg(work)::text,
+       sqlc.arg(body)::text, sqlc.arg(parent_link)::text || r.student_id
+FROM told r
+JOIN accounts_user u ON u.id = r.student_id
+JOIN accounts_studentprofile sp ON sp.user_id = r.student_id
+JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
+JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+WHERE parent_takes(pp.user_id, 'assignment');

@@ -34,6 +34,7 @@ const (
 	pathSubmissionID = pathGrading + "submissions/{id}/"
 	pathDraft        = pathSubmissionID + "draft/"
 	pathMarks        = pathSubmissionID + "marks/"
+	pathReturn       = pathSubmissionID + "return/"
 	pathSuggestion   = pathSubmissionID + "suggestion/"
 	pathRelease      = pathGrading + "assignments/{id}/release/"
 )
@@ -105,6 +106,8 @@ type SubmissionItem struct {
 	Levels map[string]string `json:"levels"`
 	// Suggestion is the marking assistant's suggestion for the work as it stands, or null. No learner is sent it.
 	Suggestion *markassist.View `json:"suggestion"`
+	// Returns are the times the work went back for changes, the first one first, each with the work as it was.
+	Returns []Return `json:"returns"`
 }
 
 type GradingResponse struct {
@@ -155,6 +158,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Delete(pathDraft, h.dropDraft)
 		r.With(h.askLimit).Post(pathSuggestion, h.suggest)
 		r.Get(pathMarks, h.marks)
+		r.Post(pathReturn, h.returnWork)
 		r.Post(pathRelease, h.release)
 	})
 }
@@ -284,6 +288,11 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		failed(w, err)
 		return
 	}
+	returned, err := returnsOf(ctx, h.pool, active.ID)
+	if err != nil {
+		failed(w, err)
+		return
+	}
 	assists, err := markassist.OfAssignment(ctx, q, active.ID)
 	if err != nil {
 		failed(w, err)
@@ -321,6 +330,8 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 			v := int(math.Round(sr.GradeScore))
 			score = &v
 			resp.Counts.Graded++
+		} else if sr.Status == statusReturned {
+			status = statusReturned
 		} else {
 			resp.Counts.ToGrade++
 			// Only the server's own record makes work "AI scored"; nothing the hand-in says about itself does.
@@ -385,6 +396,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 			Draft:         drafts[sr.ID],
 			Levels:        levels,
 			Suggestion:    assist,
+			Returns:       append([]Return{}, returned[sr.ID]...),
 		})
 	}
 

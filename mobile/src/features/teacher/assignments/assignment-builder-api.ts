@@ -12,6 +12,7 @@ import { useSubmit } from '@/lib/api/use-submit';
 import type { Assessment } from '@/lib/learning/types';
 
 import type { AssignableClass, AssignmentAttachment, CreateAssignmentPayload } from './assignment-builder-data';
+import type { EndAssignment } from './EndWork';
 
 export type AssessmentWithConfig = Assessment & {
   builder_config?: Record<string, unknown>;
@@ -53,34 +54,52 @@ export function useAttachable(level: number | null, subject: number | null, enab
   });
 }
 
-/** Saves one piece of work per press, however fast the button is pressed twice. */
-export function usePublishTeacherAssignment() {
-  const client = useQueryClient();
-  return useSubmit(
-    async (body: CreateAssignmentPayload, key): Promise<SavedAssignment> => {
-      const { curriculum, rubric, ...rest } = body.builder_config;
-      const { data, error } = await api.POST('/api/v1/assessments/assessment/', {
-        params: { header: { 'Idempotency-Key': key } },
-        body: {
-          ...body,
-          builder_config: {
-            ...rest,
-            class_ids: [...rest.class_ids],
-            school_class_ids: [...rest.school_class_ids],
-            rubric: rubric.map((r) => ({ ...r })),
-            attachments: rest.attachments.map((a) => ({ ...a })),
-            ...(curriculum ? { curriculum: { ...curriculum, outcome_ids: [...curriculum.outcome_ids] } } : {}),
-          },
-        },
-      });
-      if (error || !data) throw new Error(problem(error, 'Could not save assignment.'));
-      return { id: data.id, learnersReached: data.learners_reached ?? null };
+function bodyOf(work: CreateAssignmentPayload) {
+  const { curriculum, rubric, ...rest } = work.builder_config;
+  return {
+    ...work,
+    builder_config: {
+      ...rest,
+      class_ids: [...rest.class_ids],
+      school_class_ids: [...rest.school_class_ids],
+      rubric: rubric.map((r) => ({ ...r })),
+      attachments: rest.attachments.map((a) => ({ ...a })),
+      ...(curriculum ? { curriculum: { ...curriculum, outcome_ids: [...curriculum.outcome_ids] } } : {}),
     },
-    () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: ['assignments'] }),
-        client.invalidateQueries({ queryKey: TEACHER_GRADING_KEY }),
-        client.invalidateQueries({ queryKey: TEACHER_HOME_KEY }),
-      ]),
-  );
+  };
+}
+
+/** Every page that lists the teacher's work reads it again. */
+const useWorkChanged = () => {
+  const client = useQueryClient();
+  return () => Promise.all([['assignments'], TEACHER_GRADING_KEY, TEACHER_HOME_KEY].map((queryKey) => client.invalidateQueries({ queryKey })));
+};
+
+/** Saves one piece of work per press, however fast the button is pressed twice; with an id, over the work it names. */
+export function useSaveTeacherAssignment() {
+  return useSubmit(async ({ work, id }: { work: CreateAssignmentPayload; id?: number }, key): Promise<SavedAssignment> => {
+    const body = bodyOf(work);
+    const { data, error } = id
+      ? await api.PATCH('/api/v1/assessments/assessment/{id}/', { params: { path: { id } }, body })
+      : await api.POST('/api/v1/assessments/assessment/', { params: { header: { 'Idempotency-Key': key } }, body });
+    if (error || !data) throw new Error(problem(error, 'Could not save assignment.'));
+    return { id: data.id, learnersReached: data.learners_reached ?? null };
+  }, useWorkChanged());
+}
+
+/** Taking set work back, and throwing a draft away. Each rejects with the server's reason. */
+export function useEndAssignment(): EndAssignment {
+  const changed = useWorkChanged();
+  return {
+    withdraw: async (id, reason) => {
+      const { error } = await api.POST('/api/v1/assessments/assessment/{id}/withdraw/', { params: { path: { id } }, body: { reason } });
+      if (error) throw new Error(problem(error, 'Could not withdraw this assignment. Try again.'));
+      await changed();
+    },
+    remove: async (id) => {
+      const { error } = await api.DELETE('/api/v1/assessments/assessment/{id}/', { params: { path: { id } } });
+      if (error) throw new Error(problem(error, 'Could not delete this draft. Try again.'));
+      await changed();
+    },
+  };
 }

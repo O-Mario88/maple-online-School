@@ -203,6 +203,10 @@ func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
 		saved, err = give(r.Context(), tx, user.ID, sub, in)
 		return err
 	})
+	if errors.Is(err, errReturnedAlready) {
+		httpx.WriteError(w, http.StatusConflict, "returned", "This work is back with the learner. Mark it once they hand it in again.")
+		return
+	}
 	if errors.Is(err, errOldPage) {
 		httpx.WriteError(w, http.StatusConflict, "changed", "This work was marked again since you opened it. Reload the page to see the newer mark.")
 		return
@@ -321,6 +325,13 @@ func give(ctx context.Context, tx pgx.Tx, teacher int64, sub handIn, in markIn) 
 	}
 	if err := q.LockSubmission(ctx, sub.id); err != nil {
 		return out, fmt.Errorf("hold the submission: %w", err)
+	}
+	var status string
+	if err := tx.QueryRow(ctx, `SELECT status FROM assessments_submission WHERE id = $1`, sub.id).Scan(&status); err != nil {
+		return out, fmt.Errorf("read where the work stands: %w", err)
+	}
+	if status == statusReturned {
+		return out, errReturnedAlready
 	}
 	var same bool
 	err = tx.QueryRow(ctx, `
@@ -552,7 +563,7 @@ func readyDrafts(ctx context.Context, tx pgx.Tx, assessment int64) ([]readyDraft
 	rows, err := tx.Query(ctx, `
 		SELECT d.submission_id, d.score::int, d.teacher_feedback, d.rubric_scores, d.quick_comments, d.rubric_levels, d.change_reason
 		FROM mark_drafts d JOIN assessments_submission s ON s.id = d.submission_id
-		WHERE s.assessment_id = $1 AND d.ready ORDER BY d.submission_id FOR UPDATE OF s, d`, assessment)
+		WHERE s.assessment_id = $1 AND d.ready AND s.status <> 'returned' ORDER BY d.submission_id FOR UPDATE OF s, d`, assessment)
 	if err != nil {
 		return nil, fmt.Errorf("read the finished drafts: %w", err)
 	}

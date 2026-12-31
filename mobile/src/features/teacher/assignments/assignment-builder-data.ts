@@ -79,6 +79,31 @@ export function startingChoice(classes: readonly AssignableClass[]): AssignableC
   return classes.filter((c) => c.learnerIds.length > 0).slice(0, STARTING_CLASSES);
 }
 
+/** The classes work was set for, by the keys the form ticks them with. */
+export const savedClassKeys = (config: Partial<AssignmentBuilderConfig>): Record<string, boolean> =>
+  Object.fromEntries([...(config.class_ids ?? []).map((id) => `space-${id}`), ...(config.school_class_ids ?? []).map((id) => `school_class-${id}`)].map((key) => [key, true]));
+
+/** Work a teacher opened to change, as it was saved. */
+export interface SavedWork {
+  readonly id: number;
+  readonly standing: 'draft' | 'set' | 'withdrawn';
+  readonly type: AssessmentType;
+  readonly dueAt: string | null;
+  readonly config: Partial<AssignmentBuilderConfig>;
+}
+
+/** The curriculum chosen, or the saved one word for word while the choice is still the same. */
+export function curriculumToSend(chosen: CurriculumAlignmentRef | undefined, saved: CurriculumAlignmentRef | undefined, picked: { level: number | null; subject: number | null; topic: number | null; outcomes: readonly number[] }): CurriculumAlignmentRef | undefined {
+  if (!saved) return chosen;
+  const same =
+    picked.level === saved.class_level_id &&
+    picked.subject === saved.subject_id &&
+    picked.topic === (saved.topic_id ?? null) &&
+    picked.outcomes.length === saved.outcome_ids.length &&
+    picked.outcomes.every((id) => saved.outcome_ids.includes(id));
+  return same ? saved : chosen;
+}
+
 export const publishedLine = (title: string, learners: number, classes: number): string =>
   `Published “${title}” to ${studentsLabel(learners)} in ${classesLabel(classes)}.`;
 
@@ -95,6 +120,11 @@ export interface CurriculumAlignmentRef {
 }
 
 export interface RecentAssignmentItem {
+  /** Set work its teacher took back. It can be set again. */
+  readonly isWithdrawn?: boolean;
+  /** The kind of work the server has it as, and how it was built. */
+  readonly type?: string;
+  readonly config?: Partial<AssignmentBuilderConfig>;
   readonly id: number;
   readonly title: string;
   readonly instructions: string;
@@ -135,10 +165,12 @@ export function curriculumAlignmentLabel(c?: CurriculumAlignmentRef | null): str
   return parts.join(' · ');
 }
 
+export type AssessmentType = 'assignment' | 'quiz' | 'test' | 'exam' | 'exercise';
+
 export interface CreateAssignmentPayload {
   readonly title: string;
   readonly instructions: string;
-  readonly type: 'assignment' | 'quiz';
+  readonly type: AssessmentType;
   readonly max_score: string;
   readonly is_published: boolean;
   readonly due_at?: string;
@@ -214,6 +246,15 @@ export const ASSESSMENT_FORMATS: readonly AssessmentFormatOption[] = [
 
 export type DuePreset = 'tomorrow' | 'three_days' | 'one_week' | 'two_weeks' | 'none';
 export type DueTimeChoice = '17:00' | '23:59';
+/** `kept` is the time saved work already has. */
+export type DueChoice = DuePreset | 'kept';
+
+/** The due time saved work opens with: its own, unless it has passed and learners are yet to be given the work. */
+export function dueOf(saved: Pick<SavedWork, 'dueAt' | 'standing'> | undefined, now = new Date()): DueChoice {
+  if (!saved) return 'one_week';
+  if (saved.dueAt === null) return 'none';
+  return saved.standing === 'set' || Date.parse(saved.dueAt) > now.getTime() ? 'kept' : 'one_week';
+}
 
 export const DUE_PRESETS: readonly { key: DuePreset; label: string; days: number | null }[] = [
   { key: 'tomorrow', label: 'Tomorrow', days: 1 },
@@ -388,6 +429,8 @@ export function buildAssignmentPayload(input: {
   rubric: readonly RubricRow[];
   curriculum?: CurriculumAlignmentRef;
   steps?: StepsChoice;
+  /** The kind saved work already is; left out, its format says. */
+  type?: AssessmentType;
 }): { payload?: CreateAssignmentPayload; error?: string } {
   const title = input.title.trim();
   const instructions = input.instructions.trim();
@@ -412,7 +455,7 @@ export function buildAssignmentPayload(input: {
     payload: {
       title,
       instructions,
-      type: apiTypeForFormat(input.format),
+      type: input.type ?? apiTypeForFormat(input.format),
       max_score: String(Math.round(input.maxScore)),
       is_published: input.isPublished,
       ...(input.dueAt ? { due_at: input.dueAt } : {}),
