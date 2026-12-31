@@ -164,6 +164,8 @@ type ActivityInput struct {
 	Format *string `json:"format"`
 	// Reading is what a book report is on (reading.go). Left out, an edit keeps what is stored.
 	Reading *ReadingInput `json:"reading"`
+	// Video is what a video-based activity is on (video.go). Left out, an edit keeps what is stored.
+	Video *VideoInput `json:"video"`
 	// FollowUpRule is what should follow the activity once it is marked (follow_up_rule.go).
 	FollowUpRule *FollowUpRule `json:"follow_up_rule"`
 	Publish      bool          `json:"publish"`
@@ -181,6 +183,9 @@ func CheckActivity(in ActivityInput) (ActivityInput, error) {
 	}
 	in.Kind = kind
 	if in, err = checkReading(in); err != nil {
+		return in, err
+	}
+	if in, err = checkVideo(in); err != nil {
 		return in, err
 	}
 	if kind == KindIntegration {

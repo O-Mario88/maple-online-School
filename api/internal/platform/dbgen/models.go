@@ -413,6 +413,14 @@ type ActivityTemplate struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type ActivityVideo struct {
+	ActivityID int64
+	ItemID     pgtype.UUID
+	Title      string
+	FromMinute pgtype.Int4
+	ToMinute   pgtype.Int4
+}
+
 type ActivityWorkComment struct {
 	ID         int64
 	AttemptID  int64

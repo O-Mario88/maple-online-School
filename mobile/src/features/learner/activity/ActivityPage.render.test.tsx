@@ -137,6 +137,15 @@ describe('the activity page', () => {
     expect(screen.getByText('Choose a printer.')).toBeTruthy();
   });
 
+  it('opens the book the activity is on at its first page, and names the part to read', async () => {
+    const source = { kind: 'book' as const, part: '6. Business Arithmetic, pages 112 to 124', resource: { title: 'Senior 1 Mathematics', href: '/learn/library/b1?page=112' } };
+    await drawChanged((view) => ({ ...view, situation: { ...view.situation, source } }), 'activity', 'start');
+    expect(screen.getByText('What to read')).toBeTruthy();
+    expect(screen.getByText('6. Business Arithmetic, pages 112 to 124')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('link', { name: 'Open the book Senior 1 Mathematics' }));
+    expect(mockPush).toHaveBeenCalledWith('/learn/library/b1?page=112');
+  });
+
   it('heads no part of the situation the activity leaves out', async () => {
     await draw('start');
 

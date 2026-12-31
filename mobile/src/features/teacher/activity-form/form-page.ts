@@ -5,9 +5,11 @@
  */
 import type { Picture } from '@/components/picture';
 import type { CheckKey, StrategyKey } from '@/features/learner/activity/activity-page';
+import type { components } from '@/lib/api/schema';
 import { parseDay, schoolDay } from '@/lib/format/dates';
 
 import type { PaperPart } from './paper-page';
+import { sourceProblems } from './source-page';
 
 export const TABS = [
   { key: 'details', label: 'Details' },
@@ -99,6 +101,8 @@ export interface Criterion {
   readonly levels: { readonly further: string; readonly developing: string; readonly demonstrating: string };
   /** The part of the work it marks: one of the four steps, Part 2, or the whole. */
   readonly part: StepKey | 'two' | '';
+  /** What it scores in a book report, where Maple proposed it; the form has no box for it. */
+  readonly aspect?: components['schemas']['ActivityCriterionAspect'];
 }
 
 export interface Change {
@@ -158,6 +162,15 @@ export interface Settings {
   readonly improve: boolean;
 }
 
+/** The book or video the activity is on: its library id, a book's chapter, and the pages or the minutes as typed. */
+export interface Source {
+  readonly item: string;
+  readonly chapter: string;
+  readonly span: string;
+}
+
+export const NO_SOURCE: Source = { item: '', chapter: '', span: '' };
+
 export interface Draft {
   readonly title: string;
   readonly type: string;
@@ -168,6 +181,7 @@ export interface Draft {
   readonly minutes: string;
   readonly difficulty: string;
   readonly participation: string;
+  readonly source: Source;
   readonly outcomes: readonly string[];
   readonly skills: readonly string[];
   readonly situation: string;
@@ -203,6 +217,9 @@ export interface FormLists {
   readonly learners: readonly (Choice & { readonly face: Picture | null })[];
   /** The teacher's own library: notes, videos and files a task can carry. */
   readonly resources: readonly Choice[];
+  /** Those of the library a book report, or a video-based activity, can be on. */
+  readonly books: readonly Choice[];
+  readonly videos: readonly Choice[];
   readonly followUpTasks: readonly (Choice & { readonly meta: string })[];
 }
 
@@ -333,6 +350,7 @@ export function emptyDraft(): Draft {
     minutes: '',
     difficulty: 'intermediate',
     participation: 'individual',
+    source: NO_SOURCE,
     outcomes: [],
     skills: [],
     situation: '',
@@ -497,6 +515,7 @@ export function problemsOf(d: Draft): readonly FormProblem[] {
         ...(d.topic ? [] : ['Choose the topic.']),
         ...(d.outcomes.length > 0 ? [] : ['Choose at least one learning outcome.']),
         ...(d.minutes.trim() && whole(d.minutes, 10, LONGEST) === null ? ['Minutes are a whole number, 10 or more.'] : []),
+        ...sourceProblems(d),
       ],
     ],
     [

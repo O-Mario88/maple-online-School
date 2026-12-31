@@ -90,6 +90,8 @@ export const activityForm = {
       { key: 'notes', label: 'Business Arithmetic, pages 42–47' },
       { key: 'video', label: 'Understanding Percentage Profit (video)' },
     ],
+    books: [{ key: 'book', label: 'Senior 1 Mathematics Learner’s Book' }],
+    videos: [{ key: 'video', label: 'Understanding Percentage Profit' }],
     followUpTasks: [{ key: 'printing', label: 'Comparing Printing Suppliers', meta: '15 minutes · 10 marks · no guidance' }],
   },
   draft: {
@@ -102,6 +104,7 @@ export const activityForm = {
     minutes: String(activityPage.minutes),
     difficulty: 'intermediate',
     participation: 'individual',
+    source: { item: '', chapter: '', span: '' },
     outcomes: ['o1', 'o2', 'o3', 'o4'],
     skills: ['thinking', 'communication', 'maths'],
     situation: activityPage.situation.text,

@@ -46,7 +46,7 @@ const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
   hero_picture: '/api/v1/site/assets/activity/hero-stall.png',
   learning_goals: [],
   discussion: 'after_hand_in',
-  guidance_draft: null, settings: null, teacher_guide: null, form: null, format: '', follow_up_rule: null, reading: null, task_details: [],
+  guidance_draft: null, settings: null, teacher_guide: null, form: null, format: '', follow_up_rule: null, reading: null, video: null, task_details: [],
   follow_up_only: false,
   project: null,
   practical: null,
@@ -253,6 +253,15 @@ describe('a learner’s activity from the API, as the page draws it', () => {
       { key: 'solve', label: 'Solve', prompt: 'Show every step.' },
       { key: 'reflect', label: 'Reflect', prompt: '' },
     ]);
+  });
+
+  it('says which book or video the activity is on, and which part of it', () => {
+    const on = (over: Parameters<typeof activity>[0]) => viewFromApi('class-49', read({ activity: activity(over) }), BASE).situation.source;
+    const reading = { item: { id: 'b1', title: 'Learner’s Book', kind: 'textbook' }, title: 'Learner’s Book', chapter: 'Six', from_page: 112, to_page: 124, purpose: 'p', approach: 'textbook' as const, edition_changed: false };
+    expect(on({ reading })).toEqual({ kind: 'book', part: 'Six, pages 112 to 124', resource: { title: 'Learner’s Book', href: '/learn/library/b1?page=112' } });
+    expect(on({ reading: { ...reading, item: null, from_page: null, to_page: null } })).toEqual({ kind: 'book', part: 'Six', resource: { title: 'Learner’s Book', href: '' } });
+    expect(on({ video: { item: { id: 'v1', title: 'Profit', kind: 'video' }, title: 'Profit', from_minute: 4, to_minute: 12 } })).toEqual({ kind: 'video', part: 'minutes 4 to 12', resource: { title: 'Profit', href: '/learn/library/v1' } });
+    expect(on({})).toBeNull();
   });
 
   it('gives the page the facts, the output and the materials the activity sets', () => {

@@ -300,7 +300,7 @@ func insertActivity(ctx context.Context, q *dbgen.Queries, in ActivityInput, who
 	if err := saveForm(ctx, q, id, in, who, author); err != nil {
 		return 0, err
 	}
-	if err := saveReading(ctx, q, id, in, who); err != nil {
+	if err := saveSource(ctx, q, id, in, who); err != nil {
 		return 0, err
 	}
 	return id, writeBrief(ctx, q, id, in)
@@ -408,7 +408,7 @@ func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.
 	if err := saveForm(ctx, q, id, in, who, by); err != nil {
 		return err
 	}
-	if err := saveReading(ctx, q, id, in, who); err != nil {
+	if err := saveSource(ctx, q, id, in, who); err != nil {
 		return err
 	}
 	return writeBrief(ctx, q, id, in)

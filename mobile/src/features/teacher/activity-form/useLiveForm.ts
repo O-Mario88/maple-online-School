@@ -13,6 +13,7 @@ import { createSaver } from './draft-saver';
 import { saveActivity, saveTemplate, useFormChoices } from './form-api';
 import { type ApiClass, BASES_FORM, classOf, draftOf, follow, formOf, inputOf, listsOf, OWN_FORMS, savable, unfinished } from './form-live';
 import { type Draft, emptyDraft, type FormSource, type SaveState } from './form-page';
+import { type Approach, approachOf } from './source-page';
 
 /** How long after the last change a draft saves itself. */
 export const SAVE_AFTER_MS = 1200;
@@ -20,6 +21,7 @@ export const SAVE_AFTER_MS = 1200;
 interface Job {
   readonly draft: Draft;
   readonly cls: ApiClass;
+  readonly approach: Approach | null;
 }
 
 export interface LiveFormOptions {
@@ -44,9 +46,9 @@ export function useLiveForm({ classes, editing, onStored, onOtherForm }: LiveFor
 
   const [{ saver, store }] = useState(() => {
     let current = editing;
-    const write = async ({ draft: d, cls: c }: Job, publish: boolean) => {
+    const write = async ({ draft: d, cls: c, approach }: Job, publish: boolean) => {
       const fresh = current === null;
-      current = await saveActivity(client, current?.id ?? null, inputOf(d, c, { publish, before: current }));
+      current = await saveActivity(client, current?.id ?? null, inputOf(d, c, { publish, before: current, approach }));
       setActivity(current);
       if (fresh) onStored(current.id);
     };
@@ -72,15 +74,16 @@ export function useLiveForm({ classes, editing, onStored, onOtherForm }: LiveFor
       return;
     }
     setDraft(next);
-    if (!published && savable(next, nextClass)) saver.changed({ draft: next, cls: nextClass });
+    if (!published && savable(next, nextClass)) saver.changed({ draft: next, cls: nextClass, approach: approachOf(next, choices.data ?? null, activity) });
     else saver.hold();
   };
 
   const publish = async () => {
-    const missing = unfinished(draft)[0];
+    const approach = approachOf(draft, choices.data ?? null, activity);
+    const missing = unfinished(draft, new Date(), approach)[0];
     if (missing) throw new Error(missing);
     if (!savable(draft, cls)) throw new Error('Give the activity a title, a class and a subject.');
-    await saver.now(() => store({ draft, cls }, true));
+    await saver.now(() => store({ draft, cls, approach }, true));
   };
 
   const template = async () => {

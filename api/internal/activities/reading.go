@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -164,9 +167,9 @@ func checkReading(in ActivityInput) (ActivityInput, error) {
 		return in, errReadingItem
 	case !known:
 		return in, bad("Choose how the book is read: to learn from, a story, a textbook chapter or a young reader.")
-	case r.Purpose == "" || len(r.Purpose) > maxPurpose:
+	case r.Purpose == "" || utf8.RuneCountInString(r.Purpose) > maxPurpose:
 		return in, bad("Say what the learner reads it for, under %d characters.", maxPurpose)
-	case len(r.Chapter) > maxChapter:
+	case utf8.RuneCountInString(r.Chapter) > maxChapter:
 		return in, bad("Keep the chapter under %d characters.", maxChapter)
 	case (r.FromPage == nil) != (r.ToPage == nil):
 		return in, bad("Give both the first page and the last.")
@@ -239,7 +242,7 @@ func writeReading(ctx context.Context, q *dbgen.Queries, id int64, r ReadingInpu
 	if err != nil {
 		return fmt.Errorf("the reading's book: %w", err)
 	}
-	if len(found) == 0 {
+	if len(found) == 0 || found[0].ContentType == videoType {
 		return errReadingItem
 	}
 	book, err := q.ReadingBook(ctx, r.ItemID)
@@ -325,15 +328,39 @@ func checkReferences(refs []PageReference, r *Reading) ([]PageReference, error) 
 	return out, nil
 }
 
-// reportReady says what a finished book report still lacks: evidence from the pages, but for a young reader.
+var pageNamed = regexp.MustCompile(`(?i)\b(?:pages?|pp?)\.?\s*(\d{1,6})\b`)
+
+// namesPage reports whether an answer names a page of those set, as the parts Maple proposes ask it to.
+func namesPage(answers []string, r *Reading) bool {
+	for _, a := range answers {
+		for _, m := range pageNamed.FindAllStringSubmatch(a, -1) {
+			n, err := strconv.Atoi(m[1])
+			if err == nil && n >= 1 && (r.FromPage == nil || (n >= int(*r.FromPage) && n <= int(*r.ToPage))) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// reportReady says what a finished book report still lacks: evidence from the pages, but for a young reader. A page
+// named in an answer is evidence as much as one given apart.
 func reportReady(w *Work, r *Reading) error {
 	switch {
 	case r == nil:
 		return nil
 	case w == nil:
 		return bad("Answer each part of the report before you hand in.")
-	case r.Approach == readsFirst || len(w.Solve.References) > 0:
+	case r.Approach == readsFirst || len(w.Solve.References) > 0 || namesPage(w.Solve.Answers, r):
 		return nil
 	}
-	return bad("Give the page that supports what you say, and what it shows, before you hand in.")
+	return bad("Name the page that supports what you say in one of your answers, such as “page %d”, before you hand in.", firstPage(r))
+}
+
+// firstPage is a page to name as an example: the first one set.
+func firstPage(r *Reading) int32 {
+	if r.FromPage == nil {
+		return 1
+	}
+	return *r.FromPage
 }

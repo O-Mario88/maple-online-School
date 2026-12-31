@@ -123,6 +123,8 @@ type Activity struct {
 	Format string `json:"format"`
 	// Reading is what a book report is on; null for any other activity.
 	Reading *Reading `json:"reading"`
+	// Video is what a video-based activity is on; null for any other activity.
+	Video *Video `json:"video"`
 	// LearningGoals are what the learner will learn, in the teacher's own words; empty where the teacher wrote none.
 	LearningGoals []string `json:"learning_goals"`
 	// Discussion is when the activity's study squads may discuss it: after_hand_in, open or closed.
@@ -446,6 +448,9 @@ func loadActivity(ctx context.Context, q *dbgen.Queries, id int64) (Activity, er
 		return Activity{}, err
 	}
 	if out.Reading, err = loadReading(ctx, q, id); err != nil {
+		return Activity{}, err
+	}
+	if out.Video, err = loadVideo(ctx, q, id); err != nil {
 		return Activity{}, err
 	}
 	if len(a.SituationTable) > 0 {

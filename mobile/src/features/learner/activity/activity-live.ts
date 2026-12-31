@@ -10,7 +10,7 @@ import { type ActivityAttemptInput, type ActivityDetail, type ActivityDiscussion
 
 import { discussionOf } from './activity-live-discussion';
 import { type ApiFollowUp, followUpOf, resultsOf } from './activity-live-results';
-import { activityPageHref, type ActivityView, type Answer, type Cell, emptyDraft, fileBoxes, FULL_SUPPORT, type PartTwo, promptLine, type Question, type SituationTable, STEP_KEYS, type Support, type WorkDraft, type WorkStep } from './activity-page';
+import { activityPageHref, type ActivitySource, type ActivityView, type Answer, type Cell, emptyDraft, fileBoxes, FULL_SUPPORT, type PartTwo, partWords, promptLine, type Question, type SituationTable, STEP_KEYS, type Support, type WorkDraft, type WorkStep } from './activity-page';
 
 type ApiWork = components['schemas']['ActivityWork'];
 type ApiQuestion = components['schemas']['ActivityPartQuestion'];
@@ -59,6 +59,16 @@ function tableOf(table: ActivityDetail['situation'], pic: (path: string) => Pict
     columns: table.columns.map((c) => ({ label: c.label, picture: pic(c.picture) })),
     rows: table.rows.map((r) => ({ label: r.label, short: r.short, cells: r.cells.map(cellOf) })),
   };
+}
+
+/** The book a report is on, opening at the first page set, or the video to watch. One gone from the library keeps its name. */
+function sourceOf({ reading, video }: Pick<ActivityDetail, 'reading' | 'video'>): ActivitySource | null {
+  if (reading) {
+    const at = reading.from_page === null ? '' : `?page=${reading.from_page}`;
+    return { kind: 'book', part: partWords('book', reading.chapter, reading.from_page, reading.to_page), resource: { title: reading.title, href: reading.item ? `/learn/library/${reading.item.id}${at}` : '' } };
+  }
+  if (!video) return null;
+  return { kind: 'video', part: partWords('video', '', video.from_minute, video.to_minute), resource: { title: video.title, href: video.item ? `/learn/library/${video.item.id}` : '' } };
 }
 
 /** The four steps with the teacher's prompt on each that is open while the learner works. */
@@ -176,7 +186,7 @@ export function viewFromApi(key: string, api: LearnerActivity, base: string, fol
     status,
     editable: canChange(activity, attempt),
     savedAt: attempt?.saved_at ?? null,
-    situation: { text: activity.scenario, table: tableOf(activity.situation, pic), given: activity.supporting_info, output: activity.expected_output, materials: activity.materials },
+    situation: { text: activity.scenario, table: tableOf(activity.situation, pic), given: activity.supporting_info, output: activity.expected_output, materials: activity.materials, source: sourceOf(activity) },
     outcomes: activity.learning_goals.length ? [...activity.learning_goals] : activity.outcomes.map((o) => o.description),
     criteria: activity.rubric.criteria.map((c) => ({ name: c.name, marks: c.max_marks, look: c.descriptors.demonstrating || c.evidence })),
     steps: stepsOf(api.guidance),

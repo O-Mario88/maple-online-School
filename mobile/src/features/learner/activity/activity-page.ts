@@ -52,6 +52,22 @@ export interface Situation {
   /** What they hand in. */
   readonly output: string;
   readonly materials: string;
+  /** The book or video the activity is on, and the part of it to use; null where it is on none. */
+  readonly source?: ActivitySource | null;
+}
+
+export interface ActivitySource {
+  readonly kind: 'book' | 'video';
+  /** "6. Business Arithmetic, pages 112 to 124"; '' for all of it. */
+  readonly part: string;
+  readonly resource: TaskResource;
+}
+
+/** "6. Business Arithmetic, pages 112 to 124": which part of a book or video, in words. */
+export function partWords(kind: ActivitySource['kind'], chapter: string, from: number | null, to: number | null): string {
+  const one = kind === 'book' ? 'page' : 'minute';
+  const place = from === null || to === null ? '' : from === to ? `${one} ${from}` : `${one}s ${from} to ${to}`;
+  return [chapter.trim(), place].filter(Boolean).join(', ');
 }
 
 export interface Person {

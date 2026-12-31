@@ -123,3 +123,47 @@ it('opens the form with bases of assessment for a class scored by constructs', a
   await pause();
   expect(mockApi.POST).not.toHaveBeenCalled();
 });
+
+describe('a type that is on a book or a video', () => {
+  const line = (name: string, aspect: 'understanding' | 'evidence') => ({ name, aspect, evidence: '', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: 5 });
+  const WAY = { key: 'textbook' as const, label: 'A textbook chapter', tasks: ['Explain the main idea.', 'Name the page that shows it.'], criteria: [line('Understanding', 'understanding'), line('Evidence from the text', 'evidence')] };
+  const SHELF = { ...CHOICES, reading_approaches: [WAY], resources: [...CHOICES.resources, { id: 'b1', title: 'Senior 1 Mathematics Learner’s Book', kind: 'textbook' }] };
+  const lastPut = () => mockApi.PUT.mock.calls[mockApi.PUT.mock.calls.length - 1][1].body;
+  beforeEach(() => mockApi.GET.mockResolvedValue({ data: SHELF }));
+
+  it('fills a new report in for the book chosen, and sends the book with its pages', async () => {
+    const { page, change, pause } = await open();
+    await change({ type: 'book_report', title: 'What the chapter says', classId: '5:Senior 1 East' });
+    await change({ subject: '3' });
+    await pause();
+    await waitFor(() => expect(page().lists.books.map((b) => b.label)).toEqual(['Business arithmetic notes', 'Senior 1 Mathematics Learner’s Book']));
+    expect(page().lists.videos.map((v) => v.label)).toEqual(['Profit and loss revision']);
+    await change({ source: { item: 'b1', chapter: '6. Business Arithmetic', span: '' } });
+    expect(page().draft.tasks.map((t) => t.text)).toEqual(WAY.tasks);
+    await change({ source: { ...page().draft.source, span: '112 to 124' } });
+    await pause();
+    expect(lastPut()).toMatchObject({ format: 'book_report', reading: { item_id: 'b1', chapter: '6. Business Arithmetic', from_page: 112, to_page: 124, approach: 'textbook' } });
+    expect(lastPut().rubric.criteria.map((c: { aspect: string }) => c.aspect)).toEqual(['understanding', 'evidence']);
+    // Set as something else, it is on no book.
+    await change({ type: 'case_study' });
+    await pause();
+    expect(page().draft.source.item).toBe('');
+    expect(lastPut().reading).toBeUndefined();
+  });
+
+  it('sends a report only with the criteria it is marked on', async () => {
+    const { page, change } = await open(existing('draft'));
+    await waitFor(() => expect(page().lists.books).toHaveLength(2));
+    await change({ type: 'book_report' });
+    await change({ source: { item: 'b1', chapter: 'Six', span: '' } });
+    await expect(page().actions.publish()).rejects.toThrow('Add a criterion called “Evidence from the text”');
+  });
+
+  it('sends the video and the minutes to watch', async () => {
+    const { change, pause } = await open(existing('draft'));
+    await change({ type: 'video' });
+    await change({ source: { item: '1c9a', chapter: '', span: '4 to 12' } });
+    await pause();
+    expect(lastPut()).toMatchObject({ format: 'video', video: { item_id: '1c9a', from_minute: 4, to_minute: 12 } });
+  });
+});

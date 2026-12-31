@@ -137,3 +137,32 @@ describe('Review & publish', () => {
     expect(screen.getByText('Choose the topic the activity integrates before publishing.')).toBeTruthy();
   });
 });
+
+describe('The book or video of an activity', () => {
+  const report: Draft = { ...sample.draft, type: 'book_report' };
+
+  it('asks a book report for its book, chapter and pages, and says where the book opens', async () => {
+    await open('details', report);
+    expect(screen.getByRole('header', { name: 'The book' })).toBeTruthy();
+    await act(async () => fireEvent.changeText(screen.getByLabelText('Chapter'), '6. Business Arithmetic'));
+    await act(async () => fireEvent.changeText(screen.getByLabelText('Pages'), '112 to 124'));
+    expect(latest().source).toEqual({ item: '', chapter: '6. Business Arithmetic', span: '112 to 124' });
+    expect(screen.getByText('Learners open the book at page 112. Nothing can be sent to learners without it.')).toBeTruthy();
+  });
+
+  it('asks a video-based activity for its video, and nothing of any other type', async () => {
+    await open('details', { ...sample.draft, type: 'video' });
+    expect(screen.getByRole('header', { name: 'The video' })).toBeTruthy();
+    expect(screen.getByLabelText('Minutes to watch')).toBeTruthy();
+    await screen.unmount();
+    await open('details');
+    expect(screen.queryByRole('header', { name: 'The video' })).toBeNull();
+    expect(screen.queryByRole('header', { name: 'The book' })).toBeNull();
+  });
+
+  it('will not publish a report on no book', async () => {
+    await open('details', report);
+    await press('Review & publish');
+    expect(screen.getAllByText('Choose the book learners read.').length).toBeGreaterThan(0);
+  });
+});

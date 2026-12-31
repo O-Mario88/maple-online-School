@@ -27,7 +27,7 @@ const activity: Activity = {
   hero_picture: '',
   learning_goals: [],
   discussion: 'after_hand_in',
-  guidance_draft: null, settings: null, teacher_guide: null, form: null, format: '', follow_up_rule: null, reading: null, task_details: [],
+  guidance_draft: null, settings: null, teacher_guide: null, form: null, format: '', follow_up_rule: null, reading: null, video: null, task_details: [],
   follow_up_only: false,
   project: null,
   practical: null,

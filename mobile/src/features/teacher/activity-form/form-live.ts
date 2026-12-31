@@ -7,7 +7,8 @@ import type { StaffActivity } from '@/features/teacher/activities/activity-form'
 import type { components } from '@/lib/api/schema';
 import { parseDay, SCHOOL_DUE_HOUR, schoolDay, schoolTime } from '@/lib/format/dates';
 
-import { changeWords, type Choice, type Criterion, type Draft, emptyDraft, type FormLists, type FormQuestion, STEPS, thinkingOf, whole } from './form-page';
+import { changeWords, type Choice, type Criterion, type Draft, emptyDraft, NO_SOURCE, type FormLists, type FormQuestion, STEPS, thinkingOf, whole } from './form-page';
+import { type Approach, approachOf, aspectOf, isBook, isVideo, missingLines, readingOf, tiedToOutcome, videoOf, withReport } from './source-page';
 
 export type ApiClass = components['schemas']['ActivityFormClass'];
 export type ApiChoices = components['schemas']['ActivityFormChoices'];
@@ -131,6 +132,8 @@ export function listsOf(classes: readonly ApiClass[], choices: ApiChoices | null
     squads: (choices?.squads ?? []).map((q) => ({ key: String(q.id), label: q.name })),
     learners: (choices?.learners ?? []).map((l) => ({ key: String(l.id), label: l.name, face: l.photo ? { uri: `${base}${l.photo}` } : null })),
     resources: (choices?.resources ?? []).map((r) => ({ key: r.id, label: r.kind === 'video' ? `${r.title} (video)` : r.title })),
+    books: (choices?.resources ?? []).filter((r) => isBook(r.kind)).map((r) => ({ key: r.id, label: r.title })),
+    videos: (choices?.resources ?? []).filter((r) => isVideo(r.kind)).map((r) => ({ key: r.id, label: r.title })),
     followUpTasks: (choices?.follow_up_tasks ?? [])
       .filter((t) => marked.length === 0 || String(t.id) === draft.followUp.task || t.outcomes.some((o) => marked.includes(String(o))))
       .map((t) => ({ key: String(t.id), label: t.title, meta: [t.minutes ? counted(t.minutes, 'minute') : '', t.marks === null ? 'marked by level' : counted(t.marks, 'mark'), 'no guidance'].filter(Boolean).join(' · ') })),
@@ -143,6 +146,7 @@ const withoutCurriculum = (d: Draft): Draft => ({
   subtopic: '',
   outcomes: [],
   skills: [],
+  source: NO_SOURCE,
   tasks: d.tasks.map((t) => ({ ...t, resource: '' })),
   followUp: { ...d.followUp, task: '' },
 });
@@ -161,20 +165,23 @@ function moved(before: Draft, merged: Draft, classes: readonly ApiClass[]): Draf
 
 /** The draft after a change, with everything the change makes untrue put right. */
 export function follow(draft: Draft, patch: Partial<Draft>, classes: readonly ApiClass[], choices: ApiChoices | null): Draft {
-  const next = moved(draft, { ...draft, ...patch }, classes);
+  const changed = moved(draft, { ...draft, ...patch }, classes);
+  const typed = changed.type === draft.type ? changed : { ...changed, source: NO_SOURCE };
+  const report = typed.source.item !== draft.source.item ? approachOf(typed, choices, null) : null;
+  const next = report ? withReport(typed, report) : typed;
   const topic = choices?.topics.find((t) => String(t.id) === next.topic);
   const newTopic = next.topic !== draft.topic;
   const outcomes = newTopic ? next.outcomes.filter((o) => topic?.outcomes.some((x) => String(x.id) === o)) : next.outcomes;
   const linked = (o: string) => (outcomes.includes(o) ? o : '');
   const exam = next.guidance.mode === 'exam' && next.settings.discussion === 'open';
-  return {
+  return tiedToOutcome({
     ...next,
     subtopic: newTopic && next.subtopic === draft.subtopic ? '' : next.subtopic,
     outcomes,
     tasks: next.tasks.map((t) => ({ ...t, outcome: linked(t.outcome) })),
     criteria: next.criteria.map((c) => ({ ...c, outcome: linked(c.outcome) })),
     settings: exam ? { ...next.settings, discussion: 'after_hand_in' } : next.settings,
-  };
+  });
 }
 
 const MONEY = /^([A-Z]{2,4})\s*(\d{1,3}(?:,\d{3})+|\d+)$/;
@@ -299,6 +306,8 @@ export interface SaveAs {
   readonly publish: boolean;
   /** The activity as last stored, whose pictures and headings the form has no box for; null for a new one. */
   readonly before: StaffActivity | null;
+  /** How a book report's book is read; null for any other type. */
+  readonly approach?: Approach | null;
 }
 
 type Line = StaffActivity['rubric']['criteria'][number];
@@ -313,7 +322,7 @@ function aspectsOf(names: readonly string[], before: readonly Line[]): Line['asp
 }
 
 /** What a save sends for the class. Check savable first, and unfinished before a publish. */
-export function inputOf(draft: Draft, cls: ApiClass, { publish, before }: SaveAs): FormInput {
+export function inputOf(draft: Draft, cls: ApiClass, { publish, before, approach = null }: SaveAs): FormInput {
   const tasks = draft.tasks.filter((t) => t.text.trim());
   const second = secondPartOf(draft, before?.second_part);
   const criteria = draft.criteria.filter((c) => isWhole(c) && (c.part !== 'two' || second !== null));
@@ -321,6 +330,8 @@ export function inputOf(draft: Draft, cls: ApiClass, { publish, before }: SaveAs
   return {
     kind: 'integration',
     format: FORMAT_TYPES.find((t) => t.key === draft.type)?.key ?? '',
+    reading: readingOf(draft, approach?.key ?? before?.reading?.approach ?? 'information'),
+    video: videoOf(draft),
     title: draft.title.trim(),
     class_level_id: cls.class_level_id,
     subject_id: cls.subject_id,
@@ -354,7 +365,7 @@ export function inputOf(draft: Draft, cls: ApiClass, { publish, before }: SaveAs
         max_marks: whole(c.marks, 1, 100),
         second_part: c.part === 'two',
         part: c.part === 'two' ? '' : c.part,
-        aspect: aspects[i],
+        aspect: aspectOf(c, approach) || aspects[i],
       })),
     },
     teacher_guide: guideOf(draft),
@@ -372,7 +383,7 @@ export function inputOf(draft: Draft, cls: ApiClass, { publish, before }: SaveAs
 export const savable = (draft: Draft, cls: ApiClass | null): cls is ApiClass => cls !== null && draft.title.trim() !== '';
 
 /** Parts a save would leave out that the form's own list of problems does not name. Nothing goes missing from a published activity unsaid. */
-export function unfinished(draft: Draft, now: Date = new Date()): readonly string[] {
+export function unfinished(draft: Draft, now: Date = new Date(), approach: Approach | null = null): readonly string[] {
   const { partTwo, settings } = draft;
   const { label, currency, from, to } = partTwo.change;
   const begun = [label, currency, from, to].some((t) => t.trim());
@@ -382,6 +393,7 @@ export function unfinished(draft: Draft, now: Date = new Date()): readonly strin
     ...(partTwo.on && begun && changeOf(draft, '') === null ? ['Finish the figure that changes in Part 2: its name, its currency, and what it was and is now in whole numbers.'] : []),
     ...(partTwo.on && partTwo.results.some((r) => Boolean(r.label.trim()) !== Boolean(r.value.trim())) ? ['Give each expected result in Part 2 a name and a value.'] : []),
     ...('day' in due && due.day < schoolDay(now) ? ['The due date has passed. Choose today or later.'] : []),
+    ...missingLines(draft, approach),
   ];
 }
 

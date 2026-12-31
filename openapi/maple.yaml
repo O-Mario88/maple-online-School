@@ -24212,7 +24212,7 @@ components:
         scenario, supporting_info, tasks, expected_output, materials, minutes, evidence_kinds, teacher_notes, origin,
         school_id, school_name, author_name, allow_revision, due_at, status, published_at, updated_at,
         outcomes_verified, topics, outcomes, elements, rubric, construct, second_part, follow_up_only, project, practical,
-        has_second_part, total_marks, situation, hero_picture, learning_goals, discussion, guidance_draft, settings, teacher_guide, form, task_details, follow_up_rule, format, reading]
+        has_second_part, total_marks, situation, hero_picture, learning_goals, discussion, guidance_draft, settings, teacher_guide, form, task_details, follow_up_rule, format, reading, video]
       properties:
         id: { type: integer, format: int64 }
         format: { $ref: "#/components/schemas/ActivityFormat" }
@@ -24220,6 +24220,10 @@ components:
           nullable: true
           description: What a book report is on; null for any other activity
           allOf: [{ $ref: "#/components/schemas/ActivityReading" }]
+        video:
+          nullable: true
+          description: What a video-based activity is on; null for any other activity
+          allOf: [{ $ref: "#/components/schemas/ActivityVideo" }]
         discussion: { $ref: "#/components/schemas/ActivityDiscussionPolicy" }
         guidance_draft:
           nullable: true
@@ -24552,6 +24556,11 @@ components:
             Only for a book report. Where the tasks, the situation or the criteria are left empty, Maple's own for this
             way of reading are written. Left out, an edit keeps what is stored.
           allOf: [{ $ref: "#/components/schemas/ActivityReadingInput" }]
+        video:
+          description: >-
+            Only for a video-based activity. A book report is published only with its reading, and a video-based activity
+            only with its video. Left out, an edit keeps what is stored.
+          allOf: [{ $ref: "#/components/schemas/ActivityVideoInput" }]
         form: { type: object, nullable: true, additionalProperties: true, description: The teacher's form as it was left, kept with the draft and never read for any rule }
         follow_up_rule:
           description: What should follow the activity. Left out, an edit keeps what is stored; on false takes it away. A draft may hold one that is not finished
@@ -25194,6 +25203,27 @@ components:
         to_page: { type: integer, minimum: 1, nullable: true }
         purpose: { type: string, minLength: 1, maxLength: 1000, description: What the learner reads it for }
         approach: { $ref: "#/components/schemas/ActivityReadingApproach" }
+    ActivityVideoInput:
+      type: object
+      description: The video a video-based activity is on, and the minutes to watch; without them, all of it
+      required: [item_id]
+      properties:
+        item_id: { type: string, format: uuid, description: A video the activity's learners can open in the library }
+        from_minute: { type: integer, minimum: 0, nullable: true }
+        to_minute: { type: integer, minimum: 1, nullable: true }
+    ActivityVideo:
+      type: object
+      required: [item, title, from_minute, to_minute]
+      properties:
+        item:
+          type: object
+          nullable: true
+          description: Null once the video has left the library
+          required: [id, title, kind]
+          properties: { id: { type: string }, title: { type: string }, kind: { type: string } }
+        title: { type: string, description: What the video was called when it was chosen }
+        from_minute: { type: integer, nullable: true }
+        to_minute: { type: integer, nullable: true }
     ActivityReading:
       type: object
       required: [item, title, chapter, from_page, to_page, purpose, approach, edition_changed]

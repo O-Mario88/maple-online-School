@@ -7,6 +7,7 @@ import { SelectBox } from '@/features/teacher/marking/marking-parts';
 
 import { DIFFICULTIES, PARTICIPATION, toggled } from './form-page';
 import { FormCard, Half, Pair, TickGrid } from './form-parts';
+import { SourceCard } from './SourceCard';
 import type { FormState } from './useActivityForm';
 
 export function DetailsTab({ s }: { s: FormState }) {
@@ -52,6 +53,7 @@ export function DetailsTab({ s }: { s: FormState }) {
           </Half>
         </Pair>
       </FormCard>
+      <SourceCard s={s} />
       <FormCard title="Learning outcomes and skills" icon="target" note="Choose what this activity gives learners the chance to show.">
         {lists.outcomes.length > 0 ? (
           <TickGrid single label="Learning outcomes" options={lists.outcomes.map((o) => ({ ...o, detail: o.verified ? undefined : 'Not checked against the curriculum yet' }))} chosen={draft.outcomes} onToggle={(key) => change({ outcomes: toggled(draft.outcomes, key) })} />

@@ -7,6 +7,7 @@ import { type ActivityView, emptyDraft as emptyWork, fileBoxes, type PartTwo as 
 import { parseDay } from '@/lib/format/dates';
 
 import { type Draft, type FormLists, type FormQuestion, labelOf, STEPS, totalMarks, whole } from './form-page';
+import { sourceShown } from './source-page';
 
 const figure = (text: string): number => Number(text.replace(/,/g, ''));
 
@@ -56,6 +57,7 @@ export function previewOf(draft: Draft, lists: FormLists, art: Picture | null, p
       given: '',
       output: '',
       materials: '',
+      source: sourceShown(draft, lists),
     },
     outcomes: lists.outcomes.filter((o) => draft.outcomes.includes(o.key)).map((o) => o.label),
     criteria: draft.criteria.filter((c) => c.part !== 'two' || draft.partTwo.on).map((c) => ({ name: c.name, marks: whole(c.marks, 1, 100), look: c.look })),

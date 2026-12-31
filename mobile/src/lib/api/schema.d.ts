@@ -68096,6 +68096,8 @@ export interface components {
             format: components["schemas"]["ActivityFormat"];
             /** @description What a book report is on; null for any other activity */
             reading: components["schemas"]["ActivityReading"] | null;
+            /** @description What a video-based activity is on; null for any other activity */
+            video: components["schemas"]["ActivityVideo"] | null;
             discussion: components["schemas"]["ActivityDiscussionPolicy"];
             /** @description The guidance as the teacher's form last held it, for staff; always null in a learner's page */
             guidance_draft: components["schemas"]["ActivityGuidanceInput"] | null;
@@ -68353,6 +68355,8 @@ export interface components {
             format?: components["schemas"]["ActivityFormat"];
             /** @description Only for a book report. Where the tasks, the situation or the criteria are left empty, Maple's own for this way of reading are written. Left out, an edit keeps what is stored. */
             reading?: components["schemas"]["ActivityReadingInput"];
+            /** @description Only for a video-based activity. A book report is published only with its reading, and a video-based activity only with its video. Left out, an edit keeps what is stored. */
+            video?: components["schemas"]["ActivityVideoInput"];
             /** @description The teacher's form as it was left */
             form?: {
                 [key: string]: unknown;
@@ -69028,6 +69032,28 @@ export interface components {
             /** @description What the learner reads it for */
             purpose: string;
             approach: components["schemas"]["ActivityReadingApproach"];
+        };
+        /** @description The video a video-based activity is on, and the minutes to watch; without them, all of it */
+        ActivityVideoInput: {
+            /**
+             * Format: uuid
+             * @description A video the activity's learners can open in the library
+             */
+            item_id: string;
+            from_minute?: number | null;
+            to_minute?: number | null;
+        };
+        ActivityVideo: {
+            /** @description Null once the video has left the library */
+            item: {
+                id: string;
+                title: string;
+                kind: string;
+            } | null;
+            /** @description What the video was called when it was chosen */
+            title: string;
+            from_minute: number | null;
+            to_minute: number | null;
         };
         ActivityReading: {
             /** @description Null once the book has left the library */
