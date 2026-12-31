@@ -9,7 +9,7 @@ import { saveCsv } from '@/lib/files/save-csv';
 import type { mock } from '@/mock';
 
 import { type GroupMethod, type NewSquad, type ProposedGroup, type Roster, type RosterLearner, sharesOf } from './squad-forms';
-import { lastDay, newRoom, type Rooms, sampleRooms, withJoined, withMember, withMessage, without, withResource } from './squad-room-sample';
+import { lastDay, newRoom, type Rooms, sampleRooms, withJoined, withMember, withMessage, without, withoutAsk, withResource } from './squad-room-sample';
 import type { RoomActions, SquadRoom } from './squad-room';
 import { shortTitle } from './squad-sessions';
 import { type ChatState, type LogEvent, type LogKind, logRows, readyToOpen, type Squad, squadOf, type SquadsActions, type SquadsView } from './squads-page';
@@ -129,6 +129,8 @@ export function useSampleSquads(sample: Sample, startSquad: string | null = null
       setRole: async (id, role) => inRoom((r) => withMember(r, id, { role })),
       add: async (ids) => inRoom((r) => withJoined(r, roster(ids)), () => ['member_added']),
       invite: async ({ learners, by }) => inRoom((r) => ({ ...r, invited: [...learners.map((learner) => ({ learner, status: 'open' as const, by })), ...r.invited] })),
+      letIn: async (id) => inRoom((r) => withJoined(withoutAsk(r, id), roster(r.asking.filter((a) => a.id === id).map((a) => a.learner))), () => ['member_added']),
+      notNow: async (id) => inRoom((r) => withoutAsk(r, id)),
       drop: async (id) => inRoom((r) => without(r, id), () => ['member_removed']),
       transfer: async (id, to) => {
         inRoom((r) => without(r, id), () => ['member_removed']);

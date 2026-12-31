@@ -92,6 +92,8 @@ export function useLiveSquads(startSquad: number | null = null, plan: number | n
       setRole: async (learner, role) => stored(squadWrites.setRole(here(), Number(learner), roleOf(role))),
       add: async (learners) => stored(squadWrites.add(here(), learners.map(Number))),
       invite: async ({ learners, purpose, instead, by }) => stored(squadWrites.invite(here(), { learner_ids: learners.map(Number), purpose, alternative: instead, respond_by: by })),
+      letIn: async (request) => stored(squadWrites.answer(here(), request, 'add', '')),
+      notNow: async (request, word) => stored(squadWrites.answer(here(), request, 'not_now', word)),
       drop: async (learner) => stored(squadWrites.drop(here(), Number(learner), TAKEN_OUT)),
       transfer: async (learner, to) => stored(squadWrites.move(here(), Number(learner), Number(to))),
       giveResource: async (ref) => stored(squadWrites.give(here(), ref)),
@@ -154,7 +156,7 @@ export function useLiveSquads(startSquad: number | null = null, plan: number | n
 
   const view = useMemo(() => {
     if (!list.data || !cases.data || !tasks.data || !log.data || !sessions.data) return null;
-    const opened = open !== null && room.data?.detail.id === open ? roomOf(room.data.detail, room.data.study, room.data.progress, room.data.invited, API_URL) : null;
+    const opened = open !== null && room.data?.detail.id === open ? roomOf(room.data.detail, room.data.study, room.data.progress, room.data.invited, room.data.asking, API_URL) : null;
     return squadsViewOf({ choices, choice, squads, cases: cases.data, tasks: tasks.data, events: log.data, sessions: sessions.data, roster: rosterNow, room: opened, base: API_URL, now: new Date() });
   }, [list.data, cases.data, tasks.data, log.data, sessions.data, choices, choice, squads, rosterNow, open, room.data]);
 

@@ -121,15 +121,18 @@ const squads: Squad[] = [
   }),
 ];
 
+/** Whether the learner may ask to join a squad: they have asked, were told not now today, or can't (theirs, full or invited). */
+export type Asking = 'no' | 'may' | 'asked' | 'not_now';
+
 export const squadRoom = {
   me: 'daniel',
   people,
   squads,
   /** The squads of the learner's classes, their own among them: what the Discover Squads tab lists by subject. */
   discover: [
-    ...squads.map((q) => ({ id: q.id, name: q.name, level: q.level, subject: q.subject, icon: q.icon, members: q.members.length, max: 8, mine: true })),
-    { id: 'equation-solvers', name: 'Equation Solvers', level: 'S3', subject: 'Mathematics', icon: f('sq-maths'), members: 3, max: 8, mine: false },
-    { id: 'life-science-circle', name: 'Life Science Circle', level: 'S3', subject: 'Biology', icon: f('sq-science'), members: 3, max: 8, mine: false },
+    ...squads.map((q) => ({ id: q.id, name: q.name, level: q.level, subject: q.subject, icon: q.icon, members: q.members.length, max: 8, mine: true, asking: 'no' as Asking })),
+    { id: 'equation-solvers', name: 'Equation Solvers', level: 'S3', subject: 'Mathematics', icon: f('sq-maths'), members: 3, max: 8, mine: false, asking: 'may' as Asking },
+    { id: 'life-science-circle', name: 'Life Science Circle', level: 'S3', subject: 'Biology', icon: f('sq-science'), members: 3, max: 8, mine: false, asking: 'may' as Asking },
   ],
   headerIcon: f('squads'),
   icons: {

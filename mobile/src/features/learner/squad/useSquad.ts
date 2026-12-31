@@ -41,6 +41,8 @@ export type Message = Squad['chat'][number] & { readonly sent?: string; readonly
 export type SquadTab = 'Overview' | 'Chat' | 'Study Sessions' | 'Resources' | 'Tasks' | 'Members' | 'Settings' | 'Discover Squads';
 export const TABS: readonly SquadTab[] = ['Overview', 'Chat', 'Study Sessions', 'Resources', 'Tasks', 'Members', 'Settings', 'Discover Squads'];
 
+export type AskToJoin = (slug: string, asking: boolean) => Promise<void>;
+
 /**
  * What the real app's squad page calls. Each answers once the server has done it and rejects with the server's
  * reason when it has not. The design build passes none and keeps its sample behaviour.
@@ -59,6 +61,8 @@ export interface SquadLive {
   react: (message: string, emoji: string, on: boolean) => Promise<void>;
   setNotice: (notice: Notice, on: boolean) => Promise<void>;
   leave: () => Promise<void>;
+  /** Asks to join another squad of the class, or takes it back. */
+  ask: AskToJoin;
   /** Lets the learner choose a photo or a PDF and sends it with these words; false when they chose none. */
   sendFile: (text: string, answers?: string) => Promise<boolean>;
 }

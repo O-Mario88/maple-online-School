@@ -244,6 +244,29 @@ describe('one squad’s workspace', () => {
   });
 });
 
+describe('learners asking to join a squad', () => {
+  const draws = () => draw('squads', 'algebra-lab', 'members');
+
+  it('adds one with a press', async () => {
+    await draws();
+    expect(screen.getByText('Asking to join')).toBeTruthy();
+    expect(screen.getByText('Asked today, 9:40 AM')).toBeTruthy();
+    await press('Add Ruth A. to the squad');
+    await screen.findByText('5 of 5 learners. The squad is full: raise the maximum in Settings to add another.');
+    expect(screen.queryByText('Asking to join')).toBeNull();
+    expect(screen.getByLabelText('Manage Ruth A.')).toBeTruthy();
+  });
+
+  it('says not now with a word if the teacher wishes, and leaves them out', async () => {
+    await draws();
+    await press('Not now for Ruth A.');
+    await fireEvent.changeText(screen.getByLabelText('A word to Ruth (optional)'), 'Finish the exercise first.');
+    await press('Tell Ruth');
+    expect(screen.queryByText('Asking to join')).toBeNull();
+    expect(screen.queryByLabelText('Manage Ruth A.')).toBeNull();
+  });
+});
+
 describe('asking learners into a squad', () => {
   // Four learners in five places, so there is room to ask one in.
   const lab = mock.teacher.studySquads.squads.find((q) => q.id === 'algebra-lab')!;

@@ -13,7 +13,7 @@ import { SquadChat } from './SquadChat';
 import { SquadDiscover } from './SquadDiscover';
 import { SquadInvitations } from './SquadInvitations';
 import { SquadSide } from './SquadSide';
-import { type Room, type Squad, type SquadLive, type SquadState, useSquad } from './useSquad';
+import { type AskToJoin, type Room, type Squad, type SquadLive, type SquadState, useSquad } from './useSquad';
 import { Maple, Space } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
@@ -40,7 +40,7 @@ function ChatCard({ room, s, phone = false }: { room: Room; s: SquadState; phone
   );
 }
 
-function DeskContent({ room, s }: { room: Room; s: SquadState }) {
+function DeskContent({ room, s, ask }: { room: Room; s: SquadState; ask?: AskToJoin }) {
   switch (s.tab) {
     case 'Overview':
       return (
@@ -76,11 +76,11 @@ function DeskContent({ room, s }: { room: Room; s: SquadState }) {
     case 'Settings':
       return <Settings s={s} />;
     case 'Discover Squads':
-      return <SquadDiscover squads={room.discover} s={s} />;
+      return <SquadDiscover squads={room.discover} s={s} ask={ask} />;
   }
 }
 
-function PhoneContent({ room, s }: { room: Room; s: SquadState }) {
+function PhoneContent({ room, s, ask }: { room: Room; s: SquadState; ask?: AskToJoin }) {
   switch (s.tab) {
     case 'Chat':
       return <ChatCard room={room} s={s} phone />;
@@ -95,7 +95,7 @@ function PhoneContent({ room, s }: { room: Room; s: SquadState }) {
     case 'Settings':
       return <Settings s={s} />;
     case 'Discover Squads':
-      return <SquadDiscover squads={room.discover} s={s} phone />;
+      return <SquadDiscover squads={room.discover} s={s} ask={ask} phone />;
     default:
       return (
         <>
@@ -131,7 +131,7 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
           <Hero room={room} s={s} phone />
           <Tabs s={s} phone />
           {invited(true)}
-          <PhoneContent room={room} s={s} />
+          <PhoneContent room={room} s={s} ask={live?.ask} />
           {s.tab === 'Discover Squads' ? null : (
             <Pressable style={styles.otherSquads} onPress={() => s.setTab('Discover Squads')} accessibilityRole="button">
               <Text style={styles.otherText}>Other squads</Text>
@@ -156,7 +156,7 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
               <Tabs s={s} />
               <View style={styles.content}>
                 {invited(false)}
-                <DeskContent room={room} s={s} />
+                <DeskContent room={room} s={s} ask={live?.ask} />
               </View>
             </View>
           </View>

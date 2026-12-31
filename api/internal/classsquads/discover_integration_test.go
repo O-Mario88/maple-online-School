@@ -61,7 +61,7 @@ func TestALearnerDiscoversOnlyTheSquadsOfTheirClasses(t *testing.T) {
 	// A squad that is not hers says its size and nothing of who is in it.
 	for key := range r {
 		switch key {
-		case "id", "name", "level", "subject", "icon", "members", "max", "mine":
+		case "id", "name", "level", "subject", "icon", "members", "max", "mine", "asking":
 		default:
 			t.Errorf("a squad that is not hers carries %q: %v", key, r[key])
 		}

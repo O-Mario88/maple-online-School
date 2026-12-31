@@ -150,11 +150,12 @@ describe('a squad’s workspace', () => {
     ],
   } as unknown as ApiDetail;
   const invited = [{ id: 4, learner_id: 9, name: 'Moses Kato', photo: '', status: 'declined', purpose: 'p', alternative: 'a', respond_by: '2027-01-06', invited_at: '2026-12-30T08:00:00Z', answered_at: null }] as const;
-  const room = () => roomOf(detail, { resources: [], library: [] } as unknown as ApiStudy, [], invited, BASE);
+  const room = () => roomOf(detail, { resources: [], library: [] } as unknown as ApiStudy, [], invited, [{ id: 3, learner_id: 12, name: 'Ruth Achieng', photo: '', asked_at: '2026-12-24T06:40:00Z' }], BASE);
 
   it('lists who is in it now and the messages of its own room', () => {
     expect(room().members.map((m) => m.id)).toEqual(['1']);
     expect(room().messages.map((m) => m.text)).toEqual(['In the room']);
+    expect(room().asking).toEqual([{ id: 3, learner: '12', name: 'Ruth A.', face: null, asked: expect.stringMatching(/9:40 AM$/) }]);
     expect(room().invited).toEqual([{ learner: '9', status: 'declined', by: '2027-01-06' }]);
   });
 

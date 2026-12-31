@@ -214,6 +214,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathInvited, h.asked)
 		r.Post(pathInvited+"{invitation}/", h.reply)
 		r.Post(pathLeave, h.leave)
+		r.Put(pathAsk, h.ask)
+		r.Get(pathRequests, h.joinRequests)
+		r.Post(pathRequests+"{request}/answer/", h.answerRequest)
 		h.mountSessions(r)
 	})
 }

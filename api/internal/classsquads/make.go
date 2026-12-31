@@ -253,6 +253,10 @@ func place(ctx context.Context, tx pgx.Tx, sq squadRef, learners []int64, chosen
 		WHERE squad_id = $1 AND learner_id = ANY($2) AND status = 'open'`, sq.id, added); err != nil {
 		return nil, fmt.Errorf("settle the learners' invitations: %w", err)
 	}
+	if _, err := tx.Exec(ctx, `UPDATE study_squad_join_requests SET status = 'accepted', answered_at = now()
+		WHERE squad_id = $1 AND learner_id = ANY($2) AND status = 'open'`, sq.id, added); err != nil {
+		return nil, fmt.Errorf("settle the learners' requests: %w", err)
+	}
 	return added, roomFor(ctx, tx, sq)
 }
 

@@ -47,6 +47,20 @@ export function useLeaveSquad(): (slug: string) => Promise<void> {
   }, [client]);
 }
 
+/** Asks to join a squad, or takes it back; its row then says what the server says. */
+export function useAskToJoin(): (slug: string, asking: boolean) => Promise<void> {
+  const client = useQueryClient();
+  return useCallback(async (slug, asking) => {
+    const { data, error } = await api.PUT('/api/v1/learner/squads/{slug}/ask/', { params: { path: { slug } }, body: { asking } });
+    if (error || !data) {
+      // It is full now, or the teacher has answered: the list is read again beside the reason.
+      void client.invalidateQueries({ queryKey: ['learner', 'squads'] });
+      throw reason(error);
+    }
+    client.setQueryData<{ discover?: { id: string }[] }>(['learner', 'squads'], (old) => (old ? { ...old, discover: old.discover?.map((q) => (q.id === slug ? { ...q, asking: data.asking } : q)) } : old));
+  }, [client]);
+}
+
 /** A day without a time, as "Wed, 6 Jan", the same wherever the device is. */
 export const dayName = (day: string): string => shortDate(`${day}T12:00:00`);
 

@@ -181,10 +181,24 @@ export function inviteSays(i: Invited | undefined): string {
   return i.status === 'expired' ? 'Didn’t answer in time.' : 'Said yes, and is no longer in the squad.';
 }
 
+/** The longest word the server keeps with a "not now". */
+export const WORD_MAX = 300;
+
+/** A learner of the class asking to join; `asked` is when, in words. */
+export interface AsksToJoin {
+  readonly id: number;
+  readonly learner: string;
+  readonly name: string;
+  readonly face: Person['face'];
+  readonly asked: string;
+}
+
 export interface SquadRoom {
   readonly squad: string;
   /** The learners asked into it, the latest first. */
   readonly invited: readonly Invited[];
+  /** The learners waiting for the teacher's answer, the first to ask first. */
+  readonly asking: readonly AsksToJoin[];
   readonly settings: RoomSettings;
   readonly outcomes: readonly string[];
   readonly members: readonly RoomMember[];
@@ -211,6 +225,9 @@ export interface RoomActions {
   readonly add: (learners: readonly string[]) => Promise<void>;
   /** Ask learners in. They join only when they say yes. */
   readonly invite: (invitation: Invitation) => Promise<void>;
+  /** Add a learner who asked to join, or tell them not now. */
+  readonly letIn: (request: number) => Promise<void>;
+  readonly notNow: (request: number, word: string) => Promise<void>;
   readonly drop: (member: string) => Promise<void>;
   readonly transfer: (member: string, to: string) => Promise<void>;
   readonly giveResource: (id: string) => Promise<void>;

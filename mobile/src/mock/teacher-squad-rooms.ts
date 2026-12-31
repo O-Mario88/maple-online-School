@@ -27,6 +27,8 @@ interface Room {
   readonly coModerator: string;
   readonly roles: Readonly<Partial<Record<Who, string>>>;
   readonly said: readonly Said[];
+  /** Who asks to join, on the day the sample is drawn. */
+  readonly asking?: readonly { readonly by: Who; readonly time: string }[];
   readonly resources: readonly string[];
   readonly checks: { readonly before: string; readonly after: string; readonly max: number };
   /** Marks before and since; null where the check is not done, `helped` where it was not done alone. */
@@ -68,6 +70,7 @@ export const squadRooms: Readonly<Record<string, Room>> = {
       { id: 3, by: 'joel', time: '3:11 PM', text: 'That’s so easy. Stop asking silly questions.', held: true },
       { id: 4, by: 'amina', time: '3:12 PM', text: 'It keeps the equation balanced. I can show you.' },
     ],
+    asking: [{ by: 'ruth', time: '9:40 AM' }],
     resources: ['lesson-equations'],
     checks: { before: 'Equations check 1', after: 'Equations check 2', max: 10 },
     marks: { grace: [4, null], joel: [8, null], amina: [6, null], brian: [5, null] },

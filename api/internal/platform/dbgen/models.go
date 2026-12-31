@@ -8044,6 +8044,17 @@ type StudySquadInvitation struct {
 	AnsweredAt  pgtype.Timestamptz
 }
 
+type StudySquadJoinRequest struct {
+	ID         int64
+	SquadID    int64
+	LearnerID  int64
+	Status     string
+	AskedAt    pgtype.Timestamptz
+	AnsweredAt pgtype.Timestamptz
+	AnsweredBy pgtype.Int8
+	Word       string
+}
+
 type StudySquadMember struct {
 	SquadID          int64
 	UserID           int64

@@ -5,7 +5,7 @@
  */
 import type { Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
-import { designClock, schoolDay, designWhen } from '@/lib/format/dates';
+import { designClock, designWhen, schoolDay } from '@/lib/format/dates';
 import { timeAgo } from '@/lib/inbox/inbox';
 
 import type { GroupMethod, NewSquad, ProposedGroup, Roster } from './squad-forms';
@@ -16,6 +16,7 @@ import type { GroupTask, LogEvent, ModerationCase, Squad, SquadMark, SquadsView 
 type Schemas = components['schemas'];
 export type ApiSquad = Schemas['ClassSquad'];
 export type ApiDetail = Schemas['ClassSquadDetail'];
+export type ApiJoinRequest = Schemas['ClassSquadRequest'];
 export type ApiInvitation = Schemas['ClassSquadInvitation'];
 export type ApiRoster = Schemas['ClassSquadRoster'];
 export type ApiCase = Schemas['ClassSquadCase'];
@@ -253,13 +254,14 @@ function messageOf(m: ApiMessage, called: (p: Named) => string, base: string): R
 const resourcesOf = (list: ApiStudy['library']): readonly Resource[] => list.map((r) => ({ id: r.ref, kind: r.kind, title: r.title, detail: r.detail }));
 
 /** One squad's workspace. The discussion is the squad's own room: an activity's discussion is read in the activity. */
-export function roomOf(detail: ApiDetail, study: ApiStudy, progress: readonly ApiProgress[], invited: readonly ApiInvitation[], base: string): SquadRoom {
+export function roomOf(detail: ApiDetail, study: ApiStudy, progress: readonly ApiProgress[], invited: readonly ApiInvitation[], asking: readonly ApiJoinRequest[], base: string): SquadRoom {
   const standing = detail.members.filter((m) => m.in_class && !m.removed);
   const called = namesOf(detail.members);
   const s = detail.settings;
   return {
     squad: String(detail.id),
     invited: invited.map((i) => ({ learner: String(i.learner_id), status: i.status, by: i.respond_by })),
+    asking: asking.map((a) => ({ id: a.id, learner: String(a.learner_id), name: called(a), face: picture(base, a.photo), asked: designWhen(a.asked_at).replace('Today', 'today') })),
     settings: {
       name: s.name,
       description: s.description ?? '',

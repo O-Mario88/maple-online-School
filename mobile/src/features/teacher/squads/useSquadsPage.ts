@@ -106,6 +106,8 @@ function told(actions: SquadsActions, tell: (why: string | null) => void): Squad
       setRole: wrap(actions.room.setRole),
       add: wrap(actions.room.add),
       invite: wrap(actions.room.invite),
+      letIn: wrap(actions.room.letIn),
+      notNow: wrap(actions.room.notNow),
       drop: wrap(actions.room.drop),
       transfer: wrap(actions.room.transfer),
       giveResource: wrap(actions.room.giveResource),

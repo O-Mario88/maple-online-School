@@ -42,6 +42,7 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
   [`${ROOT}{squad}/resources/`]: { resources: [], library: [] },
   [`${ROOT}{squad}/progress/`]: { learners: [] },
   [`${ROOT}{squad}/invitations/`]: { invitations: [] },
+  [`${ROOT}{squad}/requests/`]: { requests: [] },
 };
 
 function wrapper({ children }: { children: ReactNode }) {

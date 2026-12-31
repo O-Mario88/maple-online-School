@@ -72,8 +72,12 @@ type squadRoom struct {
 	CoModerator string            `json:"coModerator"`
 	Roles       map[string]string `json:"roles"`
 	Said        []squadSaid       `json:"said"`
-	Resources   []string          `json:"resources"`
-	Checks      struct {
+	Asking      []struct {
+		By   string `json:"by"`
+		Time string `json:"time"`
+	} `json:"asking"`
+	Resources []string `json:"resources"`
+	Checks    struct {
 		Before string `json:"before"`
 		After  string `json:"after"`
 		Max    int16  `json:"max"`

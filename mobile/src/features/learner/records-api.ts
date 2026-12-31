@@ -5,7 +5,8 @@ import { Linking } from 'react-native';
 import { iconArt, type Picture } from '@/components/picture';
 import type { Page } from '@/features/learner/projects/useProjects';
 import { pickFiles, postFile } from '@/features/learner/exams/apply/documentFiles';
-import { useLeaveSquad } from '@/features/learner/squad/invitations';
+import type { Asking } from '@/mock/squad-room';
+import { useAskToJoin, useLeaveSquad } from '@/features/learner/squad/invitations';
 import type { DayMark, Notices, Room, SquadLive } from '@/features/learner/squad/useSquad';
 import { API_URL, session } from '@/lib/api/client';
 import { setReminder } from '@/lib/classes-hub/queries';
@@ -228,7 +229,7 @@ export interface ApiLearnerSquadsResponse {
     rejoin_by?: string;
   }[];
   /** The squads of the classes the learner is in, their own among them: each one's size, never who is in it. */
-  discover?: { id: string; name: string; level: string; subject: string; icon: string; members: number; max: number; mine: boolean }[];
+  discover?: { id: string; name: string; level: string; subject: string; icon: string; members: number; max: number; mine: boolean; asking: Asking }[];
 }
 
 const SESSION_FACES = 4;
@@ -311,6 +312,7 @@ export function useSquadLive(slug: string, tasks: readonly { id: string; db_id?:
   // The same words sent again after a lost answer carry the same name, so the squad reads them once.
   const [unanswered] = useState(() => new Map<string, string>());
   const leave = useLeaveSquad();
+  const ask = useAskToJoin();
   return useMemo<SquadLive>(() => {
     const base = `/api/v1/learner/squads/${encodeURIComponent(slug)}`;
     const change = (to: (q: ApiSquad) => ApiSquad) =>
@@ -344,6 +346,7 @@ export function useSquadLive(slug: string, tasks: readonly { id: string; db_id?:
         change((q) => ({ ...q, notices }));
       },
       leave: () => leave(slug),
+      ask,
       setTask: async (id, done) => {
         const record = tasks.find((t) => t.id === id)?.db_id;
         if (!record) throw new Error('This task cannot be ticked yet.');
@@ -363,5 +366,5 @@ export function useSquadLive(slug: string, tasks: readonly { id: string; db_id?:
         await Promise.all([['learner', 'squads'], ['reminders']].map((queryKey) => qc.invalidateQueries({ queryKey })));
       },
     };
-  }, [qc, slug, tasks, unanswered, leave]);
+  }, [qc, slug, tasks, unanswered, leave, ask]);
 }

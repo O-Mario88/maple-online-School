@@ -234,6 +234,11 @@ func leaveGroups(ctx context.Context, tx pgx.Tx, school, learner int64, staff *i
 		 WHERE s.id = v.squad_id AND c.institution_id = $1 AND v.learner_id = $2 AND v.status = 'open' AND $3::bigint IN (0, c.class_level_id)`, school, learner, level); err != nil {
 		return fmt.Errorf("withdraw squad invitations: %w", err)
 	}
+	if _, err := tx.Exec(ctx, `UPDATE study_squad_join_requests j SET status = 'withdrawn', answered_at = now()
+		  FROM study_squads s JOIN classes_class c ON c.id = s.class_id
+		 WHERE s.id = j.squad_id AND c.institution_id = $1 AND j.learner_id = $2 AND j.status = 'open' AND $3::bigint IN (0, c.class_level_id)`, school, learner, level); err != nil {
+		return fmt.Errorf("withdraw requests to join squads: %w", err)
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM teacher_class_space_members m USING teacher_class_spaces s, classes_class c
 		 WHERE s.id = m.space_id AND c.id = s.class_id AND c.institution_id = $1 AND m.student_id = $2 AND $3::bigint IN (0, c.class_level_id)`, school, learner, level); err != nil {
 		return fmt.Errorf("leave the class spaces: %w", err)

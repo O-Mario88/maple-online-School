@@ -43,6 +43,7 @@ const live = (over: Partial<SquadLive> = {}): SquadLive => ({
   setNotice: jest.fn(async () => undefined),
   sendFile: jest.fn(async () => true),
   leave: jest.fn(async () => undefined),
+  ask: jest.fn(async () => undefined),
   ...over,
 });
 
