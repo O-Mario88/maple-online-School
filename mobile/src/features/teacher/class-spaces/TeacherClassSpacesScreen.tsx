@@ -31,7 +31,6 @@ import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { SchemesOfWork } from '@/features/curriculum/SchemesOfWork';
 import { Panel } from '@/features/learner/home/DashboardKit';
-import { subjectHrefFor } from '@/features/learner/subjects/subject-nav';
 import { useWaitingActivityWork } from '@/features/teacher/activities/activities-api';
 import { useStaffExercises } from '@/features/teacher/activities/exercises-api';
 import { useWaitingTeams } from '@/features/teacher/activities/projects-api';
@@ -81,6 +80,7 @@ import {
   type StatusFilterTab,
   type TeachingTaskItem,
   type WeekScheduleSlot,
+  subjectLibrary,
 } from './class-spaces-data';
 
 const HUB_TABS = ['overview', 'classes', 'planning', 'curriculum', 'cocurricular', 'counselling', 'resources', 'reports'] as const;
@@ -1133,7 +1133,7 @@ function TeacherClassesHub({
 
                                   <Tap
                                     label={`Open ${sp.subject} subject resources for ${sp.title}`}
-                                    onPress={() => router.push(subjectHrefFor(sp.subject))}
+                                    onPress={() => router.push(subjectLibrary(sp.subject) as Href)}
                                     style={styles.footerLink}>
                                     <Icon name="layers" size={13} color={Maple.blue} />
                                     <Text style={[TypeScale.meta, { color: Maple.navy }]}>Subject Resources</Text>
@@ -1339,7 +1339,7 @@ function TeacherClassesHub({
                           label="Subject Page"
                           variant="secondary"
                           compact
-                          onPress={() => router.push(subjectHrefFor(sp.subject))}
+                          onPress={() => router.push('/curriculum' as Href)}
                         />
                         <Button label="Update" variant="secondary" compact onPress={() => openManage(sp)} />
                       </View>
@@ -1387,7 +1387,7 @@ function TeacherClassesHub({
                       <Button
                         label="Subject Resources"
                         compact
-                        onPress={() => router.push(subjectHrefFor(sp.subject))}
+                        onPress={() => router.push(subjectLibrary(sp.subject) as Href)}
                       />
                       <Button
                         label="Open Library"

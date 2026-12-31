@@ -6,6 +6,11 @@ import { API_URL } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import type { ClassSpacesManager } from '@/mock/teacher-class-spaces';
 
+/** The Library opened on a class's subject. A subject the shelf doesn't have ("Multiple Subjects") opens all of it. */
+export function subjectLibrary(subject: string): string {
+  return `/learn/library?subject=${encodeURIComponent(subject)}`;
+}
+
 export type SpaceStatus = 'active' | 'draft' | 'archived';
 export type StatusFilterTab = 'all' | SpaceStatus;
 export type SortMode = 'recent' | 'students' | 'coverage' | 'name';
