@@ -40,6 +40,7 @@ import {
   formatDueSummary,
   formatOptionByKey,
   generateRubricFor,
+  lateWorkNote,
   learnersReached,
   normalizeRubricWeights,
   publishedLine,
@@ -48,7 +49,6 @@ import {
   type SavedWork,
   startingChoice,
   studentsLabel,
-  TIME_LIMIT_OPTIONS,
   totalRubricWeight,
   withOutcomes,
 } from './assignment-builder-data';
@@ -144,13 +144,9 @@ function CreateAssignmentDialogBody({
 
   const [requireViva, setRequireViva] = useState(initialViva);
   const [allowLate, setAllowLate] = useState(config.allow_late ?? false);
-  const [peerReview, setPeerReview] = useState(config.peer_review ?? false);
 
   const [maxScoreText, setMaxScoreText] = useState(String(seed?.maxScore ?? 100));
-  const [timeLimitMinutes, setTimeLimitMinutes] = useState<number | null>(config.time_limit_minutes ?? null);
-  const [plagiarismCheck, setPlagiarismCheck] = useState(config.plagiarism_check ?? true);
   const [allowResubmit, setAllowResubmit] = useState(config.allow_resubmit ?? false);
-  const [showModelAnswer, setShowModelAnswer] = useState(config.show_model_answer ?? true);
 
   const [rubric, setRubric] = useState<RubricRow[]>(() => (saved ? (config.rubric ?? []).map((r, i) => ({ ...r, id: r.id || `saved-${i}`, levels: r.levels ?? 4 })) : generateRubricFor(initialFmt, initialViva)));
 
@@ -348,11 +344,7 @@ function CreateAssignmentDialogBody({
       dueAt: dueISO,
       requireViva,
       allowLate,
-      peerReview,
-      plagiarismCheck,
       allowResubmit,
-      showModelAnswer,
-      timeLimitMinutes,
       classes: chosenClasses,
       attachments,
       rubric,
@@ -735,24 +727,6 @@ function CreateAssignmentDialogBody({
                     placeholder="100"
                   />
                 </View>
-                <View style={styles.timeWrap}>
-                  <Type role="label">Time Limit</Type>
-                  <View style={styles.chipWrap}>
-                    {TIME_LIMIT_OPTIONS.map((opt) => {
-                      const on = timeLimitMinutes === opt.minutes;
-                      return (
-                        <Tap
-                          key={opt.label}
-                          label={opt.label}
-                          selected={on}
-                          onPress={() => setTimeLimitMinutes(opt.minutes)}
-                          style={[styles.chip, on && styles.chipOn]}>
-                          <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>{opt.label}</Text>
-                        </Tap>
-                      );
-                    })}
-                  </View>
-                </View>
               </View>
 
               <View style={styles.rubricList}>
@@ -918,11 +892,8 @@ function CreateAssignmentDialogBody({
 
               <View style={styles.toggles}>
                 <CompactToggle label="60-Second Student Viva" value={requireViva} onChange={handleToggleViva} />
-                <CompactToggle label="Allow Late Submissions" value={allowLate} onChange={setAllowLate} />
-                <CompactToggle label="Enable Peer Review" value={peerReview} onChange={setPeerReview} />
-                <CompactToggle label="AI Originality Check" value={plagiarismCheck} onChange={setPlagiarismCheck} />
+                <CompactToggle label="Allow Late Submissions" value={allowLate} onChange={setAllowLate} note={lateWorkNote(allowLate, dueISO)} />
                 <CompactToggle label="Allow Resubmission" value={allowResubmit} onChange={setAllowResubmit} />
-                <CompactToggle label="Show Model Answer" value={showModelAnswer} onChange={setShowModelAnswer} />
               </View>
             </View>
 
@@ -980,12 +951,15 @@ function CompactToggle({
   label,
   value,
   onChange,
+  note,
 }: {
   label: string;
   value: boolean;
   onChange: (next: boolean) => void;
+  /** What the choice means, under it. */
+  note?: string | null;
 }) {
-  return (
+  const row = (
     <View style={styles.toggleRow}>
       <Type role="meta" style={styles.flexOne}>
         {label}
@@ -996,6 +970,13 @@ function CompactToggle({
         trackColor={{ true: Maple.blue, false: Maple.border }}
         accessibilityLabel={label}
       />
+    </View>
+  );
+  if (!note) return row;
+  return (
+    <View>
+      {row}
+      <Text style={[TypeScale.meta, styles.toggleNote]}>{note}</Text>
     </View>
   );
 }
@@ -1126,7 +1107,6 @@ const styles = StyleSheet.create({
 
   scoreRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: Space.sm },
   scoreInputWrap: { width: 120 },
-  timeWrap: { flex: 1, minWidth: 180, gap: Space.xs },
 
   rubricList: { gap: Space.xs },
   rubricRow: {
@@ -1202,6 +1182,7 @@ const styles = StyleSheet.create({
   checkboxOn: { backgroundColor: Maple.blue, borderColor: Maple.blue },
 
   toggles: { gap: Space.xs },
+  toggleNote: { color: Maple.body, paddingRight: 48 },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',

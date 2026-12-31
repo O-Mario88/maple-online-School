@@ -143,11 +143,7 @@ export interface AssignmentBuilderConfig {
   readonly format: AssessmentFormatKey;
   readonly require_viva: boolean;
   readonly allow_late: boolean;
-  readonly peer_review: boolean;
-  readonly plagiarism_check: boolean;
   readonly allow_resubmit: boolean;
-  readonly show_model_answer: boolean;
-  readonly time_limit_minutes: number | null;
   /** The teacher's class spaces the work is set for. */
   readonly class_ids: readonly number[];
   /** The teacher's school classes the work is set for. */
@@ -266,12 +262,11 @@ export const DUE_PRESETS: readonly { key: DuePreset; label: string; days: number
   { key: 'none', label: 'No due date', days: null },
 ];
 
-export const TIME_LIMIT_OPTIONS: readonly { label: string; minutes: number | null }[] = [
-  { label: 'No limit', minutes: null },
-  { label: '30 min', minutes: 30 },
-  { label: '45 min', minutes: 45 },
-  { label: '60 min', minutes: 60 },
-];
+/** What happens to work handed in after the due time; null when the work has none. */
+export function lateWorkNote(allowed: boolean, dueAt: string | null): string | null {
+  if (!dueAt) return null;
+  return allowed ? 'Late work is still taken. You and the learner both see how late it was.' : 'Handing in closes at the due time.';
+}
 
 export function formatOptionByKey(key: string | undefined): AssessmentFormatOption {
   return ASSESSMENT_FORMATS.find((f) => f.key === key) ?? ASSESSMENT_FORMATS[0];
@@ -421,11 +416,7 @@ export function buildAssignmentPayload(input: {
   dueAt: string | null;
   requireViva: boolean;
   allowLate: boolean;
-  peerReview: boolean;
-  plagiarismCheck: boolean;
   allowResubmit: boolean;
-  showModelAnswer: boolean;
-  timeLimitMinutes: number | null;
   classes: readonly AssignableClass[];
   attachments: readonly AssignmentAttachment[];
   rubric: readonly RubricRow[];
@@ -465,11 +456,7 @@ export function buildAssignmentPayload(input: {
         format: input.format,
         require_viva: input.requireViva,
         allow_late: input.allowLate,
-        peer_review: input.peerReview,
-        plagiarism_check: input.plagiarismCheck,
         allow_resubmit: input.allowResubmit,
-        show_model_answer: input.showModelAnswer,
-        time_limit_minutes: input.timeLimitMinutes,
         class_ids: input.classes.filter((c) => c.kind === 'space').map((c) => c.id),
         school_class_ids: input.classes.filter((c) => c.kind === 'school_class').map((c) => c.id),
         attachments: [...input.attachments],

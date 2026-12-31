@@ -116,11 +116,7 @@ describe('work opened to be changed (audit A27)', () => {
     format: 'homework' as const,
     require_viva: false,
     allow_late: true,
-    peer_review: false,
-    plagiarism_check: false,
     allow_resubmit: true,
-    show_model_answer: false,
-    time_limit_minutes: 45,
     class_ids: [],
     school_class_ids: [5],
     attachments: [{ item: 'f1', name: 'My S1 notes', meta: 'S1 · Notes' }],
@@ -175,4 +171,32 @@ describe('work opened to be changed (audit A27)', () => {
     expect(sent).toMatchObject({ is_published: true, type: 'test' });
     expect(sent).not.toHaveProperty('due_at');
   });
+});
+
+it('offers only what Maple does with the work, and says what happens to late work (audit A30)', async () => {
+  await render(
+    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1280, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+      <CreateAssignmentModal
+        visible
+        classes={[{ kind: 'school_class', id: 5, title: 'S1', detail: '', learnerIds: [1] }]}
+        classesLoading={false}
+        classesError={null}
+        libraryItems={[]}
+        busy={false}
+        onClose={jest.fn()}
+        onSubmit={jest.fn(async () => ({ status: 'ignored' as const }))}
+      />
+    </SafeAreaProvider>,
+  );
+  for (const gone of ['Enable Peer Review', 'AI Originality Check', 'Show Model Answer', 'Time Limit', '45 min']) {
+    expect(screen.queryByText(gone)).toBeNull();
+  }
+
+  expect(screen.getByText('Handing in closes at the due time.')).toBeTruthy();
+  await fireEvent(screen.getByLabelText('Allow Late Submissions'), 'valueChange', true);
+  expect(screen.getByText('Late work is still taken. You and the learner both see how late it was.')).toBeTruthy();
+  expect(screen.queryByText('Handing in closes at the due time.')).toBeNull();
+  // With no due date nothing can be late.
+  await fireEvent.press(screen.getByLabelText('No due date'));
+  expect(screen.queryByText(/^Late work is still taken/)).toBeNull();
 });
