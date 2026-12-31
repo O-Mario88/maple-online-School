@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"slices"
 	"testing"
+	"time"
 )
 
 func TestReadSheetReadsACSVWithItsHeaderAndSkipsBlankLines(t *testing.T) {
@@ -117,20 +118,42 @@ func TestPersonFromARowCleansWhatTheSchoolTyped(t *testing.T) {
 }
 
 func TestStatusOfAPerson(t *testing.T) {
+	today := time.Date(2026, time.December, 31, 0, 0, 0, 0, time.UTC)
+	classes := ClassNames{own: map[string]bool{"blue": true}, levels: []string{"p4", "s1", "grade7", "g7"}}
 	ready := Person{First: "Mary", Last: "Atim", Email: "mary.atim@gmail.com"}
-	if got := ready.Status(false); got != StatusReady {
-		t.Errorf("ready: %q", got)
+	with := func(change func(*Person)) Person {
+		p := ready
+		change(&p)
+		return p
 	}
-	if got := (Person{First: "John", Last: "Achieng"}).Status(false); got != StatusNoEmail {
-		t.Errorf("no email: %q", got)
-	}
-	if got := (Person{First: "John", Last: "Achieng", Email: "john@"}).Status(false); got != StatusNoEmail {
-		t.Errorf("a broken email: %q", got)
-	}
-	if got := ready.Status(true); got != StatusDuplicate {
-		t.Errorf("duplicate: %q", got)
-	}
-	if got := (Person{Last: "Akol", Email: "a@b.ug"}).Status(false); got != StatusMissing {
-		t.Errorf("no first name: %q", got)
+	for _, c := range []struct {
+		name      string
+		person    Person
+		duplicate bool
+		want      string
+		fields    []string
+	}{
+		{"ready", ready, false, StatusReady, nil},
+		{"no email", with(func(p *Person) { p.Email = "" }), false, StatusNoEmail, []string{FieldEmail}},
+		{"a broken email", with(func(p *Person) { p.Email = "john@" }), false, StatusCheck, []string{FieldEmail}},
+		{"already at the school", ready, true, StatusDuplicate, nil},
+		{"no first name", with(func(p *Person) { p.First = "" }), false, StatusMissing, nil},
+		{"a day that is no date", with(func(p *Person) { p.Birth = "31/02/2007" }), false, StatusCheck, []string{FieldBirth}},
+		{"born tomorrow", with(func(p *Person) { p.Birth = "2027-01-01" }), false, StatusCheck, []string{FieldBirth}},
+		{"a class there is none of", with(func(p *Person) { p.Class = "S9" }), false, StatusCheck, []string{FieldClass}},
+		{"a class whose number only begins like one", with(func(p *Person) { p.Class = "S12" }), false, StatusCheck, []string{FieldClass}},
+		{"a stream of a class", with(func(p *Person) { p.Class = "Primary 4 Blue" }), false, StatusReady, nil},
+		{"a Kenyan grade", with(func(p *Person) { p.Class = "Grade 7" }), false, StatusReady, nil},
+		{"the school's own name for a class", with(func(p *Person) { p.Class = "Blue" }), false, StatusReady, nil},
+		{"everything wrong at once", with(func(p *Person) { p.Birth, p.Class, p.Email = "soon", "S9", "" }), false, StatusCheck, []string{FieldBirth, FieldClass, FieldEmail}},
+	} {
+		problems := c.person.Problems(AudienceStudents, classes, today)
+		var fields []string
+		for _, p := range problems {
+			fields = append(fields, p.Field)
+		}
+		if got := c.person.Status(c.duplicate, problems); got != c.want || !slices.Equal(fields, c.fields) {
+			t.Errorf("%s: %q %v, want %q %v", c.name, got, fields, c.want, c.fields)
+		}
 	}
 }

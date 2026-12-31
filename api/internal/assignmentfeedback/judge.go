@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/O-Mario88/maple-online-School/api/internal/knec"
 	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
 )
@@ -103,19 +102,6 @@ func weightedShares(total float64, lines []rubricLine) []float64 {
 	}
 	out[len(out)-1] = math.Max(0, left)
 	return out
-}
-
-// verdictOf is the CBC level a percentage reaches, by the bands KNEC sets for KJSEA, and how the page says it.
-func verdictOf(percent int) (level, verdict string) {
-	band, err := knec.KJSEABand(min(100, max(0, percent)))
-	if err != nil {
-		return "", ""
-	}
-	words := map[string][2]string{
-		"EE": {"Exceeding Expectations", "Excellent work"}, "ME": {"Meeting Expectations", "Good work"},
-		"AE": {"Approaching Expectations", "Keep going"}, "BE": {"Below Expectations", "Let's work on this"},
-	}[band.Level]
-	return words[0], words[1]
 }
 
 // summaryOf says where the marks went, when the teacher wrote no line of their own. A criterion is only named best, or

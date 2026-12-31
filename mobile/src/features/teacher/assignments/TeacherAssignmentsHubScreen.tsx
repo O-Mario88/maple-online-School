@@ -166,7 +166,7 @@ export function LiveTeacherAssignmentsHubScreen({
       assignmentsLoading={assignmentsQuery.isPending && !assignmentsQuery.data}
       assignmentsError={assignmentsQuery.isError && !assignmentsQuery.data ? assignmentsQuery.error.message : null}
       onRetryAssignments={() => void assignmentsQuery.refetch()}
-      toGradeCount={gradingQuery.data?.counts.to_grade ?? 0}
+      toGradeCount={gradingQuery.data?.counts.waiting ?? 0}
       activitiesWaiting={activityWork.data?.length ?? 0}
       projectsWaiting={teams.data?.length ?? 0}
       exercisesCount={exercises.data?.length ?? 0}
@@ -403,6 +403,9 @@ function AssignmentsHubBoard({
     setActiveTab('marking');
   };
 
+  // Assignments, activities and projects alike: the tabs below say how many of each.
+  const allWaiting = toGradeCount + activitiesWaiting + projectsWaiting;
+
   const tabs: {
     id: AssignmentsHubTab;
     label: string;
@@ -466,7 +469,7 @@ function AssignmentsHubBoard({
     },
     {
       label: 'Waiting to Mark',
-      value: String(toGradeCount),
+      value: String(allWaiting),
       icon: 'sparkle' as const,
       fg: Maple.error,
       bg: Maple.errorSoft,
@@ -483,7 +486,7 @@ function AssignmentsHubBoard({
             Assignments
           </Text>
           <Text style={[TypeScale.bodySecondary, styles.pageSub]}>
-            {publishedCount} published · {draftCount} {draftCount === 1 ? 'draft' : 'drafts'} · {toGradeCount} submissions waiting to mark
+            {publishedCount} published · {draftCount} {draftCount === 1 ? 'draft' : 'drafts'} · {allWaiting} submissions waiting to mark
           </Text>
         </View>
         <View style={styles.headerActions}>

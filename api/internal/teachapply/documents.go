@@ -141,7 +141,7 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if app.Status != "draft" && app.Status != "declined" {
-		httpx.WriteError(w, http.StatusConflict, "submitted", notChangeable)
+		httpx.WriteError(w, http.StatusConflict, "submitted", notChangeable(app.Status))
 		return
 	}
 	data, name, problem := readDocument(w, r)

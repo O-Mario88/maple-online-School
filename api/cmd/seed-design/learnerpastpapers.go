@@ -39,6 +39,10 @@ type samplePracticePaper struct {
 		Options []string `json:"options"`
 		Answer  int      `json:"answer"`
 		Marks   int      `json:"marks"`
+		Steps   []struct {
+			Label string `json:"label"`
+			Math  string `json:"math"`
+		} `json:"steps"`
 	} `json:"questions"`
 }
 
@@ -85,6 +89,8 @@ type sampleAttempt struct {
 	Total     int    `json:"total"`
 	Completed bool   `json:"completed"`
 	At        string `json:"at"`
+	// WithdrawnAt is when the paper was withdrawn, where it was.
+	WithdrawnAt string `json:"withdrawn_at"`
 }
 
 // paperKey reads the paper from the attempt's title: "UCE Physics 2022 – P1".
@@ -243,8 +249,15 @@ func storeSamplePaper(ctx context.Context, tx pgx.Tx, p samplePracticePaper) (in
 		if err != nil {
 			return 0, err
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO practice_questions (paper_id, n, text, options, answer, domain, scheme, topic)
-			VALUES ($1, $2, $3, $4, $5, 'knowledge', $6, $7)`, id, q.N, q.Text, q.Options, q.Answer, scheme, topic); err != nil {
+		steps, err := json.Marshal(q.Steps)
+		if err != nil {
+			return 0, err
+		}
+		if len(q.Steps) == 0 {
+			steps = []byte("[]")
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO practice_questions (paper_id, n, text, options, answer, domain, scheme, topic, steps)
+			VALUES ($1, $2, $3, $4, $5, 'knowledge', $6, $7, $8)`, id, q.N, q.Text, q.Options, q.Answer, scheme, topic, steps); err != nil {
 			return 0, fmt.Errorf("the sample paper %s question %d: %w", p.ID, q.N, err)
 		}
 	}
@@ -262,6 +275,16 @@ func storeSampleRecord(ctx context.Context, tx pgx.Tx, learner int64, r sampleRe
 		}
 		if papers[i], err = practicePaperFor(ctx, tx, k, a.Total); err != nil {
 			return err
+		}
+		if a.WithdrawnAt == "" {
+			continue
+		}
+		at, err := time.ParseInLocation("2006-01-02T15:04:05", a.WithdrawnAt, kampala)
+		if err != nil {
+			return fmt.Errorf("the day the sample paper %q was withdrawn: %w", a.Title, err)
+		}
+		if _, err := tx.Exec(ctx, `UPDATE practice_papers SET withdrawn_at = $2 WHERE id = $1 AND NOT published`, papers[i], at); err != nil {
+			return fmt.Errorf("withdraw the sample paper %q: %w", a.Title, err)
 		}
 	}
 	// The record's own unfinished attempts have no open question; the exam simulator's sitting has one and stays,

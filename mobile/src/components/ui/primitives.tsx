@@ -384,7 +384,7 @@ function makeStyles(t: Theme) {
       backgroundColor: Maple.surface,
     },
     inputFocus: { borderColor: Maple.blue, ...Platform.select({ web: { boxShadow: `0 0 0 3px ${Maple.blueSelected}` } as object, default: {} }) },
-    inputDisabled: { backgroundColor: Maple.disabledSurface, color: Maple.disabledText },
+    inputDisabled: { backgroundColor: Maple.disabledSurface, color: Maple.secondary },
     inputMultiline: { minHeight: 140 },
     error: { ...Type.small, color: t.danger },
     loading: { paddingVertical: Spacing.four, alignItems: 'center' },

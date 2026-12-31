@@ -5,9 +5,11 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 	"github.com/O-Mario88/maple-online-School/api/internal/schoolterm"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -182,6 +184,9 @@ func (h *Handler) saveMeeting(w http.ResponseWriter, r *http.Request, status int
 		date, err := parseDate(in.Date, true)
 		if err != nil {
 			return 0, err
+		}
+		if schoolday.DaysSince(date.Time, time.Now()) < 0 {
+			return 0, bad("That meeting hasn't happened yet. Take attendance on the day, or after it.")
 		}
 		note := strings.TrimSpace(in.Note)
 		if utf8.RuneCountInString(note) > maxNote {

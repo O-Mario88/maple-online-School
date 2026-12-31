@@ -30,7 +30,8 @@ const prompted = (draft: Draft): boolean => draft.guidance.mode !== 'none' && dr
 function supportOf(draft: Draft): Support {
   const { mode, steps, strategies, explainStrategy, checks } = draft.guidance;
   const written = draft.tasks.filter((t) => t.text.trim());
-  return { folded: mode === 'light', strategies, explainStrategy, checks, taskPrompts: prompted(draft) ? written.map((t) => t.prompt) : [], required: STEPS.map((s) => s.key).filter((k) => steps[k].required), files: fileBoxes((k) => steps[k].photos) };
+  const exam = mode === 'exam';
+  return { exam, folded: mode === 'light', strategies: exam ? [] : strategies, explainStrategy: !exam && explainStrategy, checks: exam ? [] : checks, taskPrompts: prompted(draft) ? written.map((t) => t.prompt) : [], required: STEPS.map((s) => s.key).filter((k) => steps[k].required), files: fileBoxes((k) => steps[k].photos) };
 }
 
 export function previewOf(draft: Draft, lists: FormLists, art: Picture | null, partOneIn: boolean): ActivityView {

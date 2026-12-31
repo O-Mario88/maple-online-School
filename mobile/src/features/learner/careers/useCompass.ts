@@ -15,7 +15,7 @@ import { type CompassSection, isLiveSection } from '@/lib/careers/sections';
 import { addCareerStep } from './CareerPath';
 import { mineOf } from './compass-data';
 import type { CounsellingActions } from './counselling-api';
-import { seedCounseling, seedSaves, setCounseling, toggleAction, toggleCareer, toggleProgram, useCareerSaves, useCounseling } from './saved';
+import { seedCounseling, seedSaves, setCounseling, toggleAction, toggleCareer, toggleProgram, useCareerSaves, useCounseling, wasPutBack } from './saved';
 
 export type CC = MockData['learner']['careerCompass'];
 
@@ -267,7 +267,6 @@ export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper) {
 }
 export type Compass = ReturnType<typeof useCompass>;
 
-/** Saves the learner's Career Compass whenever what they keep changes, never just for opening it. */
 /** Saves the learner's Career Compass whenever what they keep in it changes. */
 export function useKeep(keeper: CompassKeeper | undefined, now: Parameters<typeof mineOf>[0]) {
   const mine = mineOf(now);
@@ -276,6 +275,7 @@ export function useKeep(keeper: CompassKeeper | undefined, now: Parameters<typeo
   useEffect(() => {
     if (!keeper || body === last.current) return;
     last.current = body;
+    if (wasPutBack()) return;
     keeper.save(mine);
     // `mine` is `body` parsed; `body` alone says when it changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps

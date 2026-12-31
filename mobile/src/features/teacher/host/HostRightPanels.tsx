@@ -70,9 +70,9 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, quizB
             <Icon name="clock" size={10} color={quizRunning ? Maple.blue : Maple.body} />
             <Text style={[s.timerText, quizRunning && { color: Maple.blue }]}>{formattedQuizTime}</Text>
           </View>
-          <Pressable style={s.closeBtn}>
+          <View style={s.closeBtn}>
             <Icon name="close" size={11} color={Maple.secondary} />
-          </Pressable>
+          </View>
         </View>
 
         {quizBody ? (
@@ -85,7 +85,7 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, quizB
           {pq.options.map((opt) => {
             const isSelected = selectedOpt === opt.letter;
             return (
-              <Pressable
+              <Pressable accessibilityRole="button" accessibilityState={{ selected: isSelected }}
                 key={opt.letter}
                 style={[s.quizOptRow, isSelected && s.quizOptRowCorrect]}
                 onPress={() => setSelectedOpt(opt.letter)}>
@@ -108,7 +108,7 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, quizB
           })}
         </View>
 
-        <Pressable
+        <Pressable accessibilityRole="button" accessibilityState={{ selected: quizRunning }}
           style={[s.launchBtn, quizRunning && s.launchBtnActive]}
           onPress={onLaunchQuiz}>
           <Text style={s.launchBtnText}>
@@ -189,7 +189,7 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, quizB
           </View>
           <Text style={s.cardTitle}>Breakout Rooms</Text>
           <View style={{ flex: 1 }} />
-          <Pressable style={s.manageBtn} onPress={() => (h.breakoutRooms ? setJoinedRoomId(null) : toast(HOST_NOT_CONNECTED))}>
+          <Pressable accessibilityRole="button" style={s.manageBtn} onPress={() => (h.breakoutRooms ? setJoinedRoomId(null) : toast(HOST_NOT_CONNECTED))}>
             <Text style={s.manageBtnText}>Manage</Text>
           </Pressable>
         </View>
@@ -209,7 +209,7 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, quizB
                   <Text style={s.roomCount}>{room.students} students</Text>
                 </View>
                 <View style={{ flex: 1 }} />
-                <Pressable
+                <Pressable accessibilityRole="button" accessibilityState={{ selected: joined }}
                   style={[s.joinBtn, joined && s.joinBtnActive]}
                   onPress={() => setJoinedRoomId(joined ? null : room.id)}>
                   <Text style={[s.joinBtnText, joined && s.joinBtnTextActive]}>
@@ -233,10 +233,10 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, quizB
           </View>
           <Text style={s.cardTitle}>Class Chat</Text>
           <View style={{ flex: 1 }} />
-          <Pressable style={s.everyonePill}>
+          <View style={s.everyonePill}>
             <Text style={s.everyoneText}>Everyone</Text>
             <Icon name="chevronDown" size={9} color={Maple.body} />
-          </Pressable>
+          </View>
         </View>
 
         {h.chat ? (
@@ -274,7 +274,7 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, quizB
             />
             <Icon name="smile" size={13} color={Maple.faint} />
           </View>
-          <Pressable style={s.sendBtn} onPress={sendMessage}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Send" style={s.sendBtn} onPress={sendMessage}>
             <Icon name="send" size={11} color={Maple.surface} />
           </Pressable>
         </View>

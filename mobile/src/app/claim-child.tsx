@@ -8,22 +8,23 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icon';
 import { AUTH_SKY, AuthPhoneTop, AuthTopBar, FitScale } from '@/features/auth/AuthChrome';
 import { FlowSteps, type StepState } from '@/features/auth/FlowSteps';
+import { ScanFrame, useScanner } from '@/features/auth/ScanFrame';
 import { type Claimer, type ClaimPreview, claimArtFrom, previewFromSample, useApiClaimer } from '@/features/public/claim/claim-api';
 import { Brand } from '@/features/public/palette';
 import { LightOnly } from '@/hooks/use-theme';
 import type { IconName } from '@/lib/icons';
 import { openAfterSignIn } from '@/lib/auth/after-sign-in';
 import { useAuth } from '@/lib/auth/auth-context';
-import { CLAIM_CODE_LENGTH, claimLinkFor, cleanClaimCode as cleanCode, parentSignUpFor } from '@/lib/auth/claim-code';
+import { CLAIM_CODE_LENGTH, claimLinkFor, cleanClaimCode as cleanCode, parentSignUpFor, scannedClaimCode } from '@/lib/auth/claim-code';
 import { mockData } from '@/lib/mock';
 import { toast } from '@/lib/toast';
 import { Maple, Radii, TypeScale } from '@/constants/maple';
 import { Button, PageTitle } from '@/components/ui';
 import { PageScroll } from '@/components/shell/PageScroll';
 
-/** What the page draws: its pictures (the scanner only where a scan can be shown), and the code's length. */
+/** What the page draws: its pictures, and the code's length. */
 interface Claim {
-  art: { panel: Picture; card: Picture; scanner?: Picture };
+  art: { panel: Picture; card: Picture; scanner: Picture };
   codeLength: number;
   /** The sample card's code, which the sample's "scan" reads. */
   code?: string;
@@ -41,7 +42,7 @@ const PROMISES: readonly { icon: IconName; title: string; body: string }[] = [
   { icon: 'shield', title: 'Secure & private', body: 'Only parents with the school’s\ncode can link to your child' },
   { icon: 'phone', title: 'Stay connected', body: 'Support your child’s growth\nanytime, anywhere' },
 ];
-const ENTER_CODE = { title: 'Enter the claim code', body: 'Type the 8-character code from your child’s Parent Claim card.' };
+const NOT_A_CARD = 'That QR code isn’t a Parent Claim card. Hold the card your child’s school gave you inside the frame.';
 const NEXT = [
   { title: 'Scan or enter the claim code', body: 'Use your child’s school-provided QR code or 8-character code.' },
   { title: 'Verify child details', body: 'Check the code shows your child’s name, class and school.' },
@@ -49,16 +50,11 @@ const NEXT = [
   { title: 'Access your child’s profile', body: 'View progress, attend updates and stay connected.' },
 ] as const;
 
-/** Where the page can show a scan, it offers one; otherwise it asks for the code typed (real builds have no camera here). */
-function canScan(c: Claim): boolean {
-  return c.art.scanner != null && c.code != null;
-}
-
-function steps(stage: Stage, scanning: boolean): { label: string; short: string; state: StepState }[] {
+function steps(stage: Stage): { label: string; short: string; state: StepState }[] {
   const at = stage === 'enter' ? 0 : 1;
-  return [scanning ? 'Scan or Enter Code' : 'Enter Claim Code', 'Verify Child Details', 'Confirm & Link', 'Complete'].map((label, i) => ({
+  return ['Scan or Enter Code', 'Verify Child Details', 'Confirm & Link', 'Complete'].map((label, i) => ({
     label,
-    short: [scanning ? 'Scan Code' : 'Enter Code', 'Verify Details', 'Confirm', 'Complete'][i],
+    short: ['Scan Code', 'Verify Details', 'Confirm', 'Complete'][i],
     state: i < at ? 'done' : i === at ? 'current' : 'todo',
   }));
 }
@@ -67,7 +63,7 @@ function steps(stage: Stage, scanning: boolean): { label: string; short: string;
 function useClaim(c: Claim, claimer: Claimer, signedOut: boolean) {
   const given = useLocalSearchParams<{ code?: string }>().code;
   const scanned = typeof given === 'string' ? cleanCode(given, c.codeLength) : '';
-  const [tab, setTab] = useState<'scan' | 'code'>(canScan(c) && !scanned ? 'scan' : 'code');
+  const [tab, setTab] = useState<'scan' | 'code'>(scanned ? 'code' : 'scan');
   const [code, setCode] = useState(scanned);
   const [stage, setStage] = useState<Stage>('enter');
   const [preview, setPreview] = useState<ClaimPreview | null>(null);
@@ -110,6 +106,16 @@ function useClaim(c: Claim, claimer: Claimer, signedOut: boolean) {
     setPreview(null);
     setProblem(null);
   };
+  const scan = (read: string) => {
+    setCode(cleanCode(read, c.codeLength));
+    void check(read);
+  };
+  const scanner = useScanner((data) => {
+    const read = scannedClaimCode(data);
+    if (!read) return NOT_A_CARD;
+    scan(read);
+    return null;
+  });
   return {
     tab,
     setTab,
@@ -118,14 +124,13 @@ function useClaim(c: Claim, claimer: Claimer, signedOut: boolean) {
     ready: code.length === c.codeLength && !busy,
     stage,
     preview,
-    problem,
+    problem: problem ?? (tab === 'scan' ? scanner.problem : null),
     busy,
+    scanner,
     askSignIn: askSignIn && signedOut,
     next: () => void check(code),
-    scan: (sample: string) => {
-      setCode(cleanCode(sample, c.codeLength));
-      void check(sample);
-    },
+    // Sample data has no camera: reading the sample card's code stands in for a scan.
+    openCamera: () => (c.code ? scan(c.code) : void scanner.start()),
     confirm: () => void confirm(),
     back,
   };
@@ -155,17 +160,11 @@ function Tabs({ f, phone = false }: { f: Form; phone?: boolean }) {
 function EnterBlock({ c, f, phone = false }: { c: Claim; f: Form; phone?: boolean }) {
   return (
     <>
-      {canScan(c) ? <Tabs f={f} phone={phone} /> : null}
-      {canScan(c) && f.tab === 'scan' ? (
+      <Tabs f={f} phone={phone} />
+      {f.tab === 'scan' ? (
         <>
-          <Image source={c.art.scanner} style={phone ? styles.scannerP : styles.scanner} contentFit="cover" accessibilityLabel="Hold the Parent Claim card inside the frame" />
-          <Pressable
-            style={[styles.primary, phone && styles.primaryP]}
-            accessibilityRole="button"
-            onPress={() => {
-              // Sample data has no camera: reading the sample card's code stands in for a scan.
-              if (c.code) f.scan(c.code);
-            }}>
+          <ScanFrame scanner={f.scanner} picture={c.art.scanner} style={phone ? styles.scannerP : styles.scanner} label="Hold the Parent Claim card inside the frame" />
+          <Pressable style={[styles.primary, phone && styles.primaryP]} accessibilityRole="button" onPress={f.openCamera}>
             <Icon name="camera" size={18} color={Brand.surface} />
             <Text style={styles.primaryText}>Open Camera and Scan QR Code</Text>
           </Pressable>
@@ -265,7 +264,7 @@ function Desktop({ c, f }: { c: Claim; f: Form }) {
       </View>
       <View style={styles.page} />
       <View style={styles.steps}>
-        <FlowSteps steps={steps(f.stage, canScan(c))} lineWidth={48} />
+        <FlowSteps steps={steps(f.stage)} lineWidth={48} />
       </View>
       <View style={styles.panel}>
         <Image source={c.art.panel} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="A parent and child smiling at a phone" />
@@ -273,7 +272,7 @@ function Desktop({ c, f }: { c: Claim; f: Form }) {
           {'Connect\nwith '}
           <Text style={styles.heroAccent}>Your Child</Text>
         </Text>
-        <Text style={styles.heroSub}>{`Stay involved in your child’s learning journey. Claim your child’s profile using the school-issued ${canScan(c) ? 'QR code or claim code' : 'claim code'}.`}</Text>
+        <Text style={styles.heroSub}>Stay involved in your child’s learning journey. Claim your child’s profile using the school-issued QR code or claim code.</Text>
         <View style={styles.promises}>
           {PROMISES.map((p) => (
             <View key={p.title} style={styles.promise}>
@@ -289,8 +288,8 @@ function Desktop({ c, f }: { c: Claim; f: Form }) {
       <View style={styles.mid}>
         {f.stage === 'enter' ? (
           <>
-            <Text style={styles.h}>{canScan(c) ? '1. Scan Your Parent Claim QR Code' : '1. Enter Your Parent Claim Code'}</Text>
-            <Text style={styles.sub}>{canScan(c) ? 'Use the QR code provided by your child’s school, or enter the claim code manually.' : 'Type the code from the Parent Claim card your child’s school gave you.'}</Text>
+            <Text style={styles.h}>1. Scan Your Parent Claim QR Code</Text>
+            <Text style={styles.sub}>Use the QR code provided by your child’s school, or enter the claim code manually.</Text>
             <EnterBlock c={c} f={f} />
           </>
         ) : (
@@ -302,12 +301,12 @@ function Desktop({ c, f }: { c: Claim; f: Form }) {
       </View>
       <View style={[styles.side, styles.whereCard]}>
         <Text style={styles.sideTitle}>Where to find the claim code?</Text>
-        <Text style={styles.sideBody}>{`You can find the Parent Claim ${canScan(c) ? 'QR Code' : 'code'} on the card provided by your child’s school or in the school welcome letter.`}</Text>
+        <Text style={styles.sideBody}>You can find the Parent Claim QR Code on the card provided by your child’s school or in the school welcome letter.</Text>
         <Image source={c.art.card} style={styles.claimCard} contentFit="contain" accessibilityLabel="An example Parent Claim card" />
       </View>
       <View style={[styles.side, styles.nextCard]}>
         <Text style={styles.sideTitle}>Next Steps</Text>
-        {(canScan(c) ? NEXT : [ENTER_CODE, ...NEXT.slice(1)]).map((n, i) => (
+        {NEXT.map((n, i) => (
           <View key={n.title} style={styles.next}>
             <View style={styles.nextNum}>
               <Text style={styles.nextNumText}>{String(i + 1)}</Text>
@@ -328,13 +327,13 @@ function Phone({ c, f }: { c: Claim; f: Form }) {
     <>
       <AuthPhoneTop />
       <PageScroll contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
-        <FlowSteps steps={steps(f.stage, canScan(c))} phone />
+        <FlowSteps steps={steps(f.stage)} phone />
         {f.stage === 'enter' ? (
           <>
             <PageTitle style={styles.titleP}>
               Claim Your Child
             </PageTitle>
-            <Text style={styles.subP}>{canScan(c) ? 'Scan the school-issued Parent Claim QR Code or enter the claim code manually.' : 'Enter the claim code from the Parent Claim card your child’s school gave you.'}</Text>
+            <Text style={styles.subP}>Scan the school-issued Parent Claim QR Code or enter the claim code manually.</Text>
             <EnterBlock c={c} f={f} phone />
           </>
         ) : (
@@ -354,7 +353,8 @@ function sampleClaimer(match: Parameters<typeof previewFromSample>[0]): Claimer 
 /**
  * Inventory 6: a parent links their child with the school's Parent Claim code, built to its reference.
  * Sample builds draw the sample card and learner; real builds check the code with the API and link
- * the signed-in parent (useApiClaimer), with the photo and example card from the API's site images.
+ * the signed-in parent (useApiClaimer), scan the card with the camera or take its code typed, and draw the photo, scan
+ * frame and example card from the API's site images.
  */
 export default function ClaimChildScreen() {
   const mock = useMemo(() => mockData(), []);

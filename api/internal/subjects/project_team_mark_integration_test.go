@@ -3,6 +3,7 @@ package subjects
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -299,3 +300,22 @@ func TestTwoMembersMarkedAtOnceShareOneTeamMark(t *testing.T) {
 		t.Errorf("two different team marks at once = %d and %d, want one kept and one refused", a, b)
 	}
 }
+
+// Once a member is assessed the team's milestones are closed: the marks stand on the work as it was then (audit A83).
+func TestMilestonesCloseOnceTheProjectIsAssessed(t *testing.T) {
+	w := newMarksWorld(t)
+	milestones := milestoneIDs(second(w.staff(w.teacher2, http.MethodGet, fmt.Sprintf("%d/", w.project), nil)))
+	review := func(milestone int64) (int, map[string]any) {
+		return w.staff(w.teacher2, http.MethodPost, fmt.Sprintf("projects/%d/milestones/%d/", w.team, milestone), map[string]string{"decision": "accepted", "feedback": "Good."})
+	}
+	if code, body := review(milestones[0]); code != http.StatusOK {
+		t.Fatalf("review before any assessment = %d %v", code, body)
+	}
+	w.markTeam(5, "")
+	w.assessThree(t)
+	if code, body := review(milestones[1]); code != http.StatusBadRequest || !strings.Contains(fmt.Sprint(body["detail"]), "milestones are closed") {
+		t.Errorf("review after the assessment = %d %v", code, body)
+	}
+}
+
+func second(_ int, body map[string]any) map[string]any { return body }

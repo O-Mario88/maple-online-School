@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -310,6 +311,10 @@ func TestAPatronKeepsAttendanceAndTheTermsRecord(t *testing.T) {
 	}
 	if code, b := w.Call(patron, http.MethodPost, base+"meetings/", map[string]any{"date": "2026-11-11", "present_ids": []int64{s3}}); code != http.StatusBadRequest {
 		t.Errorf("only members are marked present: %d %v", code, b)
+	}
+	tomorrow := time.Now().AddDate(0, 0, 2).Format(time.DateOnly)
+	if code, b := w.Call(patron, http.MethodPost, base+"meetings/", map[string]any{"date": tomorrow, "present_ids": []int64{learner}}); code != http.StatusBadRequest || !strings.Contains(fmt.Sprint(b["detail"]), "hasn't happened yet") {
+		t.Errorf("attendance is not taken before the meeting: %d %v", code, b)
 	}
 	meetingPath := fmt.Sprintf("%smeetings/%d/", base, int64(meetings[0]["id"].(float64)))
 	code, detail = w.Call(patron, http.MethodPut, meetingPath, map[string]any{"date": "2026-11-04", "note": "Planting", "present_ids": []int64{}})

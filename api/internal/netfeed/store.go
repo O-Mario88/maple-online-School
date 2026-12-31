@@ -373,14 +373,31 @@ func (s *PostgresStore) Moderate(ctx context.Context, v Viewer, post int64, publ
 	}
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
+		was, err := q.LockPostWriter(ctx, post)
+		if err != nil {
+			return fmt.Errorf("the post's writer: %w", err)
+		}
 		if err := q.Moderate(ctx, dbgen.ModerateParams{ID: post, Status: status}); err != nil {
 			return fmt.Errorf("moderate: %w", err)
 		}
 		if err := q.CloseReports(ctx, post); err != nil {
 			return fmt.Errorf("close reports: %w", err)
 		}
-		return nil
+		return tellWriter(ctx, q, was, status)
 	})
+}
+
+// tellWriter tells whoever wrote the post that it was approved or taken down. A reported post that stays up tells them
+// nothing, so nobody learns they were reported.
+func tellWriter(ctx context.Context, q *dbgen.Queries, was dbgen.LockPostWriterRow, status string) error {
+	if was.Status == status {
+		return nil
+	}
+	note := inbox.Note{Kind: moderationKind, Title: "Your post is on the School Network", Body: "A moderator approved it.", Link: "/network"}
+	if status != statusPublished {
+		note.Title, note.Body = "Your post isn't shown on the School Network", "A moderator decided it doesn't belong there. Ask your teacher if you'd like to know why."
+	}
+	return inbox.Notify(ctx, q, was.AuthorID, note)
 }
 
 func (s *PostgresStore) Follow(ctx context.Context, v Viewer, school int64, on bool) error {

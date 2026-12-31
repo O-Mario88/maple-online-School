@@ -259,25 +259,25 @@ func (s *PostgresStore) sendDirect(ctx context.Context, parent, id int64, in Sen
 	if err := s.pool.QueryRow(ctx, `SELECT full_name FROM accounts_user WHERE id = $1`, parent).Scan(&name); err != nil {
 		return ParentChatMessage{}, fmt.Errorf("load name: %w", err)
 	}
-	text := strings.TrimSpace(in.Text)
-	var file *messages.SentFile
-	if in.hasFile() {
-		file = &messages.SentFile{Media: in.Media, Name: in.FileName}
-	}
-	err := messages.NewPostgresStore(s.pool).ReplyWithFile(ctx, parent, name, id, text, file)
+	err := messages.NewPostgresStore(s.pool).ReplyWithFile(ctx, parent, name, id, strings.TrimSpace(in.Text), in.file())
 	if errors.Is(err, messages.ErrNotFound) || errors.Is(err, messages.ErrReadOnly) {
 		return ParentChatMessage{}, ErrNotFound
 	}
 	if err != nil {
 		return ParentChatMessage{}, err
 	}
-	msg := ParentChatMessage{From: "me", Text: text}
+	return s.lastSent(ctx, parent, id)
+}
+
+// lastSent is the message the parent has just sent in a conversation.
+func (s *PostgresStore) lastSent(ctx context.Context, parent, id int64) (ParentChatMessage, error) {
+	msg := ParentChatMessage{From: "me", Thread: directKey(id)}
 	var at pgtype.Timestamptz
 	var media, fileName string
 	var bytes int64
-	if err := s.pool.QueryRow(ctx, `SELECT m.id, m.created_at, COALESCE(f.media_id::text, ''), COALESCE(f.name, ''), COALESCE(mf.size_bytes, 0)
+	if err := s.pool.QueryRow(ctx, `SELECT m.id, m.body, m.created_at, COALESCE(f.media_id::text, ''), COALESCE(f.name, ''), COALESCE(mf.size_bytes, 0)
 		FROM msg_messages m LEFT JOIN msg_message_files f ON f.message_id = m.id LEFT JOIN media_files mf ON mf.id = f.media_id
-		WHERE m.thread_id = $1 AND m.author_id = $2 ORDER BY m.id DESC LIMIT 1`, id, parent).Scan(&msg.ID, &at, &media, &fileName, &bytes); err != nil {
+		WHERE m.thread_id = $1 AND m.author_id = $2 ORDER BY m.id DESC LIMIT 1`, id, parent).Scan(&msg.ID, &msg.Text, &at, &media, &fileName, &bytes); err != nil {
 		return ParentChatMessage{}, fmt.Errorf("reload message: %w", err)
 	}
 	msg.File = s.sentFile(media, fileName, bytes)

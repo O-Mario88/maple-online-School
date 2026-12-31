@@ -3,7 +3,8 @@
  * a list down its side, or the school pipeline), the row of cards under it, the composer and the tabs.
  */
 import { LinearGradient } from 'expo-linear-gradient';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { type LayoutChangeEvent, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
@@ -58,10 +59,21 @@ function Side({ hero }: { hero: Hero }) {
   );
 }
 
+/** Below this a banner's tiles wrap under its words, and the writing box leaves its tools to the box it opens. */
+const ROOMY = 620;
+
+/** The width a part is drawn at: a feed between two columns can be as narrow as a phone's. */
+function useNarrow() {
+  const [width, setWidth] = useState(0);
+  return [width > 0 && width < ROOMY, (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)] as const;
+}
+
 export function FeedHero({ hero, phone = false, onTile }: { hero: Hero; phone?: boolean; onTile: (label: string) => void }) {
   const tiles = hero.tiles && !phone;
+  const [narrow, onLayout] = useNarrow();
+  const wraps = tiles && narrow;
   return (
-    <View style={[s.hero, { height: phone ? HERO_H_PHONE : tiles ? HERO_TILES_H : HERO_H }]}>
+    <View onLayout={onLayout} style={[s.hero, wraps ? null : { height: phone ? HERO_H_PHONE : tiles ? HERO_TILES_H : HERO_H }]}>
       <Image source={hero.image} style={[s.photo, phone && s.photoP]} contentFit="cover" accessibilityLabel={hero.sub} />
       <LinearGradient colors={[Maple.navy, Maple.navy, 'transparent']} locations={[0, 0.36, 0.66]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
       <View style={[s.heroRow, tiles ? s.heroRowTiles : s.heroRowFill]}>
@@ -72,9 +84,9 @@ export function FeedHero({ hero, phone = false, onTile }: { hero: Hero; phone?: 
         {phone ? null : <Side hero={hero} />}
       </View>
       {tiles ? (
-        <View style={s.tiles}>
+        <View style={[s.tiles, wraps && s.tilesWrap]}>
           {hero.tiles?.map((t) => (
-            <Tap key={t.label} onPress={() => onTile(t.label)} label={t.label} style={s.tile} hoverStyle={s.tileHover}>
+            <Tap key={t.label} onPress={() => onTile(t.label)} label={t.label} style={[s.tile, wraps && s.tileWrap]} hoverStyle={s.tileHover}>
               <Icon name={t.icon} size={26} color={Maple.blue} />
               <Text style={s.tileText}>{t.label}</Text>
               {t.sub ? <Text style={s.tileSub}>{t.sub}</Text> : null}
@@ -104,15 +116,16 @@ export function FeedCards({ cards, phone = false, onCard }: { cards: NonNullable
 }
 
 export function Composer({ c, onOpen, phone = false }: { c: NonNullable<FeedHome['composer']>; onOpen: () => void; phone?: boolean }) {
+  const [narrow, onLayout] = useNarrow();
   return (
-    <View style={s.composer}>
+    <View style={s.composer} onLayout={onLayout}>
       <Image decorative source={c.avatar} style={s.me} contentFit="cover" />
       <Tap onPress={onOpen} label={c.placeholder} style={s.field} hoverStyle={s.fieldHover}>
         <Text style={s.placeholder} numberOfLines={1}>
           {c.placeholder}
         </Text>
       </Tap>
-      {phone ? null : c.tools.map((t: IconName) => <IconButton key={t} icon={t} label={`Add ${t}`} onPress={onOpen} />)}
+      {phone || narrow ? null : c.tools.map((t: IconName) => <IconButton key={t} icon={t} label={`Add ${t}`} onPress={onOpen} />)}
       <Button label="Post" onPress={onOpen} />
     </View>
   );
@@ -197,6 +210,8 @@ const s = StyleSheet.create({
   pipeChip: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Space.xs, minHeight: 38, borderRadius: Radii.control, backgroundColor: Maple.surface },
   pipeText: { ...TypeScale.label, color: Maple.navy, fontWeight: '600' },
   tiles: { position: 'absolute', left: Space.md, right: Space.md, bottom: Space.md, flexDirection: 'row', gap: Space.sm },
+  tilesWrap: { position: 'relative', left: 0, right: 0, bottom: 0, flexWrap: 'wrap', padding: Space.md },
+  tileWrap: { flexGrow: 1, flexShrink: 1, flexBasis: '30%' },
   tile: { flex: 1, minHeight: 96, borderRadius: Radii.card, backgroundColor: Maple.surface, alignItems: 'center', justifyContent: 'center', gap: Space.xxs, padding: Space.sm },
   tileHover: { opacity: 0.88 },
   tileText: { ...TypeScale.label, color: Maple.navy, fontWeight: '700', textAlign: 'center' },

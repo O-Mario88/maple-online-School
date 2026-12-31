@@ -3,7 +3,7 @@
  * - /qr-sign-in: a shared computer shows the approved design on a code from the API: a QR code a phone can scan,
  *   the code itself and how long it lasts (Edwin, 23 Dec 2026: a real code in the design's box);
  * - More: a signed-in phone scans that code, or types it, and confirms to sign the computer in;
- * - /qr-login: a learner types the code printed on their school badge and its 4-digit PIN (no camera, no class code).
+ * - /qr-login: a learner scans their school badge with the camera, or types the code printed on it, then its 4-digit PIN.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -19,6 +19,8 @@ const mockRenew = jest.fn();
 const mockApprove = jest.fn();
 const mockBadge = jest.fn();
 const mockReplace = jest.fn();
+let mockWidth = 390;
+jest.mock('@/lib/window-size', () => ({ ...jest.requireActual('@/lib/window-size'), useWindowDimensions: () => ({ width: mockWidth, height: 900, scale: 1, fontScale: 1 }) }));
 let mockScanned: ((read: { data: string }) => void) | undefined;
 
 jest.mock('./quick-api', () => ({
@@ -43,7 +45,10 @@ jest.mock('expo-router', () => ({
 }));
 
 const frame = (width: number) => ({ frame: { x: 0, y: 0, width, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } });
-const draw = (page: React.ReactElement, width = 390) => render(<SafeAreaProvider initialMetrics={frame(width)}>{page}</SafeAreaProvider>);
+const draw = (page: React.ReactElement, width = 390) => {
+  mockWidth = width;
+  return render(<SafeAreaProvider initialMetrics={frame(width)}>{page}</SafeAreaProvider>);
+};
 
 beforeEach(() => {
   mockQr = { status: 'starting' };
@@ -115,9 +120,10 @@ describe('a shared computer signs in with a phone', () => {
 
 describe('a learner signs in with their school badge', () => {
   for (const [name, width] of [['phone', 390], ['desk', 1280]] as const) {
-    it(`sends the badge's code and PIN, with no camera or class code (${name})`, async () => {
+    it(`sends the badge's code as typed and its PIN, asking for no class code (${name})`, async () => {
       await draw(<QrLoginScreen />, width);
-      for (const missing of [/class code/i, /Open the camera/, /Point your camera/, /Scan Your QR Badge/]) expect(screen.queryByText(missing)).toBeNull();
+      expect(screen.queryByText(/class code/i)).toBeNull();
+      if (width < 900) await fireEvent.press(screen.getByRole('button', { name: 'Or enter your badge code' }));
       await fireEvent.changeText(screen.getByLabelText('Badge code'), 'abcd efgh jk23');
       for (const [i, d] of ['1', '2', '3', '4'].entries()) await fireEvent.changeText(screen.getByLabelText(`PIN digit ${i + 1}`), d);
       await fireEvent.press(screen.getByRole('button', { name: /Log in to My Class/ }));
@@ -126,9 +132,25 @@ describe('a learner signs in with their school badge', () => {
     });
   }
 
+  it('scans the badge inside the design’s frame, then asks only for the PIN', async () => {
+    await draw(<QrLoginScreen />);
+    expect(screen.getByText('Scan Your QR Badge')).toBeTruthy();
+    expect(mockScanned).toBeUndefined();
+    await fireEvent.press(screen.getByRole('button', { name: 'Open the camera to scan your badge' }));
+    await act(async () => mockScanned?.({ data: 'https://example.org/win-a-prize' }));
+    expect(screen.getByText(/isn’t a Maple badge/)).toBeTruthy();
+    await act(async () => mockScanned?.({ data: 'ABCDEFGHJK23' }));
+    expect(screen.queryByText(/isn’t a Maple badge/)).toBeNull();
+    expect(screen.getByLabelText('Badge code').props.value).toBe('ABCDEFGHJK23');
+    expect(mockBadge).not.toHaveBeenCalled();
+    for (const [i, d] of ['1', '2', '3', '4'].entries()) await fireEvent.changeText(screen.getByLabelText(`PIN digit ${i + 1}`), d);
+    await fireEvent.press(screen.getByRole('button', { name: /Log in to My Class/ }));
+    expect(mockBadge).toHaveBeenCalledWith({ badge: 'ABCDEFGHJK23', pin: '1234' });
+  });
+
   it('says why a badge was refused', async () => {
     mockBadge.mockResolvedValue({ status: 'failed', error: new Error('That badge and PIN don’t match. Check them and try again.') });
-    await draw(<QrLoginScreen />);
+    await draw(<QrLoginScreen />, 1280);
     await fireEvent.changeText(screen.getByLabelText('Badge code'), 'ABCDEFGHJK23');
     for (const [i, d] of ['1', '2', '3', '4'].entries()) await fireEvent.changeText(screen.getByLabelText(`PIN digit ${i + 1}`), d);
     await fireEvent.press(screen.getByRole('button', { name: /Log in to My Class/ }));

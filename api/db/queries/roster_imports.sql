@@ -97,6 +97,10 @@ VALUES ('student', 'active', now(), @school_id, @user_id);
 -- name: SchoolClassTitles :many
 SELECT id, title FROM classes_class WHERE institution_id = $1 ORDER BY id;
 
+-- name: ClassLevelNames :many
+-- Every class level's name, to tell a class a roster names from one that is no class anywhere.
+SELECT name FROM curriculum_classlevel ORDER BY id;
+
 -- name: EnrolImportedLearner :exec
 INSERT INTO classes_classenrollment (enrolled_class_id, student_id, status, enrolled_at)
 SELECT @class_id, @student_id, 'active', now()

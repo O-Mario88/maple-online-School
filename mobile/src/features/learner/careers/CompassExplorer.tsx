@@ -144,7 +144,7 @@ function GridCard({ x, c }: { x: Compass; c: Career }) {
             <Text style={s.metaText}>{route?.years ?? ''}</Text>
           </View>
         </View>
-        <Pressable style={s.details} onPress={() => x.openCareer(c.id)} accessibilityRole="button" accessibilityLabel={`View details: ${c.title}`}>
+        <Pressable style={s.details} onPress={() => x.openCareer(c.id)} accessibilityRole="button" accessibilityLabel={`View Details: ${c.title}`}>
           <Text style={s.detailsText}>View Details</Text>
           <Icon name="arrowRight" size={13} color={BRAND_BLUE} />
         </Pressable>

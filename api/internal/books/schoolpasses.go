@@ -509,9 +509,27 @@ func (h *Handler) sendCharges(ctx context.Context, charges []parentCharge) {
 // tellPlanPaid tells the learner and the parents linked to them that the plan is paid.
 func tellPlanPaid(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, learner int64, plan string, until time.Time) error {
 	day := until.Format("2 Jan 2006")
-	if err := inbox.Notify(ctx, q, learner, inbox.Note{Kind: "plan_paid", Title: "Your " + plan + " plan is paid", Body: "It runs until " + day + ".", Link: "/learn/billing"}); err != nil {
-		return err
+	return tellAboutPlan(ctx, tx, q, learner, "plan_paid", func(name string) (inbox.Note, inbox.Note) {
+		return inbox.Note{Title: "Your " + plan + " plan is paid", Body: "It runs until " + day + "."},
+			inbox.Note{Title: name + "'s Maple plan is paid", Body: "The " + plan + " plan runs until " + day + "."}
+	})
+}
+
+// tellPlanNotPaid tells them that a payment for the plan didn't go through, so nobody waits for a plan that isn't
+// coming. The provider's own words stay out of it: they can name an account.
+func tellPlanNotPaid(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, o storedOrder) error {
+	plan, err := q.CommandPlanPrice(ctx, o.plan)
+	if err != nil {
+		return fmt.Errorf("the order's plan: %w", err)
 	}
+	return tellAboutPlan(ctx, tx, q, o.learner, "plan_not_paid", func(name string) (inbox.Note, inbox.Note) {
+		const body = "No plan was opened. Check the balance on the phone that pays, then try again."
+		return inbox.Note{Title: "The payment for your " + plan.Name + " plan didn't go through", Body: body},
+			inbox.Note{Title: "The payment for " + name + "'s Maple plan didn't go through", Body: body}
+	})
+}
+
+func tellAboutPlan(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, learner int64, kind string, words func(name string) (learner, parent inbox.Note)) error {
 	var name string
 	var parents []int64
 	if err := tx.QueryRow(ctx, `SELECT u.full_name, ARRAY(SELECT DISTINCT p.user_id FROM parent_portal_parentstudentlink l
@@ -520,8 +538,14 @@ func tellPlanPaid(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, learner int6
 		FROM accounts_user u WHERE u.id = $1`, learner).Scan(&name, &parents); err != nil {
 		return fmt.Errorf("the learner's parents: %w", err)
 	}
+	toLearner, toParent := words(name)
+	toLearner.Kind, toLearner.Link = kind, "/learn/billing"
+	toParent.Kind, toParent.Link = kind, "/family/settings?tab=children"
+	if err := inbox.Notify(ctx, q, learner, toLearner); err != nil {
+		return err
+	}
 	for _, p := range parents {
-		if err := inbox.Notify(ctx, q, p, inbox.Note{Kind: "plan_paid", Title: name + "'s Maple plan is paid", Body: "The " + plan + " plan runs until " + day + ".", Link: "/family/settings?tab=children"}); err != nil {
+		if err := inbox.Notify(ctx, q, p, toParent); err != nil {
 			return err
 		}
 	}

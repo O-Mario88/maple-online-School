@@ -7,6 +7,7 @@ package activities
 
 import (
 	"math"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -291,9 +292,14 @@ func Rights(pairs []Pair) []string {
 	return out
 }
 
-// normalise is how a short answer is compared: case, outer spaces, repeated spaces and a final full stop don't count.
+// grouped is a number whose thousands are set apart with commas or spaces: 8,000 or 1 250 000.5.
+var grouped = regexp.MustCompile(`\b[0-9]{1,3}([, ][0-9]{3})+\b`)
+
+// normalise is how a short answer is compared: case, outer spaces, repeated spaces, a final full stop and the commas or
+// spaces between a number's thousands don't count.
 func normalise(s string) string {
 	s = strings.Join(strings.Fields(strings.ToLower(s)), " ")
+	s = grouped.ReplaceAllStringFunc(s, func(n string) string { return strings.NewReplacer(",", "", " ", "").Replace(n) })
 	return strings.TrimSpace(strings.TrimSuffix(s, "."))
 }
 

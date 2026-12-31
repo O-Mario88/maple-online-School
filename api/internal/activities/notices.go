@@ -11,7 +11,10 @@ import (
 
 const (
 	assessedKind = "grade"
-	corrected    = "corrected"
+	// As an assignment handed in (worknotes).
+	handedInKind        = "submission"
+	activityMarkingLink = "/teach/grading?tab=activities"
+	corrected           = "corrected"
 	// A parent of several children lands on the child the notice is about, where their assessed work is shown.
 	parentProgressLink = "/family/academics?tab=skill-tree&learner="
 )
@@ -51,6 +54,28 @@ func (n workNotice) link() string {
 		return w.Link() + "?tab=results"
 	}
 	return w.Link()
+}
+
+// tellHandedIn tells whoever marks the work that it is waiting for them (audit A24).
+func tellHandedIn(ctx context.Context, q *dbgen.Queries, attempt int64, title, did string) error {
+	d, err := q.AssessedWorkDetails(ctx, dbgen.AssessedWorkDetailsParams{Attempt: attempt})
+	if err != nil {
+		return fmt.Errorf("read the handed-in work: %w", err)
+	}
+	name, err := q.UserFullName(ctx, d.LearnerID)
+	if err != nil {
+		return fmt.Errorf("who handed it in: %w", err)
+	}
+	markers, err := q.WorkMarkers(ctx, attempt)
+	if err != nil {
+		return fmt.Errorf("who marks the work: %w", err)
+	}
+	for _, teacher := range markers {
+		if err := inbox.Notify(ctx, q, teacher, inbox.Note{Kind: handedInKind, Title: title + d.Title, Body: name + did, Link: activityMarkingLink}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // tellMember tells a learner, and nobody else, something about their work.

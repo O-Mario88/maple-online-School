@@ -9,7 +9,7 @@ import { api, API_URL, session } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import { useSubmit } from '@/lib/api/use-submit';
 
-import { type Answers, type Application, applicationFromApi, type DocumentKind } from './application';
+import { type Answers, type Application, applicationFromApi, type DocumentKind, tutorSubjects } from './application';
 
 type ApiApplication = components['schemas']['TeacherApplication'];
 
@@ -128,7 +128,7 @@ export function useUploadPhoto() {
   );
 }
 
-/** The names of the subjects Maple teaches, each once, in order; empty until they load. */
+/** The subjects a tutor chooses from, each once, in order; empty until they load. */
 export function useSubjectNames(enabled: boolean): string[] {
   const query = useQuery({
     enabled,
@@ -138,7 +138,7 @@ export function useSubjectNames(enabled: boolean): string[] {
       const body = (await res.json().catch(() => null)) as { results?: unknown } | null;
       if (!res.ok || !Array.isArray(body?.results)) throw new Error('Could not load the subjects.');
       const names = body.results.flatMap((s) => (typeof (s as { name?: unknown }).name === 'string' ? [(s as { name: string }).name.trim()] : []));
-      return [...new Set(names.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      return tutorSubjects(names.filter(Boolean));
     },
     staleTime: STALE_MS * 10,
   });

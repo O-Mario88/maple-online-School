@@ -193,6 +193,7 @@ function setupApi() {
     if (path === '/api/v1/learner/subjects/{key}/') return ok(PAGE);
     if (path === '/api/v1/learner/subjects/{key}/topics/{topic}/') return ok(TOPIC_PAGE);
     if (path === '/api/v1/learner/practice-papers/') return ok({ papers: PAPERS });
+    if (path === '/api/v1/learner/practice-record/') return ok({ saved: 0, sessions: 1, attempts: [{ id: 7, paper_id: 1, completed: true }], progress: { papers: 1, percent: 50 } });
     if (path === '/api/v1/assessments/assessment/') return list(ASSESSMENTS);
     if (path === '/api/v1/learner/progress/subjects/{key}/') {
       return ok({
@@ -244,7 +245,7 @@ test('SUB-02..SUB-04: opens Reference 2 Subject Resources Hub by default with al
   expect(screen.getByText('Topic Notes: Fractions and Decimals')).toBeTruthy();
   // UCE Senior paper must never leak into P6 Mathematics
   expect(screen.queryByText('UNEB UCE Mathematics 2025')).toBeNull();
-  expect(screen.getByText('UNEB PLE Mathematics 2025')).toBeTruthy();
+  expect(await screen.findByText('UNEB PLE Mathematics 2025')).toBeTruthy();
 });
 
 test('RES-02: a book opens in the reader, which holds its real pages, notes, bookmarks and the learner\'s place', async () => {
@@ -293,4 +294,12 @@ test('Mobile layout (390px): replaces desktop side columns with Topics and Conte
   expect(await screen.findByText('Mathematics P6 Textbook')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Open Curriculum Structure' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Open Learning Tools' })).toBeTruthy();
+});
+
+// Acceptance audit SUBJ02 and PP-reopen: the page counted assignments as assessments, and never said a paper was sat.
+test('Assessments counts the papers it lists, and says which one the learner has sat', async () => {
+  mockParams.tab = 'assessments';
+  await show(desk(<SubjectPageScreen subjectKey="class-61" />));
+  expect(await screen.findByText('Assessments & Past Papers (1)')).toBeTruthy();
+  expect(await screen.findByText('Sat')).toBeTruthy();
 });

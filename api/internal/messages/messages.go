@@ -187,6 +187,12 @@ func canMessage(ctx context.Context, q *dbgen.Queries, staff, student int64) (in
 }
 
 func (s *PostgresStore) Start(ctx context.Context, viewer int64, viewerName string, in NewThread) (int64, error) {
+	return s.StartWithFile(ctx, viewer, viewerName, in, nil)
+}
+
+// StartWithFile starts a conversation about a learner and sends a file the writer has uploaded with its first message.
+// Neither goes without the other.
+func (s *PostgresStore) StartWithFile(ctx context.Context, viewer int64, viewerName string, in NewThread, file *SentFile) (int64, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("begin: %w", err)
@@ -215,7 +221,7 @@ func (s *PostgresStore) Start(ctx context.Context, viewer int64, viewerName stri
 		}
 		return 0, ErrNotFound
 	}
-	id, err := begin(ctx, q, viewer, viewerName, staff, school, in)
+	id, err := begin(ctx, q, viewer, viewerName, staff, school, in, file)
 	if err != nil {
 		return 0, err
 	}
@@ -223,7 +229,7 @@ func (s *PostgresStore) Start(ctx context.Context, viewer int64, viewerName stri
 }
 
 // begin starts a conversation about the learner with its first message.
-func begin(ctx context.Context, q *dbgen.Queries, viewer int64, viewerName string, staff, school int64, in NewThread) (int64, error) {
+func begin(ctx context.Context, q *dbgen.Queries, viewer int64, viewerName string, staff, school int64, in NewThread, file *SentFile) (int64, error) {
 	id, err := q.CreateThread(ctx, dbgen.CreateThreadParams{
 		SchoolID:  pgtype.Int8{Int64: school, Valid: true},
 		StudentID: in.Student,
@@ -235,7 +241,7 @@ func begin(ctx context.Context, q *dbgen.Queries, viewer int64, viewerName strin
 	if err != nil {
 		return 0, fmt.Errorf("create thread: %w", err)
 	}
-	if err := post(ctx, q, id, viewer, viewerName, in.Body, nil); err != nil {
+	if err := post(ctx, q, id, viewer, viewerName, in.Body, file); err != nil {
 		return 0, err
 	}
 	if err := q.MarkThreadRead(ctx, dbgen.MarkThreadReadParams{ThreadID: id, UserID: viewer}); err != nil {

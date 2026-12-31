@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
+import { Badge } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { CountryFlag } from '@/features/learner/exams/directory/CountryFlag';
 import { countryName, initials } from '@/lib/school/admin-me';
@@ -54,6 +55,21 @@ export function TeacherCard({ work, phone }: { work: MarkedPageData; phone: bool
         </Text>
         <Words text={comment || 'Your teacher marked this without a written comment.'} style={styles.comment} />
       </View>
+      {work.quick_comments.length > 0 ? (
+        <View style={styles.quick}>
+          {work.quick_comments.map((said) => (
+            <Badge key={said} label={said} tone="info" />
+          ))}
+        </View>
+      ) : null}
+      {work.change_reason ? (
+        <View>
+          <Text style={styles.commentTitle} accessibilityRole="header">
+            Why your mark changed
+          </Text>
+          <Text style={styles.comment}>{work.change_reason}</Text>
+        </View>
+      ) : null}
     </>
   );
   const photo = (
@@ -101,5 +117,6 @@ const styles = StyleSheet.create({
   flag: { width: 20 },
   countryText: { ...TypeScale.label, color: Maple.navy },
   commentTitle: { ...TypeScale.cardTitle, fontWeight: '700', color: Maple.navy },
+  quick: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
   comment: { ...TypeScale.meta, color: Maple.body },
 });

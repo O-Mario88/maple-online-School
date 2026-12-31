@@ -85,6 +85,11 @@ describe("a home feed's posts", () => {
     expect(homePosts('learner', mixed).map((p) => p.id)).toEqual([3, 4]);
     expect(homePosts('teacher', mixed)).toHaveLength(6);
   });
+
+  it('keeps what a learner posted to their level, which the learning space has no place for', () => {
+    const learners = post(7, { scope: 'school_level', school: null, author: { id: 5, name: 'Liam', role: 'student', place: '', photo_url: null } });
+    expect(homePosts('learner', [learners]).map((p) => p.id)).toEqual([7]);
+  });
 });
 
 describe('where a new post goes', () => {

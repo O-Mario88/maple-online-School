@@ -209,25 +209,44 @@ func notesText(raw []byte) []string {
 	return out
 }
 
-// next is the class's next lesson after this one.
+// next is the lesson's place in its course and the lessons either side, in the order the course page lists them: the
+// subject's topics in theirs, each with its lessons by date, then the lessons on none of them.
 func (h *Handler) next(ctx context.Context, _ int64, row *lessonRow, p *Page) error {
-	var n Next
+	in := InCourse{Class: row.class}
+	var before, after struct {
+		id    *int64
+		title *string
+	}
+	var topic *string
+	var seconds *int64
 	err := h.pool.QueryRow(ctx, `
-		SELECT l.id, l.title, COALESCE(t.name, c.title)::text,
-		       (SELECT duration::bigint FROM lessons_lessonrecording r WHERE r.lesson_id = l.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1)
-		FROM lessons_lesson l
-		JOIN classes_class c ON c.id = l.parent_class_id
-		LEFT JOIN curriculum_topic t ON t.id = l.topic_id
-		WHERE l.parent_class_id = $1 AND l.access_mode <> 'draft' AND l.id <> $2
-		  AND (l.scheduled_at > $3 OR (l.scheduled_at = $3 AND l.id > $2))
-		ORDER BY l.scheduled_at, l.id LIMIT 1`, row.class, p.ID, row.scheduled).Scan(&n.ID, &n.Title, &n.Topic, &n.Seconds)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
-	}
+		WITH placed AS (
+		  SELECT l.id, l.title, c.title AS class_title, COALESCE(any_topic.name, c.title)::text AS topic,
+		         row_number() OVER course AS n, count(*) OVER () AS of
+		  FROM lessons_lesson l
+		  JOIN classes_class c ON c.id = l.parent_class_id
+		  LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
+		  LEFT JOIN curriculum_topic any_topic ON any_topic.id = l.topic_id
+		  LEFT JOIN curriculum_topic t ON t.id = l.topic_id AND t.subject_id = isub.subject_id AND t.class_level_id = c.class_level_id
+		  WHERE l.parent_class_id = $1 AND l.access_mode <> 'draft'
+		  WINDOW course AS (ORDER BY t.id IS NULL, t.version_id IS NULL, t."order", t.id, l.scheduled_at, l.id))
+		SELECT me.class_title, me.n, me.of, b.id, b.title, a.id, a.title, a.topic,
+		       (SELECT duration::bigint FROM lessons_lessonrecording r WHERE r.lesson_id = a.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1)
+		FROM placed me
+		LEFT JOIN placed b ON b.n = me.n - 1
+		LEFT JOIN placed a ON a.n = me.n + 1
+		WHERE me.id = $2`, row.class, p.ID).Scan(&in.Title, &in.N, &in.Of, &before.id, &before.title, &after.id, &after.title, &topic, &seconds)
 	if err != nil {
-		return fmt.Errorf("read the class's next lesson: %w", err)
+		return fmt.Errorf("read the lesson's place in its course: %w", err)
 	}
-	p.Next = &n
+	if before.id != nil {
+		in.Previous = &Step{ID: *before.id, Title: *before.title}
+	}
+	if after.id != nil {
+		in.Next = &Step{ID: *after.id, Title: *after.title}
+		p.Next = &Next{ID: *after.id, Title: *after.title, Topic: *topic, Seconds: seconds}
+	}
+	p.InCourse = &in
 	return nil
 }
 

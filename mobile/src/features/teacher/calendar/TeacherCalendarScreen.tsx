@@ -15,7 +15,7 @@ import { IconDisc, Panel, Tinted } from '@/features/learner/home/DashboardKit';
 import { CardHead, StatusPill } from '@/features/teacher/home/HomeCards';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { PAGE_CONTENT_MAX_WIDTH, PAGE_GUTTER, PAGE_GUTTER_PHONE, PAGE_TOP } from '@/lib/layout';
-import { liveSessionOf, recordRoomOpened } from '@/lib/lessons/room';
+import { liveSessionOf, NO_ROOM_LINK, recordRoomOpened } from '@/lib/lessons/room';
 import {
   type CalendarCategory,
   filterCalendarEvents,
@@ -67,7 +67,10 @@ function openEventRoom(event: { id: string; meetingLink: string }) {
 }
 
 async function openOrCopyLink(url: string, copyOnly: boolean) {
-  if (!url) return;
+  if (!url) {
+    toast(NO_ROOM_LINK);
+    return;
+  }
   const full = /^https?:\/\//i.test(url) ? url : `https://${url}`;
   if (copyOnly && Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
     try {
@@ -78,7 +81,7 @@ async function openOrCopyLink(url: string, copyOnly: boolean) {
       // Fallback to opening if clipboard is blocked.
     }
   }
-  await Linking.openURL(full).catch(() => {});
+  await Linking.openURL(full).catch(() => toast('Could not open this link on this device.'));
 }
 
 interface CalendarActions {
@@ -336,7 +339,6 @@ function WeekColumns({
                     <Tap
                       key={ev.id}
                       onPress={() => onPickEvent(ev)}
-                      label={`${ev.title}, ${ev.phoneTime ?? ev.timeLabel}`}
                       style={[s.evCard, { backgroundColor: look.soft, borderLeftColor: look.accent }]}>
                       <Tinted role="meta" color={look.accent} lines={1}>
                         {ev.timeLabel}
@@ -396,7 +398,8 @@ function DayTimeline({
             <Tap
               key={d.iso}
               onPress={() => onSelectDay(d.index)}
-              label={`${d.short} ${d.label}`}
+              selected={on}
+              hint={d.label}
               style={[s.dayPill, on && s.dayPillOn, d.today && !on && s.dayPillToday]}>
               <Tinted role="meta" color={on ? Maple.white : Maple.secondary}>
                 {d.short}
@@ -425,7 +428,6 @@ function DayTimeline({
                 key={ev.id}
                 onPress={() => onPickEvent(ev)}
                 hoverStyle={s.rowHover}
-                label={`${ev.title}, ${ev.phoneTime ?? ev.timeLabel}`}
                 style={[s.timelineRow, { borderLeftColor: look.accent }]}>
                 <IconDisc icon={ev.icon} color={look.accent} soft={look.soft} size={36} />
                 <View style={s.fill}>
@@ -466,7 +468,7 @@ function MonthOverview({
             key={d.iso}
             onPress={() => onOpenDay(d.index)}
             hoverStyle={s.rowHover}
-            label={`${d.short} ${d.label}, ${list.length} events`}
+            hint={d.label}
             style={[s.monthCell, d.today && s.dayColToday]}>
             <View style={s.monthCellHead}>
               <Type role="label">{`${d.short} ${d.num}`}</Type>
@@ -585,7 +587,6 @@ function UpcomingCard({ items }: { items: readonly TeacherCalendarData['upcoming
                 key={item.id}
                 onPress={() => openEventRoom(item)}
                 hoverStyle={s.rowHover}
-                label={`${item.title}, ${item.when}`}
                 style={[s.upRow, i > 0 && s.divider]}>
                 <IconDisc icon={look.icon} color={look.accent} soft={look.soft} size={36} />
                 <View style={s.fill}>

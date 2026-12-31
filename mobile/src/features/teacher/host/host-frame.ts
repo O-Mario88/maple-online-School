@@ -34,6 +34,8 @@ export interface HostStudentTile {
   name: string;
   photo: Picture;
   muted?: boolean;
+  /** Whether Maple knows the learner's microphone is on; a real class runs on Teams, which tells Maple nothing of it. */
+  micKnown?: boolean;
   /** The learner's parent or guardian asked for their video to stay off in live classes. */
   videoOff?: boolean;
 }
@@ -74,12 +76,34 @@ export interface HostComprehension {
   bars: { h: number; color: string }[];
 }
 
+/** A real session's start and end, in milliseconds. closed is one its teacher ended early. */
+export interface HostTime {
+  readonly startsAt: number;
+  readonly endsAt: number;
+  readonly closed: boolean;
+}
+
+export interface HostClock {
+  readonly label: 'LIVE' | 'STARTS IN' | 'ENDED';
+  readonly seconds: number;
+}
+
+/** What the console's clock says at now: how long until the session starts, how long it has run, or how long it ran. */
+export function hostClock({ startsAt, endsAt, closed }: HostTime, now: number): HostClock {
+  const seconds = (ms: number) => Math.max(0, Math.floor(ms / 1000));
+  if (now < startsAt && !closed) return { label: 'STARTS IN', seconds: seconds(startsAt - now) };
+  if (closed || now >= endsAt) return { label: 'ENDED', seconds: seconds(endsAt - startsAt) };
+  return { label: 'LIVE', seconds: seconds(now - startsAt) };
+}
+
 /** Everything the host console draws. */
 export interface HostPage {
   sessionId: string;
   course: string;
   topic: string;
   elapsedSeconds: number;
+  /** Real builds: when the session starts and ends, in milliseconds. The sample is always live. */
+  time?: HostTime;
   studentsCount: number;
   coTeachersCount: number;
   teacherVideo: Picture | null;
@@ -139,5 +163,5 @@ export interface HostLive {
 /** The End Class question's body: the sample's words, or what ending a real session does. */
 export const hostEndBody = (h: HostPage, live?: HostLive): string =>
   live
-    ? `This closes the room for all ${h.studentsCount} students. The lesson completes when its recording of 30 minutes or more is posted.`
+    ? `This closes the room for everyone in it. The lesson completes when its recording of 30 minutes or more is posted.`
     : `All ${h.studentsCount} students leave the room. The recording, chat and transcript are saved to Class Materials.`;

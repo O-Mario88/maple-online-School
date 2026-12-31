@@ -123,7 +123,7 @@ func TestWorkDueBeforeALearnerJoinedIsNotMissing(t *testing.T) {
 		if row["work_set"] != want {
 			t.Errorf("work set, want %v: %v", want, row)
 		}
-		if row["student"].(map[string]any)["id"] == float64(newcomer) && row["level"] != LevelOK {
+		if row["student"].(map[string]any)["id"] == float64(newcomer) && row["level"] != LevelUnknown {
 			t.Errorf("the newcomer has nothing missing: %v", row)
 		}
 	}
@@ -183,6 +183,19 @@ func TestInterventionsReachTheFamilyAndAreRecorded(t *testing.T) {
 	if n := c.w.Notes(c.parent, "teacher_message"); n != 1 {
 		t.Errorf("the parent gets the message: %d", n)
 	}
+	// Acceptance audit A26: it was a notice only, so the parent had nowhere to answer it. A second goes in the same conversation.
+	if code, _ := act(c.teacher, map[string]any{"class": c.class, "student": c.student, "kind": "parent_message", "note": "Thank you for calling."}); code != http.StatusCreated {
+		t.Fatalf("a second message: %d", code)
+	}
+	var threads, said, linked int
+	if err := c.w.Pool.QueryRow(context.Background(), `SELECT count(DISTINCT t.id), count(DISTINCT m.id), (SELECT count(*) FROM inbox_notifications n
+		  WHERE n.user_id = $3 AND n.link = '/messages/' || min(t.id)) FROM msg_threads t JOIN msg_messages m ON m.thread_id = t.id
+		WHERE t.staff_id = $1 AND t.student_id = $2`, c.teacher, c.student, c.parent).Scan(&threads, &said, &linked); err != nil {
+		t.Fatal(err)
+	}
+	if threads != 1 || said != 2 || linked != 2 {
+		t.Errorf("one conversation with both messages, linked from each notice: %d %d %d", threads, said, linked)
+	}
 	if n := c.w.Notes(c.student, "teacher_message"); n != 0 {
 		t.Errorf("a message to parents doesn't go to the learner: %d", n)
 	}
@@ -206,8 +219,8 @@ func TestInterventionsReachTheFamilyAndAreRecorded(t *testing.T) {
 	}
 
 	_, page := c.w.Call(c.head, http.MethodGet, "/api/v1/insights/interventions/?student="+strconv.FormatInt(c.student, 10), nil)
-	if len(testkit.IDs(page)) != 2 {
-		t.Errorf("the head sees both interventions: %v", page)
+	if len(testkit.IDs(page)) != 3 {
+		t.Errorf("the head sees every intervention: %v", page)
 	}
 	if _, page := c.w.Call(c.otherTeacher, http.MethodGet, "/api/v1/insights/interventions/?student="+strconv.FormatInt(c.student, 10), nil); len(testkit.IDs(page)) != 0 {
 		t.Errorf("a teacher who doesn't teach the learner sees none: %v", page)

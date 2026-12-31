@@ -30,7 +30,7 @@ export const campuses = ['Main Campus', 'West Campus', 'North Campus'];
 
 /* ─── Roster Manager ─── */
 
-export type RosterStatus = 'Ready' | 'Missing email' | 'Duplicate';
+export type RosterStatus = 'Ready' | 'Missing email' | 'Needs fixing' | 'Duplicate';
 export interface RosterRow {
   n: number;
   first: string;
@@ -41,6 +41,8 @@ export interface RosterRow {
   phone: string;
   email: string;
   status: RosterStatus;
+  /** What to put right before the row is imported, each in a sentence (real builds). */
+  problems?: readonly { field: string; why: string }[];
 }
 
 const p4 = (id: number, name: string, teacher: string, enrolled: number, maths: string) => ({

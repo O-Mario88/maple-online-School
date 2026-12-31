@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/activities"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
@@ -357,7 +358,11 @@ func (h *Handler) buildHome(ctx context.Context, teacherID int64, ws teacherscop
 	if err != nil {
 		return Home{}, fmt.Errorf("read ungraded stats: %w", err)
 	}
-	out.Ungraded = UngradedStats{Count: int(ungraded.Total), Overdue: int(ungraded.Overdue)}
+	waiting, late, err := activities.ToMark(ctx, q, teacherID, ws.Filter)
+	if err != nil {
+		return Home{}, err
+	}
+	out.Ungraded = UngradedStats{Count: int(ungraded.Total) + waiting, Overdue: int(ungraded.Overdue) + late}
 
 	unread, err := q.TeacherUnreadMessages(ctx, teacherID)
 	if err != nil {
@@ -513,7 +518,7 @@ func (h *Handler) buildFlagged(ctx context.Context, rows []dbgen.TeacherLearnerS
 			score = int(math.Round(avg * 100))
 		}
 		level, reasons := insights.Assess(sig)
-		if level == insights.LevelOK {
+		if level == insights.LevelOK || level == insights.LevelUnknown {
 			continue
 		}
 		reason := "Needs extra support"

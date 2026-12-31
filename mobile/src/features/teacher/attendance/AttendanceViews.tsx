@@ -11,7 +11,10 @@ import { toast } from '@/lib/toast';
 import type { AttendanceStatusKey, EngagementLevelKey } from '@/mock/teacher-attendance';
 import { initialsOf } from '@/features/command/kit/CommandFrame';
 import type { Picture } from '@/components/picture';
-import { type RegisterRowView, type RegisterView, sessionLabel } from './attendance-data';
+import { type RegisterRowView, type RegisterView, type ReviewView, sessionLabel } from './attendance-data';
+import { AddRecording } from './AddRecording';
+import { ADD_RECORDING, NEEDS_REVIEW, NO_RECORDING, type PanelAction, panelFor } from './review-panels';
+import { ReviewPanelView, SmallButton } from './ReviewPanelView';
 import { ATTENDANCE_REF_WIDTH, s, s as deskS } from './AttendanceViews.styles';
 import { phoneS } from './AttendanceViews.phoneStyles';
 import { PhoneScroll } from '@/features/teacher/frame/PhoneScroll';
@@ -31,10 +34,16 @@ export interface RegisterLive {
   download: () => Promise<string | undefined>;
   /** Opens the class's recording at a point, in seconds. */
   play: (startsAt: number) => void;
+  /** What the class left besides its register; read() asks for it, again() after it failed. */
+  review: { data?: ReviewView; failed: boolean; read: () => void; again: () => void };
+  /** Puts a recording with the class by its web address; answers why not, or nothing when it did. */
+  addRecording: (url: string, seconds: number) => Promise<string | undefined>;
   /** The lesson the class taught, whose recording can hold questions. */
   lesson?: number;
 }
 
+const REGISTER_SIDE = 'Attendance & Engagement';
+const NOTHING_LEFT: ReviewView = { questions: [], resources: [], changes: [] };
 const PAGE_SIZE = 10;
 const SAMPLE_NOTES = 'Lost internet connection at 10:20 but rejoined at 10:40';
 const FILTERS: readonly (AttendanceStatusKey | 'All')[] = ['All', 'Present Engaged', 'Present Passive', 'Partial', 'Late', 'Absent', 'Excused'];
@@ -55,7 +64,7 @@ const STATUS_STYLE: Readonly<
   'Present Passive': { bg: Maple.blueSelected, fg: Maple.blue, badgeBg: Maple.blue, glyph: '✓' },
   Partial: { bg: Maple.warningSoft, fg: Maple.warningText, badgeBg: Maple.warning, glyph: 'P' },
   Late: { bg: Maple.blueSelected, fg: Maple.blue, badgeBg: Maple.blue, glyph: '🕒' },
-  Absent: { bg: Maple.errorSoft, fg: Maple.error, badgeBg: Maple.error, glyph: '✕' },
+  Absent: { bg: Maple.errorSoft, fg: Maple.errorText, badgeBg: Maple.error, glyph: '✕' },
   Excused: { bg: Maple.blueSoft, fg: Maple.body, badgeBg: Maple.secondary, glyph: '●' },
 };
 
@@ -89,8 +98,25 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
     'Attendance Register' | 'Engagement Analytics' | 'Participation Details' | 'Notes & Follow-up'
   >('Attendance Register');
   const [query, setQuery] = useState('');
-  const [activeSide, setActiveSide] = useState('Attendance & Engagement');
+  const [activeSide, setActiveSide] = useState(REGISTER_SIDE);
   const [page, setPage] = useState(1);
+  const [adding, setAdding] = useState(false);
+
+  // What the side menu, or the tabs over the register, have open.
+  const showing = activeSide === REGISTER_SIDE ? activeTab : activeSide;
+  const recorded = live ? Boolean(r.recordingUrl) : true;
+  const left = live ? live.review.data : r.review;
+  const waiting = NEEDS_REVIEW.includes(showing) && !left;
+  const panel = panelFor(showing, { r, rows, review: left ?? NOTHING_LEFT, recorded });
+  const open = (name: string) => {
+    if (NEEDS_REVIEW.includes(name)) live?.review.read();
+  };
+  const play = () => (live ? live.play(0) : toast('Playing class recording from 00:00.'));
+  const act = (does: PanelAction) => {
+    if (does === 'play') play();
+    else if (does === 'add-recording') setAdding(true);
+    else router.push(does);
+  };
 
   // Manual Override state: the sample opens on James T. (row #4); a live register on the first learner the
   // teacher gave a reason for, or its first learner.
@@ -225,13 +251,13 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
         </View>
 
         <View style={s.headerBtns}>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={s.outlineBtn}
             onPress={() => void download()}>
             <Icon name="download" size={13} color={INK} />
             <Text style={s.outlineBtnText}>Download Report</Text>
           </Pressable>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={s.saveBtn}
             disabled={busy}
             accessibilityState={{ busy }}
@@ -267,7 +293,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
       <View style={s.body}>
         {/* Left Sidebar with Course Header */}
         <View style={s.leftSide}>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={s.backRow}
             onPress={() => router.push('/teach/calendar')}>
             <Icon name="arrowLeft" size={13} color={BLUE} />
@@ -286,10 +312,13 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
             {r.sideNav.map((item) => {
               const on = item.label === activeSide;
               return (
-                <Pressable
+                <Pressable accessibilityRole="button" accessibilityState={{ selected: on }}
                   key={item.label}
                   style={[s.sideItem, on && s.sideItemOn]}
-                  onPress={() => setActiveSide(item.label)}>
+                  onPress={() => {
+                    setActiveSide(item.label);
+                    open(item.label);
+                  }}>
                   <Icon name={item.icon} size={15} color={on ? BLUE : Maple.body} />
                   <Text style={[s.sideText, on && s.sideTextOn]} numberOfLines={1}>
                     {item.label}
@@ -308,6 +337,11 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
           ) : null}
 
           {/* Main Register Table Card */}
+          {activeSide !== REGISTER_SIDE && panel ? (
+            <Panel style={s.tableCard}>
+              <ReviewPanelView panel={panel} waiting={waiting} failed={live?.review.failed} onRetry={live?.review.again} onAct={act} phone={phone} />
+            </Panel>
+          ) : (
           <Panel style={s.tableCard}>
             {/* Tabs + Search / Filter / Bulk Actions */}
             <View style={s.tableTopBar}>
@@ -323,10 +357,13 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
                   ).map((t) => {
                     const on = activeTab === t;
                     return (
-                      <Pressable
+                      <Pressable accessibilityRole="button" accessibilityState={{ selected: on }}
                         key={t}
                         style={[s.tabBtn, on && s.tabBtnOn]}
-                        onPress={() => setActiveTab(t)}>
+                        onPress={() => {
+                          setActiveTab(t);
+                          open(t);
+                        }}>
                         <Text style={[s.tabBtnText, on && s.tabBtnTextOn]}>{t}</Text>
                       </Pressable>
                     );
@@ -334,6 +371,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
                 </View>
               </PhoneScroll>
 
+              {panel ? null : (
               <View style={s.tableControls}>
                 <View style={s.searchBox}>
                   <Icon name="search" size={12} color={MUTED} />
@@ -341,26 +379,30 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
                     value={query}
                     onChangeText={setQuery}
                     placeholder="Search students..."
+                    accessibilityLabel="Search students"
                     placeholderTextColor={MUTED}
                     style={s.searchInput}
                   />
                 </View>
 
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={s.filterBtn}
                   onPress={nextFilter}>
                   <Icon name="list" size={11} color={INK} />
                   <Text style={s.filterBtnText}>Filter</Text>
                 </Pressable>
 
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={s.filterBtn}
                   onPress={bulkMark}>
                   <Text style={s.filterBtnText}>Bulk Actions</Text>
                   <Icon name="chevronDown" size={10} color={INK} />
                 </Pressable>
               </View>
+              )}
             </View>
+            {panel ? <ReviewPanelView panel={panel} waiting={waiting} failed={live?.review.failed} onRetry={live?.review.again} onAct={act} phone={phone} /> : (
+              <>
 
             {/* Table Header */}
             <View style={s.thRow}>
@@ -383,11 +425,11 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
               const isSelectedOverride = st.id === overrideStudent?.id;
               const stStyle = STATUS_STYLE[st.status];
               return (
-                <Pressable
+                <Pressable accessible={false} focusable={false}
                   key={st.id}
                   style={[s.trRow, isSelectedOverride && s.trRowHighlighted]}
                   onPress={() => selectStudentForOverride(st)}>
-                  <Pressable
+                  <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={`Select ${st.name}`}
                     style={s.colCheck}
                     onPress={() =>
                       setSelectedIds((prev) => ({ ...prev, [st.id]: !prev[st.id] }))
@@ -399,16 +441,21 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
 
                   <Text style={[s.tdNum, s.colNum]}>{st.num}</Text>
 
-                  <View style={[s.studentCell, s.colStudent]}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelectedOverride }}
+                    accessibilityHint="Opens their attendance to correct"
+                    style={[s.studentCell, s.colStudent]}
+                    onPress={() => selectStudentForOverride(st)}>
                     <Face source={st.photo} name={st.name} style={s.avatar} />
                     <View style={{ gap: 1 }}>
                       <Text style={s.studentName}>{st.name}</Text>
                       <Text style={s.studentCohort}>{st.cohort}</Text>
                     </View>
-                  </View>
+                  </Pressable>
 
                   <View style={s.colStatus}>
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       style={[s.statusPill, { backgroundColor: stStyle.bg }]}
                       onPress={() => cycleRowStatus(st)}>
                       <View style={[s.statusGlyphCircle, { backgroundColor: stStyle.badgeBg }]}>
@@ -453,7 +500,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
                 {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => {
                   const on = page === n;
                   return (
-                    <Pressable
+                    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }}
                       key={n}
                       style={[s.pageBtn, on && s.pageBtnOn]}
                       onPress={() => setPage(n)}>
@@ -461,7 +508,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
                     </Pressable>
                   );
                 })}
-                <Pressable
+                <Pressable accessibilityRole="button" accessibilityLabel="Next page"
                   style={s.pageBtn}
                   onPress={() => setPage((p) => (p < pageCount ? p + 1 : 1))}>
                   <Icon name="arrowRight" size={11} color={INK} />
@@ -476,7 +523,10 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
                 </View>
               </View>
             </View>
+              </>
+            )}
           </Panel>
+          )}
         </View>
 
         {/* Right Column: Recording & Chapters + Manual Override */}
@@ -485,6 +535,14 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
           <Panel style={s.rightCard}>
             <Text style={s.rightCardTitle}>Recording & Chapters</Text>
 
+            {recorded ? null : (
+              <>
+                <Text style={s.noRecording}>{NO_RECORDING}</Text>
+                <SmallButton label={ADD_RECORDING.label} onPress={() => setAdding(true)} />
+              </>
+            )}
+            {recorded ? (
+              <>
             {/* Video Preview Box */}
             <View style={s.videoBox}>
               <Thumb source={r.videoThumb} style={StyleSheet.absoluteFill} />
@@ -500,7 +558,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
                 style={s.playOverlayCircle}
                 accessibilityRole="button"
                 accessibilityLabel="Play the class recording"
-                onPress={() => (live ? live.play(0) : toast('Playing class recording from 00:00.'))}>
+                onPress={play}>
                 <Icon name="playFill" size={18} color={Maple.surface} />
               </Pressable>
 
@@ -527,7 +585,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
 
             <View style={s.chaptersList}>
               {r.chapters.map((ch) => (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   key={ch.id}
                   style={s.chapterRow}
                   onPress={() =>
@@ -545,7 +603,10 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
                 </Pressable>
               ))}
             </View>
-            {live?.lesson ? <VideoQuestions lesson={live.lesson} /> : null}
+              </>
+            ) : null}
+            {recorded && live?.lesson ? <VideoQuestions lesson={live.lesson} /> : null}
+            {live ? <AddRecording visible={adding} onClose={() => setAdding(false)} add={live.addRecording} /> : null}
           </Panel>
 
           {/* Bottom Card: Audited Manual Override */}
@@ -568,7 +629,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
             <View style={s.overrideSelectsRow}>
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={s.overrideFieldLabel}>Attendance Status</Text>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={s.overrideDropdown}
                   onPress={() => {
                     const idx = STATUS_CYCLE.indexOf(overrideStatus);
@@ -592,7 +653,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
 
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={s.overrideFieldLabel}>Reason Code</Text>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={s.overrideDropdown}
                   onPress={() => setOverrideReasonIdx((i) => i + 1)}>
                   <Text style={s.overrideDropdownText} numberOfLines={1}>
@@ -608,18 +669,19 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
               <TextInput
                 value={overrideNotes}
                 onChangeText={setOverrideNotes}
+                accessibilityLabel="Notes (optional)"
                 multiline
                 style={s.overrideNotesInput}
               />
             </View>
 
             <View style={s.overrideBtnsRow}>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={s.overrideCancelBtn}
                 onPress={() => overrideStudent && selectStudentForOverride(overrideStudent)}>
                 <Text style={s.overrideCancelText}>Cancel</Text>
               </Pressable>
-              <Pressable style={s.overrideUpdateBtn} disabled={busy} accessibilityState={{ busy }} onPress={applyManualOverride}>
+              <Pressable accessibilityRole="button" style={s.overrideUpdateBtn} disabled={busy} accessibilityState={{ busy }} onPress={applyManualOverride}>
                 <Text style={s.overrideUpdateText}>Update</Text>
               </Pressable>
             </View>

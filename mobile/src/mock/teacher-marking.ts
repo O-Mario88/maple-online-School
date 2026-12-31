@@ -139,8 +139,9 @@ export const markingWorkspace = {
     attempt: 1,
     understanding: { question: 'What are you being asked to investigate?', answer: work.understand.task },
     plan: {
-      strategy: 'Comparison table',
+      strategy: 'Make a table',
       why: work.plan.why,
+      steps: work.plan.steps,
       prediction: work.plan.prediction,
       changes: work.solve.changes.length,
       conclusion: work.solve.answers[4],

@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { useBringIntoView } from '@/components/shell/bring-into-view';
 import { L } from '@/features/learner/frame/LightFrame';
 import { Picker } from '@/features/learner/lessons/LessonParts';
 import { isLiveSection } from '@/lib/careers/sections';
@@ -159,7 +160,7 @@ function Row({ x, sch, p }: { x: Compass; sch: Scholarship; p: SP }) {
       <View style={[s.iconTile, { backgroundColor: sch.tint }]}>
         <Icon name={sch.icon} size={26} color={sch.color} />
       </View>
-      <View style={s.flex}>
+      <View style={s.rowWords}>
         <Text style={s.title}>{sch.title}</Text>
         <View style={s.inline}>
           <Icon name="building" size={13} color={L.ink} />
@@ -252,7 +253,7 @@ function Planner({ x, p, phone }: { x: Compass; p: SP; phone: boolean }) {
   );
 }
 
-function Side({ x, p }: { x: Compass; p: SP }) {
+function Side({ x, p, onList }: { x: Compass; p: SP; onList: () => void }) {
   const next = sortScholarships(
     x.cc.scholarships.filter((sch) => isOpen(sch, x.today)),
     'deadline',
@@ -280,6 +281,7 @@ function Side({ x, p }: { x: Compass; p: SP }) {
           onPress={() => {
             p.setTab('all');
             p.setSort('deadline');
+            onList();
           }}
           accessibilityRole="link">
           <Text style={s.link}>View All Deadlines</Text>
@@ -325,6 +327,8 @@ function Side({ x, p }: { x: Compass; p: SP }) {
 /** Scholarships (its reference): find funding, filter it, save it and plan applications, each deadline added to My Plan. */
 export function ScholarshipsSection({ x, phone }: { x: Compass; phone: boolean }) {
   const p = useScholarshipsPage(x);
+  // The list may already show what a button asks for, so the button goes to it (audit A88).
+  const [listRef, toList] = useBringIntoView();
   const hero = (
     <PurpleHero
       phone={phone}
@@ -340,6 +344,7 @@ export function ScholarshipsSection({ x, phone }: { x: Compass; phone: boolean }
           onPress: () => {
             p.setTab('all');
             p.clear();
+            toList();
           },
         },
         { label: 'My Applications', icon: 'calendar', onPress: () => p.setTab('applications') },
@@ -353,8 +358,10 @@ export function ScholarshipsSection({ x, phone }: { x: Compass; phone: boolean }
         <Planner x={x} p={p} phone />
         <Tabs p={p} phone />
         <FilterPanel x={x} p={p} />
-        <List x={x} p={p} phone />
-        <Side x={x} p={p} />
+        <View ref={listRef}>
+          <List x={x} p={p} phone />
+        </View>
+        <Side x={x} p={p} onList={toList} />
       </View>
     );
   return (
@@ -366,11 +373,11 @@ export function ScholarshipsSection({ x, phone }: { x: Compass; phone: boolean }
       <Tabs p={p} phone={false} />
       <View style={s.cols}>
         <FilterPanel x={x} p={p} />
-        <View style={s.flex}>
+        <View ref={listRef} style={s.flex}>
           <List x={x} p={p} phone={false} />
         </View>
         <View style={s.right}>
-          <Side x={x} p={p} />
+          <Side x={x} p={p} onList={toList} />
         </View>
       </View>
     </View>
@@ -410,6 +417,7 @@ const s = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   tag: { overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, fontSize: 11.5, fontWeight: '600', color: BRAND_BLUE, backgroundColor: BRAND_SOFT },
   tagBlue: { color: Maple.blue, backgroundColor: Maple.blueSoft },
+  rowWords: { flexGrow: 1, flexShrink: 1, flexBasis: 220 },
   rowSide: { gap: 10, alignItems: 'flex-start' },
   status: { overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, fontSize: 12, fontWeight: '700' },
   statusOpen: { color: Maple.successText, backgroundColor: Maple.successSoft },

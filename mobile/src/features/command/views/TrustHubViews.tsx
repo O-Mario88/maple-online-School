@@ -5,7 +5,7 @@ import { Icon } from '@/components/icon';
 import { CheckDot, CmdSelect, CmdStat, CountTabs, Flag, Initials, KpiGrid, OutlineBtn, PageStrip, PersonCell, PhotoDot, PrimaryBtn, RangeBox, exportMenu } from '@/features/command/kit/CmdParts';
 import { CommandDesk, CmdHead, type CmdMe, CommandPhone } from '@/features/command/kit/CommandFrame';
 import { ReasonModal, type ReasonAsk } from '@/features/command/kit/ReasonModal';
-import { type CaseAction, caseDecide, caseNeedsReason, type Risk } from '@/features/command/logic/trust';
+import { type CaseAction, caseDecide, caseNeedsReason, networkDecision, type Risk } from '@/features/command/logic/trust';
 import { Card, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, NAVY, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import { Cell, type Column, DataTable, PageHead, Search, useChoice } from '@/features/school/kit/AdminKit';
@@ -95,6 +95,9 @@ const TEACHERS = 'Teacher Verification';
 const TAB_TONE: Readonly<Record<string, Tone>> = { [TEACHERS]: 'blue', 'Subject Quality': 'red', 'Copyright & IP': 'red', 'Minor Safeguarding': 'red', 'Reported Content': 'red', Appeals: 'red' };
 const OPEN_TEACHER = ['ready', 'review', 'escalated', 'info'];
 const CLOSED_CASE = ['Resolved', 'Removed', 'Upheld', 'Overturned'];
+
+/** A School Network post is published or removed through the network's moderation, and nothing else yet (audit A113). */
+const decisionsFor = (tab: string, postId: number | null) => (CASE_ACTIONS[tab] ?? []).filter(([, action]) => postId === null || networkDecision(action));
 
 /** Each case tab's four decisions: label, action, tone. */
 const CASE_ACTIONS: Readonly<Record<string, readonly [string, CaseAction, Tone][]>> = {
@@ -225,7 +228,7 @@ function useHub(t: T, by: string, live?: TrustHubLive, range?: string) {
 }
 type H = ReturnType<typeof useHub>;
 
-const RESULT_TEXT = { ok: Maple.successText, warn: Maple.warning, fail: Maple.error } as const;
+const RESULT_TEXT = { ok: Maple.successText, warn: Maple.warningText, fail: Maple.errorText } as const;
 
 /** What the Documents tab says in a live build. */
 function LiveDocuments({ h, a }: { h: H; a: HubRow }) {
@@ -397,7 +400,7 @@ function CaseReview({ h }: { h: H }) {
         <Text style={styles.decided}>{`Closed: ${c.status}${c.note ? ` — “${c.note}”` : ''}.`}</Text>
       ) : (
         <View style={styles.decisions}>
-          {(CASE_ACTIONS[h.tab] ?? []).map(([label, action, tone], i) => (
+          {decisionsFor(h.tab, h.live?.caseDetails[c.id]?.postId ?? null).map(([label, action, tone], i) => (
             <DecisionBtn key={label} label={label} icon={i === 0 ? 'close' : i === 1 ? 'info' : i === 2 ? 'person' : 'check'} tone={tone === 'grey' ? 'blue' : tone} solid={i === 3} onPress={() => h.actCase(c, action, label)} />
           ))}
         </View>

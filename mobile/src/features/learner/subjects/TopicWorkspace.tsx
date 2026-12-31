@@ -19,6 +19,7 @@ import { Maple, Radii, Space } from '@/constants/maple';
 import type { TopicProgress as TopicMeasures } from '@/lib/curriculum/progress';
 import { useSubjectProgress } from '@/lib/curriculum/progress-queries';
 import { choiceLine, SCHOOL_CHOICE_LABEL } from '@/lib/curriculum/topic-choice';
+import { outcomeText } from '@/lib/curriculum/outcome-text';
 import { constructsBadge, constructsLine } from '@/lib/curriculum/topic-constructs';
 
 import { ExerciseWorkspace } from './ExerciseWorkspace';
@@ -222,7 +223,7 @@ function Outcomes({ page }: { page: TopicPage }) {
         <View key={o.id} style={st.outcome}>
           <Icon name="check" size={16} color={Maple.blue} />
           <Type role="bodySecondary" style={st.grow}>
-            {o.code && !syllabus ? `${o.code}  ${o.description}` : o.description}
+            {syllabus ? o.description : outcomeText(o)}
           </Type>
         </View>
       ))}

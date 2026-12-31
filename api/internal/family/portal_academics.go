@@ -123,16 +123,7 @@ func (s *PostgresStore) ParentAcademics(ctx context.Context, userID int64, child
 		return ParentAcademicsResponse{}, err
 	}
 
-	selected := PortalChild{}
-	for _, c := range children {
-		if c.ID == childKey {
-			selected = c
-			break
-		}
-	}
-	if selected.ID == "" && len(children) > 0 {
-		selected = children[0]
-	}
+	selected := childChosen(children, childKey)
 
 	resp := ParentAcademicsResponse{
 		Me:              me,

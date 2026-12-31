@@ -76,6 +76,7 @@ type Store interface {
 	AddGuardian(ctx context.Context, userID int64, in GuardianInput) (PortalGuardian, error)
 	UpdateGuardian(ctx context.Context, userID, guardianID int64, patch GuardianPatch) (PortalGuardian, error)
 	DeleteGuardian(ctx context.Context, userID, guardianID int64) error
+	ParentWeek(ctx context.Context, userID int64, childKey, week string, now time.Time) (ParentWeekResponse, error)
 	ParentAcademics(ctx context.Context, userID int64, childKey, term string) (ParentAcademicsResponse, error)
 	ParentMessages(ctx context.Context, userID int64) (ParentMessagesResponse, error)
 	SendParentMessage(ctx context.Context, userID int64, threadKey string, in SendParentMessageInput) (ParentChatMessage, error)
@@ -312,6 +313,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Patch(settingsPrefix+"guardians/{id}/", h.patchGuardian)
 		r.Delete(settingsPrefix+"guardians/{id}/", h.deleteGuardian)
 		r.Get(academicsPrefix, h.getAcademics)
+		r.Get(weekPrefix, h.getWeek)
 		r.Get(messagesPrefix, h.getMessages)
 		r.Post(messagesPrefix+"threads/{threadKey}/messages/", h.postMessage)
 		r.Post(messagesPrefix+"threads/{threadKey}/read/", h.postThreadRead)

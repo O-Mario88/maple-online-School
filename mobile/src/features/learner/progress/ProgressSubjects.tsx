@@ -24,6 +24,7 @@ import {
   workHref,
 } from '@/lib/curriculum/progress';
 import { useSubjectProgress } from '@/lib/curriculum/progress-queries';
+import { outcomeText } from '@/lib/curriculum/outcome-text';
 import { dayMonthYear } from '@/lib/format/dates';
 
 import { MeasureTiles } from './MeasureTiles';
@@ -223,7 +224,7 @@ function Outcome({ subjectKey, outcome }: { subjectKey: string; outcome: Outcome
           color={outcome.level === 'demonstrating' ? Maple.successText : Maple.blue}
         />
         <View style={st.grow}>
-          <Type role="label">{[outcome.code, outcome.description].filter(Boolean).join('  ')}</Type>
+          <Type role="label">{outcomeText(outcome)}</Type>
         </View>
         <Badge label={level.label} tone={level.tone} />
       </View>

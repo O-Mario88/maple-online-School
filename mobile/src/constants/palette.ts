@@ -134,46 +134,6 @@ export const Palette = {
   yellow600b: '#FCDC04',
   yellow600c: '#FCDD09',
   yellow900: '#5B5A16',
-  // Uganda's flag, drawn beside the country in School Connect's exam registration.
-  flagUgBlack: '#000000',
-  flagUgYellow: '#FCDC04',
-  flagUgRed: '#D90000',
-  // Kenya's and Tanzania's, for the International Exam Centre Directory.
-  flagKeBlack: '#000000',
-  flagKeRed: '#BB0000',
-  flagKeGreen: '#006600',
-  flagTzGreen: '#1EB53A',
-  flagTzYellow: '#FCD116',
-  flagTzBlack: '#000000',
-  flagTzBlue: '#00A3DD',
-  flagNgGreen: '#008753',
-  flagRwBlue: '#00A1DE',
-  flagRwYellow: '#FAD201',
-  flagRwGreen: '#20603D',
-  flagGhRed: '#CE1126',
-  flagGhYellow: '#FCD116',
-  flagGhGreen: '#006B3F',
-  flagGhBlack: '#000000',
-  flagZaRed: '#E03C31',
-  flagZaBlue: '#001489',
-  flagZaGreen: '#007749',
-  flagZaYellow: '#FFB81C',
-  flagZaBlack: '#000000',
-  flagGbBlue: '#012169',
-  flagGbRed: '#C8102E',
-} as const;
-
-/**
- * Maple Editions: the deep grounds, line-art accents and title ink of the library's generated book covers
- * (features/learner/library/cover). Deep and academic, never purple; every accent shows on every ground (3:1)
- * and the title reads on all of them (4.5:1).
- */
-export const CoverPalette = {
-  grounds: ['#1F3B33', '#4A2030', '#1C2C4C', '#16404A', '#4A2D1E', '#2A3446'],
-  accents: ['#E8C170', '#F2937F', '#9AD8C2', '#86C5E6', '#F5B38A', '#E9D9B0'],
-  ink: '#F6F1E7',
-  /** The small capitals at the top and foot of a cover. */
-  label: '#D9D2C3',
 } as const;
 
 /**
@@ -280,52 +240,4 @@ export const Overlay = {
   whiteA96: 'rgba(255, 255, 255, 0.96)',
   whiteA6: 'rgba(255, 255, 255, 0.06)',
   tintF4F7FDA0: 'rgba(244, 247, 253, 0)',
-} as const;
-
-/**
- * Q&A with Learners' colours, read off its Dec 2026 mockups: a deep navy sidebar, a bright blue for the active item
- * and actions, a near-white page, the soft chip tints, a voice note's recording tint and the avatar tints.
- */
-export const QaPalette = {
-  navy: '#08143A',
-  navyLine: '#2B3759',
-  navyBadge: '#2F3C64',
-  navLabel: '#8E98BB',
-  onNavy: '#F1F3FA',
-  white: '#FFFFFF',
-  page: '#F7F9FD',
-  card: '#FFFFFF',
-  line: '#E3E7EF',
-  lineSoft: '#EDF0F5',
-  ink: '#0E1330',
-  body: '#2B3048',
-  muted: '#646B82',
-  chip: '#EDF0F5',
-  blue: '#2659F1',
-  blueDeep: '#1C43BE',
-  blueSoft: '#E8EEFD',
-  blueText: '#2349E6',
-  green: '#2E7D32',
-  greenDot: '#22A04B',
-  greenSoft: '#EAF6EC',
-  greenBox: '#EDF7EF',
-  amber: '#E39B26',
-  // The darker amber of Maple's tokens: the design's #A86B1D read too faint on the soft amber.
-  amberText: '#8A5206',
-  amberSoft: '#FDF6E8',
-  amberLine: '#EDD3A3',
-  grey: '#B9BFCC',
-  red: '#EF3B3B',
-  banner: '#F4F7FD',
-  track: '#E6EAF2',
-  recordingLine: '#F6C4C4',
-  recordingTint: '#FDEEEE',
-  recordingText: '#B42323',
-} as const;
-
-export const QaAvatarTones = {
-  blue: { bg: '#E6EEFD', fg: '#2B57D6' },
-  teal: { bg: '#DFF6F3', fg: '#0B7A6E' },
-  green: { bg: '#E1EFE3', fg: '#2A6B36' },
-  amber: { bg: '#FCF0DC', fg: '#A3661B' },
 } as const;

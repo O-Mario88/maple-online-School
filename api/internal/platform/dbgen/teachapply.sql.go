@@ -362,6 +362,33 @@ func (q *Queries) TeacherApplicationQueue(ctx context.Context, status string) ([
 	return items, nil
 }
 
+const unknownTeachingSubjects = `-- name: UnknownTeachingSubjects :many
+SELECT given.title::text AS title FROM unnest($1::text[]) AS given(title)
+WHERE NOT EXISTS (SELECT 1 FROM curriculum_subject s WHERE subject_family(s.name) = subject_family(given.title))
+ORDER BY given.title
+`
+
+// Which of the names are no subject of a curriculum Maple teaches, under any of its boards' names.
+func (q *Queries) UnknownTeachingSubjects(ctx context.Context, names []string) ([]string, error) {
+	rows, err := q.db.Query(ctx, unknownTeachingSubjects, names)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var title string
+		if err := rows.Scan(&title); err != nil {
+			return nil, err
+		}
+		items = append(items, title)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const unopenedApplicationPapers = `-- name: UnopenedApplicationPapers :one
 SELECT count(*)::int FROM teacher_application_documents
 WHERE user_id = $1 AND kind IN ('government_id', 'academic') AND opened_at IS NULL

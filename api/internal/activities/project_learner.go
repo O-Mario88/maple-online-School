@@ -270,7 +270,10 @@ func (s *store) sendProposal(ctx context.Context, p Place, id int64, in teamProp
 		if err := w.q.SetTeamStatus(ctx, dbgen.SetTeamStatusParams{ID: w.team.ID, Status: next}); err != nil {
 			return fmt.Errorf("team status: %w", err)
 		}
-		return nil
+		if !reviewed {
+			return nil
+		}
+		return tellMarkers(ctx, w, "Proposal to approve: ", "sent a project proposal. They start once you approve it.")
 	})
 }
 
@@ -342,7 +345,7 @@ func (s *store) sendMilestone(ctx context.Context, p Place, id, milestone int64,
 			Body: strings.TrimSpace(in.Text), HandedInBy: w.learner}); err != nil {
 			return fmt.Errorf("keep the milestone's version: %w", err)
 		}
-		return nil
+		return tellMarkers(ctx, w, "Milestone to review: ", "handed in a milestone of this project.")
 	})
 }
 
@@ -452,7 +455,10 @@ func (s *store) sendFinal(ctx context.Context, p Place, id int64, in teamText) (
 		if err := w.q.KeepFinalVersion(ctx, dbgen.KeepFinalVersionParams{TeamID: w.team.ID, HandedInBy: w.learner}); err != nil {
 			return fmt.Errorf("keep the report's version: %w", err)
 		}
-		return logHandIn(ctx, w)
+		if err := logHandIn(ctx, w); err != nil {
+			return err
+		}
+		return tellMarkers(ctx, w, "Project handed in: ", "handed in the final report.")
 	})
 }
 

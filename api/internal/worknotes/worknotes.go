@@ -94,8 +94,9 @@ func MarkBefore(ctx context.Context, q *dbgen.Queries, submission int64) (*float
 	return &score, nil
 }
 
-// Marked tells the learner and their approved parents the mark. Saving the same mark again tells nobody.
-func Marked(ctx context.Context, q *dbgen.Queries, submission int64, before *float64, score float64) error {
+// Marked tells the learner and their approved parents the mark, with why it changed where it did. Saving the same mark
+// again tells nobody.
+func Marked(ctx context.Context, q *dbgen.Queries, submission int64, before *float64, score float64, reason string) error {
 	if before != nil && *before == score {
 		return nil
 	}
@@ -107,6 +108,9 @@ func Marked(ctx context.Context, q *dbgen.Queries, submission int64, before *flo
 	learner, parent := "Marked: "+d.Title, d.Learner+"'s work is marked: "+d.Title
 	if before != nil {
 		learner, parent = "Mark changed: "+d.Title, d.Learner+"'s mark changed: "+d.Title
+		if reason != "" {
+			got += " Why it changed: " + reason
+		}
 	}
 	if err := inbox.Notify(ctx, q, d.StudentID, inbox.Note{
 		Kind: markKind, Title: learner, Body: "You" + got, Link: workLink(d.AssessmentID) + "/feedback",

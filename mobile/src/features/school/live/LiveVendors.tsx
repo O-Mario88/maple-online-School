@@ -263,7 +263,7 @@ function SchoolVendorsView({ school, person }: { school: SchoolChoice; person: B
                 {filtered.map((s) => {
                   const selected = selectedId === s.id;
                   return (
-                    <Pressable
+                    <Pressable accessibilityRole="button" accessibilityState={{ selected }}
                       key={s.id}
                       style={[styles.vendorRow, selected && styles.vendorRowSelected]}
                       onPress={() => setSelectedId(s.id)}>
@@ -275,7 +275,7 @@ function SchoolVendorsView({ school, person }: { school: SchoolChoice; person: B
                               styles.badge,
                               { backgroundColor: s.status === 'active' ? Maple.successSoft : SOFT },
                             ]}>
-                            <Text style={[styles.badgeText, { color: s.status === 'active' ? GREEN : MUTED }]}>
+                            <Text style={[styles.badgeText, { color: s.status === 'active' ? Maple.successText : MUTED }]}>
                               {s.status}
                             </Text>
                           </View>
@@ -339,7 +339,7 @@ function SchoolVendorsView({ school, person }: { school: SchoolChoice; person: B
                         </View>
                         <View style={{ alignItems: 'flex-end' }}>
                           {line.charge_minor > 0 ? <Text style={styles.bold}>+{ugx(line.charge_minor)}</Text> : null}
-                          {line.paid_minor > 0 ? <Text style={[styles.bold, { color: GREEN }]}>−{ugx(line.paid_minor)}</Text> : null}
+                          {line.paid_minor > 0 ? <Text style={[styles.bold, { color: Maple.successText }]}>−{ugx(line.paid_minor)}</Text> : null}
                           <Text style={styles.meta}>Bal {ugx(line.balance_minor)}</Text>
                         </View>
                       </View>

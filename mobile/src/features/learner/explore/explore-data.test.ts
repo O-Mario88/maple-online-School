@@ -295,12 +295,22 @@ describe("the learner's Explore catalogue", () => {
 
   test('past papers and practice sets for a class keep the curriculum badge and count their papers and questions', () => {
     const [p, x] = page({ catalogue: [papers, practice], stages }).catalogue;
-    expect([p.kind, p.badge, p.size, p.href]).toEqual(['Past Papers', 'CBC • S4', '22 papers', '/learn/past-papers']);
+    expect([p.kind, p.badge, p.size, p.href]).toEqual(['Past Papers', 'CBC • S4', '22 papers', { pathname: '/learn/past-papers', params: { subject: 'Mathematics' } }]);
     expect([x.kind, x.badge, x.size, x.href]).toEqual(['Practice', 'CBC • S3', '400 questions', '/learn/paper']);
   });
 
   test('a subject course with no page of its own opens the subjects', () => {
     expect(page({ catalogue: [s3], stages }).catalogue[0].href).toBe('/learn/subjects');
+  });
+
+  test("a card for the learner's own class opens the subject it names, and its exercises for a practice set", () => {
+    const studied = [{ key: 'class-7', slug: 'biology', name: 'Biology' }, { key: 'class-12', slug: 'mathematics', name: 'Mathematics' }];
+    const at = (list: Parameters<typeof page>[0], i = 0) => page({ stages, myClass: 'S3', studied, ...list }).catalogue[i].href;
+    expect(at({ catalogue: [s3] })).toEqual({ pathname: '/learn/subjects/[key]', params: { key: 'class-12' } });
+    expect(at({ catalogue: [practice] })).toEqual({ pathname: '/learn/subjects/[key]', params: { key: 'class-12', tab: 'exercises' } });
+    // A class they aren't in, or a subject they don't take, has no page of theirs to open.
+    expect(at({ catalogue: [{ ...s3, class_level: 'S4' }] })).toBe('/learn/subjects');
+    expect(at({ catalogue: [{ ...s3, subject: 'Physics' }] })).toBe('/learn/subjects');
   });
 
   test('an item for the whole curriculum shows under every stage', () => {

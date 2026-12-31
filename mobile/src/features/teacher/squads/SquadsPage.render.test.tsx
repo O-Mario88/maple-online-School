@@ -39,7 +39,7 @@ describe('the Study Squads page', () => {
     await draw();
 
     for (const words of ['Class squads', 'Upcoming discussion', 'Needs review', 'Before opening chat', 'Review setup']) expect(screen.getByText(words)).toBeTruthy();
-    expect(screen.getByLabelText('Moderation, 3 waiting')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Moderation 3' })).toBeTruthy();
   });
 
   it('draws a learner with no photo by the first letter of their name', async () => {
@@ -72,7 +72,7 @@ describe('the Study Squads page', () => {
     await fireEvent.changeText(screen.getByLabelText('Private note'), 'Unkind to a classmate.');
     await press('Review decision');
     await fireEvent.press(screen.getAllByLabelText('Remove message').at(-1)!);
-    expect(await screen.findByLabelText('Moderation, 2 waiting')).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: 'Moderation 2' })).toBeTruthy();
   });
 
   it('plans a session, moves one that is coming, and closes one that was held with its summary', async () => {

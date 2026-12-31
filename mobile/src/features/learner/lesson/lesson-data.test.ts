@@ -32,6 +32,7 @@ const lesson = (over: Partial<LearnerLesson> = {}): LearnerLesson => ({
   prompts: [],
   notes: ['Halve the number in front of x, then square it.'],
   next: { id: 4, title: 'Solving Quadratic Equations', topic: 'Quadratic Expressions', seconds: 760 },
+  in_course: { class: 12, title: 'Mathematics S3', n: 2, of: 3, previous: { id: 2, title: 'Expanding' }, next: { id: 4, title: 'Solving Quadratic Equations' } },
   check: { question: 'Complete the square: x² + 10x + ___', options: ['5', '10', '25', '100'], result: null },
   exercises: [
     { id: 7, title: 'Squares', subject_key: 'class-9', difficulty: 'foundation', questions: 1, attempts: 0, best: null, placed: true },
@@ -144,6 +145,13 @@ describe('continue learning', () => {
     });
   });
 
+  test('its place in the course, with the lessons either side and the course to go back to', () => {
+    expect(lessonFromApi(lesson()).course).toEqual({
+      title: 'Mathematics S3', n: 2, of: 3, href: { pathname: '/learn/course', params: { id: '12' } },
+      previous: { title: 'Expanding', href: { pathname: '/learn/lesson', params: { id: '2' } } },
+      next: { title: 'Solving Quadratic Equations', href: { pathname: '/learn/lesson', params: { id: '4' } } },
+    });
+  });
   test('no length for a next lesson not yet recorded, and none after the last lesson', () => {
     expect(lessonFromApi(lesson({ next: { id: 4, title: 'Solving', topic: 'S3 Maths', seconds: null } })).next?.length).toBeUndefined();
     expect(lessonFromApi(lesson({ next: null })).next).toBeNull();

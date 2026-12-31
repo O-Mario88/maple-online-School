@@ -60,15 +60,14 @@ func (s *PostgresStore) Scope(ctx context.Context, userID int64) (Scope, error) 
 
 // ListAssessments lists the work the viewer may see; mineOnly keeps it to the work the viewer set.
 func (s *PostgresStore) ListAssessments(ctx context.Context, sc Scope, publishedOnly, withAnswers, mineOnly bool, page Paging) ([]Assessment, int64, error) {
-	viewer := pgtype.Int8{Int64: sc.UserID, Valid: true}
 	count, err := s.q.CountVisibleAssessments(ctx, dbgen.CountVisibleAssessmentsParams{
-		AsLearner: !sc.IsStaff(), ViewerID: viewer, SchoolIds: sc.ActiveSchool, LearnerIds: sc.Learners, PublishedOnly: publishedOnly, MineOnly: mineOnly,
+		AsLearner: !sc.IsStaff(), ViewerID: sc.UserID, LeaderRoles: roles.Leaders, LearnerIds: sc.Learners, PublishedOnly: publishedOnly, MineOnly: mineOnly,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count assignments: %w", err)
 	}
 	rows, err := s.q.ListVisibleAssessments(ctx, dbgen.ListVisibleAssessmentsParams{
-		AsLearner: !sc.IsStaff(), ViewerID: viewer, SchoolIds: sc.ActiveSchool, LearnerIds: sc.Learners, PublishedOnly: publishedOnly, MineOnly: mineOnly,
+		AsLearner: !sc.IsStaff(), ViewerID: sc.UserID, LeaderRoles: roles.Leaders, LearnerIds: sc.Learners, PublishedOnly: publishedOnly, MineOnly: mineOnly,
 		PageLimit: page.Limit, PageOffset: page.Offset,
 	})
 	if err != nil {
@@ -86,7 +85,7 @@ func (s *PostgresStore) ListAssessments(ctx context.Context, sc Scope, published
 
 func (s *PostgresStore) GetAssessment(ctx context.Context, sc Scope, id int64, publishedOnly, withAnswers bool) (Assessment, error) {
 	row, err := s.q.GetVisibleAssessment(ctx, dbgen.GetVisibleAssessmentParams{
-		ID: id, AsLearner: !sc.IsStaff(), ViewerID: pgtype.Int8{Int64: sc.UserID, Valid: true}, SchoolIds: sc.ActiveSchool,
+		ID: id, AsLearner: !sc.IsStaff(), ViewerID: sc.UserID, LeaderRoles: roles.Leaders,
 		LearnerIds: sc.Learners, PublishedOnly: publishedOnly,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -292,12 +291,12 @@ func (s *PostgresStore) ListStudentSubmissions(ctx context.Context, studentID in
 	return out, count, nil
 }
 
-func (s *PostgresStore) ListStaffSubmissions(ctx context.Context, schools []int64, page Paging) ([]Submission, int64, error) {
-	count, err := s.q.CountStaffSubmissions(ctx, schools)
+func (s *PostgresStore) ListStaffSubmissions(ctx context.Context, sc Scope, page Paging) ([]Submission, int64, error) {
+	count, err := s.q.CountStaffSubmissions(ctx, dbgen.CountStaffSubmissionsParams{SchoolIds: sc.StaffSchool, ViewerID: sc.UserID, LeaderRoles: roles.Leaders})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count submissions: %w", err)
 	}
-	rows, err := s.q.ListStaffSubmissions(ctx, dbgen.ListStaffSubmissionsParams{SchoolIds: schools, PageLimit: page.Limit, PageOffset: page.Offset})
+	rows, err := s.q.ListStaffSubmissions(ctx, dbgen.ListStaffSubmissionsParams{SchoolIds: sc.StaffSchool, ViewerID: sc.UserID, LeaderRoles: roles.Leaders, PageLimit: page.Limit, PageOffset: page.Offset})
 	if err != nil {
 		return nil, 0, fmt.Errorf("list submissions: %w", err)
 	}
@@ -403,12 +402,12 @@ func (s *PostgresStore) ListStudentGrades(ctx context.Context, students []int64,
 	return out, count, nil
 }
 
-func (s *PostgresStore) ListStaffGrades(ctx context.Context, schools []int64, page Paging) ([]Grade, int64, error) {
-	count, err := s.q.CountStaffGrades(ctx, schools)
+func (s *PostgresStore) ListStaffGrades(ctx context.Context, sc Scope, page Paging) ([]Grade, int64, error) {
+	count, err := s.q.CountStaffGrades(ctx, dbgen.CountStaffGradesParams{SchoolIds: sc.StaffSchool, ViewerID: sc.UserID, LeaderRoles: roles.Leaders})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count grades: %w", err)
 	}
-	rows, err := s.q.ListStaffGrades(ctx, dbgen.ListStaffGradesParams{SchoolIds: schools, PageLimit: page.Limit, PageOffset: page.Offset})
+	rows, err := s.q.ListStaffGrades(ctx, dbgen.ListStaffGradesParams{SchoolIds: sc.StaffSchool, ViewerID: sc.UserID, LeaderRoles: roles.Leaders, PageLimit: page.Limit, PageOffset: page.Offset})
 	if err != nil {
 		return nil, 0, fmt.Errorf("list grades: %w", err)
 	}
@@ -421,14 +420,14 @@ func (s *PostgresStore) ListStaffGrades(ctx context.Context, schools []int64, pa
 
 // Grade records or updates the grade for a submission the staff member can
 // reach, and marks the submission graded. It reports whether it was new.
-func (s *PostgresStore) Grade(ctx context.Context, staffSchools []int64, marker, submissionID int64, score float64, feedback *string) (Grade, bool, error) {
+func (s *PostgresStore) Grade(ctx context.Context, sc Scope, submissionID int64, score float64, feedback *string, reason string) (Grade, bool, error) {
 	var (
 		out     Grade
 		created bool
 	)
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
-		sub, err := q.GetSubmissionForGrading(ctx, dbgen.GetSubmissionForGradingParams{SubmissionID: submissionID, SchoolIds: staffSchools})
+		sub, err := q.GetSubmissionForGrading(ctx, dbgen.GetSubmissionForGradingParams{SubmissionID: submissionID, SchoolIds: sc.StaffSchool, ViewerID: sc.UserID, LeaderRoles: roles.Leaders})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -459,7 +458,10 @@ func (s *PostgresStore) Grade(ctx context.Context, staffSchools []int64, marker,
 		if err != nil {
 			return err
 		}
-		row, err := q.UpsertGrade(ctx, dbgen.UpsertGradeParams{SubmissionID: submissionID, Score: value, TeacherFeedback: text, MarkedByID: pgtype.Int8{Int64: marker, Valid: true}})
+		if before != nil && *before != score && reason == "" {
+			return ErrNeedReason
+		}
+		row, err := q.UpsertGrade(ctx, dbgen.UpsertGradeParams{SubmissionID: submissionID, Score: value, TeacherFeedback: text, ChangeReason: reason, MarkedByID: pgtype.Int8{Int64: sc.UserID, Valid: true}})
 		if err != nil {
 			return fmt.Errorf("save grade: %w", err)
 		}
@@ -477,7 +479,7 @@ func (s *PostgresStore) Grade(ctx context.Context, staffSchools []int64, marker,
 		}
 		out = Grade{ID: row.ID, Submission: row.SubmissionID, Score: decimalString(row.Score), TeacherFeedback: optionalText(row.TeacherFeedback), GradedAt: row.GradedAt.Time}
 		created = row.Created
-		return worknotes.Marked(ctx, q, submissionID, before, score)
+		return worknotes.Marked(ctx, q, submissionID, before, score, reason)
 	})
 	return out, created, err
 }

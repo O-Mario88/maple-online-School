@@ -58,6 +58,12 @@ describe('registerFromApi', () => {
     expect(r.completed).toBe(true);
   });
 
+  it('gives one time for a class ended in the minute it started', () => {
+    const page = register([row({})]);
+    const short = { ...page, session: { ...page.session!, ends_at: '2026-10-29T07:00:20Z' } };
+    expect(registerFromApi(short, '').timeLabel).toBe('10:00 AM');
+  });
+
   it('says a class its teacher ended is over, and completed only with its recording', () => {
     const page = register([row({})]);
     const running = { ...page, session: { ...page.session!, status: 'scheduled' as const } };

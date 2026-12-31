@@ -5,7 +5,7 @@ import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
 import { Maple, TypeScale } from '@/constants/maple';
 import { Btn, Card, CardHead, IconTile, UnderTabs } from '@/features/portal/PortalParts';
-import { BLUE, BODY, GREEN, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
+import { BLUE, BODY, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 
 import { type AdminMe, AdminDesk, AdminPhone, BigButton, Cell, type Column, DataTable, Legend, ListCard, ListRow, MenuRow, MiniBtn, money, PageHead, type Stat, StatCard, StatGrid, StatusCell, useSelection } from '../kit/AdminKit';
 import { BarChart, Donut, DonutLabel } from '../kit/Charts';
@@ -336,5 +336,5 @@ const styles = StyleSheet.create({
   instPct: { fontSize: 16, fontWeight: '700', color: NAVY },
   instMenu: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: LINE },
   payRight: { alignItems: 'flex-end' },
-  payAmount: { fontSize: 14.5, fontWeight: '700', color: GREEN },
+  payAmount: { fontSize: 14.5, fontWeight: '700', color: Maple.successText },
 });

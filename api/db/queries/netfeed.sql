@@ -78,6 +78,9 @@ LEFT JOIN LATERAL (
                        WHERE vm.user_id = sqlc.arg(viewer) AND vm.status = 'active' AND vm.institution_id = m.institution_id)) DESC,
            m.id LIMIT 1) au ON true
 WHERE (sqlc.arg(only_id)::bigint = 0 OR p.id = sqlc.arg(only_id))
+  -- Words looked for (an ILIKE pattern, or none): the post's own, its school's, and a teacher's name. A learner isn't found by name.
+  AND (sqlc.arg(look_for)::text = '' OR p.title ILIKE sqlc.arg(look_for) OR p.body ILIKE sqlc.arg(look_for) OR p.subject ILIKE sqlc.arg(look_for)
+       OR si.name ILIKE sqlc.arg(look_for) OR au.name ILIKE sqlc.arg(look_for) OR (u.role = 'teacher' AND u.full_name ILIKE sqlc.arg(look_for)))
   AND p.status <> 'removed'
   AND (p.status = 'published' OR p.author_id = sqlc.arg(viewer))
   AND NOT EXISTS (SELECT 1 FROM net_reports rp WHERE rp.post_id = p.id AND rp.reporter_id = sqlc.arg(viewer))
@@ -233,3 +236,6 @@ VALUES ($1, $2, $3, $4, sqlc.narg(duration_ms), $5);
 -- name: MediaKind :one
 -- Whose an upload is and what it is, to check it before it goes with something.
 SELECT owner_id, content_type FROM media_files WHERE id = $1;
+
+-- name: LockPostWriter :one
+SELECT author_id, status FROM net_posts WHERE id = $1 FOR UPDATE;

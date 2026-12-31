@@ -35,10 +35,17 @@ type Handler struct {
 	requireUser func(http.Handler) http.Handler
 	passport    ed25519.PrivateKey
 	files       files
+	appURL      string
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
 	return &Handler{pool: pool, requireUser: requireUser}
+}
+
+// WithApp is the app's address, which a printed card's QR code opens.
+func (h *Handler) WithApp(url string) *Handler {
+	h.appURL = url
+	return h
 }
 
 // WithPassportKey is the Ed25519 key published cards are signed with for the Maple Learning Passport. Without one,

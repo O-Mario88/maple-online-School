@@ -13,6 +13,7 @@ const lesson: TeacherLesson = {
   id: 5, course: 9, preview: false, title: 'Halves and quarters', summary: '', subject: 'Mathematics', strand: '', topic: 'Fractions', level: 'S1',
   updated: '2026-12-30T08:00:00Z', recording: null, link: null, live: null, place: { seconds: 0, done: false }, saved: false, objectives: [], chapters: [],
   transcript: [], prompts: [], notes: [], next: { id: 6, title: 'Try it', topic: 'Fractions', seconds: null }, check: null,
+  in_course: { class: 9, title: 'Fractions on video', n: 1, of: 2, previous: null, next: { id: 6, title: 'Try it' } },
   checks: [
     { id: 11, question: 'Which is a half?', options: ['1/3', '2/4'], result: null },
     { id: 12, question: 'Which is a quarter?', options: ['2/8', '1/2'], result: { choice: 0, correct: true, note: 'Well done.' } },
@@ -24,6 +25,7 @@ const video = (url: string): TeacherLesson => ({ ...lesson, recording: { url, se
 describe('a lesson of a teacher’s course', () => {
   it('goes on to the next lesson of the same course', () => {
     expect(teacherLessonPage(lesson).next?.href).toEqual({ pathname: '/learn/lesson', params: { id: '6', course: '9' } });
+    expect(teacherLessonPage(lesson).course).toMatchObject({ previous: null, next: { href: { params: { id: '6', course: '9' } } }, href: { pathname: '/learn/course', params: { course: '9' } } });
   });
 
   it('asks every question, each marked on its own, and shows what was already answered', async () => {

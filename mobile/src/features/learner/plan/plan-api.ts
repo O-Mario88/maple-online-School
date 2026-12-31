@@ -14,9 +14,11 @@ type Api = components['schemas']['LearnerPlan'];
 type Study = components['schemas']['StudyPlan'];
 type StudyItem = components['schemas']['StudyPlanItem'];
 type Body = components['schemas']['LearnerPlanMine'];
-export type Plan = MockData['learner']['learnerPlan'];
+type Design = MockData['learner']['learnerPlan'];
+/** A subject in the plan. `evidence` is what its level is judged on, null with nothing marked; the sample has none. */
+type SubjectRow = Design['subjects'][number] & { evidence?: number | null };
+export type Plan = Omit<Design, 'subjects'> & { subjects: SubjectRow[] };
 type Focus = Plan['focus'][number];
-type SubjectRow = Plan['subjects'][number];
 type Tip = Plan['tips'][number];
 
 /** What the page knows besides the plan: the API's address, the learner's level and their records. */
@@ -26,6 +28,8 @@ export interface PlanContext {
   look: (subject: string) => { icon: IconName; tint: string };
   /** Topics covered in each subject, from the learner's progress. */
   coverage: Readonly<Record<string, { done: number; of: number }>>;
+  /** The share of a subject's assessed learning outcomes they have shown, for one with outcomes assessed. */
+  shown?: Readonly<Record<string, number>>;
   /** Next steps from the learner's records, shown until they keep their own focus. */
   focus: readonly Focus[];
 }
@@ -50,7 +54,9 @@ function subjectOf(row: Api['subjects'][number], ctx: PlanContext): SubjectRow {
   const covered = ctx.coverage[row.name];
   const recorded = covered && covered.of > 0 ? covered.done / covered.of : 0;
   const next = row.next || (covered && covered.of > 0 ? `${covered.done} of ${covered.of} topics covered` : FIRST_LESSON);
-  return { name: row.name, ...ctx.look(row.name), progress: Math.max(row.progress_before, recorded), next };
+  const progress = Math.max(row.progress_before, recorded);
+  const evidence = row.progress_before > 0 ? progress : (row.average ?? ctx.shown?.[row.name] ?? null);
+  return { name: row.name, ...ctx.look(row.name), progress, evidence, next };
 }
 
 export function planFromApi(api: Api, ctx: PlanContext): Plan {

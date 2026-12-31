@@ -441,23 +441,23 @@ func (h *Handler) teacherMastery(w http.ResponseWriter, r *http.Request) {
 		if role == "admin" || role == "super_admin" {
 			rows, err = h.pool.Query(ctxOrBg(r.Context()), `
 				SELECT lsm.skill_code, lsm.subject_key,
-				       COUNT(*) AS learner_count,
+				       COUNT(COALESCE(lsm.weighted_mastery_score, lsm.score_so_far)) AS learner_count,
 				       COUNT(*) FILTER (WHERE lsm.status = 'mastered') AS mastered_count,
 				       COUNT(*) FILTER (WHERE lsm.status IN ('getting_started','foundational','developing')) AS support_needed_count,
-				       COALESCE(ROUND(AVG(lsm.weighted_mastery_score)::numeric, 1), 0)::float8 AS avg_mastery
+				       ROUND(AVG(lsm.weighted_mastery_score)::numeric, 1)::float8 AS avg_mastery
 				FROM learner_skill_mastery lsm
 				GROUP BY lsm.skill_code, lsm.subject_key
-				ORDER BY avg_mastery ASC
+				ORDER BY avg_mastery ASC NULLS LAST, lsm.skill_code
 				LIMIT 50
 			`)
 		} else {
 			// §68: strictly the learners in this teacher's classes, and for a school leader the learners of their schools.
 			rows, err = h.pool.Query(ctxOrBg(r.Context()), `
 				SELECT lsm.skill_code, lsm.subject_key,
-				       COUNT(*) AS learner_count,
+				       COUNT(COALESCE(lsm.weighted_mastery_score, lsm.score_so_far)) AS learner_count,
 				       COUNT(*) FILTER (WHERE lsm.status = 'mastered') AS mastered_count,
 				       COUNT(*) FILTER (WHERE lsm.status IN ('getting_started','foundational','developing')) AS support_needed_count,
-				       COALESCE(ROUND(AVG(lsm.weighted_mastery_score)::numeric, 1), 0)::float8 AS avg_mastery
+				       ROUND(AVG(lsm.weighted_mastery_score)::numeric, 1)::float8 AS avg_mastery
 				FROM learner_skill_mastery lsm
 				WHERE lsm.learner_id IN (
 					SELECT e.student_id FROM classes_classenrollment e
@@ -469,7 +469,7 @@ func (h *Handler) teacherMastery(w http.ResponseWriter, r *http.Request) {
 					WHERE lead.user_id = $1 AND lead.status = 'active' AND lead.role = ANY($2::text[])
 					  AND s.role = 'student' AND s.status = 'active')
 				GROUP BY lsm.skill_code, lsm.subject_key
-				ORDER BY avg_mastery ASC
+				ORDER BY avg_mastery ASC NULLS LAST, lsm.skill_code
 				LIMIT 50
 			`, user.ID, roles.Leaders)
 		}
@@ -478,7 +478,7 @@ func (h *Handler) teacherMastery(w http.ResponseWriter, r *http.Request) {
 			for rows.Next() {
 				var skillCode, subKey string
 				var total, mastered, support int
-				var avg float64
+				var avg *float64 // nil while nobody's work has settled a score: never 0
 				if rows.Scan(&skillCode, &subKey, &total, &mastered, &support, &avg) == nil {
 					rowsOut = append(rowsOut, map[string]any{
 						"skill_code":           skillCode,

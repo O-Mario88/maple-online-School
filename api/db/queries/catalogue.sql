@@ -37,7 +37,7 @@ SELECT i.id, i.slug, i.kind, i.title, i.board, i.country, i.level, i.subject, i.
        i.added_on,
        COALESCE((SELECT g.progress FROM catalogue_progress g WHERE g.item_id = i.id AND g.learner_id = sqlc.arg(learner)), 0)::float8 AS progress,
        COALESCE((SELECT a.assigned_by FROM catalogue_assignments a WHERE a.item_id = i.id AND a.learner_id = sqlc.arg(learner)), '')::text AS assigned_by,
-       COALESCE((SELECT c.id FROM teacher_courses c WHERE c.item_id = i.id AND c.status = 'published'), 0)::bigint AS teacher_course
+       COALESCE((SELECT c.id FROM teacher_courses c WHERE c.item_id = i.id AND (c.status = 'published' OR c.status = 'review' AND c.approved IS NOT NULL)), 0)::bigint AS teacher_course
 FROM catalogue_items i
 LEFT JOIN catalogue_reviews r ON r.item_id = i.id
 LEFT JOIN curriculum_curriculumtrack t ON t.id = i.curriculum_id
@@ -46,7 +46,7 @@ WHERE i.listing <> 'public'
   AND ((i.published AND (i.curriculum_id = sqlc.arg(curriculum_id)::bigint OR i.curriculum_neutral))
     OR EXISTS (SELECT 1 FROM teacher_courses c JOIN classes_class k ON k.teacher_id = c.teacher_id
                JOIN classes_classenrollment e ON e.enrolled_class_id = k.id AND e.status = 'active'
-               WHERE c.item_id = i.id AND c.status = 'published' AND c.enrol = 'my_classes' AND e.student_id = sqlc.arg(learner)))
+               WHERE c.item_id = i.id AND (c.status = 'published' OR c.status = 'review' AND c.approved IS NOT NULL) AND c.enrol = 'my_classes' AND e.student_id = sqlc.arg(learner)))
 GROUP BY i.id, t.id, l.id
 ORDER BY i.popularity DESC, i.id
 LIMIT 500;

@@ -165,7 +165,7 @@ function LessonCard({ v, l, width }: { v: V; l: VideoLessonItem; width: number }
   const locked = v.locked(l);
   return (
     <View style={[s.card, { width }]}>
-      <Pressable onPress={() => v.open(l)} accessibilityRole="button" accessibilityLabel={`Lesson ${l.n}: ${l.title}${locked ? ', locked' : ''}`}>
+      <Pressable onPress={() => v.open(l)} accessibilityRole="button" accessibilityHint={locked ? 'Locked' : undefined}>
         <ChalkThumb l={l} height={88} />
         <View style={s.cardBody}>
           <Text style={s.cardTitle} numberOfLines={3}>
@@ -187,7 +187,7 @@ function LessonRow({ v, l }: { v: V; l: VideoLessonItem }) {
   const locked = v.locked(l);
   return (
     <View style={s.row}>
-      <Pressable style={s.rowMain} onPress={() => v.open(l)} accessibilityRole="button" accessibilityLabel={`Lesson ${l.n}: ${l.title}${locked ? ', locked' : ''}`}>
+      <Pressable style={s.rowMain} onPress={() => v.open(l)} accessibilityRole="button" accessibilityHint={locked ? 'Locked' : undefined}>
         <View style={s.rowThumb}>
           <ChalkThumb l={l} height={78} />
         </View>
@@ -216,7 +216,7 @@ function Continue({ v, phone = false }: { v: V; phone?: boolean }) {
   const pct = Math.round((l.watched / l.seconds) * 100);
   return (
     <View style={[s.cont, phone && s.contP]}>
-      <Pressable style={phone ? s.contThumbP : s.contThumb} onPress={() => v.open(l)} accessibilityRole="button" accessibilityLabel={`Resume ${l.title}`}>
+      <Pressable style={phone ? s.contThumbP : s.contThumb} onPress={() => v.open(l)} accessibilityRole="button" accessibilityHint={`Resumes ${l.title}`}>
         <ChalkThumb l={l} height={phone ? 170 : 146} big />
       </Pressable>
       <View style={s.flex}>
@@ -284,7 +284,7 @@ function Path({ v }: { v: V }) {
         {v.path.map((l) => {
           const st = lessonStatus(l);
           return (
-            <Pressable key={l.id} style={[s.step, st === 'progress' && s.stepOn]} onPress={() => v.open(l)} accessibilityRole="button" accessibilityLabel={`${l.title}, ${st === 'done' ? 'completed' : st === 'progress' ? 'in progress' : 'not started'}`}>
+            <Pressable key={l.id} style={[s.step, st === 'progress' && s.stepOn]} onPress={() => v.open(l)} accessibilityRole="button">
               <View style={[s.dot, st === 'done' && s.dotDone, st === 'progress' && s.dotOn]}>
                 {st === 'done' ? <Icon name="tick" size={16} color={L.white} /> : st === 'progress' ? <Icon name="playFill" size={11} color={L.blue} /> : null}
               </View>
@@ -503,9 +503,9 @@ const s = StyleSheet.create({
   sideTitle: { fontSize: 19, lineHeight: 25, fontWeight: '700', color: L.navy },
   sideSub: { marginTop: 4, fontSize: 13.5, color: L.body },
   progRow: { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 22 },
-  progList: { gap: 12 },
-  progLine: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  progText: { fontSize: 14.5, color: L.ink },
+  progList: { flexShrink: 1, gap: 12 },
+  progLine: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  progText: { flexShrink: 1, fontSize: 14.5, color: L.ink },
   steps: { marginTop: 14, gap: 6 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 10, borderRadius: 12 },
   stepOn: { backgroundColor: Maple.blueSelected },

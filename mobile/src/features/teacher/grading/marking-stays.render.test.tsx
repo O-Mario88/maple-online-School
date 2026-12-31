@@ -21,7 +21,7 @@ const OTHER = work(2, 'Other work');
 let mostWaiting = 1;
 const answer = (asked?: number) => {
   const active = (asked ?? mostWaiting) === 1 ? PAPER : OTHER;
-  return { data: { assignments: [PAPER, OTHER], active_assignment: active, counts: { to_grade: 0, graded: 1, total: 1 }, submissions: [], assistant: false } };
+  return { data: { assignments: [PAPER, OTHER], active_assignment: active, counts: { to_grade: 0, graded: 1, total: 1, waiting: 0 }, submissions: [], assistant: false } };
 };
 
 it('stays on the work it opened with once nothing there waits any more', async () => {

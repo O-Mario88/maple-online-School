@@ -187,12 +187,14 @@ export function paperLine(p: PracticePaper): string {
   return [`${p.exam} ${p.year}`, p.paper, p.section, minutes(p.minutes * 60), plural(p.questions, 'question', 'questions')].filter(Boolean).join(' · ');
 }
 
-export function PaperRow({ paper }: { paper: PracticePaper }) {
+/** A paper in the subject's list; `sat` once the learner has finished it (its answers are under Past Papers, Recent Practice). */
+export function PaperRow({ paper, sat = false }: { paper: PracticePaper; sat?: boolean }) {
   const line = paperLine(paper);
   const kind = paperKind(paper.label);
   return (
     <Row hint="Opens the paper to practise" icon="doc" title={paper.title} line={line} onPress={() => openResource({ kind: 'paper', id: paper.id })}>
       {kind ? <Badge label={kind} tone="neutral" /> : null}
+      {sat ? <Badge label="Sat" tone="good" /> : null}
       {paper.saved ? <Badge label="Saved" tone="info" /> : null}
     </Row>
   );

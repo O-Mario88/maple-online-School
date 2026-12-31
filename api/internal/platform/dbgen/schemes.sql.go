@@ -672,6 +672,37 @@ func (q *Queries) ReviewScheme(ctx context.Context, arg ReviewSchemeParams) erro
 	return err
 }
 
+const schemeApprovers = `-- name: SchemeApprovers :many
+SELECT DISTINCT m.user_id FROM institutions_institutionmembership m
+WHERE m.institution_id = $1 AND m.status = 'active' AND m.role = ANY($2::text[])
+ORDER BY m.user_id
+`
+
+type SchemeApproversParams struct {
+	School int64
+	Roles  []string
+}
+
+func (q *Queries) SchemeApprovers(ctx context.Context, arg SchemeApproversParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, schemeApprovers, arg.School, arg.Roles)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var user_id int64
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const schemeElements = `-- name: SchemeElements :many
 SELECT id, kind, name FROM curriculum_framework_elements
 WHERE version_id = $1 AND kind IN ('generic_skill', 'cross_cutting_issue')

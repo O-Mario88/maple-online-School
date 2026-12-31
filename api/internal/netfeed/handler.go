@@ -60,6 +60,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(prefix+"feed/", h.feed)
 		r.Get(prefix+"learning/", h.learning)
 		r.Get(prefix+"people/", h.people)
+		r.With(identity.RateLimit(searchLimit, time.Minute)).Get(prefix+"search/", h.search)
 		r.Get(prefix+"trending/", h.trending)
 		r.Get(prefix+"posts/{id}/", h.one)
 		r.Get(prefix+"posts/{id}/answers/", h.answers)

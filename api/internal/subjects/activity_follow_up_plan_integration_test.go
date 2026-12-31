@@ -245,6 +245,20 @@ func TestThePlansStudyIsSettledByTheUnseenTask(t *testing.T) {
 	if got := stands(); got != "reassessed developing improved Sharing water fairly > Sharing the bean harvest" {
 		t.Errorf("after the unseen task: %q", got)
 	}
+	// The task's result says nothing of a book never opened, so the book is not called completed (acceptance audit A42).
+	study := func() any {
+		t.Helper()
+		_, view := fw.plan(planner, http.MethodGet, attempt, "", nil)
+		for _, it := range list(view["plan"].(map[string]any)["items"]) {
+			if it["ref"] == "item:"+book {
+				return it["status"]
+			}
+		}
+		return nil
+	}
+	if got := study(); got != "scheduled" {
+		t.Errorf("the book nobody opened = %v", got)
+	}
 	results := []map[string]any{{"criterion_id": fw.taskCrit[0], "level": "developing"}, {"criterion_id": fw.taskCrit[1], "level": "developing"}}
 	if code, out := fw.staff(fw.teacher2, http.MethodPost, fmt.Sprintf("attempts/%d/assessment/correction/", again),
 		map[string]any{"feedback": "Read again.", "criteria": results, "reason": "The second share was wrong."}); code != http.StatusCreated {

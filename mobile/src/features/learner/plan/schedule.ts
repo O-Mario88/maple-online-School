@@ -4,6 +4,8 @@
  * calendar file the schedule exports to.
  */
 
+import { NOT_ASSESSED } from './plan';
+
 export type GoalStatus = 'Completed' | 'In progress' | 'Not started';
 
 export const goalStatus = (g: { done: boolean; progress: number }): GoalStatus =>
@@ -19,8 +21,8 @@ export const weeksToGo = (endWeek: number, week: number) => Math.max(0, endWeek 
 /** Below this a subject needs attention; below the next, it can improve further. */
 const ATTENTION = 0.6;
 const IMPROVE = 0.7;
-export const focusLabel = (progress: number) =>
-  progress < ATTENTION ? 'Needs Attention' : progress < IMPROVE ? 'Improve Further' : 'Keep Building';
+export const focusLabel = (at: number | null) =>
+  at === null ? NOT_ASSESSED : at < ATTENTION ? 'Needs Attention' : at < IMPROVE ? 'Improve Further' : 'Keep Building';
 
 export interface Session {
   day: string;

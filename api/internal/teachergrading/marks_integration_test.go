@@ -250,7 +250,7 @@ func TestOnlyALevelTheTeacherSetsSpeaksForAnOutcome(t *testing.T) {
 		t.Errorf("%d records of evidence, want the correction and the one it replaced", n)
 	}
 	// A page that says nothing of levels leaves them as the teacher set them; an empty list takes them away.
-	m.mark(m.subs[0], map[string]any{"score": 17, "rubric_scores": map[string]int{"c1": 9, "c2": 8}})
+	m.mark(m.subs[0], map[string]any{"score": 17, "rubric_scores": map[string]int{"c1": 9, "c2": 8}, "reason": "Question 1."})
 	if got := m.levels(outcome); got != "developing" {
 		t.Errorf("after a mark that says nothing of levels the evidence is %q", got)
 	}

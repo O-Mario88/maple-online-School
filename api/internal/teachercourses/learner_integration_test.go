@@ -131,6 +131,9 @@ func TestALearnerFindsOpensAndFinishesAPublishedCourse(t *testing.T) {
 	if notes, _ := page["notes"].([]any); len(notes) != 2 || len(list(t, page["chapters"])) != 1 || page["next"].(map[string]any)["id"] != float64(quiz) {
 		t.Fatalf("the lesson: %v", page)
 	}
+	if in := page["in_course"].(map[string]any); in["title"] != "Fractions on video" || in["n"] != 1.0 || in["of"] != 2.0 || in["previous"] != nil || in["next"].(map[string]any)["id"] != float64(quiz) {
+		t.Fatalf("its place in the course: %v", in)
+	}
 	check := list(t, page["checks"])[0]
 	if _, told := check["answer"]; told || check["result"] != nil {
 		t.Fatalf("a question never carries its answer: %v", check)
@@ -213,4 +216,68 @@ func TestAPublishedCourseIsOnlyForTheLearnersItIsOpenTo(t *testing.T) {
 	if out := s.learn(t, s.learner, http.MethodGet, fmt.Sprintf("%d/", priced), nil, http.StatusPaymentRequired); !strings.Contains(fmt.Sprint(out), "45,000") {
 		t.Errorf("a priced course says what it costs: %v", out)
 	}
+}
+
+// Learners keep a published course, in the words Maple approved, while its teacher's new ones are checked; one sent back
+// for a fix stays open to them too (acceptance audit A54).
+func TestLearnersKeepTheApprovedWordsWhileNewOnesAreChecked(t *testing.T) {
+	s := setup(t)
+	s.studies(t, s.learner, "UG_CBC", "S1")
+	c, _, _ := s.videoCourse(t, nil)
+	s.approve(t, c)
+	path, course := fmt.Sprintf("%d/", c), fmt.Sprintf("%d/", c)
+	title := func(who int64) any { return s.learn(t, who, http.MethodGet, course, nil, http.StatusOK)["title"] }
+
+	s.call(t, s.teacher, http.MethodPatch, path, map[string]any{"title": "Buy my book"}, http.StatusOK)
+	if got := title(s.learner); got != "Fractions on video" {
+		t.Errorf("saved and not checked: the learner reads %v", got)
+	}
+	if got := title(s.teacher); got != "Buy my book" {
+		t.Errorf("the teacher previews %v", got)
+	}
+	s.call(t, s.teacher, http.MethodPost, path+"publish/", nil, http.StatusOK)
+	if got := title(s.learner); got != "Fractions on video" {
+		t.Errorf("while it is checked: %v", got)
+	}
+	if s.onExplore(t, s.learner, c) == nil {
+		t.Error("the course left Explore while its new title was checked")
+	}
+	ref, _ := s.reviewCase(t, c)
+	s.decide(t, ref, "fix", "Say what the course teaches.")
+	if back := s.call(t, s.teacher, http.MethodGet, path, nil, http.StatusOK); back["status"] != "published" || back["review_note"] != "Say what the course teaches." {
+		t.Errorf("sent back for a fix: %v %v", back["status"], back["review_note"])
+	}
+	if got := title(s.learner); got != "Fractions on video" {
+		t.Errorf("after the fix was asked for: %v", got)
+	}
+	s.call(t, s.teacher, http.MethodPatch, path, map[string]any{"title": "Fractions and decimals"}, http.StatusOK)
+	s.call(t, s.teacher, http.MethodPost, path+"publish/", nil, http.StatusOK)
+	ref, _ = s.reviewCase(t, c)
+	s.decide(t, ref, "resolve", "")
+	if got := title(s.learner); got != "Fractions and decimals" {
+		t.Errorf("once approved: %v", got)
+	}
+}
+
+// A course's lessons are what a learner's plan opens: the server holds them back, and never from their teacher (audit A62).
+func TestACourseLessonNeedsAPlanOnceTheFreeOnesAreUsed(t *testing.T) {
+	s := setup(t)
+	s.studies(t, s.learner, "UG_CBC", "S1")
+	c, video, quiz := s.videoCourse(t, nil)
+	s.approve(t, c)
+	for _, q := range []string{
+		`UPDATE accounts_user SET date_joined = now() - interval '3 months' WHERE id = $1`,
+		`INSERT INTO access_free_opens (user_id, month, kind, item) SELECT $1, date_trunc('month', now() AT TIME ZONE 'Africa/Kampala')::date, 'lesson', 'other-' || n FROM generate_series(1, 5) n`,
+	} {
+		if _, err := s.Pool.Exec(t.Context(), q, s.learner); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lesson := fmt.Sprintf("lessons/%d/", video)
+	if out := s.learn(t, s.learner, http.MethodGet, lesson, nil, http.StatusPaymentRequired); out["code"] != "plan_needed" {
+		t.Errorf("the refusal: %v", out)
+	}
+	s.learn(t, s.learner, http.MethodGet, fmt.Sprintf("%d/", c), nil, http.StatusOK)
+	s.learn(t, s.learner, http.MethodGet, fmt.Sprintf("lessons/%d/", quiz), nil, http.StatusOK)
+	s.learn(t, s.teacher, http.MethodGet, lesson, nil, http.StatusOK)
 }

@@ -9,7 +9,7 @@ import { contrast, isAccentBlue, isPurple } from './color';
 import { shippedFiles, sourceFiles, SRC } from '../../../test/shipped-files';
 
 /** Token files are where colours are allowed to be written as hex. */
-const TOKEN_FILES = new Set(['constants/maple.ts', 'constants/theme.ts', 'constants/palette.ts', 'lib/design-system/color.ts']);
+const TOKEN_FILES = new Set(['constants/maple.ts', 'constants/theme.ts', 'constants/palette.ts', 'constants/cover-palette.ts', 'constants/flag-palette.ts', 'constants/qa-palette.ts', 'lib/design-system/color.ts']);
 
 function hexLiterals(): { file: string; hex: string }[] {
   return sourceFiles()

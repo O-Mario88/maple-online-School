@@ -73,13 +73,11 @@ export function SubjectTile({ s, size = 'large', onOpen = openProgress }: { s: S
   const t = TONES[s.tone];
   const small = size === 'small';
   const fell = s.delta !== null && s.delta < 0;
-  const change = s.delta === null ? '' : `, ${fell ? 'down' : 'up'} ${Math.abs(s.delta)}%`;
   return (
     <Pressable
       style={[styles.subject, small && styles.subjectSmall, { backgroundColor: t.soft + '99' }]}
       onPress={onOpen}
-      accessibilityRole="link"
-      accessibilityLabel={`${s.subject}: ${s.score}%${change}`}>
+      accessibilityRole="link">
       <View style={styles.subjectTop}>
         <IconTile icon={s.icon} tone={s.tone} solid size={small ? 36 : 58} radius={small ? 9 : 14} />
         <View style={styles.subjectText}>
@@ -136,8 +134,7 @@ export function HomeworkList({ items, size = 'desk', onOpen = openWork }: { item
           key={h.id ?? h.title}
           style={({ hovered }) => [styles.listRow, phone && styles.listRowPhone, i > 0 && styles.listRowLine, hovered && styles.hover]}
           onPress={() => onOpen(h)}
-          accessibilityRole="link"
-          accessibilityLabel={`${h.title}, ${h.topic}, due ${h.due}`}>
+          accessibilityRole="link">
           <IconTile icon={h.icon} tone={h.tone} solid size={phone ? 40 : 40} radius={10} />
           <View style={styles.listText}>
             <Text style={[styles.rowTitle, phone && styles.rowTitlePhone]} numberOfLines={2}>
@@ -169,7 +166,7 @@ export function HomeworkTable({ items, onOpen = openWork }: { items: readonly Ho
       {items.map((h) => {
         const today = h.status === 'Due Today';
         return (
-          <Pressable key={h.id ?? h.title} style={({ hovered }) => [styles.tr, hovered && styles.hover]} onPress={() => onOpen(h)} accessibilityRole="link" accessibilityLabel={`${h.title}, ${h.topic}, ${h.status}`}>
+          <Pressable key={h.id ?? h.title} style={({ hovered }) => [styles.tr, hovered && styles.hover]} onPress={() => onOpen(h)} accessibilityRole="link">
             <Text style={[styles.td, styles.cDate, today && styles.dueToday]}>{h.date}</Text>
             <Text style={[styles.td, styles.cAssign]} numberOfLines={3}>
               <Text style={styles.tdStrong}>{h.title}</Text>
@@ -235,7 +232,7 @@ export function GradesList({ rows, onOpen = openFeedback }: { rows: readonly Gra
   return (
     <View style={styles.list}>
       {rows.map((g, i) => (
-        <Pressable key={g.id ?? g.assessment} style={[styles.listRow, styles.listRowPhone, i > 0 && styles.listRowLine]} onPress={() => onOpen(g)} accessibilityRole="link" accessibilityLabel={`${g.title}, ${g.topic}: ${g.score}%, grade ${g.grade}`}>
+        <Pressable key={g.id ?? g.assessment} style={[styles.listRow, styles.listRowPhone, i > 0 && styles.listRowLine]} onPress={() => onOpen(g)} accessibilityRole="link">
           <IconTile icon={g.icon} tone={g.tone} solid size={40} radius={10} />
           <View style={styles.listText}>
             <Text style={[styles.rowTitle, styles.rowTitlePhone]} numberOfLines={1}>
@@ -336,7 +333,8 @@ interface FeedbackCardProps {
   primary?: boolean;
   /** Opens the marked work; a design build opens the sample result. */
   onOpen?: () => void;
-  onAll?: () => void;
+  /** Null where every piece of feedback is already on the page. */
+  onAll?: (() => void) | null;
 }
 
 /** The latest marked script: the annotated paper, the score and the teacher's voice feedback. */
@@ -364,7 +362,7 @@ export function FeedbackCard({ f, title, layout, primary = false, onOpen = openF
   );
   return (
     <Card style={styles.gapCard}>
-      <CardHead title={title} link="View All" onLink={onAll} />
+      <CardHead title={title} link={onAll ? 'View All' : undefined} onLink={onAll ?? undefined} />
       <View style={layout === 'phone' ? styles.fbColumn : styles.fbRow}>
         {f.paper ? (
           <Image

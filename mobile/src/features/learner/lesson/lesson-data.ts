@@ -54,6 +54,10 @@ export interface LessonActions {
   answer(prompt: number, text: string, skipped: boolean): Promise<LessonPrompt>;
   /** Where the learner is in the video, in seconds, and whether they reached its end. */
   place(seconds: number, finished: boolean): void;
+  /** Tell the teacher the video won't play, and how far in it stopped. */
+  tellFault(seconds: number): Promise<void>;
+  /** Read the lesson again for a new link to its video, where links run out. */
+  renew?(): void;
 }
 
 /** What the player does: play a recording, join the lesson's live class, play the sample video, or nothing yet. */
@@ -98,6 +102,23 @@ export interface LessonNext {
   length?: string;
 }
 
+/** A lesson either side of this one. */
+export interface LessonStep {
+  title: string;
+  href: Href;
+}
+
+/** Where the lesson is in its course. */
+export interface LessonInCourse {
+  title: string;
+  n: number;
+  of: number;
+  previous: LessonStep | null;
+  next: LessonStep | null;
+  /** The course page it goes back to. */
+  href: Href;
+}
+
 export interface LessonPage {
   title: string;
   /** A line under the title; none hides it. */
@@ -119,6 +140,8 @@ export interface LessonPage {
   /** The learner's activities in the lesson; none hides the progress card. */
   progress: readonly LessonActivity[];
   next: LessonNext | null;
+  /** Its place in the course; none leaves the page going back to the videos. */
+  course?: LessonInCourse;
   chapters: readonly LessonMoment[];
   transcript: readonly LessonMoment[];
   /** The teacher's questions in the video. */
@@ -178,6 +201,14 @@ function playFrom(l: LearnerLesson, named?: number): LessonPlay {
   return { kind: 'none' };
 }
 
+/** The lesson's place in its class, or in the teacher's course named. */
+function inCourseFrom(c: LearnerLesson['in_course'], teacherCourse?: number): LessonInCourse {
+  const step = (s: { id: number; title: string } | null): LessonStep | null =>
+    s ? { title: s.title, href: { pathname: '/learn/lesson', params: { id: String(s.id), ...(teacherCourse === undefined ? {} : { course: String(teacherCourse) }) } } } : null;
+  const params = teacherCourse === undefined ? { id: String(c.class) } : { course: String(teacherCourse) };
+  return { title: c.title, n: c.n, of: c.of, previous: step(c.previous), next: step(c.next), href: { pathname: '/learn/course', params } };
+}
+
 function nextFrom(next: LearnerLesson['next']): LessonNext | null {
   if (!next) return null;
   const href: Href = { pathname: '/learn/lesson', params: { id: String(next.id) } };
@@ -208,7 +239,7 @@ function factsOf(subject: string | null, topic: string | null, level: string | n
   return facts.filter((f): f is LessonFact => f !== null);
 }
 
-export function lessonFromApi(l: LearnerLesson, actions?: LessonActions, startAt?: number): LessonPage {
+export function lessonFromApi(l: LearnerLesson, actions?: LessonActions, startAt?: number, teacherCourse?: number): LessonPage {
   const play = playFrom(l, startAt);
   const length = play.kind === 'recording' ? clock(play.seconds) : null;
   const subject = l.subject || null;
@@ -230,6 +261,7 @@ export function lessonFromApi(l: LearnerLesson, actions?: LessonActions, startAt
     facts: factsOf(subject, topic, level, length, l.updated),
     progress: l.activities.map((a) => ({ label: ACTIVITIES[a.key], done: a.done })),
     next: nextFrom(l.next),
+    course: inCourseFrom(l.in_course, teacherCourse),
     chapters: l.chapters.map((c) => ({ at: stamp(c.at), text: c.title })),
     transcript: l.transcript.map((t) => ({ at: stamp(t.at), text: t.text })),
     prompts: l.prompts,

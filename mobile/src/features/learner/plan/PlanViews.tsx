@@ -21,6 +21,8 @@ import { ScheduleTab } from './PlanSchedule';
 import { SubjectsTab } from './PlanSubjects';
 import {
   levelFor,
+  NOT_ASSESSED,
+  standing,
   overallProgress,
   type PlanTab,
   planTabFromLink,
@@ -54,6 +56,7 @@ const LEVEL_TONE: Readonly<Record<SubjectLevel, { fg: string; bg: string }>> = {
   Strong: { fg: Maple.blue, bg: Maple.blueSelected },
   Good: { fg: Maple.successText, bg: Maple.successSoft },
   Developing: { fg: Maple.warningText, bg: Maple.warningSoft },
+  [NOT_ASSESSED]: { fg: Maple.muted, bg: Maple.canvas },
 };
 const AMBER = Maple.warning;
 
@@ -139,7 +142,7 @@ export function usePlan(plan: Plan, lessons: readonly VideoLessonItem[], startTa
     subjects,
     addSubject: (name: string) => {
       if (subjects.some((x) => x.name === name)) return;
-      const next = [...subjects, { name, icon: 'book' as IconName, tint: Maple.secondary, progress: 0, next: 'First lesson' }];
+      const next = [...subjects, { name, icon: 'book' as IconName, tint: Maple.secondary, progress: 0, evidence: null, next: 'First lesson' }];
       setSubjects(next);
       keep({ subjects: next });
       toast(`${name} added to your plan.`);
@@ -312,8 +315,8 @@ function Journey({ p, phone = false }: { p: P; phone?: boolean }) {
 }
 
 function SubjectRow({ p, x, phone }: { p: P; x: Plan['subjects'][number]; phone: boolean }) {
-  const level = levelFor(x.progress);
-  const action = subjectAction(x.progress);
+  const level = levelFor(standing(x));
+  const action = subjectAction(standing(x));
   const tone = LEVEL_TONE[level];
   const pct = Math.round(x.progress * 100);
   const button = (

@@ -9,27 +9,27 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Badge, IconButton, Tap } from '@/components/ui';
+import { IconButton, Tap } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { WorkButton } from '@/features/learner/work/WorkButton';
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
 
-import { attemptTitle, attemptWhen, type PastPaperRow, subjectIcon } from './past-papers';
+import { attemptState, attemptTitle, isOver, type PastPaperRow, subjectIcon } from './past-papers';
 
 export type PracticeRecord = components['schemas']['PracticeRecord'];
 type Attempt = PracticeRecord['attempts'][number];
 
 /** Recent Practice shows the latest few; Practice History lists them all. */
 const RECENT = 2;
-/** A score at or above this reads as a pass. */
-const PASS_PERCENT = 50;
 const TILE = 40;
 const BAR = 8;
 const TIP = 'Practice past papers under timed conditions to build exam confidence and improve your speed.';
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-const openPaper = (id: number) => router.push({ pathname: '/learn/paper', params: { id: String(id) } });
+/** A sitting that is over opens to be read; any other is gone on with. */
+const openAttempt = (a: Attempt) => router.push({ pathname: '/learn/paper', params: { id: String(a.paper_id), ...(isOver(a) ? { attempt: String(a.id) } : {}) } });
 
 interface RecordProps {
   record?: PracticeRecord;
@@ -100,30 +100,23 @@ function Entry({ icon, title, count, selected, onPress }: { icon: IconName; titl
 
 function AttemptRow({ a, rows, onOpen }: { a: Attempt; rows: readonly PastPaperRow[]; onOpen?: () => void }) {
   const title = attemptTitle(a, rows);
-  const state = a.completed ? 'Completed' : 'In progress';
   const subject = rows.find((r) => r.id === String(a.paper_id))?.subject ?? a.title;
-  const when = attemptWhen(a.at);
+  const act = isOver(a) ? 'See Answers' : 'Continue';
+  const open = () => {
+    onOpen?.();
+    openAttempt(a);
+  };
   return (
-    <Tap
-      onPress={() => {
-        onOpen?.();
-        openPaper(a.paper_id);
-      }}
-      role="link"
-      label={`${title}, ${state}, ${a.percent === null ? 'timed mock' : `${a.percent}%`}`}
-      style={styles.attempt}
-      hoverStyle={styles.hover}>
+    <View style={styles.attempt}>
       <View style={styles.tile}>
         <Icon name={subjectIcon(subject)} size={IconSize.standard} color={Maple.blue} />
       </View>
       <View style={styles.grow}>
-        <Text style={styles.entryTitle} numberOfLines={1}>
-          {title}
-        </Text>
-        <Text style={[styles.meta, a.completed ? styles.done : styles.going]}>{when ? `${state} • ${when}` : state}</Text>
+        <Text style={styles.entryTitle}>{title}</Text>
+        <Text style={[styles.meta, a.withdrawn ? undefined : a.completed ? styles.done : styles.going]}>{attemptState(a)}</Text>
       </View>
-      {a.percent === null ? <Badge label="Mock" tone="neutral" /> : <Badge label={`${a.percent}%`} tone={a.percent >= PASS_PERCENT ? 'good' : 'warning'} />}
-    </Tap>
+      <WorkButton label={act} look="small" says={`${act}: ${title}`} onPress={open} />
+    </View>
   );
 }
 

@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/academic"
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/masteryqueue"
@@ -48,12 +49,27 @@ type Attempt struct {
 	At        time.Time `json:"at"`
 }
 
+// Recorded is one attempt as the record lists it.
+type Recorded struct {
+	Attempt
+	// Score is the marks out of OutOf: the teacher's once they are sent, otherwise those Maple gave the multiple choice.
+	// Both are null while a timed mock is being sat. Written is how many written questions the score leaves out.
+	Score   *float64 `json:"score"`
+	OutOf   *int     `json:"out_of"`
+	Written int      `json:"written"`
+	// ToMark is whether a teacher has still to mark it.
+	ToMark bool `json:"to_mark"`
+	// Withdrawn is whether Maple has withdrawn the paper, and WithdrawnAt when, where that is known.
+	Withdrawn   bool       `json:"withdrawn"`
+	WithdrawnAt *time.Time `json:"withdrawn_at"`
+}
+
 // Record is GET /api/v1/learner/practice-record/.
 type Record struct {
-	Saved    int64     `json:"saved"`
-	Sessions int64     `json:"sessions"`
-	Attempts []Attempt `json:"attempts"`
-	Progress Progress  `json:"progress"`
+	Saved    int64      `json:"saved"`
+	Sessions int64      `json:"sessions"`
+	Attempts []Recorded `json:"attempts"`
+	Progress Progress   `json:"progress"`
 }
 
 // Progress is the average score of the learner's latest submitted papers; Percent is null before any.
@@ -80,6 +96,8 @@ func (h *Handler) mountRecord(r chi.Router) {
 	r.Put(pathPapers+"{id}/save/", h.save)
 	r.Delete(pathPapers+"{id}/save/", h.unsave)
 	r.Post(pathPapers+"{id}/attempts/", h.attempt)
+	r.Get(pathPapers+"{id}/attempts/{attempt}/", h.sat)
+	r.Put(pathPapers+"{id}/place/", h.place)
 	r.Post(pathPapers+"{id}/mock/", h.mock)
 }
 
@@ -113,6 +131,22 @@ func (h *Handler) offered(w http.ResponseWriter, r *http.Request) (Paper, bool) 
 		return Paper{}, false
 	}
 	return paper, true
+}
+
+// sitting is a paper offered to the learner that their plan opens. One they have started may always be finished and
+// handed in, though a new month or the end of a plan came in between.
+func (h *Handler) sitting(w http.ResponseWriter, r *http.Request) (Paper, bool) {
+	paper, ok := h.offered(w, r)
+	if !ok {
+		return Paper{}, false
+	}
+	var started bool
+	if err := h.pool.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM practice_attempts
+		WHERE user_id = $1 AND paper_id = $2 AND NOT completed AND NOT set_aside)`, identity.UserFrom(r.Context()).ID, paper.ID).Scan(&started); err != nil {
+		serverError(w, fmt.Errorf("the sitting under way: %w", err))
+		return Paper{}, false
+	}
+	return paper, started || h.gate.Admit(w, r, access.KindPaper, paper.ID)
 }
 
 func (h *Handler) save(w http.ResponseWriter, r *http.Request) {
@@ -167,7 +201,7 @@ func mark(paper Paper, answers map[string]int) (answered, correct int, err error
 }
 
 func (h *Handler) attempt(w http.ResponseWriter, r *http.Request) {
-	paper, ok := h.offered(w, r)
+	paper, ok := h.sitting(w, r)
 	if !ok {
 		return
 	}
@@ -304,19 +338,30 @@ func (h *Handler) record(w http.ResponseWriter, r *http.Request) {
 		serverError(w, fmt.Errorf("read the latest scores: %w", err))
 		return
 	}
-	attempts := make([]Attempt, 0, len(rows))
+	attempts := make([]Recorded, 0, len(rows))
 	for _, a := range rows {
-		row := Attempt{
-			ID: a.ID, PaperID: a.PaperID, Title: AttemptTitle(a.Exam, a.SubjectName, int(a.Year), a.Paper), Mode: a.Mode,
-			Answered: int(a.Answered), Total: int(a.Total), Completed: a.Completed, At: a.CreatedAt.Time,
-		}
-		if a.Completed || a.Mode == modePractice {
-			correct, scored := int(a.Correct), percent(int(a.Correct), int(a.Total))
-			row.Correct, row.Percent = &correct, &scored
-		}
-		attempts = append(attempts, row)
+		attempts = append(attempts, recorded(a))
 	}
 	httpx.WriteJSON(w, http.StatusOK, Record{Saved: counts.Saved, Sessions: counts.Sessions, Attempts: attempts, Progress: progressOf(scores)})
+}
+
+// recorded is a stored attempt as its learner reads it.
+func recorded(a dbgen.PracticeAttemptsRow) Recorded {
+	out := Recorded{
+		Attempt: Attempt{
+			ID: a.ID, PaperID: a.PaperID, Title: AttemptTitle(a.Exam, a.SubjectName, int(a.Year), a.Paper), Mode: a.Mode,
+			Answered: int(a.Answered), Total: int(a.Total), Completed: a.Completed, At: a.CreatedAt.Time,
+		},
+		Written: int(a.Written), ToMark: a.Completed && a.IsSet && !a.Graded && a.Written > 0, Withdrawn: !a.Published,
+	}
+	if out.Withdrawn && a.WithdrawnAt.Valid {
+		out.WithdrawnAt = &a.WithdrawnAt.Time
+	}
+	if a.Completed || a.Mode == modePractice {
+		correct, scored, outOf := int(a.Correct), percent(int(a.Correct), int(a.Total)), int(a.OutOf)
+		out.Correct, out.Percent, out.Score, out.OutOf = &correct, &scored, &a.Score, &outOf
+	}
+	return out
 }
 
 // progressOf averages the scores' percentages, rounded to the nearest whole number.

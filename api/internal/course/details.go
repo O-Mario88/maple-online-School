@@ -164,6 +164,7 @@ func (h *Handler) average(ctx context.Context, _ int64, c *Course) error {
 		  SELECT DISTINCT e.student_id FROM classes_classenrollment e WHERE e.enrolled_class_id = $1 AND e.status = 'active'),
 		done AS (
 		  SELECT e.student_id, count(*) FILTER (WHERE EXISTS (
+		    SELECT 1 FROM lesson_watch_progress w WHERE w.lesson_id = ls.id AND w.user_id = e.student_id AND w.completed) OR EXISTS (
 		    SELECT 1 FROM lessons_lessonattendance a
 		    WHERE a.lesson_id = ls.id AND a.student_id = e.student_id AND a.status IN ('present', 'late')
 		      AND (ls.secs = 0 OR COALESCE(a.duration_minutes, 2147483647)::bigint * 60 >= ls.secs))) AS n

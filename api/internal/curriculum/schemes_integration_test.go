@@ -402,6 +402,16 @@ func TestASchemeIsWrittenFromTheCurriculumAndApproved(t *testing.T) {
 	if code, s = submit(f.teacher); code != http.StatusOK || s["status"] != "submitted" {
 		t.Fatalf("the author submits the scheme: %d %v", code, s)
 	}
+	// Each person is told when it is their turn (audit A24).
+	told := func(who int64, want int) {
+		t.Helper()
+		if n := f.w.Notes(who, "planning"); n != want {
+			t.Errorf("told %d times about the scheme, want %d", n, want)
+		}
+	}
+	told(f.head, 1)
+	told(f.dos, 1)
+	told(f.teacher, 0)
 	if code, b := submit(f.teacher); code != http.StatusConflict {
 		t.Errorf("a submitted scheme is not submitted again: %d %v", code, b)
 	}
@@ -424,6 +434,7 @@ func TestASchemeIsWrittenFromTheCurriculumAndApproved(t *testing.T) {
 	if code != http.StatusOK || s["status"] != "changes_requested" {
 		t.Fatalf("the headteacher asks for changes: %d %v", code, s)
 	}
+	told(f.teacher, 1)
 	last := s["review"].(map[string]any)
 	if last["note"] != "Add a practical week on contours." || last["decision"] != "request_changes" || last["by"] == "" || last["at"] == nil {
 		t.Errorf("the author reads who asked for what and when: %v", last)
@@ -434,6 +445,7 @@ func TestASchemeIsWrittenFromTheCurriculumAndApproved(t *testing.T) {
 	if code, s = review(f.dos, "approve", ""); code != http.StatusOK || s["status"] != "approved" {
 		t.Fatalf("the director of studies approves: %d %v", code, s)
 	}
+	told(f.teacher, 2)
 	if last := s["review"].(map[string]any); last["decision"] != "approve" || last["note"] != "" {
 		t.Errorf("the approval is recorded: %v", last)
 	}

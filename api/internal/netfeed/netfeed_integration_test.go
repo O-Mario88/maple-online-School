@@ -194,6 +194,12 @@ func TestALearnersPostWaitsForAModerator(t *testing.T) {
 	if code, _ := x.Call(x.leader, http.MethodPost, moderate, map[string]any{"decision": "publish"}); code != http.StatusOK {
 		t.Errorf("the leader approves it: %d", code)
 	}
+	if n := x.Notes(x.learner, "network_post"); n != 1 {
+		t.Errorf("its writer is told %d times that it is approved, want once", n)
+	}
+	if code, _ := x.Call(x.leader, http.MethodPost, moderate, map[string]any{"decision": "publish"}); code != http.StatusOK || x.Notes(x.learner, "network_post") != 1 {
+		t.Errorf("a post kept as it was tells its writer nothing: %d", code)
+	}
 	if !x.sees(x.teacher, id, "all") || x.sees(x.far, id, "all") {
 		t.Error("approved, it reaches P5 at its school only")
 	}

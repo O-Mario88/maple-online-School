@@ -186,7 +186,7 @@ function RequestRow({ q, on, onPress }: { q: LibraryRequest; on: boolean; onPres
 function RequestThread({ q, school, onReply, onDecide }: { q: LibraryRequest; school: string; onReply: (text: string) => void; onDecide: (approve: boolean) => void }) {
   const [draft, setDraft] = useState('');
   const send = () => {
-    if (!draft.trim()) return;
+    if (!draft.trim()) return toast('Write your message first, then send it.');
     onReply(draft.trim());
     setDraft('');
   };
@@ -238,7 +238,7 @@ function SchoolShelves({ lib, live }: { lib: Lib; live?: LibraryLive }) {
         <CardHead title="Folders" />
         <View style={styles.folders}>
           {lib.folders.map((f) => (
-            <Pressable key={f.name} style={styles.folder} onPress={() => (live ? live.folder(f.name) : toast(`${f.name}: ${f.count}`))} accessibilityRole="button" accessibilityLabel={`${f.name}, ${f.count}`}>
+            <Pressable key={f.name} style={styles.folder} onPress={() => (live ? live.folder(f.name) : toast(`${f.name}: ${f.count}`))} accessibilityRole="button">
               <View style={styles.folderTop}>
                 <Icon name="folder" size={34} color={TONES[f.tone].solid} />
                 <Icon name="more" size={14} color={NAVY} />
@@ -384,7 +384,7 @@ export function LibraryDesk({ a, live }: { a: Admin; live?: LibraryLive }) {
           <Card style={styles.sideCard}>
             <Text style={styles.sideTitle}>Shared With</Text>
             {lib.sharing.map((s) => (
-              <Pressable key={s.title} style={styles.share} onPress={() => (live ? live.share(s.title) : toast(`Share selected resources: ${s.body}.`))} accessibilityRole="button" accessibilityLabel={s.title}>
+              <Pressable key={s.title} style={styles.share} onPress={() => (live ? live.share(s.title) : toast(`Share selected resources: ${s.body}.`))} accessibilityRole="button">
                 <IconTile icon={s.icon} tone={s.tone} size={40} radius={10} />
                 <View style={styles.flex}>
                   <Text style={styles.shareTitle}>{s.title}</Text>

@@ -7,11 +7,11 @@
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Platform, Share, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Button, Tabs, Tap, Type, useShell } from '@/components/ui';
-import { IconSize, Maple, Radii, Space } from '@/constants/maple';
+import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { PlayerControls, usePlayback } from '@/features/learner/exam/Walkthrough';
 import { lengthSeconds } from '@/features/shared/VideoSheet';
 import type { IconName } from '@/lib/icons';
@@ -20,8 +20,8 @@ import { useOpenLiveRoom } from '@/lib/lessons/queries';
 import { toast } from '@/lib/toast';
 
 import type { ClassPanels } from './ClassQuestions';
-import type { LessonPage, LessonPlay } from './lesson-data';
-import { About, Continue, Exercises, Facts, Moments, Notes, Panel, Progress, QuickCheck } from './LessonParts';
+import { clock, type LessonInCourse, type LessonPage, type LessonPlay } from './lesson-data';
+import { About, Continue, Exercises, Facts, InCourse, Moments, Notes, Panel, Progress, QuickCheck } from './LessonParts';
 import { type Jump, useRecording } from './RecordingVideo';
 import { WatchPrompts } from './WatchPrompts';
 
@@ -30,6 +30,7 @@ type LessonTab = 'details' | 'chapters' | 'transcript' | 'notes';
 const SIDE_WIDTH = 360;
 const TILE = 64;
 const PLAY_DISC = 72;
+const FAULT_WIDTH = 420;
 const GOLD_RULE = { width: 120, height: 4 } as const;
 
 /** Shares the lesson: the phone's share sheet, or on the web the browser's (else its link is copied). */
@@ -48,7 +49,12 @@ async function shareLesson(title: string) {
   }
 }
 
-function goBack() {
+/** The course page the lesson is in, or, where it is in none, wherever the learner came from. */
+function goBack(course: LessonInCourse | undefined) {
+  if (course) {
+    router.navigate(course.href);
+    return;
+  }
   if (router.canGoBack()) router.back();
   else router.replace('/learn/lessons');
 }
@@ -124,9 +130,9 @@ function LessonHead({ page, wide }: { page: LessonPage; wide: boolean }) {
   return (
     <View style={styles.head}>
       <View style={styles.topLine}>
-        <Tap onPress={goBack} label="Back to Videos" role="link" style={styles.back} hoverStyle={styles.backHover}>
+        <Tap onPress={() => goBack(page.course)} role="link" style={styles.back} hoverStyle={styles.backHover}>
           <Icon name="chevronLeft" size={IconSize.inline} color={Maple.navy} />
-          <Type role="label">Back to Videos</Type>
+          <Type role="label">{page.course ? 'Back to Course' : 'Back to Videos'}</Type>
         </Tap>
         {wide ? <Crumbs page={page} withTitle /> : null}
       </View>
@@ -216,9 +222,54 @@ function SampleVideo({ title, seconds, at, wide }: { title: string; seconds: num
   );
 }
 
-/** The lesson's recording, played in the page: its title card until the learner starts it, then the video. */
-function RecordingLesson({ page, play, at, wide }: { page: LessonPage; play: Extract<LessonPlay, { kind: 'recording' }>; at: Jump | null; wide: boolean }) {
-  const p = useRecording({ url: play.url, total: play.seconds, start: play.start, jump: at, keep: (s, finished) => page.actions?.place(s, finished) });
+/** In the video's place when it can't be played: try it again from the same place, or tell the teacher. */
+function VideoFault({ at, wide, onRetry, tell }: { at: number; wide: boolean; onRetry: () => void; tell?: (seconds: number) => Promise<void> }) {
+  const [told, setTold] = useState(false);
+  const onTell = async () => {
+    try {
+      await tell?.(at);
+      setTold(true);
+      toast('Your teacher has been told.');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Couldn't tell your teacher. Please try again.");
+    }
+  };
+  return (
+    <View style={[styles.fault, wide && styles.faultWide]} role="alert">
+      <Type role="sectionTitle" tone="onDark">
+        This video can’t be played now
+      </Type>
+      <Text style={styles.faultText}>
+        {`Check your connection and try again. If it still won’t play, tell your teacher.${at > 0 ? ` Your place is kept at ${clock(at)}.` : ''}`}
+      </Text>
+      <View style={styles.faultButtons}>
+        <Button label="Try again" variant="secondary" compact onPress={onRetry} />
+        {tell ? <Button label={told ? 'Your teacher knows' : 'Tell my teacher'} variant="inverse" compact disabled={told} onPress={onTell} /> : null}
+      </View>
+    </View>
+  );
+}
+
+/** The lesson's recording, begun again from the same place each time the learner retries one that failed. */
+function RecordingLesson({ play, ...rest }: RecordingLessonProps) {
+  const [again, setAgain] = useState({ tries: 0, start: play.start });
+  const renew = rest.page.actions?.renew;
+  const onRetry = (at: number) => (renew ? renew() : setAgain((was) => ({ tries: was.tries + 1, start: at })));
+  return <RecordingPlayer key={again.tries} {...rest} play={{ ...play, start: again.start }} playNow={again.tries > 0} onRetry={onRetry} />;
+}
+
+interface RecordingLessonProps {
+  page: LessonPage;
+  play: Extract<LessonPlay, { kind: 'recording' }>;
+  at: Jump | null;
+  wide: boolean;
+}
+
+/** The recording played in the page: its title card until the learner starts it, then the video. */
+function RecordingPlayer({ page, play, at, wide, playNow, onRetry }: RecordingLessonProps & { playNow: boolean; onRetry: (at: number) => void }) {
+  // A place chosen before a retry is already where it starts.
+  const [old] = useState(playNow ? at : null);
+  const p = useRecording({ url: play.url, total: play.seconds, start: play.start, jump: at === old ? null : at, playNow, keep: (s, finished) => page.actions?.place(s, finished) });
   const [cc, setCc] = useState(true);
   const face: Face = { icon: p.running ? 'pause' : 'playFill', label: p.running ? 'Pause' : `Play ${page.title}`, onPress: p.toggle };
   const pause = () => {
@@ -227,8 +278,14 @@ function RecordingLesson({ page, play, at, wide }: { page: LessonPage; play: Ext
   return (
     <>
       <View style={styles.player}>
-        {p.started ? p.view : <Poster title={page.title} face={face} wide={wide} />}
-        <PlayerControls total={play.seconds} p={p} muted={p.muted} onMute={p.toggleMute} cc={cc} onCc={() => setCc(!cc)} />
+        {p.broken ? (
+          <VideoFault at={p.pos} wide={wide} onRetry={() => onRetry(p.pos)} tell={page.actions?.tellFault} />
+        ) : (
+          <>
+            {p.started ? p.view : <Poster title={page.title} face={face} wide={wide} />}
+            <PlayerControls total={play.seconds} p={p} muted={p.muted} onMute={p.toggleMute} cc={cc} onCc={() => setCc(!cc)} />
+          </>
+        )}
       </View>
       {page.prompts && page.actions ? <WatchPrompts prompts={page.prompts} pos={p.pos} onWrite={pause} answer={page.actions.answer} /> : null}
     </>
@@ -311,6 +368,7 @@ export function LessonBody({ page, asked }: { page: LessonPage; asked?: ClassPan
   const side = (
     <>
       {wide && page.progress.length > 0 ? <Progress items={page.progress} /> : null}
+      {page.course && page.course.of > 1 ? <InCourse course={page.course} /> : null}
       {page.next ? <Continue next={page.next} /> : null}
       {page.check ? <QuickCheck check={page.check} mark={page.actions?.mark} /> : null}
       {page.checks?.map((q) => (
@@ -359,6 +417,10 @@ const styles = StyleSheet.create({
   goldRule: { width: GOLD_RULE.width, height: GOLD_RULE.height, borderRadius: Radii.pill, backgroundColor: Maple.gold },
   disc: { width: PLAY_DISC, height: PLAY_DISC, borderRadius: Radii.pill, backgroundColor: Maple.surface, alignItems: 'center', justifyContent: 'center' },
   discQuiet: { backgroundColor: Maple.onBlueTint },
+  fault: { alignItems: 'center', justifyContent: 'center', gap: Space.sm, padding: Space.xl },
+  faultWide: { aspectRatio: 16 / 9 },
+  faultText: { ...TypeScale.bodySecondary, maxWidth: FAULT_WIDTH, textAlign: 'center', color: Maple.onBlueMuted },
+  faultButtons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: Space.sm, marginTop: Space.xs },
   detailsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.xl },
   factsSide: { width: SIDE_WIDTH - Space.huge },
 });

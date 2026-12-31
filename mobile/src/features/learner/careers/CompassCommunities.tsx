@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { useBringIntoView } from '@/components/shell/bring-into-view';
 import { L } from '@/features/learner/frame/LightFrame';
 import { Picker } from '@/features/learner/lessons/LessonParts';
 import type { IconName } from '@/lib/icons';
@@ -15,7 +16,7 @@ import { CareerRequestForm } from './CareerRequests';
 import { filterCommunities, type CommunitySort, sortCommunities } from './communities';
 import { ColorTiles, Pager, PhotoPill, PurpleHero, SideCard } from './CompassCards';
 import { paginate } from './directory';
-import { setEventStatus, toggleCommunity } from './saved';
+import { changeEvent, toggleCommunity } from './saved';
 import type { Compass } from './useCompass';
 import { Maple, Radii } from '@/constants/maple';
 
@@ -164,8 +165,7 @@ function Side({ x, p }: { x: Compass; p: GP }) {
         <Pressable
           style={[s.block, registered && s.done]}
           onPress={() => {
-            setEventStatus(gs.id, registered ? null : 'registered');
-            toast(registered ? 'Registration cancelled' : 'Registered. You’ll get a reminder the day before.');
+            changeEvent(gs.id, registered ? null : 'registered', registered ? 'Registration cancelled' : 'Registered. You’ll get a reminder the day before.');
           }}
           accessibilityRole="button">
           <Text style={[s.solidText, registered && s.doneText]}>{registered ? 'Registered' : 'Register Now'}</Text>
@@ -275,8 +275,15 @@ function Sheets({ x, p }: { x: Compass; p: GP }) {
 /** Communities (its reference): moderated career groups with checked mentors, live group sessions and safe-space rules. */
 export function CommunitiesSection({ x, phone }: { x: Compass; phone: boolean }) {
   const p = useCommunitiesPage(x);
+  // The list may already show every community, so the buttons go to it (audit A88).
+  const [listRef, toList] = useBringIntoView();
+  const findAll = () => {
+    p.setTopic('all');
+    if (p.mentoredOnly) p.setMentoredOnly(false);
+    toList();
+  };
   const tiles = [
-    { key: 'groups', title: 'Career Groups', sub: 'Explore careers with peers', icon: 'people' as const, tint: Maple.blueSoft, color: BRAND_BLUE, onPress: () => p.setTopic('all') },
+    { key: 'groups', title: 'Career Groups', sub: 'Explore careers with peers', icon: 'people' as const, tint: Maple.blueSoft, color: BRAND_BLUE, onPress: findAll },
     { key: 'mentors', title: 'Mentor Access', sub: 'Learn from professionals', icon: 'cap' as const, tint: Maple.blueSoft, color: Maple.blue, onPress: () => p.setMentoredOnly(!p.mentoredOnly) },
     { key: 'ask', title: 'Ask & Discuss', sub: 'Get answers to your questions', icon: 'chat' as const, tint: Maple.successSoft, color: Maple.successText, onPress: () => p.setSheet('discuss') },
     { key: 'live', title: 'Live Sessions', sub: 'Join talks and group events', icon: 'calendar' as const, tint: Maple.warningSoft, color: Maple.warning, onPress: () => x.setTab('events') },
@@ -291,12 +298,12 @@ export function CommunitiesSection({ x, phone }: { x: Compass; phone: boolean })
         sub="Join career-focused communities, ask questions, share experiences and get guidance from mentors and industry professionals."
         photo={x.cc.photos.heroes.communities}
         buttons={[
-          { label: 'Find a Community', icon: 'people', onPress: () => p.setTopic('all') },
+          { label: 'Find a Community', icon: 'people', onPress: findAll },
           { label: 'How It Works', icon: 'playFill', onPress: () => p.setSheet('how') },
         ]}
       />
       <ColorTiles items={tiles} phone={phone} />
-      <View style={[s.head, phone && s.headP]}>
+      <View ref={listRef} style={[s.head, phone && s.headP]}>
         <Text style={s.count}>{p.mentoredOnly ? 'Mentored Communities' : 'Explore Communities'}</Text>
         <View style={s.inline}>
           <Text style={cs.small}>Sort by:</Text>

@@ -38,6 +38,7 @@ type Schools interface {
 type Claims interface {
 	Viewer(ctx context.Context, userID int64) (family.Viewer, error)
 	IssueClaimCode(ctx context.Context, v family.Viewer, student int64) (family.IssuedCode, error)
+	ReplaceClaimCode(ctx context.Context, v family.Viewer, student int64) (family.IssuedCode, error)
 }
 
 type Handler struct {

@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/messages"
 )
 
 // maxWatched is the furthest place in a video a learner can send, in seconds: a day.
@@ -152,4 +153,29 @@ func (h *Handler) pick(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"correct": correct, "note": pickNote(correct)})
+}
+
+// videoFault tells the course's teacher that the lesson's video won't play for the learner.
+func (h *Handler) videoFault(w http.ResponseWriter, r *http.Request) {
+	var teacher int64
+	var title string
+	err := h.read(r.Context(), func(tx pgx.Tx) error {
+		_, who, err := admit(r.Context(), tx, "lesson", pathID(r))
+		if err != nil {
+			return err
+		}
+		if who.preview {
+			return errNotOpen
+		}
+		if err := tx.QueryRow(r.Context(), `SELECT c.teacher_id, l.title FROM teacher_course_lessons l
+			JOIN teacher_course_modules m ON m.id = l.module_id JOIN teacher_courses c ON c.id = m.course_id WHERE l.id = $1`, pathID(r)).Scan(&teacher, &title); err != nil {
+			return fmt.Errorf("the lesson's teacher: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		answer(w, "video fault", err)
+		return
+	}
+	messages.TellVideoFault(w, r, h.writer, &teacher, title)
 }

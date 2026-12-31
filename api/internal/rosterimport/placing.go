@@ -3,10 +3,12 @@ package rosterimport
 // Which class an imported learner joins, and what the school hears of those who join none.
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"strings"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/schoollearners"
 )
 
@@ -34,6 +36,49 @@ func classesFor(name string, streams []schoollearners.Stream, byKey map[string]i
 		return withCore(ofLevel[0])
 	}
 	return nil
+}
+
+// ClassNames are the classes a roster may name: the school's own, and any class of a curriculum (the school hears of a
+// learner in one it has not opened, and places them later). The zero value knows none and refuses none.
+type ClassNames struct {
+	own    map[string]bool
+	levels []string
+}
+
+func namesOf(ctx context.Context, q *dbgen.Queries, school int64) (ClassNames, error) {
+	out := ClassNames{own: map[string]bool{}}
+	classes, err := q.SchoolClassTitles(ctx, school)
+	if err != nil {
+		return out, fmt.Errorf("school classes: %w", err)
+	}
+	for _, c := range classes {
+		out.own[classKey(c.Title)] = true
+	}
+	levels, err := q.ClassLevelNames(ctx)
+	if err != nil {
+		return out, fmt.Errorf("class levels: %w", err)
+	}
+	for _, l := range levels {
+		key := classKey(l)
+		out.levels = append(out.levels, key)
+		if number, ok := strings.CutPrefix(key, "grade"); ok {
+			out.levels = append(out.levels, "g"+number)
+		}
+	}
+	return out, nil
+}
+
+// has reports whether the name is a class of the school's, or a class level with or without a stream ("P4", "P4 Blue",
+// but not "P40").
+func (c ClassNames) has(name string) bool {
+	key := classKey(name)
+	if c.own == nil || c.own[key] {
+		return true
+	}
+	return slices.ContainsFunc(c.levels, func(level string) bool {
+		stream, ok := strings.CutPrefix(key, level)
+		return ok && (stream == "" || stream[0] < '0' || stream[0] > '9')
+	})
 }
 
 func withCore(s schoollearners.Stream) []int64 {

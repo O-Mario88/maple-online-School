@@ -52,7 +52,7 @@ func bookingConfig(now time.Time) ParentBookingConfig {
 	}
 }
 
-// teacherThread is the parent's conversation with the named teacher.
+// teacherThread is the parent's conversation with the named teacher, or the one that starts when they write to them.
 func (s *PostgresStore) teacherThread(ctx context.Context, userID int64, teacher string) (ParentMessageThread, error) {
 	resp, err := s.ParentMessages(ctx, userID)
 	if err != nil {
@@ -61,6 +61,11 @@ func (s *PostgresStore) teacherThread(ctx context.Context, userID int64, teacher
 	for _, t := range resp.Threads {
 		if t.Kind == "teacher" && t.Name == teacher {
 			return t, nil
+		}
+	}
+	for _, c := range resp.Contacts {
+		if c.Name == teacher {
+			return ParentMessageThread{ID: c.Thread, Kind: "teacher", Name: c.Name, Avatar: c.Avatar, Subject: c.Detail, Child: c.Child}, nil
 		}
 	}
 	return ParentMessageThread{}, errNoSuchTeacher

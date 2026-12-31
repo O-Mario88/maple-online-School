@@ -247,7 +247,13 @@ WHERE e.student_id = sqlc.arg(student_id) AND NOT e.is_completed AND i.archived_
              OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY(sqlc.arg(member_schools)::bigint[]))
              OR (i.visibility_scope = 'class' AND EXISTS (
                    SELECT 1 FROM resources_contentvisibilityrule r
-                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[]))))))
+                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[])))
+             -- A teacher's own book opens for the learner they set it for, on the terms it opens under (GetLibraryItem).
+             OR EXISTS (SELECT 1 FROM study_recommendation_recipients sr
+                        JOIN study_recommendations st ON st.id = sr.recommendation_id AND st.status = 'active'
+                        JOIN classes_class sc ON sc.teacher_id = st.author_id
+                        JOIN classes_classenrollment se ON se.enrolled_class_id = sc.id AND se.student_id = sr.learner_id AND se.status = 'active'
+                        WHERE st.content_item_id = i.id AND sr.learner_id = sqlc.arg(student_id) AND sr.state <> 'removed'))))
 ORDER BY e.last_accessed DESC NULLS LAST
 LIMIT 20;
 
@@ -306,7 +312,12 @@ ORDER BY min(a.due_date) NULLS LAST, i.title;
 
 -- name: AssignedReading :many
 -- Active reading assigned to these learners, with each one's progress.
-SELECT a.id, a.student_id, a.assignment_type, a.note, a.due_date, a.target_class_id,
+SELECT a.id, a.student_id, a.note, a.due_date, a.target_class_id,
+       -- Reading set as study is as required as the teacher made that study.
+       (a.assignment_type = 'required' OR EXISTS (
+           SELECT 1 FROM study_recommendation_recipients sr JOIN study_recommendations st ON st.id = sr.recommendation_id
+           WHERE sr.learner_id = a.student_id AND st.content_item_id = a.content_item_id AND st.status = 'active' AND st.required
+             AND sr.state <> 'removed'))::boolean AS required,
        i.id AS item_id, i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file,
        COALESCE(e.completion_percentage, 0)::numeric AS completion, COALESCE(e.is_completed, false)::boolean AS is_completed
 FROM resources_contentassignment a

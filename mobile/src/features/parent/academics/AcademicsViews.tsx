@@ -145,7 +145,7 @@ function FocusedTab({ tab, setTab, p, live }: { tab: Tab; setTab: (t: string) =>
           <GradesTable rows={a.grades} onOpen={open.grade} feedback />
         </Card>
         <View style={[styles.col, styles.colFeedback]}>
-          <FeedbackCard f={a.feedback} title="Annotated Feedback" layout="stack" onOpen={open.feedback} onAll={open.grades} />
+          <FeedbackCard f={a.feedback} title="Annotated Feedback" layout="stack" onOpen={open.feedback} onAll={null} />
         </View>
       </View>
     );
@@ -248,7 +248,7 @@ export function AcademicsPhone({ p, live }: { p: ParentAcademicsPortalData; live
             </View>
           ) : null}
           {tab === 'Overview' ? <TeacherNotesCard notes={a.teacherNotes} layout="phone" /> : null}
-          {show('Grades') ? <FeedbackCard f={a.feedback} title="Latest Feedback" layout="phone" onOpen={open.feedback} onAll={open.grades} /> : null}
+          {show('Grades') ? <FeedbackCard f={a.feedback} title="Latest Feedback" layout="phone" onOpen={open.feedback} onAll={tab === 'Grades' ? null : open.grades} /> : null}
           {show('Report Cards') ? <ReportCardsCard a={a} title="Term Report Cards" compact={false} phone live={live} /> : null}
           {tab === 'Skill Tree' ? <SkillTreeTab p={p} live={live} /> : null}
           {tab === 'Overview' && live ? (

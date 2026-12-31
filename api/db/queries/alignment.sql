@@ -37,7 +37,7 @@ LIMIT 1;
 INSERT INTO resource_alignments (content_item_id, curriculum_version_id, status, note, reviewed_by, reviewed_at)
 VALUES (sqlc.arg(ref)::text::uuid, sqlc.arg(version_id), sqlc.arg(status), sqlc.arg(note), sqlc.arg(reviewer), now())
 ON CONFLICT (content_item_id) DO UPDATE SET curriculum_version_id = EXCLUDED.curriculum_version_id, status = EXCLUDED.status,
-    note = EXCLUDED.note, reviewed_by = EXCLUDED.reviewed_by, reviewed_at = EXCLUDED.reviewed_at;
+    note = EXCLUDED.note, reviewed_by = EXCLUDED.reviewed_by, reviewed_at = EXCLUDED.reviewed_at, library_review_id = NULL;
 
 -- name: UpsertPaperAlignment :exec
 INSERT INTO resource_alignments (past_paper_id, curriculum_version_id, status, note, reviewed_by, reviewed_at)

@@ -192,7 +192,7 @@ A reorganization is a visible change, so it needs approval before it is built.
   them on `/teach-live`; learners join and enrol on `/learn/live`. The school menu's Lessons is `/admin/lessons`,
   where the school's leaders follow how lessons are going (Edwin, 21 Dec 2026): held and missed, punctuality,
   attendance and coverage. Nobody schedules or joins a lesson there. A teacher who
-  opens `/learn/live` is taken to `/teach-live`.
+  opens `/learn/live` is taken to Classes (`/teach/class-spaces`) (Edwin, 31 Dec 2026).
 - Lessons (`/learn/live`) is not in the parent menu, as the design has no such item. Parents reach live classes from
   the home page's quick links.
 - In the independent parent's menu, in a real build:

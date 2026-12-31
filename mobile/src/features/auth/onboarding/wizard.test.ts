@@ -2,7 +2,7 @@ import type { components } from '@/lib/api/schema';
 
 import { onboardingWizard } from '@/mock/public';
 
-import { chipPage, choiceOf, electiveNote, flagOf, subjectsOnMove, toggleSubject, withTimeZone, wizardFromApi, wizardFromSample } from './wizard';
+import { chipPage, choiceOf, electiveNote, electiveRefusal, flagOf, subjectsOnMove, toggleSubject, withTimeZone, wizardFromApi, wizardFromSample } from './wizard';
 
 type SetupPage = components['schemas']['SetupPage'];
 type Programme = components['schemas']['Programme'];
@@ -158,6 +158,14 @@ describe("a learner's subjects where the class has CBC rules", () => {
     expect(toggleSubject(s1(), ['English', 'Biology', 'French'], 'French')).toEqual(['English', 'Biology']);
     expect(toggleSubject(s3(), ['English', 'French', 'ICT'], 'Art')).toEqual(['English', 'French', 'ICT']);
     expect(toggleSubject(s3(), ['English', 'French'], 'Art')).toEqual(['English', 'French', 'Art']);
+  });
+
+  it('says why one more elective changes nothing once the most are chosen', () => {
+    expect(electiveRefusal(s3(), ['English', 'French', 'ICT'], 'Art')).toBe('You can choose at most 2 electives. Untick one first.');
+    expect(electiveRefusal(s3(), ['English', 'French'], 'Art')).toBeNull();
+    expect(electiveRefusal(s3(), ['English', 'French', 'ICT'], 'ICT')).toBeNull();
+    expect(electiveRefusal(s1(), ['English', 'Biology', 'French'], 'ICT')).toBeNull();
+    expect(electiveRefusal(s1(), ['English', 'Biology', 'French'], 'English')).toBeNull();
   });
 
   it('says what is included and how many electives to choose', () => {

@@ -148,7 +148,7 @@ const initials = (name: string) =>
 
 function Person({ i, onPress }: { i: Inquiry; onPress: () => void }) {
   return (
-    <Pressable style={s.person} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${i.name}, ${i.level}, ${i.stage}`}>
+    <Pressable style={s.person} onPress={onPress} accessibilityRole="button">
       <View style={s.avatar}>
         <Text style={s.avatarText}>{initials(i.name)}</Text>
       </View>
@@ -252,7 +252,7 @@ function InquiryTable({ x, stages }: { x: X; stages?: readonly string[] }) {
         <Text style={[s.thText, s.colConsent]}>Contact</Text>
       </View>
       {rows.map((i) => (
-        <Pressable key={i.ref} style={s.tr} onPress={() => open(i)} accessibilityRole="button" accessibilityLabel={`${i.name}, ${i.application?.status ?? i.stage}`}>
+        <Pressable key={i.ref} style={s.tr} onPress={() => open(i)} accessibilityRole="button">
           <Text style={[s.td, s.colRef]}>{i.ref}</Text>
           <Text style={[s.td, s.flex]}>{i.name}</Text>
           <Text style={[s.td, s.colLevel]}>{i.level}</Text>

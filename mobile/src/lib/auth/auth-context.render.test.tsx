@@ -12,6 +12,7 @@ jest.mock('@/lib/api/client', () => ({
   api: { GET: jest.fn(async () => ({ data: undefined, error: undefined })), DELETE: jest.fn(async () => ({})) },
   session: {
     restore: jest.fn(async () => true),
+    ranOut: jest.fn(() => false),
     signIn: jest.fn(async () => undefined),
     adopt: jest.fn(async () => undefined),
     signOut: jest.fn(async () => undefined),
@@ -25,6 +26,8 @@ jest.mock('@/lib/mock', () => ({ DESIGN_DATA: false, mockApi: () => null }));
 
 // eslint-disable-next-line import/first -- the provider must load after the mocks above
 import { AuthProvider, useAuth } from './auth-context';
+// eslint-disable-next-line import/first -- the provider must load after the mocks above
+import { pageOnScreen, takeAfterSignIn } from './after-sign-in';
 
 const PROGRESS = ['learner', 'progress'];
 /** The provider's sign-out, kept by the probe after each render (in an effect, so rendering stays pure). */
@@ -89,4 +92,33 @@ test('a quick sign-in takes over the tokens it was handed and signs the visitor 
   await act(async () => latest.signInWithTokens({ access: 'a', refresh: 'r' }));
   expect(session.adopt).toHaveBeenCalledWith({ access: 'a', refresh: 'r' });
   expect(screen.getByText('signedIn')).toBeTruthy();
+});
+
+describe('signing in again where the sign-in ran out (audit A20)', () => {
+  const again = async (who: number) => {
+    const client = await signedIn();
+    client.setQueryData(['me'], { id: 7 });
+    pageOnScreen('/learn/assignments/201');
+    await act(async () => mockEndSession());
+    const { api } = jest.requireMock('@/lib/api/client') as { api: { GET: jest.Mock } };
+    api.GET.mockResolvedValue({ data: { id: who }, error: undefined });
+    await act(async () => latest.signInWithTokens({ access: 'a', refresh: 'b' }));
+    expect(screen.getByText('signedIn')).toBeTruthy();
+    return takeAfterSignIn();
+  };
+
+  it('takes the same person back to their page', async () => {
+    expect(await again(7)).toBe('/learn/assignments/201');
+  });
+
+  it('takes somebody else to their own home', async () => {
+    expect(await again(8)).toBeNull();
+  });
+
+  it('leaves nothing to go back to after signing out', async () => {
+    await signedIn();
+    pageOnScreen('/learn/assignments/201');
+    await act(async () => latest.signOut());
+    expect(takeAfterSignIn()).toBeNull();
+  });
 });

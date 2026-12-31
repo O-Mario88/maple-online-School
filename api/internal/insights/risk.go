@@ -8,6 +8,8 @@ const (
 	LevelHigh   = "high"
 	LevelMedium = "medium"
 	LevelOK     = "ok"
+	// LevelUnknown is a learner with too little recorded to say how they are doing: never "on track".
+	LevelUnknown = "unknown"
 )
 
 // Thresholds a teacher would recognise. Attendance needs a few marked days
@@ -73,6 +75,9 @@ func Assess(s Signals) (string, []string) {
 			raise(LevelMedium, reason)
 		}
 	}
+	if level == LevelOK && s.DaysMarked < minDaysForAttendance && s.WorkSet == 0 && s.Average == nil {
+		return LevelUnknown, nil
+	}
 	return level, reasons
 }
 
@@ -83,7 +88,9 @@ func rank(level string) int {
 		return 0
 	case LevelMedium:
 		return 1
-	default:
+	case LevelUnknown:
 		return 2
+	default:
+		return 3
 	}
 }

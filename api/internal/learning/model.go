@@ -21,6 +21,7 @@ var (
 	ErrNotFound         = errors.New("not found")
 	ErrAlreadySubmitted = errors.New("already submitted")
 	ErrScoreTooHigh     = errors.New("score is above the assignment's maximum")
+	ErrNeedReason       = errors.New("a mark already given changes only for a reason")
 	ErrNotYourClass     = errors.New("not one of the teacher's classes")
 	ErrNobodyReached    = errors.New("no learner is in the classes the work is set for")
 )

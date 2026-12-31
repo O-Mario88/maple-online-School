@@ -128,11 +128,11 @@ function Desktop({ hub, s }: { hub: Hub; s: HubState }) {
         </View>
         <View style={styles.right}>
           <View style={[styles.card, styles.panel]}>
-            <Head title="Available Now: 15-Min Homework Rescue" link="See All" onLink={() => s.setTab('tutor')} sub="Get quick 1-on-1 help from verified tutors. Usually responds in under 2 minutes." />
+            <Head title="Available Now: 15-Min Homework Rescue" link={s.tab === 'tutor' ? undefined : 'See All'} onLink={() => s.setTab('tutor')} sub="Get quick 1-on-1 help from verified tutors. Usually responds in under 2 minutes." />
             <Tutors hub={hub} s={s} />
           </View>
           <View style={[styles.card, styles.panel, styles.camps]}>
-            <Head title="My Enrolled Bootcamps" link="View All" onLink={() => s.setTab('bootcamp')} />
+            <Head title="My Enrolled Bootcamps" link={s.tab === 'bootcamp' ? undefined : 'View All'} onLink={() => s.setTab('bootcamp')} />
             <View style={styles.campList}>
               {hub.bootcamps.map((b) => (
                 <BootcampRow key={b.id} b={b} s={s} />
@@ -140,7 +140,7 @@ function Desktop({ hub, s }: { hub: Hub; s: HubState }) {
             </View>
           </View>
           <View style={[styles.card, styles.panel, styles.weekPanel]}>
-            <Head title="Upcoming This Week" link="See All" onLink={s.today} />
+            <Head title="Upcoming This Week" link={s.tab === 'all' && s.view === 'month' ? undefined : 'See All'} onLink={s.wholeMonth} />
             <View style={styles.weekList}>
               {hub.thisWeek.length === 0 ? <Text style={styles.emptyText}>{NOTHING_THIS_WEEK}</Text> : null}
               {hub.thisWeek.map((x) => (
@@ -176,11 +176,11 @@ function Phone({ hub, s, avatar }: { hub: Hub; s: HubState; avatar?: number }) {
         </View>
         <DayStrip s={s} phone />
         <View style={styles.gapP}>
-          <Head title={dayTitle(hub, s, true)} link="See All" onLink={() => s.setTab('all')} small />
+          <Head title={dayTitle(hub, s, true)} link={s.tab === 'all' ? undefined : 'See All'} onLink={() => s.setTab('all')} small />
         </View>
         <Schedule hub={hub} s={s} phone />
         <View style={styles.gapP}>
-          <Head title="Available Now: 15-Min Homework Rescue" link="See All" onLink={() => s.setTab('tutor')} small />
+          <Head title="Available Now: 15-Min Homework Rescue" link={s.tab === 'tutor' ? undefined : 'See All'} onLink={() => s.setTab('tutor')} small />
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tutorsP}>
           {hub.tutors.map((t) => (
@@ -220,7 +220,7 @@ function Phone({ hub, s, avatar }: { hub: Hub; s: HubState; avatar?: number }) {
 /** Inventory 24: the learner's live schedule and booking hub: calendar, bootcamps and 15-minute homework rescue. */
 export default function LiveScreen() {
   const mock = useMemo(() => mockData(), []);
-  // Real builds: learners and parents get the designed hub on the API; a teacher's live lessons are on /teach-live.
+  // Real builds: learners and parents get the designed hub on the API; a teacher is taken to Classes, their own approved page (Edwin, 31 Dec 2026).
   // Design builds keep the reference's sample hub.
   if (!mock) return <RealLive />;
   return <HubView hub={mock.learner.liveHub} avatar={mock.learner.dashboard.avatar} />;
@@ -229,7 +229,7 @@ export default function LiveScreen() {
 function RealLive() {
   const me = useMe();
   if (!me.data) return <HubStatus pending={me.isPending} error={me.error} />;
-  return me.data.role === 'teacher' ? <Redirect href={'/teach-live' as Href} /> : <LearnerLiveHub />;
+  return me.data.role === 'teacher' ? <Redirect href={'/teach/class-spaces' as Href} /> : <LearnerLiveHub />;
 }
 
 function LearnerLiveHub() {

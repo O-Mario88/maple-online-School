@@ -1,4 +1,4 @@
-import { clearUnsent, dropUnsent, keepUnsent, readUnsent } from './unsent';
+import { anyUnsent, clearUnsent, dropUnsent, keepUnsent, readUnsent } from './unsent';
 import { openUnsent } from './unsent-shared';
 
 const mockDisk = new Map<string, string>();
@@ -14,6 +14,9 @@ jest.mock('expo-file-system', () => {
       return [...mockDisk.keys()].some((k) => k.startsWith(`${this.path}/`));
     }
     create() {}
+    list() {
+      return [...mockDisk.keys()].filter((k) => k.startsWith(`${this.path}/`)).map((k) => ({ name: k.slice(this.path.length + 1) }));
+    }
     delete() {
       [...mockDisk.keys()].filter((k) => k.startsWith(`${this.path}/`)).forEach((k) => mockDisk.delete(k));
     }
@@ -59,6 +62,12 @@ describe('words kept on the device until Maple has them', () => {
     keepUnsent(7, 'a', 'words');
     dropUnsent(7, 'a');
     expect(readUnsent(7, 'a')).toBeNull();
+  });
+
+  it('say whether anything of theirs is still only here', () => {
+    expect(anyUnsent()).toBe(false);
+    keepUnsent(7, 'a', 'words');
+    expect([anyUnsent(), anyUnsent(7), anyUnsent(8), anyUnsent(70)]).toEqual([true, true, false, false]);
   });
 
   it('all go when someone signs out', () => {

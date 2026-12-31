@@ -81,8 +81,13 @@ export function VivaPane({ s }: { s: Workspace }) {
         <Text style={styles.clock} accessibilityLiveRegion="polite">
           {voice.recording ? `${clockText(elapsed)} / ${clockText(viva.max_seconds)}` : made ? 'Your viva is recorded' : 'Explain your work aloud'}
         </Text>
-        <Text style={[card.text, styles.centre]}>{voice.recording ? 'Recording. Press Stop when you finish.' : `Up to ${viva.max_seconds} seconds. You can listen back and record again before you submit.`}</Text>
-        {editable && voice.recording ? <WorkButton label="Stop" icon="stop" onPress={() => void finish()} /> : null}
+        <Text style={[card.text, styles.centre]}>{voice.paused ? 'Paused. Carry on when you are ready, or press Stop to keep what you have.' : voice.recording ? 'Recording. Press Stop when you finish.' : `Up to ${viva.max_seconds} seconds. You can listen back and record again before you submit.`}</Text>
+        {editable && voice.recording ? (
+          <View style={styles.controls}>
+            <WorkButton label={voice.paused ? 'Carry on' : 'Pause'} icon={voice.paused ? 'mic' : 'pause'} look="quiet" onPress={voice.paused ? voice.resume : voice.pause} />
+            <WorkButton label="Stop" icon="stop" onPress={() => void finish()} />
+          </View>
+        ) : null}
         {editable && !voice.recording ? <WorkButton label={made ? 'Record again' : 'Start recording'} icon="mic" busy={keeping} onPress={() => void voice.start()} /> : null}
         {made && !voice.recording ? <VivaPlayer upload={made} s={s} /> : null}
         {made && editable && !voice.recording ? <WorkButton label="Remove recording" icon="trash" look="small" onPress={() => void s.remove(made.id)} /> : null}
@@ -106,6 +111,7 @@ const styles = StyleSheet.create({
   mic: { width: 68, height: 68, alignItems: 'center', justifyContent: 'center', borderRadius: Radii.pill, backgroundColor: Maple.blueSelected },
   micOn: { backgroundColor: Maple.error },
   clock: { ...TypeScale.cardTitle, color: Maple.navy, fontVariant: ['tabular-nums'] },
+  controls: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: Space.sm },
   centre: { textAlign: 'center' },
   player: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, width: '100%', maxWidth: 420 },
   play: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: Radii.pill, backgroundColor: Maple.blue },

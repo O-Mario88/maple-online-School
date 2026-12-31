@@ -228,6 +228,10 @@ func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusConflict, "changed", "This work was marked again since you opened it. Reload the page to see the newer mark.")
 		return
 	}
+	if errors.Is(err, errNeedReason) {
+		httpx.WriteError(w, http.StatusBadRequest, "reason", "Say why the mark changes. The learner has the one you sent.")
+		return
+	}
 	if err != nil {
 		failed(w, err)
 		return
@@ -375,6 +379,9 @@ func give(ctx context.Context, tx pgx.Tx, teacher int64, sub handIn, in markIn) 
 	if err != nil {
 		return out, err
 	}
+	if before != nil && *before != float64(in.Score) && in.Reason == "" {
+		return out, errNeedReason
+	}
 	if err := decideSuggestion(ctx, q, teacher, sub, in); err != nil {
 		return out, err
 	}
@@ -395,7 +402,7 @@ func give(ctx context.Context, tx pgx.Tx, teacher int64, sub handIn, in markIn) 
 	if err := tellAnalytics(ctx, tx, teacher, sub, in.Score); err != nil {
 		return out, err
 	}
-	return out, worknotes.Marked(ctx, q, sub.id, before, float64(in.Score))
+	return out, worknotes.Marked(ctx, q, sub.id, before, float64(in.Score), in.Reason)
 }
 
 // tellAnalytics queues the mark for the Python analytics, in the transaction that keeps it.

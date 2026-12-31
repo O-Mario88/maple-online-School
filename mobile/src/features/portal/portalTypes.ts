@@ -170,6 +170,8 @@ export interface Thread {
   subject?: string;
   /** What the writer called the conversation. */
   topic?: string;
+  /** What they are to the child, written out, in a conversation that hasn't started. */
+  role?: string;
   child?: string;
   preview: string;
   previewLong: string;
@@ -238,6 +240,17 @@ export interface TeacherSummaryItem {
   avatar: Picture;
 }
 
+/** Somebody the parent can write to about one of their children. */
+export interface MessageContact {
+  /** Their conversation about the child, or the key of one that starts with the parent's first message. */
+  thread: string;
+  name: string;
+  detail: string;
+  child: string;
+  school: string;
+  avatar?: Picture;
+}
+
 export interface ParentMessagesData {
   threads: readonly Thread[];
   chat: readonly ChatMessage[];
@@ -246,6 +259,7 @@ export interface ParentMessagesData {
   meetings: readonly MeetingItem[];
   announcements: readonly AnnouncementItem[];
   teachers: readonly TeacherSummaryItem[];
+  contacts: readonly MessageContact[];
   helpArt: Picture;
 }
 

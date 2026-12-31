@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { router } from 'expo-router';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icon';
 import { AUTH_SKY, AuthPhoneTop, AuthTopBar, FitScale } from '@/features/auth/AuthChrome';
 import { useBadgeSignIn } from '@/features/auth/quick/quick-api';
+import { ScanFrame, type Scanner, useScanner } from '@/features/auth/ScanFrame';
 import { Brand } from '@/features/public/palette';
 import { LightOnly } from '@/hooks/use-theme';
 import { API_URL } from '@/lib/api/client';
@@ -37,20 +38,38 @@ const PROMISES: readonly { icon: IconName; title: string; body: string }[] = [
 ];
 const HELP = ['Can’t scan your badge?', 'Forgot your PIN?', 'Ask your teacher for help.'] as const;
 
-// A real build: no camera, so the learner types the code printed on their badge, then its PIN.
-const LIVE_STEPS = [
-  { title: 'Find your badge', body: 'Your school gives you a Maple badge with a code and a PIN.' },
-  { title: 'Type your badge code', body: 'Copy the 12 letters and numbers printed on your badge.' },
-  { title: 'Enter your 4-digit PIN', body: 'Type the 4 numbers your school gave you with your badge.' },
-  { title: 'Start learning', body: 'You’re signed in and taken to your learning.' },
-] as const;
-const LIVE_HELP = ['Lost your badge or PIN?', 'Ask your teacher for a new badge.'] as const;
 const BADGE_LENGTH = 12;
 const PIN_LENGTH = 4;
 const sitePicture = (key: string) => ({ uri: `${API_URL}/api/v1/site/assets/qr-login/${key}` });
-const LIVE_ART = { panel: sitePicture('panel.jpg'), kids: sitePicture('kids.png') };
+const LIVE_ART = { panel: sitePicture('panel.jpg'), scanner: sitePicture('scanner.jpg'), kids: sitePicture('kids.png') };
+const NOT_A_BADGE = 'That QR code isn’t a Maple badge. Hold the badge your school gave you inside the frame.';
 /** A badge's code as typed, without case, spaces or hyphens. */
 const squashed = (raw: string) => raw.toUpperCase().replace(/[\s-]/g, '');
+/** The badge code in a scanned QR code, or null when it isn't a badge's. */
+const scannedBadge = (raw: string) => (/^[A-Z0-9]{12}$/.test(squashed(raw)) ? squashed(raw) : null);
+
+/** What stands between the scan frame and the PIN: the code to type instead of scanning. */
+interface TypedCode {
+  label: string;
+  placeholder: string;
+  name: string;
+  /** How many characters are kept, and whether they are enough to move on. */
+  max: number;
+  value: string;
+  set: (v: string) => void;
+  full: boolean;
+}
+/** The page's working parts: the sample's in a design build, the camera and the API's in a real one. */
+interface Login {
+  art: { panel: Picture; scanner: Picture; kids: Picture };
+  pin: Pin;
+  typed: TypedCode;
+  scanner: Pick<Scanner, 'open' | 'read'>;
+  onScan?: () => void;
+  ready: boolean;
+  problem: string | null;
+  onLogin: () => void;
+}
 
 function usePin(length: number) {
   const [digits, setDigits] = useState<readonly string[]>(() => Array.from({ length }, () => ''));
@@ -105,24 +124,34 @@ function ScanHeader({ phone = false }: { phone?: boolean }) {
   );
 }
 
-function ClassCode({ q, open, onOpen, onUse, phone = false }: { q: Qr; open: boolean; onOpen: () => void; onUse: () => void; phone?: boolean }) {
-  const [code, setCode] = useState('');
+/** The scan frame. In a real build tapping it opens the camera inside it. */
+function Badge({ l, phone = false }: { l: Login; phone?: boolean }) {
+  const frame = <ScanFrame scanner={l.scanner} picture={l.art.scanner} style={phone ? styles.scannerP : styles.scanner} label="Hold your QR badge inside the frame" />;
+  if (!l.onScan || l.scanner.open) return frame;
+  return (
+    <Pressable onPress={l.onScan} accessibilityRole="button" accessibilityLabel="Open the camera to scan your badge">
+      {frame}
+    </Pressable>
+  );
+}
+
+function CodeBox({ typed, open, onOpen, onUse, phone = false }: { typed: TypedCode; open: boolean; onOpen: () => void; onUse: () => void; phone?: boolean }) {
   return (
     <View style={[styles.code, phone && styles.codeP]}>
       <Icon name="grid" size={22} color={Brand.blue} />
       {open ? (
         <View style={styles.flex}>
-          <Text style={styles.codeLabel}>Or enter your class code</Text>
+          <Text style={styles.codeLabel}>{typed.label}</Text>
           <View style={styles.codeRow}>
-            <TextInput style={styles.codeInput} value={code} onChangeText={(v) => setCode(v.slice(0, q.classCodeLength))} placeholder={`Enter ${q.classCodeLength}-digit class code`} placeholderTextColor={Maple.faint} autoCapitalize="characters" accessibilityLabel="Class code" />
-            <Pressable style={[styles.codeGo, code.length === q.classCodeLength && styles.codeGoOn]} disabled={code.length !== q.classCodeLength} onPress={onUse} accessibilityRole="button" accessibilityLabel="Use class code" accessibilityHint="Moves on to your PIN">
+            <TextInput style={styles.codeInput} value={typed.value} onChangeText={(v) => typed.set(v.slice(0, typed.max))} placeholder={typed.placeholder} placeholderTextColor={Maple.faint} autoCapitalize="characters" autoCorrect={false} accessibilityLabel={typed.name} />
+            <Pressable style={[styles.codeGo, typed.full && styles.codeGoOn]} disabled={!typed.full} onPress={onUse} accessibilityRole="button" accessibilityLabel={`Use ${typed.name.toLowerCase()}`} accessibilityHint="Moves on to your PIN">
               <Icon name="chevronRight" size={16} color={Brand.surface} />
             </Pressable>
           </View>
         </View>
       ) : (
         <Pressable style={styles.codeClosed} onPress={onOpen} accessibilityRole="button">
-          <Text style={styles.codeLabel}>Or enter your class code</Text>
+          <Text style={styles.codeLabel}>{typed.label}</Text>
           <Icon name="chevronRight" size={16} color={Brand.ink} />
         </Pressable>
       )}
@@ -130,7 +159,15 @@ function ClassCode({ q, open, onOpen, onUse, phone = false }: { q: Qr; open: boo
   );
 }
 
-function LoginButton({ pin, onLogin, phone = false, ready = pin.full }: { pin: Pin; onLogin: () => void; phone?: boolean; ready?: boolean }) {
+function Problem({ text }: { text: string | null }) {
+  return text ? (
+    <Text style={styles.problem} accessibilityRole="alert">
+      {text}
+    </Text>
+  ) : null;
+}
+
+function LoginButton({ onLogin, ready, phone = false }: { onLogin: () => void; ready: boolean; phone?: boolean }) {
   return (
     <Pressable style={[styles.login, phone && styles.loginP, ready && styles.loginOn]} disabled={!ready} onPress={onLogin} accessibilityRole="button" accessibilityState={{ disabled: !ready }}>
       <Text style={[styles.loginText, phone && styles.loginTextP]}>Log in to My Class</Text>
@@ -139,13 +176,13 @@ function LoginButton({ pin, onLogin, phone = false, ready = pin.full }: { pin: P
   );
 }
 
-function HelpBox({ phone = false, items = HELP }: { phone?: boolean; items?: readonly string[] }) {
+function HelpBox({ phone = false }: { phone?: boolean }) {
   return (
     <View style={[styles.help, phone && styles.helpP]}>
       <Icon name="help" size={26} color={Brand.blue} />
       <View style={styles.flex}>
         <Text style={styles.helpTitle}>Need help?</Text>
-        {items.map((h) => (
+        {HELP.map((h) => (
           <Pressable key={h} style={styles.helpTarget} onPress={() => router.push('/help')} accessibilityRole="link">
             <Text style={styles.helpLink}>{h}</Text>
           </Pressable>
@@ -155,24 +192,24 @@ function HelpBox({ phone = false, items = HELP }: { phone?: boolean; items?: rea
   );
 }
 
-function Divider({ text = 'After scanning, enter your 4-digit PIN' }: { text?: string }) {
+function Divider() {
   return (
     <View style={styles.divider}>
       <View style={styles.line} />
-      <Text style={styles.dividerText}>{text}</Text>
+      <Text style={styles.dividerText}>After scanning, enter your 4-digit PIN</Text>
       <View style={styles.line} />
     </View>
   );
 }
 
-function Desktop({ q, pin, onLogin }: { q: Qr; pin: Pin; onLogin: () => void }) {
+function Desktop({ l }: { l: Login }) {
   return (
     <FitScale refWidth={REF_W} refHeight={REF_H}>
       <View style={styles.bar}>
         <AuthTopBar width={1168} />
       </View>
       <View style={styles.panel}>
-        <Image source={q.art.panel} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="A smiling learner holding her Maple QR badge" />
+        <Image source={l.art.panel} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="A smiling learner holding her Maple QR badge" />
         <Text style={styles.hero} accessibilityRole="header">
           {'Quick\nClassroom\n'}
           <Text style={styles.heroAccent}>Login</Text>
@@ -192,11 +229,12 @@ function Desktop({ q, pin, onLogin }: { q: Qr; pin: Pin; onLogin: () => void }) 
       </View>
       <View style={[styles.card, styles.mid]}>
         <ScanHeader />
-        <Image source={q.art.scanner} style={styles.scanner} contentFit="cover" accessibilityLabel="Hold your QR badge inside the frame" />
-        <ClassCode q={q} open onOpen={() => undefined} onUse={() => pin.refs.current[0]?.focus()} />
+        <Badge l={l} />
+        <CodeBox typed={l.typed} open onOpen={() => undefined} onUse={() => l.pin.refs.current[0]?.focus()} />
         <Divider />
-        <PinBoxes pin={pin} />
-        <LoginButton pin={pin} onLogin={onLogin} />
+        <PinBoxes pin={l.pin} />
+        <Problem text={l.problem} />
+        <LoginButton ready={l.ready} onLogin={l.onLogin} />
       </View>
       <View style={[styles.card, styles.side]}>
         <Text style={styles.howTitle}>How it works</Text>
@@ -214,7 +252,7 @@ function Desktop({ q, pin, onLogin }: { q: Qr; pin: Pin; onLogin: () => void }) 
             </View>
           </View>
         ))}
-        <Image decorative source={q.art.kids} style={styles.kids} contentFit="contain" />
+        <Image decorative source={l.art.kids} style={styles.kids} contentFit="contain" />
         <Text style={styles.motto}>Learn • Grow • Belong</Text>
         <Text style={styles.mottoSub}>A brighter future together.</Text>
         <View style={styles.helpWrap}>
@@ -225,195 +263,95 @@ function Desktop({ q, pin, onLogin }: { q: Qr; pin: Pin; onLogin: () => void }) 
   );
 }
 
-function Phone({ q, pin, onLogin }: { q: Qr; pin: Pin; onLogin: () => void }) {
+function Phone({ l }: { l: Login }) {
   const [codeOpen, setCodeOpen] = useState(false);
   return (
     <>
       <AuthPhoneTop />
       <PageScroll contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
         <ScanHeader phone />
-        <Image source={q.art.scanner} style={styles.scannerP} contentFit="cover" accessibilityLabel="Hold your QR badge inside the frame" />
-        <ClassCode q={q} open={codeOpen} onOpen={() => setCodeOpen(true)} onUse={() => pin.refs.current[0]?.focus()} phone />
+        <Badge l={l} phone />
+        <CodeBox typed={l.typed} open={codeOpen || l.typed.value !== ''} onOpen={() => setCodeOpen(true)} onUse={() => l.pin.refs.current[0]?.focus()} phone />
         <Divider />
-        <PinBoxes pin={pin} phone />
-        <LoginButton pin={pin} onLogin={onLogin} phone />
+        <PinBoxes pin={l.pin} phone />
+        <Problem text={l.problem} />
+        <LoginButton ready={l.ready} onLogin={l.onLogin} phone />
         <HelpBox phone />
       </PageScroll>
     </>
   );
 }
 
-function BadgeHeader({ phone = false }: { phone?: boolean }) {
-  return (
-    <View style={styles.scanHead}>
-      <View style={[styles.camBox, phone && styles.camBoxP]}>
-        <Icon name="qr" size={phone ? 24 : 30} color={Brand.blue} />
-      </View>
-      <View style={styles.flex}>
-        <Text style={[styles.scanTitle, phone && styles.scanTitleP]} accessibilityRole="header">
-          Sign In With Your Badge
-        </Text>
-        <Text style={[styles.scanSub, phone && styles.scanSubP]}>Type the code printed on your school badge, then your PIN.</Text>
-      </View>
-    </View>
-  );
-}
-
-interface BadgeForm {
-  code: string;
-  setCode: (v: string) => void;
-  pin: Pin;
-  ready: boolean;
-  problem: string | null;
-  onLogin: () => void;
-}
-
-function BadgeFields({ f, phone = false }: { f: BadgeForm; phone?: boolean }) {
-  return (
-    <>
-      <View style={[styles.code, phone && styles.codeP]}>
-        <Icon name="grid" size={22} color={Brand.blue} />
-        <View style={styles.flex}>
-          <Text style={styles.codeLabel}>Your badge code</Text>
-          <TextInput
-            style={[styles.codeInput, styles.badgeInput]}
-            value={f.code}
-            onChangeText={(v) => f.setCode(v.slice(0, BADGE_LENGTH + 4))}
-            placeholder="e.g. ABCD EFGH JK23"
-            placeholderTextColor={Maple.faint}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            accessibilityLabel="Badge code"
-          />
-        </View>
-      </View>
-      <Divider text="Then enter your 4-digit PIN" />
-      <PinBoxes pin={f.pin} phone={phone} />
-      {f.problem ? (
-        <Text style={styles.problem} accessibilityRole="alert">
-          {f.problem}
-        </Text>
-      ) : null}
-      <LoginButton pin={f.pin} onLogin={f.onLogin} phone={phone} ready={f.ready} />
-    </>
-  );
-}
-
-function LiveDesktop({ f }: { f: BadgeForm }) {
-  return (
-    <FitScale refWidth={REF_W} refHeight={REF_H}>
-      <View style={styles.bar}>
-        <AuthTopBar width={1168} />
-      </View>
-      <View style={styles.panel}>
-        <Image source={LIVE_ART.panel} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="A smiling learner holding her Maple QR badge" />
-        <Text style={styles.hero} accessibilityRole="header">
-          {'Quick\nClassroom\n'}
-          <Text style={styles.heroAccent}>Login</Text>
-        </Text>
-        <Text style={styles.heroSub}>{'Just type your badge code\nand enter your 4-digit PIN.'}</Text>
-        <View style={styles.promises}>
-          {PROMISES.map((p) => (
-            <View key={p.title} style={styles.promise}>
-              <Icon name={p.icon} size={30} color={Brand.surface} />
-              <View>
-                <Text style={styles.promiseTitle}>{p.title}</Text>
-                <Text style={styles.promiseBody}>{p.body}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
-      </View>
-      <View style={[styles.card, styles.mid, styles.midLive]}>
-        <BadgeHeader />
-        <BadgeFields f={f} />
-      </View>
-      <View style={[styles.card, styles.side]}>
-        <Text style={styles.howTitle}>How it works</Text>
-        {LIVE_STEPS.map((s, i) => (
-          <View key={s.title} style={styles.how}>
-            <View style={styles.howCol}>
-              <View style={styles.howNum}>
-                <Text style={styles.howNumText}>{String(i + 1)}</Text>
-              </View>
-              {i < LIVE_STEPS.length - 1 ? <View style={styles.howLine} /> : null}
-            </View>
-            <View style={styles.flex}>
-              <Text style={styles.howStep}>{s.title}</Text>
-              <Text style={styles.howBody}>{s.body}</Text>
-            </View>
-          </View>
-        ))}
-        <Image decorative source={LIVE_ART.kids} style={styles.kids} contentFit="contain" />
-        <Text style={styles.motto}>Learn • Grow • Belong</Text>
-        <View style={styles.helpWrap}>
-          <HelpBox items={LIVE_HELP} />
-        </View>
-      </View>
-    </FitScale>
-  );
-}
-
-function LivePhone({ f }: { f: BadgeForm }) {
-  return (
-    <>
-      <AuthPhoneTop />
-      <PageScroll contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
-        <BadgeHeader phone />
-        <BadgeFields f={f} phone />
-        <HelpBox phone items={LIVE_HELP} />
-      </PageScroll>
-    </>
-  );
-}
-
-/** A real build: the learner types their badge's code and PIN, and the API signs them in. */
+/** A real build: the learner scans their badge or types its code, then its PIN, and the API signs them in. */
 function LiveQrLogin({ desktop }: { desktop: boolean }) {
   const pin = usePin(PIN_LENGTH);
   const [code, setCode] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const signIn = useBadgeSignIn();
   const badge = squashed(code);
+  const scanner = useScanner((data) => {
+    const read = scannedBadge(data);
+    if (!read) return NOT_A_BADGE;
+    setCode(read);
+    setProblem(null);
+    pin.refs.current[0]?.focus();
+    return null;
+  });
   const onLogin = async () => {
     setProblem(null);
     const sent = await signIn.submit({ badge, pin: pin.digits.join('') });
     if (sent.status === 'failed') setProblem(sent.error.message);
     if (sent.status === 'done') router.replace('/');
   };
-  const f: BadgeForm = { code, setCode, pin, ready: pin.full && badge.length === BADGE_LENGTH && !signIn.busy, problem, onLogin };
+  const full = badge.length === BADGE_LENGTH;
+  const l: Login = {
+    art: LIVE_ART,
+    pin,
+    // Spaces and hyphens a badge's code is typed with are kept while typing.
+    typed: { label: 'Or enter your badge code', placeholder: 'e.g. ABCD EFGH JK23', name: 'Badge code', max: BADGE_LENGTH + 4, value: code, set: setCode, full },
+    scanner,
+    onScan: () => {
+      setProblem(null);
+      void scanner.start();
+    },
+    ready: pin.full && full && !signIn.busy,
+    problem: problem ?? scanner.problem,
+    onLogin,
+  };
+  return <Frame l={l} desktop={desktop} />;
+}
+
+function Frame({ l, desktop }: { l: Login; desktop: boolean }) {
   return (
     <LightOnly>
       <SafeAreaView style={desktop ? styles.sky : styles.phoneSafe} edges={['top', 'left', 'right']}>
-        {desktop ? <LiveDesktop f={f} /> : <LivePhone f={f} />}
+        {desktop ? <Desktop l={l} /> : <Phone l={l} />}
       </SafeAreaView>
     </LightOnly>
   );
 }
 
 /**
- * Inventory 3: young learners sign in with their school badge and a 4-digit PIN. A design build draws the sample
- * with its camera scanner and class code; a real build has no camera, so the learner types the code printed on the
- * badge (made on Rosters), and the class code is left out, since nothing would look it up.
+ * Inventory 3: young learners sign in with their school badge and a 4-digit PIN. A real build scans the badge (made on
+ * Rosters) with the camera inside the design's frame, or takes the code printed on it where the design's sample takes a
+ * class code, which nothing would look up.
  */
 export default function QrLoginScreen() {
   const mock = useMemo(() => mockData(), []);
   const { width } = useWindowDimensions();
   const desktop = width >= DESKTOP_MIN;
   if (!mock) return <LiveQrLogin desktop={desktop} />;
-  return <QrLogin q={mock.publicPages.qrLogin} desktop={desktop} />;
+  return <SampleQrLogin q={mock.publicPages.qrLogin} desktop={desktop} />;
 }
 
-function QrLogin({ q, desktop }: { q: Qr; desktop: boolean }) {
+const NO_CAMERA = { open: false, read: () => undefined };
+
+function SampleQrLogin({ q, desktop }: { q: Qr; desktop: boolean }) {
   const pin = usePin(q.pinLength);
+  const [code, setCode] = useState('');
   // Design preview: the badge scan and PIN check need the camera and the API, so this goes to the home screen.
-  const onLogin = () => router.push('/');
-  return (
-    <LightOnly>
-      <SafeAreaView style={desktop ? styles.sky : styles.phoneSafe} edges={['top', 'left', 'right']}>
-        {desktop ? <Desktop q={q} pin={pin} onLogin={onLogin} /> : <Phone q={q} pin={pin} onLogin={onLogin} />}
-      </SafeAreaView>
-    </LightOnly>
-  );
+  const typed = { label: 'Or enter your class code', placeholder: `Enter ${q.classCodeLength}-digit class code`, name: 'Class code', max: q.classCodeLength, value: code, set: setCode, full: code.length === q.classCodeLength };
+  return <Frame l={{ art: q.art, pin, typed, scanner: NO_CAMERA, ready: pin.full, problem: null, onLogin: () => router.push('/') }} desktop={desktop} />;
 }
 
 const styles = StyleSheet.create({
@@ -480,7 +418,5 @@ const styles = StyleSheet.create({
   helpLink: { paddingVertical: 2, fontSize: 12, color: Brand.blue, textDecorationLine: 'underline' },
   phoneSafe: { flex: 1, backgroundColor: Maple.canvas },
   phone: { gap: 16, padding: 16, paddingBottom: 32 },
-  midLive: { height: 'auto', paddingBottom: 26 },
-  badgeInput: { marginTop: 9, letterSpacing: 1.5 },
   problem: { marginTop: 14, fontSize: 13.5, color: Maple.errorText },
 });

@@ -95,7 +95,8 @@ function Viewfinder({ onScan, tint, big = false, hint, camera }: { onScan?: () =
       style={[styles.finder, { height: size + 40 }, big && styles.finderBig, tint ? { borderColor: tint } : null]}
       onPress={onScan}
       disabled={!onScan}
-      accessibilityRole={onScan ? 'button' : 'image'}
+      focusable={Boolean(onScan)}
+      accessibilityRole={onScan ? 'button' : undefined}
       accessibilityLabel={hint ?? 'Scan a QR badge'}
     >
       <View style={[styles.frame, { width: size, height: size }]}>
@@ -203,7 +204,7 @@ export function ScannerScreen({ a, live }: { a: ScannerData; live?: ScannerLive 
           <Text style={styles.screenTitle}>QR Scanner</Text>
           <Text style={styles.screenSub}>{`Main Gate • ${live ? live.school : 'Kampala Hill School'}`}</Text>
         </View>
-        <Pressable style={[styles.netPill, offline && styles.netPillOff]} onPress={toggleNet} accessibilityRole="button" accessibilityLabel={offline ? `Offline, ${pending} scans waiting. Tap to sync` : 'Online. Tap to go offline'}>
+        <Pressable style={[styles.netPill, offline && styles.netPillOff]} onPress={toggleNet} accessibilityRole="button" accessibilityHint={offline ? `Sends the ${pending} scans waiting` : 'Works offline and keeps the scans until you are back'}>
           <Icon name={offline ? 'cloud' : 'sync'} size={14} color={WHITE} />
           <Text style={styles.netText}>{offline ? `Offline · ${pending}` : 'Online'}</Text>
         </Pressable>
@@ -299,9 +300,9 @@ const styles = StyleSheet.create({
   screenBody: { flexGrow: 1, gap: 14, width: '100%', maxWidth: SCANNER_MAX_WIDTH, alignSelf: 'center' },
   screenHead: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18 },
   screenTitle: { fontSize: 20, fontWeight: '800', color: WHITE },
-  screenSub: { fontSize: 13, color: Maple.blue },
-  netPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, backgroundColor: Overlay.tint22A55AA85 },
-  netPillOff: { backgroundColor: Overlay.tintD97F06A90 },
+  screenSub: { fontSize: 13, color: Maple.blueLine },
+  netPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, backgroundColor: Maple.successText },
+  netPillOff: { backgroundColor: Maple.warningText },
   netText: { fontSize: 12.5, fontWeight: '700', color: WHITE },
   lesson: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 18, padding: 10, borderRadius: 10, backgroundColor: Overlay.whiteA8 },
   lessonText: { flex: 1, fontSize: 12.5, color: Maple.blueSelected },

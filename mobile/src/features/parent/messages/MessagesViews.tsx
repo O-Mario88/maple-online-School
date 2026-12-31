@@ -1,18 +1,18 @@
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { AboveKeyboard } from '@/components/ui/AboveKeyboard';
 import { ParentDesk } from '@/features/portal/PortalFrame';
 import { Btn, Card, UnderTabs } from '@/features/portal/PortalParts';
-import type { ChatMessage, ParentMessagesData, ParentMessagesPortalData, Thread } from '@/features/portal/portalTypes';
+import type { ChatMessage, MessageContact, ParentMessagesData, ParentMessagesPortalData, Thread } from '@/features/portal/portalTypes';
 import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, PAGE_TITLE_TYPE, PAGE_TITLE_TYPE_PHONE, PHONE_INSET, SELECT, WHITE } from '@/features/portal/tokens';
-import { Overlay } from '@/constants/palette';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { fileSize } from '@/lib/format/file-size';
 import type { LocalFile } from '@/lib/network/feedback-media';
 
 import type { ParentMessagesLive } from './messages-data';
+import { StartMessage } from './StartMessage';
 import {
   AnnouncementsCard,
   BookingCard,
@@ -27,12 +27,20 @@ import {
   threadsFor,
 } from './MessagesParts';
 
+/** A conversation with somebody the parent hasn't written to yet: nothing is kept until they send a message. */
+function blankThread(c: MessageContact): Thread {
+  return { id: c.thread, kind: 'teacher', name: c.name, avatar: c.avatar, role: c.detail, child: c.child, preview: '', previewLong: '', time: '', unread: 0, online: false };
+}
+
 /** The conversation state both layouts share: the open thread, the tab, and what's been said in each. */
 function useInbox(m: ParentMessagesData, live?: ParentMessagesLive, startTab: MessageTab = 'All') {
   const [tab, setTab] = useState<MessageTab>(startTab);
   const [openId, setOpenId] = useState(m.threads[0]?.id ?? '');
   const [sent, setSent] = useState<Readonly<Record<string, readonly ChatMessage[]>>>({});
-  const open = m.threads.find((t) => t.id === openId) ?? m.threads[0];
+  // The conversation being started, under the key its box keeps when the first message gives it an address.
+  const [fresh, setFresh] = useState<{ key: string; thread: Thread } | null>(null);
+  const started = fresh?.thread.id === openId ? fresh : null;
+  const open = m.threads.find((t) => t.id === openId) ?? started?.thread ?? m.threads[0];
 
   const selectThread = (id: string) => {
     setOpenId(id);
@@ -47,23 +55,39 @@ function useInbox(m: ParentMessagesData, live?: ParentMessagesLive, startTab: Me
     if (m.messagesByThread && m.messagesByThread[t.id]) {
       return m.messagesByThread[t.id];
     }
+    if (t.id === started?.thread.id) return sent[t.id] ?? [];
     const base: readonly ChatMessage[] = t.id === 'sarah' ? m.chat : [{ from: 'teacher', text: t.previewLong.replace(/\.\.\.$/, '.'), time: t.time }];
     return [...base, ...(sent[t.id] ?? [])];
   };
 
   const send = async (t: Thread, text: string, file?: LocalFile): Promise<boolean> => {
-    if (live) return live.onSendMessage(t.id, text, file);
+    const went = live ? await live.onSendMessage(t.id, text, file) : t.id;
+    if (went === null) return false;
+    if (went !== t.id) {
+      setFresh((f) => (f?.thread.id === t.id ? { ...f, thread: { ...t, id: went } } : f));
+      setOpenId((id) => (id === t.id ? went : id));
+    }
+    // A conversation on the page shows the message when the server's list comes back.
+    if (live && m.threads.some((x) => x.id === went)) return true;
     const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    setSent((prev) => ({ ...prev, [t.id]: [...(prev[t.id] ?? []), { from: 'me', text, time, file: file && { name: file.name, size: fileSize(file.size ?? 0) } }] }));
+    setSent((prev) => ({ ...prev, [went]: [...(prev[went] ?? []), { from: 'me', text, time, file: file && { name: file.name, size: fileSize(file.size ?? 0) } }] }));
     return true;
+  };
+
+  const write = (c: MessageContact) => {
+    if (m.threads.some((t) => t.id === c.thread)) return selectThread(c.thread);
+    setFresh({ key: c.thread, thread: blankThread(c) });
+    setOpenId(c.thread);
   };
 
   const openByName = (name: string) => {
     const t = m.threads.find((x) => x.name === name);
-    if (t) selectThread(t.id);
+    if (t) return selectThread(t.id);
+    const c = m.contacts.find((x) => x.name === name);
+    if (c) write(c);
   };
 
-  return { tab, setTab: (t: string) => setTab(t as MessageTab), open, setOpenId: selectThread, chatFor, send, openByName, list: threadsFor(m.threads, tab) };
+  return { tab, setTab: (t: string) => setTab(t as MessageTab), open, openKey: started?.key ?? open?.id, setOpenId: selectThread, chatFor, send, write, openByName, list: threadsFor(m.threads, tab) };
 }
 
 /** Audited Parent–Teacher Messaging & Meeting Booker on the desktop reference. */
@@ -129,10 +153,11 @@ export function MessagesDesk({ p, live, tab }: { p: ParentMessagesPortalData; li
                 {shown.map((t) => (
                   <ThreadRow key={t.id} t={t} selected={t.id === inbox.open?.id} onPress={() => inbox.setOpenId(t.id)} />
                 ))}
+                {m.threads.length === 0 ? <Text style={styles.none}>No conversations yet. Press New Message to write to your child’s teacher.</Text> : null}
               </ScrollView>
             </View>
             {inbox.open ? (
-              <ChatPane key={inbox.open.id} t={inbox.open} chat={inbox.chatFor(inbox.open)} onSend={(text, file) => inbox.send(inbox.open, text, file)} onPickFile={live?.onPickFile} onQuickBook={handleQuickBook} />
+              <ChatPane key={inbox.openKey} t={inbox.open} chat={inbox.chatFor(inbox.open)} onSend={(text, file) => inbox.send(inbox.open, text, file)} onPickFile={live?.onPickFile} onQuickBook={handleQuickBook} />
             ) : null}
           </View>
         </Card>
@@ -158,28 +183,15 @@ export function MessagesDesk({ p, live, tab }: { p: ParentMessagesPortalData; li
         </View>
       </View>
 
-      <Modal visible={composerOpen} transparent animationType="fade" onRequestClose={() => setComposerOpen(false)}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Start a Message</Text>
-            <Text style={styles.modalSub}>Choose a teacher or school channel to open the conversation.</Text>
-            {m.threads.map((t) => (
-              <Pressable
-                key={t.id}
-                style={styles.pickRow}
-                onPress={() => {
-                  inbox.setOpenId(t.id);
-                  setComposerOpen(false);
-                }}
-                accessibilityRole="button">
-                <Text style={styles.pickName}>{t.name}</Text>
-                <Text style={styles.pickMeta}>{t.subject ? `${t.subject} • ${t.child}` : t.kind}</Text>
-              </Pressable>
-            ))}
-            <Btn label="Close" kind="outline" onPress={() => setComposerOpen(false)} height={44} />
-          </View>
-        </View>
-      </Modal>
+      <StartMessage
+        open={composerOpen}
+        contacts={m.contacts}
+        onPick={(c) => {
+          inbox.write(c);
+          setComposerOpen(false);
+        }}
+        onClose={() => setComposerOpen(false)}
+      />
     </ParentDesk>
   );
 }
@@ -189,6 +201,7 @@ export function MessagesPhone({ p, live, tab }: { p: ParentMessagesPortalData; l
   const m = p.messages;
   const inbox = useInbox(m, live, tab);
   const [view, setView] = useState<'list' | 'chat' | 'book'>('list');
+  const [composerOpen, setComposerOpen] = useState(false);
   const [bookTeacher, setBookTeacher] = useState<string | undefined>(undefined);
   const [bookMode, setBookMode] = useState<string | undefined>(undefined);
 
@@ -197,7 +210,7 @@ export function MessagesPhone({ p, live, tab }: { p: ParentMessagesPortalData; l
       <View style={styles.phoneRoot}>
         <AboveKeyboard style={styles.phoneChat}>
           <ChatPane
-            key={inbox.open.id}
+            key={inbox.openKey}
             t={inbox.open}
             chat={inbox.chatFor(inbox.open)}
             onSend={(text, file) => inbox.send(inbox.open, text, file)}
@@ -249,6 +262,8 @@ export function MessagesPhone({ p, live, tab }: { p: ParentMessagesPortalData; l
             </View>
             <Icon name="chevronRight" size={22} color={BLUE} />
           </Pressable>
+          <Btn label="New Message" icon="plus" onPress={() => setComposerOpen(true)} height={48} />
+          {m.threads.length === 0 ? <Text style={styles.nonePhone}>No conversations yet. Press New Message to write to your child’s teacher.</Text> : null}
           <View style={styles.threads}>
             {inbox.list.map((t) => (
               <ThreadRow
@@ -266,6 +281,16 @@ export function MessagesPhone({ p, live, tab }: { p: ParentMessagesPortalData; l
           <MeetingsCard meetings={m.meetings} slots={rescheduleSlots(m.booking)} phone onReschedule={live?.onRescheduleMeeting} onCancel={live?.onCancelMeeting} />
         </View>
       </ScrollView>
+      <StartMessage
+        open={composerOpen}
+        contacts={m.contacts}
+        onPick={(c) => {
+          inbox.write(c);
+          setComposerOpen(false);
+          setView('chat');
+        }}
+        onClose={() => setComposerOpen(false)}
+      />
     </View>
   );
 }
@@ -288,6 +313,8 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, height: 48, paddingVertical: 0, fontSize: 15, color: NAVY },
   filter: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: LINE },
   filterActive: { borderColor: BLUE, backgroundColor: SELECT },
+  none: { padding: 20, fontSize: 15, lineHeight: 22, color: BODY },
+  nonePhone: { fontSize: 15, lineHeight: 22, color: BODY },
   side: { gap: 20 },
   bottom: { flexDirection: 'row', alignItems: 'stretch', gap: 20, marginTop: 20 },
   colHelp: { flex: 0.85 },
@@ -305,11 +332,4 @@ const styles = StyleSheet.create({
   threads: { marginTop: -6 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: PHONE_INSET, paddingTop: 10 },
   backText: { fontSize: 17, fontWeight: '600', color: NAVY },
-  modalBackdrop: { flex: 1, backgroundColor: Overlay.blackA45, alignItems: 'center', justifyContent: 'center', padding: 20 },
-  modalCard: { width: '100%', maxWidth: 420, borderRadius: 16, backgroundColor: WHITE, padding: 20, gap: 10, borderWidth: 1, borderColor: LINE },
-  modalTitle: { fontSize: 18, fontWeight: '800', color: NAVY },
-  modalSub: { fontSize: 14.5, color: BODY },
-  pickRow: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE, gap: 2 },
-  pickName: { fontSize: 15, fontWeight: '700', color: NAVY },
-  pickMeta: { fontSize: 13, color: BODY },
 });

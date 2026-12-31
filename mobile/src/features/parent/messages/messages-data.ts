@@ -12,6 +12,8 @@ export interface ApiParentChatMessage {
   voice?: string;
   file?: { name: string; size: string; url?: string };
   by?: string;
+  /** The conversation a sent message is in. */
+  thread?: string;
 }
 
 export interface ApiParentThread {
@@ -57,6 +59,16 @@ export interface ApiParentTeacher {
   avatar: string;
 }
 
+export interface ApiParentContact {
+  thread: string;
+  name: string;
+  detail: string;
+  child: string;
+  school: string;
+  avatar: string;
+  teaches: boolean;
+}
+
 interface ApiBookingDay {
   dow: string;
   date: string;
@@ -80,12 +92,13 @@ export interface ApiParentMessagesResponse {
   meetings: ApiParentMeeting[];
   announcements: ApiParentAnnouncement[];
   teachers: ApiParentTeacher[];
+  contacts: ApiParentContact[];
   help_art: string;
 }
 
 export interface ParentMessagesLive {
-  /** Whether the message went: one that didn't stays in the box, with its file. */
-  onSendMessage: (threadId: string, text: string, file?: LocalFile) => Promise<boolean>;
+  /** The conversation the message went in, or null: one that didn't go stays in the box, with its file. */
+  onSendMessage: (threadId: string, text: string, file?: LocalFile) => Promise<string | null>;
   /** A PDF or picture from the parent's device, or null when they change their mind. */
   onPickFile: () => Promise<LocalFile | null>;
   onMarkRead: (threadId: string) => void;
@@ -188,6 +201,14 @@ export function adaptParentMessages(api: ApiParentMessagesResponse, apiUrl: stri
         name: t.name,
         detail: t.detail,
         avatar: resolveSiteAsset(t.avatar, apiUrl),
+      })),
+      contacts: api.contacts.map((c) => ({
+        thread: c.thread,
+        name: c.name,
+        detail: c.detail,
+        child: c.child,
+        school: c.school,
+        avatar: c.avatar ? resolveSiteAsset(c.avatar, apiUrl) : undefined,
       })),
       helpArt: resolveSiteAsset(api.help_art, apiUrl),
     },

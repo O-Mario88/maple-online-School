@@ -12,7 +12,7 @@ import { Bar } from '@/features/learner/dashboard/DashParts';
 import { WhereSubjectLeads } from '@/features/learner/careers/CareerLinks';
 import { BadgesCard, type Course, LessonRow, ModuleCard, ProgressCard, ResourcesCard, SquadCard } from '@/features/learner/course/CourseParts';
 import { NotOpenError, useJoinCourseSquad, useLearnerCourse, useTeacherCourse } from '@/features/learner/course/course-api';
-import { courseFromApi, lessonHref } from '@/features/learner/course/course-data';
+import { courseFromApi, lessonHref, progressText } from '@/features/learner/course/course-data';
 import { subjectHrefFor } from '@/features/learner/subjects/subject-nav';
 import { RefScale } from '@/features/public/home/RefScale';
 import { API_URL } from '@/lib/api/client';
@@ -116,7 +116,7 @@ function ContinueButton({ style, live }: { style?: object; live?: Live }) {
 function Tabs({ s, phone = false }: { s: State; phone?: boolean }) {
   const tabs = TABS.slice(0, phone ? 4 : 5);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.tabs, phone && styles.tabsP]}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.tabs, phone && styles.tabsP]} role="tablist" accessibilityLabel="Course">
       {tabs.map((t) => {
         const on = t === s.tab;
         return (
@@ -162,7 +162,7 @@ function Desktop({ c, s, live }: { c: Course; s: State; live?: Live }) {
             <View style={styles.barWrap}>
               <Bar value={c.progress} color={BLUE} track={Maple.blueSelected} height={8} />
             </View>
-            <Text style={styles.pct}>{`${Math.round(c.progress * 100)}% complete`}</Text>
+            <Text style={styles.pct}>{progressText(c)}</Text>
           </View>
           <Stats c={c} />
         </View>
@@ -257,7 +257,7 @@ function Phone({ c, s, live }: { c: Course; s: State; live?: Live }) {
         <View style={styles.flex}>
           <Bar value={c.progress} color={BLUE} track={Maple.blueSelected} height={8} />
         </View>
-        <Text style={styles.pctP}>{`${Math.round(c.progress * 100)}% complete`}</Text>
+        <Text style={styles.pctP}>{progressText(c)}</Text>
       </View>
       <Stats c={c} phone />
       <ContinueButton style={styles.contP} live={live} />

@@ -69,8 +69,8 @@ export interface ParentSettingsLive {
 }
 
 export const HOW_TO_STEPS: readonly { title: string; body: string; icon: IconName }[] = [
-  { title: 'Get the QR code or 6-digit code', body: "Ask your child's school for a parent QR code or join code.", icon: 'clipboard' },
-  { title: 'Scan or enter the code', body: 'Use your phone camera to scan the QR code, or enter the 6-digit code manually.', icon: 'scan' },
+  { title: 'Get the QR code or join code', body: "Ask your child's school for a parent QR code or join code.", icon: 'clipboard' },
+  { title: 'Scan or enter the code', body: 'Use your phone camera to scan the QR code, or type the 8-character join code yourself.', icon: 'scan' },
   { title: 'Confirm child details', body: "Verify the child's name and school, then add them to your account.", icon: 'userPlus' },
 ];
 

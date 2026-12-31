@@ -11,11 +11,12 @@ func TestTheBadgeLoginPicturesComeFromThePages(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		"qr-login/panel.jpg": "assets/images/mock/qrlogin-panel.jpg",
-		"qr-login/kids.png":  "assets/images/mock/qrlogin-kids.png",
+		"qr-login/panel.jpg":   "assets/images/mock/qrlogin-panel.jpg",
+		"qr-login/scanner.jpg": "assets/images/mock/qrlogin-scanner.jpg",
+		"qr-login/kids.png":    "assets/images/mock/qrlogin-kids.png",
 	}
 	if len(got) != len(want) {
-		t.Fatalf("pictures = %v; want only the ones the real page draws (no camera frame, since it has no camera)", got)
+		t.Fatalf("pictures = %v; want only the ones the real page draws", got)
 	}
 	for key, path := range want {
 		if got[key] != path {

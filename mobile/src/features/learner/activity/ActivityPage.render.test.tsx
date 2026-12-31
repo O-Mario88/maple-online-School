@@ -45,6 +45,14 @@ const tab = (name: RegExp) => screen.getByRole('tab', { name });
 describe('the activity page', () => {
   beforeEach(() => mockPush.mockReset());
 
+  it('gives no hints under examination conditions', async () => {
+    await drawChanged((v) => ({ ...v, support: { ...v.support, exam: true, strategies: [], checks: [] }, steps: v.steps.map((st) => ({ ...st, prompt: '' })) }), 'activity', 'start');
+
+    expect(screen.getByLabelText('What are you being asked to do?').props.placeholder).toBeUndefined();
+    expect(screen.queryByText('Choose your strategy')).toBeNull();
+    expect(screen.queryByText('Stuck?')).toBeNull();
+  });
+
   it('opens on the situation and the Understand step, with the later tabs locked', async () => {
     await draw('start');
 
@@ -118,6 +126,21 @@ describe('the activity page', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Continue to Reflect' }));
     expect(screen.getByLabelText('Does your answer make sense?')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Submit Part 1' })).toBeDisabled();
+  });
+
+  // Acceptance audit A40: one press handed the work in for good.
+  it('asks before the work is handed in, naming what is blank, and lets the learner go back', async () => {
+    const ready = (view: ActivityView): ActivityView => ({ ...view, tasks: ['Work out the profit.'], draft: { step: 'reflect', understand: { task: 'Find the profit.', information: '' }, plan: { strategies: ['table'], why: 'It compares.', steps: [], prediction: 'Beans.' }, solve: { answers: ['UGX 45,000'], changes: [], checks: [] }, reflect: { sense: 'Yes.', assumptions: 'None.', evidence: 'The table.' } } });
+    await drawChanged(ready, 'activity', 'start');
+    await fireEvent.press(screen.getByRole('button', { name: 'Submit Part 1' }));
+    expect(screen.getByText('Hand in Starting a School Business?')).toBeTruthy();
+    expect(screen.getByText('You can’t change your answers after this.')).toBeTruthy();
+    expect(screen.getByText('Not answered yet: What information matters? Has your original prediction changed?')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Go back to my work' }));
+    expect(tab(/^Part 2, locked$/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Submit Part 1' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Hand it in' }));
+    expect(await screen.findByText('What if the cost changes?')).toBeTruthy();
   });
 
   // Acceptance audit A36: "Two printers have offered to print them", and their prices were nowhere on the page.

@@ -72,6 +72,7 @@ function pageFrom(w: Sample, thinking: Thinking | null): WorkPage {
     closed: false,
     receipt_code: '',
     submitted_at: null,
+    late_seconds: 0,
     saved_at: new Date().toISOString(),
   };
 }

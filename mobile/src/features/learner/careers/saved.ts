@@ -4,6 +4,8 @@
  */
 import { useSyncExternalStore } from 'react';
 
+import { toast } from '@/lib/toast';
+
 import type { Counseling } from './compass';
 
 export interface CareerAction {
@@ -54,6 +56,7 @@ let owner: string | undefined;
 export function seedSaves(s: Omit<Saves, Extras> & Partial<Pick<Saves, Extras>>, from?: string): void {
   if (state && (from === undefined || from === owner)) return;
   owner = from;
+  unanswered = null;
   state = { ...EMPTY, ...s };
 }
 
@@ -77,8 +80,50 @@ export function setEventStatus(id: string, status: EventStatus | null): void {
   const { [id]: _old, ...rest } = snapshot().events;
   set({ ...snapshot(), events: status ? { ...rest, [id]: status } : rest });
 }
+
+/** A change to an event the server hasn't answered yet: what to say when it is kept, and what to put back when it isn't. */
+let unanswered: { said: string; before: Saves['events'] } | null = null;
+/** True once after a refused change was put back, so putting it back isn't itself sent as a change. */
+let putBack = false;
+const sameEvents = (a: Saves['events'], b: Readonly<Record<string, string>>) =>
+  Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((id) => a[id] === b[id]);
+
+/**
+ * Registers for an event, or cancels, and says so only once it is kept (audit A101, A110: the page said "Registered"
+ * while the server refused). A sample build keeps it here, so it says so at once.
+ */
+export function changeEvent(id: string, status: EventStatus | null, said: string): void {
+  const before = unanswered?.before ?? snapshot().events;
+  setEventStatus(id, status);
+  if (owner === undefined) return toast(said);
+  unanswered = { said, before };
+}
+
+/** The server's answer to a save holding these events. An answer to an earlier save leaves a newer change waiting. */
+export function eventsAnswered(sent: Readonly<Record<string, string>>, kept: boolean): void {
+  if (!unanswered || !sameEvents(snapshot().events, sent)) return;
+  const { said, before } = unanswered;
+  unanswered = null;
+  if (kept) return toast(said);
+  putBack = true;
+  set({ ...snapshot(), events: before });
+}
+
+/** Whether the saves just changed only because a refused change was put back. */
+export function wasPutBack(): boolean {
+  const was = putBack;
+  putBack = false;
+  return was;
+}
+
 export const toggleAction = (id: string) => set({ ...snapshot(), actions: snapshot().actions.map((a) => (a.id === id ? { ...a, done: !a.done } : a)) });
-export const addAction = (a: CareerAction) => set({ ...snapshot(), actions: [...snapshot().actions, a] });
+/** Adds a step under an id of its own: several added at once (a registered event each) used to share the time as theirs (audit A111). */
+export function addAction(a: CareerAction): void {
+  const taken = snapshot().actions;
+  let id = a.id;
+  for (let n = 2; taken.some((x) => x.id === id); n++) id = `${a.id}-${n}`;
+  set({ ...snapshot(), actions: [...taken, { ...a, id }] });
+}
 
 export function useCareerSaves(): Saves {
   return useSyncExternalStore(subscribe, snapshot, snapshot);

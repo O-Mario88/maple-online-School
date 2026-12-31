@@ -284,7 +284,7 @@ func TestASubstituteCoversALessonOnADate(t *testing.T) {
 	s.slot(t, s.p, s.art, d, s.r2, 1, "08:00", "08:40")
 	s.slot(t, s.q, s.eng, s.b, s.r2, 1, "08:40", "09:20")
 
-	subs := list(s.call(t, http.MethodGet, fmt.Sprintf("lessons/%d/substitutes/?date=2027-03-01", lesson), nil, http.StatusOK), "substitutes")
+	subs := list(s.call(t, http.MethodGet, fmt.Sprintf("lessons/%d/substitutes/?date=2038-03-01", lesson), nil, http.StatusOK), "substitutes")
 	if len(subs) != 3 || id(subs[0], "teacher") != s.b || id(subs[1], "teacher") != d || id(subs[2], "teacher") != e {
 		t.Fatalf("B (teaches English), D (teaches the class), E: %v", subs)
 	}
@@ -292,21 +292,25 @@ func TestASubstituteCoversALessonOnADate(t *testing.T) {
 	if free["start"] != "08:00" || free["end"] != "09:20" || len(subs[0]["subjects"].([]any)) != 2 {
 		t.Fatalf("B's free time and subjects: %v", subs[0])
 	}
-	if code, _ := s.Call(s.head, http.MethodGet, s.path(fmt.Sprintf("lessons/%d/substitutes/?date=2027-03-02", lesson)), nil); code != http.StatusBadRequest {
+	if code, _ := s.Call(s.head, http.MethodGet, s.path(fmt.Sprintf("lessons/%d/substitutes/?date=2038-03-02", lesson)), nil); code != http.StatusBadRequest {
 		t.Fatalf("a Tuesday for a Monday lesson: want 400, got %d", code)
 	}
-	if code, _ := s.Call(s.head, http.MethodPost, s.path(fmt.Sprintf("lessons/%d/covers/", lesson)), map[string]any{"teacher": s.c, "date": "2027-03-01"}); code != http.StatusConflict {
+	past := map[string]any{"teacher": s.b, "date": "2026-03-02"}
+	if code, _ := s.Call(s.head, http.MethodPost, s.path(fmt.Sprintf("lessons/%d/covers/", lesson)), past); code != http.StatusBadRequest {
+		t.Fatalf("cover for a lesson that has been: want 400, got %d", code)
+	}
+	if code, _ := s.Call(s.head, http.MethodPost, s.path(fmt.Sprintf("lessons/%d/covers/", lesson)), map[string]any{"teacher": s.c, "date": "2038-03-01"}); code != http.StatusConflict {
 		t.Fatalf("a busy teacher covering: want 409, got %d", code)
 	}
-	s.call(t, http.MethodPost, fmt.Sprintf("lessons/%d/covers/", lesson), map[string]any{"teacher": s.b, "date": "2027-03-01"}, http.StatusCreated)
+	s.call(t, http.MethodPost, fmt.Sprintf("lessons/%d/covers/", lesson), map[string]any{"teacher": s.b, "date": "2038-03-01"}, http.StatusCreated)
 	if n := s.Notes(s.b, "timetable_cover"); n != 1 {
 		t.Fatalf("B is told once, got %d", n)
 	}
-	covered := list(s.call(t, http.MethodGet, fmt.Sprintf("?class=%d&week=2027-03-01", s.p), nil, http.StatusOK), "lessons")
+	covered := list(s.call(t, http.MethodGet, fmt.Sprintf("?class=%d&week=2038-03-01", s.p), nil, http.StatusOK), "lessons")
 	if len(covered) != 2 || id(covered[0]["cover"].(map[string]any), "teacher") != s.b || covered[1]["cover"] != nil {
 		t.Fatalf("the week shows the cover: %v", covered)
 	}
-	next := list(s.call(t, http.MethodGet, fmt.Sprintf("?class=%d&week=2027-03-08", s.p), nil, http.StatusOK), "lessons")
+	next := list(s.call(t, http.MethodGet, fmt.Sprintf("?class=%d&week=2038-03-08", s.p), nil, http.StatusOK), "lessons")
 	if next[0]["cover"] != nil {
 		t.Fatalf("the next week has no cover: %v", next[0])
 	}

@@ -9,6 +9,7 @@ import { router } from 'expo-router';
 import { Button, EmptyState, Loading, Screen } from '@/components/ui';
 import { ActivityWorkspace } from '@/features/learner/subjects/ActivityWorkspace';
 import { CameraSheet } from '@/features/learner/work/panes/CameraSheet';
+import { usePageName } from '@/lib/auth/after-sign-in';
 import { useDeviceCopy } from '@/lib/work/device-copy';
 
 import type { PageTab } from './activity-page';
@@ -26,6 +27,7 @@ interface Props {
 export function LiveActivity({ subject, activity, startTab }: Props) {
   const page = useLiveActivity(subject, activity);
   const copy = useDeviceCopy(`activity.${subject}.${activity}`, unsentFrom);
+  usePageName(`/learn/assignments/activity/${subject}/${activity}`, page.state === 'ready' ? page.view.title : undefined);
   // What this learner left unsent here is on the page from the start, so whose it is comes first.
   if (page.state === 'loading' || (page.state === 'ready' && !copy)) return <Loading label="Loading the activity" />;
   if (page.state === 'failed') {

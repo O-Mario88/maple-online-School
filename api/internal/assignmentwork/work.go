@@ -97,6 +97,8 @@ type Work struct {
 	Closed      bool       `json:"closed"`
 	ReceiptCode string     `json:"receipt_code"`
 	SubmittedAt *time.Time `json:"submitted_at"`
+	// LateSeconds is how long after it was due the work came in, 0 in time or while it is still to do.
+	LateSeconds int64      `json:"late_seconds"`
 	SavedAt     *time.Time `json:"saved_at"`
 	// Thinking is null for work that asks for no steps, such as a quick quiz.
 	Thinking *Thinking `json:"thinking"`
@@ -146,6 +148,11 @@ func (h *Handler) read(ctx context.Context, learnerID int64, ref string) (Work, 
 	}
 	b.work.Rubric = []workrubric.Line{}
 	if b.assessment != nil {
+		if b.work.Status == statusSubmitted || b.work.Status == statusGraded {
+			if b.work.LateSeconds, err = h.lateness(ctx, *b.assessment, learnerID); err != nil {
+				return Work{}, err
+			}
+		}
 		papers, err := setpapers.Of(ctx, h.pool, []int64{*b.assessment})
 		if err != nil {
 			return Work{}, err

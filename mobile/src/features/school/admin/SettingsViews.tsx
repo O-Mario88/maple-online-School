@@ -232,7 +232,7 @@ export function SettingsDesk({ a, live }: { a: Admin; live?: SettingsLive }) {
                   <View style={styles.tools}>
                     <Btn label="Add User" icon="plus" onPress={st.invite} height={40} />
                     <MiniBtn label="Import" icon="download" onPress={live ? live.importUsers : () => toast('Import staff from a spreadsheet: name, email, phone and role.')} />
-                    <MiniBtn label="" icon="more" onPress={live ? live.more : () => toast('Export users, resend invitations or bulk change roles.')} />
+                    <MiniBtn label="" says="More actions for users" icon="more" onPress={live ? live.more : () => toast('Export users, resend invitations or bulk change roles.')} />
                   </View>
                 }
               />

@@ -154,6 +154,10 @@ func Check(m Mine, d Directory) string {
 	careers := ids(d.Careers, func(c Career) string { return c.ID })
 	scholarships := ids(d.Scholarships, func(s Scholarship) string { return s.ID })
 	events := ids(d.Events, func(e Event) string { return e.ID })
+	// The communities' next live session is registered for like any event.
+	if d.GroupSession != nil {
+		events = append(events, d.GroupSession.ID)
+	}
 	// Only a program at a listed institution is offered, so only those can be saved.
 	listed := ids(d.Universities, func(u University) string { return u.ID })
 	programs := []string{}

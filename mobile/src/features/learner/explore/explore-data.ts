@@ -8,6 +8,7 @@ import type { Href } from 'expo-router';
 
 import type { Picture } from '@/components/picture';
 import type { Tone } from '@/features/portal/tokens';
+import { resolveSubjectKey } from '@/features/learner/subjects/subject-nav';
 import { API_URL } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
@@ -98,6 +99,8 @@ export interface ExploreSources {
   goals: readonly DayGoal[];
   /** The learner's own class (S3), where they have one. */
   myClass?: string;
+  /** The subjects the learner studies, so a card for one of them opens that subject's own page. */
+  studied?: readonly { key: string; slug: string; name: string }[];
   /** Maple's open classes for the curriculum around today. */
   openClasses: readonly OpenClass[];
   /** Their marked subjects: the class and its total. */
@@ -179,14 +182,23 @@ export function localStamp(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** Where a card opens: the teacher's course it is, its course page, or else the page for its kind once it belongs to a class. */
-function hrefOf(i: Item, kind: Kind): Href | null {
+/**
+ * Where a card opens: the teacher's course it is, its course page, or else what it names once it belongs to a class: the
+ * learner's own subject (its exercises for a practice set), or the past papers of its subject. Only a card for a class or
+ * subject the learner doesn't take opens the page for its kind (audit A82: every card did).
+ */
+function hrefOf(i: Item, kind: Kind, src: Pick<ExploreSources, 'studied' | 'myClass'>): Href | null {
   if (i.teacher_course) return { pathname: '/learn/course', params: { course: String(i.teacher_course) } };
   if (i.has_page) return { pathname: '/courses/[slug]', params: { slug: i.slug } };
-  return i.class_level ? (KIND_PAGE[kind] ?? null) : null;
+  if (!i.class_level) return null;
+  if (kind === 'Past Papers') return { pathname: '/learn/past-papers', params: { subject: i.subject } };
+  const key = i.class_level === src.myClass ? resolveSubjectKey(i.subject, src.studied ?? []) : null;
+  if (key && kind === 'Subjects') return { pathname: '/learn/subjects/[key]', params: { key } };
+  if (key && kind === 'Practice') return { pathname: '/learn/subjects/[key]', params: { key, tab: 'exercises' } };
+  return KIND_PAGE[kind] ?? null;
 }
 
-function courseFrom(i: Item, kind: Kind, base: string, staged: boolean): ExploreCourse {
+function courseFrom(i: Item, kind: Kind, base: string, staged: boolean, src: ExploreSources): ExploreCourse {
   const image = (url: string | null): Picture | null => (url ? { uri: `${base}${url}` } : null);
   return {
     id: i.slug,
@@ -208,7 +220,7 @@ function courseFrom(i: Item, kind: Kind, base: string, staged: boolean): Explore
     badge: badgeOf(i, kind),
     size: i.size ? offeringSize(kind, i.size) : null,
     lessons: i.size ?? null,
-    href: hrefOf(i, kind),
+    href: hrefOf(i, kind, src),
   };
 }
 
@@ -257,7 +269,7 @@ export function exploreFromApi(src: ExploreSources): ExplorePage {
   const staged = src.stages.length > 0;
   const catalogue = src.catalogue.flatMap((i) => {
     const kind = KINDS[i.kind];
-    return kind ? [courseFrom(i, kind, base, staged)] : [];
+    return kind ? [courseFrom(i, kind, base, staged, src)] : [];
   });
   const curricula = staged ? [...src.stages] : src.curricula.map((c) => c.name);
   const subjects = [...new Set(catalogue.map((c) => c.subject))];

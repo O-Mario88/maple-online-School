@@ -35,6 +35,7 @@ import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { toast } from '@/lib/toast';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
 
+import { AttemptsCard } from './AttemptsCard';
 import { CountsTowards } from './CountsTowards';
 import { HandInWork } from './HandInWork';
 import { useAskForSuggestion, useKeepMark, useReturnWork, useSaveTeacherGrade, useTeacherGradingApi } from './grading-api';
@@ -51,11 +52,15 @@ import {
   initialsOf,
   openingMark,
   QUICK_COMMENTS,
+  lateNow,
+  leftToMark,
   levelsToSave,
   outcomeLevels,
   rubricFor,
+  sentMark,
   standingLabel,
   sumRubric,
+  UNFINISHED_BAND,
   UNSCORED_BAND,
   withLearner,
   type GradingSubmission,
@@ -70,18 +75,21 @@ import { type KeepMark, useKeptMarks } from './useKeptMarks';
 /** Criteria worth more than this move two marks at a time. */
 const SMALL_CRITERION = 10;
 
+/** The longest reason the server keeps. */
+const REASON_MAX = 500;
+
 interface MarkInHand {
+  /** The criteria marked so far; one left out has no mark yet. */
   readonly rubric: Record<string, number>;
   readonly feedback: string;
   readonly quickSelected: Record<string, boolean>;
-  /** False while the work has no score: nothing to save yet. */
-  readonly scored: boolean;
+  readonly reason: string;
 }
 
 const chosen = (quick: Readonly<Record<string, boolean>>): string[] => Object.keys(quick).filter((k) => quick[k]);
 
-/** An unfinished mark as it is kept: work with no score yet keeps only what was written. */
-const toKeep = ({ rubric, feedback, quickSelected, scored }: MarkInHand): KeptMark => ({ score: scored ? sumRubric(rubric) : null, feedback, rubricScores: scored ? rubric : {}, quickComments: chosen(quickSelected) });
+/** An unfinished mark as it is kept: it has a score only once every criterion is marked. */
+const toKeep = ({ rubric, feedback, quickSelected, reason }: MarkInHand, finished: boolean): KeptMark => ({ score: finished ? sumRubric(rubric) : null, feedback, rubricScores: rubric, quickComments: chosen(quickSelected), reason });
 
 type MarkingTab = 'assignments' | 'activities' | 'projects';
 
@@ -147,7 +155,7 @@ export function LiveTeacherGradingScreen({
       <PageScroll style={styles.scroll} contentContainerStyle={styles.container}>
         <MarkingTopTabs
           active={activeTab}
-          assignmentsWaiting={query.data?.counts.to_grade ?? 0}
+          assignmentsWaiting={query.data?.counts.waiting ?? 0}
           activitiesWaiting={activityWork.data?.length ?? 0}
           projectsWaiting={teams.data?.length ?? 0}
           onChange={switchTab}
@@ -354,6 +362,7 @@ interface BoardProps {
       rubric_scores?: Record<string, number>;
       levels?: ReturnType<typeof levelsToSave>;
       quick_comments?: string[];
+      reason?: string;
     },
   ) => Promise<void>;
 }
@@ -383,6 +392,7 @@ export function TeacherSpeedGraderBoard({
   const [showHighlights, setShowHighlights] = useState(true);
   const [studentViewOpen, setStudentViewOpen] = useState(false);
   const [returning, setReturning] = useState(false);
+  const [picked, setPicked] = useState<{ readonly work: number; readonly attempt: number } | null>(null);
 
   // Per-submission draft overrides (keyed by submission id; avoids setState-in-effect).
   const [drafts, setDrafts] = useState<Record<number, MarkInHand>>({});
@@ -415,14 +425,14 @@ export function TeacherSpeedGraderBoard({
   );
 
   const activeDraft = useMemo<MarkInHand>(() => {
-    if (!currentSub) return { rubric: {}, feedback: '', quickSelected: {}, scored: false };
+    if (!currentSub) return { rubric: {}, feedback: '', quickSelected: {}, reason: '' };
     const existing = drafts[currentSub.id];
     if (existing) return existing;
     const opening = openingMark(currentSub);
     return { ...opening, quickSelected: Object.fromEntries(opening.quickComments.map((q) => [q, true])) as Record<string, boolean> };
   }, [currentSub, drafts]);
 
-  const { rubric, feedback, quickSelected, scored } = activeDraft;
+  const { rubric, feedback, quickSelected, reason } = activeDraft;
 
   const updateDraft = (
     updater: (cur: MarkInHand) => MarkInHand,
@@ -431,24 +441,36 @@ export function TeacherSpeedGraderBoard({
     const next = updater(activeDraft);
     setSaveError(null);
     setDrafts((prev) => ({ ...prev, [currentSub.id]: next }));
-    marks.keep(currentSub.id, toKeep(next));
+    marks.keep(currentSub.id, toKeep(next, leftToMark(criteria, maxes, next.rubric).length === 0));
   };
 
   /** The return that has this work back with its learner: it can't be marked until they hand it in again. */
   const back = currentSub ? withLearner(currentSub) : null;
   const maxScore = currentSub?.maxScore ?? vm.activeAssignment?.maxScore ?? 100;
   const criteria = rubricFor(currentSub);
-  const maxes = useMemo(() => criterionMaxes(maxScore, criteria), [maxScore, criteria]);
+  const maxes = criterionMaxes(maxScore, criteria);
   const totalScore = sumRubric(rubric);
   const countsTowards = outcomeLevels(criteria, rubric);
-  // Work has no total and no band until it has a score: a mark is the teacher's to give.
-  const band = scored ? gradeBand(totalScore, maxScore) : UNSCORED_BAND;
-  const totalText = scored ? String(totalScore) : '–';
+  const left = leftToMark(criteria, maxes, rubric);
+  /** All of the work is marked, so it can go to the learner. Until then the mark is held (Edwin, 31 December 2026). */
+  const finished = left.length === 0;
+  /** The learner has a mark already: a different one goes to them only with why it changed. */
+  const sent = currentSub ? sentMark(currentSub) : null;
+  const changes = finished && sent !== null && totalScore !== sent;
+  const unexplained = changes && !reason.trim();
+  const attempt = currentSub ? (currentSub.attempts.find((a) => picked?.work === currentSub.id && a.number === picked.attempt) ?? currentSub.attempts.at(-1)) : undefined;
+  /** An attempt before the newest, open to be read; the mark is always for the newest. */
+  const earlier = attempt && attempt !== currentSub?.attempts.at(-1) ? attempt : null;
+  const begun = Object.keys(rubric).length > 0;
+  // Work has no band until all of it is marked: a mark is the teacher's to give.
+  const band = finished ? gradeBand(totalScore, maxScore, vm.bands) : begun ? UNFINISHED_BAND : UNSCORED_BAND;
+  const totalText = begun ? String(totalScore) : '–';
+  const toMark = criteria.filter((c) => maxes[c.key] > 0).length;
 
   function adjustCriterion(key: string, delta: number) {
     updateDraft((cur) => {
       const nextVal = Math.min(maxes[key], Math.max(0, (cur.rubric[key] ?? 0) + delta * (maxes[key] > SMALL_CRITERION ? 2 : 1)));
-      return { ...cur, rubric: { ...cur.rubric, [key]: nextVal }, scored: true };
+      return { ...cur, rubric: { ...cur.rubric, [key]: nextVal } };
     });
   }
 
@@ -480,37 +502,57 @@ export function TeacherSpeedGraderBoard({
     setSelectedId(vm.submissions[nextIdx].id);
   }
 
-  async function handleSave(advanceNext: boolean) {
-    if (!currentSub || !scored || back) return;
+  /** The next learner whose work waits for the teacher, after the one on the page. */
+  const nextToMark = () => {
+    const at = Math.max(0, currentIdx);
+    return [...vm.submissions.slice(at + 1), ...vm.submissions.slice(0, at)].find((s) => s.status !== 'graded' && s.status !== 'returned');
+  };
+
+  async function handleHold(advanceNext: boolean) {
+    if (!currentSub || back) return;
     setSaveError(null);
+    if (!(await marks.keepNow(currentSub.id, toKeep(activeDraft, finished)))) return;
+    const next = advanceNext ? nextToMark() : undefined;
+    if (next) setSelectedId(next.id);
+    else setSelectedId(currentSub.id);
+    toast(`Draft kept for ${currentSub.studentName}${next ? ` · Next: ${next.studentName}` : ''}`);
+  }
+
+  async function handleSubmit(advanceNext: boolean) {
+    if (!currentSub || !finished || back || unexplained) return;
+    setSaveError(null);
+    // Work that is sent leaves the "To Grade" list; the page stays on it unless the teacher asked for the next learner.
+    setSelectedId(currentSub.id);
     const chosenQuick = chosen(quickSelected);
     const finalFeedback =
       feedback.trim() ||
-      (chosenQuick.length > 0 ? chosenQuick.join(' ') : `Scored ${totalScore}/${maxScore} (${band.label}).`);
+      (chosenQuick.length > 0 ? chosenQuick.join(' ') : `Scored ${totalScore}/${maxScore} ${'level' in band && band.level ? ` (${band.level})` : ''}.`);
 
     try {
       await marks.settle();
       await onSaveGrade(currentSub.id, {
         score: totalScore,
         feedback: finalFeedback,
-        rubric_scores: rubric,
+        rubric_scores: Object.fromEntries(criteria.map((c) => [c.key, rubric[c.key] ?? 0])),
         ...(countsTowards.length > 0 ? { levels: levelsToSave(countsTowards) } : {}),
         quick_comments: chosenQuick,
+        ...(changes ? { reason: reason.trim() } : {}),
       });
+      setDrafts((prev) => (prev[currentSub.id] ? { ...prev, [currentSub.id]: { ...prev[currentSub.id], reason: '' } } : prev));
       if (advanceNext) {
-        const nextUngraded = vm.submissions.find((s) => s.id !== currentSub.id && s.status !== 'graded' && s.status !== 'returned');
+        const nextUngraded = nextToMark();
         if (nextUngraded) {
           setSelectedId(nextUngraded.id);
-          toast(`Saved ${currentSub.studentName} (${totalScore}/${maxScore}) · Next: ${nextUngraded.studentName}`);
+          toast(`Sent to ${currentSub.studentName} (${totalScore}/${maxScore}) · Next: ${nextUngraded.studentName}`);
         } else {
-          toast(`Saved ${currentSub.studentName} (${totalScore}/${maxScore}) · Queue complete!`);
+          toast(`Sent to ${currentSub.studentName} (${totalScore}/${maxScore}) · Queue complete!`);
         }
       } else {
-        toast(`Saved ${currentSub.studentName} (${totalScore}/${maxScore}).`);
+        toast(`Sent to ${currentSub.studentName} (${totalScore}/${maxScore}).`);
       }
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Could not save grade.');
-      marks.keep(currentSub.id, toKeep(activeDraft));
+      marks.keep(currentSub.id, toKeep(activeDraft, finished));
     }
   }
 
@@ -524,7 +566,7 @@ export function TeacherSpeedGraderBoard({
       {showModeTabs && onSwitchModeTab ? (
         <MarkingTopTabs
           active="assignments"
-          assignmentsWaiting={vm.counts.toGrade}
+          assignmentsWaiting={vm.counts.waiting ?? vm.counts.toGrade}
           activitiesWaiting={activitiesWaiting}
           projectsWaiting={projectsWaiting}
           onChange={onSwitchModeTab}
@@ -545,7 +587,7 @@ export function TeacherSpeedGraderBoard({
         <View style={styles.headerActions}>
           {vm.submissions.length > 0 ? (
             <View style={styles.stepperGroup}>
-              <Tap label="Previous student" onPress={() => stepSubmission(-1)} style={styles.stepperBtn}>
+              <Tap label="Previous student" onPress={() => stepSubmission(-1)} disabled={vm.submissions.length < 2} style={[styles.stepperBtn, vm.submissions.length < 2 && styles.stepperOff]}>
                 <Icon name="chevronLeft" size={14} color={Maple.navy} />
               </Tap>
               <View style={styles.stepperLabel}>
@@ -553,7 +595,7 @@ export function TeacherSpeedGraderBoard({
                   {currentIdx + 1} of {vm.submissions.length}
                 </Type>
               </View>
-              <Tap label="Next student" onPress={() => stepSubmission(1)} style={styles.stepperBtn}>
+              <Tap label="Next student" onPress={() => stepSubmission(1)} disabled={vm.submissions.length < 2} style={[styles.stepperBtn, vm.submissions.length < 2 && styles.stepperOff]}>
                 <Icon name="chevronRight" size={14} color={Maple.navy} />
               </Tap>
             </View>
@@ -712,6 +754,7 @@ export function TeacherSpeedGraderBoard({
                         </View>
                         <View style={styles.subBottomRow}>
                           <Badge label={standingLabel(sub)} tone={statusTone(sub)} />
+                          {lateNow(sub) ? <Badge label="Late" tone="warning" /> : null}
                           <Type role="meta" lines={1} style={styles.flexOne}>
                             {sub.filename || formatSubmittedTime(sub.submittedAt)}
                           </Type>
@@ -741,6 +784,7 @@ export function TeacherSpeedGraderBoard({
                           </View>
                           <Type role="meta">
                             {formatSubmittedTime(currentSub.submittedAt)}
+                            {lateNow(currentSub) ? ` · ${lateNow(currentSub)} after it was due` : ''}
                             {currentSub.filename ? ` · ${currentSub.filename}` : ''}
                           </Type>
                         </View>
@@ -763,6 +807,8 @@ export function TeacherSpeedGraderBoard({
                         </Tap>
                       </View>
 
+                      {attempt ? <AttemptsCard attempts={currentSub.attempts} open={attempt} onOpen={(number) => setPicked({ work: currentSub.id, attempt: number })} /> : null}
+
                       {vm.activeAssignment.instructions ? (
                         <View style={styles.promptBox}>
                           <Type role="label">Assignment Prompt</Type>
@@ -773,7 +819,13 @@ export function TeacherSpeedGraderBoard({
                       {back ? <WithLearnerNote work={back} name={currentSub.studentName} /> : null}
 
                       {/* Worked Steps Sheet */}
-                      {currentSub.handIn ? (
+                      {earlier ? (
+                        earlier.handIn ? (
+                          <HandInWork key={earlier.number} work={earlier.handIn} name={currentSub.studentName} />
+                        ) : (
+                          <Type role="body">{earlier.answerText || 'No written answer was included with this attempt.'}</Type>
+                        )
+                      ) : currentSub.handIn ? (
                         <HandInWork work={currentSub.handIn} name={currentSub.studentName} />
                       ) : currentSub.steps.length > 0 ? (
                         <View style={styles.stepsList}>
@@ -822,7 +874,7 @@ export function TeacherSpeedGraderBoard({
                           </Type>
                         </View>
                       )}
-                      <EarlierAnswers answers={earlierAnswers(currentSub)} name={currentSub.studentName} />
+                      {earlier ? null : <EarlierAnswers answers={earlierAnswers(currentSub)} name={currentSub.studentName} />}
                     </View>
 
                     <View style={styles.paperFooter}>
@@ -831,7 +883,7 @@ export function TeacherSpeedGraderBoard({
                         {currentSub.steps.length > 0
                           ? ` · ${currentSub.steps.length} worked step${currentSub.steps.length === 1 ? '' : 's'}`
                           : ''}
-                        {scored ? ` · Rubric total ${totalScore}/${maxScore}` : ' · Rubric total not scored yet'}
+                        {finished ? ` · Rubric total ${totalScore}/${maxScore}` : begun ? ` · ${toMark - left.length} of ${toMark} criteria marked` : ' · Rubric total not scored yet'}
                       </Type>
                       <View style={styles.paperFooterActions}>
                         <Button
@@ -880,7 +932,7 @@ export function TeacherSpeedGraderBoard({
                         </View>
                       ) : null}
 
-                      <CountsTowards levels={countsTowards} scored={scored} />
+                      <CountsTowards levels={countsTowards} />
 
                       {/* Rubric Criteria Steppers */}
                       <View style={styles.rubricList}>
@@ -904,7 +956,7 @@ export function TeacherSpeedGraderBoard({
                                     <Text style={[TypeScale.label, { color: Maple.navy }]}>−</Text>
                                   </Tap>
                                   <Text style={[TypeScale.label, styles.critScore, { color: Maple.navy }]}>
-                                    {val}/{max}
+                                    {rubric[cr.key] ?? '–'}/{max}
                                   </Text>
                                   <Tap
                                     label={`Increase ${cr.title}`}
@@ -959,25 +1011,35 @@ export function TeacherSpeedGraderBoard({
                         placeholder="Share what went well and one clear next step..."
                       />
 
+                      {changes ? (
+                        <View style={styles.sectionBlock}>
+                          <Field label="Why the mark changes" value={reason} onChangeText={(text) => updateDraft((cur) => ({ ...cur, reason: text }))} multiline maxLength={REASON_MAX} />
+                          <Type role="meta">{`${firstName(currentSub.studentName)} and ${firstName(currentSub.studentName)}’s parent read this with the new mark. The old mark is kept.`}</Type>
+                        </View>
+                      ) : null}
+
                       <ErrorText message={saveError} />
                     </View>
 
                     <View style={styles.saveActions}>
                       {back ? <Type role="meta">{`This work is back with ${firstName(currentSub.studentName)}. Mark it once they hand it in again.`}</Type> : null}
+                      {back || finished ? null : (
+                        <Type role="meta">{`${toMark - left.length} of ${toMark} criteria marked. ${firstName(currentSub.studentName)} sees no mark until all are marked and you submit it.`}</Type>
+                      )}
                       <Button
-                        label="Save & Next Student"
+                        label={finished ? `${sent === null ? 'Submit' : 'Submit Change'} & Next Student` : 'Save Draft & Next Student'}
                         icon="check"
                         busy={busy}
-                        disabled={!scored || back !== null}
-                        onPress={() => void handleSave(true)}
+                        disabled={back !== null || unexplained || !(finished || begun || feedback.trim())}
+                        onPress={() => void (finished ? handleSubmit(true) : handleHold(true))}
                       />
                       <Button
-                        label="Save Only"
+                        label={finished ? (sent === null ? 'Submit' : 'Submit Change') : 'Save Draft'}
                         variant="secondary"
                         compact
                         busy={busy}
-                        disabled={!scored || back !== null}
-                        onPress={() => void handleSave(false)}
+                        disabled={back !== null || unexplained || !(finished || begun || feedback.trim())}
+                        onPress={() => void (finished ? handleSubmit(false) : handleHold(false))}
                       />
                     </View>
                   </>
@@ -1025,7 +1087,7 @@ export function TeacherSpeedGraderBoard({
                 <View key={cr.key} style={styles.previewRow}>
                   <Type role="meta">{cr.title}</Type>
                   <Text style={[TypeScale.label, { color: Maple.navy }]}>
-                    {rubric[cr.key]}/{maxes[cr.key]}
+                    {rubric[cr.key] ?? '–'}/{maxes[cr.key]}
                   </Text>
                 </View>
               ))}
@@ -1096,6 +1158,7 @@ const styles = StyleSheet.create({
     backgroundColor: Maple.surface,
     overflow: 'hidden',
   },
+  stepperOff: { opacity: 0.4 },
   stepperBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   stepperLabel: {
     paddingHorizontal: Space.sm,

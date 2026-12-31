@@ -115,16 +115,22 @@ func (q *Queries) InsertPracticeQuestion(ctx context.Context, arg InsertPractice
 }
 
 const practiceAttempts = `-- name: PracticeAttempts :many
-SELECT a.id, a.paper_id, a.mode, a.answered, a.correct, a.total, a.completed, a.created_at, p.exam, p.subject_name, p.year, p.paper
+SELECT a.id, a.paper_id, a.mode, a.answered, a.correct, a.total, a.completed, a.created_at, p.exam, p.subject_name, p.year, p.paper,
+       p.published, p.withdrawn_at, (a.assessment_id IS NOT NULL)::boolean AS is_set, (g.id IS NOT NULL)::boolean AS graded,
+       COALESCE(g.total_score, a.correct)::float8 AS score,
+       (CASE WHEN g.id IS NULL THEN a.total ELSE (SELECT COALESCE(sum(q.marks), 0) FROM practice_questions q WHERE q.paper_id = p.id) END)::int AS out_of,
+       (CASE WHEN g.id IS NULL THEN (SELECT count(*) FROM practice_questions q WHERE q.paper_id = p.id AND q.kind = 'written') ELSE 0 END)::int AS written
 FROM practice_attempts a JOIN practice_papers p ON p.id = a.paper_id
-WHERE a.user_id = $1
+LEFT JOIN assessments_submission g ON g.assessment_id = a.assessment_id AND g.student_id = a.user_id AND g.status = 'graded' AND a.completed
+WHERE a.user_id = $1 AND ($2::bigint = 0 OR a.id = $2::bigint)
 ORDER BY a.created_at DESC, a.id DESC
-LIMIT $2
+LIMIT $3
 `
 
 type PracticeAttemptsParams struct {
-	UserID  int64
-	MaxRows int32
+	UserID    int64
+	AttemptID int64
+	MaxRows   int32
 }
 
 type PracticeAttemptsRow struct {
@@ -140,11 +146,19 @@ type PracticeAttemptsRow struct {
 	SubjectName string
 	Year        int32
 	Paper       string
+	Published   bool
+	WithdrawnAt pgtype.Timestamptz
+	IsSet       bool
+	Graded      bool
+	Score       float64
+	OutOf       int32
+	Written     int32
 }
 
-// This learner's attempts, newest first, with the paper each was on.
+// This learner's attempts, newest first, or only the one named, with the paper each was on. A teacher's marks count once
+// they are sent; until then written says how many questions the marks leave out.
 func (q *Queries) PracticeAttempts(ctx context.Context, arg PracticeAttemptsParams) ([]PracticeAttemptsRow, error) {
-	rows, err := q.db.Query(ctx, practiceAttempts, arg.UserID, arg.MaxRows)
+	rows, err := q.db.Query(ctx, practiceAttempts, arg.UserID, arg.AttemptID, arg.MaxRows)
 	if err != nil {
 		return nil, err
 	}
@@ -165,6 +179,13 @@ func (q *Queries) PracticeAttempts(ctx context.Context, arg PracticeAttemptsPara
 			&i.SubjectName,
 			&i.Year,
 			&i.Paper,
+			&i.Published,
+			&i.WithdrawnAt,
+			&i.IsSet,
+			&i.Graded,
+			&i.Score,
+			&i.OutOf,
+			&i.Written,
 		); err != nil {
 			return nil, err
 		}
@@ -310,19 +331,26 @@ const publishedPracticePapers = `-- name: PublishedPracticePapers :many
 
 SELECT p.id, p.board, p.subject, p.year, p.paper, p.exam, p.subject_name, p.section, p.minutes,
        (SELECT count(*) FROM practice_questions q WHERE q.paper_id = p.id)::bigint AS questions,
-       COALESCE(p.total_marks, (SELECT sum(q.marks) FROM practice_questions q WHERE q.paper_id = p.id), 0)::int AS marks,
+       -- The marks of the questions it has here, whatever the board's whole paper carries.
+       COALESCE((SELECT sum(q.marks) FROM practice_questions q WHERE q.paper_id = p.id), 0)::int AS marks,
        EXISTS (SELECT 1 FROM practice_paper_saves s WHERE s.paper_id = p.id AND s.user_id = $1) AS saved,
        practice_paper_label(p.id)::text AS label,
        p.source, p.permitted_use
 FROM practice_papers p
 WHERE p.published AND EXISTS (SELECT 1 FROM practice_questions q WHERE q.paper_id = p.id)
   AND (p.curriculum_neutral OR p.curriculum_id = $2::bigint)
-ORDER BY p.year DESC, p.exam, p.subject_name, p.paper
+ORDER BY EXISTS (SELECT 1 FROM education_level_exams e WHERE e.education_level_id = $3::bigint
+                   AND upper(split_part(e.board, '-', 2)) = p.exam
+                 UNION ALL
+                 SELECT 1 FROM national_exam_classes n JOIN curriculum_classlevel cl ON cl.id = n.class_level_id
+                 WHERE n.exam_code = p.exam AND cl.level_id = $3::bigint) DESC,
+         p.year DESC, p.exam, p.subject_name, p.paper
 `
 
 type PublishedPracticePapersParams struct {
-	UserID       int64
-	CurriculumID int64
+	UserID           int64
+	CurriculumID     int64
+	EducationLevelID int64
 }
 
 type PublishedPracticePapersRow struct {
@@ -347,9 +375,10 @@ type PublishedPracticePapersRow struct {
 // questions are offered.
 // Each with whether this learner saved it, and its label: its own (migration 00301), else the one the curriculum
 // review gave its sitting's past paper (migration 00052), else unclassified. Only the curriculum's papers and those for any curriculum
-// (migration 00288); a curriculum of 0 leaves only the latter.
+// (migration 00288); a curriculum of 0 leaves only the latter. The papers for the exam at the end of the learner's own
+// level come first.
 func (q *Queries) PublishedPracticePapers(ctx context.Context, arg PublishedPracticePapersParams) ([]PublishedPracticePapersRow, error) {
-	rows, err := q.db.Query(ctx, publishedPracticePapers, arg.UserID, arg.CurriculumID)
+	rows, err := q.db.Query(ctx, publishedPracticePapers, arg.UserID, arg.CurriculumID, arg.EducationLevelID)
 	if err != nil {
 		return nil, err
 	}

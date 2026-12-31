@@ -7,7 +7,7 @@ import { useLessonPage } from '@/features/learner/lesson/lesson-api';
 import { type LessonPage, secondsNamed } from '@/features/learner/lesson/lesson-data';
 import { useTeacherLessonPage } from '@/features/learner/lesson/teacher-lesson-api';
 import { LessonBody } from '@/features/learner/lesson/LessonViews';
-import { useCountOpened } from '@/lib/access/access-context';
+import { useCountOpened, useRecheckPlan } from '@/lib/access/access-context';
 import { DESIGN_DATA, mockData } from '@/lib/mock';
 
 /** The lesson id in the link, if it is one. */
@@ -28,6 +28,7 @@ function LiveLessonPage({ id, startAt }: { id: number | null; startAt?: number }
   // Only a lesson with something to watch: a live class is counted by the week as it is joined, and one with no video yet uses nothing.
   const watches = state.status === 'ready' && state.page.play.kind !== 'live' && state.page.play.kind !== 'none';
   useCountOpened('/learn/lesson', watches ? state.id : null);
+  useRecheckPlan(state.status === 'plan');
   if (state.status === 'loading') return <Loading label="Loading lesson" />;
   if (state.status === 'ready') {
     return (
@@ -43,6 +44,8 @@ function LiveLessonPage({ id, startAt }: { id: number | null; startAt?: number }
           <ErrorText message="Could not load the lesson." />
           <Button label="Try again" variant="secondary" onPress={state.retry} />
         </>
+      ) : state.status === 'plan' ? (
+        <EmptyState icon="book" title="This lesson isn’t open to you" body={state.why} />
       ) : (
         <EmptyState icon="book" title="Lesson not found" body="Choose a lesson from your classes or lessons list." />
       )}
@@ -54,6 +57,7 @@ function LiveLessonPage({ id, startAt }: { id: number | null; startAt?: number }
 function LiveTeacherLesson({ id, startAt }: { id: number; startAt?: number }) {
   const state = useTeacherLessonPage(id, startAt);
   useCountOpened('/learn/lesson', state.status === 'ready' && state.page.play.kind !== 'none' ? id : null);
+  useRecheckPlan(state.status === 'closed' && state.plan);
   if (state.status === 'loading') return <Loading label="Loading lesson" />;
   if (state.status === 'ready') {
     return (
@@ -82,7 +86,7 @@ export default function LessonScreen() {
   const mock = useMemo(() => mockData(), []);
   const lesson = lessonId(id);
   if ((!DESIGN_DATA || !mock) && lessonId(course) !== null && lesson !== null) return <LiveTeacherLesson key={lesson} id={lesson} startAt={secondsNamed(t)} />;
-  if (!DESIGN_DATA || !mock) return <LiveLessonPage id={lesson} startAt={secondsNamed(t)} />;
+  if (!DESIGN_DATA || !mock) return <LiveLessonPage key={lesson ?? ''} id={lesson} startAt={secondsNamed(t)} />;
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- design sample only; stripped from live builds
   const { sampleLessonPage } = require('@/mock/learner-lesson') as typeof import('@/mock/learner-lesson');
   return (

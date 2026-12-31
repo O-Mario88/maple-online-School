@@ -67,7 +67,7 @@ export function AuthPhoneTop() {
  * Draws a reference-sized layout (refWidth × refHeight) scaled to fit the
  * window both ways and centred, so the whole screen shows without scrolling.
  */
-export function FitScale({ refWidth, refHeight, children }: { refWidth: number; refHeight: number; children: ReactNode }) {
+export function FitScale({ refWidth, refHeight, extra = 0, children }: { refWidth: number; refHeight: number; /** How much taller than the design its content came out: the page then scrolls. */ extra?: number; children: ReactNode }) {
   const { width, height } = useWindowDimensions();
   const scale = Math.min(width / refWidth, height / refHeight);
   const scaled = useUiScaleRef(scale);
@@ -77,8 +77,8 @@ export function FitScale({ refWidth, refHeight, children }: { refWidth: number; 
   return (
     <PageScroll style={styles.fitScroll} contentContainerStyle={{ minHeight: height }}>
       <View style={styles.fitOuter}>
-        <View style={{ width: refWidth * scale, height: refHeight * scale }}>
-          <View ref={scaled} style={[styles.fitInner, { width: refWidth, height: refHeight, transform: [{ scale }] }]}>
+        <View style={{ width: refWidth * scale, height: (refHeight + extra) * scale }}>
+          <View ref={scaled} style={[styles.fitInner, { width: refWidth, height: refHeight + extra, transform: [{ scale }] }]}>
             <PageScale.Provider value={drawn}>{children}</PageScale.Provider>
           </View>
         </View>

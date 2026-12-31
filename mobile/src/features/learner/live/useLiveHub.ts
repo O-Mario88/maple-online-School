@@ -169,6 +169,12 @@ export function useLiveHub(hub: Hub, ops?: HubOps, startTab: TabKey = 'all') {
     /** Opens the payment for a place not paid for yet. */
     payFor: (booking: number) => router.push(`/checkout?booking=${booking}`),
     today: () => setDay(hub.now.day),
+    /** Every day's sessions on the month's calendar, from today. */
+    wholeMonth: () => {
+      setTab('all');
+      setView('month');
+      setDay(hub.now.day);
+    },
     shift: (n: number) => setDay((d) => (view === 'week' ? addDays(d, 7 * n) : addMonths(d, n))),
   };
 }

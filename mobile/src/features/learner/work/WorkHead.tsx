@@ -10,7 +10,7 @@ import type { IconName } from '@/lib/icons';
 import { Crumbs } from './Crumbs';
 import type { Workspace } from './useWorkspace';
 import { dueText, type PageTab, whenText } from './workspace';
-import { usePageTitle } from '@/components/ui';
+import { Badge, usePageTitle } from '@/components/ui';
 
 const TABS: readonly { key: PageTab; label: string; icon: IconName }[] = [
   { key: 'instructions', label: 'Instructions', icon: 'doc' },
@@ -68,6 +68,7 @@ export function WorkHead({ s, tab, onTab, phone }: { s: Workspace; tab: PageTab;
             <Text style={styles.kindText}>{work.kind}</Text>
           </View>
           <Due s={s} />
+          {work.late_seconds > 0 ? <Badge label="Handed in late" tone="warning" /> : null}
         </View>
         <Progress s={s} phone={phone} />
       </View>

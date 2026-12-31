@@ -172,7 +172,6 @@ export function StructurePanel({ b }: { b: Builder }) {
               onPress={() => b.toggleModule(m.id)}
               accessibilityRole="button"
               accessibilityState={{ expanded: isOpen }}
-              accessibilityLabel={`Module ${mi + 1}: ${m.title}, ${m.lessons.length} lessons`}
             >
               <Icon
                 name={isOpen ? "chevronDown" : "chevronRight"}
@@ -204,7 +203,7 @@ export function StructurePanel({ b }: { b: Builder }) {
                         onPress={() => b.select(l.id)}
                         accessibilityRole="button"
                         accessibilityState={{ selected: on }}
-                        accessibilityLabel={`Edit lesson ${mi + 1}.${li + 1}: ${l.title}`}
+                        accessibilityHint="Edit this lesson"
                       >
                         {l.kind === "quiz" ? (
                           <View style={styles.quizIcon}>

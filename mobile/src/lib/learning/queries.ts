@@ -20,6 +20,10 @@ function fail(error: { detail?: string } | undefined, fallback: string): never {
   throw new Error(error?.detail ?? fallback);
 }
 
+/** Maple's answer that a paper needs a plan: the learner's month of free papers is used up. */
+export class PlanNeeded extends Error {}
+const PLAN_NEEDED_STATUS = 402;
+
 export function useAssignments() {
   return useQuery({
     queryKey: KEYS.assignments,
@@ -165,7 +169,8 @@ export function usePracticePaper(id: number | null) {
     queryKey: [...KEYS.practicePapers, id],
     enabled: id !== null,
     queryFn: async () => {
-      const { data, error } = await api.GET('/api/v1/learner/practice-papers/{id}/', { params: { path: { id: id ?? 0 } } });
+      const { data, error, response } = await api.GET('/api/v1/learner/practice-papers/{id}/', { params: { path: { id: id ?? 0 } } });
+      if (response.status === PLAN_NEEDED_STATUS) throw new PlanNeeded(error?.detail ?? 'Choose a plan to open this paper.');
       if (error || !data) fail(error, 'Could not load this practice paper.');
       return data;
     },
@@ -220,6 +225,26 @@ export function useAnswerPracticeQuestion() {
     if (error || !data) fail(error, 'Could not mark this answer.');
     return data;
   }, []);
+}
+
+/** Keeps the open question and the flags of the sitting under way, so a page opened again has them. */
+export function useKeepSittingPlace() {
+  return useCallback(async ({ id, flagged, ...rest }: { id: number } & SittingPlace) => {
+    const { error } = await api.PUT('/api/v1/learner/practice-papers/{id}/place/', { params: { path: { id } }, body: { ...rest, flagged: [...(flagged ?? [])] } });
+    if (error) fail(error, 'Could not keep your flags.');
+  }, []);
+}
+
+/** A sitting the learner finished, or one on a paper Maple has withdrawn, with their answers and the open solutions. */
+export function usePracticeSitting(paper: number, attempt: number) {
+  return useQuery({
+    queryKey: [...KEYS.practicePapers, paper, 'attempt', attempt],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/learner/practice-papers/{id}/attempts/{attempt}/', { params: { path: { id: paper, attempt } } });
+      if (error || !data) fail(error, 'Could not open this paper again.');
+      return data;
+    },
+  });
 }
 
 /** Starts a timed mock of a paper, or reads the clock of the one under way: the seconds left on the server's clock. */

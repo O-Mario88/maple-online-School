@@ -9,6 +9,7 @@ import { Maple, Space } from '@/constants/maple';
 import { WorkButton } from '@/features/learner/work/WorkButton';
 import { card } from '@/features/learner/work/work-style';
 
+import { AttemptsCard } from './AttemptsCard';
 import { AnnotatedWork } from './AnnotatedWork';
 import { BreakdownCard, Points } from './Breakdown';
 import { LookBack } from './LookBack';
@@ -111,6 +112,7 @@ export function MarkedPage({ work, actions }: { work: MarkedPageData; actions: M
     <PageScroll style={styles.page} contentContainerStyle={[styles.content, phone && styles.contentPhone]} keyboardShouldPersistTaps="handled">
       <MarkedHead work={work} tab={tab} onTab={onTab} wide={wide} phone={phone} />
       {body[tab]()}
+      {tab === 'overview' ? <AttemptsCard work={work} onHandIn={onHandIn} /> : null}
       {work.thinking && tab === 'overview' ? <LookBack thinking={work.thinking} onKeep={actions.reflect} phone={phone} /> : null}
       <NextSteps work={work} actions={actions} onPractice={() => onTab('practice')} wide={wide} phone={phone} />
     </PageScroll>

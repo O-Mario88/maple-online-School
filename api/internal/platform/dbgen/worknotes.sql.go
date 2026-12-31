@@ -521,6 +521,52 @@ func (q *Queries) TellWorkLearners(ctx context.Context, arg TellWorkLearnersPara
 	return err
 }
 
+const workMarkers = `-- name: WorkMarkers :many
+WITH work AS (
+    SELECT at.learner_id, a.subject_id, a.class_level_id, a.created_by, a.origin, a.institution_id
+    FROM activity_attempts at JOIN learning_activities a ON a.id = at.activity_id WHERE at.id = $1
+), setter AS (
+    SELECT w.created_by AS id FROM work w WHERE w.origin = 'school' AND works_at(w.created_by, w.institution_id)
+), teachers AS (
+    SELECT c.teacher_id AS id FROM work w JOIN classes_classenrollment e ON e.student_id = w.learner_id AND e.status = 'active'
+        JOIN classes_class c ON c.id = e.enrolled_class_id
+        WHERE teaches_learner_subject(c.teacher_id, w.learner_id, w.subject_id)
+    UNION SELECT t.teacher_id FROM work w JOIN classes_classenrollment e ON e.student_id = w.learner_id AND e.status = 'active'
+        JOIN scheduling_timetableslot t ON t.assigned_class_id = e.enrolled_class_id AND t.is_active
+        WHERE teaches_learner_subject(t.teacher_id, w.learner_id, w.subject_id)
+    UNION SELECT asm.created_by_id FROM work w JOIN assessments_submission sub ON sub.student_id = w.learner_id
+        JOIN assessments_assessment asm ON asm.id = sub.assessment_id
+        JOIN curriculum_topic tp ON tp.id = asm.topic_id AND tp.subject_id = w.subject_id AND tp.class_level_id = w.class_level_id
+        WHERE NOT EXISTS (SELECT 1 FROM institutions_institutionmembership m WHERE m.user_id = w.learner_id AND m.status = 'active')
+)
+SELECT u.id FROM accounts_user u
+WHERE u.is_active AND (u.id IN (SELECT id FROM setter)
+                       OR (NOT EXISTS (SELECT 1 FROM setter) AND u.id IN (SELECT id FROM teachers)))
+ORDER BY u.id
+`
+
+// Who is told that an activity's work is handed in: the teacher who set it while they work at its school, else the
+// learner's own teachers of its subject. An independent learner's goes to the teachers who set them work in it.
+func (q *Queries) WorkMarkers(ctx context.Context, attempt int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, workMarkers, attempt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const workSetDetails = `-- name: WorkSetDetails :one
 
 SELECT a.title, a.due_at, a.opens_at, COALESCE(u.full_name, '')::text AS teacher

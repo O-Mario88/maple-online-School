@@ -10,7 +10,7 @@ const { chromium } = createRequire(import.meta.url)(PW);
 const [part, parts] = process.argv[2].split('of').map(Number); const only = process.argv[3]?.split(',');
 const LAPTOP = [[1440, 900], [1280, 800], [1024, 768], [720, 450]]; const TOUCH = [[390, 844], [360, 740], [320, 640], [768, 1024], [1180, 820]];
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']; const CAP = 20_000;
-const out = path.join(ACC, 'results/looks'); fs.mkdirSync(path.join(out, 'shots'), { recursive: true });
+const out = path.join(ACC, process.env.OUT ?? 'results/looks'); fs.mkdirSync(path.join(out, 'shots'), { recursive: true });
 const file = path.join(out, `looks.${only ? only.join('-') : 'seed'}.${part}of${parts}.jsonl`); fs.writeFileSync(file, '');
 const pages = JSON.parse(fs.readFileSync(path.join(ACC, process.env.PAGES ?? 'pages.json'), 'utf8'));
 const jobs = Object.entries(pages).filter(([a]) => !only || only.includes(a)).flatMap(([actor, list]) => list.map((url) => ({ actor, url }))).filter((_, i) => i % parts === part);

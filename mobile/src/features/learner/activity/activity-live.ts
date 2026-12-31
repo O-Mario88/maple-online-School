@@ -82,6 +82,7 @@ function stepsOf(guidance: LearnerActivity['guidance']): WorkStep[] {
 function supportOf(guidance: LearnerActivity['guidance']): Support {
   if (!guidance) return FULL_SUPPORT;
   return {
+    exam: guidance.mode === 'exam',
     folded: guidance.mode === 'light',
     strategies: guidance.strategies,
     explainStrategy: guidance.explain_strategy,

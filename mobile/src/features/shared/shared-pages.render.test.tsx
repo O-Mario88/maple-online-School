@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { ShellContext } from '@/components/ui/screen';
 
@@ -22,8 +22,6 @@ jest.mock('expo-router', () => ({
 import CheckoutScreen from '@/app/(app)/checkout';
 // eslint-disable-next-line import/first -- load after mocks
 import ReportConcernScreen from '@/app/(app)/report-concern';
-// eslint-disable-next-line import/first -- load after mocks
-import { resolveSharedAssets, useSharedClassroom } from './shared-pages-api';
 
 function wrap(ui: React.ReactElement) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
@@ -37,12 +35,6 @@ function wrap(ui: React.ReactElement) {
 describe('Live Shared Checkout & Report Concern', () => {
   beforeEach(() => {
     mockFetch.mockReset();
-  });
-
-  it('resolves classroom asset URLs recursively', () => {
-    expect(resolveSharedAssets({ photo: '/api/v1/site/assets/classroom/t1.png' }, 'http://api/')).toEqual({
-      photo: { uri: 'http://api/api/v1/site/assets/classroom/t1.png' },
-    });
   });
 
   it('loads checkout config from Go API and submits mobile money payment', async () => {
@@ -94,16 +86,5 @@ describe('Live Shared Checkout & Report Concern', () => {
     await waitFor(() => {
       expect(mockFetch.mock.calls.some(([r]) => (r as Request).url.endsWith('/api/v1/shared/concerns/'))).toBe(true);
     });
-  });
-  it('reads the live classroom with the learner\'s sign-in, because the API only answers signed-in people', async () => {
-    const room = { slug: 'p7-maths-revision-bootcamp', room: { title: 'P7 Maths' }, live_messages: [] };
-    mockFetch.mockResolvedValueOnce(new Response(JSON.stringify(room), { status: 200 }));
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
-    const { result } = await renderHook(() => useSharedClassroom('p7-maths-revision-bootcamp'), {
-      wrapper: ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>,
-    });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    const [request] = mockFetch.mock.calls[0] as [Request];
-    expect(request.url).toBe('http://test-api/api/v1/shared/classroom/p7-maths-revision-bootcamp/');
   });
 });

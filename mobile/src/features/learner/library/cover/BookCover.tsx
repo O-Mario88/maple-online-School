@@ -7,7 +7,7 @@
 import { Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg from 'react-native-svg';
 
-import { CoverPalette } from '@/constants/palette';
+import { CoverPalette } from '@/constants/cover-palette';
 import { cardTitle, shortLevel } from '@/lib/library/explore';
 import type { ShelfType } from '@/lib/library/hub';
 

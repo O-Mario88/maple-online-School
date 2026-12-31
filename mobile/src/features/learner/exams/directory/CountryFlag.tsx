@@ -4,7 +4,7 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import { Icon } from '@/components/icon';
 import { Maple } from '@/constants/maple';
-import { Palette as P } from '@/constants/palette';
+import { FlagPalette as P } from '@/constants/flag-palette';
 
 /** Every flag is drawn on the same 90 by 60 field. */
 const W = 90;

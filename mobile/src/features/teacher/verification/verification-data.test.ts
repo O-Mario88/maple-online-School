@@ -1,4 +1,4 @@
-import { submitStep, uploadedLabel, verificationFromApi } from './verification-data';
+import { submitStep, uploadsClosed, uploadedLabel, verificationFromApi } from './verification-data';
 
 const profile = { name: 'Sarah N.', username: '@sarahn', roleTitle: 'Mathematics Teacher & Online Tutor', avatar: undefined };
 
@@ -107,4 +107,11 @@ describe('submitStep', () => {
     expect(submitStep(view({ status: 'submitted', missing: [] }), true).openApplication).toBe(false);
     expect(submitStep(view({ status: 'approved', missing: [] }), true).message).toBe("You're a Verified Educator.");
   });
+});
+
+it('closes the upload boxes once the documents are with Maple, and says what to do instead', () => {
+  expect(uploadsClosed('draft')).toBeNull();
+  expect(uploadsClosed('declined')).toBeNull();
+  expect(uploadsClosed('submitted')).toMatch(/with our team/);
+  expect(uploadsClosed('approved')).toMatch(/approved your documents\. Contact support/);
 });

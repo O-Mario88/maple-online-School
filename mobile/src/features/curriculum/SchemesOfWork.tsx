@@ -14,13 +14,25 @@ import { schemeSchools } from '@/lib/roles';
  * subject from the verified curriculum, and its headteacher, deputy and director of studies approve them. Shown
  * only to a school's teachers and leaders; the server refuses anyone else.
  */
-export function SchemesOfWork({ onOpen }: { onOpen: (id: number) => void }) {
+interface SchemesProps {
+  onOpen: (id: number) => void;
+  /** A button elsewhere on the page asks for the new-scheme form (audit A90). */
+  starting?: boolean;
+  /** The form that button opened has closed. */
+  onStarted?: () => void;
+}
+
+export function SchemesOfWork({ onOpen, starting = false, onStarted }: SchemesProps) {
   const me = useMe();
   const writes = me.data ? schemeSchools(me.data.memberships).length > 0 : false;
   const page = useSchemes(writes);
   const [creating, setCreating] = useState(false);
   if (!writes) return null;
   const groups = groupSchemes(page.data?.schemes ?? []);
+  const close = () => {
+    setCreating(false);
+    onStarted?.();
+  };
   const choices = page.data?.choices ?? [];
   const manySchools = choices.length > 1;
 
@@ -41,11 +53,11 @@ export function SchemesOfWork({ onOpen }: { onOpen: (id: number) => void }) {
         ) : null}
       </FormCard>
       <NewSchemeSheet
-        visible={creating}
+        visible={creating || starting}
         choices={choices}
-        onClose={() => setCreating(false)}
+        onClose={close}
         onCreated={(id) => {
-          setCreating(false);
+          close();
           onOpen(id);
         }}
       />

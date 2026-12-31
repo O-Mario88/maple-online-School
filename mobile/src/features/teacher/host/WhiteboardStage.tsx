@@ -140,7 +140,7 @@ export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mute
             </Pressable>
 
             {/* Image tool */}
-            <Pressable
+            <Pressable accessibilityRole="button" accessibilityState={{ selected: activeTool === 'image' }} accessibilityLabel="Add a picture"
               style={[s.toolBtn, activeTool === 'image' && s.toolBtnOn]}
               onPress={() => {
                 setActiveTool('image');
@@ -185,7 +185,7 @@ export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mute
           <View style={{ flex: 1 }} />
 
           {/* Zoom pill + Expand */}
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={s.zoomPill}
             onPress={() => setZoom((z) => (z === 100 ? 125 : z === 125 ? 90 : 100))}>
             <Icon name="search" size={11} color={Maple.secondary} />
@@ -321,12 +321,12 @@ export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mute
                 {pdfPage} / {pdf.totalPages}
               </Text>
               <View style={s.pdfNavBtns}>
-                <Pressable
+                <Pressable accessibilityRole="button" accessibilityLabel="Previous page"
                   style={s.pdfNavBtn}
                   onPress={() => setPdfPage((p) => Math.max(1, p - 1))}>
                   <Icon name="chevronLeft" size={10} color={Maple.body} />
                 </Pressable>
-                <Pressable
+                <Pressable accessibilityRole="button" accessibilityLabel="Next page"
                   style={s.pdfNavBtn}
                   onPress={() => setPdfPage((p) => Math.min(pdf.totalPages, p + 1))}>
                   <Icon name="chevronRight" size={10} color={Maple.body} />
@@ -353,13 +353,13 @@ export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mute
 
             {/* PDF Bottom Controls */}
             <View style={s.pdfFooter}>
-              <Pressable style={s.pdfFooterBtn} onPress={() => setZoom((z) => Math.min(150, z + 10))}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Zoom in" style={s.pdfFooterBtn} onPress={() => setZoom((z) => Math.min(150, z + 10))}>
                 <Icon name="search" size={12} color={Maple.body} />
               </Pressable>
-              <Pressable style={s.pdfFooterBtn} onPress={() => setZoom((z) => Math.max(75, z - 10))}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Zoom out" style={s.pdfFooterBtn} onPress={() => setZoom((z) => Math.max(75, z - 10))}>
                 <Icon name="minus" size={12} color={Maple.body} />
               </Pressable>
-              <Pressable
+              <Pressable accessibilityRole="button" accessibilityLabel="Go to the next page"
                 style={s.pdfFooterBtn}
                 onPress={() => setPdfPage((p) => Math.min(pdf.totalPages, p + 1))}>
                 <Icon name="arrowRight" size={12} color={Maple.body} />
@@ -376,9 +376,11 @@ export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mute
           <View style={[s.teacherTile, s.phoneTeacherTile]}>
             <TeacherPicture source={h.teacherVideo} onOpenRoom={onOpenRoom} />
             <View style={s.teacherTileBar}>
-              <View style={s.micBadgeGreen}>
-                <Icon name="mic" size={10} color={Maple.surface} />
-              </View>
+              {onOpenRoom ? null : (
+                <View style={s.micBadgeGreen}>
+                  <Icon name="mic" size={10} color={Maple.surface} />
+                </View>
+              )}
               <Text style={s.teacherTileName}>You (Teacher)</Text>
             </View>
           </View>
@@ -411,9 +413,11 @@ export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mute
                 <Text style={s.tileDots}>⋮</Text>
               </View>
               <View style={s.teacherTileBar}>
-                <View style={s.micBadgeGreen}>
-                  <Icon name="mic" size={10} color={Maple.surface} />
-                </View>
+                {onOpenRoom ? null : (
+                  <View style={s.micBadgeGreen}>
+                    <Icon name="mic" size={10} color={Maple.surface} />
+                  </View>
+                )}
                 <Text style={s.teacherTileName}>You (Teacher)</Text>
                 <View style={{ flex: 1 }} />
                 <Text style={s.tileMoreDots}>•••</Text>
@@ -484,15 +488,17 @@ function StudentVideoTile({
   onPress: () => void;
 }) {
   return (
-    <Pressable style={s.studentTile} onPress={onPress}>
+    <Pressable accessibilityRole="button" style={s.studentTile} onPress={onPress} disabled={tile.micKnown === false}>
       <Image decorative source={tile.photo} style={s.tileImg} contentFit="cover" />
       <View style={s.tileTopMenuSmall}>
         <Text style={s.tileDotsSmall}>⋮</Text>
       </View>
       <View style={s.studentTileBar}>
-        <View style={[s.micBadgeSmall, muted ? s.micBadgeRed : s.micBadgeGreen]}>
-          <Icon name={muted ? 'micOff' : 'mic'} size={8} color={Maple.surface} />
-        </View>
+        {tile.micKnown === false ? null : (
+          <View style={[s.micBadgeSmall, muted ? s.micBadgeRed : s.micBadgeGreen]}>
+            <Icon name={muted ? 'micOff' : 'mic'} size={8} color={Maple.surface} />
+          </View>
+        )}
         {tile.videoOff ? (
           <View style={[s.micBadgeSmall, s.micBadgeRed]} accessibilityRole="image" accessibilityLabel={`${tile.name}: video off, as their family asked`} accessible>
             <Icon name="videoOff" size={8} color={Maple.surface} />

@@ -3,8 +3,10 @@ package schoolreportcards
 import (
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/pdfdoc"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/qrcode"
 )
 
 const (
@@ -12,6 +14,8 @@ const (
 	colGrade   = 320
 	colComment = 370
 	labelWidth = 110
+	// The QR code is 22 mm across, large enough for a phone's camera on a printed card.
+	qrSide = 64
 )
 
 // cardPDF is GET cards/{student}.pdf: the design's Download PDF, the card as an A4 page.
@@ -21,24 +25,24 @@ func (h *Handler) cardPDF(w http.ResponseWriter, r *http.Request) {
 		answer(w, "card pdf", err)
 		return
 	}
-	writePDF(w, c)
+	writePDF(w, c, h.appURL)
 }
 
-func writePDF(w http.ResponseWriter, c cardJSON) {
+func writePDF(w http.ResponseWriter, c cardJSON, app string) {
 	w.Header().Set("Content-Type", "application/pdf")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s %s report card.pdf"`, safeName(c.Learner.Name), safeName(c.Term)))
-	_, _ = w.Write(cardDocument(c))
+	_, _ = w.Write(cardDocument(c, app))
 }
 
 // cardDocument lays out one card: the heading, the learner, each subject, the result, the comment and the sign-offs.
-func cardDocument(c cardJSON) []byte {
+func cardDocument(c cardJSON, app string) []byte {
 	p := pdfdoc.New()
-	drawCard(p, c)
+	drawCard(p, c, app)
 	return p.Bytes()
 }
 
-// drawCard writes the card from the current line down.
-func drawCard(p *pdfdoc.Pages, c cardJSON) {
+// drawCard writes the card from the current line down. app is where its QR code opens Maple's check of the card.
+func drawCard(p *pdfdoc.Pages, c cardJSON, app string) {
 	x := pdfdoc.MarginX
 	p.Text(x, c.School, true, 18)
 	p.Next(24)
@@ -61,9 +65,9 @@ func drawCard(p *pdfdoc.Pages, c cardJSON) {
 	p.Text(colMark, "Marks", true, 10)
 	p.Text(colGrade, "Grade", true, 10)
 	p.Text(colComment, "Comment", true, 10)
-	p.Next(6)
-	p.Rule()
 	p.Next(pdfdoc.LineGap)
+	p.Rule()
+	p.Next(4)
 	for _, s := range c.Subjects {
 		p.Text(x, s.Name, false, 10)
 		p.Text(colMark, formatMark(s.Mark), false, 10)
@@ -116,9 +120,15 @@ func drawCard(p *pdfdoc.Pages, c cardJSON) {
 	}
 	if c.Verification != "" {
 		p.Next(16)
+		p.Keep(qrSide)
+		if code, err := qrcode.Encode(strings.TrimRight(app, "/") + c.VerifyPath); err == nil {
+			p.Squares(pdfdoc.PageW-pdfdoc.MarginX-qrSide, qrSide, code)
+		}
 		p.Text(x, "Maple Learning Passport", true, 10)
 		p.Next(pdfdoc.LineGap)
-		p.Text(x, "Verification ID "+c.Verification+", checked at Maple's verify page.", false, 10)
+		p.Text(x, "Verification ID "+c.Verification, false, 10)
+		p.Next(pdfdoc.LineGap)
+		p.Text(x, "Scan the code, or enter the ID on Maple's verify page, to check this card.", false, 9)
 		p.Next(pdfdoc.LineGap)
 	}
 }

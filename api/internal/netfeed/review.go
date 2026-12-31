@@ -28,6 +28,7 @@ const (
 	reminderKind     = "network_reminder"
 	questionKind     = "network_question"
 	feedbackKind     = "network_feedback"
+	moderationKind   = "network_post"
 	// Where a reminded learner answers: their School Network learning space.
 	reminderLink       = "/network/learning"
 	keyConceptsProblem = "List up to 6 key concepts, each under 40 characters."

@@ -213,6 +213,7 @@ function idleNote(s: ExamState, chosen: boolean): string {
     const marked = written && chosen && s.teacherMarks ? ' Your teacher marks this answer.' : '';
     return `${chosen ? 'Handed in' : 'Not answered'}.${marked} The solution opens ${s.held.opensOn.includes('T') ? 'at' : 'on'} ${opensWords(s.held.opensOn)}.`;
   }
+  if (s.done && s.finished) return chosen ? 'Your answer is kept.' : 'Not answered.';
   if (s.done) return chosen ? 'Handed in. The marks are on their way.' : 'Not answered.';
   if (!s.mock && written) return 'Write your answer, then compare it with the marking guide.';
   if (!s.mock) return 'Choose an answer, then Check Answer to see it marked.';
@@ -234,7 +235,7 @@ export function AnswerBox({ s, phone = false }: { s: ExamState; phone?: boolean 
   if (q.kind === 'written')
     return (
       <View style={[styles.answer, styles.answerIdle, phone && styles.answerP]}>
-        <Text style={styles.answerSub}>{s.teacherMarks ? 'Your teacher marks this answer with the marking scheme.' : 'Compare your answer with the marking scheme and see which marks you earned.'}</Text>
+        <Text style={styles.answerSub}>{s.finished?.says ? 'Your teacher marked this answer with the marking scheme.' : s.teacherMarks ? 'Your teacher marks this answer with the marking scheme.' : 'Compare your answer with the marking scheme and see which marks you earned.'}</Text>
       </View>
     );
   const right = chosen === q.answer;

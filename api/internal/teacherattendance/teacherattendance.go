@@ -64,6 +64,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathRegister, h.get)
 		r.Put(pathSession, h.save)
 		r.Get(pathReport, h.report)
+		r.Get(pathReview, h.review)
 	})
 }
 

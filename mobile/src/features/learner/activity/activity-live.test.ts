@@ -477,7 +477,7 @@ describe('the marked result, as the Results & Feedback tab draws it', () => {
     const view = viewFromApi('class-49', read({ attempt: marked(both), guidance }), BASE);
 
     expect(view.steps.map((s) => s.prompt)).toEqual(['Which costs matter?', '', '', 'Is your choice safe?']);
-    expect(view.support).toEqual({ folded: true, strategies: ['table', 'own'], explainStrategy: true, checks: ['answered'], taskPrompts: ['Include transport.'], required: ['understand'], files: [] });
+    expect(view.support).toEqual({ exam: false, folded: true, strategies: ['table', 'own'], explainStrategy: true, checks: ['answered'], taskPrompts: ['Include transport.'], required: ['understand'], files: [] });
     expect(view.results?.reflectionPrompt).toBe('What surprised you?');
     // A Reflect prompt already answered before hand-in is not asked again after marking.
     expect(viewFromApi('class-49', read({ attempt: marked(both), guidance: guide(steps) }), BASE).results?.reflectionPrompt).toBe('What would you do differently next time?');

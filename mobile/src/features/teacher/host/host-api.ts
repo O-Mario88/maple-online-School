@@ -4,6 +4,7 @@ import { Linking, Share } from 'react-native';
 
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
+import { NO_ROOM_LINK } from '@/lib/lessons/room';
 import { toast } from '@/lib/toast';
 
 type Console = components['schemas']['LiveHostConsole'];
@@ -11,6 +12,7 @@ type Session = components['schemas']['LiveSession'];
 
 const NOT_FOUND = 404;
 const FORBIDDEN = 403;
+const ROSTER_REFRESH_MS = 30_000;
 
 /** The teacher's scheduled sessions, then all of them, for choosing the one to open. */
 export function useHostSessions(enabled: boolean) {
@@ -33,6 +35,8 @@ export function useHostConsole(id: number | null) {
   return useQuery({
     queryKey: ['live-sessions', id, 'host'],
     enabled: id !== null,
+    // Learners come in while the class runs.
+    refetchInterval: ROSTER_REFRESH_MS,
     queryFn: async (): Promise<Console | null> => {
       const { data, error, response } = await api.GET('/api/v1/live-sessions/live-session/{id}/host/', { params: { path: { id: id as number } } });
       if (response.status === NOT_FOUND || response.status === FORBIDDEN) return null;
@@ -67,7 +71,7 @@ export function useEndClass(id: number | null) {
 /** Opens a link, saying so when the device can't. */
 export async function openLink(href: string | null | undefined): Promise<void> {
   if (!href) {
-    toast('This session has no room link yet. Add one in the Teaching Calendar.');
+    toast(NO_ROOM_LINK);
     return;
   }
   try {
@@ -80,7 +84,7 @@ export async function openLink(href: string | null | undefined): Promise<void> {
 /** Copies the room link on the web, or offers it to share on a phone. */
 export async function shareLink(href: string | null | undefined): Promise<void> {
   if (!href) {
-    toast('This session has no room link yet. Add one in the Teaching Calendar.');
+    toast(NO_ROOM_LINK);
     return;
   }
   if (typeof navigator !== 'undefined' && navigator.clipboard) {

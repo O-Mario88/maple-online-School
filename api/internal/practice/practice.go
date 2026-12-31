@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/academic"
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
@@ -155,11 +156,12 @@ func AttemptTitle(exam, subject string, year int, paper string) string {
 
 type Handler struct {
 	pool        *pgxpool.Pool
+	gate        *access.Gate
 	requireUser func(http.Handler) http.Handler
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
-	return &Handler{pool: pool, requireUser: requireUser}
+	return &Handler{pool: pool, gate: access.NewGate(pool), requireUser: requireUser}
 }
 
 func (h *Handler) Mount(r chi.Router) {
@@ -177,24 +179,30 @@ var errNotFound = errors.New("practice paper not found")
 // curriculumOf is the curriculum the learner's request is for (docs/global-curriculum.md, G4): 0 while they have
 // none, which leaves only the papers for any curriculum. A curriculum they don't study is academic.ErrNotYours.
 func (h *Handler) curriculumOf(r *http.Request) (int64, error) {
+	curriculum, _, err := h.studying(r)
+	return curriculum, err
+}
+
+// studying is curriculumOf with the level of education the learner is at in it.
+func (h *Handler) studying(r *http.Request) (curriculum, level int64, err error) {
 	c, err := academic.Resolve(r.Context(), dbgen.New(h.pool), identity.UserFrom(r.Context()).ID, academic.Requested(r))
 	switch {
 	case errors.Is(err, academic.ErrChooseCurriculum):
-		return 0, nil
+		return 0, 0, nil
 	case err != nil:
-		return 0, err
+		return 0, 0, err
 	}
-	return c.Academic.CurriculumID, nil
+	return c.Academic.CurriculumID, c.Academic.EducationLevelID, nil
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
-	curriculum, err := h.curriculumOf(r)
+	curriculum, level, err := h.studying(r)
 	if err != nil {
 		academic.WriteError(w, err)
 		return
 	}
 	rows, err := dbgen.New(h.pool).PublishedPracticePapers(r.Context(), dbgen.PublishedPracticePapersParams{
-		UserID: identity.UserFrom(r.Context()).ID, CurriculumID: curriculum,
+		UserID: identity.UserFrom(r.Context()).ID, CurriculumID: curriculum, EducationLevelID: level,
 	})
 	if err != nil {
 		serverError(w, fmt.Errorf("read the practice papers: %w", err))
@@ -224,6 +232,9 @@ func (h *Handler) paper(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	paper, err := h.theirs(r.Context(), identity.UserFrom(r.Context()).ID, id, curriculum)
+	if err == nil && !h.gate.Admit(w, r, access.KindPaper, id) {
+		return
+	}
 	if err == nil {
 		err = h.closeOver(r.Context(), identity.UserFrom(r.Context()).ID, paper)
 	}

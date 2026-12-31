@@ -45,7 +45,7 @@ import { subjectSlug } from './subject-nav';
 import { ActivityRow, ExerciseRow, Heading, PaperRow, ProjectRow, RowList } from './SubjectParts';
 import { SubjectResourcesHub } from './SubjectResourcesHub';
 import { StatusMark, statusLabel } from './SubjectShelves';
-import { openResource, useProgress, useSubjectTopic } from './subjects-api';
+import { openResource, useProgress, useSatPapers, useSubjectTopic } from './subjects-api';
 import { SubjectWorkspaceHeader } from './SubjectWorkspaceHeader';
 import {
   buildSubjectCatalog,
@@ -822,7 +822,7 @@ function TopicsIndexView({
     <View style={st.panel}>
       <Heading icon="layers" title="Topics & Terms" />
       <Type role="bodySecondary">
-        Select any topic to open its structured A4 reading notes, verified learning outcomes, 7-step learning journey and linked activities.
+        Select any topic to open its notes, learning outcomes, 7-step learning journey and linked activities.
       </Type>
       {visibleGroups.length === 0 ? (
         <EmptyState
@@ -1042,6 +1042,7 @@ function AssessmentsTabView({
   page: SubjectPage;
   papers: ReturnType<typeof papersFor>;
 }) {
+  const sat = useSatPapers();
   return (
     <View style={st.panel}>
       <Heading
@@ -1070,7 +1071,7 @@ function AssessmentsTabView({
       ) : (
         <RowList>
           {papers.map((p) => (
-            <PaperRow key={p.id} paper={p} />
+            <PaperRow key={p.id} paper={p} sat={sat.has(p.id)} />
           ))}
         </RowList>
       )}

@@ -106,6 +106,15 @@ func TestMarkExerciseMarksWhatHasOneRightAnswer(t *testing.T) {
 	}
 }
 
+// 8,000, 8 000 and 8000 are one answer; a list of numbers is not one number.
+func TestAShortAnswersThousandsMayBeSetApart(t *testing.T) {
+	for given, want := range map[string]string{"UGX 8,000": "ugx 8000", "1 250 000.5": "1250000.5", "8000.": "8000", "2, 4, 6": "2, 4, 6", "12,5": "12,5", "3,4000": "3,4000"} {
+		if got := normalise(given); got != want {
+			t.Errorf("%q reads as %q, want %q", given, got, want)
+		}
+	}
+}
+
 func TestMarkExerciseNeedsEveryQuestionAnswered(t *testing.T) {
 	qs := fractionQuestions()
 	full := map[string]Answer{"1": {Choice: ptr(0)}, "2": {Text: "x"}, "3": {Number: ptr(1.0)}, "4": {Matches: []string{"0.25", "0.5"}}, "5": {Text: "y"}}

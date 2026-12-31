@@ -240,3 +240,21 @@ func TestTheSchoolsAcademicConversationIsATeachersNote(t *testing.T) {
 		t.Errorf("the teacher's words only: %v", notes)
 	}
 }
+
+// The conversations of the parent's Messages page count too (acceptance audit A106): the last thing the teacher wrote in
+// each about this child, and not what the parent wrote or what another child's teacher did.
+func TestATeachersMessageToTheParentIsANoteWhereverItIsKept(t *testing.T) {
+	f := newFamilies(t)
+	parent := f.w.Person("parent", "", 0)
+	f.w.LinkParent(parent, f.student, "approved")
+	f.exec(t, `UPDATE accounts_user SET full_name = 'Liam Okot' WHERE id = $1`, f.student)
+	for key, child := range map[string]string{"sarah": "Liam (O-Level)", "james": "Stella (Primary)"} {
+		thread := f.id(t, `INSERT INTO parent_message_threads (parent_user_id, thread_key, kind, name, subject, child_label) VALUES ($1, $2, 'teacher', 'Teacher ' || $2, 'Mathematics', $3) RETURNING id`, parent, key, child)
+		f.exec(t, `INSERT INTO parent_chat_messages (thread_id, sender_side, body, time_label, sort_order) VALUES
+			($1, 'teacher', 'First.', '9:00 AM', 1), ($1, 'teacher', 'He is doing well.', '10:12 AM', 2), ($1, 'me', 'Thank you.', '10:20 AM', 3)`, thread)
+	}
+	notes := rowsOf(f.academicsOf(t, parent, ""), "teacher_notes")
+	if len(notes) != 1 || notes[0]["text"] != "He is doing well." || notes[0]["teacher"] != "Teacher sarah" || notes[0]["date"] != "10:12 AM" || notes[0]["role"] != "Mathematics "+noteRole {
+		t.Errorf("the teacher's last words about Liam: %v", notes)
+	}
+}

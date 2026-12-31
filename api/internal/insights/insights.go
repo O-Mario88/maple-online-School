@@ -19,6 +19,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
+	"github.com/O-Mario88/maple-online-School/api/internal/messages"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/support"
@@ -194,8 +195,8 @@ func (s *PostgresStore) Intervene(ctx context.Context, viewer int64, viewerName 
 		return Intervention{}, fmt.Errorf("record intervention: %w", err)
 	}
 	if in.Kind == kindParentNote {
-		note := inbox.Note{Kind: "teacher_message", Title: "A message from " + viewerName + " (" + c.Title + ")", Body: in.Note, Link: "/"}
-		if err := inbox.NotifyParents(ctx, q, in.Student, note); err != nil {
+		note := inbox.Note{Kind: "teacher_message", Title: "A message from " + viewerName + " (" + c.Title + ")", Body: in.Note}
+		if err := messages.TellHome(ctx, tx, viewer, c.InstitutionID, in.Student, "Message about "+c.Title, in.Note, note); err != nil {
 			return Intervention{}, err
 		}
 	}

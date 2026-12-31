@@ -7,7 +7,7 @@ import { type CmdMe, CommandDesk, CmdHead, CommandPhone } from '@/features/comma
 import { CHART } from '@/features/command/kit/tokens';
 import { advance, COUNTRIES, isBottomUp, nextAction, type Stage, stageCounts } from '@/features/command/logic/institutions';
 import { Pill } from '@/features/portal/PortalParts';
-import { BLUE, BODY, GREEN, LINE, NAVY, type Tone, WHITE } from '@/features/portal/tokens';
+import { BLUE, BODY, LINE, NAVY, type Tone, WHITE } from '@/features/portal/tokens';
 import { Cell, type Column, DataTable, PageHead, Search, useChoice, useSelection } from '@/features/school/kit/AdminKit';
 import { toast } from '@/lib/toast';
 import type { SchoolRow } from '@/mock/command-center/institutions';
@@ -398,8 +398,8 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendText: { fontSize: 11.5, color: BODY },
   dot: { width: 9, height: 9, borderRadius: 5 },
-  funnelRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  funnelLegend: { flex: 1, gap: 6 },
+  funnelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  funnelLegend: { flexGrow: 1, flexShrink: 1, flexBasis: 150, gap: 6 },
   funnelItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 7 },
   funnelLabel: { fontSize: 12.5, fontWeight: '600', color: NAVY },
   funnelSub: { fontSize: 11.5, color: BODY },
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
   regionHead: { fontSize: 12, fontWeight: '700', color: NAVY },
   num: { width: 44, textAlign: 'right' },
   regionName: { fontSize: 12.5, color: NAVY },
-  regionGrowth: { fontSize: 12.5, fontWeight: '600', color: GREEN },
+  regionGrowth: { fontSize: 12.5, fontWeight: '600', color: Maple.successText },
   tableCard: { gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   tabsRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   search: { width: 230 },

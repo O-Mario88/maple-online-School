@@ -32,7 +32,10 @@ export function NextSteps({ work, actions, onPractice, wide, phone }: { work: Ma
   };
   const book = () => {
     if (teacher.handle) router.push({ pathname: '/[handle]', params: { handle: `@${teacher.handle}` } });
-    else router.push('/learn/live');
+    else {
+      toast(`${teacher.name} teaches live classes at your school. Yours are listed here.`);
+      router.push('/learn/live');
+    }
   };
   const side = wide ? styles.quietWide : !phone && styles.even;
   return (

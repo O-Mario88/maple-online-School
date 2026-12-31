@@ -94,7 +94,7 @@ export interface CategoryStyle {
 
 export const CALENDAR_CATEGORIES: readonly CategoryStyle[] = [
   { key: 'school', label: 'School Classes', shortLabel: 'Classes', accent: Maple.blue, soft: Maple.blueSoft, icon: 'book' },
-  { key: 'tutoring', label: 'Private Tutoring', shortLabel: 'Tutoring', accent: Palette.orange600, soft: Palette.orange100, icon: 'person' },
+  { key: 'tutoring', label: 'Private Tutoring', shortLabel: 'Tutoring', accent: Palette.orange700, soft: Palette.orange100, icon: 'person' },
   { key: 'instant', label: 'Instant Help', shortLabel: 'Instant Help', accent: Maple.successText, soft: Maple.successSoft, icon: 'bolt' },
   { key: 'tasks', label: 'My Tasks', shortLabel: 'Tasks', accent: Categorical.teal, soft: Palette.teal100b, icon: 'clipboard' },
   { key: 'content', label: 'Content Creation', shortLabel: 'Content', accent: Maple.errorText, soft: Maple.errorSoft, icon: 'play' },

@@ -203,7 +203,12 @@ func (q *Queries) AssignItemToClass(ctx context.Context, arg AssignItemToClassPa
 }
 
 const assignedReading = `-- name: AssignedReading :many
-SELECT a.id, a.student_id, a.assignment_type, a.note, a.due_date, a.target_class_id,
+SELECT a.id, a.student_id, a.note, a.due_date, a.target_class_id,
+       -- Reading set as study is as required as the teacher made that study.
+       (a.assignment_type = 'required' OR EXISTS (
+           SELECT 1 FROM study_recommendation_recipients sr JOIN study_recommendations st ON st.id = sr.recommendation_id
+           WHERE sr.learner_id = a.student_id AND st.content_item_id = a.content_item_id AND st.status = 'active' AND st.required
+             AND sr.state <> 'removed'))::boolean AS required,
        i.id AS item_id, i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file,
        COALESCE(e.completion_percentage, 0)::numeric AS completion, COALESCE(e.is_completed, false)::boolean AS is_completed
 FROM resources_contentassignment a
@@ -214,19 +219,19 @@ ORDER BY COALESCE(e.is_completed, false), a.due_date NULLS LAST, i.title
 `
 
 type AssignedReadingRow struct {
-	ID             pgtype.UUID
-	StudentID      int64
-	AssignmentType string
-	Note           string
-	DueDate        pgtype.Timestamptz
-	TargetClassID  pgtype.Int8
-	ItemID         pgtype.UUID
-	Title          string
-	ContentType    string
-	ExternalUrl    string
-	HasFile        bool
-	Completion     pgtype.Numeric
-	IsCompleted    bool
+	ID            pgtype.UUID
+	StudentID     int64
+	Note          string
+	DueDate       pgtype.Timestamptz
+	TargetClassID pgtype.Int8
+	Required      bool
+	ItemID        pgtype.UUID
+	Title         string
+	ContentType   string
+	ExternalUrl   string
+	HasFile       bool
+	Completion    pgtype.Numeric
+	IsCompleted   bool
 }
 
 // Active reading assigned to these learners, with each one's progress.
@@ -242,10 +247,10 @@ func (q *Queries) AssignedReading(ctx context.Context, learnerIds []int64) ([]As
 		if err := rows.Scan(
 			&i.ID,
 			&i.StudentID,
-			&i.AssignmentType,
 			&i.Note,
 			&i.DueDate,
 			&i.TargetClassID,
+			&i.Required,
 			&i.ItemID,
 			&i.Title,
 			&i.ContentType,
@@ -354,7 +359,13 @@ WHERE e.student_id = $1 AND NOT e.is_completed AND i.archived_at IS NULL AND i.c
              OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY($2::bigint[]))
              OR (i.visibility_scope = 'class' AND EXISTS (
                    SELECT 1 FROM resources_contentvisibilityrule r
-                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY($3::bigint[]))))))
+                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY($3::bigint[])))
+             -- A teacher's own book opens for the learner they set it for, on the terms it opens under (GetLibraryItem).
+             OR EXISTS (SELECT 1 FROM study_recommendation_recipients sr
+                        JOIN study_recommendations st ON st.id = sr.recommendation_id AND st.status = 'active'
+                        JOIN classes_class sc ON sc.teacher_id = st.author_id
+                        JOIN classes_classenrollment se ON se.enrolled_class_id = sc.id AND se.student_id = sr.learner_id AND se.status = 'active'
+                        WHERE st.content_item_id = i.id AND sr.learner_id = $1 AND sr.state <> 'removed'))))
 ORDER BY e.last_accessed DESC NULLS LAST
 LIMIT 20
 `

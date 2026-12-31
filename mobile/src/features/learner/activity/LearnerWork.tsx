@@ -1,12 +1,13 @@
 /** "Learner work": the four numbered steps, the step on screen, and the buttons that keep the draft and move on. */
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { HandInFirst } from '@/features/learner/work/HandInFirst';
 
-import { missingForHandIn, partOneDone, type StepKey, type StepState, stepStates } from './activity-page';
+import { leftBlank, missingForHandIn, partOneDone, type StepKey, type StepState, stepStates } from './activity-page';
 import { TONES, ui } from './page-style';
 import { PageButton, PageCard } from './parts';
 import type { ActivityPageState } from './useActivityPage';
@@ -47,6 +48,8 @@ function Buttons({ s }: { s: ActivityPageState }) {
   const at = steps.findIndex((st) => st.key === s.showing);
   const before = steps[at - 1];
   const after = steps[at + 1];
+  const [asking, setAsking] = useState(false);
+  const blank = leftBlank(s.draft, steps.map((st) => st.key), s.view.files);
   const missing = missingForHandIn(s.draft, s.view.support, s.view.files);
   if (!s.view.editable) {
     return (
@@ -69,8 +72,25 @@ function Buttons({ s }: { s: ActivityPageState }) {
           {before ? <PageButton label={`Back to ${before.label}`} icon="arrowLeft" look="quiet" onPress={() => s.moveTo(before.key)} /> : null}
           <PageButton label="Save draft" icon="save" look="quiet" onPress={s.save} />
         </View>
-        {after ? <PageButton label={`Continue to ${after.label}`} forward onPress={() => s.moveTo(after.key)} /> : <PageButton label={s.view.partOneIn ? 'Submit again' : s.view.hasPartTwo ? 'Submit Part 1' : 'Submit'} forward disabled={missing.length > 0} onPress={s.handIn} />}
+        {after ? <PageButton label={`Continue to ${after.label}`} forward onPress={() => s.moveTo(after.key)} /> : <PageButton label={s.view.partOneIn ? 'Submit again' : s.view.hasPartTwo ? 'Submit Part 1' : 'Submit'} forward disabled={missing.length > 0} onPress={() => setAsking(true)} />}
       </View>
+      <HandInFirst
+        visible={asking}
+        title={`Hand in ${s.view.title}?`}
+        says="You can’t change your answers after this."
+        blank={blank.length > 0 ? { lead: 'Not answered yet:', names: blank.join(' ') } : null}
+        ways={[
+          {
+            label: 'Hand it in',
+            onPress: () => {
+              setAsking(false);
+              void s.handIn();
+            },
+          },
+          { label: 'Go back to my work', onPress: () => setAsking(false) },
+        ]}
+        onClose={() => setAsking(false)}
+      />
     </View>
   );
 }

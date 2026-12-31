@@ -112,7 +112,7 @@ export function useKeepMark() {
     mutationFn: async ({ submissionId, mark }: { submissionId: number; mark: KeptMark }) => {
       const { data, error } = await api.PUT('/api/v1/teacher/grading/submissions/{id}/draft/', {
         params: { path: { id: submissionId } },
-        body: { score: mark.score, feedback: mark.feedback, rubric_scores: { ...mark.rubricScores }, quick_comments: [...mark.quickComments], ready: false },
+        body: { score: mark.score, feedback: mark.feedback, rubric_scores: { ...mark.rubricScores }, quick_comments: [...mark.quickComments], reason: mark.reason, ready: false },
       });
       if (error || !data) throw new Error(problem(error, 'Your mark could not be kept. Check your connection.'));
       return data;

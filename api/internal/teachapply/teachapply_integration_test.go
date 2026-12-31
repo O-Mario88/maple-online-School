@@ -294,3 +294,38 @@ func TestATeacherSubmitsOnlyACompleteApplicationAndAnAdministratorDecides(t *tes
 }
 
 func itoa(id int64) string { return strconv.FormatInt(id, 10) }
+
+func TestSubjectsComeFromTheCurriculaAndAnApprovedApplicationSaysItIsClosed(t *testing.T) {
+	d := newDesk(t)
+	save := func(subjects ...string) (int, map[string]any) {
+		return d.w.Call(d.teacher, http.MethodPut, mine, map[string]any{"answers": map[string]any{"subjects": subjects}})
+	}
+	if code, res := save("Mathematics", "Wizardry"); code != http.StatusBadRequest || !strings.Contains(res["detail"].(string), "Wizardry") {
+		t.Errorf("a word that is no subject: %d %v", code, res)
+	}
+	if code, res := save("Mathematics", "Core Mathematics"); code != http.StatusOK {
+		t.Errorf("subjects of a curriculum: %d %v", code, res)
+	}
+	exec := func(q string) {
+		if _, err := d.w.Pool.Exec(context.Background(), q, d.teacher); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A draft from before the list was kept to still saves.
+	exec(`UPDATE teacher_applications SET answers = '{"subjects": ["Wizardry"]}' WHERE user_id = $1`)
+	if code, res := save("Mathematics", "Wizardry"); code != http.StatusOK {
+		t.Errorf("a subject the draft already held: %d %v", code, res)
+	}
+	for status, says := range map[string]string{"submitted": "while Maple reviews it", "approved": "Maple has approved your application"} {
+		if _, err := d.w.Pool.Exec(context.Background(), `UPDATE teacher_applications SET status = $2, submitted_at = now(),
+			decided_at = CASE WHEN $2 = 'approved' THEN now() END WHERE user_id = $1`, d.teacher, status); err != nil {
+			t.Fatal(err)
+		}
+		if code, res := save("Mathematics"); code != http.StatusConflict || !strings.Contains(res["detail"].(string), says) {
+			t.Errorf("%s: %d %v", status, code, res)
+		}
+		if code, res := d.upload(d.teacher, "academic", "degree.pdf", pdf); code != http.StatusConflict || !strings.Contains(res["detail"].(string), says) {
+			t.Errorf("%s, a document: %d %v", status, code, res)
+		}
+	}
+}

@@ -1,4 +1,4 @@
-import { CoverPalette } from '@/constants/palette';
+import { CoverPalette } from '@/constants/cover-palette';
 import { contrast, isPurple } from '@/lib/design-system/color';
 
 import { coverTitleSize, coverStyle, MOTIFS } from './cover-style';

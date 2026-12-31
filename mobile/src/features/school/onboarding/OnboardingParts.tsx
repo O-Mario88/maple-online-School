@@ -5,6 +5,7 @@ import { Pressable, type StyleProp, StyleSheet, Text, TextInput, View, type View
 import { Icon } from '@/components/icon';
 import { Btn, Card, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, SELECT, SOFT, WHITE } from '@/features/portal/tokens';
+import { stepChoice } from '@/lib/next-choice';
 import { toast } from '@/lib/toast';
 import type { SchoolAdmin } from '@/mock/portal';
 import { Maple } from '@/constants/maple';
@@ -31,7 +32,7 @@ export function Field({ label, required, value, onChange, optional }: { label: s
 
 /** A labelled pick-one field; tapping moves to the next option. */
 export function SelectField({ label, value, options, onChange }: { label: string; value: string; options: readonly string[]; onChange: (v: string) => void }) {
-  const next = () => onChange(options[(options.indexOf(value) + 1) % options.length]);
+  const next = () => stepChoice(value, options, onChange);
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>
@@ -418,7 +419,7 @@ const styles = StyleSheet.create({
   billingText: { fontSize: 15, color: BODY },
   billingOn: { color: NAVY, fontWeight: '600' },
   save: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: Maple.successSoft },
-  saveText: { fontSize: 13.5, fontWeight: '600', color: GREEN },
+  saveText: { fontSize: 13.5, fontWeight: '600', color: Maple.successText },
   claim: { alignItems: 'center', gap: 10, padding: 24, borderRadius: 12, backgroundColor: SOFT },
   claimTitle: { fontSize: 17, fontWeight: '700', color: NAVY },
   claimBody: { fontSize: 14.5, lineHeight: 21, color: BODY, textAlign: 'center' },

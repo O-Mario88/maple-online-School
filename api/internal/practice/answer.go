@@ -96,7 +96,7 @@ func (p Paper) unlocked(answered map[int]bool, all bool) []Unlocked {
 }
 
 func (h *Handler) answer(w http.ResponseWriter, r *http.Request) {
-	paper, ok := h.offered(w, r)
+	paper, ok := h.sitting(w, r)
 	if !ok {
 		return
 	}

@@ -83,6 +83,25 @@ var kjseaBands = []struct {
 	{31, Band{"AE1", "AE", 4}}, {21, Band{"AE2", "AE", 3}}, {11, Band{"BE1", "BE", 2}}, {0, Band{"BE2", "BE", 1}},
 }
 
+// Level is one of KNEC's four levels and the lowest score that reaches it.
+type Level struct {
+	Level string
+	From  int
+}
+
+// KJSEALevels are the four levels the bands belong to, highest first.
+func KJSEALevels() []Level {
+	var out []Level
+	for _, b := range kjseaBands {
+		if n := len(out); n > 0 && out[n-1].Level == b.band.Level {
+			out[n-1].From = b.from
+			continue
+		}
+		out = append(out, Level{b.band.Level, b.from})
+	}
+	return out
+}
+
 // KJSEABand is the KJSEA band of an integer score from 0 to 100.
 func KJSEABand(score int) (Band, error) {
 	if score < 0 || score > maxPercent {

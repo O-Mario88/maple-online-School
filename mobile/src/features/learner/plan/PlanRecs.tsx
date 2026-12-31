@@ -11,6 +11,7 @@ import { useStudyOpened } from '@/lib/learner-plan/queries';
 
 import { Card, k, LAV, Pill, BRAND_BLUE, SubjectIcon } from './PlanKit';
 import type { PlanState } from './PlanViews';
+import { NOT_ASSESSED, standing } from './plan';
 import { focusLabel } from './schedule';
 import { Maple, Radii } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
@@ -24,7 +25,7 @@ const ACTION: Readonly<Record<'lesson' | 'practice' | 'review', { label: string;
 };
 /** Shown until a teacher sets something or marked work shows a need. */
 export const NO_STEPS = 'Nothing to do next yet. Steps appear here when a teacher sets one, or your marked work or practice shows where to work.';
-const FOCUS_TONE = { 'Needs Attention': 'orange', 'Improve Further': 'purple', 'Keep Building': 'green' } as const;
+const FOCUS_TONE = { 'Needs Attention': 'orange', 'Improve Further': 'purple', 'Keep Building': 'green', [NOT_ASSESSED]: 'grey' } as const;
 
 function Banner({ p, phone }: { p: PlanState; phone: boolean }) {
   return (
@@ -121,11 +122,13 @@ function ForYou({ p, phone }: { p: PlanState; phone: boolean }) {
 }
 
 function StudyFocus({ p }: { p: PlanState }) {
-  const sorted = [...p.subjects].sort((a, b) => a.progress - b.progress);
+  // Those assessed come first, the weakest at the top; nothing is known yet of the rest.
+  const at = (x: (typeof p.subjects)[number]) => standing(x) ?? 1 + x.progress;
+  const sorted = [...p.subjects].sort((a, b) => at(a) - at(b));
   return (
     <Card title="Your Study Focus" icon="target" sub="Lowest progress first.">
       {sorted.map((x) => {
-        const label = focusLabel(x.progress);
+        const label = focusLabel(standing(x));
         return (
           <Pressable
             key={x.name}
@@ -151,7 +154,7 @@ function More({ p }: { p: PlanState }) {
     { title: 'Build a weekly routine', sub: 'Study at the same times each week.', icon: 'calendar', go: () => p.setTab('schedule') },
     {
       title: 'Practise with past papers',
-      sub: 'Real UNEB questions with solutions.',
+      sub: 'Practice papers with worked solutions.',
       icon: 'book',
       go: () => p.go('/learn/past-papers' as Href),
     },

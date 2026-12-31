@@ -310,5 +310,315 @@
   "state": "passed",
   "when": "2026-12-31",
   "note": "The parent chose a PDF from the device, it went with the message, and the teacher opened the same file."
+ },
+ "A10": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "My Plan says \"Not assessed yet\" for a subject with no marked work, and the teacher's list no longer calls everyone on track."
+ },
+ "A20": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "A signed-out visitor who opened a squad's members or an assignment's marking signed in and landed on it. When a sign-in ran out on the page, the sign-in card said so, named the page and went back to it. Signing out on purpose still starts at Home."
+ },
+ "A21": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The adult and learner sign-up marks each empty field and moves to the first."
+ },
+ "A24": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The heading's five waiting is the sum of the Marking, Activities and Projects tabs."
+ },
+ "A26": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The teacher's new message lists the learners' confirmed parents, the head and the deputy; Message the family opens a box to write in."
+ },
+ "A40": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "An activity asked \"Hand in How the trader works it out?\", named the unanswered question and sent nothing until Hand it in was pressed. A paper with 14 blanks asked the same way."
+ },
+ "A42": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The follow-up tab counts one of three complete, and the check that opens on 20 January is not counted."
+ },
+ "A45": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "A finished paper reopened with its steps, its marks and See Answers."
+ },
+ "A47": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The paper's board reads Maple. Four cards on Explore still named UNEB on Maple's own papers; they are renamed, and a database filled before keeps its rows under the new names."
+ },
+ "A50": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The host page shows the class as ended with the three learners who joined, as the register holds."
+ },
+ "A51": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The large Play button played at once. Left at 1:54, the lesson reopened showing 1:55 and played from there, and the course counted the time."
+ },
+ "A52": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Next and Previous follow the course's order, the last lesson says it is the last, and the course says its percent counts lesson time."
+ },
+ "A56": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Full-width reading and Mark as Completed are both clear of the tools column."
+ },
+ "A61": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The learner and the linked parent were each told that the plan was paid."
+ },
+ "A72": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The subject opens by its own address for a learner in a class and for one studying alone."
+ },
+ "A75": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "/digest opens the parent's own week, with six earlier weeks to choose."
+ },
+ "A79": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "\"8,000\" was accepted and marked correct."
+ },
+ "A80": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The head teacher's bell and the inbox both say four unread; the dashboard's bell had stayed at 0 until this repeat. The parent's and teacher's notices open what they name."
+ },
+ "A82": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "A topic's card opens that subject for the learner's class."
+ },
+ "A83": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "An assessed project offers no Accept or Ask for changes."
+ },
+ "A85": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "64 pages at 320, 390, 768, 1024 and 1440 wide: nothing cut off and no page wider than its screen."
+ },
+ "A87": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "A teacher who doesn't teach the class is refused the assignment."
+ },
+ "A88": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Each See All and View All left on Live Classes changes the list."
+ },
+ "A90": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The scheme box opens. With no scheme, Create Lesson Plan says a plan needs one and opens it."
+ },
+ "A93": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Coverage says \"No topics recorded yet\" for a syllabus Maple doesn't hold."
+ },
+ "A97": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The row opens Learner Arrangements."
+ },
+ "A98": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Each side item shows its own panel. A made-up recording was added by its link and appeared in the class."
+ },
+ "A99": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Preview opens the teacher's course as a learner sees it."
+ },
+ "A100": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Share with QR gives a private link and a copy button."
+ },
+ "A101": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The registration was kept and shown as Registered."
+ },
+ "A103": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "A parent with no child sees \"No child linked yet\" and Link your child, and no sample child."
+ },
+ "A105": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Both addresses say \"This class isn't live\" for a learner with a class and one without."
+ },
+ "A106": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The teacher's message shows in the squad."
+ },
+ "A107": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The old address opens the teacher's classes."
+ },
+ "A108": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The scan buttons are on the claim and badge pages. Reading a real card needs a real phone."
+ },
+ "A109": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The consent page's pictures load from the address given when the server runs."
+ },
+ "A110": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The career event was added to the plan."
+ },
+ "A111": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The refused step says what to do, in plain words."
+ },
+ "A115": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The search shows schools, teachers and posts in groups."
+ },
+ "A07": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the notice to the learner and to the parent. No card was published again in this repeat."
+ },
+ "A08": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "The PDF was made and its QR code read by a scanner on this Mac when it was built; not downloaded again in this repeat."
+ },
+ "A14": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the unreadable birthday, the unknown class and the missing email. No file was imported again in this repeat."
+ },
+ "A18": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the warning, and that production refuses to start without it."
+ },
+ "A33": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the refusal without a reason, on the page and on the server."
+ },
+ "A34": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the late line for both people. A line saying the late rule when work is set waits for approval of its drawing."
+ },
+ "A35": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover one set of criteria for a class."
+ },
+ "A39": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover examination conditions with no prompts or strategies."
+ },
+ "A54": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the blank course and the change after approval."
+ },
+ "A62": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover each paid page's refusal once the plan has ended."
+ },
+ "A81": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the learner's own approved post and the two notices."
+ },
+ "A91": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the refusal of a meeting still to come."
+ },
+ "A94": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover an approved item counting as mapped."
+ },
+ "A95": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the subject list, the phone message and the closed boxes."
+ },
+ "A104": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the earlier codes ending when cards are printed again. Printing itself worked in the browser."
+ },
+ "A112": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the words shown when a class has no room link. In the browser a class with one opened it."
+ },
+ "A113": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the buttons left out. Trust Hub no longer offers them on School Network posts."
+ },
+ "A114": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the greyed buttons and their reasons."
+ },
+ "A31": {
+  "state": "part",
+  "when": "2026-12-31",
+  "note": "Seen: both attempts are listed for the learner and the teacher and each opens what was handed in. Tests cover the quick comments and the plan."
+ },
+ "A32": {
+  "state": "part",
+  "when": "2026-12-31",
+  "note": "Seen: the words are the school's own grading scale's, the same for the learner and the teacher. Tests cover Kenya's."
+ },
+ "A55": {
+  "state": "part",
+  "when": "2026-12-31",
+  "note": "Seen: the counts are the library's own and Continue reading is there. Tests cover the arrows, addresses and paging."
+ },
+ "A84": {
+  "state": "part",
+  "when": "2026-12-31",
+  "note": "Seen on 64 pages with a scanner: three pages had seven small name faults left, corrected since. A real screen reader has not been tried."
+ },
+ "A86": {
+  "state": "part",
+  "when": "2026-12-31",
+  "note": "Seen: the branded Page not found, and the subject page's count of papers. Tests cover the six pages, the viva's pause, the Code tab, past cover, the scheme's note and the patron search."
  }
 }

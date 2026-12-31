@@ -39,7 +39,7 @@ func (h *Handler) familyPDF(w http.ResponseWriter, r *http.Request) {
 		answer(w, "family card", err)
 		return
 	}
-	writePDF(w, c)
+	writePDF(w, c, h.appURL)
 }
 
 // issuedCard is a published card as the school issued it, whatever class the learner is in now.
@@ -94,8 +94,8 @@ func (h *Handler) issuedCard(ctx context.Context, tx pgx.Tx, id, reader int64) (
 // PublishedCard is a card the school has published, ready to add to a document.
 type PublishedCard struct{ card cardJSON }
 
-// Draw writes the card from the document's current line down.
-func (c PublishedCard) Draw(p *pdfdoc.Pages) { drawCard(p, c.card) }
+// Draw writes the card from the document's current line down; app is the address its QR code opens.
+func (c PublishedCard) Draw(p *pdfdoc.Pages, app string) { drawCard(p, c.card, app) }
 
 // Published is every card a school has published for a learner, the oldest term first, as it was issued.
 func Published(ctx context.Context, tx pgx.Tx, school, learner int64) ([]PublishedCard, error) {

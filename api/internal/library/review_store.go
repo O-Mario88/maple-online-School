@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -140,17 +141,32 @@ func (s *PostgresStore) Decide(ctx context.Context, by int64, before Item, d Dra
 		if err != nil {
 			return fmt.Errorf("add review: %w", err)
 		}
+		if dec.recorded() == decisionApproved && dec.step.next != "" {
+			return saveStage(ctx, q, itemID, dec.step.next) // a book is approved only at its final stage
+		}
+		if err := tellAuthor(ctx, q, before, dec); err != nil {
+			return err
+		}
 		if dec.recorded() != decisionApproved {
 			return nil
-		}
-		if dec.step.next != "" {
-			return saveStage(ctx, q, itemID, dec.step.next) // a book is approved only at its final stage
 		}
 		if err := q.ApproveItemPlacement(ctx, dbgen.ApproveItemPlacementParams{ReviewID: pgtype.Int8{Int64: review, Valid: true}, ItemID: itemID}); err != nil {
 			return fmt.Errorf("approve placement: %w", err)
 		}
+		if err := q.CarryLibraryApproval(ctx, itemID); err != nil {
+			return fmt.Errorf("carry the approval into the curriculum review: %w", err)
+		}
 		return nil
 	})
+}
+
+// tellAuthor tells whoever added the item what its reviewer decided, where they can read the note and send it again.
+func tellAuthor(ctx context.Context, q *dbgen.Queries, item Item, dec Decision) error {
+	note := inbox.Note{Kind: "library", Title: "Approved: " + item.Title, Body: "The library's reviewer approved it. Its readers can open it now.", Link: "/library-review"}
+	if dec.recorded() != decisionApproved {
+		note.Title, note.Body = "Changes asked for: "+item.Title, "The library's reviewer asked for changes: "+dec.Note
+	}
+	return inbox.Notify(ctx, q, item.UploadedBy, note)
 }
 
 // checklistOrder keeps each check once, in the checklist's order.

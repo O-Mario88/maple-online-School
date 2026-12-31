@@ -1,6 +1,6 @@
 import { Image } from '@/components/picture';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -10,7 +10,7 @@ import type { components } from '@/lib/api/schema';
 import { useSubmit } from '@/lib/api/use-submit';
 import { openAfterSignIn } from '@/lib/auth/after-sign-in';
 import { claimLinkFor, cleanClaimCode } from '@/lib/auth/claim-code';
-import { apiRole, newAccountProblem, parseDob, roleFromLink, type SignUpRole } from '@/lib/auth/signup';
+import { apiRole, newAccountProblems, parseDob, roleFromLink, SIGN_UP_FIELDS, type SignUpField, type SignUpProblems, type SignUpRole } from '@/lib/auth/signup';
 import { useSignupJourney } from '@/lib/auth/signup-journey';
 import type { IconName } from '@/lib/icons';
 import { MOCK_DATA } from '@/lib/mock';
@@ -64,14 +64,33 @@ function Glyph({ art, k, size, icon, tint, fill }: { art?: Art; k: string; size:
   );
 }
 
-function Field({ label, icon, children, phone, half = false }: { label: string; icon: IconName; children: React.ReactNode; phone: boolean; half?: boolean }) {
+const errorId = (field: SignUpField) => `sign-up-${field}-error`;
+
+/** What marks a field wrong and ties it to its message: for a browser's screen reader, and as a hint on a phone. */
+function invalid(field: SignUpField, problems: SignUpProblems) {
+  const why = problems[field];
+  return why ? { 'aria-invalid': true, 'aria-describedby': errorId(field), accessibilityHint: why } : {};
+}
+
+/** Why a field won't do, straight under it. */
+function FieldError({ field, problems }: { field: SignUpField; problems: SignUpProblems }) {
+  const why = problems[field];
+  return why ? (
+    <Text nativeID={errorId(field)} style={styles.fieldError}>
+      {why}
+    </Text>
+  ) : null;
+}
+
+function Field({ label, icon, children, phone, half = false, field, problems }: { label: string; icon: IconName; children: React.ReactNode; phone: boolean; half?: boolean; field: SignUpField; problems: SignUpProblems }) {
   return (
     <View style={half && !phone ? styles.flex : undefined}>
       <Text style={[styles.label, phone && styles.labelP]}>{label}</Text>
-      <View style={[styles.input, phone && styles.inputP]}>
+      <View style={[styles.input, phone && styles.inputP, problems[field] !== undefined && styles.inputWrong]}>
         <Icon name={icon} size={phone ? 15 : 17} color={Maple.secondary} />
         {children}
       </View>
+      <FieldError field={field} problems={problems} />
     </View>
   );
 }
@@ -94,6 +113,10 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // Once Create Account has been pressed, each field says what is wrong with it until it is right.
+  const [tried, setTried] = useState(false);
+  const [today] = useState(() => new Date());
+  const fields = useRef<Partial<Record<SignUpField, { focus: () => void } | null>>>({});
   const [soon, setSoon] = useState<string | null>(null);
   // Sign-up takes no Idempotency-Key (no one is signed in yet); the lock stops a double press sending two.
   const register = useSubmit(async (body: RegisterBody) => {
@@ -107,12 +130,16 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
   const started = chose || [first, last, grade, dob, email, password].some(Boolean);
   const journey = useSignupJourney({ role, started, grade }, link);
 
+  const found = newAccountProblems({ role, first, last, grade, dob, claimCode, email, password }, today);
+  const problems = tried ? found : {};
+  const wrong = Object.keys(problems).length > 0;
+
   async function submit() {
-    const today = new Date();
-    const message = newAccountProblem({ role, first, last, grade, dob, claimCode, email, password }, today);
-    setProblem(message);
+    setProblem(null);
+    setTried(true);
+    const firstWrong = SIGN_UP_FIELDS.find((f) => found[f]);
+    if (firstWrong) return fields.current[firstWrong]?.focus();
     const accountRole = apiRole(role);
-    if (message) return;
     const born = learner ? parseDob(dob, today) : null;
     const made = await register.submit({
       email: email.trim(),
@@ -157,7 +184,7 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
   }
 
   return (
-    <View style={[styles.card, p && styles.cardP]}>
+    <View style={[styles.card, p ? styles.cardP : wrong && styles.cardWrong]}>
       <PageTitle style={[styles.title, p && styles.titleP]}>
         Create Your Account
       </PageTitle>
@@ -174,6 +201,7 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
                 setRole(r.key);
                 setChose(true);
                 setProblem(null);
+                setTried(false);
               }}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
@@ -198,22 +226,23 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
       ) : (
         <>
           <View style={[styles.pair, p && styles.pairP]}>
-            <Field half label="First Name" icon="person" phone={p}>
-              <TextInput style={styles.text} value={first} onChangeText={setFirst} placeholder="Enter your first name" placeholderTextColor={Maple.faint} autoComplete="given-name" maxLength={120} accessibilityLabel="First name" />
+            <Field half label="First Name" field="first" problems={problems} icon="person" phone={p}>
+              <TextInput ref={(el) => void (fields.current.first = el)} {...invalid('first', problems)} style={styles.text} value={first} onChangeText={setFirst} placeholder="Enter your first name" placeholderTextColor={Maple.faint} autoComplete="given-name" maxLength={120} accessibilityLabel="First name" />
             </Field>
-            <Field half label="Last Name" icon="person" phone={p}>
-              <TextInput style={styles.text} value={last} onChangeText={setLast} placeholder="Enter your last name" placeholderTextColor={Maple.faint} autoComplete="family-name" maxLength={120} accessibilityLabel="Last name" />
+            <Field half label="Last Name" field="last" problems={problems} icon="person" phone={p}>
+              <TextInput ref={(el) => void (fields.current.last = el)} {...invalid('last', problems)} style={styles.text} value={last} onChangeText={setLast} placeholder="Enter your last name" placeholderTextColor={Maple.faint} autoComplete="family-name" maxLength={120} accessibilityLabel="Last name" />
             </Field>
           </View>
           {learner ? (
             <View style={[styles.pair, p && styles.pairP, styles.zTop]}>
               <View style={[!p && styles.flex, styles.zTop]}>
                 <Text style={[styles.label, p && styles.labelP]}>Class / Grade</Text>
-                <Pressable style={[styles.input, p && styles.inputP]} onPress={() => setGradeOpen(!gradeOpen)} accessibilityRole="button" accessibilityState={{ expanded: gradeOpen }}>
+                <Pressable ref={(el) => void (fields.current.grade = el)} {...invalid('grade', problems)} style={[styles.input, p && styles.inputP, problems.grade !== undefined && styles.inputWrong]} onPress={() => setGradeOpen(!gradeOpen)} accessibilityRole="button" accessibilityState={{ expanded: gradeOpen }}>
                   <Icon name="book" size={p ? 15 : 17} color={Maple.secondary} />
                   <Text style={[styles.text, styles.choice, !grade && styles.placeholder]}>{grade || 'Select your class/grade'}</Text>
                   <Icon name="chevronDown" size={14} color={INK} />
                 </Pressable>
+                <FieldError field="grade" problems={problems} />
                 {gradeOpen ? (
                   <View style={[styles.menu, p && styles.menuP]}>
                     {GRADES.map((g) => (
@@ -231,21 +260,21 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
                   </View>
                 ) : null}
               </View>
-              <Field half label="Date of Birth" icon="calendar" phone={p}>
-                <TextInput style={styles.text} value={dob} onChangeText={(t) => setDob(maskDob(t))} placeholder="DD / MM / YYYY" placeholderTextColor={Maple.faint} keyboardType="number-pad" maxLength={14} accessibilityLabel="Date of birth, day month year" />
+              <Field half label="Date of Birth" field="dob" problems={problems} icon="calendar" phone={p}>
+                <TextInput ref={(el) => void (fields.current.dob = el)} {...invalid('dob', problems)} style={styles.text} value={dob} onChangeText={(t) => setDob(maskDob(t))} placeholder="DD / MM / YYYY" placeholderTextColor={Maple.faint} keyboardType="number-pad" maxLength={14} accessibilityLabel="Date of birth, day month year" />
               </Field>
             </View>
           ) : null}
           {role === 'parent' ? (
-            <Field label="Claim Code" icon="lock" phone={p}>
-              <TextInput style={styles.text} value={claimCode} onChangeText={(t) => setClaimCode(cleanClaimCode(t))} placeholder="From your child’s Parent Claim card" placeholderTextColor={Maple.faint} autoCapitalize="characters" autoCorrect={false} accessibilityLabel="Claim code" />
+            <Field label="Claim Code" field="claimCode" problems={problems} icon="lock" phone={p}>
+              <TextInput ref={(el) => void (fields.current.claimCode = el)} {...invalid('claimCode', problems)} style={styles.text} value={claimCode} onChangeText={(t) => setClaimCode(cleanClaimCode(t))} placeholder="From your child’s Parent Claim card" placeholderTextColor={Maple.faint} autoCapitalize="characters" autoCorrect={false} accessibilityLabel="Claim code" />
             </Field>
           ) : null}
-          <Field label="Email Address" icon="mail" phone={p}>
-            <TextInput style={styles.text} value={email} onChangeText={setEmail} placeholder="Enter your email address" placeholderTextColor={Maple.faint} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" accessibilityLabel="Email address" />
+          <Field label="Email Address" field="email" problems={problems} icon="mail" phone={p}>
+            <TextInput ref={(el) => void (fields.current.email = el)} {...invalid('email', problems)} style={styles.text} value={email} onChangeText={setEmail} placeholder="Enter your email address" placeholderTextColor={Maple.faint} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" accessibilityLabel="Email address" />
           </Field>
-          <Field label="Create Password" icon="lock" phone={p}>
-            <TextInput style={styles.text} value={password} onChangeText={setPassword} placeholder="Create a strong password" placeholderTextColor={Maple.faint} secureTextEntry={!show} autoComplete="new-password" textContentType="newPassword" onSubmitEditing={submit} accessibilityLabel="Create password" />
+          <Field label="Create Password" field="password" problems={problems} icon="lock" phone={p}>
+            <TextInput ref={(el) => void (fields.current.password = el)} {...invalid('password', problems)} style={styles.text} value={password} onChangeText={setPassword} placeholder="Create a strong password" placeholderTextColor={Maple.faint} secureTextEntry={!show} autoComplete="new-password" textContentType="newPassword" onSubmitEditing={submit} accessibilityLabel="Create password" />
             <Pressable onPress={() => setShow(!show)} accessibilityRole="button" accessibilityLabel={show ? 'Hide password' : 'Show password'} hitSlop={8}>
               <Icon name={show ? 'eyeOff' : 'eye'} size={17} color={Maple.secondary} />
             </Pressable>
@@ -335,6 +364,8 @@ const styles = StyleSheet.create({
   glyph: { alignItems: 'center', justifyContent: 'center' },
   card: { width: 547, height: 903, paddingHorizontal: 34, paddingTop: 30, borderRadius: 18, backgroundColor: Brand.surface, shadowColor: Palette.blue950j, shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
   cardP: { width: '100%', height: 'auto', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 18, borderRadius: 16 },
+  // The messages under the fields need room above the trust strip, which stays at the foot of the card.
+  cardWrong: { height: 'auto', minHeight: 903, paddingBottom: 136 },
   doneCard: { justifyContent: 'center', gap: 14 },
   title: { fontSize: 33, lineHeight: 40, fontWeight: '800', color: INK, letterSpacing: -0.8 },
   titleP: { fontSize: 22, lineHeight: 28, letterSpacing: -0.4 },
@@ -355,6 +386,8 @@ const styles = StyleSheet.create({
   labelP: { marginTop: 12, marginBottom: 4, fontSize: 12 },
   input: { height: 41, paddingVertical: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 13, borderRadius: 7, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   inputP: { height: 40, paddingVertical: 0, gap: 10 },
+  inputWrong: { borderColor: Maple.error },
+  fieldError: { marginTop: 4, fontSize: 12, lineHeight: 16, color: Maple.error },
   text: { flex: 1, height: 39, fontSize: 13, color: INK },
   choice: { lineHeight: 39 },
   placeholder: { color: Maple.muted },

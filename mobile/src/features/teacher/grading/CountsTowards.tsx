@@ -1,4 +1,4 @@
-/** The learning outcomes a mark is evidence on, with the level its marks show, before the teacher saves it. */
+/** The learning outcomes a mark is evidence on, with the level its marks show, before the teacher submits it. */
 import { StyleSheet, View } from 'react-native';
 
 import { Badge, Type } from '@/components/ui';
@@ -9,7 +9,7 @@ import type { OutcomeLevel } from './grading-data';
 
 const TONES = { 1: 'warning', 2: 'neutral', 3: 'good' } as const satisfies Record<Identifier['id'], string>;
 
-export function CountsTowards({ levels, scored }: { levels: readonly OutcomeLevel[]; scored: boolean }) {
+export function CountsTowards({ levels }: { levels: readonly OutcomeLevel[] }) {
   if (levels.length === 0) return null;
   return (
     <View style={styles.card}>
@@ -18,9 +18,9 @@ export function CountsTowards({ levels, scored }: { levels: readonly OutcomeLeve
         <View key={l.id} style={[styles.row, i > 0 && styles.line]}>
           <View style={styles.words}>
             <Type role="body">{l.text}</Type>
-            <Type role="meta">{`${l.criteria.map((c) => c.title).join(' and ')}, ${scored ? `${l.marks} of ${l.max}` : `out of ${l.max}`}`}</Type>
+            <Type role="meta">{`${l.criteria.map((c) => c.title).join(' and ')}, ${l.marked ? `${l.marks} of ${l.max}` : `out of ${l.max}`}`}</Type>
           </View>
-          {scored ? <Badge label={l.level.label} tone={TONES[l.level.id]} /> : null}
+          {l.marked ? <Badge label={l.level.label} tone={TONES[l.level.id]} /> : null}
         </View>
       ))}
     </View>

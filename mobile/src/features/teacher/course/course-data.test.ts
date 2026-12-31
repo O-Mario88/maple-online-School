@@ -4,6 +4,7 @@ import {
   changeFromPick,
   checksFromApi,
   courseFromApi,
+  lessonPreview,
   marksFromApi,
   moduleChecks,
   picksFromCourse,
@@ -64,6 +65,11 @@ const files = [
   { id: 3, title: 'Formula sheet.pdf', content_type: 'application/pdf', size: 80_000, module_id: null, lesson_id: null, listed: true, url: '/f/3', created_at: '' },
   { id: 4, title: 'Subject cover.jpg', content_type: 'image/jpeg', size: 3_957, module_id: null, lesson_id: null, listed: false, url: '/f/4', created_at: '' },
 ];
+
+it('opens a lesson as a learner sees it, in its own course', () => {
+  expect(lessonPreview('/learn/course?course=9', '31')).toBe('/learn/lesson?id=31&course=9');
+  expect(lessonPreview('/learn/course', '31')).toBe('/learn/lesson');
+});
 
 describe('the Course editor on the API', () => {
   it('draws the course in the design’s shape, with the design’s own copy', () => {

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
@@ -435,7 +436,7 @@ func submitScheme(ctx context.Context, q *dbgen.Queries, user int64, s Scheme) e
 		return fmt.Errorf("submit scheme: %w", err)
 	}
 	if !s.approverHere {
-		return nil
+		return tellApprovers(ctx, q, s)
 	}
 	// An approver's own scheme needs nobody else's approval: nobody approves their own, and they approve the school's.
 	return q.ReviewScheme(ctx, dbgen.ReviewSchemeParams{ID: s.ID, Status: "approved", Decision: pgtype.Text{String: "approve", Valid: true},
@@ -462,8 +463,35 @@ func reviewScheme(ctx context.Context, q *dbgen.Queries, user int64, s Scheme, i
 	case len([]rune(note)) > maxSchemeNote:
 		return refuse(http.StatusBadRequest, "Keep the note under 1,000 characters.")
 	}
-	return q.ReviewScheme(ctx, dbgen.ReviewSchemeParams{ID: s.ID, Status: status, Decision: pgtype.Text{String: in.Decision, Valid: true},
-		Reviewer: pgtype.Int8{Int64: user, Valid: true}, Note: note})
+	if err := q.ReviewScheme(ctx, dbgen.ReviewSchemeParams{ID: s.ID, Status: status, Decision: pgtype.Text{String: in.Decision, Valid: true},
+		Reviewer: pgtype.Int8{Int64: user, Valid: true}, Note: note}); err != nil {
+		return fmt.Errorf("review scheme: %w", err)
+	}
+	told := inbox.Note{Kind: schemeNoteKind, Title: "Scheme of work approved: " + s.named(), Body: "You can plan its lessons.", Link: s.link()}
+	if status != "approved" {
+		told.Title, told.Body = "Changes asked for: "+s.named()+" scheme of work", note
+	}
+	return inbox.Notify(ctx, q, s.AuthorID, told)
+}
+
+const schemeNoteKind = "planning"
+
+func (s Scheme) named() string { return s.ClassName + " " + s.SubjectName }
+func (s Scheme) link() string  { return fmt.Sprintf("/curriculum?scheme=%d", s.ID) }
+
+// tellApprovers tells the school's leaders who approve schemes that one is waiting for them.
+func tellApprovers(ctx context.Context, q *dbgen.Queries, s Scheme) error {
+	approvers, err := q.SchemeApprovers(ctx, dbgen.SchemeApproversParams{School: s.SchoolID, Roles: roles.SchemeApprovers})
+	if err != nil {
+		return fmt.Errorf("who approves schemes: %w", err)
+	}
+	for _, person := range approvers {
+		if err := inbox.Notify(ctx, q, person, inbox.Note{Kind: schemeNoteKind, Title: "Scheme of work to approve: " + s.named(),
+			Body: s.AuthorName + " sent it for approval.", Link: s.link()}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func deleteScheme(ctx context.Context, q *dbgen.Queries, user, id int64) error {

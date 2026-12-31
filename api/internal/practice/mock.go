@@ -110,7 +110,7 @@ func unfinished(ctx context.Context, tx pgx.Tx, user, paper int64) (sitting, err
 }
 
 func (h *Handler) mock(w http.ResponseWriter, r *http.Request) {
-	paper, ok := h.offered(w, r)
+	paper, ok := h.sitting(w, r)
 	if !ok {
 		return
 	}

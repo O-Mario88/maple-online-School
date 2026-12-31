@@ -19,6 +19,8 @@ type Place struct {
 	Class int64
 	// Address is the subject's address in the API, ending in "/", which its files open under.
 	Address string
+	// Reading is a request that changes nothing, which opens a learner's own work after they have left where it was set.
+	Reading bool
 }
 
 func learnerSchools(ctx context.Context, q *dbgen.Queries, learner int64) ([]int64, error) {
@@ -62,7 +64,7 @@ func mayOpen(ctx context.Context, q *dbgen.Queries, p Place, id int64, kinds ...
 		return err
 	}
 	ok, err := q.LearnerMayOpen(ctx, dbgen.LearnerMayOpenParams{ID: id, Kinds: kinds, ClassLevelID: p.ClassLevel, SubjectID: p.Subject,
-		LearnerID: p.Learner, Schools: schools})
+		LearnerID: p.Learner, Schools: schools, Reading: p.Reading})
 	if err != nil {
 		return fmt.Errorf("learner may open: %w", err)
 	}
@@ -272,7 +274,7 @@ func (s *store) submit(ctx context.Context, p Place, id int64) (LearnerView, err
 		if err := q.CompleteFollowUp(ctx, dbgen.CompleteFollowUpParams{AttemptID: int8Of(work.ID), LearnerID: p.Learner, ActivityID: id}); err != nil {
 			return fmt.Errorf("complete follow-up: %w", err)
 		}
-		return nil
+		return tellHandedIn(ctx, q, work.ID, "Handed in: ", " handed in this work.")
 	})
 }
 

@@ -285,3 +285,8 @@ WHERE x.class_level_id = sqlc.arg(class_level_id) AND x.subject_id = sqlc.arg(su
   AND (x.origin = 'maple' OR x.institution_id = sqlc.arg(institution_id))
 ORDER BY (x.topic_id IS NOT DISTINCT FROM sqlc.narg(topic_id)) DESC, x.title
 LIMIT 100;
+
+-- name: SchemeApprovers :many
+SELECT DISTINCT m.user_id FROM institutions_institutionmembership m
+WHERE m.institution_id = sqlc.arg(school) AND m.status = 'active' AND m.role = ANY(sqlc.arg(roles)::text[])
+ORDER BY m.user_id;

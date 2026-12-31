@@ -42,6 +42,11 @@ import { PAGE_TITLE } from '@/lib/fonts/type';
 import { usePatronActivities } from '@/lib/school/cocurricular-queries';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { shareText } from '@/lib/save-text';
+import { useMe } from '@/lib/auth/auth-context';
+import { schemeToPlan } from '@/lib/curriculum/schemes';
+import { useSchemes } from '@/lib/curriculum/schemes-queries';
+import { stepChoice } from '@/lib/next-choice';
+import { schemeSchools } from '@/lib/roles';
 import { toast } from '@/lib/toast';
 import type { TeacherCalendar } from '@/mock/teacher-calendar';
 import type { ClassSpacesManager } from '@/mock/teacher-class-spaces';
@@ -507,6 +512,9 @@ function TeacherClassesHub({
   const { tab: asked } = useLocalSearchParams<{ tab?: string }>();
   const [hubTab, setHubTab] = useState<HubTab>(HUB_TABS.find((t) => t === asked) ?? 'overview');
   const patronOf = usePatronActivities(liveMode).data?.length ?? 0;
+  const me = useMe();
+  const schemes = useSchemes(liveMode && schemeSchools(me.data?.memberships ?? []).length > 0);
+  const [startingScheme, setStartingScheme] = useState(false);
   const [statusTab, setStatusTab] = useState<StatusFilterTab>('all');
   const [query, setQuery] = useState('');
   const [subjectFilter, setSubjectFilter] = useState('All Subjects');
@@ -563,14 +571,8 @@ function TeacherClassesHub({
   // Coverage is typed for a class space; a school class's comes from its lessons, in the panel above the list.
   const ownSpaces = useMemo(() => vm.spaces.filter((s) => !s.schoolClass), [vm.spaces]);
 
-  const cycleTerm = () => {
-    const idx = terms.indexOf(termFilter);
-    setTermFilter(terms[(idx + 1) % terms.length] ?? 'All Terms');
-  };
-  const cycleSubject = () => {
-    const idx = subjects.indexOf(subjectFilter);
-    setSubjectFilter(subjects[(idx + 1) % subjects.length] ?? 'All Subjects');
-  };
+  const cycleTerm = () => stepChoice(termFilter, terms, setTermFilter);
+  const cycleSubject = () => stepChoice(subjectFilter, subjects, setSubjectFilter);
   const cycleSort = () => {
     const idx = SORT_ORDER.indexOf(sortMode);
     setSortMode(SORT_ORDER[(idx + 1) % SORT_ORDER.length]);
@@ -682,6 +684,19 @@ function TeacherClassesHub({
     }
   }
 
+  // The two shortcuts open the forms they name. A lesson plan belongs to a week of a scheme, so it needs one first.
+  const plansSchemes = (schemes.data?.choices.length ?? 0) > 0;
+  const startScheme = () => {
+    setHubTab('planning');
+    setStartingScheme(true);
+  };
+  const planLesson = () => {
+    const scheme = schemeToPlan(schemes.data?.schemes ?? []);
+    if (scheme !== null) return router.push(`/curriculum?scheme=${scheme}` as Href);
+    toast('A lesson plan belongs to a week of a scheme of work. Start the scheme first.');
+    startScheme();
+  };
+
   const planningLinks: readonly {
     title: string;
     subtitle: string;
@@ -696,7 +711,7 @@ function TeacherClassesHub({
       icon: 'clipboard',
       bg: Maple.successSoft,
       fg: Maple.successText,
-      onPress: () => router.push('/curriculum' as Href),
+      onPress: () => (plansSchemes ? startScheme() : router.push('/curriculum' as Href)),
     },
     {
       title: 'Create Lesson Plan',
@@ -704,7 +719,7 @@ function TeacherClassesHub({
       icon: 'notes',
       bg: Maple.blueSoft,
       fg: Maple.blue,
-      onPress: () => router.push('/teach/studio' as Href),
+      onPress: () => (plansSchemes ? planLesson() : router.push('/teach/studio' as Href)),
     },
     {
       title: 'View Curriculum',
@@ -838,7 +853,7 @@ function TeacherClassesHub({
 
           {/* 2. HORIZONTAL SUB-TAB STRIP */}
           <Panel style={styles.subTabPanel}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.subTabList}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.subTabList} role="tablist" accessibilityLabel="Class spaces">
               {hubTabs.map((t) => {
                 const on = hubTab === t.id;
                 return (
@@ -861,7 +876,7 @@ function TeacherClassesHub({
           {hubTab === 'overview' ? (
             <Panel style={styles.sectionPanel}>
               <View style={styles.sectionHeader}>
-                <View style={styles.flexOne}>
+                <View style={styles.headWords}>
                   <Text style={[TypeScale.cardTitle, styles.sectionTitleBold]}>Your teaching overview</Text>
                   <Type role="meta">A snapshot of your classes, learners and teaching progress this term.</Type>
                 </View>
@@ -879,7 +894,6 @@ function TeacherClassesHub({
                 {kpis.map((k) => (
                   <Tap
                     key={k.label}
-                    label={`${k.label}: ${k.value}`}
                     onPress={k.onPress}
                     style={[styles.kpiTile, wide && styles.kpiTileWide, { backgroundColor: k.cardBg }]}>
                     <View style={[styles.kpiIconCircle, { backgroundColor: k.iconBg }]}>
@@ -954,7 +968,7 @@ function TeacherClassesHub({
 
               {/* Status Filter Pills + Subject & Sort Dropdowns */}
               <View style={styles.filterBar}>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.statusPills}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.statusPills} role="tablist" accessibilityLabel="Classes by status">
                   {(
                     [
                       { key: 'all', label: `All Classes (${totalCount})` },
@@ -985,7 +999,7 @@ function TeacherClassesHub({
                     <Icon name="chevronDown" size={11} color={Maple.muted} />
                   </Tap>
 
-                  <Tap label={`Sort classes: ${SORT_LABELS[sortMode]}`} onPress={cycleSort} style={styles.dropdownPill}>
+                  <Tap hint="Changes the order of the classes" onPress={cycleSort} style={styles.dropdownPill}>
                     <Text style={[TypeScale.meta, styles.toolbarCaption]}>Sort by:</Text>
                     <Text style={[TypeScale.meta, styles.dropdownValText]}>{SORT_LABELS[sortMode]}</Text>
                     <Icon name="chevronDown" size={11} color={Maple.muted} />
@@ -1254,7 +1268,7 @@ function TeacherClassesHub({
           {hubTab === 'planning' ? (
             <View style={styles.subList}>
               {liveMode ? (
-                <SchemesOfWork onOpen={(id) => router.push(`/curriculum?scheme=${id}` as Href)} />
+                <SchemesOfWork onOpen={(id) => router.push(`/curriculum?scheme=${id}` as Href)} starting={startingScheme} onStarted={() => setStartingScheme(false)} />
               ) : null}
               <Panel style={styles.sectionPanel}>
                 <Type role="cardTitle">Lesson & Scheme Planning</Type>
@@ -1455,7 +1469,6 @@ function TeacherClassesHub({
               {planningLinks.map((item) => (
                 <Tap
                   key={item.title}
-                  label={item.title}
                   onPress={item.onPress}
                   style={styles.hubLinkRow}>
                   <View style={[styles.hubLinkIcon, { backgroundColor: item.bg }]}>
@@ -1493,7 +1506,6 @@ function TeacherClassesHub({
                 return (
                   <Tap
                     key={d.dayIndex}
-                    label={`${d.short} ${d.dateNum}`}
                     selected={on}
                     onPress={() => setSelectedDay(d.dayIndex)}
                     style={[styles.dayCell, on && styles.dayCellOn]}>
@@ -1545,7 +1557,7 @@ function TeacherClassesHub({
             <View style={styles.taskList}>
               {tasks.map((t) => {
                 const badgeColor =
-                  t.tone === 'danger' ? Maple.error : t.tone === 'warning' ? Maple.warningText : Maple.blue;
+                  t.tone === 'danger' ? Maple.errorText : t.tone === 'warning' ? Maple.warningText : Maple.blue;
                 const iconBg =
                   t.tone === 'danger'
                     ? Maple.errorSoft
@@ -1827,6 +1839,8 @@ const styles = StyleSheet.create({
     paddingVertical: Space.lg,
   },
   flexOne: { flex: 1, minWidth: 0 },
+  /** A heading beside controls: they go under it where there isn't room for both. */
+  headWords: { flexGrow: 1, flexShrink: 1, flexBasis: 220, gap: 2 },
   retryRow: { marginTop: Space.sm, alignSelf: 'flex-start' },
 
   layout: { gap: Space.md },
@@ -1928,8 +1942,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Space.sm,
   },
-  classesTitleCol: { minWidth: 200, gap: 2 },
-  searchToggleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
+  classesTitleCol: { minWidth: 200, flexShrink: 1, gap: 2 },
+  searchToggleRow: { flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1982,7 +1996,7 @@ const styles = StyleSheet.create({
   },
   statusPillOn: { backgroundColor: Maple.blue },
 
-  dropdownRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
+  dropdownRow: { flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
   dropdownPill: {
     flexDirection: 'row',
     alignItems: 'center',

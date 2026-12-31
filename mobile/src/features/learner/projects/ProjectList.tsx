@@ -69,8 +69,7 @@ export function StatCards({ page, s, phone = false }: { page: Page; s: ProjectsS
             key={x.key}
             style={[styles.stat, phone && styles.statP]}
             onPress={() => pick(x.key)}
-            accessibilityRole="button"
-            accessibilityLabel={`${count} ${x.label}${entry ? `, ${entry.percent}%` : ''}`}>
+            accessibilityRole="button">
             <Image decorative source={page.statIcons[x.key]} style={styles.statIcon} />
             <View style={styles.flex}>
               <Text style={styles.statNum}>{count}</Text>
@@ -106,7 +105,7 @@ function ProjectCard({ p, s, on, onOpen }: { p: Project; s: ProjectsState; on: b
         onOpen?.();
       }}
       accessibilityRole="button"
-      accessibilityState={{ selected: on }} accessibilityLabel={`${p.title}, ${p.subject}, ${STATUS_LABEL[p.status]}, ${p.date}, ${Math.round(p.progress * 100)}%`}>
+      accessibilityState={{ selected: on }}>
       <Image decorative source={p.thumb} style={styles.thumb} contentFit="cover" />
       <View style={styles.flex}>
         <View style={styles.cardTop}>

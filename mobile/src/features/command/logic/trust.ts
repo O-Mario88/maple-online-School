@@ -145,3 +145,10 @@ export function caseDecide<T extends CaseItem>(c: T, action: CaseAction, note?: 
   if (caseNeedsReason(c, action) && !why) return { item: c, error: 'Give a reason: it is shared with the owner and kept in the audit log.' };
   return { item: { ...c, status: CASE_NEXT[action], note: why || c.note } };
 }
+
+/** What Hide Content and Dismiss Report on a School Network post ask the network's moderation for; null for the rest. */
+export function networkDecision(action: CaseAction): 'remove' | 'publish' | null {
+  if (action === 'remove') return 'remove';
+  if (action === 'dismiss') return 'publish';
+  return null;
+}

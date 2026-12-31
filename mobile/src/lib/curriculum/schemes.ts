@@ -62,6 +62,12 @@ export function groupSchemes(schemes: readonly SchemeSummary[]) {
   };
 }
 
+/** The scheme a new lesson plan goes into: the teacher's own latest that isn't waiting for approval, else their latest. */
+export function schemeToPlan(schemes: readonly SchemeSummary[]): number | null {
+  const mine = groupSchemes(schemes).mine.toSorted((a, b) => b.id - a.id);
+  return (mine.find((s) => s.status !== 'submitted') ?? mine[0])?.id ?? null;
+}
+
 function count(n: number, one: string, many: string, none?: string): string {
   if (n === 0 && none) return none;
   return `${n} ${n === 1 ? one : many}`;

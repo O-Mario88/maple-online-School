@@ -10,6 +10,7 @@ import { unsentDraftFrom } from '@/features/learner/work/useAutosave';
 import { useAssignmentWork, useWorkActions } from '@/features/learner/work/work-live';
 import { useSampleWork } from '@/features/learner/work/work-sample';
 import { WorkspacePage } from '@/features/learner/work/WorkspacePage';
+import { usePageName } from '@/lib/auth/after-sign-in';
 import { mockData } from '@/lib/mock';
 import { useDeviceCopy } from '@/lib/work/device-copy';
 
@@ -19,6 +20,7 @@ function LiveWorkspace({ id }: { id: string }) {
   const { data, error, isFetching, refetch } = useAssignmentWork(id);
   const actions = useWorkActions(id);
   const copy = useDeviceCopy(`assignment.${id}`, unsentDraftFrom);
+  usePageName(`/learn/assignments/${id}`, data?.title);
   if (data?.paper) {
     return (
       <View style={styles.state} role="main" nativeID={MAIN_ID}>

@@ -120,14 +120,14 @@ export function LevelList({ levels, setLevels, editTo, onAdd }: { levels: readon
     <View>
       <View style={styles.boxHead}>
         <Text style={styles.structTitle}>{`Subject Structure (${levels.length} Levels)`}</Text>
-        <SmallEdit label="Add Topic" onPress={addTopic} a11y="Add a topic" />
+        <SmallEdit label="Add Topic" onPress={addTopic} a11y="Add Topic" />
       </View>
       {levels.map((l, i) => {
         const tone = LEVEL_TONE[l.tone];
         const isOpen = open.has(i);
         return (
           <View key={l.name} style={styles.level}>
-            <Pressable style={styles.levelHead} onPress={() => toggle(i)} accessibilityRole="button" accessibilityState={{ expanded: isOpen }} accessibilityLabel={`${l.name}, ${l.tag}, ${l.lessons} lessons, ${l.quizzes} quizzes`}>
+            <Pressable style={styles.levelHead} onPress={() => toggle(i)} accessibilityRole="button" accessibilityState={{ expanded: isOpen }}>
               <View style={[styles.levelIcon, { backgroundColor: toneColor(tone) }]}>
                 <Icon name="columns" size={12} color={Maple.surface} />
               </View>
@@ -172,7 +172,7 @@ export function Samples({ s }: { s: StudioNew }) {
           <Text style={styles.boxTitle} numberOfLines={1}>Sample Lesson Preview</Text>
           <SmallEdit onPress={() => go(s.editTo)} a11y="Edit the sample lesson" />
         </View>
-        <Pressable onPress={() => go('/learn/lesson')} accessibilityRole="button" accessibilityLabel={`Preview ${s.lesson.title} as a learner, ${s.lesson.length}`}>
+        <Pressable onPress={() => go(s.lesson.preview ?? '/learn/lesson')} accessibilityRole="button" accessibilityLabel={`Preview ${s.lesson.title} as a learner, ${s.lesson.length}`}>
           <Image decorative source={s.lesson.video} style={styles.video} contentFit="cover" />
         </Pressable>
       </View>

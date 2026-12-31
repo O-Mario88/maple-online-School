@@ -386,35 +386,35 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Change: Tell the learner too
 - Failing test first: Go: notice to learner with no parent
 - Then repeat: RPT-learner-told
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. Tests cover the notice to the learner and to the parent. No card was published again in this repeat.
 
 ### A08. The report card PDF has a line through its heading row and no QR code
 
 - Change: Fix the row and draw the QR code
 - Failing test first: Go: PDF has the QR image; picture compared by eye
 - Then repeat: RPT-pdf
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. The PDF was made and its QR code read by a scanner on this Mac when it was built; not downloaded again in this repeat.
 
 ### A10. Topics and subjects nobody assessed read as 0%, "On track", "Developing" or "Needs attention"
 
 - Change: Say "Not assessed yet" and leave them out of averages
 - Failing test first: Go and Python: no evidence gives null, not 0
 - Then repeat: PLAN-level, PLAN-zero, TCH-ontrack, TCH-zero, TCH-assessed
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. My Plan says "Not assessed yet" for a subject with no marked work, and the teacher's list no longer calls everyone on track.
 
 ### A14. The learner import hides what is wrong
 
 - Change: Report every wrong field per row and refuse the row
 - Failing test first: Go import table test
 - Then repeat: J01e-invalid
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. Tests cover the unreadable birthday, the unknown class and the missing email. No file was imported again in this repeat.
 
 ### A18. People are signed in with an unconfirmed email unless a setting is turned on
 
 - Change: Refuse to start in production without it
 - Failing test first: Go configuration test
 - Then repeat: AUTH01-gate
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. Tests cover the warning, and that production refuses to start without it.
 
 ### A20. Signing in again loses the page the person was on, and gives no reason
 
@@ -422,14 +422,14 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Failing test first: browser
 - Needs a picture approved by Edwin before the page changes
 - Then repeat: AUTH11, AUTH09
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. A signed-out visitor who opened a squad's members or an assignment's marking signed in and landed on it. When a sign-in ran out on the page, the sign-in card said so, named the page and went back to it. Signing out on purpose still starts at Home.
 
 ### A24. A teacher is not told that work, a proposal or a review decision is waiting
 
 - Change: Send them and count all waiting work
 - Failing test first: Go; browser: header count matches
 - Then repeat: ACT-told, PJ-teacher-told, PUB05, PUB-told, VID-publish-told, PLN-told
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The heading's five waiting is the sum of the Marking, Activities and Projects tabs.
 
 ### A26. A message from a teacher cannot be answered, and a parent cannot start one
 
@@ -437,7 +437,7 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Failing test first: Go and browser
 - Needs a picture approved by Edwin before the page changes
 - Then repeat: MSG-family, PT03
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The teacher's new message lists the learners' confirmed parents, the head and the deputy; Message the family opens a box to write in.
 
 ### A30. Options in the assignment form do nothing
 
@@ -452,14 +452,14 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Failing test first: Go and browser
 - Needs a picture approved by Edwin before the page changes
 - Then repeat: J06b, MRK-quick, MRK-plan
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated in part, 2026-12-31. Seen: both attempts are listed for the learner and the teacher and each opens what was handed in. Tests cover the quick comments and the plan.
 
 ### A32. The same mark is worded two ways, by Kenyan bands, in a Ugandan school
 
 - Change: One wording from the learner's curriculum
 - Failing test first: Go and jest: 15/20 gives one word for both
 - Then repeat: MRK-label
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated in part, 2026-12-31. Seen: the words are the school's own grading scale's, the same for the learner and the teacher. Tests cover Kenya's.
 
 ### A33. A released mark can change with no reason
 
@@ -467,7 +467,7 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Failing test first: Go 400 without a reason
 - Needs a picture approved by Edwin before the page changes
 - Then repeat: SM09
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. Tests cover the refusal without a reason, on the page and on the server.
 
 ### A34. A late answer is not marked late
 
@@ -475,21 +475,21 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Failing test first: Go and browser
 - Needs a picture approved by Edwin before the page changes
 - Then repeat: SM03
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. Tests cover the late line for both people. A line saying the late rule when work is set waits for approval of its drawing.
 
 ### A35. An older piece of work is scored on different criteria from others in its class
 
 - Change: Read the assignment's rubric for everyone
 - Failing test first: Go
 - Then repeat: MRK-criteria
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. Tests cover one set of criteria for a class.
 
 ### A39. In examination conditions the page still shows prompts and strategies
 
 - Change: Show none
 - Failing test first: jest
 - Then repeat: ACT-exam
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. Tests cover examination conditions with no prompts or strategies.
 
 ### A40. Handing in an activity or a paper happens on one press
 
@@ -497,14 +497,14 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Failing test first: browser
 - Needs a picture approved by Edwin before the page changes
 - Then repeat: ACT-submit, PP-submit-blank
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. An activity asked "Hand in How the trader works it out?", named the unanswered question and sent nothing until Hand it in was pressed. A paper with 14 blanks asked the same way.
 
 ### A42. A compulsory follow-up never opened is called completed
 
 - Change: Complete each task by its own work
 - Failing test first: Go
 - Then repeat: FUP-done
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The follow-up tab counts one of three complete, and the check that opens on 20 January is not counted.
 
 ### A44. Squad invitations, asking to join and leaving have no page
 
@@ -520,21 +520,21 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Failing test first: Go and browser
 - Needs a picture approved by Edwin before the page changes
 - Then repeat: PP-reopen, PP-solution, PP-marks, PP04, PP-withdrawn
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. A finished paper reopened with its steps, its marks and See Answers.
 
 ### A47. Papers are labelled UNEB, and offered to the wrong year
 
 - Change: Label as Maple practice; show the learner's level
 - Failing test first: jest and Go
 - Then repeat: PP-label, PLAN-uneb-words
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The paper's board reads Maple. Four cards on Explore still named UNEB on Maple's own papers; they are renamed, and a database filled before keeps its rows under the new names.
 
 ### A50. The live class page says LIVE early and counts people who are not there
 
 - Change: Read attendance
 - Failing test first: jest
 - Then repeat: VID-host
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The host page shows the class as ended with the three learners who joined, as the register holds.
 
 ### A51. A video lesson forgets where it stopped, is not counted by the course, and says nothing when it cannot load
 
@@ -542,7 +542,7 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Failing test first: browser
 - Needs a picture approved by Edwin before the page changes
 - Then repeat: VID03, VID-course, VID-play, VID-broken
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The large Play button played at once. Left at 1:54, the lesson reopened showing 1:55 and played from there, and the course counted the time.
 
 ### A52. A course has no Next or Previous, and Continue opens an empty course
 
@@ -550,28 +550,28 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Failing test first: browser
 - Needs a picture approved by Edwin before the page changes
 - Then repeat: SUBJ04, AUTH10
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. Next and Previous follow the course's order, the last lesson says it is the last, and the course says its percent counts lesson time.
 
 ### A54. A course can go live blank, or change after approval, unchecked
 
 - Change: Require title, subject and level; send changes back to review
 - Failing test first: Go
 - Then repeat: VID-publish-blank, VID-publish-after
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. Tests cover the blank course and the change after approval.
 
 ### A55. The library leaves out most items, and its links and counts are wrong
 
 - Change: Rerun after the redesigned library (PR 66) merges
 - Failing test first: browser
 - Then repeat: LIB01, LIB02, LIB03, LIB04, LIB06, LIB-card-label, LIB-level, LIB-continue
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated in part, 2026-12-31. Seen: the counts are the library's own and Continue reading is there. Tests cover the arrows, addresses and paging.
 
 ### A56. The reader's tools column covers its last buttons
 
 - Change: Let the bar wrap
 - Failing test first: browser at 1440 and 1024
 - Then repeat: READ-toolbar
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. Full-width reading and Mark as Completed are both clear of the tools column.
 
 ### A57. A teacher's upload keeps no subject, level, versions or sharing, and removing it warns nobody
 
@@ -586,21 +586,21 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Change: Send both
 - Failing test first: Go
 - Then repeat: ACC-pay-told
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The learner and the linked parent were each told that the plan was paid.
 
 ### A62. The server does not hold back paid work
 
 - Change: Check on the server too
 - Failing test first: Go: 402 for papers, lessons and courses
 - Then repeat: ACC-server
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. Tests cover each paid page's refusal once the plan has ended.
 
 ### A72. After leaving, a learner's marked work and its feedback no longer open
 
 - Change: Let past work open for the learner, their former teacher and the school
 - Failing test first: Go
 - Then repeat: WDR-history, SUBJ-key
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The subject opens by its own address for a learner in a class and for one studying alone.
 
 ### A75. A signed-in parent is shown the public digest page
 
@@ -608,98 +608,98 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Failing test first: browser
 - Needs a picture approved by Edwin before the page changes
 - Then repeat: PT02
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. /digest opens the parent's own week, with six earlier weeks to choose.
 
 ### A79. "8,000" is refused as an answer
 
 - Change: Accept separators
 - Failing test first: jest and Go
 - Then repeat: IND-comma
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. "8,000" was accepted and marked correct.
 
 ### A80. Notifications open the wrong page, and the school bell says 0
 
 - Change: Link the record; one count
 - Failing test first: Go and jest
 - Then repeat: ADJ-bell-school, ADJ-notice-teacher, ADJ-notice-parent, CUR-task-link, SQD-notice-404
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The head teacher's bell and the inbox both say four unread; the dashboard's bell had stayed at 0 until this repeat. The parent's and teacher's notices open what they name.
 
 ### A81. A learner's approved network post is not shown to them, and no one is told
 
 - Change: Keep it; send the notices
 - Failing test first: jest and Go
 - Then repeat: ADJ-net-lost, ADJ-net-told
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. Tests cover the learner's own approved post and the two notices.
 
 ### A82. Explore's cards open general lists
 
 - Change: Open the item
 - Failing test first: jest
 - Then repeat: ADJ01
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. A topic's card opens that subject for the learner's class.
 
 ### A83. A project can be changed after it is assessed
 
 - Change: Lock, or ask for a reason
 - Failing test first: Go
 - Then repeat: PJ-after
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. An assessed project offers no Accept or Ask for changes.
 
 ### A84. Controls with no name for a screen reader
 
 - Change: Name them
 - Failing test first: axe
 - Then repeat: A11Y-teachlib, SR-register-names, TUT-verify-controls, CUR-cell-names, ATT-names, A11Y-axe
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated in part, 2026-12-31. Seen on 64 pages with a scanner: three pages had seven small name faults left, corrected since. A real screen reader has not been tried.
 
 ### A85. Layout breaks at some laptop and phone widths
 
 - Change: Let them wrap
 - Failing test first: browser at 1024 and 1440
 - Then repeat: VIS-network-1024, IND-setup, SUBJ08, LAY-phone-cut, VIS-paper-title
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. 64 pages at 320, 390, 768, 1024 and 1440 wide: nothing cut off and no page wider than its screen.
 
 ### A87. A teacher can open another teacher's assignment in the same school
 
 - Change: Require the class or leadership
 - Failing test first: Go
 - Then repeat: PERM-assignment-read
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. A teacher who doesn't teach the class is refused the assignment.
 
 ### A90. "Create Scheme of Work" and "Create Lesson Plan" open other pages
 
 - Change: Open the forms they name
 - Failing test first: browser
 - Then repeat: PLN-shortcuts
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The scheme box opens. With no scheme, Create Lesson Plan says a plan needs one and opens it.
 
 ### A91. Attendance can be saved for a meeting that has not happened
 
 - Change: Refuse a future date
 - Failing test first: Go
 - Then repeat: COC-future
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. Tests cover the refusal of a meeting still to come.
 
 ### A93. Maple's curriculum pages call things covered that are not
 
 - Change: Say "No topics yet"; count an outcome as covered only when something teaches it, practises it and assesses it
 - Failing test first: Go and jest: English S1 reads "No topics yet"; an outcome with one assessment item is not in the covered total
 - Then repeat: CUR-no-topics-covered, CUR-covered-word
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. Coverage says "No topics recorded yet" for a syllabus Maple doesn't hold.
 
 ### A94. A library item approved for its class, topic and outcomes is still "not mapped, Unverified" in the curriculum review
 
 - Change: Carry the approved placement and reviewer into the alignment record
 - Failing test first: Go: approving a placed item leaves it mapped to the same outcomes
 - Then repeat: CUR-two-records
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. Tests cover an approved item counting as mapped.
 
 ### A95. The tutor application takes subject names Maple cannot match, and two of its messages are wrong
 
 - Change: Offer the curriculum's subjects and map the older names; name the dialling code; close the boxes once approved
 - Failing test first: Go and jest: a tutor who chose Core Mathematics is offered for Mathematics
 - Then repeat: TUT-subject-names, TUT-phone-code, TUT-after-approval
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. Tests cover the subject list, the phone message and the closed boxes.
 
 ### A96. Book report, Video-based activity and Past-paper practice have no place to choose the book, the video or the paper
 
@@ -715,14 +715,14 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Failing test first: jest and browser: each opens its own content
 - Needs a picture approved by Edwin before the page changes
 - Then repeat: ATT-nav, ATT-play
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. Each side item shows its own panel. A made-up recording was added by its link and appeared in the class.
 
 ### A99. A teacher cannot preview a course or a lesson
 
 - Change: Let the course's own teacher read it in preview, marked as a preview
 - Failing test first: Go and browser
 - Then repeat: SUBJ-preview
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. Preview opens the teacher's course as a learner sees it.
 
 ### A100. Share does nothing in a browser that cannot share
 
@@ -730,42 +730,42 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Failing test first: jest
 - Needs a picture approved by Edwin before the page changes
 - Then repeat: ADJ-share-silent
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. Share with QR gives a private link and a copy button.
 
 ### A101. A career community's live session cannot be registered for
 
 - Change: Check it against the community's sessions; say Registered after it is saved
 - Failing test first: Go and jest
 - Then repeat: ADJ-community-register
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The registration was kept and shown as Registered.
 
 ### A103. A parent with no child linked has no menu and no way to sign out
 
 - Change: Draw it inside the parent's frame
 - Failing test first: browser
 - Then repeat: PT-no-child
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. A parent with no child sees "No child linked yet" and Link your child, and no sample child.
 
 ### A104. Printing claim cards again leaves the lost card working
 
 - Change: End a child's unused codes when a card is printed again, and say so
 - Failing test first: Go
 - Then repeat: ENR-claim-reprint
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. Tests cover the earlier codes ending when cards are printed again. Printing itself worked in the browser.
 
 ### A105. A sample live classroom with named people opens for anyone signed in
 
 - Change: Retire the page and its operation, or serve it only to that class
 - Failing test first: Go: a learner outside the class gets 404
 - Then repeat: VID-sample-room
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. Both addresses say "This class isn't live" for a learner with a class and one without.
 
 ### A106. A parent's Academics page says no teacher has written, while Messages holds the teachers' messages
 
 - Change: Read both
 - Failing test first: Go: a teacher's message in either place shows in the card
 - Then repeat: VIS-parent-notes
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The teacher's message shows in the squad.
 
 ### A107. A teacher who opens the learner's live page gets a page outside the approved design
 
@@ -773,42 +773,42 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Failing test first: browser
 - Needs a picture approved by Edwin before the page changes
 - Then repeat: VIS-teach-live
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The old address opens the teacher's classes.
 
 ### A108. Ways to sign in or link a child in the approved design are not on the real page
 
 - Change: Connect the scanner first; the sign-in providers need accounts, so Edwin chooses which
 - Failing test first: browser with a test camera picture
 - Then repeat: VIS-claim-scan
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The scan buttons are on the claim and badge pages. Reading a real card needs a real phone.
 
 ### A110. Registering for a career group session is refused while the page says Registered
 
 - Change: Accept group sessions in the check, and change the page only on a yes
 - Failing test first: Go, app
 - Then repeat: CAR-group-register
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The career event was added to the plan.
 
 ### A111. Adding a career event to My Plan is refused with a technical message
 
 - Change: Give each step its own id, and say when it is there already
 - Failing test first: Go, app
 - Then repeat: CAR-event-plan
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The refused step says what to do, in plain words.
 
 ### A112. Opening a class room that has no link does nothing
 
 - Change: Show the server's words and where to add the link
 - Failing test first: app
 - Then repeat: LIVE-room-silent
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. Tests cover the words shown when a class has no room link. In the browser a class with one opened it.
 
 ### A113. Buttons are offered that the server always refuses
 
 - Change: Hide or relabel them for that kind of record
 - Failing test first: app
 - Then repeat: TS-network-decide, STO-public-unpublished, SQD-written-start
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. Tests cover the buttons left out. Trust Hub no longer offers them on School Network posts.
 
 ### A115. The search box on every School Network page goes nowhere
 
@@ -816,7 +816,7 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Failing test first: Go, browser
 - Needs a picture approved by Edwin before the page changes
 - Then repeat: NET-search
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The search shows schools, teachers and posts in groups.
 
 ## P3
 
@@ -825,39 +825,39 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Change: Show each error by its field and focus the first
 - Failing test first: jest
 - Then repeat: AUTH04
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The adult and learner sign-up marks each empty field and moves to the first.
 
 ### A86. Small faults in subjects and answers
 
 - Change: See cases
 - Failing test first: jest
 - Then repeat: SUBJ02, AE05, AE07, AE12, FB07, SR-cover, PLN-nonote, COC-patron-search, WORDS-misleading, NAV-unmatched
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated in part, 2026-12-31. Seen: the branded Page not found, and the subject page's count of papers. Tests cover the six pages, the viva's pause, the Code tab, past cover, the scheme's note and the patron search.
 
 ### A88. Buttons that open the list already on the screen do nothing
 
 - Change: Open the full list
 - Failing test first: browser
 - Then repeat: LIVE-all-links, ADJ-same-list
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. Each See All and View All left on Live Classes changes the list.
 
 ### A97. The school's "Learner arrangements" row does not open the arrangements
 
 - Change: Open the arrangements from the row
 - Failing test first: browser
 - Then repeat: ARR-row
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The row opens Learner Arrangements.
 
 ### A109. A deployment not given the API's address when it runs shows a broken picture on the consent page
 
 - Change: Fix the address into the build, or name the setting in the set-up steps
 - Failing test first: build check
 - Then repeat: SETUP-ssr-address
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: repeated: passed, 2026-12-31. The consent page's pictures load from the address given when the server runs.
 
 ### A114. A button that can do nothing neither looks off nor says why
 
 - Change: Turn it off, or say what is missing
 - Failing test first: jest
 - Then repeat: CTL-silent
-- Result of the repeat: not fixed yet, not repeated
+- Result of the repeat: fixed, its tests pass; the listed cases are not repeated yet, 2026-12-31. Tests cover the greyed buttons and their reasons.

@@ -101,7 +101,9 @@ export function Count({ n }: { n: number }) {
 }
 
 interface ListRowProps {
-  readonly says: string;
+  /** The row's name where its words don't say it all. */
+  readonly says?: string;
+  readonly hint?: string;
   readonly on: boolean;
   readonly onPress: () => void;
   readonly tile: ReactNode;
@@ -110,9 +112,9 @@ interface ListRowProps {
 }
 
 /** A row of a list beside its open item: the open one is blue with a navy bar at its left. */
-export function ListRow({ says, on, onPress, tile, children, aside }: ListRowProps) {
+export function ListRow({ says, hint, on, onPress, tile, children, aside }: ListRowProps) {
   return (
-    <Tap onPress={onPress} selected={on} label={says} style={[styles.row, on && styles.rowOn]} hoverStyle={styles.rowHover}>
+    <Tap onPress={onPress} selected={on} label={says} hint={hint} style={[styles.row, on && styles.rowOn]} hoverStyle={styles.rowHover}>
       {on ? <View style={styles.rowBar} /> : null}
       {tile}
       <View style={[ui.grow, ui.stackTight]}>{children}</View>

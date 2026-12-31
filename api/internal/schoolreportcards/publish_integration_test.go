@@ -97,6 +97,10 @@ func TestPublishingSignsTheCardsAndTellsTheParents(t *testing.T) {
 	if n := s.Notes(parent, "report_card"); n != 1 {
 		t.Fatalf("Amy's parent is told once: %d", n)
 	}
+	// Every learner is told, with a parent on Maple or without.
+	if amy, ben := s.Notes(s.amy, "report_card"), s.Notes(s.ben, "report_card"); amy != 1 || ben != 1 {
+		t.Fatalf("each learner is told once: %d, %d", amy, ben)
+	}
 
 	// A published term is locked.
 	s.call(t, s.head, http.MethodPut, "marks/", map[string]any{"term": s.term, "class": s.class, "subject": s.maths,

@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { type ComponentRef, type ReactNode, useRef } from 'react';
+import { type ScrollView, StyleSheet, View } from 'react-native';
 
+import { ScrollHost } from '@/components/shell/bring-into-view';
 import { PageScroll } from '@/components/shell/PageScroll';
 
 import { useContentWidth } from '@/components/ui';
@@ -36,10 +37,13 @@ export const L = {
  */
 export function LightFrame({ children }: { children: ReactNode }) {
   const width = useContentWidth();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   return (
-    <PageScroll style={s.root}>
+    <PageScroll ref={scroll} style={s.root}>
       <RefScale width={pageContentWidth(width)} refWidth={LIGHT_MAIN_WIDTH} trim={MAIN_PAD}>
-        <View style={s.main}>{children}</View>
+        <View style={s.main}>
+          <ScrollHost.Provider value={scroll}>{children}</ScrollHost.Provider>
+        </View>
       </RefScale>
     </PageScroll>
   );

@@ -165,22 +165,42 @@ func TestABookSuitsTheLearnersClassAndOpensForThemOnceSet(t *testing.T) {
 	}
 	// A teacher's own private notes, set for a learner, open for that learner and nobody else (F-27).
 	p.run(t, `UPDATE resources_contentitem SET class_level_id = $2, visibility_scope = 'private' WHERE id = $1::uuid`, p.item, p.level)
-	reads := func(who int64) int {
+	shelf := func(who int64, method, path string, body any) (int, map[string]any) {
 		t.Helper()
 		router := p.w.Router
 		defer func() { p.w.Router = router }()
 		r := chi.NewRouter()
 		library.NewHandler(library.NewPostgresStore(p.w.Pool), p.w.Auth.RequireUser, library.Files{}).Mount(r)
 		p.w.Router = r
-		code, _ := p.w.Call(who, http.MethodGet, "/api/v1/library/items/"+p.item+"/", nil)
+		return p.w.Call(who, method, "/api/v1/library/"+path, body)
+	}
+	reads := func(who int64) int {
+		t.Helper()
+		code, _ := shelf(who, http.MethodGet, "items/"+p.item+"/", nil)
 		return code
+	}
+	listed := func(path string) []any {
+		t.Helper()
+		_, page := shelf(p.learner, http.MethodGet, path, nil)
+		rows, _ := page["results"].([]any)
+		return rows
 	}
 	if code := reads(p.learner); code != http.StatusNotFound {
 		t.Fatalf("before it is set: %d", code)
 	}
-	code, out := p.publish(t, p.teacher, "notes", p.rec([]int64{p.learner}, map[string]any{"resource": book}))
+	code, out := p.publish(t, p.teacher, "notes", p.rec([]int64{p.learner}, map[string]any{"resource": book, "required": true}))
 	if code != http.StatusCreated {
 		t.Fatalf("publish: %d %v", code, out)
+	}
+	// Once started it is listed to continue, and its set reading is as required as the teacher made it (A55).
+	p.run(t, `INSERT INTO resources_contentengagement (id, view_count, active_time_seconds, completion_percentage, last_position, is_completed, last_accessed, content_item_id, student_id, status, completion_basis)
+		VALUES (gen_random_uuid(), 1, 60, 40, 6, false, now(), $1::uuid, $2, 'in_progress', '')`, p.item, p.learner)
+	t.Cleanup(func() { p.run(t, `DELETE FROM resources_contentengagement WHERE content_item_id = $1::uuid`, p.item) })
+	if rows := listed("continue/"); len(rows) != 1 {
+		t.Errorf("the started book is not listed to continue: %v", rows)
+	}
+	if rows := listed("assigned/"); len(rows) != 1 || rows[0].(map[string]any)["required"] != true {
+		t.Errorf("the set reading is not required: %v", rows)
 	}
 	if mine, theirs := reads(p.learner), reads(p.classmate); mine != http.StatusOK || theirs != http.StatusNotFound {
 		t.Errorf("once set: learner %d, classmate %d", mine, theirs)
@@ -196,6 +216,9 @@ func TestABookSuitsTheLearnersClassAndOpensForThemOnceSet(t *testing.T) {
 	}
 	if code := reads(p.learner); code != http.StatusNotFound {
 		t.Errorf("once withdrawn: %d", code)
+	}
+	if rows := listed("continue/"); len(rows) != 0 {
+		t.Errorf("a withdrawn book is still listed to continue: %v", rows)
 	}
 }
 

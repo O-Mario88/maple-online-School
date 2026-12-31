@@ -23,10 +23,12 @@ const (
 	formOverhead = 64 << 10
 	// maxVivaSeconds is the longest recording kept, whatever the assignment asks for.
 	maxVivaSeconds = 600
+	// vivaSeconds is how long a viva a teacher asks for can be: the 60 seconds their form and lists say.
+	vivaSeconds = 60
 )
 
 // most is how many of each kind one piece of work holds.
-var most = map[string]int{kindFile: 10, kindScan: 20, kindVoice: 1}
+var most = map[string]int{kindFile: 10, kindScan: 6, kindVoice: 1}
 
 func invalid(detail string) error {
 	return refusal{status: http.StatusBadRequest, code: "invalid", detail: detail}
@@ -176,7 +178,7 @@ func store(ctx context.Context, tx pgx.Tx, b brief, in received) (Upload, error)
 		return out, fmt.Errorf("count the uploads: %w", err)
 	}
 	if have >= most[in.kind] {
-		return out, refusal{status: http.StatusConflict, code: "too_many", detail: fmt.Sprintf("You can add up to %d of these. Remove one first.", most[in.kind])}
+		return out, refusal{status: http.StatusConflict, code: "too_many", detail: tooMany(in.kind)}
 	}
 	if err := tx.QueryRow(ctx, `INSERT INTO learner_assignment_uploads (brief_id, learner_user_id, kind, filename, content_type, size_bytes, duration_secs, bytes)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, created_at`,
@@ -185,6 +187,14 @@ func store(ctx context.Context, tx pgx.Tx, b brief, in received) (Upload, error)
 	}
 	out.Path = path()
 	return out, nil
+}
+
+// tooMany says how many of a kind the work holds, once it has them all.
+func tooMany(kind string) string {
+	if kind == kindScan {
+		return fmt.Sprintf("You can add up to %d pages. Remove one first, or upload them all as one PDF.", most[kind])
+	}
+	return fmt.Sprintf("You can add up to %d of these. Remove one first.", most[kind])
 }
 
 // remove takes uploads out of the work. One that was handed in is kept with that hand-in.

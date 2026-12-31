@@ -46,6 +46,10 @@ export interface Exam {
   teacherMarks?: boolean;
   /** It was set with no time limit of its own, only a closing time. */
   untimed?: boolean;
+  /** It was set to be sat once. */
+  once?: boolean;
+  /** A sitting opened again: over, with what it got. */
+  finished?: Finished;
   id: string;
   crumbs: readonly string[];
   phoneCrumbs: readonly string[];
@@ -75,6 +79,15 @@ export interface HeldResult {
   opensOn: string;
 }
 
+/** How a sitting opened again stands. */
+export interface Finished {
+  /** The line over the marks and answers: what the learner got, or that Maple withdrew the paper. */
+  says: string;
+  /** What the Submit button's place says. */
+  label: string;
+  held: HeldResult | null;
+}
+
 const TICK_MS = 1000;
 
 /**
@@ -89,6 +102,8 @@ export function useExam(exam: Exam, markAnswer?: MarkAnswer, copy?: DeviceCopy<K
   // Both are the sitting's own: the paper read again after it is submitted no longer says it was a mock.
   const [mock] = useState(exam.mode === 'mock');
   const [teacherMarks] = useState(exam.teacherMarks === true);
+  const [once] = useState(exam.once === true);
+  const [untimed] = useState(exam.untimed === true);
   const [endsAt] = useState(() => Date.now() + exam.secondsLeft * TICK_MS);
   const [left, setLeft] = useState(exam.secondsLeft);
   const [current, setCurrent] = useState(exam.start.current);
@@ -98,9 +113,9 @@ export function useExam(exam: Exam, markAnswer?: MarkAnswer, copy?: DeviceCopy<K
   const [picked, setPicked] = useState<Answers>({});
   const [flagged, setFlagged] = useState<readonly number[]>(exam.start.flagged);
   const [section, setSection] = useState(exam.sections[0].key);
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState(exam.finished !== undefined);
   const [opened, setOpened] = useState<Readonly<Record<number, Solution>>>({});
-  const [held, setHeld] = useState<HeldResult | null>(null);
+  const [held, setHeld] = useState<HeldResult | null>(exam.finished?.held ?? null);
   const [marking, setMarking] = useState(false);
   const [markFailed, setMarkFailed] = useState(false);
   const done = submitted || left <= 0;
@@ -135,15 +150,22 @@ export function useExam(exam: Exam, markAnswer?: MarkAnswer, copy?: DeviceCopy<K
     marked,
     /** The marks given while the solutions still wait for their day; null otherwise. */
     held,
+    /** How the sitting stands where it was opened again after it was over. */
+    finished: exam.finished ?? null,
     left,
     done,
     q,
+    /** Every question's number, in order. */
+    questions: questions.map((x) => x.n),
     total,
     /** How many questions are answered in writing, and how many are multiple choice, which Maple marks. */
     written,
     choices: total - written,
     /** Whether the learner's teacher marks what is written; otherwise they compare it with the guide themselves. */
     teacherMarks,
+    /** Whether it may be sat only once, and whether it has only a closing time. */
+    once,
+    untimed,
     sheet,
     section,
     setSection,

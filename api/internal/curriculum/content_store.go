@@ -55,7 +55,8 @@ func (s *contentStore) queue(ctx context.Context, class int64) (*ContentQueue, e
 	out := &ContentQueue{Class: CoverageRef{ID: d.class.ID, Name: d.class.Name}, Curriculum: d.curriculum(),
 		Subjects: make([]ContentQueueSubject, 0, len(subjects))}
 	for _, sub := range subjects {
-		out.Subjects = append(out.Subjects, ContentQueueSubject{ID: sub.ID, Name: sub.Name, Gaps: gapsOf(d.matrix(sub.ID), d.outcomes, working)})
+		topics := d.matrix(sub.ID)
+		out.Subjects = append(out.Subjects, ContentQueueSubject{ID: sub.ID, Name: sub.Name, Topics: len(topics), Gaps: gapsOf(topics, d.outcomes, working)})
 	}
 	return out, nil
 }
@@ -205,7 +206,7 @@ func (s *contentStore) create(ctx context.Context, in ContentTaskInput, due *tim
 			return err
 		}
 		return inbox.Notify(ctx, q, in.AssigneeID, inbox.Note{Kind: contentNoteKind,
-			Title: "Maple asks you for " + taskWhat(r), Body: in.Brief, Link: "/learn/library"})
+			Title: "Maple asks you for " + taskWhat(r), Body: in.Brief, Link: "/library-review"})
 	})
 	if err != nil {
 		return nil, err
@@ -393,5 +394,5 @@ func notifyClosed(ctx context.Context, q *dbgen.Queries, r dbgen.ContentTasksRow
 			Title: r.AssigneeName + " declined " + what, Body: reason, Link: "/command/alignment"})
 	}
 	return inbox.Notify(ctx, q, r.AssigneeID, inbox.Note{Kind: contentNoteKind,
-		Title: "Maple no longer needs " + what, Body: reason, Link: "/learn/library"})
+		Title: "Maple no longer needs " + what, Body: reason, Link: "/library-review"})
 }

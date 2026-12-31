@@ -7,6 +7,7 @@ import { Icon } from '@/components/icon';
 import { PageTitle } from '@/components/ui/page-title';
 import { Button, ErrorText, Field } from '@/components/ui/primitives';
 import { Brand } from '@/features/public/palette';
+import { useRanOut } from '@/lib/auth/after-sign-in';
 import { useAuth, useStartFree } from '@/lib/auth/auth-context';
 import type { IconName } from '@/lib/icons';
 import { MOCK_DATA, mockApi } from '@/lib/mock';
@@ -60,6 +61,20 @@ function Row({ m, art, phone, tall, onPress }: { m: MethodInfo; art?: Art; phone
       </View>
       <Icon name="chevronRight" size={p ? 16 : 20} color={Brand.ink} />
     </Pressable>
+  );
+}
+
+/** Why the person is signing in again, and where it takes them. */
+function RanOutNote({ phone }: { phone: boolean }) {
+  const ranOut = useRanOut();
+  if (!ranOut) return null;
+  return (
+    <View style={[styles.note, phone && styles.noteP]} role="status">
+      <Text style={[styles.noteText, phone && styles.noteTextP]}>
+        Your sign-in ran out. Sign in to {ranOut.page ? 'go back to ' : 'carry on'}
+        {ranOut.page ? <Text style={styles.notePage}>{ranOut.page}</Text> : null}.{ranOut.kept ? ' What you wrote is kept on this device.' : ''}
+      </Text>
+    </View>
   );
 }
 
@@ -145,6 +160,7 @@ export function SignInCard({ art, phone = false }: { art?: Art; phone?: boolean 
         {mode === 'email' ? 'Sign in with your email and password.' : 'Choose the easiest and most secure way to access your Maple account.'}
       </Text>
 
+      <RanOutNote phone={p} />
       {mode === 'email' ? (
         <EmailForm onBack={MOCK_DATA ? () => setMode('pick') : undefined} phone={p} />
       ) : (
@@ -233,6 +249,11 @@ const styles = StyleSheet.create({
   titleP: { marginTop: 16, fontSize: 22, lineHeight: 27, letterSpacing: -0.4 },
   sub: { marginTop: 10, fontSize: 16.5, lineHeight: 24, color: Maple.body },
   subP: { marginTop: 6, fontSize: 12, lineHeight: 17 },
+  note: { marginTop: 22, paddingHorizontal: 13, paddingVertical: 11, borderRadius: 10, backgroundColor: Maple.blueSoft },
+  noteP: { marginTop: 14 },
+  noteText: { fontSize: 13.5, lineHeight: 19, color: Brand.blue },
+  noteTextP: { fontSize: 12, lineHeight: 17 },
+  notePage: { fontWeight: '700' },
   list: { gap: 13, marginTop: 24 },
   listP: { gap: 9, marginTop: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 22, paddingLeft: 20, paddingRight: 18, borderRadius: 10, borderWidth: 1, borderColor: Maple.border, backgroundColor: Brand.surface },

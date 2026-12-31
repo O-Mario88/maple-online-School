@@ -126,6 +126,8 @@ export type ReflectKey = (typeof REFLECT_BEFORE)[number]['key'];
 export type FileBox = 'information' | 'answers' | 'discussion';
 
 export interface Support {
+  /** Examination conditions: the boxes give no hints and nothing suggests another approach. */
+  readonly exam?: boolean;
   /** The prompts stay folded until the learner opens them. */
   readonly folded: boolean;
   /** The strategies Plan offers; none asks the learner to find one unaided. */
@@ -481,6 +483,20 @@ export function missingForHandIn(draft: WorkDraft, support: Support = FULL_SUPPO
     ...solve.answers.flatMap((a, i) => (a.trim() || files.some((f) => f.where === `task:${i + 1}`) ? [] : [`your answer to task ${i + 1}`])),
     ...(needs('reflect') && !Object.values(reflect).some((t) => t?.trim()) ? ['an answer to one Reflect question'] : []),
   ];
+}
+
+/** The questions the learner may leave blank and has, in the page's own words, so they can go back before handing in. */
+export function leftBlank({ understand, plan, reflect }: WorkDraft, steps: readonly StepKey[], files: readonly WorkFile[] = []): string[] {
+  const [task, information] = ASKED.understand;
+  const [why, prediction] = ASKED.plan;
+  const boxes: readonly (readonly [StepKey, string, string | undefined])[] = [
+    ['understand', task, understand.task],
+    ['understand', information, files.some((f) => f.where === 'information') ? 'a file' : understand.information],
+    ['plan', why, plan.why],
+    ['plan', prediction, plan.prediction],
+    ...REFLECT_BEFORE.map((q) => ['reflect', q.label, reflect[q.key]] as const),
+  ];
+  return boxes.filter(([step, , said]) => steps.includes(step) && !said?.trim()).map(([, label]) => label);
 }
 
 export interface TimelineRow {

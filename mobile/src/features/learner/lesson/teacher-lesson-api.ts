@@ -10,7 +10,7 @@ import { api } from '@/lib/api/client';
 import type { LessonActions, LessonPage } from './lesson-data';
 import { sameVideo, type TeacherLesson, teacherLessonPage } from './teacher-lesson-data';
 
-export type TeacherLessonState = { status: 'loading' } | { status: 'failed'; retry: () => void } | { status: 'closed'; why: string } | { status: 'ready'; page: LessonPage };
+export type TeacherLessonState = { status: 'loading' } | { status: 'failed'; retry: () => void } | { status: 'closed'; why: string; plan: boolean } | { status: 'ready'; page: LessonPage };
 
 const KEY = 'teacher-lesson';
 const NOT_OPEN = [402, 403, 404];
@@ -32,9 +32,9 @@ function useLesson(id: number) {
       const next = now as { lesson?: TeacherLesson };
       return next.lesson ? { lesson: sameVideo((before as { lesson?: TeacherLesson } | undefined)?.lesson, next.lesson) } : now;
     },
-    queryFn: async (): Promise<{ lesson: TeacherLesson } | { why: string }> => {
+    queryFn: async (): Promise<{ lesson: TeacherLesson } | { why: string; plan: boolean }> => {
       const { data, error, response } = await api.GET('/api/v1/learner/teacher-courses/lessons/{id}/', { params: { path: { id } } });
-      if (NOT_OPEN.includes(response.status)) return { why: detail(error) ?? WHY };
+      if (NOT_OPEN.includes(response.status)) return { why: detail(error) ?? WHY, plan: (error as { code?: string } | undefined)?.code === 'plan_needed' };
       if (error || !data) throw new Error('Could not load the lesson.');
       return { lesson: data };
     },
@@ -61,6 +61,14 @@ function useActions(id: number, on: boolean): LessonActions | undefined {
         refresh();
         return { choice, ...data };
       },
+      async tellFault(seconds) {
+        const { error } = await api.POST('/api/v1/learner/teacher-courses/lessons/{id}/video-fault/', { ...path, body: { seconds } });
+        if (error) throw new Error(detail(error) ?? "Couldn't tell your teacher. Please try again.");
+      },
+      // The video's link is signed for a while only, and the page keeps its first; a fresh read gives a new one.
+      renew() {
+        void client.resetQueries({ queryKey: [KEY, id] });
+      },
       readNotes() {
         void api.PUT('/api/v1/learner/teacher-courses/lessons/{id}/notes-read/', path).then(({ error }) => !error && refresh());
       },
@@ -84,6 +92,6 @@ export function useTeacherLessonPage(id: number, startAt?: number): TeacherLesso
   }, [client, id, taking]);
   if (lesson) return { status: 'ready', page: teacherLessonPage(lesson, actions, startAt) };
   if (found.isError) return { status: 'failed', retry: () => void found.refetch() };
-  if (found.data && 'why' in found.data) return { status: 'closed', why: found.data.why };
+  if (found.data && 'why' in found.data) return { status: 'closed', why: found.data.why, plan: found.data.plan };
   return { status: 'loading' };
 }

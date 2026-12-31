@@ -43,15 +43,17 @@ UPDATE activity_follow_up_plans SET retention_on = sqlc.narg(retention_on), rete
 -- The study a plan set: each recommendation with how far its learner has got. What the learner's own records show
 -- counts as theirs to say: a library item finished and opened since the plan was set, or an exercise handed in since,
 -- is attempted; an item only opened is started. target is what opens it for the learner, a squad only while they are
--- in it.
+-- in it. The unseen task's result (reassessed, retained) says whether the gap closed, not whether this was studied, so
+-- the study then stands where its learner had left it.
 SELECT r.id, r.status, r.resource_kind, coalesce(r.content_item_id::text, '')::text AS content_item, r.resource_ref,
        r.resource_title, r.effort_minutes, r.due_on,
-       (CASE WHEN rr.state IN ('assigned', 'started', 'blocked')
+       (CASE WHEN (rr.state IN ('assigned', 'started', 'blocked') OR rr.state IN ('reassessed', 'retained') AND rr.own_state IN ('assigned', 'started', 'blocked'))
                   AND (g.is_completed
                        OR EXISTS (SELECT 1 FROM exercise_attempts x
                                   WHERE r.resource_ref = 'exercise:' || x.exercise_id AND x.learner_id = rr.learner_id AND x.submitted_at >= r.created_at))
                  THEN 'attempted'
              WHEN rr.state = 'assigned' AND g.id IS NOT NULL THEN 'started'
+             WHEN rr.state IN ('reassessed', 'retained') THEN rr.own_state
              ELSE coalesce(rr.state, 'removed') END)::text AS state,
        coalesce(r.content_item_id::text,
                 CASE WHEN r.resource_ref LIKE 'exercise:%' THEN split_part(r.resource_ref, ':', 2) END,
@@ -227,7 +229,7 @@ FROM (
     FROM study_recommendations r JOIN activity_follow_up_plans p ON p.id = r.follow_up_plan_id
     JOIN study_recommendation_recipients rr ON rr.recommendation_id = r.id AND rr.learner_id = p.learner_id
     JOIN accounts_user lu ON lu.id = p.learner_id
-    WHERE p.source_attempt_id = sqlc.arg(attempt_id) AND rr.state IN ('attempted', 'awaiting_marking', 'reassessed', 'retained')
+    WHERE p.source_attempt_id = sqlc.arg(attempt_id) AND (CASE WHEN rr.state IN ('reassessed', 'retained') THEN rr.own_state ELSE rr.state END) IN ('attempted', 'awaiting_marking')
     UNION ALL
     SELECT f.completed_at, 'follow_up_completed', lu.full_name, ta.title
     FROM activity_follow_ups f JOIN learning_activities ta ON ta.id = f.activity_id JOIN accounts_user lu ON lu.id = f.learner_id

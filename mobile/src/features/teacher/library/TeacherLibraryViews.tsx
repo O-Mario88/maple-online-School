@@ -156,19 +156,19 @@ export function TeacherLibraryDesk({
             </View>
 
             <View style={s.headerBtns}>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={s.outlineTopBtn}
                 onPress={() => (live ? live.openTrash() : toast('Opened Trash (3 recently deleted items).'))}>
                 <Icon name="trash" size={12} color={INK} />
                 <Text style={s.outlineTopBtnText}>Trash</Text>
               </Pressable>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={s.outlineTopBtn}
                 onPress={() => (live ? live.newFolder() : toast('Created new folder in O-Level Mathematics.'))}>
                 <Icon name="folder" size={12} color={INK} />
                 <Text style={s.outlineTopBtnText}>New Folder</Text>
               </Pressable>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={s.uploadTopBtn}
                 onPress={() => setUploadOpen(true)}>
                 <Icon name="upload" size={12} color={Maple.surface} />
@@ -182,7 +182,7 @@ export function TeacherLibraryDesk({
             {lib.categories.map((cat) => {
               const on = activeCategory === cat.id;
               return (
-                <Pressable
+                <Pressable accessibilityRole="button" accessibilityState={{ selected: on }}
                   key={cat.id}
                   style={[s.categoryTile, on && s.categoryTileOn]}
                   onPress={() => setActiveCategory(cat.id)}>
@@ -204,7 +204,7 @@ export function TeacherLibraryDesk({
             <Panel style={s.foldersPanel}>
               <View style={s.foldersHeaderRow}>
                 <Text style={s.foldersHeading}>Folders</Text>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={s.miniNewFolderBtn}
                   onPress={() => (live ? live.newFolder() : toast('Added new subfolder.'))}>
                   <Icon name="plus" size={9} color={BLUE} />
@@ -216,7 +216,7 @@ export function TeacherLibraryDesk({
                 {lib.leftFolders.map((lf) => {
                   const on = live ? lf.active : activeLeftFolder === lf.id;
                   return (
-                    <Pressable
+                    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }}
                       key={lf.id}
                       style={[s.leftFolderRow, on && s.leftFolderRowOn]}
                       onPress={() => (live ? live.openSection(lf.id) : setActiveLeftFolder(lf.id))}>
@@ -276,7 +276,7 @@ export function TeacherLibraryDesk({
                   />
                 </View>
 
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={s.ctrlBtn}
                   onPress={() => (live ? live.filter() : toast('Filtered files by type & tag.'))}>
                   <Icon name="list" size={11} color={INK} />
@@ -289,7 +289,7 @@ export function TeacherLibraryDesk({
                 </View>
 
                 <View style={s.viewToggleWrap}>
-                  <Pressable
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: viewMode === 'grid' }} accessibilityLabel="Grid view"
                     style={[
                       s.viewIconBtn,
                       viewMode === 'grid' && s.viewIconBtnOn,
@@ -301,7 +301,7 @@ export function TeacherLibraryDesk({
                       color={viewMode === 'grid' ? BLUE : BODY}
                     />
                   </Pressable>
-                  <Pressable
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: viewMode === 'list' }} accessibilityLabel="List view"
                     style={[
                       s.viewIconBtn,
                       viewMode === 'list' && s.viewIconBtnOn,
@@ -319,7 +319,7 @@ export function TeacherLibraryDesk({
               {/* Row 1: 4 Subfolder Cards */}
               <View style={s.fourColRow}>
                 {lib.subFolders.map((sf) => (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={sf.id}
                     style={s.subFolderCard}
                     onPress={() => (live ? live.openFolder(sf.id) : toast(`Opened folder "${sf.title}" (${sf.filesLabel}).`))}>
@@ -363,7 +363,7 @@ export function TeacherLibraryDesk({
               {/* Rows 2 & 3: 8 File Cards */}
               <View style={s.filesGridWrap}>
                 {filteredFiles.map((file) => (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={file.id}
                     style={s.fileCard}
                     onPress={() =>
@@ -403,7 +403,7 @@ export function TeacherLibraryDesk({
                 <Text style={s.viewAllLink} onPress={live ? () => live.openSection('collections') : undefined}>
                   View All
                 </Text>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={s.newCollectionBtn}
                   onPress={() => (live ? live.newCollection() : toast('Created new shared Co-Teaching Collection.'))}>
                   <Icon name="plus" size={11} color={Maple.surface} />
@@ -414,7 +414,7 @@ export function TeacherLibraryDesk({
 
             <View style={s.collectionsRow}>
               {lib.collections.map((col) => (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   key={col.id}
                   style={s.collectionCard}
                   onPress={() => (live ? live.openCollection(col.id) : toast(`Opened ${col.title} (${col.stats})`))}>
@@ -499,7 +499,7 @@ export function TeacherLibraryDesk({
               {(['Details', 'Share', 'Versions'] as const).map((t) => {
                 const on = inspectorTab === t;
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: on }}
                     key={t}
                     style={[s.inspectorTab, on && s.inspectorTabOn]}
                     onPress={() => setInspectorTab(t)}>
@@ -524,20 +524,20 @@ export function TeacherLibraryDesk({
             )}
 
             {/* Open + Share / Download */}
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={s.openFileBtn}
               onPress={() => (live ? live.open(selectedId) : toast(`Opened ${selectedFileTitle}`))}>
               <Text style={s.openFileBtnText}>Open</Text>
             </Pressable>
 
             <View style={s.inspectorBottomBtns}>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={s.secActionBtn}
                 onPress={() => (live ? live.share() : toast(`Shared link to ${selectedFileTitle}`))}>
                 <Icon name="share" size={11} color={INK} />
                 <Text style={s.secActionText}>Share</Text>
               </Pressable>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={s.secActionBtn}
                 onPress={() => (live ? live.download(selectedId) : toast(`Downloaded ${selectedFileTitle}`))}>
                 <Icon name="download" size={11} color={INK} />
@@ -575,7 +575,7 @@ export function TeacherLibraryDesk({
                     </Text>
                     <Text style={s.popularRowMeta}>{pr.meta}</Text>
                   </View>
-                  <Pressable
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Download ${pr.title}`}
                     style={s.popularDownloadBtn}
                     onPress={() => (live ? live.download(pr.id) : toast(`Downloaded ${pr.title}`))}>
                     <Icon name="download" size={11} color={BLUE} />
@@ -595,7 +595,7 @@ export function TeacherLibraryDesk({
                   style={[s.storageFill, { width: `${lib.storagePct}%` }]}
                 />
               </View>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={s.upgradeStorageBtn}
                 onPress={() => (live ? live.upgradeStorage() : toast('Upgrading Educator Cloud Storage to 100 GB.'))}>
                 <Icon name="trophy" size={11} color={BLUE} />

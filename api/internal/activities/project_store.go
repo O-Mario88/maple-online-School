@@ -227,7 +227,10 @@ func (s *store) reviewProposal(ctx context.Context, user identity.User, id int64
 
 // reviewMilestone accepts a team's handed-in milestone or asks for more work on it.
 func (s *store) reviewMilestone(ctx context.Context, user identity.User, id, milestone int64, in ReviewInput) (StaffTeam, error) {
-	return s.reviewing(ctx, user, id, func(q *dbgen.Queries, _ dbgen.ProjectTeam, reviewer pgtype.Int8) error {
+	return s.reviewing(ctx, user, id, func(q *dbgen.Queries, t dbgen.ProjectTeam, reviewer pgtype.Int8) error {
+		if err := stillOpen(ctx, q, t); err != nil {
+			return err
+		}
 		status, err := q.LockMilestoneWork(ctx, dbgen.LockMilestoneWorkParams{TeamID: id, MilestoneID: milestone})
 		if errors.Is(err, pgx.ErrNoRows) || (err == nil && status.Status != "submitted") {
 			return bad("This milestone isn't waiting for review.")
@@ -248,6 +251,20 @@ func (s *store) reviewMilestone(ctx context.Context, user identity.User, id, mil
 		}
 		return tellTeam(ctx, q, id, user.ID, "milestone", in.Decision)
 	})
+}
+
+// stillOpen refuses a change to a team's milestones once the project has been assessed: the marks stand on the work as it
+// was then.
+func stillOpen(ctx context.Context, q *dbgen.Queries, t dbgen.ProjectTeam) error {
+	members, err := q.TeamMembers(ctx, t.ID)
+	if err != nil {
+		return fmt.Errorf("team members: %w", err)
+	}
+	assessed := func(m dbgen.TeamMembersRow) bool { return m.AttemptStatus == "assessed" }
+	if t.Status == "completed" || slices.ContainsFunc(members, assessed) {
+		return bad("This project has been assessed, so its milestones are closed.")
+	}
+	return nil
 }
 
 // returnFinal sends a team's final report back for improvement, before any member is assessed. Each member's attempt

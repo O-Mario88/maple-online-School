@@ -106,6 +106,21 @@ func TestALearnerBuysTheirOwnPassThroughTheirSavedNumber(t *testing.T) {
 		t.Errorf("a repeated confirmation changes nothing: %v", err)
 	}
 
+	// The learner is told once that it went through, and told when a payment doesn't (audit A61).
+	if n := w.Notes(learner, "plan_paid"); n != 1 {
+		t.Errorf("told %d times that the plan is paid, want once", n)
+	}
+	if code, out := w.Call(learner, http.MethodPost, passPath, map[string]any{"plan": plan, "billing": "Monthly", "method_id": method}); code != http.StatusAccepted {
+		t.Fatalf("pay again: %d %v", code, out)
+	}
+	ref, _ = orderRef(t, w, learner)
+	if err := h.Confirm(t.Context(), "sandbox", ref, false, 0, "UGX", "INSUFFICIENT_FUNDS 256772"); err != nil {
+		t.Fatal(err)
+	}
+	if n := w.Notes(learner, "plan_not_paid"); n != 1 {
+		t.Errorf("told %d times that the payment failed, want once", n)
+	}
+
 	// Another learner's number can't pay; a school's plan isn't a learner's to buy.
 	other := w.Person("student", "", 0)
 	if code, out := w.Call(other, http.MethodPost, passPath, map[string]any{"plan": plan, "billing": "Monthly", "method_id": method}); code != http.StatusNotFound {

@@ -180,6 +180,17 @@ export function useCountOpened(path: '/learn/lesson' | '/learn/paper', id: numbe
   }, [counts, path, item, record]);
 }
 
+/**
+ * When the server says a lesson or paper needs a plan (the month's free ones were used on another device, or a plan
+ * ended while the app was open), asks again how the learner stands, so the page gives way to Pricing.
+ */
+export function useRecheckPlan(refused: boolean) {
+  const client = useQueryClient();
+  useEffect(() => {
+    if (refused) void client.invalidateQueries({ queryKey: ['access', 'learner'] });
+  }, [refused, client]);
+}
+
 /** Access where there may be no provider (public pages outside the app): null there. */
 export function useOptionalAccess(): AccessValue | null {
   return useContext(AccessContext);

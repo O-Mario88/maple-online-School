@@ -75,7 +75,7 @@ describe('a learner’s work', () => {
     expect(work.submission).toMatchObject({
       attempt: 1,
       understanding: { answer: 'Compare maize and beans.\n\nUGX 400,000; whole bags only.' },
-      plan: { why: 'I’ll compare in a table.', prediction: 'Beans may win.', conclusion: '' },
+      plan: { strategy: 'Make a table', why: 'I’ll compare in a table.', steps: ['Cost per bag.'], prediction: 'Beans may win.', conclusion: '' },
       reflection: { answer: 'Yes, within budget.', assumptions: 'Every bag is sold.' },
       evidence: [],
     });

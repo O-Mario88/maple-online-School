@@ -13,6 +13,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
@@ -24,14 +25,17 @@ type substituteJSON struct {
 	Free     periodJSON `json:"free"`
 }
 
-// coverDate reads the date of a cover, which must be the lesson's weekday.
-func coverDate(s string, l lesson) (time.Time, error) {
+// coverDate reads the date of a cover: a day the lesson is held on, today or later.
+func coverDate(s string, l lesson, now time.Time) (time.Time, error) {
 	d, err := time.Parse(time.DateOnly, s)
 	if err != nil {
 		return d, invalid("Give the date as, for example, 2026-03-10.")
 	}
 	if (int(d.Weekday())+6)%7 != l.Day {
 		return d, invalid("That date isn't on the lesson's day.")
+	}
+	if schoolday.DaysSince(d, now) > 0 {
+		return d, invalid("That lesson has already been. Choose a date from today on.")
 	}
 	return d, nil
 }
@@ -134,7 +138,7 @@ func (h *Handler) substitutes(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				return err
 			}
-			date, err := coverDate(r.URL.Query().Get("date"), l)
+			date, err := coverDate(r.URL.Query().Get("date"), l, time.Now())
 			if err != nil {
 				return err
 			}
@@ -168,7 +172,7 @@ func (h *Handler) cover(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				return err
 			}
-			date, err := coverDate(in.Date, l)
+			date, err := coverDate(in.Date, l, time.Now())
 			if err != nil {
 				return err
 			}

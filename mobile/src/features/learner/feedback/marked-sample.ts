@@ -10,6 +10,17 @@ import { type MarkedActions, type MarkedPageData, type PracticeResult, practiceS
 
 type Sample = MockData['learner']['assignmentFeedback'];
 
+/** The levels the sample's mark is read on: its school's O-Level scale (mock/school-academics.ts), as the API words it. */
+const LEVELS: MarkedPageData['bands'] = (
+  [
+    [91, 'A+', 'Exceptional', 'Well done', 'good'],
+    [80, 'A', 'Exceeding', 'Well done', 'good'],
+    [65, 'B', 'Satisfactory', 'Well done', 'good'],
+    [50, 'C', 'Elementary', 'Keep going', 'warning'],
+    [0, 'D', 'Developing', "Let's work on this", 'danger'],
+  ] as const
+).map(([min, letter, level, verdict, tone]) => ({ min, label: `${letter} (${level})`, level, verdict, tone }));
+
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WEEK = 7;
 
@@ -25,6 +36,7 @@ function pageFrom(f: Sample, thinking: Thinking | null): MarkedPageData {
   const marked = lastDay(f.marked, new Date());
   return {
     ...f,
+    bands: LEVELS,
     assessment_id: 0,
     thinking,
     submitted_at: lastDay(f.submitted, marked).toISOString(),
@@ -37,6 +49,10 @@ function pageFrom(f: Sample, thinking: Thinking | null): MarkedPageData {
     pdf_path: addressOf(f.pages[0].image),
     practice: { ...f.practice, questions: [...f.practice.questions], result: null },
     thread_id: null,
+    quick_comments: [],
+    change_reason: '',
+    attempts: [],
+    late_seconds: 0,
   };
 }
 

@@ -4,6 +4,8 @@
  */
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 
+import { useState } from 'react';
+
 import { toast } from '@/lib/toast';
 
 export interface Recording {
@@ -16,6 +18,7 @@ const TICK_MS = 250;
 export function useVoiceNote() {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const state = useAudioRecorderState(recorder, TICK_MS);
+  const [paused, setPaused] = useState(false);
 
   const start = async (): Promise<boolean> => {
     try {
@@ -27,6 +30,7 @@ export function useVoiceNote() {
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
       recorder.record();
+      setPaused(false);
       return true;
     } catch {
       toast('Could not start recording. Please try again.');
@@ -36,6 +40,7 @@ export function useVoiceNote() {
 
   const stop = async (): Promise<Recording | null> => {
     const durationMs = state.durationMillis;
+    setPaused(false);
     try {
       await recorder.stop();
       await setAudioModeAsync({ allowsRecording: false });
@@ -46,5 +51,15 @@ export function useVoiceNote() {
     return recorder.uri ? { uri: recorder.uri, durationMs } : null;
   };
 
-  return { recording: state.isRecording, elapsedMs: state.durationMillis, start, stop };
+  const pause = () => {
+    recorder.pause();
+    setPaused(true);
+  };
+
+  const resume = () => {
+    recorder.record();
+    setPaused(false);
+  };
+
+  return { recording: state.isRecording || paused, paused, elapsedMs: state.durationMillis, start, stop, pause, resume };
 }

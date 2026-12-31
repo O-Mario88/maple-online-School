@@ -26,6 +26,7 @@ import { dayMonthYear, dueLabel } from '@/lib/format/dates';
 import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/queries';
 import { studentWork } from '@/lib/learning/work';
 import { mySubjects, termAverage } from '@/lib/reports/marks';
+import { outcomeText } from '@/lib/curriculum/outcome-text';
 import { useMySubjectMarks, useReports } from '@/lib/reports/queries';
 
 import { MeasureTiles } from './MeasureTiles';
@@ -228,7 +229,7 @@ function NextSteps({ recommendations }: { recommendations: Recommendation[] }) {
         <Row
           key={`${r.subject_key}-${r.outcome?.id ?? `topic-${r.topic_id}`}`}
           icon="target"
-          title={r.outcome ? [r.outcome.code, r.outcome.description].filter(Boolean).join(' ') : r.topic_name}
+          title={r.outcome ? outcomeText(r.outcome) : r.topic_name}
           detail={[REASON_LABELS[r.reason], r.subject_name, nextStep(r)].join(' · ')}
           badge={
             <Badge

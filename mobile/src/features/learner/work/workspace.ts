@@ -114,6 +114,21 @@ export function missingText(missing: readonly Missing[]): string {
 }
 
 /** Where a file in "Files to submit" is changed. */
+/** The subjects whose work can be code. */
+const COMPUTING = /comput|\bict\b|information and communication|programming|coding/i;
+/** Pages of written work one piece of work holds (as the server does). */
+export const MAX_PAGES = 6;
+
+/** Whether the work can be answered in code: a computing subject's, one that gives code or its output, or one with code in it. */
+export function takesCode(work: Pick<WorkPage, 'subject' | 'code' | 'expected_output'>): boolean {
+  return COMPUTING.test(work.subject) || work.code.trim() !== '' || work.expected_output.trim() !== '';
+}
+
+/** Whether the work has a viva: its teacher asked for one, or the learner has recorded one. */
+export function takesViva(work: Pick<WorkPage, 'viva' | 'uploads'>): boolean {
+  return work.viva.required || work.uploads.some((u) => u.kind === 'voice');
+}
+
 export function tabFor(file: WorkFile): WorkTab {
   if (file.key === 'solution') return 'text';
   if (file.key === 'scans') return 'scanner';

@@ -13,6 +13,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
+	"github.com/O-Mario88/maple-online-School/api/internal/workband"
 )
 
 func TestTeacherGradingIndependentFlow(t *testing.T) {
@@ -334,7 +335,43 @@ func TestWorkIsMarkedAgainstTheTeachersOwnRubric(t *testing.T) {
 		t.Fatal(err)
 	}
 	old := map[string]int{"correctness": 7, "method": 6, "communication": 4, "presentation": 2}
-	if code, out := w.Call(teacher, http.MethodPut, path, map[string]any{"score": 19, "rubric_scores": old}); code != http.StatusOK {
+	if code, out := w.Call(teacher, http.MethodPut, path, map[string]any{"score": 19, "rubric_scores": old, "reason": "Line 2."}); code != http.StatusOK {
 		t.Errorf("a correction under the earlier criteria: %d %v", code, out)
+	}
+}
+
+// The marking page calls a mark what the learner's page will: Uganda's words for a Ugandan class, KNEC's for a Kenyan one.
+func TestTheMarkingPageUsesTheClassesOwnWords(t *testing.T) {
+	w := testkit.New(t)
+	r := chi.NewRouter()
+	NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	w.Router = r
+	ctx := t.Context()
+	for level, want := range map[string]string{"S1": "B (Very Good)", "Grade 7": "Exceeding Expectations"} {
+		school := w.School("Words " + level)
+		teacher := w.Person("teacher", "teacher", school)
+		class := w.Class(school, teacher)
+		if _, err := w.Pool.Exec(ctx, `UPDATE classes_class SET class_level_id = (SELECT cl.id FROM curriculum_classlevel cl
+			JOIN curriculum_educationlevel el ON el.id = cl.level_id JOIN curriculum_curriculumtrack tr ON tr.id = el.track_id
+			WHERE cl.name = $2 AND tr.code IN ('UG_CBC', 'KE_KICD_CBE') LIMIT 1) WHERE id = $1`, class, level); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Pool.Exec(ctx, `WITH a AS (INSERT INTO assessments_assessment (type, source, max_score, created_at, created_by_id, instructions, is_published, title)
+			VALUES ('assignment', 'teacher', 20, now(), $1, 'x', true, 'Words') RETURNING id)
+			INSERT INTO assessment_classes (assessment_id, class_id) SELECT id, $2::bigint FROM a`, teacher, class); err != nil {
+			t.Fatal(err)
+		}
+		_, page := w.Call(teacher, http.MethodGet, pathGrading, nil)
+		raw, err := json.Marshal(page["active_assignment"])
+		if err != nil {
+			t.Fatal(err)
+		}
+		var active AssignmentSummary
+		if err := json.Unmarshal(raw, &active); err != nil {
+			t.Fatal(err)
+		}
+		if got := workband.For(active.Bands, 100*15.0/20).Label; got != want {
+			t.Errorf("15 of 20 in %s = %q, want %q (bands %v)", level, got, want, active.Bands)
+		}
 	}
 }

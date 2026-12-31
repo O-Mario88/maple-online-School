@@ -189,7 +189,7 @@ function TopicNode({ s, box, id, name, done, total, percent, roomy = false }: { 
       style={[styles.topic, { left: box.x, top: box.y, width: box.w, height: box.h, backgroundColor: t.fill, borderColor: t.border }, st === 'mastered' && styles.glow]}
       onPress={() => s.pick({ id })}
       accessibilityRole="button"
-      accessibilityLabel={`${name}: ${t.label}, ${pctText(percent)}, ${done} of ${total} skills`}>
+      accessibilityHint={t.label}>
       <Badge state={st} size={roomy ? 36 : 32} />
       <View style={styles.flex}>
         <Text style={[styles.topicName, roomy && styles.topicNameRoomy]} numberOfLines={2}>
@@ -218,7 +218,7 @@ function LeafNode({ s, box, topic, leaf, roomy = false }: { s: ProgressState; bo
       style={[styles.leaf, roomy && styles.leafRoomy, { left: box.x, top: box.y, width: box.w, height: box.h, backgroundColor: t.fill, borderColor: st === 'locked' ? Maple.border : t.border }]}
       onPress={() => s.pick({ id: leaf.id, topic: topic.id })}
       accessibilityRole="button"
-      accessibilityLabel={`${leaf.name}: ${t.label}, ${leafLabel(leaf)}`}>
+      accessibilityHint={t.label}>
       <View style={[styles.leafDot, roomy && styles.leafDotRoomy, { backgroundColor: t.dot, borderColor: t.halo }]}>
         <Icon name={icon} size={roomy ? 10 : 9} color={Maple.surface} />
       </View>
@@ -395,7 +395,7 @@ export function PhoneTree({ s }: { s: ProgressState }) {
     const st = topicState(s.tree, id);
     const t = TONE[st];
     return (
-      <Pressable style={[styles.pTopic, wide && styles.pTopicWide, { backgroundColor: t.fill, borderColor: t.border }]} onPress={() => s.pick({ id })} accessibilityRole="button" accessibilityLabel={`${name}: ${t.label}, ${pctText(percent)}, ${done} of ${total} skills`}>
+      <Pressable style={[styles.pTopic, wide && styles.pTopicWide, { backgroundColor: t.fill, borderColor: t.border }]} onPress={() => s.pick({ id })} accessibilityRole="button" accessibilityHint={t.label}>
         <Badge state={st} size={30} />
         <View style={styles.flex}>
           <Text style={styles.pTopicName} numberOfLines={2}>
@@ -420,7 +420,7 @@ export function PhoneTree({ s }: { s: ProgressState }) {
     return (
       <View key={x.leaf.id} style={styles.pLeafWrap}>
         <View style={[styles.pStem, st === 'locked' && styles.pStemDashed]} />
-        <Pressable style={[styles.pLeaf, { backgroundColor: t.fill, borderColor: st === 'locked' ? Maple.border : t.border }]} onPress={() => s.pick({ id: x.leaf.id, topic: x.topic.id })} accessibilityRole="button" accessibilityLabel={`${x.leaf.name}: ${t.label}, ${leafLabel(x.leaf)}`}>
+        <Pressable style={[styles.pLeaf, { backgroundColor: t.fill, borderColor: st === 'locked' ? Maple.border : t.border }]} onPress={() => s.pick({ id: x.leaf.id, topic: x.topic.id })} accessibilityRole="button" accessibilityHint={t.label}>
           <View style={[styles.leafDot, styles.pLeafDot, { backgroundColor: t.dot, borderColor: t.halo }]}>
             <Icon name={t.icon} size={10} color={Maple.surface} />
           </View>

@@ -108,7 +108,7 @@ func (s *coverageStore) classTotal(ctx context.Context, q *dbgen.Queries, c dbge
 		}
 		for _, o := range t.Outcomes {
 			total.Outcomes++
-			if !o.Missing {
+			if o.Covered {
 				total.OutcomesCovered++
 			}
 		}

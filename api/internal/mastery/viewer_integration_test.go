@@ -55,8 +55,18 @@ func TestTheLearnersTeacherAndParentReadTheirMasteryAndNobodyElse(t *testing.T) 
 			t.Fatal(err)
 		}
 	}
+	// A skill with nothing assessed in it has no average and nobody assessed (audit A10).
+	untried := fmt.Sprintf("viewer-untried-%d", learner)
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO learner_skill_mastery (learner_id, skill_code, subject_key) VALUES ($1, $2, 'mathematics')`, learner, untried); err != nil {
+		t.Fatal(err)
+	}
 	_, summary := w.Call(teacher, http.MethodGet, "/api/v1/teacher/mastery/", nil)
 	skills := map[string]bool{}
+	for _, s := range summary["skills"].([]any) {
+		if row := s.(map[string]any); row["skill_code"] == untried && (row["average_mastery_pct"] != nil || row["learners_assessed"] != 0.0) {
+			t.Errorf("a skill nobody was assessed on: %v", row)
+		}
+	}
 	for _, s := range summary["skills"].([]any) {
 		skills[s.(map[string]any)["skill_code"].(string)] = true
 	}

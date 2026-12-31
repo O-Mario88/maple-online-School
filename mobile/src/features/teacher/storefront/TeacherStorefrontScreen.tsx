@@ -284,7 +284,9 @@ function StorefrontBoard({ initial, busy, onSave }: BoardProps) {
 
   const openPublicPage = () => {
     const target = cleanHandle || initial.handle;
-    if (!target) return;
+    if (!target) return toast('Choose your storefront address first, then save.');
+    // Only a saved, published storefront has a public page (audit A113).
+    if (!initial.published) return toast('Your storefront isn’t published yet. Turn it on and save it, then open its public page.');
     router.push(`/@${target}` as Href);
   };
 
@@ -422,7 +424,6 @@ function StorefrontBoard({ initial, busy, onSave }: BoardProps) {
                     return (
                       <Tap
                         key={mins}
-                        label={`${mins} minutes`}
                         selected={on}
                         onPress={() => setSessionMinutes(mins)}
                         style={[styles.chip, on && styles.chipOn]}>
@@ -783,7 +784,7 @@ function StorefrontBoard({ initial, busy, onSave }: BoardProps) {
               </View>
 
               {/* Preview Sub-Tabs */}
-              <View style={styles.previewTabs}>
+              <View style={styles.previewTabs} role="tablist" accessibilityLabel="Storefront preview">
                 {(['Overview', 'Subjects', 'Schedule', 'Reviews'] as const).map((tb) => {
                   const on = previewTab === tb;
                   return (
@@ -1089,7 +1090,7 @@ const styles = StyleSheet.create({
   headerLeft: { flex: 1, minWidth: 220, gap: 2 },
   pageTitle: { color: Maple.navy, fontWeight: '800' },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
-  headerActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
+  headerActions: { flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
   urlPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1355,6 +1356,7 @@ const styles = StyleSheet.create({
 
   previewFooter: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Space.xs,

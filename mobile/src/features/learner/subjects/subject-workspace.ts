@@ -584,9 +584,8 @@ export function categoryCounts(
   };
   for (const item of scoped) {
     counts[item.category] += 1;
-    if (item.category === 'papers' || item.category === 'assignments') {
-      counts.assessments += 1;
-    }
+    // The Assessments tab lists the papers; assignments have a tab and a count of their own.
+    if (item.category === 'papers') counts.assessments += 1;
   }
   return counts;
 }
@@ -600,7 +599,7 @@ export function filterSubjectCatalog(
   return items.filter((item) => {
     if (filter.category !== 'all') {
       if (filter.category === 'assessments') {
-        if (item.category !== 'papers' && item.category !== 'assignments') return false;
+        if (item.category !== 'papers') return false;
       } else if (item.category !== filter.category) {
         return false;
       }

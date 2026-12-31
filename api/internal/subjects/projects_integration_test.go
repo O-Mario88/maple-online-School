@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/activities"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
 // garden is a complete project on Fractions with two milestones and two criteria: one assessing an outcome, one not.
@@ -175,6 +178,12 @@ func TestALearnerCarriesOutAProjectFromProposalToAssessment(t *testing.T) {
 		t.Fatalf("send proposal = %d %v", code, view)
 	}
 	teamID := num(team["id"])
+	if n := aw.w.Notes(aw.teacher2, "study"); n != 1 {
+		t.Errorf("with a proposal waiting the teacher had been told %d times", n)
+	}
+	if n, _, err := activities.ToMark(t.Context(), dbgen.New(aw.w.Pool), aw.teacher2, aw.school); err != nil || n != 1 {
+		t.Errorf("work to mark = %d %v, want 1", n, err)
+	}
 	if code, _ := call(http.MethodPut, "proposal/", proposal); code != http.StatusBadRequest {
 		t.Errorf("changing a sent proposal = %d", code)
 	}
@@ -216,6 +225,9 @@ func TestALearnerCarriesOutAProjectFromProposalToAssessment(t *testing.T) {
 		t.Errorf("a final report before every milestone is handed in = %d", code)
 	}
 	call(http.MethodPost, first+"submit/", map[string]string{"text": "Beds A to D, 2m by 1m."})
+	if n := aw.w.Notes(aw.teacher2, "study"); n != 3 {
+		t.Errorf("with a milestone waiting the teacher had been told %d times", n)
+	}
 	if code, _ := call(http.MethodPut, first, map[string]string{"text": "Changed"}); code != http.StatusBadRequest {
 		t.Errorf("changing a handed-in milestone = %d", code)
 	}
@@ -242,6 +254,9 @@ func TestALearnerCarriesOutAProjectFromProposalToAssessment(t *testing.T) {
 	code, view = call(http.MethodPost, "final/submit/", map[string]string{"text": "Bed A fed the most learners."})
 	if code != http.StatusOK || teamOf(view)["status"] != "final_submitted" {
 		t.Fatalf("send final = %d %v", code, view)
+	}
+	if n := aw.w.Notes(aw.teacher2, "study"); n != 6 {
+		t.Errorf("with the report waiting the teacher had been told %d times", n)
 	}
 	if code, _ := call(http.MethodPost, "journal/", map[string]string{"text": "Late"}); code != http.StatusBadRequest {
 		t.Errorf("a journal entry after the final report = %d", code)

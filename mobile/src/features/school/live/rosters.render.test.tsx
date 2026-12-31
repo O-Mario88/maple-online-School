@@ -13,7 +13,7 @@ import type { components } from '@/lib/api/schema';
 
 type Page = components['schemas']['RosterPage'];
 
-const row = (n: number, first: string, status: 'ready' | 'missing_email' | 'duplicate', email: string) => ({
+const row = (n: number, first: string, status: 'ready' | 'missing_email' | 'check' | 'duplicate', email: string) => ({
   n,
   first,
   last: 'Okello',
@@ -24,6 +24,7 @@ const row = (n: number, first: string, status: 'ready' | 'missing_email' | 'dupl
   email,
   admission: '',
   status,
+  problems: [],
 });
 const PAGE: Page = {
   open: {

@@ -98,7 +98,7 @@ describe('Teach › Studio on the API', () => {
       choices,
       link: (path) => `http://api${path}`,
     });
-    expect(s.lesson).toEqual({ title: 'Number Bases', length: '12:35', video: { uri: 'http://api/poster.jpg' } });
+    expect(s.lesson).toEqual({ title: 'Number Bases', length: '12:35', video: { uri: 'http://api/poster.jpg' }, preview: '/learn/lesson?id=11&course=9' });
     expect(s.quiz).toEqual({ kind: 'Short Answer', marks: '1 mark', question: 'What is the value of 7 in 347,892?', options: ['7,000'], answer: 0 });
     const choice = studioFromApi({ course: course({ sample_question: { id: 2, question: 'Convert ¾ to a percentage.', answer: '75%', options: ['25%', '50%', '75%', '100%'] } }), files, choices });
     expect(choice.quiz).toEqual({ kind: 'Multiple Choice', marks: '1 mark', question: 'Convert ¾ to a percentage.', options: ['25%', '50%', '75%', '100%'], answer: 2 });

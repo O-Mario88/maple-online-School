@@ -122,7 +122,7 @@ function Steps({ steps, phone }: { steps: readonly ExamHomeStep[]; phone?: boole
   return (
     <View style={[s.card, s.steps, phone && s.stepsPhone]} accessibilityRole="list" accessibilityLabel="Your registration steps">
       {steps.map((step, i) => (
-        <View key={step.key} style={[s.step, phone && s.stepPhone]}>
+        <View key={step.key} role="listitem" style={[s.step, phone && s.stepPhone]}>
           <View style={[s.stepIcon, step.state === 'current' && s.stepIconOn, step.state === 'done' && s.stepIconDone]}>
             <Icon name={step.state === 'done' ? 'check' : STEP_ICON[step.key]} size={22} color={step.state === 'done' ? Maple.successText : Maple.blue} />
           </View>
@@ -139,7 +139,7 @@ function Steps({ steps, phone }: { steps: readonly ExamHomeStep[]; phone?: boole
 function SavedCard({ school, live, phone }: { school: ExamHomeSchool; live?: ExamHomeLive; phone?: boolean }) {
   return (
     <View style={[s.saved, phone && s.savedPhone]}>
-      <View style={s.savedPhoto}>
+      <View style={[s.savedPhoto, phone && s.savedPhotoPhone]}>
         {school.photo ? <Image source={school.photo} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={`${school.name} campus`} /> : <Icon name="building" size={36} color={Maple.blueLine} />}
       </View>
       <View style={s.savedBody}>
@@ -310,7 +310,9 @@ const s = StyleSheet.create({
   saved: { flex: 1, flexDirection: 'row', gap: Space.md, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.card, padding: Space.xs },
   savedPhone: { flex: undefined },
   savedPhoto: { width: 198, height: 126, borderRadius: Radii.control, overflow: 'hidden', backgroundColor: Maple.blueSoft, alignItems: 'center', justifyContent: 'center' },
-  savedBody: { flex: 1, paddingTop: Space.xxs },
+  /** Leaves the school's name and Compare room on the narrowest phones. */
+  savedPhotoPhone: { flexShrink: 1, maxWidth: '45%' },
+  savedBody: { flex: 1, minWidth: 0, paddingTop: Space.xxs },
   savedName: { ...TypeScale.sectionTitle, color: L.navy, marginBottom: Space.xxs },
   savedLine: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, marginTop: Space.xxs },
   savedMeta: { ...TypeScale.bodySecondary, color: L.body, flexShrink: 1 },

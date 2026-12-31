@@ -135,5 +135,7 @@ describe('a project in learners’ words', () => {
     expect(teacherTasks(team({ status: 'proposal_submitted' }))).toEqual({ proposal: true, milestones: [], final: false });
     expect(teacherTasks(team({ work: [work(1, 'submitted'), work(2, 'accepted')] }))).toEqual({ proposal: false, milestones: [1], final: false });
     expect(teacherTasks(team({ status: 'final_submitted', work: [work(2, 'submitted')] }))).toEqual({ proposal: false, milestones: [2], final: true });
+    // Once assessed, a milestone left waiting is closed.
+    expect(teacherTasks(team({ status: 'completed', work: [work(2, 'submitted')] })).milestones).toEqual([]);
   });
 });

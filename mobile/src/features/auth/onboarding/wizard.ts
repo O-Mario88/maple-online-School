@@ -239,6 +239,12 @@ export function toggleSubject(cls: WizardClass, picked: readonly string[], name:
   return picked;
 }
 
+/** Why pressing an elective changes nothing: the most are chosen already; null when it can be chosen (audit A114). */
+export function electiveRefusal(cls: WizardClass, picked: readonly string[], name: string): string | null {
+  if (!cls.electives || toggleSubject(cls, picked, name) !== picked || !electivesOf(cls).includes(name)) return null;
+  return `You can choose at most ${cls.electives.max} electives. Untick one first.`;
+}
+
 /** What a learner's class includes and how many electives to choose; null where the class has no rules. */
 export function electiveNote(cls: WizardClass, picked: readonly string[]): { text: string; ready: boolean } | null {
   if (!cls.electives || !cls.compulsory) return null;

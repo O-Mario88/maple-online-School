@@ -75,6 +75,29 @@ describe('sign-up card in a real build', () => {
     expect(JSON.stringify(reports)).not.toMatch(/joseph/i);
   });
 
+  it('says what is wrong under each field at once, marks it, and lets go as each is put right', async () => {
+    mockPost.mockReset();
+    await render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SignUpCard />
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByText('Enter your first name.')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Last name'), 'Nakato');
+    await fireEvent.changeText(screen.getByLabelText('Email address'), 'joseph');
+    await fireEvent.press(screen.getAllByText('Create Account')[0]);
+    for (const why of ['Enter your first name.', 'Choose your class or grade.', /real date of birth/, 'Enter a valid email address.', 'Use at least 8 characters.']) {
+      expect(screen.getByText(why)).toBeTruthy();
+    }
+    expect(screen.getByLabelText('First name').props['aria-invalid']).toBe(true);
+    expect(screen.getByLabelText('Last name').props['aria-invalid']).toBeUndefined();
+    expect(screen.getByLabelText('Last name').props.value).toBe('Nakato');
+    await fireEvent.changeText(screen.getByLabelText('First name'), 'Joseph');
+    expect(screen.queryByText('Enter your first name.')).toBeNull();
+    expect(screen.getByText('Enter a valid email address.')).toBeTruthy();
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
   describe('for a parent', () => {
     afterEach(() => {
       mockLink = {};

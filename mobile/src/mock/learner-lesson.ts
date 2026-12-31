@@ -74,6 +74,7 @@ export function sampleLessonPage(learner: MockData['learner'], id: string | unde
     ],
     progress: PROGRESS,
     next: { title: 'Solving Quadratic Equations', detail: 'Next in: Quadratic Equations', href: '/learn/lesson', length: '12:40' },
+    course: { title: 'Mathematics', n: 7, of: 19, previous: { title: 'Factorising quadratics', href: '/learn/lesson' }, next: { title: 'Solving Quadratic Equations', href: '/learn/lesson' }, href: '/learn/course' },
     chapters: CHAPTERS,
     transcript: TRANSCRIPT,
     notes: NOTES,

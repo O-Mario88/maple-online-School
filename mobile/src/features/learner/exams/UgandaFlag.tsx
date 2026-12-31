@@ -2,9 +2,9 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Maple, Radii } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { FlagPalette } from '@/constants/flag-palette';
 
-const STRIPES = [Palette.flagUgBlack, Palette.flagUgYellow, Palette.flagUgRed, Palette.flagUgBlack, Palette.flagUgYellow, Palette.flagUgRed];
+const STRIPES = [FlagPalette.flagUgBlack, FlagPalette.flagUgYellow, FlagPalette.flagUgRed, FlagPalette.flagUgBlack, FlagPalette.flagUgYellow, FlagPalette.flagUgRed];
 
 export function UgandaFlag() {
   return (

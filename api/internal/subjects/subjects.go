@@ -24,6 +24,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/academic"
 	"github.com/O-Mario88/maple-online-School/api/internal/activities"
+	"github.com/O-Mario88/maple-online-School/api/internal/course"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerscope"
@@ -316,37 +317,83 @@ func (h *Handler) ownSubject(w http.ResponseWriter, r *http.Request) (identity.U
 
 // subjectOf is the learner's subject the address's {key} names; else it writes the answer and is false.
 func (h *Handler) subjectOf(w http.ResponseWriter, r *http.Request, user identity.User) (library.Viewer, Subject, bool) {
-	key := chi.URLParam(r, "key")
-	if !keyPattern.MatchString(key) {
+	viewer, s, err := h.keyed(r.Context(), user, chi.URLParam(r, "key"))
+	switch {
+	case errors.Is(err, errNotStudied):
 		notFound(w)
-		return library.Viewer{}, Subject{}, false
-	}
-	viewer, l, err := h.learning(r.Context(), user)
-	if err != nil {
+	case err != nil:
 		serverError(w, "subject", err)
-		return viewer, Subject{}, false
 	}
-	// A link opens whichever work it belongs to, and a subject of their own goes on opening once a school teaches it.
-	for _, s := range slices.Concat(l.taught(), l.own()) {
+	return viewer, s, err == nil
+}
+
+// errNotStudied is an address that names no subject the learner studies now.
+var errNotStudied = errors.New("not a subject the learner studies")
+
+// keyed is the learner's subject a key names. A link opens whichever work it belongs to; a subject of their own goes on
+// opening once a school teaches it, chosen in their set-up or not.
+func (h *Handler) keyed(ctx context.Context, user identity.User, key string) (library.Viewer, Subject, error) {
+	if !keyPattern.MatchString(key) {
+		return library.Viewer{}, Subject{}, errNotStudied
+	}
+	viewer, l, err := h.learning(ctx, user)
+	if err != nil {
+		return viewer, Subject{}, err
+	}
+	taught := l.taught()
+	for _, s := range slices.Concat(taught, l.own()) {
 		if s.Key == key {
-			return viewer, s, true
+			return viewer, s, nil
 		}
 	}
-	notFound(w)
-	return viewer, Subject{}, false
+	for _, s := range taught {
+		if s.Subject != nil && key == "subject-"+strconv.FormatInt(*s.Subject, 10) {
+			return viewer, s, nil
+		}
+	}
+	return viewer, Subject{}, errNotStudied
+}
+
+// pastPlace is where work the learner handed in belongs, to read and never to change.
+func (h *Handler) pastPlace(w http.ResponseWriter, r *http.Request, learnerID int64, key string) (activities.Place, bool) {
+	activity, err := strconv.ParseInt(chi.URLParam(r, "activity"), 10, 64)
+	if err != nil || r.Method != http.MethodGet || !keyPattern.MatchString(key) {
+		notFound(w)
+		return activities.Place{}, false
+	}
+	work, err := h.q.LearnerPastWork(r.Context(), dbgen.LearnerPastWorkParams{ActivityID: activity, LearnerID: learnerID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		notFound(w)
+		return activities.Place{}, false
+	}
+	if err != nil {
+		serverError(w, "past work", err)
+		return activities.Place{}, false
+	}
+	return activities.Place{Learner: learnerID, ClassLevel: work.ClassLevelID, Subject: work.SubjectID, Address: pathLibrary + key + "/", Reading: true}, true
 }
 
 // place is the learner's subject the address names, for its activities; one with no curriculum subject has none.
+// Work they handed in goes on opening to read once they no longer study the subject.
 func (h *Handler) place(w http.ResponseWriter, r *http.Request) (activities.Place, bool) {
-	user, _, s, ok := h.ownSubject(w, r)
+	user, ok := learner(w, r)
 	if !ok {
+		return activities.Place{}, false
+	}
+	key := chi.URLParam(r, "key")
+	_, s, err := h.keyed(r.Context(), user, key)
+	if errors.Is(err, errNotStudied) {
+		return h.pastPlace(w, r, user.ID, key)
+	}
+	if err != nil {
+		serverError(w, "subject", err)
 		return activities.Place{}, false
 	}
 	if s.Subject == nil {
 		notFound(w)
 		return activities.Place{}, false
 	}
-	place := activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject, Address: pathLibrary + s.Key + "/"}
+	place := activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject, Address: pathLibrary + s.Key + "/", Reading: r.Method == http.MethodGet}
 	if s.Class != nil {
 		place.Class = *s.Class
 	}
@@ -743,9 +790,7 @@ func (h *Handler) lessons(ctx context.Context, learnerID int64, s Subject) ([]Le
 		return nil, fmt.Errorf("lessons: %w", err)
 	}
 	for _, l := range rows {
-		// Done as the course page counts it: attended for the recordings' length (or at all, with none).
-		done := l.AttendedMinutes >= 0 && (l.Seconds == 0 || l.AttendedMinutes*60 >= l.Seconds)
-		lesson := Lesson{ID: l.ID, Title: l.Title, Seconds: l.Seconds, Done: done}
+		lesson := Lesson{ID: l.ID, Title: l.Title, Seconds: l.Seconds, Done: course.LessonDone(l)}
 		if l.TopicID.Valid {
 			topic := l.TopicID.Int64
 			lesson.Topic = &topic

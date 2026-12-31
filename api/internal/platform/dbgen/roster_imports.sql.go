@@ -83,6 +83,31 @@ func (q *Queries) CancelOpenRosterImport(ctx context.Context, schoolID int64) er
 	return err
 }
 
+const classLevelNames = `-- name: ClassLevelNames :many
+SELECT name FROM curriculum_classlevel ORDER BY id
+`
+
+// Every class level's name, to tell a class a roster names from one that is no class anywhere.
+func (q *Queries) ClassLevelNames(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, classLevelNames)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const completeRosterImport = `-- name: CompleteRosterImport :exec
 UPDATE roster_imports SET status = 'completed', completed_at = now() WHERE id = $1
 `

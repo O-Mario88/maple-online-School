@@ -100,6 +100,13 @@ func (p *Pages) Next(gap int) {
 	}
 }
 
+// Keep starts a new page when less than depth is left on this one, so what follows isn't split.
+func (p *Pages) Keep(depth int) {
+	if p.y-depth < bottomY {
+		p.newPage()
+	}
+}
+
 // Break starts a new page, for documents with one item to a page such as payslips.
 func (p *Pages) Break() { p.newPage() }
 
@@ -111,6 +118,24 @@ func (p *Pages) Rule() {
 // Bar fills a black bar from the current line down, for barcodes; x and width are in points.
 func (p *Pages) Bar(x, width float64, depth int) {
 	fmt.Fprintf(p.pages[len(p.pages)-1], "%.2f %d %.2f %d re f\n", x, p.y-depth, width, depth)
+}
+
+// Squares fills the dark squares of a square code (a QR code) in a box of that side, x across and down from the
+// current line.
+func (p *Pages) Squares(x, side float64, dark [][]bool) {
+	page, step := p.pages[len(p.pages)-1], side/float64(len(dark))
+	for row, squares := range dark {
+		for col := 0; col < len(squares); col++ {
+			start := col
+			for col < len(squares) && squares[col] {
+				col++
+			}
+			if col > start {
+				fmt.Fprintf(page, "%.3f %.3f %.3f %.3f re ", x+float64(start)*step, float64(p.y)-float64(row+1)*step, float64(col-start)*step, step)
+			}
+		}
+	}
+	page.WriteString("f\n")
 }
 
 // Line draws a thin line through points, each across from the page's left edge and down from the current line.

@@ -29,7 +29,7 @@ func (h *Handler) letter(w http.ResponseWriter, r *http.Request) {
 	var doc []byte
 	err := pgx.BeginTxFunc(r.Context(), h.pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
 		var err error
-		name, doc, err = letterDocument(r, tx, school, pathID(r, "learner"))
+		name, doc, err = letterDocument(r, tx, school, pathID(r, "learner"), h.appURL)
 		return err
 	})
 	if err != nil {
@@ -51,7 +51,7 @@ func plainName(s string) string {
 	}, s)
 }
 
-func letterDocument(r *http.Request, tx pgx.Tx, school, learner int64) (string, []byte, error) {
+func letterDocument(r *http.Request, tx pgx.Tx, school, learner int64, app string) (string, []byte, error) {
 	var name, admission, at, kind, to, class string
 	var last time.Time
 	var ended bool
@@ -106,7 +106,7 @@ func letterDocument(r *http.Request, tx pgx.Tx, school, learner int64) (string, 
 	p.Text(x, "School stamp:", false, 10)
 	for _, c := range cards {
 		p.Break()
-		c.Draw(p)
+		c.Draw(p, app)
 	}
 	return name, p.Bytes(), nil
 }

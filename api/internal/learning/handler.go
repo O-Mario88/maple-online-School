@@ -27,6 +27,7 @@ const (
 	maxTitle        = 255
 	maxInstructions = 20_000
 	maxFeedback     = 5_000
+	maxReason       = 500
 )
 
 // Store is what the handler needs from the database.
@@ -39,12 +40,12 @@ type Store interface {
 	Withdraw(ctx context.Context, author, id int64, reason string) error
 	DeleteDraft(ctx context.Context, author, id int64) error
 	ListStudentSubmissions(ctx context.Context, studentID int64, page Paging) ([]Submission, int64, error)
-	ListStaffSubmissions(ctx context.Context, schools []int64, page Paging) ([]Submission, int64, error)
+	ListStaffSubmissions(ctx context.Context, sc Scope, page Paging) ([]Submission, int64, error)
 	Submit(ctx context.Context, a Assessment, studentID int64, answers map[string]json.RawMessage) (Submission, error)
 	ListStudentGrades(ctx context.Context, students []int64, page Paging) ([]Grade, int64, error)
-	ListStaffGrades(ctx context.Context, schools []int64, page Paging) ([]Grade, int64, error)
+	ListStaffGrades(ctx context.Context, sc Scope, page Paging) ([]Grade, int64, error)
 	Attachable(ctx context.Context, teacher int64, at workattach.Place) ([]workattach.Choice, error)
-	Grade(ctx context.Context, staffSchools []int64, marker, submissionID int64, score float64, feedback *string) (Grade, bool, error)
+	Grade(ctx context.Context, sc Scope, submissionID int64, score float64, feedback *string, reason string) (Grade, bool, error)
 }
 
 // Handler serves /api/v1/assessments/{assessment,submission}/ and /api/v1/grading/records/.
@@ -378,7 +379,7 @@ func (h *Handler) listSubmissions(w http.ResponseWriter, r *http.Request) {
 	)
 	switch {
 	case sc.IsStaff():
-		list, count, err = h.store.ListStaffSubmissions(r.Context(), sc.StaffSchool, page)
+		list, count, err = h.store.ListStaffSubmissions(r.Context(), sc, page)
 	default:
 		list, count, err = h.store.ListStudentSubmissions(r.Context(), user.ID, page)
 	}
@@ -447,7 +448,7 @@ func (h *Handler) listGrades(w http.ResponseWriter, r *http.Request) {
 	)
 	switch {
 	case sc.IsStaff():
-		list, count, err = h.store.ListStaffGrades(r.Context(), sc.StaffSchool, page)
+		list, count, err = h.store.ListStaffGrades(r.Context(), sc, page)
 	case user.Role == "parent":
 		students, allowed := h.childrenFor(w, r, user.ID)
 		if !allowed {
@@ -496,10 +497,11 @@ type gradeRequest struct {
 	Submission      int64           `json:"submission"`
 	Score           json.RawMessage `json:"score"`
 	TeacherFeedback *string         `json:"teacher_feedback"`
+	Reason          string          `json:"reason"` // why a mark already given changes
 }
 
 func (h *Handler) grade(w http.ResponseWriter, r *http.Request) {
-	user, sc, ok := h.scope(w, r)
+	_, sc, ok := h.scope(w, r)
 	if !ok {
 		return
 	}
@@ -521,12 +523,19 @@ func (h *Handler) grade(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Feedback can be up to 5,000 characters.")
 		return
 	}
-	g, created, err := h.store.Grade(r.Context(), sc.StaffSchool, user.ID, req.Submission, score, req.TeacherFeedback)
+	reason := strings.TrimSpace(req.Reason)
+	if len([]rune(reason)) > maxReason {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Say why the mark changes in up to 500 characters.")
+		return
+	}
+	g, created, err := h.store.Grade(r.Context(), sc, req.Submission, score, req.TeacherFeedback, reason)
 	switch {
 	case errors.Is(err, ErrNotFound):
 		writeNotFound(w)
 	case errors.Is(err, ErrScoreTooHigh):
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Score is above the assignment's maximum.")
+	case errors.Is(err, ErrNeedReason):
+		httpx.WriteError(w, http.StatusBadRequest, "reason", "Say why the mark changes. The learner has the one you gave.")
 	case err != nil:
 		writeWorkError(w, "grade", err)
 	case created:

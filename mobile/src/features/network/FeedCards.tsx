@@ -216,7 +216,7 @@ const s = StyleSheet.create({
   foot: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, paddingTop: Space.xs, borderTopWidth: 1, borderTopColor: Maple.border },
   file: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, marginTop: Space.sm, padding: Space.sm, borderRadius: Radii.control, backgroundColor: Maple.subtle, borderWidth: 1, borderColor: Maple.border },
   fileName: { ...TypeScale.label, color: Maple.navy },
-  reacts: { flexDirection: 'row', gap: Space.lg, paddingTop: Space.xs, borderTopWidth: 1, borderTopColor: Maple.border },
+  reacts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Space.lg, paddingTop: Space.xs, borderTopWidth: 1, borderTopColor: Maple.border },
   react: { flexDirection: 'row', alignItems: 'center', gap: Space.xxs, minHeight: 32, paddingHorizontal: Space.xxs, borderRadius: Radii.control },
   reactHover: { backgroundColor: Maple.blueSoft },
   reactText: { ...TypeScale.meta, color: Maple.secondary },

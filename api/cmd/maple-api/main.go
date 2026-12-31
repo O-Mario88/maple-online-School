@@ -241,8 +241,15 @@ func run() error {
 	discovery := network.NewDiscovery(pool, signedIn).WithFiles(media.NewPhotoLinks(pool, signer))
 	// Marking suggestions, for teachers only. With none set up every marking page works as before.
 	var suggests markassist.Provider
-	if cfg.MarkingAssistant == config.StandInAssistant {
+	switch cfg.MarkingAssistant {
+	case config.StandInAssistant:
 		suggests = markassist.StandIn{}
+	case config.ClaudeAssistant:
+		claude, err := markassist.NewClaude()
+		if err != nil {
+			return err
+		}
+		suggests = claude
 	}
 	assistant := markassist.New(pool, suggests)
 	subjectPages := subjects.NewHandler(pool, library.NewPostgresStore(pool), signedIn).WithMedia(media.NewPhotoLinks(pool, signer)).WithSquadChat(cfg.SquadChat).WithAssistant(assistant)
@@ -291,7 +298,7 @@ func run() error {
 	// School admin › Timetable: periods, lessons, unscheduled periods, conflicts and covers (docs/school-timetable.md).
 	modules = append(modules, schooltimetable.NewHandler(pool, signedIn).WithPhotos(media.NewPhotoLinks(pool, signer)).Mount)
 	modules = append(modules, teachercourses.NewHandler(pool, signedIn).WithFiles(media.DiskBlobs{Dir: cfg.MediaDir}, teachercourses.FileSigner(cfg.JWTSigningKey)).Mount)
-	modules = append(modules, schoolreportcards.NewHandler(pool, signedIn).WithPassportKey(cfg.PassportKey).WithFiles(media.NewPhotoLinks(pool, signer)).Mount)
+	modules = append(modules, schoolreportcards.NewHandler(pool, signedIn).WithPassportKey(cfg.PassportKey).WithApp(cfg.AppURL).WithFiles(media.NewPhotoLinks(pool, signer)).Mount)
 	// Attendance & QR Access: a school day's registers, gate and lesson scans, staff leave and attendance notices.
 	modules = append(modules, gate.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn, gate.BadgeKey(cfg.JWTSigningKey)).Mount)
 	schoolBooks := schoolbooks.NewHandler(pool, signedIn, media.DiskBlobs{Dir: cfg.MediaDir}).WithMailer(mailer(cfg.SMTP), cfg.AppURL)

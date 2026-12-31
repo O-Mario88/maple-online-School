@@ -1,6 +1,7 @@
 package account
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -33,9 +34,11 @@ const (
 var slugUnsafeRe = regexp.MustCompile(`[^a-z0-9]+`)
 
 func (h *Handler) mountLearnerRecords(r chi.Router) {
+	r.With(httpx.RateLimit(passportOpensAMinute, time.Minute)).Get(pathSharedPassport, h.sharedPassport)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathLearnerPassport, h.getLearnerPassport)
+		r.With(identity.RateLimit(passportSharesAMinute, time.Minute)).Post(pathPassportShare, h.sharePassport)
 		r.Get(pathLearnerShorts, h.getLearnerShorts)
 		r.Post(pathLearnerShorts+"{slug}/save/", h.postLearnerShortSave)
 		r.Get(pathLearnerProjects, h.getLearnerProjects)
@@ -80,17 +83,26 @@ type LearnerPassportResponse struct {
 }
 
 func (h *Handler) getLearnerPassport(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	user := identity.UserFrom(ctx)
-	name := strings.TrimSpace(user.FullName)
+	user := identity.UserFrom(r.Context())
+	resp, err := h.passportOf(r.Context(), user.ID, user.FullName)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, resp)
+}
+
+// passportOf is what the learner's passport holds: read by the learner, and by whoever opens a link they shared.
+func (h *Handler) passportOf(ctx context.Context, learner int64, name string) (LearnerPassportResponse, error) {
+	name = strings.TrimSpace(name)
 	if name == "" {
 		name = "Learner"
 	}
 
-	passportID := fmt.Sprintf("MLP-UG-2026-%06d", user.ID)
+	passportID := fmt.Sprintf("MLP-UG-2026-%06d", learner)
 	var storedCode string
 	if err := h.pool.QueryRow(ctx, `
-		SELECT passport_code FROM learner_passport_profiles WHERE learner_user_id = $1`, user.ID).Scan(&storedCode); err == nil && storedCode != "" {
+		SELECT passport_code FROM learner_passport_profiles WHERE learner_user_id = $1`, learner).Scan(&storedCode); err == nil && storedCode != "" {
 		passportID = storedCode
 	}
 
@@ -126,7 +138,7 @@ func (h *Handler) getLearnerPassport(w http.ResponseWriter, r *http.Request) {
 		  JOIN scheduling_academicterm t ON t.id = r.term_id
 		  JOIN institutions_institution i ON i.id = r.institution_id
 		 WHERE r.student_id = $1 AND r.is_published = true
-		 ORDER BY t.start_date DESC, r.id DESC`, user.ID)
+		 ORDER BY t.start_date DESC, r.id DESC`, learner)
 	if err == nil {
 		defer rcRows.Close()
 		for rcRows.Next() {
@@ -144,17 +156,15 @@ func (h *Handler) getLearnerPassport(w http.ResponseWriter, r *http.Request) {
 		SELECT term_label, school_name, class_label, average_score, verified
 		  FROM learner_passport_records
 		 WHERE learner_user_id = $1
-		 ORDER BY sort_order ASC, id ASC`, user.ID)
+		 ORDER BY sort_order ASC, id ASC`, learner)
 	if err != nil {
-		serverError(w, fmt.Errorf("load passport records: %w", err))
-		return
+		return LearnerPassportResponse{}, fmt.Errorf("load passport records: %w", err)
 	}
 	defer histRows.Close()
 	for histRows.Next() {
 		var rec PassportSchoolRecord
 		if err := histRows.Scan(&rec.Term, &rec.School, &rec.Class, &rec.Average, &rec.Verified); err != nil {
-			serverError(w, err)
-			return
+			return LearnerPassportResponse{}, err
 		}
 		if !seenTerms[strings.ToLower(rec.Term)] {
 			seenTerms[strings.ToLower(rec.Term)] = true
@@ -167,17 +177,15 @@ func (h *Handler) getLearnerPassport(w http.ResponseWriter, r *http.Request) {
 		SELECT title, issuer, to_char(issued_on, 'Mon YYYY'), code
 		  FROM certificates
 		 WHERE holder_id = $1 AND withdrawn_at IS NULL
-		 ORDER BY issued_on DESC, id DESC`, user.ID)
+		 ORDER BY issued_on DESC, id DESC`, learner)
 	if err != nil {
-		serverError(w, fmt.Errorf("load passport certificates: %w", err))
-		return
+		return LearnerPassportResponse{}, fmt.Errorf("load passport certificates: %w", err)
 	}
 	defer certRows.Close()
 	for certRows.Next() {
 		var c PassportCertificate
 		if err := certRows.Scan(&c.Title, &c.Issuer, &c.Date, &c.Credential); err != nil {
-			serverError(w, err)
-			return
+			return LearnerPassportResponse{}, err
 		}
 		resp.Certificates = append(resp.Certificates, c)
 	}
@@ -187,22 +195,20 @@ func (h *Handler) getLearnerPassport(w http.ResponseWriter, r *http.Request) {
 		SELECT title, hours, completed
 		  FROM learner_passport_self_study
 		 WHERE learner_user_id = $1
-		 ORDER BY sort_order ASC, id ASC`, user.ID)
+		 ORDER BY sort_order ASC, id ASC`, learner)
 	if err != nil {
-		serverError(w, fmt.Errorf("load passport self-study: %w", err))
-		return
+		return LearnerPassportResponse{}, fmt.Errorf("load passport self-study: %w", err)
 	}
 	defer ssRows.Close()
 	for ssRows.Next() {
 		var s PassportSelfStudy
 		if err := ssRows.Scan(&s.Title, &s.Hours, &s.Completed); err != nil {
-			serverError(w, err)
-			return
+			return LearnerPassportResponse{}, err
 		}
 		resp.SelfStudy = append(resp.SelfStudy, s)
 	}
 
-	httpx.WriteJSON(w, http.StatusOK, resp)
+	return resp, nil
 }
 
 // ---- 2. Maple Shorts (Learner) -----------------------------------------------

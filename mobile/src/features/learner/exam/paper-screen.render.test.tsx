@@ -80,14 +80,21 @@ jest.mock('@/lib/mock', () => ({
   MOCK_DATA: false,
 }));
 const mockCountOpened = jest.fn();
-jest.mock('@/lib/access/access-context', () => ({ useAccess: () => ({ hasFeature: () => true }), useCountOpened: (...a: unknown[]) => mockCountOpened(...a) }));
+const mockPlace = jest.fn(async () => undefined);
+let mockSat: components['schemas']['PracticeSat'] | undefined;
+const mockRecheck = jest.fn();
+let mockRefused = false;
+jest.mock('@/lib/access/access-context', () => ({ useAccess: () => ({ hasFeature: () => true }), useCountOpened: (...a: unknown[]) => mockCountOpened(...a), useRecheckPlan: (refused: boolean) => mockRecheck(refused) }));
 jest.mock('@/lib/learning/queries', () => ({
   usePracticePapers: () => ({ data: mockPapers, isSuccess: true, error: null }),
-  usePracticePaper: (id: number | null) => ({ data: id === 7 ? { ...mockPaper, resume: mockResume, set: mockSet, label: mockLabel, questions: mockQuestions } : undefined, error: null, isFetchedAfterMount: true }),
+  PlanNeeded: class PlanNeeded extends Error {},
+  usePracticePaper: (id: number | null) => mockRefused ? { data: undefined, error: new (jest.requireMock('@/lib/learning/queries').PlanNeeded)('You’ve opened your 3 free papers this month.') } : ({ data: id === 7 ? { ...mockPaper, resume: mockResume, set: mockSet, label: mockLabel, questions: mockQuestions } : undefined, error: null, isFetchedAfterMount: true }),
   useStartMock: () => ({ mutate: mockStart, isPending: false, error: null }),
   // The server answers with the sheet it kept: the one sent, unless a test says otherwise.
   useRecordPracticeAttempt: () => async (sent: { answers: Record<number, number | string>; completed: boolean }) => ({ answers: sent.answers, written: {}, ...(await mockKeep(sent)) }),
   useAnswerPracticeQuestion: () => mockAnswer,
+  useKeepSittingPlace: () => mockPlace,
+  usePracticeSitting: () => ({ data: mockSat, error: null }),
 }));
 jest.mock('@/lib/auth/auth-context', () => ({ useMe: () => ({ data: { id: 1 } }) }));
 jest.mock('@/lib/work/unsent', () => ({
@@ -119,6 +126,13 @@ const practise = async () => {
   const drawn = await draw();
   await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
   return drawn;
+};
+
+/** Hands the paper in, answering the question asked first where one is. */
+const submit = async () => {
+  await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
+  const yes = screen.queryByRole('button', { name: /^Hand it in/ });
+  if (yes) await fireEvent.press(yes);
 };
 
 describe('the exam simulator on a practice paper from the API', () => {
@@ -188,7 +202,7 @@ describe('the exam simulator on a practice paper from the API', () => {
     await fireEvent.press(screen.getByRole('radio', { name: /^C\. 10 cm/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Check Answer' }));
     await screen.findByText(/Correct Answer/);
-    await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
+    await submit();
     expect(mockKeep).toHaveBeenCalledTimes(1);
     expect(mockKeep).toHaveBeenCalledWith({ id: 7, answers: { 1: 2 }, completed: true, mode: 'practice' });
   });
@@ -209,7 +223,7 @@ describe('the exam simulator on a practice paper from the API', () => {
   it('opens every solution the server sends once the paper is submitted', async () => {
     mockKeep.mockImplementation(async () => ({ solutions: [1, 2].map((n) => ({ n, solution: SOLUTION })) }));
     await practise();
-    await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
+    await submit();
     await fireEvent.press(screen.getByRole('button', { name: 'Next question' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'See the Worked Solution' }));
     expect(screen.getByText('AC² = AB² + BC²')).toBeTruthy();
@@ -220,7 +234,7 @@ describe('the exam simulator on a practice paper from the API', () => {
       throw new Error('offline');
     });
     await practise();
-    await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
+    await submit();
     expect(await screen.findByText('Your result could not be saved to your practice history.')).toBeTruthy();
   });
 
@@ -269,7 +283,7 @@ describe('a timed mock', () => {
 
     // Read again after it is submitted, the paper has no sitting left; the page still shows the mock's result.
     mockResume = null;
-    await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
+    await submit();
     expect(mockKeep).toHaveBeenCalledWith(expect.objectContaining({ id: 7, answers: { 1: 2 }, completed: true, mode: 'mock' }));
     expect(await screen.findByText('1 of 2 answered • 1 correct • 0 incorrect')).toBeTruthy();
     expect(screen.getByText(/Correct Answer: C\. 10 cm/)).toBeTruthy();
@@ -328,7 +342,7 @@ describe('a timed mock', () => {
       mockKeep.mockImplementationOnce(offline);
       await draw();
       await fireEvent.press(screen.getByRole('radio', { name: /^C\. 10 cm/ }));
-      await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
+      await submit();
       expect(await screen.findByText(/^Your paper is not handed in yet/)).toBeTruthy();
 
       await act(async () => jest.advanceTimersByTime(5000));
@@ -342,7 +356,7 @@ describe('a timed mock', () => {
       mockKeep.mockImplementation(async () => ({ solutions: [open(1), open(2)], answers: {} }));
       await draw();
       await fireEvent.press(screen.getByRole('radio', { name: /^C\. 10 cm/ }));
-      await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
+      await submit();
       expect(await screen.findByText('1 answer did not reach Maple before the time ran out, so it was not marked.')).toBeTruthy();
       expect(screen.getByText('Submitted • 0 / 2 marks')).toBeTruthy();
     });
@@ -391,7 +405,7 @@ describe('a timed mock', () => {
       await draw();
       await fireEvent.press(screen.getByRole('button', { name: 'Start timed mock' }));
       await fireEvent.press(screen.getByRole('radio', { name: /^C\. 10 cm/ }));
-      await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
+      await submit();
       expect(await screen.findByText('Submitted • 1 / 2 marks')).toBeTruthy();
       expect(screen.getByText('Handed in. The solution opens on 16 Jan 2027.')).toBeTruthy();
       expect(screen.queryByText(/Correct Answer/)).toBeNull();
@@ -476,7 +490,7 @@ describe('a past paper a teacher set, with a written question', () => {
     expect(sent).toEqual([[{ id: 7, n: 2, answer: 'Cost = 48,000', mode: 'mock' }]]);
     expect(screen.getByText('2 of 2 answered')).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
+    await submit();
     expect(mockKeep).toHaveBeenCalledWith(expect.objectContaining({ answers: { 1: 2, 2: 'Cost = 48,000' }, completed: true, mode: 'mock' }));
     expect(await screen.findByText('You got 1 of the 1 multiple-choice questions right. Your teacher marks what you wrote, then sends your result.')).toBeTruthy();
     expect(screen.getByText('Handed in. Your teacher marks this answer. The solution opens at Sat 2 Jan 2027, 1:00 PM.')).toBeTruthy();
@@ -494,5 +508,101 @@ describe('a past paper a teacher set, with a written question', () => {
     await fireEvent.press(screen.getByRole('tab', { name: 'Marking Scheme' }));
     expect(screen.getByText('Finds the cost')).toBeTruthy();
     expect(screen.getByText('Compare your answer with the marking scheme and see which marks you earned.')).toBeTruthy();
+  });
+});
+
+describe('a paper the learner’s plan doesn’t open', () => {
+  it('says why and asks again how the learner stands', async () => {
+    mockRefused = true;
+    await draw();
+    expect(screen.getByText('You’ve opened your 3 free papers this month.')).toBeTruthy();
+    expect(mockRecheck).toHaveBeenLastCalledWith(true);
+    mockRefused = false;
+  });
+});
+
+describe('before a paper is handed in (audit A40)', () => {
+  beforeEach(() => {
+    mockDevice.clear();
+    mockPapers = [{ id: 7 }];
+    mockQuery = {};
+    mockResume = { mode: 'mock', current: 2, answers: {}, written: {}, flagged: [], seconds_left: 1100 };
+    mockKeep.mockReset();
+    mockKeep.mockImplementation(async () => ({ solutions: [] }));
+    mockAnswer.mockReset();
+    mockAnswer.mockImplementation(async ({ n, answer }) => ({ n, ...given(answer), correct: null, solution: null }));
+  });
+  afterEach(() => {
+    mockSet = null;
+  });
+
+  it('names the questions with no answer and offers the first of them, on a paper sat once', async () => {
+    mockSet = { sat: false, solutions_open_on: '2027-01-16', assignment: null };
+    await draw();
+    await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
+    expect(screen.getByText('Hand in this paper?')).toBeTruthy();
+    expect(screen.getByText('You have 18 minutes left. This is your only try at this timed paper.')).toBeTruthy();
+    expect(screen.getByText('2 of 2 questions have no answer: 1 and 2.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Go to question 1' }));
+    expect(screen.getByText('Question 1 of 2')).toBeTruthy();
+    expect(mockKeep).not.toHaveBeenCalled();
+    expect(screen.queryByText('Hand in this paper?')).toBeNull();
+  });
+
+  it('still asks once every question is answered, and goes back or hands in', async () => {
+    mockResume = { mode: 'mock', current: 1, answers: { 1: 2, 2: 0 }, written: {}, flagged: [], seconds_left: 1100 };
+    await draw();
+    await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
+    expect(screen.getByText('You have 18 minutes left. You can’t change your answers after this.')).toBeTruthy();
+    expect(screen.queryByText(/no answer/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Go back to my answers' }));
+    expect(mockKeep).not.toHaveBeenCalled();
+    await submit();
+    expect(mockKeep).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a sitting that is over (audit A45)', () => {
+  const attempt = { id: 12, paper_id: 7, mode: 'mock' as const, title: 'UCE Mathematics 2023 – P1', answered: 1, correct: 1, total: 2, percent: 50, completed: true, at: '2026-12-31T05:09:00', score: 1, out_of: 2, written: 0, to_mark: false, withdrawn: false, withdrawn_at: null };
+  const solved = mockPaper.questions.map((q) => ({ ...q, solution: SOLUTION }));
+  beforeEach(() => {
+    mockQuery = { id: '7', attempt: '12' };
+    mockSat = { paper: { ...mockPaper, questions: solved }, attempt, answers: { 1: 2 }, written: {}, solutions_open_on: null };
+    mockResume = null;
+    mockKeep.mockReset();
+    mockPlace.mockClear();
+  });
+  afterEach(() => {
+    mockQuery = {};
+  });
+
+  it('opens with the answers, the marks and the worked steps, and keeps nothing new', async () => {
+    const drawn = await draw();
+    expect(screen.getByText('Submitted • 1 of 2 marks')).toBeTruthy();
+    expect(screen.getByText(/Correct Answer: C\. 10 cm/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'See the Worked Solution' }));
+    expect(screen.getByText('AC² = AB² + BC²')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Next question' }));
+    expect(screen.getByText('Not answered.')).toBeTruthy();
+    await drawn.unmount();
+    expect(mockKeep).not.toHaveBeenCalled();
+  });
+
+  it('shows the answers left on a withdrawn paper without marking them', async () => {
+    mockSat = { ...mockSat!, paper: mockPaper, attempt: { ...attempt, completed: false, correct: null, percent: null, score: null, out_of: null, withdrawn: true } };
+    await draw();
+    expect(screen.getByText('Not submitted')).toBeTruthy();
+    expect(screen.getByText('Your answer is kept.')).toBeTruthy();
+    expect(screen.queryByText(/Correct Answer/)).toBeNull();
+  });
+
+  it('keeps a flag of a timed mock as it is put', async () => {
+    mockQuery = {};
+    mockSat = undefined;
+    mockResume = { mode: 'mock', current: 1, answers: {}, written: {}, flagged: [], seconds_left: 600 };
+    await draw();
+    expect(mockPlace).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('switch'));
+    expect(mockPlace).toHaveBeenCalledWith({ id: 7, current: 1, flagged: [1] });
   });
 });

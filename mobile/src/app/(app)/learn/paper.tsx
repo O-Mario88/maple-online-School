@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { usePageName } from '@/lib/auth/after-sign-in';
 import { pageContentWidth } from '@/lib/layout';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,19 +8,20 @@ import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-
 import { Icon } from '@/components/icon';
 import { Button, EmptyState, ErrorText, Loading, Screen, useContentWidth, useShell, usePageTitle } from '@/components/ui';
 import { UpgradeNote } from '@/features/access/UpgradeNote';
-import { Legend, NavGrid, NavStrip, Progress, SubmitButton, WrittenNote } from '@/features/learner/exam/ExamNav';
+import { Legend, NavGrid, NavStrip, Progress, WrittenNote } from '@/features/learner/exam/ExamNav';
 import { AnswerBox, BLUE, BODY, CheckAnswer, Crumbs, INK, leaveExam, ORANGE, QuestionBody, QuestionHead, RED, SectionTabs, TimerCard } from '@/features/learner/exam/ExamParts';
 import { SolutionTabs } from '@/features/learner/exam/ExamSolution';
 import { type Exam, type ExamState, type HeldResult, type MarkAnswer, type Solution, useExam } from '@/features/learner/exam/useExam';
+import { PaperHandIn } from '@/features/learner/exam/PaperHandIn';
 import { SittingChoice } from '@/features/learner/exam/SittingChoice';
 import { type KeptAnswers, keptAnswersFrom, RETRY_MS } from '@/features/learner/exam/useMockAnswers';
-import { asMock, examFromPaper, openedAt, paperToOpen, solutionFrom, solutionsOpen } from '@/features/learner/exam/live-exam';
+import { asMock, examFromPaper, examFromSitting, openedAt, paperToOpen, solutionFrom, solutionsOpen } from '@/features/learner/exam/live-exam';
 import { type Filmed, isFilmed, walkthroughLabel, WalkthroughPlayer } from '@/features/learner/exam/Walkthrough';
 import { RefScale } from '@/features/public/home/RefScale';
-import { useAccess, useCountOpened } from '@/lib/access/access-context';
+import { useAccess, useCountOpened, useRecheckPlan } from '@/lib/access/access-context';
 import type { Answers } from '@/lib/exam';
 import { API_URL } from '@/lib/api/client';
-import { type SittingPlace, useAnswerPracticeQuestion, usePracticePaper, usePracticePapers, useRecordPracticeAttempt, useStartMock } from '@/lib/learning/queries';
+import { PlanNeeded, type SittingPlace, useAnswerPracticeQuestion, useKeepSittingPlace, usePracticePaper, usePracticePapers, usePracticeSitting, useRecordPracticeAttempt, useStartMock } from '@/lib/learning/queries';
 import { mockData } from '@/lib/mock';
 import { type DeviceCopy, useDeviceCopy } from '@/lib/work/device-copy';
 import { Maple } from '@/constants/maple';
@@ -132,13 +134,15 @@ function Desktop({ exam, s, onExpand, keepFailed }: { exam: Exam; s: ExamState; 
       <Text style={[styles.title, titleType]} {...PAGE_TITLE}>
         {exam.title}
       </Text>
-      <Text style={styles.sub}>{exam.sub}</Text>
+      <Text style={styles.sub} numberOfLines={2}>
+        {exam.sub}
+      </Text>
       <Pressable style={styles.exit} onPress={leaveExam} accessibilityRole="button">
         <Icon name="logout" size={17} color={RED} />
         <Text style={styles.exitText}>Exit Exam</Text>
       </Pressable>
       <View style={styles.timerPos}>
-        <TimerCard left={s.left} />
+        {s.finished ? null : <TimerCard left={s.left} />}
       </View>
       <View style={styles.sectionsPos}>
         <SectionTabs exam={exam} s={s} />
@@ -198,7 +202,7 @@ function Desktop({ exam, s, onExpand, keepFailed }: { exam: Exam; s: ExamState; 
         <WrittenNote s={s} />
         {keepFailed ? <KeepFailed mock={s.mock} /> : null}
         <View style={styles.submitPos}>
-          <SubmitButton s={s} />
+          <PaperHandIn s={s} />
         </View>
       </View>
     </View>
@@ -220,7 +224,7 @@ function Phone({ exam, s, onWatch, keepFailed }: { exam: Exam; s: ExamState; onW
             <Text style={styles.phoneTitle} accessibilityRole="header">
               {exam.phoneTitle}
             </Text>
-            <TimerCard left={s.left} phone />
+            {s.finished ? null : <TimerCard left={s.left} phone />}
           </View>
         </View>
         <NavStrip s={s} />
@@ -248,7 +252,7 @@ function Phone({ exam, s, onWatch, keepFailed }: { exam: Exam; s: ExamState; onW
           <AnswerBox s={s} phone />
           <Text style={styles.phoneProgress}>{`${s.marks.answered} of ${s.total} answered${s.marked && s.written === 0 ? ` • ${s.marks.correct} correct • ${s.marks.incorrect} incorrect` : ''}`}</Text>
           <WrittenNote s={s} />
-          <SubmitButton s={s} phone />
+          <PaperHandIn s={s} phone />
           {keepFailed ? <KeepFailed mock={s.mock} /> : null}
         </View>
       </PageScroll>
@@ -259,7 +263,7 @@ function Phone({ exam, s, onWatch, keepFailed }: { exam: Exam; s: ExamState; onW
 /** Inventory 22: the living past-paper exam simulator with a countdown, navigator, instant marking, the official scheme and teacher walkthroughs. */
 export default function PaperScreen() {
   const mock = useMemo(() => mockData(), []);
-  return mock ? <SampleSitting exam={mock.learner.examSimulator} /> : <LivePaper />;
+  return mock ? <SampleSitting exam={mock.learner.examSimulator} /> : <LiveSitting />;
 }
 
 /** The sample paper's length, shown on the choice. */
@@ -277,18 +281,51 @@ function SampleSitting({ exam }: { exam: Exam }) {
 const OPENING_GRACE_MS = 1000;
 const LONGEST_TIMER_MS = 2 ** 31 - 1;
 
+/** A sitting that is over where the address names one, else the paper to sit. */
+function LiveSitting() {
+  const { id, attempt } = useLocalSearchParams<{ id?: string; attempt?: string }>();
+  // Handing a paper in puts the sitting in its address, so a reload opens it again; until then the page stays as it is.
+  const [own, setOwn] = useState<string | null>(null);
+  if (id && attempt && attempt !== own) return <Reopened key={attempt} paper={Number(id)} attempt={Number(attempt)} />;
+  return (
+    <LivePaper
+      onHandedIn={(sat) => {
+        setOwn(String(sat));
+        router.setParams({ attempt: String(sat) });
+      }}
+    />
+  );
+}
+
+/** A finished sitting, or one on a paper Maple has withdrawn, to be read again. */
+function Reopened({ paper, attempt }: { paper: number; attempt: number }) {
+  const sat = usePracticeSitting(paper, attempt);
+  const exam = useMemo(() => (sat.data ? examFromSitting(sat.data, API_URL) : null), [sat.data]);
+  if (exam && exam.questions.length > 0) return <ExamView exam={exam} />;
+  return (
+    <Screen title="Exam Practice" back>
+      {exam ? <EmptyState icon="doc" title="These questions are no longer on Maple" body={exam.sub} /> : sat.error ? <ErrorText message={sat.error.message} /> : <Loading label="Opening your answers" />}
+    </Screen>
+  );
+}
+
 /** The exam on a practice paper from the API: the one the address names, else the newest. */
-function LivePaper() {
+function LivePaper({ onHandedIn }: { onHandedIn: (attempt: number) => void }) {
   const { id, question } = useLocalSearchParams<{ id?: string; question?: string }>();
   const papers = usePracticePapers();
   const open = paperToOpen(id, papers.data ?? []);
   const paper = usePracticePaper(open);
+  // The server may know the month's free papers are used before this page does: how the learner stands is asked again.
+  useRecheckPlan(paper.error instanceof PlanNeeded);
   // The address names the paper opened, so a reload keeps to it and the free plan counts that paper.
   useEffect(() => {
     if (!id && open) router.setParams({ id: String(open) });
   }, [id, open]);
   useCountOpened('/learn/paper', paper.data?.id ?? null);
+  usePageName('/learn/paper', paper.data?.heading);
   const record = useRecordPracticeAttempt();
+  const sendPlace = useKeepSittingPlace();
+  const keepPlace = useMemo(() => (open ? (place: SittingPlace) => sendPlace({ id: open, ...place }) : undefined), [open, sendPlace]);
   const startMock = useStartMock();
   // How this sitting is taken, settled once: the paper read again after submitting has no sitting to pick up.
   const [sitting, setSitting] = useState<{ mode: 'practice' | 'mock'; seconds?: number } | null>(null);
@@ -320,6 +357,7 @@ function LivePaper() {
       paperId
         ? async (answers, completed, place) => {
             const kept = await record({ id: paperId, answers, completed, mode, ...place });
+            if (completed) onHandedIn(kept.id);
             return {
               solutions: kept.solutions.map((x) => ({ n: x.n, solution: solutionFrom(x.solution) })),
               answers: { ...kept.answers, ...kept.written },
@@ -327,7 +365,7 @@ function LivePaper() {
             };
           }
         : undefined,
-    [paperId, record, mode, opensOn],
+    [paperId, record, mode, opensOn, onHandedIn],
   );
   const markAnswer = useMemo<MarkAnswer | undefined>(
     () =>
@@ -355,7 +393,7 @@ function LivePaper() {
       />
     );
   // The device's copy belongs to a person, so the paper waits until it is known who is sitting it.
-  if (exam && copy) return <ExamView key={exam.id} exam={exam} keep={keep} markAnswer={markAnswer} copy={copy} />;
+  if (exam && copy) return <ExamView key={exam.id} exam={exam} keep={keep} keepPlace={keepPlace} markAnswer={markAnswer} copy={copy} />;
   const failed = paper.error ?? (open === null ? papers.error : null);
   const empty = open === null && papers.isSuccess;
   return (
@@ -428,9 +466,28 @@ function useKeepAttempt(s: ExamState, keep?: Keep): boolean {
   return failed;
 }
 
-function ExamView({ exam, keep, markAnswer, copy }: { exam: Exam; keep?: Keep; markAnswer?: MarkAnswer; copy?: DeviceCopy<KeptAnswers> }) {
+/** Keeps the flags as they are put, once there is a sitting to keep them with; one that fails goes with the next, or on leaving. */
+function useKeepFlags(s: ExamState, keepPlace?: (place: SittingPlace) => Promise<void>) {
+  const { flagged, current } = s.sheet;
+  const kept = useRef(flagged);
+  const begun = !s.done && (s.mock || s.marks.answered > 0);
+  const where = useRef<SittingPlace>({});
+  useEffect(() => {
+    where.current = { current, flagged, ...(s.mock ? {} : { seconds_left: s.left }) };
+  });
+  useEffect(() => {
+    if (!keepPlace || !begun || kept.current === flagged) return;
+    kept.current = flagged;
+    keepPlace(where.current).catch((error: unknown) => {
+      if (__DEV__) console.warn('Could not keep the flags', error);
+    });
+  }, [flagged, begun, keepPlace]);
+}
+
+function ExamView({ exam, keep, keepPlace, markAnswer, copy }: { exam: Exam; keep?: Keep; keepPlace?: (place: SittingPlace) => Promise<void>; markAnswer?: MarkAnswer; copy?: DeviceCopy<KeptAnswers> }) {
   const s = useExam(exam, markAnswer, copy);
   const keepFailed = useKeepAttempt(s, keep);
+  useKeepFlags(s, keepPlace);
   const [sheet, setSheet] = useState(false);
   const { wide } = useShell();
   const width = useContentWidth();
@@ -460,9 +517,10 @@ const styles = StyleSheet.create({
   canvas: { width: EXAM_REF_WIDTH, height: EXAM_REF_HEIGHT, borderRadius: 12, backgroundColor: Maple.canvas },
   crumbsPos: { position: 'absolute', left: 22, top: 20 },
   title: { position: 'absolute', left: 22, top: 46, fontSize: 29, fontWeight: '800', color: INK, letterSpacing: -0.6 },
-  sub: { position: 'absolute', left: 22, top: 87, fontSize: 15, color: BODY },
+  // Kept clear of Exit Exam and the clock beside it, and of the sections under it.
+  sub: { position: 'absolute', left: 22, top: 84, width: 640, fontSize: 15, lineHeight: 18, color: BODY },
   exit: { position: 'absolute', left: 678, top: 37, width: 128, height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 5, borderWidth: 1.5, borderColor: Palette.red300c, backgroundColor: Maple.errorSoft },
-  exitText: { fontSize: 14, color: RED },
+  exitText: { fontSize: 14, color: Maple.errorText },
   timerPos: { position: 'absolute', left: 828, top: 20, width: 306 },
   sectionsPos: { position: 'absolute', left: 22, top: 123 },
   panel: { position: 'absolute', top: 198, height: 714, borderRadius: 13, backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.border },

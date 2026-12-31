@@ -210,7 +210,7 @@ function CounsellingWorkspace({ schoolId, person, teaching }: { schoolId: number
                   <Text style={styles.label}>School</Text>
                   <View style={styles.chipWrap}>
                     {counselSchools.map((s) => (
-                      <Pressable
+                      <Pressable accessibilityRole="button" accessibilityState={{ selected: activeSchool.id === s.id }}
                         key={s.id}
                         style={[styles.chip, activeSchool.id === s.id && styles.chipOn]}
                         onPress={() => {
@@ -239,7 +239,7 @@ function CounsellingWorkspace({ schoolId, person, teaching }: { schoolId: number
                 <Text style={styles.label}>Session Style</Text>
                 <View style={styles.chipWrap}>
                   {(['individual', 'group'] as const).map((st) => (
-                    <Pressable
+                    <Pressable accessibilityRole="button" accessibilityState={{ selected: style === st }}
                       key={st}
                       style={[styles.chip, style === st && styles.chipOn]}
                       onPress={() => {
@@ -258,7 +258,7 @@ function CounsellingWorkspace({ schoolId, person, teaching }: { schoolId: number
                 <Text style={styles.label}>Guidance Area</Text>
                 <View style={styles.chipWrap}>
                   {AREAS.map((a) => (
-                    <Pressable key={a.key} style={[styles.chip, area === a.key && styles.chipOn]} onPress={() => setArea(a.key)}>
+                    <Pressable accessibilityRole="button" accessibilityState={{ selected: area === a.key }} key={a.key} style={[styles.chip, area === a.key && styles.chipOn]} onPress={() => setArea(a.key)}>
                       <Text style={[styles.chipText, area === a.key && styles.chipTextOn]}>{a.label}</Text>
                     </Pressable>
                   ))}
@@ -274,7 +274,7 @@ function CounsellingWorkspace({ schoolId, person, teaching }: { schoolId: number
                     {activeSchool.learners.slice(0, 20).map((l) => {
                       const on = learnerIds.includes(l.id);
                       return (
-                        <Pressable key={l.id} style={[styles.chip, on && styles.chipOn]} onPress={() => toggleLearner(l.id)}>
+                        <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} key={l.id} style={[styles.chip, on && styles.chipOn]} onPress={() => toggleLearner(l.id)}>
                           <Text style={[styles.chipText, on && styles.chipTextOn]}>{l.name}</Text>
                         </Pressable>
                       );
@@ -283,7 +283,7 @@ function CounsellingWorkspace({ schoolId, person, teaching }: { schoolId: number
                 )}
               </View>
 
-              <Pressable
+              <Pressable accessibilityRole="button" accessibilityState={{ selected: notesAgreed }}
                 style={[styles.chip, notesAgreed && styles.chipOn, { alignSelf: 'flex-start' }]}
                 onPress={() => setNotesAgreed((v) => !v)}>
                 <Text style={[styles.chipText, notesAgreed && styles.chipTextOn]}>
@@ -365,7 +365,7 @@ function CounsellingWorkspace({ schoolId, person, teaching }: { schoolId: number
                             styles.badge,
                             { backgroundColor: s.closed_at ? Maple.successSoft : Maple.warningSoft },
                           ]}>
-                          <Text style={[styles.badgeText, { color: s.closed_at ? GREEN : Maple.warningText }]}>
+                          <Text style={[styles.badgeText, { color: s.closed_at ? Maple.successText : Maple.warningText }]}>
                             {s.closed_at ? 'Closed' : 'Open'}
                           </Text>
                         </View>
@@ -486,7 +486,7 @@ function CounsellingWorkspace({ schoolId, person, teaching }: { schoolId: number
                   <Text style={styles.label}>Designate a Teacher to Counsel</Text>
                   <View style={styles.chipWrap}>
                     {summary.data.nameable.map((t) => (
-                      <Pressable
+                      <Pressable accessibilityRole="button"
                         key={t.id}
                         style={styles.chip}
                         onPress={() =>

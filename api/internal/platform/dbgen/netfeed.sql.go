@@ -452,6 +452,22 @@ func (q *Queries) LearnerPlaces(ctx context.Context, studentID int64) ([]Learner
 	return items, nil
 }
 
+const lockPostWriter = `-- name: LockPostWriter :one
+SELECT author_id, status FROM net_posts WHERE id = $1 FOR UPDATE
+`
+
+type LockPostWriterRow struct {
+	AuthorID int64
+	Status   string
+}
+
+func (q *Queries) LockPostWriter(ctx context.Context, id int64) (LockPostWriterRow, error) {
+	row := q.db.QueryRow(ctx, lockPostWriter, id)
+	var i LockPostWriterRow
+	err := row.Scan(&i.AuthorID, &i.Status)
+	return i, err
+}
+
 const markReminded = `-- name: MarkReminded :one
 UPDATE net_posts SET reminded_at = now() WHERE id = $1 AND (reminded_at IS NULL OR reminded_at < now() - interval '1 hour')
 RETURNING reminded_at
@@ -841,46 +857,50 @@ LEFT JOIN LATERAL (
                        WHERE vm.user_id = $1 AND vm.status = 'active' AND vm.institution_id = m.institution_id)) DESC,
            m.id LIMIT 1) au ON true
 WHERE ($3::bigint = 0 OR p.id = $3)
+  -- Words looked for (an ILIKE pattern, or none): the post's own, its school's, and a teacher's name. A learner isn't found by name.
+  AND ($4::text = '' OR p.title ILIKE $4 OR p.body ILIKE $4 OR p.subject ILIKE $4
+       OR si.name ILIKE $4 OR au.name ILIKE $4 OR (u.role = 'teacher' AND u.full_name ILIKE $4))
   AND p.status <> 'removed'
   AND (p.status = 'published' OR p.author_id = $1)
   AND NOT EXISTS (SELECT 1 FROM net_reports rp WHERE rp.post_id = p.id AND rp.reporter_id = $1)
   AND (
     p.scope = 'public'
-    OR (p.scope = 'teachers' AND $4::boolean)
-    OR (p.scope = 'class' AND p.class_id = ANY($5::bigint[]))
+    OR (p.scope = 'teachers' AND $5::boolean)
+    OR (p.scope = 'class' AND p.class_id = ANY($6::bigint[]))
     -- One level at one school: its leaders, and its teachers and learners at that level. The viewer's
     -- (school, level) pairs come as "school:level".
     OR (p.scope = 'school_level' AND (
-          p.school_id = ANY($6::bigint[])
-          OR (p.school_id::text || ':' || p.level_id::text) = ANY($7::text[])
-          OR (p.school_id::text || ':' || p.level_id::text) = ANY($8::text[])))
-    OR (p.scope = 'maple_level' AND (p.level_id = ANY($9::bigint[]) OR p.level_id = ANY($10::bigint[])))
+          p.school_id = ANY($7::bigint[])
+          OR (p.school_id::text || ':' || p.level_id::text) = ANY($8::text[])
+          OR (p.school_id::text || ':' || p.level_id::text) = ANY($9::text[])))
+    OR (p.scope = 'maple_level' AND (p.level_id = ANY($10::bigint[]) OR p.level_id = ANY($11::bigint[])))
   )
   AND (
-    $11::text = 'all'
-    OR ($11 = 'following' AND p.author_school_id = ANY($2::bigint[]))
-    OR ($11 = 'schools' AND p.author_school_id IS NOT NULL)
-    OR ($11 = 'teachers' AND p.author_school_id IS NULL AND u.role = 'teacher')
-    OR ($11 = 'learners' AND u.role = 'student')
-    OR ($11 = 'from-learners' AND p.kind = 'question' AND u.role = 'student')
-    OR ($11 = 'questions' AND p.kind = 'question')
-    OR ($11 = 'projects' AND p.kind = 'project')
-    OR ($11 = 'ideas' AND p.kind = 'idea')
-    OR ($11 = 'resources' AND (p.kind = 'resource' OR p.resource_name <> ''))
-    OR ($11 = 'events' AND p.kind = 'event')
-    OR ($11 = 'opportunities' AND p.kind = 'vacancy')
-    OR ($11 = 'my-school' AND (p.school_id = ANY($12::bigint[]) OR p.author_school_id = ANY($12::bigint[])))
+    $12::text = 'all'
+    OR ($12 = 'following' AND p.author_school_id = ANY($2::bigint[]))
+    OR ($12 = 'schools' AND p.author_school_id IS NOT NULL)
+    OR ($12 = 'teachers' AND p.author_school_id IS NULL AND u.role = 'teacher')
+    OR ($12 = 'learners' AND u.role = 'student')
+    OR ($12 = 'from-learners' AND p.kind = 'question' AND u.role = 'student')
+    OR ($12 = 'questions' AND p.kind = 'question')
+    OR ($12 = 'projects' AND p.kind = 'project')
+    OR ($12 = 'ideas' AND p.kind = 'idea')
+    OR ($12 = 'resources' AND (p.kind = 'resource' OR p.resource_name <> ''))
+    OR ($12 = 'events' AND p.kind = 'event')
+    OR ($12 = 'opportunities' AND p.kind = 'vacancy')
+    OR ($12 = 'my-school' AND (p.school_id = ANY($13::bigint[]) OR p.author_school_id = ANY($13::bigint[])))
     -- The viewer's own posts as themself, not as a school they run.
-    OR ($11 = 'mine' AND p.author_id = $1 AND p.author_school_id IS NULL)
+    OR ($12 = 'mine' AND p.author_id = $1 AND p.author_school_id IS NULL)
   )
 ORDER BY p.created_at DESC, p.id DESC
-LIMIT $13
+LIMIT $14
 `
 
 type VisiblePostsParams struct {
 	Viewer              int64
 	Followed            []int64
 	OnlyID              int64
+	LookFor             string
 	IsTeacher           bool
 	Classes             []int64
 	LeadSchools         []int64
@@ -945,6 +965,7 @@ func (q *Queries) VisiblePosts(ctx context.Context, arg VisiblePostsParams) ([]V
 		arg.Viewer,
 		arg.Followed,
 		arg.OnlyID,
+		arg.LookFor,
 		arg.IsTeacher,
 		arg.Classes,
 		arg.LeadSchools,

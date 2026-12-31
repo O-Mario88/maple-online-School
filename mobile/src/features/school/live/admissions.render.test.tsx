@@ -135,7 +135,7 @@ describe('Admissions & Leads on the design’s own page', () => {
     await act(async () => fireEvent.press(screen.getByRole('tab', { name: 'Applications' })));
     expect(screen.getByText('AD-00042')).toBeTruthy();
     expect(screen.getByText('Place offered')).toBeTruthy();
-    await press('Amara Okot, Submitted');
+    await act(async () => fireEvent.press(screen.getByText('Amara Okot')));
     expect(push).toHaveBeenCalledWith('/admin/recruitment?application=41');
   });
 

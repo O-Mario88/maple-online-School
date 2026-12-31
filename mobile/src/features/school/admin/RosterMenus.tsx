@@ -5,6 +5,7 @@ import { Icon } from '@/components/icon';
 import { Overlay } from '@/constants/palette';
 import { Btn } from '@/features/portal/PortalParts';
 import { BODY, NAVY, WHITE } from '@/features/portal/tokens';
+import { statusLabel } from '@/lib/school/roster-import';
 import type { RosterRow } from '@/mock/school-admin';
 
 import { MenuRow, MiniBtn, Segments, StatusCell } from '../kit/AdminKit';
@@ -81,6 +82,7 @@ export interface RowActions {
 const why: Readonly<Record<RosterRow['status'], string>> = {
   Ready: 'Ready to import.',
   'Missing email': 'Needs a parent email before it can be imported.',
+  'Needs fixing': 'Correct its details before it can be imported.',
   Duplicate: 'Matches someone already at the school: remove it to skip them, or edit it if it is someone else.',
 };
 
@@ -92,8 +94,8 @@ export function RowMenu({ row, actions, onClose }: { row: RosterRow; actions: Ro
   };
   const subtitle = (
     <View style={styles.status}>
-      <StatusCell label={row.status} tone={row.status === 'Ready' ? 'green' : row.status === 'Duplicate' ? 'orange' : 'red'} icon={row.status === 'Ready' ? 'check' : 'alert'} />
-      <Text style={[styles.sub, styles.flex]}>{`Row ${row.n}. ${why[row.status]}`}</Text>
+      <StatusCell label={statusLabel(row)} tone={row.status === 'Ready' ? 'green' : row.status === 'Duplicate' ? 'orange' : 'red'} icon={row.status === 'Ready' ? 'check' : 'alert'} />
+      <Text style={[styles.sub, styles.flex]}>{`Row ${row.n}. ${row.problems?.length && row.status !== 'Duplicate' ? row.problems.map((p) => p.why).join(' ') : why[row.status]}`}</Text>
     </View>
   );
   return (

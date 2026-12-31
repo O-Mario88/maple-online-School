@@ -123,7 +123,7 @@ func (h *Handler) openFree(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		serverError(w, err)
 	case !opened:
-		httpx.WriteError(w, http.StatusConflict, "used_up", fmt.Sprintf("You've opened your %d free %ss this month. Choose a plan to open more, or come back next month.", freeLimits[in.Kind], in.Kind))
+		httpx.WriteError(w, http.StatusConflict, "used_up", usedUp(in.Kind))
 	default:
 		httpx.WriteJSON(w, http.StatusOK, use)
 	}

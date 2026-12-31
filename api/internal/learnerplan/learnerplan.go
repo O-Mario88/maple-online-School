@@ -20,6 +20,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
@@ -274,7 +275,12 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	if ok {
 		out.Mine, out.Week = s.mine, weekOf(s.started, time.Now(), s.mine.Weeks)
 	}
-	out.Subjects = subjectRows(setUp, s.before, out.Mine.Subjects)
+	work, err := learnerwork.Everything(r.Context(), h.pool, user.ID)
+	if err != nil {
+		failed(w, err)
+		return
+	}
+	out.Subjects = withAverages(subjectRows(setUp, s.before, out.Mine.Subjects), work)
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
 

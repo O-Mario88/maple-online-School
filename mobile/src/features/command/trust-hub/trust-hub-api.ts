@@ -14,7 +14,7 @@ import type { TrustHubLive } from '@/features/command/views/TrustHubViews';
 import { api } from '@/lib/api/client';
 import type { HubCase } from '@/mock/command-center/trust';
 
-import { networkDecision } from './trust-hub-data';
+import { networkDecision } from '@/features/command/logic/trust';
 
 const KEY = ['command', 'trust-hub'] as const;
 const LOAD_FAILED = 'Could not load Trust & Safety.';

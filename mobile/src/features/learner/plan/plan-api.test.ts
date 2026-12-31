@@ -31,8 +31,8 @@ const api = (over: Partial<Api> = {}): Api => ({
   },
   week: 7,
   subjects: [
-    { name: 'Mathematics', progress_before: 0.75, next: 'S3 Topic 6 · Quadratic Equations' },
-    { name: 'Physics', progress_before: 0, next: '' },
+    { name: 'Mathematics', progress_before: 0.75, next: 'S3 Topic 6 · Quadratic Equations', average: 0.4 },
+    { name: 'Physics', progress_before: 0, next: '', average: null },
   ],
   ...over,
 });
@@ -54,9 +54,15 @@ describe('the learning plan from the API', () => {
 
   it('shows each subject at the greater of its progress brought forward and what the records cover', () => {
     const [maths, physics] = planFromApi(api(), ctx).subjects;
-    expect(maths).toEqual({ name: 'Mathematics', icon: 'book', tint: '#111111', progress: 0.75, next: 'S3 Topic 6 · Quadratic Equations' });
+    expect(maths).toEqual({ name: 'Mathematics', icon: 'book', tint: '#111111', progress: 0.75, evidence: 0.75, next: 'S3 Topic 6 · Quadratic Equations' });
     // No progress brought forward and no next topic: the records' coverage says both.
-    expect(physics).toEqual({ name: 'Physics', icon: 'book', tint: '#222222', progress: 0.25, next: '1 of 4 topics covered' });
+    expect(physics).toEqual({ name: 'Physics', icon: 'book', tint: '#222222', progress: 0.25, evidence: null, next: '1 of 4 topics covered' });
+  });
+
+  it('judges a subject on its marked work, else on the outcomes assessed in it', () => {
+    const marked = api({ subjects: [{ name: 'Physics', progress_before: 0, next: '', average: 0.86 }] });
+    expect(planFromApi(marked, ctx).subjects[0].evidence).toBe(0.86);
+    expect(planFromApi(api(), { ...ctx, shown: { Physics: 0.5 } }).subjects[1].evidence).toBe(0.5);
   });
 
   it('suggests next steps from the records until the learner keeps their own focus', () => {

@@ -65,6 +65,16 @@ func TestALearnerSavesProgramsAndJoinsCommunities(t *testing.T) {
 		t.Errorf("another learner hasn't joined: %d", n)
 	}
 
+	registered := emptyMine()
+	registered["registrations"] = map[string]string{"gs1": "registered"}
+	if code, b := w.Call(learner, http.MethodPut, "/api/v1/learner/careers/mine/", registered); code != http.StatusOK || b["registrations"].(map[string]any)["gs1"] != "registered" {
+		t.Errorf("the learner registers for the communities' live session: %d %v", code, b)
+	}
+	registered["registrations"] = map[string]string{"gs2": "registered"}
+	if code, _ := w.Call(learner, http.MethodPut, "/api/v1/learner/careers/mine/", registered); code != http.StatusBadRequest {
+		t.Errorf("a session nobody planned = %d", code)
+	}
+
 	for field, bad := range map[string][]string{"saved_programs": {"gone"}, "communities": {"g99"}, "saved_institutions": {"no-such-place"}} {
 		m := emptyMine()
 		m[field] = bad

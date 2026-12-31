@@ -13,7 +13,8 @@ import {
   levelsToSave,
   outcomeLevels,
   rubricFor,
-  startsScored,
+  leftToMark,
+  openingMark,
   sumRubric,
   UNSCORED_BAND,
 } from './grading-data';
@@ -54,7 +55,7 @@ describe('teacher grading speed-grader helpers', () => {
     const fresh = { ...sample, score: null, suggestedScore: null, maxScore: 20, rubricScores: {}, ownRubric: own };
     expect(rubricFor(fresh)).toBe(own);
     expect(criterionMaxes(20, own)).toEqual({ c1: 12, c2: 8 });
-    expect(startsScored(fresh)).toBe(false);
+    expect(leftToMark(own, criterionMaxes(20, own), initialRubricFor(fresh)).map((d) => d.key)).toEqual(['c1', 'c2']);
     expect(initialRubricFor({ ...fresh, rubricScores: { c1: 11, c2: 4 }, score: 15 })).toEqual({ c1: 11, c2: 4 });
     expect(rubricFor({ ...fresh, rubricScores: { relevance: 5, accuracy: 5, coherence: 5, excellence: 5 } })).toBe(RACE_DEFS);
     const single = [{ ...own[0], weight: 1, marks: 20 }];
@@ -72,6 +73,20 @@ describe('teacher grading speed-grader helpers', () => {
     expect(gradeBand(75, 100).label).toBe('B (Good)');
     expect(gradeBand(60, 100).label).toBe('C (Credit)');
     expect(gradeBand(45, 100).tone).toBe('danger');
+    // Real work is called what its learner reads, on the scale the server sends.
+    const bands = [{ min: 70, label: 'B (Very Good)', level: 'Very Good', verdict: 'Very good work', tone: 'good' as const }];
+    expect(gradeBand(15, 20, bands).label).toBe('B (Very Good)');
+  });
+
+  it('marks everyone in a set by the same criteria', () => {
+    const [sample] = fromMock(speedGrader).submissions;
+    const written = [{ key: 'c1', title: 'Method', description: '', weight: 1, marks: 20 }];
+    const typed = { ...sample, score: null, rubricScores: {}, handIn: null };
+    expect(rubricFor(typed)).toBe(RUBRIC_DEFS);
+    expect(rubricFor({ ...typed, race: true })).toBe(RACE_DEFS);
+    expect(rubricFor({ ...typed, race: true, ownRubric: written })).toBe(written);
+    // Work already marked stays as it was marked.
+    expect(rubricFor({ ...typed, race: true, rubricScores: { correctness: 8 } })).toBe(RUBRIC_DEFS);
   });
 
   it('converts API payload, hydrates rubric scores, and filters queue', () => {
@@ -99,7 +114,7 @@ describe('teacher grading speed-grader helpers', () => {
           paper: null,
       },
       assistant: false,
-      counts: { to_grade: 1, graded: 1, total: 2 },
+      counts: { to_grade: 1, graded: 1, total: 2, waiting: 1 },
       submissions: [
         {
           id: 10,
@@ -131,6 +146,7 @@ describe('teacher grading speed-grader helpers', () => {
           draft: null,
           suggestion: null,
           returns: [],
+          attempts: [],
         },
         {
           id: 11,
@@ -162,6 +178,7 @@ describe('teacher grading speed-grader helpers', () => {
           draft: null,
           suggestion: null,
           returns: [],
+          attempts: [],
         },
       ],
     });
@@ -205,7 +222,7 @@ describe('the board and the other teacher samples', () => {
   });
 
   it('keeps what a learner handed in from their workspace, and nothing for other work', () => {
-    const page = (over: object) => ({ assignments: [], active_assignment: null, counts: { to_grade: 1, graded: 0, total: 1 }, submissions: [{ id: 1, assessment_id: 1, student_id: 1, student_name: 'Daniel', student_email: '', avatar_url: '', status: 'needs_review', submitted_at: null, filename: '', answer_text: 'x', solution: '', final_answer: '', graph: '', code: '', code_language: '', files: [], steps: [], score: null, suggested_score: null, max_score: 20, feedback: '', graded_at: null, rubric_scores: {}, quick_comments: [], returns: [], ...over }] }) as unknown as Parameters<typeof fromApi>[0];
+    const page = (over: object) => ({ assignments: [], active_assignment: null, counts: { to_grade: 1, graded: 0, total: 1 }, submissions: [{ id: 1, assessment_id: 1, student_id: 1, student_name: 'Daniel', student_email: '', avatar_url: '', status: 'needs_review', submitted_at: null, filename: '', answer_text: 'x', solution: '', final_answer: '', graph: '', code: '', code_language: '', files: [], steps: [], score: null, suggested_score: null, max_score: 20, feedback: '', graded_at: null, rubric_scores: {}, quick_comments: [], returns: [], attempts: [], ...over }] }) as unknown as Parameters<typeof fromApi>[0];
 
     const typed = fromApi(page({ solution: 'Area', files: [{ key: 'scans', name: 'Pages.pdf', kind: 'image', size_bytes: 900, path: '/p' }] })).submissions[0].handIn;
 
@@ -225,7 +242,7 @@ describe('work nobody has marked yet', () => {
       assignments: [{ id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0, paper: null }],
       active_assignment: { id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0, paper: null },
       assistant: false,
-      counts: { to_grade: 1, graded: 0, total: 1 },
+      counts: { to_grade: 1, graded: 0, total: 1, waiting: 1 },
       submissions: [
         {
           id: 7,
@@ -257,32 +274,51 @@ describe('work nobody has marked yet', () => {
           draft: null,
           suggestion: null,
           returns: [],
+          attempts: [],
           ...over,
         },
       ],
     }).submissions[0];
 
-  it('opens with every criterion at nothing and is not yet scored', () => {
+  it('opens with no criterion marked, which is not the same as nothing out of forty', () => {
     const sub = unmarked();
-    expect(initialRubricFor(sub)).toEqual({ correctness: 0, method: 0, communication: 0, presentation: 0 });
-    expect(startsScored(sub)).toBe(false);
+    expect(initialRubricFor(sub)).toEqual({});
+    expect(leftToMark(RUBRIC_DEFS, criterionMaxes(100), {})).toHaveLength(4);
+    expect(leftToMark(RUBRIC_DEFS, criterionMaxes(100), { correctness: 0, method: 4 }).map((d) => d.key)).toEqual(['communication', 'presentation']);
     expect(UNSCORED_BAND).toEqual({ label: 'Not scored yet', tone: 'neutral' });
   });
 
   it('opens on a suggestion or a mark the server holds, which the teacher may then keep or change', () => {
     const suggested = unmarked({ status: 'ai_scored', suggested_score: 64 });
     expect(sumRubric(initialRubricFor(suggested))).toBe(64);
-    expect(startsScored(suggested)).toBe(true);
+    expect(leftToMark(RUBRIC_DEFS, criterionMaxes(100), initialRubricFor(suggested))).toEqual([]);
     const marked = unmarked({ status: 'graded', score: 0 });
-    expect(sumRubric(initialRubricFor(marked))).toBe(0);
-    expect(startsScored(marked)).toBe(true);
+    expect(initialRubricFor(marked)).toEqual({ correctness: 0, method: 0, communication: 0, presentation: 0 });
   });
 
   it('leaves the sample as the design draws it, 78 of 100 on the paper waiting for review', () => {
     const [waiting] = fromMock(speedGrader).submissions;
     expect(waiting.status).toBe('needs_review');
     expect(initialRubricFor(waiting)).toEqual({ correctness: 31, method: 23, communication: 16, presentation: 8 });
-    expect(startsScored(waiting)).toBe(true);
+  });
+
+  it('opens again on the criteria a teacher had marked, and leaves the others unmarked', () => {
+    const kept = openingMark({ ...unmarked(), kept: { score: null, feedback: 'Good start.', rubricScores: { correctness: 30, method: 0 }, quickComments: [], reason: '' } });
+    expect(kept.rubric).toEqual({ correctness: 30, method: 0 });
+    expect(kept.feedback).toBe('Good start.');
+  });
+
+  it('leaves unmarked the criteria a suggestion could not judge', () => {
+    const own = [
+      { key: 'c1', title: 'Method', description: '', weight: 0.6, marks: 12 },
+      { key: 'c2', title: 'Answer', description: '', weight: 0.4, marks: 8 },
+    ];
+    expect(initialRubricFor({ ...unmarked(), ownRubric: own, maxScore: 20, suggestedMarks: { c1: 9 } })).toEqual({ c1: 9 });
+  });
+
+  it('never waits for a criterion that carries no marks', () => {
+    const defs = [{ key: 'c1', title: 'Method', description: '', weight: 1, marks: 2 }, { key: 'c2', title: 'Layout', description: '', weight: 0, marks: 0 }];
+    expect(leftToMark(defs, criterionMaxes(2, defs), { c1: 1 })).toEqual([]);
   });
 });
 

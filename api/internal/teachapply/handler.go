@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -214,7 +215,31 @@ func (h *Handler) answer(w http.ResponseWriter, ctx context.Context, user int64,
 	httpx.WriteJSON(w, status, app)
 }
 
-const notChangeable = "Your application has been submitted, so it can't be changed while Maple reviews it."
+// notChangeable is why an application in this status can't be changed.
+func notChangeable(status string) string {
+	if status == "approved" {
+		return "Maple has approved your application, so it can't be changed here. Contact support if a document needs replacing."
+	}
+	return "Your application has been submitted, so it can't be changed while Maple reviews it."
+}
+
+// unlisted is a subject among the answers that Maple's curricula don't have, unless the application held it already.
+func (h *Handler) unlisted(ctx context.Context, answers Answers, app dbgen.TeacherApplicationRow) (string, error) {
+	kept, err := decodeAnswers(app.Answers)
+	if err != nil {
+		return "", err
+	}
+	unknown, err := h.q.UnknownTeachingSubjects(ctx, answers.Subjects)
+	if err != nil {
+		return "", fmt.Errorf("teaching subjects: %w", err)
+	}
+	for _, s := range unknown {
+		if !slices.Contains(kept.Subjects, s) {
+			return s, nil
+		}
+	}
+	return "", nil
+}
 
 func (h *Handler) save(w http.ResponseWriter, r *http.Request) {
 	user, ok := teacher(w, r)
@@ -233,6 +258,20 @@ func (h *Handler) save(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", problem)
 		return
 	}
+	app, err := h.q.TeacherApplication(r.Context(), user.ID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		serverError(w, "load application", err)
+		return
+	}
+	unlisted, err := h.unlisted(r.Context(), answers, app)
+	if err != nil {
+		serverError(w, "check subjects", err)
+		return
+	}
+	if unlisted != "" {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose each subject from the list: Maple has no subject called "+unlisted+".")
+		return
+	}
 	raw, err := json.Marshal(answers)
 	if err != nil {
 		serverError(w, "encode answers", err)
@@ -244,7 +283,7 @@ func (h *Handler) save(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if n == 0 {
-		httpx.WriteError(w, http.StatusConflict, "submitted", notChangeable)
+		httpx.WriteError(w, http.StatusConflict, "submitted", notChangeable(app.Status))
 		return
 	}
 	h.answer(w, r.Context(), user.ID, http.StatusOK)

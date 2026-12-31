@@ -8,14 +8,14 @@ import { type ReactNode, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Badge, Banner, Chip, ChipRow, Tap, Type } from '@/components/ui';
+import { Badge, Banner, Button, Chip, ChipRow, Tap, Type } from '@/components/ui';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import type { IconName } from '@/lib/icons';
 
 import { toast } from '@/lib/toast';
 
-import type { LessonActivity, LessonCheck, LessonExercise, LessonFact, LessonMark, LessonMoment, LessonNext } from './lesson-data';
+import type { LessonActivity, LessonCheck, LessonExercise, LessonFact, LessonInCourse, LessonMark, LessonMoment, LessonNext, LessonStep } from './lesson-data';
 
 /** The progress ring: full in the side column, small in the phone's summary. */
 const RING = { size: 92, stroke: 9, label: 19 } as const;
@@ -172,10 +172,32 @@ export function Progress({ items, compact = false }: { items: readonly LessonAct
   );
 }
 
+/** In this course: where the lesson is in it, and the lessons before and after. */
+export function InCourse({ course }: { course: LessonInCourse }) {
+  const go = (step: LessonStep | null) => () => (step ? router.push(step.href) : undefined);
+  return (
+    <Panel>
+      <View style={styles.place}>
+        <Type role="cardTitle">In this course</Type>
+        <Type role="meta">{`Lesson ${course.n} of ${course.of} · ${course.title}`}</Type>
+      </View>
+      <View style={styles.steps}>
+        <View style={styles.flex}>
+          <Button label="‹ Previous" accessibilityLabel={course.previous ? `Previous: ${course.previous.title}` : 'Previous'} variant="secondary" disabled={!course.previous} onPress={go(course.previous)} />
+        </View>
+        <View style={styles.flex}>
+          <Button label="Next ›" accessibilityLabel={course.next ? `Next: ${course.next.title}` : 'Next'} disabled={!course.next} onPress={go(course.next)} />
+        </View>
+      </View>
+      <Type role="meta">{course.next ? `Next: ${course.next.title}` : 'This is the last lesson of the course.'}</Type>
+    </Panel>
+  );
+}
+
 /** Continue Learning: the class's next lesson, opened with a tap. */
 export function Continue({ next }: { next: LessonNext }) {
   return (
-    <Tap onPress={() => router.push(next.href)} label={`Continue learning: ${next.title}. ${next.detail}`} style={styles.panel} hoverStyle={styles.panelHover}>
+    <Tap onPress={() => router.push(next.href)} style={styles.panel} hoverStyle={styles.panelHover}>
       <View style={styles.panelTitle}>
         <Icon name="play" size={IconSize.section} color={Maple.blue} />
         <View style={styles.flex}>
@@ -265,6 +287,8 @@ const styles = StyleSheet.create({
   tick: { width: Space.xl, height: Space.xl, borderRadius: Radii.pill, alignItems: 'center', justifyContent: 'center' },
   tickDone: { backgroundColor: Maple.success },
   tickTodo: { borderWidth: 1.5, borderColor: Maple.borderStrong },
+  place: { gap: Space.xxs },
+  steps: { flexDirection: 'row', gap: Space.sm },
   next: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
   thumb: { width: THUMB_WIDTH, aspectRatio: 16 / 10, borderRadius: Radii.card, backgroundColor: Maple.navyDeep, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   thumbPlay: { width: Space.xxl, height: Space.xxl, borderRadius: Radii.pill, backgroundColor: Maple.surface, alignItems: 'center', justifyContent: 'center' },

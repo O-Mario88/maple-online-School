@@ -16,7 +16,7 @@ import { VivaPane } from './panes/VivaPane';
 import type { Workspace } from './useWorkspace';
 import { card } from './work-style';
 import { WorkButton } from './WorkButton';
-import { savedText, type WorkTab } from './workspace';
+import { savedText, takesCode, takesViva, type WorkPage, type WorkTab } from './workspace';
 
 const TABS: readonly { key: WorkTab; label: string; icon: IconName }[] = [
   { key: 'text', label: 'Text editor', icon: 'doc' },
@@ -25,6 +25,8 @@ const TABS: readonly { key: WorkTab; label: string; icon: IconName }[] = [
   { key: 'scanner', label: 'Scanner', icon: 'scanFrame' },
   { key: 'viva', label: 'Viva', icon: 'mic' },
 ];
+/** The ways this work can be answered. */
+const tabsOf = (work: WorkPage) => TABS.filter((t) => (t.key === 'code' ? takesCode(work) : t.key === 'viva' ? takesViva(work) : true));
 const GRAPH_NAME = 'the graph';
 
 function Saved({ s }: { s: Workspace }) {
@@ -71,7 +73,7 @@ export function EditorCard({ s, tab, onTab, phone }: { s: Workspace; tab: WorkTa
         <Saved s={s} />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} accessibilityRole="tablist">
-        {TABS.map((t, i) => {
+        {tabsOf(s.work).map((t, i) => {
           const on = t.key === tab;
           return (
             <View key={t.key} style={styles.holder}>

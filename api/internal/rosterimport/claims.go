@@ -48,20 +48,30 @@ func (h *Handler) issueCodes(ctx context.Context, school, id, user int64, in row
 	if err != nil {
 		return nil, fmt.Errorf("viewer: %w", err)
 	}
+	issue := h.claims.IssueClaimCode
+	if in.Send == sendPrint {
+		issue = h.claims.ReplaceClaimCode
+	}
+	var ended int64
 	cards := make([]codeCard, 0, len(learners))
 	for _, r := range learners {
-		issued, err := h.claims.IssueClaimCode(ctx, viewer, r.PersonID.Int64)
+		issued, err := issue(ctx, viewer, r.PersonID.Int64)
 		if errors.Is(err, family.ErrForbidden) || errors.Is(err, family.ErrNotFound) {
 			return nil, refusal{http.StatusForbidden, "permission_denied", "Only the school's leaders or registrar can issue claim codes."}
 		}
 		if err != nil {
 			return nil, fmt.Errorf("claim code for row %d: %w", r.N, err)
 		}
+		ended += issued.Ended
 		p := r.person
 		cards = append(cards, codeCard{N: r.N, Learner: p.FullName(), Class: p.Class, Phone: p.Phone, Email: p.Email, Code: issued.Code, ExpiresAt: issued.ExpiresAt})
 	}
 	if in.Send == sendPrint {
-		return map[string]any{"codes": cards, "detail": fmt.Sprintf("Parent Claim cards ready for %s.", map[bool]string{true: "1 family", false: fmt.Sprintf("%d families", len(cards))}[len(cards) == 1])}, nil
+		detail := fmt.Sprintf("Parent Claim cards ready for %s.", map[bool]string{true: "1 family", false: fmt.Sprintf("%d families", len(cards))}[len(cards) == 1])
+		if ended > 0 {
+			detail += " The codes they had before no longer work."
+		}
+		return map[string]any{"codes": cards, "detail": detail}, nil
 	}
 	return h.text(ctx, school, user, cards)
 }

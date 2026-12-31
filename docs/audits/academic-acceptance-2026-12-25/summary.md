@@ -51,7 +51,10 @@ The verdict above and every figure below are the baseline of 25 and 30 December,
 | A parent read "wrote to you" about a message written to their child | the notice names who wrote and in whose messages |
 | Six notices opened "Page not found", among them the one that tells a teacher of a problem reported in a squad | each opens the page it is about, and a test reads every such link |
 
-**The verdict stays NO-GO until** real Teams calls, the phone apps and the remaining P2 and P3 faults have been dealt with or accepted by Edwin.
+- **62 of the 63 remaining P2 and P3 faults are fixed.** Edwin asked for all of them on 31 December and approved the 14 pages that change. 39 had their cases tried again and passed, 5 in part, and 18 rest on their tests; [retest.md](retest.md) says which. The last, A30 (options in the assignment form that do nothing), is drawn and waits for his approval, with a line that states the late-work rule.
+- **Trying them again found two more:** the head teacher's dashboard bell stayed at 0 (part of A80), and Explore still named UNEB on four of Maple's own papers (part of A47). Both are fixed.
+
+**The verdict stays NO-GO until** real Teams calls, the phone apps, a real screen reader and A30 have been dealt with or accepted by Edwin.
 
 ## 2. What fails, and where the handoff breaks
 

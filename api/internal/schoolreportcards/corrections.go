@@ -143,6 +143,12 @@ func (h *Handler) correctIn(ctx context.Context, tx pgx.Tx, v viewer, in correct
 	if err := tx.QueryRow(ctx, `SELECT edition, verification_id FROM grading_reportcard WHERE id = $1`, id).Scan(&out.Edition, &out.Verification); err != nil {
 		return out, fmt.Errorf("the new edition: %w", err)
 	}
+	if err := inbox.Notify(ctx, dbgen.New(tx), c.Student, inbox.Note{Kind: "report_card", Title: fmt.Sprintf("Your %s report card was corrected", c.Term),
+		Body: fmt.Sprintf("%s corrected your report card: average %s (%s), position %d of %d. It replaces the one you had.",
+			c.School, formatMark(c.Average), c.Grade, c.Position, c.Size),
+		Link: fmt.Sprintf("/report/%d", id)}); err != nil {
+		return out, err
+	}
 	return out, inbox.NotifyParents(ctx, dbgen.New(tx), c.Student, inbox.Note{Kind: "report_card",
 		Title: fmt.Sprintf("%s's %s report card was corrected", firstName(c.Learner), c.Term),
 		Body: fmt.Sprintf("%s corrected %s's report card: average %s (%s), position %d of %d. It replaces the one you had.",

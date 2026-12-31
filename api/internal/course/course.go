@@ -1,6 +1,6 @@
 // Package course serves a learner's course (/learn/course): one of the classes they are enrolled in,
 // its subject's curriculum topics for that class level as modules, the class's lessons under each, and
-// the learner's own progress (the lessons they attended). Pictures come from site_content
+// the learner's own progress (the lessons they attended or watched). Pictures come from site_content
 // 'course-pictures', keyed by the curriculum subject's name. Read-only.
 package course
 
@@ -73,8 +73,8 @@ type Module struct {
 }
 
 // Lesson is one of the class's lessons: a video lesson or a practice, with the learner's progress on it.
-// A lesson is done once the learner attended it for its recordings' length (or at all, with none), and
-// started when they attended it for less.
+// A lesson is done once the learner attended it for its recordings' length (or at all, with none) or watched
+// its recording to the end, and started when they attended or watched less.
 type Lesson struct {
 	ID        int64   `json:"id"`
 	Title     string  `json:"title"`
@@ -82,7 +82,7 @@ type Lesson struct {
 	Questions *int32  `json:"questions"`
 	Domain    *string `json:"domain"`
 	Seconds   int64   `json:"seconds"`
-	// Watched is how much of the recordings the learner attended, in seconds (all of them once done).
+	// Watched is how much of the recordings the learner attended or watched, in seconds (all of them once done).
 	Watched int64 `json:"watched"`
 	Done    bool  `json:"done"`
 	Started bool  `json:"started"`
@@ -226,16 +226,23 @@ func grouped(topics []dbgen.CourseTopicsRow, outcomes []dbgen.CourseOutcomesRow,
 	return out
 }
 
-// lessonOf is a lesson with the learner's progress: done once attended for its recordings' length.
+// LessonDone is whether the learner has finished a lesson: they attended it for its recordings' length (or at all,
+// where it has none), or watched its recording to the end.
+func LessonDone(l dbgen.CourseLessonsRow) bool {
+	attended := l.AttendedMinutes >= 0 && (l.Seconds == 0 || l.AttendedMinutes*secondsPerMinute >= l.Seconds)
+	return attended || l.WatchedAll
+}
+
+// lessonOf is a lesson with the learner's progress.
 func lessonOf(l dbgen.CourseLessonsRow) Lesson {
-	attended := l.AttendedMinutes >= 0
-	done := attended && (l.Seconds == 0 || l.AttendedMinutes*secondsPerMinute >= l.Seconds)
-	out := Lesson{ID: l.ID, Title: l.Title, Kind: l.Kind, Seconds: l.Seconds, Done: done, Started: attended && !done}
+	done := LessonDone(l)
+	begun := l.AttendedMinutes >= 0 || l.WatchedSeconds > 0
+	out := Lesson{ID: l.ID, Title: l.Title, Kind: l.Kind, Seconds: l.Seconds, Done: done, Started: begun && !done}
 	switch {
 	case done:
 		out.Watched = l.Seconds
-	case attended:
-		out.Watched = l.AttendedMinutes * secondsPerMinute
+	case begun:
+		out.Watched = min(l.Seconds, max(l.AttendedMinutes*secondsPerMinute, l.WatchedSeconds))
 	}
 	if l.QuestionCount.Valid {
 		out.Questions = &l.QuestionCount.Int32

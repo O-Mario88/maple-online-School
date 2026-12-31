@@ -1,9 +1,9 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Linking } from 'react-native';
 
 import { Button, EmptyState, ErrorText, Loading } from '@/components/ui';
-import { allRows, type PastPaperRow } from '@/features/learner/exam/past-papers';
+import { allRows, MAPLE_BOARD, MAPLE_KIND, type PastPaperRow } from '@/features/learner/exam/past-papers';
 import { PastPapersFrame, PastPapersView } from '@/features/learner/exam/PastPapersView';
 import { schoolPaperLink, usePracticePapers, usePracticeRecord, useSavePracticePaper, useSaveSchoolPaper, useSchoolPapers } from '@/lib/learning/queries';
 import { mockData } from '@/lib/mock';
@@ -19,6 +19,8 @@ export default function PastPapersScreen() {
 }
 
 function LivePastPapers() {
+  // A card that names a subject's papers opens them (?subject=Chemistry).
+  const { subject } = useLocalSearchParams<{ subject?: string }>();
   const papers = usePracticePapers();
   const record = usePracticeRecord();
   const uploaded = useSchoolPapers();
@@ -41,7 +43,7 @@ function LivePastPapers() {
       .then(() => setSaveError(null))
       .catch((e: unknown) => setSaveError(e instanceof Error ? e.message : 'Could not open that paper.'));
   };
-  return <PastPapersView rows={rows} status={status(papers, rows.length)} record={record.data} onSave={onSave} onRead={onRead} saveError={saveError ?? uploaded.error?.message ?? null} />;
+  return <PastPapersView key={subject ?? ''} rows={rows} status={status(papers, rows.length)} record={record.data} onSave={onSave} onRead={onRead} subject={subject} saveError={saveError ?? uploaded.error?.message ?? null} />;
 }
 
 /** What stands in for the list while it loads, when it fails, and when Maple has no papers yet. */
@@ -62,7 +64,7 @@ function status(papers: { isPending: boolean; error: Error | null; data?: unknow
 /** The design preview: the sample papers, saved on this screen only, and the sample record. */
 function SamplePastPapers({ m }: { m: MockData }) {
   const [saved, setSaved] = useState<readonly string[]>(m.learner.savedPastPapers);
-  const rows = m.learner.pastPapers.map((p) => ({ id: p.id, exam: p.exam, subject: p.subject, year: p.year, paper: p.paper, minutes: p.minutes, marks: p.marks, board: p.board, saved: saved.includes(p.id), kind: null }));
+  const rows = m.learner.pastPapers.map((p) => ({ id: p.id, exam: p.exam, subject: p.subject, year: p.year, paper: p.paper, minutes: p.minutes, marks: p.marks, board: MAPLE_BOARD, saved: saved.includes(p.id), kind: MAPLE_KIND }));
   const onSave = (row: PastPaperRow) => setSaved((was) => (row.saved ? was.filter((id) => id !== row.id) : [...was, row.id]));
   return (
 <PastPapersView rows={rows} record={m.learner.pastPaperRecord} onSave={onSave} />

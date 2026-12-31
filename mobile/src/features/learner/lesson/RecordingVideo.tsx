@@ -31,6 +31,8 @@ export interface RecordingPlayback extends Playback {
   started: boolean;
   muted: boolean;
   toggleMute: () => void;
+  /** Whether the video could not be loaded or stopped with a fault. */
+  broken: boolean;
   view: ReactElement;
 }
 
@@ -57,6 +59,7 @@ export function useRecording({ url, total, start, jump, keep, playNow = false }:
   const [started, setStarted] = useState(playNow);
   const [speed, setSpeed] = useState<Speed>(1);
   const [muted, setMuted] = useState(false);
+  const [failed, setFailed] = useState(false);
   const kept = useRef(start);
   const wasPlaying = useRef(false);
   const keeper = useRef(keep);
@@ -100,6 +103,10 @@ export function useRecording({ url, total, start, jump, keep, playNow = false }:
     if (!isPlaying && wasPlaying.current) keepAt(Math.min(total, Math.floor(player.currentTime)));
     wasPlaying.current = isPlaying;
   });
+  useEventListener(player, 'statusChange', ({ status }) => {
+    setFailed(status === 'error');
+    if (status === 'error') setRunning(false);
+  });
   useEventListener(player, 'playToEnd', () => {
     setPos(total);
     keepAt(total, true);
@@ -111,6 +118,8 @@ export function useRecording({ url, total, start, jump, keep, playNow = false }:
     speed,
     started,
     muted,
+    // One not started yet still shows its title card: pressing play is what finds the fault.
+    broken: started && failed,
     toggle: () => {
       if (!started) {
         setStarted(true);

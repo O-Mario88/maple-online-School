@@ -50,11 +50,11 @@ export function LiveParentMessages({ tab }: { tab?: MessageTab }) {
   const live: ParentMessagesLive = {
     onSendMessage: async (threadId, text, file) => {
       try {
-        await sendMsg.mutateAsync({ threadId, text, file });
-        return true;
+        const went = await sendMsg.mutateAsync({ threadId, text, file });
+        return went.thread ?? threadId;
       } catch (e) {
         toast(e instanceof Error ? e.message : 'Your message could not be sent. Please try again.');
-        return false;
+        return null;
       }
     },
     onPickFile: pickFeedbackFile,

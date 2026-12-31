@@ -51,6 +51,8 @@ export interface Course {
   title: string;
   sub: string;
   progress: number;
+  /** Whether progress is the share of the lessons' time, where the lessons have videos. */
+  byTime?: boolean;
   hero: Picture | null;
   heroPhone: Picture | null;
   stats: readonly { icon: Picture; value: string; label: string }[];
@@ -176,6 +178,7 @@ export function courseFromApi(api: Api, base: string, open?: number, today: Date
     title: api.title,
     sub: api.description,
     progress: progressOf(lessons),
+    byTime: seconds > 0,
     hero,
     heroPhone: pic(api.photos.hero_phone) ?? hero,
     stats,
@@ -231,6 +234,9 @@ function current(m: ApiModule | undefined, n: number, thumbs: readonly Picture[]
     lessons: m.lessons.map(lesson),
   };
 }
+
+/** "17% of the lesson time", or "17% complete" where the lessons have no videos. */
+export const progressText = (c: Pick<Course, 'progress' | 'byTime'>) => `${Math.round(c.progress * 100)}% ${c.byTime ? 'of the lesson time' : 'complete'}`;
 
 /** The progress card's count of finished lessons: "1 lesson completed", "4 lessons completed". */
 export const completedText = (n: number) => `${n} ${n === 1 ? 'lesson' : 'lessons'} completed`;

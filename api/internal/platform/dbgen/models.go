@@ -6252,6 +6252,13 @@ type ParentTeacherMeeting struct {
 	UpdatedAt    pgtype.Timestamptz
 }
 
+type PassportShare struct {
+	TokenHash []byte
+	LearnerID int64
+	CreatedAt pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+}
+
 type PastPaper struct {
 	ID                int64
 	Board             string
@@ -6401,6 +6408,7 @@ type PracticePaper struct {
 	Label             pgtype.Text
 	Source            string
 	PermittedUse      string
+	WithdrawnAt       pgtype.Timestamptz
 }
 
 type PracticePaperSafe struct {
@@ -6615,6 +6623,7 @@ type ResourceAlignment struct {
 	Note                string
 	ReviewedBy          pgtype.Int8
 	ReviewedAt          pgtype.Timestamptz
+	LibraryReviewID     pgtype.Int8
 }
 
 type ResourceAlignmentEvent struct {
@@ -6655,6 +6664,7 @@ type ResourceCurriculumMapping struct {
 	Marks               pgtype.Int4
 	CreatedBy           pgtype.Int8
 	CreatedAt           pgtype.Timestamptz
+	LibraryReviewID     pgtype.Int8
 }
 
 type ResourceMappingCompetency struct {
@@ -8496,6 +8506,7 @@ type TeacherCourse struct {
 	CoverFileID  pgtype.Int8
 	SubjectID    pgtype.Int8
 	ClassLevelID pgtype.Int8
+	Approved     []byte
 }
 
 type TeacherCourseAnswer struct {

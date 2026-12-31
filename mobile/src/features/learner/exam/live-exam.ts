@@ -10,10 +10,12 @@ import type { components } from '@/lib/api/schema';
 
 import { dayMonthYear, designClock, schoolDay, shortDate } from '@/lib/format/dates';
 
+import { attemptWhen, withdrawnWords } from './past-papers';
 import type { Exam, Question, Solution } from './useExam';
 
 type ApiPaper = components['schemas']['PracticePaper'];
 type ApiQuestion = ApiPaper['questions'][number];
+type ApiSat = components['schemas']['PracticeSat'];
 type ApiSolution = components['schemas']['PracticeSolution'];
 
 const served = (base: string, url: string | null): Picture | null => (url ? { uri: `${base}${url}` } : null);
@@ -76,6 +78,7 @@ export function examFromPaper(p: ApiPaper, base: string): Exam {
     ...(p.label === 'sample' ? { sample: true } : {}),
     ...(p.label === 'official_uneb' ? { official: true } : {}),
     ...(p.set?.assignment ? { teacherMarks: true, untimed: !p.set.assignment.timed } : {}),
+    ...(p.set ? { once: true } : {}),
     crumbs: p.crumbs,
     phoneCrumbs: p.phone_crumbs,
     title: p.heading,
@@ -92,6 +95,30 @@ export function examFromPaper(p: ApiPaper, base: string): Exam {
       : { current: 1, answers: {}, flagged: [] },
   };
   return p.resume?.mode === 'mock' ? asMock(exam, exam.secondsLeft, solutionsOpen(p.set)) : exam;
+}
+
+/** A sitting opened again: the learner's own answers, with whatever marks and solutions are open to them. */
+export function examFromSitting({ paper, attempt, answers, written, solutions_open_on }: ApiSat, base: string): Exam {
+  const exam = examFromPaper({ ...paper, resume: null, set: null }, base);
+  const graded = attempt.written === 0 && paper.questions.some((q) => q.kind === 'written');
+  const on = attemptWhen(attempt.at);
+  const got = attempt.score === null || attempt.to_mark ? '' : `${attempt.score} of ${attempt.out_of}${attempt.written > 0 ? ' multiple choice' : ' marks'}`;
+  const finished = `Finished${on ? ` ${on}` : ''}.`;
+  const lost = attempt.answered > 0 && Object.keys(answers).length + Object.keys(written).length === 0 ? 'Which answers you chose was not kept.' : '';
+  const gave = graded && got ? `Your teacher gave you ${got}.` : '';
+  return {
+    ...exam,
+    mode: attempt.mode,
+    sub: attempt.withdrawn ? withdrawnWords(attempt) : [finished, gave, lost].filter(Boolean).join(' '),
+    secondsLeft: 0,
+    teacherMarks: attempt.to_mark || graded,
+    start: { current: 1, answers: { ...answers, ...written }, flagged: [] },
+    finished: {
+      says: gave,
+      label: attempt.completed ? (got ? `Submitted • ${got}` : 'Submitted') : 'Not submitted',
+      held: solutions_open_on && attempt.correct !== null ? { correct: attempt.correct, opensOn: solutions_open_on } : null,
+    },
+  };
 }
 
 /** The exam opened on the question its address names, with what the learner had done; unchanged where it has none such. */

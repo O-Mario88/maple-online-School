@@ -6,7 +6,7 @@ import { Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/porta
 import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, SOFT, type Tone, WHITE } from '@/features/portal/tokens';
 import type { LearnerPlans } from '@/lib/school/learner-plans';
 import { type SchoolLearners, useSampleLearners } from '@/lib/school/learners';
-import type { RosterDesign } from '@/lib/school/roster-import';
+import { needsReview, type RosterDesign, statusLabel } from '@/lib/school/roster-import';
 import { toast } from '@/lib/toast';
 import type { RosterRow, RosterStatus } from '@/mock/school-admin';
 
@@ -59,7 +59,7 @@ export interface RosterLive {
 }
 
 const AUDIENCES = ['Students', 'Teachers', 'Parents'] as const;
-const STATUS_TONE: Readonly<Record<RosterStatus, Tone>> = { Ready: 'green', 'Missing email': 'red', Duplicate: 'orange' };
+const STATUS_TONE: Readonly<Record<RosterStatus, Tone>> = { Ready: 'green', 'Missing email': 'red', 'Needs fixing': 'red', Duplicate: 'orange' };
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
 /** The import's working state: edited rows, the review tab and what's ticked. */
@@ -74,7 +74,7 @@ function useImport(r: Roster, live?: RosterLive) {
   const remove = (keys: ReadonlySet<string>) => (live ? live.remove([...keys].map(Number)) : setRows((prev) => prev.filter((x) => !keys.has(String(x.n)))));
   const fixed = live ? 0 : r.rows.filter((x) => x.status === 'Missing email').length - rows.filter((x) => x.status === 'Missing email').length;
   const counts = { ready: r.summary.ready + fixed, review: r.summary.review - fixed, duplicates: r.summary.duplicates };
-  const shown = rows.filter((x) => (tab === 'All' ? true : tab === 'Ready' ? x.status === 'Ready' : tab === 'Needs Review' ? x.status === 'Missing email' : x.status === 'Duplicate'));
+  const shown = rows.filter((x) => (tab === 'All' ? true : tab === 'Ready' ? x.status === 'Ready' : tab === 'Needs Review' ? needsReview(x) : x.status === 'Duplicate'));
   return { rows, shown, tab, setTab, selected, toggle, clear, fixEmail, remove, counts };
 }
 
@@ -238,7 +238,7 @@ export function RosterDesk({ a, live, learners }: { a: RosterData; live?: Roster
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const kept = filtered(imp.shown, filter);
-    return q ? kept.filter((x) => `${x.first} ${x.last} ${x.status} ${x.email}`.toLowerCase().includes(q)) : kept;
+    return q ? kept.filter((x) => `${x.first} ${x.last} ${statusLabel(x)} ${x.email}`.toLowerCase().includes(q)) : kept;
   }, [imp.shown, query, filter]);
   const rowActions = {
     edit: (x: RosterRow) => (live ? live.editRow(x) : toast(`Edit ${x.first} ${x.last}.`)),
@@ -258,7 +258,7 @@ export function RosterDesk({ a, live, learners }: { a: RosterData; live?: Roster
       flex: 1.9,
       render: (x) => <EmailField key={`${x.n}-${x.status}`} value={x.email} onChange={(v) => imp.fixEmail(x.n, v)} label={imported === 'Teachers' ? 'Email' : undefined} />,
     },
-    { label: 'Status', flex: 1.3, render: (x) => <StatusCell label={x.status} tone={STATUS_TONE[x.status]} icon={x.status === 'Ready' ? 'check' : 'alert'} /> },
+    { label: 'Status', flex: 1.3, render: (x) => <StatusCell label={statusLabel(x)} tone={STATUS_TONE[x.status]} icon={x.status === 'Ready' ? 'check' : 'alert'} /> },
   ];
   const n = imp.selected.size;
   const tabs = [`All (${r.summary.total})`, `Ready to Import (${imp.counts.ready})`, `Needs Review (${imp.counts.review})`, `Duplicates (${imp.counts.duplicates})`];
@@ -382,7 +382,7 @@ function RecordCard({ x, onFix }: { x: RosterRow; onFix: (email: string) => void
     <View style={styles.record}>
       <View style={styles.recordHead}>
         <Text style={styles.recordName}>{`${x.first} ${x.last}`}</Text>
-        <StatusCell label={x.status} tone={STATUS_TONE[x.status]} icon={x.status === 'Ready' ? 'check' : 'alert'} />
+        <StatusCell label={statusLabel(x)} tone={STATUS_TONE[x.status]} icon={x.status === 'Ready' ? 'check' : 'alert'} />
       </View>
       <Text style={styles.recordMeta}>{`${x.cls}  •  ${x.gender}  •  ${x.dob}`}</Text>
       <Text style={styles.recordMeta}>{x.phone}</Text>

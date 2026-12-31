@@ -1,9 +1,30 @@
 package learnerplan
 
 import (
+	"math"
 	"reflect"
 	"testing"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerwork"
 )
+
+// A subject with nothing marked has no average, never one of 0 (audit A10).
+func TestAnAverageComesOnlyFromMarkedWork(t *testing.T) {
+	mark := func(v float64) *float64 { return &v }
+	rows := withAverages([]SubjectRow{{Name: "Mathematics"}, {Name: "Physics"}, {Name: "ICT"}}, []learnerwork.Work{
+		{Subject: "Mathematics", Score: mark(16), MaxScore: 20}, {Subject: "Mathematics", Score: mark(45), MaxScore: 50},
+		{Subject: "Physics", MaxScore: 20}, {Subject: "ICT", Score: mark(0), MaxScore: 10},
+	})
+	if a := rows[0].Average; a == nil || math.Abs(*a-0.85) > 0.001 {
+		t.Errorf("Mathematics averages 85%%: %v", a)
+	}
+	if rows[1].Average != nil {
+		t.Errorf("nothing marked in Physics: %v", *rows[1].Average)
+	}
+	if a := rows[2].Average; a == nil || *a != 0 {
+		t.Errorf("a mark of 0 is still a mark: %v", a)
+	}
+}
 
 func TestThePlansSubjectsAreTheSetUpOnesThenThoseAdded(t *testing.T) {
 	before := []Before{

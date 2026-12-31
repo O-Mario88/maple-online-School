@@ -8,7 +8,7 @@ import { L } from '@/features/learner/frame/LightFrame';
 import { Picker } from '@/features/learner/lessons/LessonParts';
 import { todayISO } from '@/lib/today';
 
-import { levelFor, type SubjectLevel } from './plan';
+import { levelFor, NOT_ASSESSED, standing, type SubjectLevel } from './plan';
 import { SubjectBars } from './PlanGoals';
 import { Bar, barColor, Card, k, LAV, OutlineBtn, Pill, BRAND_BLUE, SubjectIcon } from './PlanKit';
 import { NO_STEPS } from './PlanRecs';
@@ -17,14 +17,14 @@ import { WEEKDAYS } from './schedule';
 import { Maple } from '@/constants/maple';
 
 type Subject = PlanState['subjects'][number];
-const LEVEL_TONE: Readonly<Record<SubjectLevel, 'green' | 'purple' | 'orange'>> = { Strong: 'purple', Good: 'green', Developing: 'orange' };
+const LEVEL_TONE: Readonly<Record<SubjectLevel, 'green' | 'purple' | 'orange' | 'grey'>> = { Strong: 'purple', Good: 'green', Developing: 'orange', [NOT_ASSESSED]: 'grey' };
 const to12 = (t: string) => {
   const [h, m] = t.split(':').map(Number);
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 };
 
 function SubjectCard({ p, x, list }: { p: PlanState; x: Subject; list: boolean }) {
-  const level = levelFor(x.progress);
+  const level = levelFor(standing(x));
   return (
     <View style={[s.card, list ? s.cardList : s.cardGrid]}>
       <View style={s.cardHead}>
@@ -173,7 +173,9 @@ const FILTERS = [
 export function SubjectsTab({ p, phone }: { p: PlanState; phone: boolean }) {
   const [filter, setFilter] = useState('all');
   const [list, setList] = useState(false);
-  const shown = p.subjects.filter((x) => filter === 'all' || levelFor(x.progress) === filter);
+  const levels = p.subjects.map((x) => levelFor(standing(x)));
+  const shown = p.subjects.filter((_, i) => filter === 'all' || levels[i] === filter);
+  const filters = levels.includes(NOT_ASSESSED) ? [...FILTERS, { value: NOT_ASSESSED, label: NOT_ASSESSED }] : FILTERS;
   const tools = (
     <View style={s.tools}>
       <View style={s.toggle}>
@@ -194,7 +196,7 @@ export function SubjectsTab({ p, phone }: { p: PlanState; phone: boolean }) {
           <Icon name="list" size={16} color={list ? L.white : L.ink} />
         </Pressable>
       </View>
-      <Picker compact label="Subjects" icon="filter" value={filter} options={FILTERS} onChange={setFilter} />
+      <Picker compact label="Subjects" icon="filter" value={filter} options={filters} onChange={setFilter} />
     </View>
   );
   const main = (

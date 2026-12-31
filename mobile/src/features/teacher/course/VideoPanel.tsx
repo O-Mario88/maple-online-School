@@ -8,6 +8,9 @@ import { PopMenu } from '@/features/teacher/frame/TeacherInputs';
 import { BLUE, BODY, INK, LINE, MUTED, RED, TButton } from '@/features/teacher/frame/TeacherParts';
 import { formatTimestamp, parseTimestamp } from '@/lib/course-builder';
 
+import type { TeacherDest } from '@/lib/teacher-home';
+
+import { lessonPreview } from './course-data';
 import type { Builder, CoursePicture } from './useCourseBuilder';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
@@ -58,7 +61,7 @@ export function usePlayer(length: number): Player {
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** The lesson video with a working control bar; an upload box when the lesson has no video yet. */
-export function VideoPlayer({ frame, b, player, compact = false }: { frame: CoursePicture; b: Builder; player: Player; compact?: boolean }) {
+export function VideoPlayer({ frame, preview, b, player, compact = false }: { frame: CoursePicture; preview: TeacherDest; b: Builder; player: Player; compact?: boolean }) {
   const go = useTeacherGo();
   const [width, setWidth] = useState(0);
   if (!b.hasVideo) {
@@ -104,7 +107,7 @@ export function VideoPlayer({ frame, b, player, compact = false }: { frame: Cour
           <Pressable onPress={player.nextSpeed} accessibilityRole="button" accessibilityLabel={`Playback speed ${player.speed}x. Change`} hitSlop={8}>
             <Text style={styles.speed}>{`${player.speed % 1 === 0 ? player.speed.toFixed(1) : player.speed}x`}</Text>
           </Pressable>
-          <Pressable onPress={() => go('/learn/lesson')} accessibilityRole="button" accessibilityLabel="Open full screen as a learner" hitSlop={8}>
+          <Pressable onPress={() => go(lessonPreview(preview, b.current?.lesson.id))} accessibilityRole="button" accessibilityLabel="Open full screen as a learner" hitSlop={8}>
             <Icon name="expand" size={14} color={Maple.surface} />
           </Pressable>
         </View>

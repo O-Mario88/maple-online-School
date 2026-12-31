@@ -227,7 +227,7 @@ const st = StyleSheet.create({
   parts: { gap: Space.md },
   failed: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.sm },
   more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: Space.sm },
-  controls: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
+  controls: { flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
   pair: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.md },
   half: { flex: 1, minWidth: 0 },
   note: { ...TypeScale.bodySecondary, color: Maple.secondary },

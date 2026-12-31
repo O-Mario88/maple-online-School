@@ -164,7 +164,7 @@ export function BySubject({ s }: { s: ProgressState }) {
       <Text style={styles.boxTitleSm}>Progress by Subject</Text>
       <View style={styles.subjList}>
         {s.subjects.map((x, i) => (
-          <Pressable key={x.name} style={styles.subjRow} onPress={() => s.setSubject(i)} accessibilityRole="button" accessibilityLabel={`${x.name}: ${pct(x.done, x.total)}%`}>
+          <Pressable key={x.name} style={styles.subjRow} onPress={() => s.setSubject(i)} accessibilityRole="button">
             <Image decorative source={x.icon} style={styles.subjIcon} contentFit="contain" />
             <View style={styles.flex}>
               <Text style={styles.subjName}>{x.name}</Text>
@@ -203,7 +203,7 @@ export function Activity({ p, s, tall = false }: { p: Progress; s: ProgressState
         <View style={styles.flex}>
           <View style={[styles.bars, { height: h }]}>
             {data.map((day, i) => (
-              <View key={p.activity.days[i]} style={styles.barCol} accessibilityLabel={`${p.activity.days[i]}: ${day.reduce((a, b) => a + b, 0).toFixed(1)} hours`}>
+              <View key={p.activity.days[i]} style={styles.barCol} role="img" accessibilityLabel={`${p.activity.days[i]}: ${day.reduce((a, b) => a + b, 0).toFixed(1)} hours`}>
                 {day.map((v, k) => (v > 0 ? <View key={k} style={{ height: (v / CHART_MAX) * h, backgroundColor: p.activity.categories[k].color }} /> : null)).reverse()}
               </View>
             ))}

@@ -67,6 +67,28 @@ func TestACellCountsEachResourceOnceAndJudgesItByItsOutcomes(t *testing.T) {
 	}
 }
 
+// One assessment is not cover: an outcome is covered once something teaches it, practises it and assesses it (audit A93).
+func TestAnOutcomeIsCoveredWhenTaughtPractisedAndAssessed(t *testing.T) {
+	topics := []coverageTopic{{ID: 1, SubjectID: 9}}
+	outcomes := map[int64][]coverageOutcome{1: {{ID: 11}}}
+	on := func(kind string) coverageSignal {
+		return coverageSignal{Topic: 1, Ref: kind, Kind: kind, State: "full", Outcomes: []int64{11}}
+	}
+	covered := func(exempt []coverageExemption, signals ...coverageSignal) bool {
+		return buildTopics(topics, outcomes, signals, exempt, nil)[0].Outcomes[0].Covered
+	}
+	if covered(nil, on("assessments")) || covered(nil, on("books"), on("exercises")) || covered(nil) {
+		t.Error("an outcome with something missing is called covered")
+	}
+	if !covered(nil, on("books"), on("exercises"), on("integration")) {
+		t.Error("taught, practised and assessed is covered")
+	}
+	none := []coverageExemption{{ID: 1, SubjectID: 9, Kind: "exercises"}, {ID: 2, SubjectID: 9, Kind: "paper_questions"}}
+	if !covered(none, on("books"), on("integration")) {
+		t.Error("practice isn't asked for where no kind of it applies")
+	}
+}
+
 func TestATopicWithoutOutcomesNeedsOneFullyAlignedResource(t *testing.T) {
 	topics := []coverageTopic{{ID: 1, SubjectID: 9}}
 	full := buildTopics(topics, nil, []coverageSignal{{Topic: 1, Ref: "b", Kind: "books", State: "full"}}, nil, nil)[0]

@@ -158,7 +158,7 @@ func (s *PostgresStore) AssignedReading(ctx context.Context, learners []int64) (
 	for _, r := range rows {
 		out = append(out, Assigned{
 			ID: uuidString(r.ID), Student: r.StudentID, Item: uuidString(r.ItemID), Title: r.Title, ContentType: r.ContentType,
-			ExternalURL: r.ExternalUrl, hasFile: r.HasFile, Required: r.AssignmentType == "required", Note: r.Note,
+			ExternalURL: r.ExternalUrl, hasFile: r.HasFile, Required: r.Required, Note: r.Note,
 			DueDate: optTime(r.DueDate), Class: optID(r.TargetClassID), CompletionPercentage: decimal(r.Completion),
 			IsCompleted: r.IsCompleted,
 		})

@@ -212,7 +212,10 @@ func (h *Handler) confirmPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, 
 	if !ok {
 		_, err := tx.Exec(ctx, `UPDATE access_pass_orders SET status = 'failed', reason = $2, settled_at = now() WHERE id = $1`,
 			o.id, nonEmpty(reason, "The payment didn't go through."))
-		return true, err
+		if err != nil {
+			return true, fmt.Errorf("fail the pass order: %w", err)
+		}
+		return true, tellPlanNotPaid(ctx, tx, q, o)
 	}
 	if amount != o.minor || !strings.EqualFold(currency, o.currency) {
 		return true, finance.ErrMismatch
@@ -285,10 +288,8 @@ func (h *Handler) grantPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, o 
 	if !current.hasPass || current.monthly != plan.MonthlyMinor {
 		kind = "upgrade"
 	}
-	if o.school.Valid {
-		if err := tellPlanPaid(ctx, tx, q, o.learner, plan.Name, paid); err != nil {
-			return err
-		}
+	if err := tellPlanPaid(ctx, tx, q, o.learner, plan.Name, paid); err != nil {
+		return err
 	}
 	return subscriptionEvent(ctx, q, id, kind, o.amount, fmt.Sprintf("%s paid for a %s %s pass", s.Name, strings.ToLower(o.billing), plan.Name))
 }

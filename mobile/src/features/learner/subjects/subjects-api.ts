@@ -9,6 +9,7 @@
  * papers come from the past papers page's own read (usePracticePapers) and the reading progress from the
  * library's (useContinue). Opening anything goes through openResource.
  */
+import { usePracticeRecord } from '@/lib/learning/queries';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
@@ -303,4 +304,10 @@ export function useClassResources(level: number | null, search: string, page: nu
 export function useProgress(): ReadonlyMap<string, number> {
   const unfinished = useContinue(true);
   return useMemo(() => new Map((unfinished.data ?? []).map((c) => [c.item, Number(c.completion_percentage)])), [unfinished.data]);
+}
+
+/** The papers the learner has finished, by id, from their own record. */
+export function useSatPapers(): ReadonlySet<number> {
+  const record = usePracticeRecord();
+  return new Set((record.data?.attempts ?? []).filter((a) => a.completed).map((a) => a.paper_id));
 }

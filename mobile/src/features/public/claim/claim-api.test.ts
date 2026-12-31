@@ -24,6 +24,7 @@ describe('claiming a child, from the API', () => {
   it("draws the page's photo and example card from the API's site images, with no scanner picture", () => {
     expect(claimArtFrom('http://api.test')).toEqual({
       panel: { uri: 'http://api.test/api/v1/site/assets/claim/claim-panel.jpg' },
+      scanner: { uri: 'http://api.test/api/v1/site/assets/claim/claim-scanner.jpg' },
       card: { uri: 'http://api.test/api/v1/site/assets/claim/claim-card.jpg' },
     });
   });

@@ -27,6 +27,30 @@ type Scale struct {
 	Bands    []Band
 }
 
+// NCDC is Uganda's lower secondary scale: formative (out of 20) and summative (out of 80) give a total out of 100.
+// Another country's scale sits beside it as its curriculum is added.
+var NCDC = Scale{Name: "NCDC", PassMark: 50, Bands: []Band{
+	{90, Grade{"A*", "Outstanding"}},
+	{80, Grade{"A", "Excellent"}},
+	{70, Grade{"B", "Very Good"}},
+	{60, Grade{"C", "Good"}},
+	{50, Grade{"D", "Moderate"}},
+	{40, Grade{"E", "Basic"}},
+	{30, Grade{"F", "Below Average"}},
+	{0, Grade{"G", "Ungraded"}},
+}}
+
+// MaplePrimary is Maple's own primary scale, as the approved Report Cards design's marks table grades: 92 is A+, 90 and
+// 86 A, 78 B, 58 and 65 C, and 48 (below the pass mark) D.
+var MaplePrimary = Scale{Name: "Maple primary", PassMark: 50, Bands: []Band{
+	{91, Grade{"A+", "Outstanding"}},
+	{80, Grade{"A", "Excellent"}},
+	{70, Grade{"B", "Very good"}},
+	{50, Grade{"C", "Good"}},
+	{40, Grade{"D", "Below the pass mark"}},
+	{0, Grade{"E", "Needs support"}},
+}}
+
 // Round is a mark to one decimal, as marks are graded.
 func Round(mark float64) float64 { return math.Round(mark*10) / 10 }
 
@@ -65,6 +89,19 @@ func Primary(ctx context.Context, db Querier, class int64) (bool, error) {
 		return false, fmt.Errorf("the class's level: %w", err)
 	}
 	return primary, nil
+}
+
+// Usual is the scale of a class whose school has none in use: Maple's primary scale for a primary class, and the NCDC
+// scale for any other.
+func Usual(ctx context.Context, db Querier, class int64) (Scale, error) {
+	primary, err := Primary(ctx, db, class)
+	if err != nil {
+		return Scale{}, err
+	}
+	if primary {
+		return MaplePrimary, nil
+	}
+	return NCDC, nil
 }
 
 // Named is the school's scale with this name for the class's level, in use or put aside, and false when it has none.

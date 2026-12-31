@@ -173,15 +173,16 @@ export function Progress({ s }: { s: ExamState }) {
 /** Under a submitted paper with written answers: what Maple marked, and who marks the rest. */
 export function WrittenNote({ s }: { s: ExamState }) {
   if (!s.done || s.written === 0 || !(s.marked || s.held)) return null;
+  if (s.finished?.says) return <Text style={styles.written}>{s.finished.says}</Text>;
   const right = s.held?.correct ?? s.marks.correct;
   const rest = s.teacherMarks ? 'Your teacher marks what you wrote, then sends your result.' : 'Mark what you wrote with each question’s marking scheme.';
   return <Text style={styles.written}>{`You got ${right} of the ${s.choices} multiple-choice questions right. ${rest}`}</Text>;
 }
 
-export function SubmitButton({ s, phone = false }: { s: ExamState; phone?: boolean }) {
-  const label = !s.done ? 'Submit Section' : s.written === 0 && (s.marked || s.held) ? `Submitted • ${s.held?.correct ?? s.marks.correct} / ${s.total} marks` : 'Submitted';
+export function SubmitButton({ s, phone = false, onPress }: { s: ExamState; phone?: boolean; onPress: () => void }) {
+  const label = s.finished ? s.finished.label : !s.done ? 'Submit Section' : s.written === 0 && (s.marked || s.held) ? `Submitted • ${s.held?.correct ?? s.marks.correct} / ${s.total} marks` : 'Submitted';
   return (
-    <Pressable style={[styles.submit, phone && styles.submitP, s.done && styles.submitDone]} onPress={s.submit} disabled={s.done} accessibilityRole="button" accessibilityState={{ disabled: s.done }}>
+    <Pressable style={[styles.submit, phone && styles.submitP, s.done && styles.submitDone]} onPress={onPress} disabled={s.done} accessibilityRole="button" accessibilityState={{ disabled: s.done }}>
       <Text style={styles.submitText}>{label}</Text>
     </Pressable>
   );
@@ -204,11 +205,11 @@ const styles = StyleSheet.create({
   answered: { backgroundColor: Maple.successSoft },
   current: { backgroundColor: BLUE, borderWidth: 2, borderColor: Maple.blueLine },
   flagged: { backgroundColor: Maple.warningSoft },
-  flaggedRound: { backgroundColor: ORANGE },
+  flaggedRound: { backgroundColor: Maple.warningText },
   unanswered: { backgroundColor: Maple.blueSoft },
   cellText: { fontSize: 13, color: INK },
   answeredText: { color: Maple.successText, fontWeight: '600' },
-  flaggedText: { color: Maple.warning, fontWeight: '600' },
+  flaggedText: { color: Maple.warningText, fontWeight: '600' },
   onText: { color: Maple.surface, fontWeight: '700' },
   strip: { gap: STRIP_GAP, paddingHorizontal: 12 },
   ringLabel: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },

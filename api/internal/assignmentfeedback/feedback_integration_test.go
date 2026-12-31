@@ -102,7 +102,8 @@ func TestAMarkReadsFromTheTeachersOwnRecord(t *testing.T) {
 	if f["score"] != 18.0 || f["max_score"] != 20.0 || f["percent"] != 90.0 || f["comment"] != "Use F = ma." || f["title"] != "Forces" || f["rubric"] != "RACE" {
 		t.Errorf("the mark = %v", f)
 	}
-	if f["level"] != "Exceeding Expectations" || f["framework"] != "CBC" || f["verdict"] != "Excellent work" || len(f["criteria"].([]any)) != 4 {
+	// The words of the class's own scale, here Maple's primary one, never Kenya's.
+	if bands := f["bands"].([]any); f["level"] != "Excellent" || f["framework"] != "CBC" || f["verdict"] != "Excellent work" || len(bands) < 5 || len(f["criteria"].([]any)) != 4 {
 		t.Errorf("the verdict = %v %v %v", f["framework"], f["level"], f["criteria"])
 	}
 	// What the teacher didn't send isn't made up.
@@ -115,7 +116,7 @@ func TestAMarkReadsFromTheTeachersOwnRecord(t *testing.T) {
 	}
 	// A new mark is what the learner reads next.
 	m.run(`UPDATE grading_graderecord SET score = 10, teacher_feedback = 'Again.', rubric_scores = '{}' WHERE id = $1`, m.grade)
-	if f := m.feedback(); f["percent"] != 50.0 || f["level"] != "Meeting Expectations" || f["comment"] != "Again." || len(f["criteria"].([]any)) != 0 {
+	if f := m.feedback(); f["percent"] != 50.0 || f["verdict"] != "Keep going" || f["comment"] != "Again." || len(f["criteria"].([]any)) != 0 {
 		t.Errorf("after the teacher marked it again = %v", f)
 	}
 }

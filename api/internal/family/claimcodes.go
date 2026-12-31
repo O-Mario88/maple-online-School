@@ -46,6 +46,8 @@ var ErrBadCode = errors.New("not a claim code")
 type IssuedCode struct {
 	Code      string    `json:"code"`
 	ExpiresAt time.Time `json:"expires_at"`
+	// Ended is how many of the learner's unused codes this one replaced.
+	Ended int64 `json:"-"`
 }
 
 // ClaimPreview is who a code is for, shown to the parent before they link.
@@ -86,8 +88,18 @@ func ClaimHash(typed string) ([]byte, error) {
 
 func formatClaimCode(code string) string { return code[:4] + "-" + code[4:] }
 
-// IssueClaimCode makes a code for a learner at one of the viewer's admissions schools.
+// IssueClaimCode makes a code for a learner at one of the viewer's admissions schools. The learner's other codes keep
+// working, so each parent can have one.
 func (s *PostgresStore) IssueClaimCode(ctx context.Context, v Viewer, student int64) (IssuedCode, error) {
+	return s.issue(ctx, v, student, false)
+}
+
+// ReplaceClaimCode makes a code in place of the learner's unused ones: a card printed again is a card that was lost.
+func (s *PostgresStore) ReplaceClaimCode(ctx context.Context, v Viewer, student int64) (IssuedCode, error) {
+	return s.issue(ctx, v, student, true)
+}
+
+func (s *PostgresStore) issue(ctx context.Context, v Viewer, student int64, replaces bool) (IssuedCode, error) {
 	q := dbgen.New(s.pool)
 	staffAt, err := q.StudentSchoolsAmong(ctx, dbgen.StudentSchoolsAmongParams{UserID: student, Schools: nonNil(v.Staff)})
 	if err != nil {
@@ -109,7 +121,7 @@ func (s *PostgresStore) IssueClaimCode(ctx context.Context, v Viewer, student in
 		hash, _ := ClaimHash(code)
 		row, err := q.IssueClaimCode(ctx, dbgen.IssueClaimCodeParams{
 			CodeHash: hash, StudentID: student, SchoolID: school, IssuedBy: v.UserID,
-			ExpiresAt: pgtype.Timestamptz{Time: expires, Valid: true},
+			ExpiresAt: pgtype.Timestamptz{Time: expires, Valid: true}, Replaces: replaces,
 		})
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -118,7 +130,7 @@ func (s *PostgresStore) IssueClaimCode(ctx context.Context, v Viewer, student in
 		if err != nil {
 			return IssuedCode{}, fmt.Errorf("issue claim code: %w", err)
 		}
-		return IssuedCode{Code: formatClaimCode(code), ExpiresAt: row.ExpiresAt.Time}, nil
+		return IssuedCode{Code: formatClaimCode(code), ExpiresAt: row.ExpiresAt.Time, Ended: row.Ended}, nil
 	}
 	return IssuedCode{}, errors.New("issue claim code: no unused code found")
 }

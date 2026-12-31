@@ -96,7 +96,7 @@ func follow(ctx context.Context, q db, learnerID, assessment int64) (int64, erro
 		SELECT $1, a.id, a.id::text, a.title, v.subject, v.topic, concat_ws(' · ', NULLIF(v.level, ''), NULLIF(v.subject, ''), NULLIF(v.topic, '')),
 		       `+kindOf+`, trim(a.instructions), $3::jsonb, '{}',
 		       (SELECT count(*) FROM assessments_submission s WHERE s.assessment_id = a.id AND s.student_id = $1 AND s.status <> 'in_progress' LIMIT 1),
-		       CASE WHEN a.builder_config ->> 'allow_resubmit' = 'true' THEN 2 ELSE 1 END, 'RACE rubric', '', '', 120
+		       CASE WHEN a.builder_config ->> 'allow_resubmit' = 'true' THEN 2 ELSE 1 END, 'RACE rubric', '', '', $4
 		FROM assessments_assessment a
 		LEFT JOIN curriculum_topic tp ON tp.id = a.topic_id
 		LEFT JOIN LATERAL (
@@ -117,8 +117,8 @@ func follow(ctx context.Context, q db, learnerID, assessment int64) (int64, erro
 		WHERE a.id = $2 AND `+open+`
 		ON CONFLICT (learner_user_id, ref_key) DO UPDATE SET
 			title = EXCLUDED.title, subject_name = EXCLUDED.subject_name, topic_name = EXCLUDED.topic_name, subtitle = EXCLUDED.subtitle,
-			kind = EXCLUDED.kind, scenario = EXCLUDED.scenario, attempts_max = EXCLUDED.attempts_max
-		RETURNING id`, learnerID, assessment, string(checklist)).Scan(&id)
+			kind = EXCLUDED.kind, scenario = EXCLUDED.scenario, attempts_max = EXCLUDED.attempts_max, viva_max = EXCLUDED.viva_max
+		RETURNING id`, learnerID, assessment, string(checklist), vivaSeconds).Scan(&id)
 	if err != nil {
 		return 0, fmt.Errorf("copy the work for the learner: %w", err)
 	}

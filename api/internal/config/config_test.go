@@ -27,6 +27,7 @@ func TestDesignPagesOnlyOnTheLocalDesignDatabase(t *testing.T) {
 
 	t.Setenv("DATABASE_URL", "postgres://localhost/maple_design")
 	t.Setenv("APP_ENV", "production")
+	t.Setenv("REQUIRE_EMAIL_VERIFICATION", "true")
 	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "production") {
 		t.Errorf("production is refused: %v", err)
 	}
@@ -54,6 +55,7 @@ func TestImagesHaveAPlaceToLive(t *testing.T) {
 	}
 
 	t.Setenv("APP_ENV", "production")
+	t.Setenv("REQUIRE_EMAIL_VERIFICATION", "true")
 	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "MEDIA_DIR") {
 		t.Errorf("production says where images live rather than losing them: %v", err)
 	}
@@ -61,6 +63,27 @@ func TestImagesHaveAPlaceToLive(t *testing.T) {
 	t.Setenv("MEDIA_DIR", "/var/lib/maple/media")
 	if cfg, err := Load(); err != nil || cfg.MediaDir != "/var/lib/maple/media" {
 		t.Errorf("production with a media folder starts: %q %v", cfg.MediaDir, err)
+	}
+}
+
+// An account opened with someone else's address must not be usable, so production says so before it starts.
+func TestProductionAsksPeopleToConfirmTheirEmail(t *testing.T) {
+	t.Setenv("JWT_SIGNING_KEY", key)
+	t.Setenv("DATABASE_URL", "postgres://localhost/maple")
+	t.Setenv("MEDIA_DIR", "/var/lib/maple/media")
+	t.Setenv("ARCHIVE_DIR", "/var/lib/maple/archive")
+	t.Setenv("REQUIRE_EMAIL_VERIFICATION", "")
+	t.Setenv("APP_ENV", "")
+	if _, err := Load(); err != nil {
+		t.Errorf("a developer's server may leave it off: %v", err)
+	}
+	t.Setenv("APP_ENV", "production")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "REQUIRE_EMAIL_VERIFICATION") {
+		t.Errorf("production without it is refused: %v", err)
+	}
+	t.Setenv("REQUIRE_EMAIL_VERIFICATION", "true")
+	if _, err := Load(); err != nil && strings.Contains(err.Error(), "REQUIRE_EMAIL_VERIFICATION") {
+		t.Errorf("production with it: %v", err)
 	}
 }
 
@@ -93,6 +116,7 @@ func TestTheArchiveHasAPlaceToLive(t *testing.T) {
 		t.Errorf("development keeps the archive in .local/archive: %q %v", cfg.ArchiveDir, err)
 	}
 	t.Setenv("APP_ENV", "production")
+	t.Setenv("REQUIRE_EMAIL_VERIFICATION", "true")
 	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "ARCHIVE_DIR") {
 		t.Errorf("production names the archive's folder: %v", err)
 	}
@@ -132,6 +156,7 @@ func TestOfflineLearningIsOffUntilSwitchedOnAndSignsWithItsOwnKey(t *testing.T) 
 
 	t.Setenv("OFFLINE_SIGNING_KEY", "")
 	t.Setenv("APP_ENV", "production")
+	t.Setenv("REQUIRE_EMAIL_VERIFICATION", "true")
 	t.Setenv("MEDIA_DIR", t.TempDir())
 	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "OFFLINE_SIGNING_KEY") {
 		t.Errorf("production needs its own licence key: %v", err)
@@ -165,6 +190,7 @@ func TestReportCardsAreSignedWithThePassportKey(t *testing.T) {
 
 	t.Setenv("PASSPORT_SIGNING_KEY", "")
 	t.Setenv("APP_ENV", "production")
+	t.Setenv("REQUIRE_EMAIL_VERIFICATION", "true")
 	t.Setenv("MEDIA_DIR", t.TempDir())
 	t.Setenv("ARCHIVE_DIR", t.TempDir())
 	if cfg, err := Load(); err != nil || cfg.PassportKey != nil {
@@ -221,6 +247,7 @@ func TestIntegrationsCredentialsAreSealedWithTheirOwnKey(t *testing.T) {
 	}
 	t.Setenv("INTEGRATIONS_KEY", "")
 	t.Setenv("APP_ENV", "production")
+	t.Setenv("REQUIRE_EMAIL_VERIFICATION", "true")
 	t.Setenv("MEDIA_DIR", t.TempDir())
 	t.Setenv("ARCHIVE_DIR", t.TempDir())
 	if cfg, err := Load(); err != nil || cfg.IntegrationsKey != nil {
@@ -256,12 +283,13 @@ func TestTheMarkingAssistantIsOffUntilNamed(t *testing.T) {
 	for _, c := range []struct {
 		name, env string
 		starts    bool
-	}{{"", "", true}, {"stand-in", "", true}, {"stand-in", "production", false}, {"somebody", "", false}} {
+	}{{"", "", true}, {"stand-in", "", true}, {"stand-in", "production", false}, {"claude", "", true}, {"claude", "production", true}, {"somebody", "", false}} {
 		t.Setenv("AI_MARKING", c.name)
 		t.Setenv("APP_ENV", c.env)
 		cfg, err := Load()
 		refused := err != nil && strings.Contains(err.Error(), "AI_MARKING")
-		if refused == c.starts || c.starts && cfg.MarkingAssistant != c.name {
+		// A production server needs other settings too, which this test leaves out.
+		if refused == c.starts || err == nil && cfg.MarkingAssistant != c.name {
 			t.Errorf("AI_MARKING=%q in %q: %v", c.name, c.env, err)
 		}
 	}

@@ -38,7 +38,7 @@ export function ModuleCard({ m, on, saved, onPress, onSave, phone = false }: { m
   const done = m.progress >= 1;
   return (
     <View style={[styles.module, phone && styles.moduleP, on && styles.moduleOn]}>
-      <Pressable style={styles.mOpen} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Module ${m.n}: ${m.title}`}>
+      <Pressable style={styles.mOpen} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }}>
       <Image decorative source={m.icon} style={phone ? styles.mIconP : styles.mIcon} />
       <View style={styles.flex}>
         <Text style={styles.mNum}>{`Module ${m.n}`}</Text>
@@ -149,7 +149,7 @@ export function SquadCard({ c, joined, onJoin, onOpen }: { c: Course; joined: bo
   if (!c.squad) return null;
   return (
     <View style={styles.side}>
-      <Pressable style={styles.squadHead} onPress={onOpen} disabled={!onOpen} accessibilityRole={onOpen ? 'link' : undefined} accessibilityLabel={onOpen ? 'Open the study squad' : undefined}>
+      <Pressable style={styles.squadHead} onPress={onOpen} disabled={!onOpen} accessibilityRole={onOpen ? 'link' : undefined} accessibilityHint={onOpen ? 'Opens the study squad' : undefined}>
         <Icon name="people" size={30} color={BLUE} />
         <View style={styles.flex}>
           <Text style={styles.squadTitle}>Cohort Study Squad</Text>

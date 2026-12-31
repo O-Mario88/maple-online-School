@@ -69,6 +69,8 @@ type rowView struct {
 	Email     string `json:"email"`
 	Admission string `json:"admission"`
 	Status    string `json:"status"`
+	// Problems is everything to put right before the row is imported.
+	Problems []Problem `json:"problems"`
 }
 
 type openView struct {
@@ -131,6 +133,8 @@ type row struct {
 	person Person
 	fixes  map[string]string
 	status string
+	// problems is what is wrong with a row still to be imported.
+	problems []Problem
 }
 
 // readImport is an import with every row read and given its status.
@@ -160,13 +164,18 @@ func readImport(ctx context.Context, q *dbgen.Queries, imp dbgen.RosterImport) (
 	if err != nil {
 		return out, err
 	}
+	classes, err := namesOf(ctx, q, imp.SchoolID)
+	if err != nil {
+		return out, err
+	}
 	for _, s := range stored {
 		r, err := readRow(s, out.mapping)
 		if err != nil {
 			return out, err
 		}
 		if r.State == "pending" {
-			r.status = r.person.Status(matches.has(imp.Audience, r.person))
+			r.problems = r.person.Problems(imp.Audience, classes, time.Now())
+			r.status = r.person.Status(matches.has(imp.Audience, r.person), r.problems)
 		}
 		if r.State != "removed" {
 			matches.add(imp.Audience, r.person)
@@ -217,7 +226,7 @@ func (ir importRead) view() openView {
 		switch r.status {
 		case StatusReady:
 			v.Summary.Ready++
-		case StatusNoEmail:
+		case StatusNoEmail, StatusCheck:
 			v.Summary.Review++
 		case StatusDuplicate:
 			v.Summary.Duplicates++
@@ -227,7 +236,7 @@ func (ir importRead) view() openView {
 		}
 		p := r.person
 		v.Rows = append(v.Rows, rowView{N: r.N, First: p.First, Last: p.Last, Class: p.Class, Birth: p.Birth, Gender: p.Gender,
-			Phone: p.Phone, Email: p.Email, Admission: p.Admission, Status: r.status})
+			Phone: p.Phone, Email: p.Email, Admission: p.Admission, Status: r.status, Problems: r.problems})
 	}
 	return v
 }

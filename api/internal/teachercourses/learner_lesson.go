@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 )
 
@@ -100,6 +101,7 @@ type learnerLesson struct {
 	Prompts    []struct{}        `json:"prompts"`
 	Notes      []string          `json:"notes"`
 	Next       *learnerNext      `json:"next"`
+	InCourse   learnerPosition   `json:"in_course"`
 	Check      *struct{}         `json:"check"`
 	Checks     []learnerCheck    `json:"checks"`
 	Exercises  []struct{}        `json:"exercises"`
@@ -136,6 +138,21 @@ type learnerNext struct {
 	Seconds *int   `json:"seconds"`
 }
 
+// learnerPosition is the lesson's place in its course, as a class lesson's page has it.
+type learnerPosition struct {
+	Class    int64        `json:"class"`
+	Title    string       `json:"title"`
+	N        int          `json:"n"`
+	Of       int          `json:"of"`
+	Previous *learnerStep `json:"previous"`
+	Next     *learnerStep `json:"next"`
+}
+
+type learnerStep struct {
+	ID    int64  `json:"id"`
+	Title string `json:"title"`
+}
+
 type learnerCheck struct {
 	ID       int64          `json:"id"`
 	Question string         `json:"question"`
@@ -168,6 +185,9 @@ func (h *Handler) learnerLesson(w http.ResponseWriter, r *http.Request) {
 		answer(w, "learner's lesson", err)
 		return
 	}
+	if watches := out.Recording != nil || out.Link != nil; watches && !out.Preview && !h.gate.Admit(w, r, access.KindLesson, out.ID) {
+		return
+	}
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
@@ -184,15 +204,22 @@ func (h *Handler) lessonPage(ctx context.Context, tx pgx.Tx, course, lesson int6
 	}
 	f := list[at]
 	var notes string
-	if err := tx.QueryRow(ctx, `SELECT l.title, m.title, l.notes, c.subject, COALESCE(cl.name, c.board), c.updated_at,
+	if err := tx.QueryRow(ctx, `SELECT l.title, m.title, l.notes, CASE WHEN $2 THEN c.subject ELSE COALESCE(c.approved->>'subject', c.subject) END,
+		CASE WHEN $2 THEN c.title ELSE COALESCE(c.approved->>'title', c.title) END,
+		COALESCE(cl.name, CASE WHEN $2 THEN c.board ELSE COALESCE(c.approved->>'board', c.board) END), c.updated_at,
 		ARRAY(SELECT text FROM teacher_course_objectives o WHERE o.course_id = c.id ORDER BY o.position, o.id)
 		FROM teacher_course_lessons l JOIN teacher_course_modules m ON m.id = l.module_id JOIN teacher_courses c ON c.id = m.course_id
-		LEFT JOIN curriculum_classlevel cl ON cl.id = c.class_level_id WHERE l.id = $1`, lesson).
-		Scan(&out.Title, &out.Topic, &notes, &out.Subject, &out.Level, &out.Updated, &out.Objectives); err != nil {
+		LEFT JOIN curriculum_classlevel cl ON cl.id = c.class_level_id WHERE l.id = $1`, lesson, who.preview).
+		Scan(&out.Title, &out.Topic, &notes, &out.Subject, &out.InCourse.Title, &out.Level, &out.Updated, &out.Objectives); err != nil {
 		return out, fmt.Errorf("the lesson: %w", err)
 	}
 	out.Notes, out.Place = paragraphs(notes), learnerPlace{Seconds: f.place, Done: f.finished}
+	out.InCourse.Class, out.InCourse.N, out.InCourse.Of = course, at+1, len(list)
+	if at > 0 {
+		out.InCourse.Previous = &learnerStep{ID: list[at-1].id, Title: list[at-1].title}
+	}
 	if at+1 < len(list) {
+		out.InCourse.Next = &learnerStep{ID: list[at+1].id, Title: list[at+1].title}
 		if out.Next, err = nextLesson(ctx, tx, list[at+1]); err != nil {
 			return out, err
 		}

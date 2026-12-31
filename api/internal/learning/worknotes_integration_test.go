@@ -78,22 +78,25 @@ func TestLearnersAndTheirParentsAreToldWhenWorkIsSetAndMarked(t *testing.T) {
 	if n := w.notes(teacher); len(n) != 1 || n[0].title != "Handed in: Reach" || n[0].link != marking || !strings.HasSuffix(n[0].body, " handed in this work.") {
 		t.Errorf("the teacher's note about the hand-in: %v", n)
 	}
-	mark := func(score string) {
+	mark := func(score, reason string) {
 		t.Helper()
-		if code, out := w.call(teacher, http.MethodPost, gradesURL, map[string]any{"submission": idOf(sub), "score": score, "teacher_feedback": "Good"}); code >= 300 {
+		if code, out := w.call(teacher, http.MethodPost, gradesURL, map[string]any{"submission": idOf(sub), "score": score, "teacher_feedback": "Good", "reason": reason}); code >= 300 {
 			t.Fatalf("mark: %d %v", code, out)
 		}
 	}
-	mark("7.5")
-	mark("7.5") // the same mark again tells nobody
+	mark("7.5", "")
+	mark("7.5", "") // the same mark again tells nobody
 	if n := w.notes(learner); len(n) != 2 || n[1] != (note{"Marked: Reach", "You got 7.5 out of 10.", work + "/feedback"}) {
 		t.Fatalf("the learner's note about the mark: %v", n)
 	}
 	if n := w.notes(parent); len(n) != 2 || !strings.Contains(n[1].title, "work is marked: Reach") || n[1].link != "/family/academics?tab=grades&learner="+strconv.FormatInt(learner, 10) {
 		t.Errorf("the parent's note about the mark: %v", n)
 	}
-	mark("8")
-	if n := w.notes(learner); len(n) != 3 || n[2].title != "Mark changed: Reach" || n[2].body != "You got 8 out of 10." {
+	if code, out := w.call(teacher, http.MethodPost, gradesURL, map[string]any{"submission": idOf(sub), "score": "8"}); code != http.StatusBadRequest || out["code"] != "reason" {
+		t.Errorf("a mark changed with no reason: %d %v", code, out)
+	}
+	mark("8", "Question 4 is right.")
+	if n := w.notes(learner); len(n) != 3 || n[2].title != "Mark changed: Reach" || n[2].body != "You got 8 out of 10. Why it changed: Question 4 is right." {
 		t.Errorf("a changed mark: %v", n)
 	}
 }

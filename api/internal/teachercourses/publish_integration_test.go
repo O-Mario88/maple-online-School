@@ -102,6 +102,9 @@ func TestPublishingSendsTheCourseForItsQualityCheckBeforeItIsListed(t *testing.T
 	if back["status"] != "draft" || back["review_note"] != "Add notes to lesson 1.1." {
 		t.Fatalf("returned for a fix: %v", back)
 	}
+	if n := s.Notes(s.teacher, "course"); n != 1 {
+		t.Fatalf("the teacher is told of the fix: %d", n)
+	}
 	s.call(t, s.teacher, http.MethodPost, path+"publish/", nil, http.StatusOK)
 	if again, status := s.reviewCase(t, c); again != ref || status != "Needs Review" {
 		t.Fatalf("sent again on the same case: %s %s", again, status)
@@ -118,6 +121,9 @@ func TestPublishingSendsTheCourseForItsQualityCheckBeforeItIsListed(t *testing.T
 	published := s.call(t, s.teacher, http.MethodGet, path, nil, http.StatusOK)
 	if published["status"] != "published" || published["published_at"] == nil || published["item_id"] == nil || published["review_note"] != "" {
 		t.Fatalf("the published course: %v", published)
+	}
+	if n := s.Notes(s.teacher, "course"); n != 2 {
+		t.Fatalf("the teacher is told it is published: %d", n)
 	}
 	item := int64(published["item_id"].(float64))
 
@@ -144,8 +150,19 @@ func TestPublishingSendsTheCourseForItsQualityCheckBeforeItIsListed(t *testing.T
 		t.Errorf("listed for its class's curriculum: %q %v", curriculum, err)
 	}
 
-	// Publishing a published course updates its listing; a course only for the teacher's classes isn't listed.
-	s.call(t, s.teacher, http.MethodPatch, path, map[string]any{"title": "O-Level Mathematics: Complete", "enrol": "my_classes"}, http.StatusOK)
+	// A new title is checked again before learners see it (acceptance audit A54): until then the listing keeps the old one.
+	s.call(t, s.teacher, http.MethodPatch, path, map[string]any{"title": "O-Level Mathematics: Complete"}, http.StatusOK)
+	if waiting := s.call(t, s.teacher, http.MethodPost, path+"publish/", nil, http.StatusOK); waiting["status"] != "review" {
+		t.Fatalf("a changed course is checked again: %v", waiting["status"])
+	}
+	if got := read(); got.title != "O-Level Mathematics" || !got.listed {
+		t.Fatalf("the listing while it is checked: %+v", got)
+	}
+	ref, _ = s.reviewCase(t, c)
+	s.decide(t, ref, "resolve", "")
+
+	// Who may enrol updates the listing at once; a course only for the teacher's classes isn't listed.
+	s.call(t, s.teacher, http.MethodPatch, path, map[string]any{"enrol": "my_classes"}, http.StatusOK)
 	again := s.call(t, s.teacher, http.MethodPost, path+"publish/", nil, http.StatusOK)
 	if again["item_id"] != float64(item) || again["status"] != "published" {
 		t.Fatalf("the same item: %v", again)
@@ -158,9 +175,25 @@ func TestPublishingSendsTheCourseForItsQualityCheckBeforeItIsListed(t *testing.T
 	}
 }
 
+// A course with no title of its own, curriculum or subject isn't sent for its check (acceptance audit A54).
+func TestACourseWithNothingSetUpIsNotPublished(t *testing.T) {
+	s := setup(t)
+	c := id(t, s.call(t, s.teacher, http.MethodPost, "", map[string]any{"title": "New subject"}, http.StatusCreated))
+	path := fmt.Sprintf("%d/", c)
+	out := s.call(t, s.teacher, http.MethodPost, path+"publish/", nil, http.StatusConflict)
+	if out["detail"] != "Before you publish, open Subject Setup and give the course its title, its curriculum and its subject." {
+		t.Errorf("what is missing: %v", out["detail"])
+	}
+	s.call(t, s.teacher, http.MethodPatch, path, map[string]any{"title": "Fractions", "board": "O-Level (UNEB)"}, http.StatusOK)
+	if out := s.call(t, s.teacher, http.MethodPost, path+"publish/", nil, http.StatusConflict); out["detail"] != "Before you publish, open Subject Setup and give the course its subject." {
+		t.Errorf("only the subject is missing: %v", out["detail"])
+	}
+}
+
 func TestARemovedCourseGoesBackToItsTeacherUnlisted(t *testing.T) {
 	s := setup(t)
 	c, l := s.firstLesson(t)
+	s.call(t, s.teacher, http.MethodPatch, fmt.Sprintf("%d/", c), map[string]any{"board": "O-Level (Cambridge)", "subject": "Mathematics"}, http.StatusOK)
 	s.call(t, s.teacher, http.MethodPut, fmt.Sprintf("lessons/%d/blocks/", l), map[string]any{"blocks": placeValueBlocks}, http.StatusOK)
 	s.call(t, s.teacher, http.MethodPost, fmt.Sprintf("%d/publish/", c), nil, http.StatusOK)
 	ref, _ := s.reviewCase(t, c)

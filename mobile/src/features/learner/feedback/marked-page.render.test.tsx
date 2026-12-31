@@ -25,6 +25,10 @@ jest.mock('@/features/learner/lesson/RecordingVideo', () => ({
 
 const work: MarkedPageData = {
   ...f,
+  bands: [
+    { min: 80, label: 'A (Exceeding)', level: 'Exceeding', verdict: 'Well done', tone: 'good' },
+    { min: 0, label: 'D (Developing)', level: 'Developing', verdict: '', tone: 'danger' },
+  ],
   assessment_id: 1,
   thinking: null,
   submitted_at: '2026-12-07T10:00:00+03:00',
@@ -38,6 +42,10 @@ const work: MarkedPageData = {
   pdf_path: '/pdf',
   practice: { ...f.practice, result: null },
   thread_id: null,
+  quick_comments: [],
+  change_reason: '',
+  attempts: [],
+  late_seconds: 0,
 };
 
 const actionsWith = (over: Partial<MarkedActions> = {}): MarkedActions => ({
@@ -63,8 +71,10 @@ beforeEach(() => jest.clearAllMocks());
 it('shows the mark, the level, each criterion and the teacher', async () => {
   await show();
   expect(screen.getByText('18/20')).toBeTruthy();
-  expect(screen.getByText('CBC: Exceeding Expectations')).toBeTruthy();
+  expect(screen.getByText('CBC: Exceeding')).toBeTruthy();
   expect(screen.getByText('3/5')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText(/What the levels mean/));
+  expect(screen.getByText('80% and above')).toBeTruthy();
   expect(screen.getByText('Physics Teacher · Maple Online School')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Play Grace Namusoke’s voice note'));
   expect(mockPlay).toHaveBeenCalled();
@@ -129,4 +139,19 @@ it('asks the learner to look back only on work with the learning steps, and keep
   await fireEvent.changeText(screen.getByLabelText('Reflect. What will you do differently next time?'), ' Check the units first. ');
   await fireEvent.press(screen.getByRole('button', { name: 'Save reflection' }));
   expect(actions.reflect).toHaveBeenCalledWith('Check the units first.');
+});
+
+it('says it was late, shows what the teacher picked and why the mark changed, and opens each attempt (audit A31, A33, A34)', async () => {
+  const attempt = (number: number, solution: string, late_seconds: number) => ({ number, handed_in_at: '2026-12-07T10:00:00+03:00', late_seconds, understanding: '', plan: number === 1 ? 'Divide by the cost.' : '', answer_text: solution, solution: '', final_answer: '', graph: '', code: '', code_language: '', files: [] });
+  await show({ late_seconds: 90_000, quick_comments: ['Show more working'], change_reason: 'I missed the second method.', attempts: [attempt(1, 'My first answer.', 0), attempt(2, 'My second answer.', 90_000)] });
+  expect(screen.getByText('Handed in late')).toBeTruthy();
+  expect(screen.getByText('Show more working')).toBeTruthy();
+  expect(screen.getByText('I missed the second method.')).toBeTruthy();
+  expect(screen.getByText(/, 1 day late$/)).toBeTruthy();
+  expect(screen.getByText('Not marked')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'See What You Handed In, attempt 1' }));
+  expect(screen.getByText('My first answer.')).toBeTruthy();
+  expect(screen.getByText('Divide by the cost.')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'See What You Handed In, attempt 2' }));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/assignments/[id]', params: { id: 'm7' } });
 });

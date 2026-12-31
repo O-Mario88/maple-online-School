@@ -214,6 +214,9 @@ func TestASchoolReviewsItsLibraryWhenItChooses(t *testing.T) {
 	if code != http.StatusOK || res["review_status"] != "changes_requested" || review["note"] != "Add the textbook's page numbers." || review["decision"] != "changes_requested" {
 		t.Fatalf("changes requested: %d %v", code, res)
 	}
+	if n := s.w.Notes(s.teacher, "library"); n != 1 {
+		t.Errorf("the teacher is told once that changes were asked for: %d", n)
+	}
 	_, mine := s.w.Call(s.teacher, http.MethodGet, itemsURL+id+"/", nil)
 	if r, _ := mine["review"].(map[string]any); r["reviewer_name"] == "" || r["note"] != "Add the textbook's page numbers." {
 		t.Errorf("the author reads who asked for what: %v", mine)
@@ -277,6 +280,17 @@ func TestMapleReviewsItemsForEveryLearner(t *testing.T) {
 	review, _ := res["review"].(map[string]any)
 	if code != http.StatusOK || res["approved"] != true || review["reviewed_as"] != "maple" {
 		t.Fatalf("approved for Maple: %d %v", code, res)
+	}
+	// The approval is the item's curriculum review too: the same topic and outcome, by the same reviewer (audit A94).
+	var status string
+	var reviewer, topic, outcome int64
+	if err := s.w.Pool.QueryRow(context.Background(), `SELECT a.status, a.reviewed_by, m.topic_id, c.competency_id FROM resource_alignments a
+		JOIN resource_curriculum_mappings m ON m.content_item_id = a.content_item_id
+		JOIN resource_mapping_competencies c ON c.mapping_id = m.id WHERE a.content_item_id = $1::uuid`, id).Scan(&status, &reviewer, &topic, &outcome); err != nil {
+		t.Fatalf("the approved item in the curriculum review: %v", err)
+	}
+	if status != "aligned" || reviewer != s.admin || topic != s.cells || outcome != s.outcome {
+		t.Errorf("carried: %s by %d on topic %d, outcome %d", status, reviewer, topic, outcome)
 	}
 	official := s.add(t, s.admin, map[string]any{"title": "Maple's own cells notes", "content_type": "notes", "external_url": "https://example.org/maple-cells",
 		"visibility_scope": "global", "class_level": s.s1, "subject": s.biology, "supplementary_topic": "Revision"})

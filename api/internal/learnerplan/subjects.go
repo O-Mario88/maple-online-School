@@ -6,6 +6,8 @@ import (
 	"slices"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerwork"
 )
 
 // Before is a subject's progress made before Maple kept the learner's records (0 to 1), and the topic the
@@ -22,6 +24,28 @@ type SubjectRow struct {
 	Name           string  `json:"name"`
 	ProgressBefore float64 `json:"progress_before"`
 	Next           string  `json:"next"`
+	// Average is the share of the marks the learner earned on marked work in the subject; null with none marked.
+	Average *float64 `json:"average"`
+}
+
+// withAverages gives each subject the learner's average on the work marked in it.
+func withAverages(rows []SubjectRow, work []learnerwork.Work) []SubjectRow {
+	out := slices.Clone(rows)
+	for i, row := range out {
+		var sum float64
+		marked := 0
+		for _, w := range work {
+			if w.Subject == row.Name && w.Score != nil && w.MaxScore > 0 {
+				sum += *w.Score / w.MaxScore
+				marked++
+			}
+		}
+		if marked > 0 {
+			average := sum / float64(marked)
+			out[i].Average = &average
+		}
+	}
+	return out
 }
 
 // subjectRows are the subjects the learner set up, in the order the plan had them and then the rest,

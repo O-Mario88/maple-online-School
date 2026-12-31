@@ -15,6 +15,12 @@ ON CONFLICT (user_id) DO UPDATE SET answers = EXCLUDED.answers, status = 'draft'
   decided_by = NULL, updated_at = now()
 WHERE teacher_applications.status IN ('draft', 'declined');
 
+-- name: UnknownTeachingSubjects :many
+-- Which of the names are no subject of a curriculum Maple teaches, under any of its boards' names.
+SELECT given.title::text AS title FROM unnest(sqlc.arg(names)::text[]) AS given(title)
+WHERE NOT EXISTS (SELECT 1 FROM curriculum_subject s WHERE subject_family(s.name) = subject_family(given.title))
+ORDER BY given.title;
+
 -- name: SubmitTeacherApplication :execrows
 UPDATE teacher_applications SET status = 'submitted', submitted_at = now(), decided_at = NULL, decided_by = NULL,
   decline_reason = '', updated_at = now()

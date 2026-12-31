@@ -3,6 +3,8 @@ package assignmentwork
 import (
 	"bytes"
 	"fmt"
+	"image"
+	"image/png"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -388,5 +390,41 @@ func TestTheLearnerSeesTheRubricTheirTeacherWrote(t *testing.T) {
 	}
 	if l := lines[0].(map[string]any); l["name"] != "Method" || l["description"] != "Shows the steps." || l["max_marks"] != 12.0 {
 		t.Errorf("first criterion = %v", l)
+	}
+}
+
+// A photographed answer is six pages at most; the seventh is refused with what to do instead.
+func TestASeventhPageIsRefused(t *testing.T) {
+	r := newRoom(t, `{}`)
+	for n := range 6 {
+		if code, body := r.send(r.learner, "scan", fmt.Sprintf("page-%d.png", n+1), "", page(t, uint8(n+1))); code != http.StatusCreated {
+			t.Fatalf("page %d = %d %s", n+1, code, body)
+		}
+	}
+	code, body := r.send(r.learner, "scan", "page-7.png", "", page(t, 99))
+	if code != http.StatusConflict || !strings.Contains(body, "up to 6 pages") {
+		t.Errorf("a seventh page = %d %s, want 409 naming the limit", code, body)
+	}
+}
+
+// page is a small photograph; each shade is a different one.
+func page(t *testing.T, shade uint8) []byte {
+	t.Helper()
+	img := image.NewGray(image.Rect(0, 0, 40, 40))
+	for i := range img.Pix {
+		img.Pix[i] = shade * 2
+	}
+	var b bytes.Buffer
+	if err := png.Encode(&b, img); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
+}
+
+// The viva is as long as the teacher's form says: 60 seconds.
+func TestAVivaIsSixtySecondsLong(t *testing.T) {
+	viva := newRoom(t, `{"require_viva": true}`).work()["viva"].(map[string]any)
+	if viva["max_seconds"] != float64(60) || viva["required"] != true {
+		t.Errorf("the viva = %v, want a required one of 60 seconds", viva)
 	}
 }

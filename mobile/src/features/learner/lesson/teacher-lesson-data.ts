@@ -17,7 +17,7 @@ function playOf(l: TeacherLesson, play: LessonPlay): LessonPlay {
 }
 
 export function teacherLessonPage(l: TeacherLesson, actions?: LessonActions, startAt?: number): LessonPage {
-  const page = lessonFromApi(l, actions, startAt);
+  const page = lessonFromApi(l, actions, startAt, l.course);
   return {
     ...page,
     play: playOf(l, page.play),

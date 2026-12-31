@@ -23,6 +23,7 @@ import {
 import { usePortfolio } from '@/lib/curriculum/progress-queries';
 import { dayMonthYear } from '@/lib/format/dates';
 import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/queries';
+import { outcomeText } from '@/lib/curriculum/outcome-text';
 import { studentWork, type WorkItem } from '@/lib/learning/work';
 
 type Filter = 'all' | 'integration' | 'project' | 'practical' | 'exercise' | 'assignment';
@@ -175,7 +176,7 @@ function Entry({ entry: e }: { entry: PortfolioEntry }) {
           {e.outcomes.map((o) => (
             <View key={o.code + o.description} style={st.outcome}>
               <View style={st.grow}>
-                <Type role="meta">{[o.code, o.description].filter(Boolean).join('  ')}</Type>
+                <Type role="meta">{outcomeText(o)}</Type>
               </View>
               {o.level ? (
                 <Badge label={outcomeLevel(o.level).label} tone={outcomeLevel(o.level).tone} />

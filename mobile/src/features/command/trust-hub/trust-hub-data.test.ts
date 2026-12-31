@@ -1,4 +1,6 @@
-import { hubCsv, inRange, networkDecision, trustHubDesign } from './trust-hub-data';
+import { networkDecision } from '@/features/command/logic/trust';
+
+import { hubCsv, inRange, trustHubDesign } from './trust-hub-data';
 import { TRUST_HUB_API } from './trust-hub-sample';
 
 describe('Trust & Safety as the design draws it', () => {

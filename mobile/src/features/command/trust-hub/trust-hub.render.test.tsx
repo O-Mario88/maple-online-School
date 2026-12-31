@@ -101,6 +101,15 @@ describe('Maple Command’s Trust & Safety on the design’s own page', () => {
     expect(mockActions.decideCase).toHaveBeenCalledWith(expect.objectContaining({ id: 'CQ-1042' }), 'remove', 'Broken videos');
   });
 
+  it('offers only what the network’s moderation takes on a School Network post', async () => {
+    await draw();
+    await tab(/^Reported Content/);
+    expect(screen.getAllByRole('button', { name: 'Hide Content' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Dismiss Report' }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Warn Account' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Escalate' })).toBeNull();
+  });
+
   it('shows a closed case’s reason and its audit trail', async () => {
     await draw();
     await tab(/^Appeals/);

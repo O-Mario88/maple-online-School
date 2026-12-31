@@ -24,6 +24,7 @@ function Steps({ q, phone }: { q: Question; phone: boolean }) {
       </>
     );
   }
+  if (q.steps.length === 0) return <Text style={styles.closedText}>This question has no worked steps. Its answer is in the marking scheme.</Text>;
   return (
     <>
       <Text style={styles.heading}>Step-by-step solution</Text>
@@ -99,7 +100,7 @@ function Scheme({ q, s }: { q: Question; s: ExamState }) {
         {verdict == null ? null : (
           <View style={styles.verdict}>
             <Icon name={verdict ? 'check' : 'close'} size={14} color={verdict ? GREEN : RED} />
-            <Text style={[styles.verdictText, { color: verdict ? GREEN : RED }]}>{verdict ? `Matches the scheme • ${q.scheme.award} awarded, ${q.marks ?? 1} / ${q.marks ?? 1}` : `Does not match the scheme • 0 / ${q.marks ?? 1}`}</Text>
+            <Text style={[styles.verdictText, { color: verdict ? Maple.successText : RED }]}>{verdict ? `Matches the scheme • ${q.scheme.award} awarded, ${q.marks ?? 1} / ${q.marks ?? 1}` : `Does not match the scheme • 0 / ${q.marks ?? 1}`}</Text>
           </View>
         )}
       </View>

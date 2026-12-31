@@ -57,7 +57,7 @@ export function ThreadRow({ t, selected, onPress, size = 'desk' }: { t: Thread; 
         </View>
         {t.subject ? (
           <Text style={[styles.threadMeta, phone && styles.threadMetaPhone]} numberOfLines={2}>
-            {`${t.subject}  •  ${t.child}`}
+            {[t.subject, t.child].filter(Boolean).join('  •  ')}
           </Text>
         ) : null}
         <View style={styles.threadTop}>
@@ -178,9 +178,9 @@ export function ChatPane({
           <Text style={styles.chatName} numberOfLines={1}>
             {t.name}
           </Text>
-          {t.subject ? (
+          {t.role || t.subject ? (
             <Text style={styles.chatMeta} numberOfLines={1}>
-              {t.subject === 'Class Teacher' ? t.subject : `${t.subject} Teacher`}
+              {t.role ?? (t.subject === 'Class Teacher' ? t.subject : `${t.subject} Teacher`)}
             </Text>
           ) : null}
           {t.child ? (

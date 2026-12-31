@@ -1,6 +1,7 @@
 import type { components } from '@/lib/api/schema';
 
 import { hostFromApi, pickHostSession } from './host-data';
+import { hostClock } from './host-frame';
 
 type Console = components['schemas']['LiveHostConsole'];
 type Session = components['schemas']['LiveSession'];
@@ -53,9 +54,9 @@ describe('hostFromApi', () => {
     expect(h.course).toBe('Mathematics S1');
     expect(h.topic).toBe('Quadratic Equations');
     expect(h.elapsedSeconds).toBe(32 * 60 + 15);
-    expect(h.studentsCount).toBe(2);
+    expect(h.studentsCount).toBe(1);
     expect(h.coTeachersCount).toBe(0);
-    expect(h.studentTiles.map((t) => t.name)).toEqual(['Learner 1', 'Learner 2']);
+    expect(h.studentTiles.map((t) => [t.name, t.micKnown])).toEqual([['Learner 1', false]]);
     expect(h.studentTiles[0].photo).toEqual({ uri: 'http://api.test/api/v1/site/images/people/grace.jpg' });
     expect(h.othersCount).toBe(0);
   });
@@ -76,12 +77,12 @@ describe('hostFromApi', () => {
   });
 
   it('marks the learners whose family asked for their video to stay off', () => {
-    const h = hostFromApi(console_({ learners: [{ ...learner(1), video_off: true }, learner(2)] }), NOW, BASE);
+    const h = hostFromApi(console_({ learners: [{ ...learner(1, true), video_off: true }, learner(2, true)] }), NOW, BASE);
     expect(h.studentTiles.map((t) => Boolean(t.videoOff))).toEqual([true, false]);
   });
 
   it('puts eight learners on tiles and counts the rest', () => {
-    const many = Array.from({ length: 11 }, (_, i) => learner(i + 1));
+    const many = Array.from({ length: 11 }, (_, i) => learner(i + 1, true));
     const h = hostFromApi(console_({ learners: many }), NOW, BASE);
     expect(h.studentTiles).toHaveLength(8);
     expect(h.othersCount).toBe(3);
@@ -95,6 +96,17 @@ describe('hostFromApi', () => {
     const h = hostFromApi(console_({ level: '' }), new Date('2026-12-15T09:00:00Z'), BASE);
     expect(h.elapsedSeconds).toBe(0);
     expect(h.course).toBe('Mathematics');
+  });
+});
+
+describe('hostClock', () => {
+  const at = (iso: string, over: Partial<Session> = {}) => hostClock(hostFromApi(console_({ session: session(over) }), NOW, BASE).time!, Date.parse(iso));
+
+  it('says LIVE only while the session runs', () => {
+    expect(at('2026-12-15T09:50:00Z')).toEqual({ label: 'STARTS IN', seconds: 600 });
+    expect(at('2026-12-15T10:32:15Z')).toEqual({ label: 'LIVE', seconds: 1935 });
+    expect(at('2026-12-15T11:00:00Z')).toEqual({ label: 'ENDED', seconds: 3600 });
+    expect(at('2026-12-15T10:20:00Z', { ended_at: '2026-12-15T10:15:00Z' }).label).toBe('ENDED');
   });
 });
 

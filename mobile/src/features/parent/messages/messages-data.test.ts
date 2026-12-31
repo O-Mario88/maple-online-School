@@ -66,7 +66,8 @@ describe('adaptParentMessages', () => {
       { id: 1, title: 'Term 2 Assessments Begin', body: 'Starts Monday.', date: '23 Oct 2026', icon: 'clock', tone: 'orange' },
     ],
     teachers: [{ name: 'Ms. Sarah N.', detail: 'Mathematics • Daniel (O-Level)', avatar: '/api/v1/site/assets/parent/pp-sarah.png' }],
-    help_art: '/api/v1/site/assets/parent/pp-help-art.png',
+    contacts: [{ thread: 'new-9-5', name: 'Hope Atim', detail: 'Head teacher', child: 'Daniel', school: 'Maple Online School', avatar: '', teaches: false }],
+  help_art: '/api/v1/site/assets/parent/pp-help-art.png',
   };
 
   it('maps Go API payload to approved ParentMessagesPortalData with resolved asset URLs', () => {

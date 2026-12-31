@@ -1,4 +1,10 @@
-import { savesNow, seedSaves, toggleCareer } from './saved';
+import { toast } from '@/lib/toast';
+
+import { addCareerStep } from './CareerPath';
+import { addAction, changeEvent, eventsAnswered, savesNow, seedSaves, toggleCareer, wasPutBack } from './saved';
+
+jest.mock('@/lib/toast', () => ({ toast: jest.fn() }));
+jest.mock('@/lib/api/client', () => ({ API_URL: 'http://localhost' }));
 
 const seed = (careers: string[]) => ({ careers, programs: [], actions: [] });
 
@@ -22,5 +28,46 @@ describe('the learner’s Career Compass saves', () => {
     seedSaves(seed(['nurse']), 'learner-3');
     seedSaves(seed(['teacher']), 'learner-4');
     expect(savesNow().careers).toEqual(['teacher']);
+  });
+});
+
+describe('registering for an event', () => {
+  beforeEach(() => (toast as jest.Mock).mockClear());
+
+  test('says so only once it is kept', () => {
+    seedSaves(seed([]), 'learner-10');
+    changeEvent('gs1', 'registered', 'Registered.');
+    expect(toast).not.toHaveBeenCalled();
+    eventsAnswered({}, true); // an earlier save's answer
+    expect(toast).not.toHaveBeenCalled();
+    eventsAnswered({ gs1: 'registered' }, true);
+    expect(toast).toHaveBeenCalledWith('Registered.');
+    expect(savesNow().events).toEqual({ gs1: 'registered' });
+  });
+
+  test('is put back when it is refused, and putting it back is not sent as a change', () => {
+    seedSaves(seed([]), 'learner-11');
+    changeEvent('gs1', 'registered', 'Registered.');
+    eventsAnswered({ gs1: 'registered' }, false);
+    expect(savesNow().events).toEqual({});
+    expect(toast).not.toHaveBeenCalled();
+    expect([wasPutBack(), wasPutBack()]).toEqual([true, false]);
+  });
+});
+
+describe('career steps', () => {
+  test('several added at once each have their own id', () => {
+    seedSaves(seed([]), 'learner-12');
+    addAction({ id: 'a-1', text: 'Attend: one', due: '2027-01-02', done: false });
+    addAction({ id: 'a-1', text: 'Attend: two', due: '2027-01-02', done: false });
+    addAction({ id: 'a-1', text: 'Attend: three', due: '2027-01-02', done: false });
+    expect(new Set(savesNow().actions.map((a) => a.id)).size).toBe(3);
+  });
+
+  test('one that is there already is said to be', () => {
+    seedSaves(seed([]), 'learner-13');
+    addCareerStep([{ text: 'Attend: one' }], 'Attend: one', '2027-01-02');
+    expect(toast).toHaveBeenLastCalledWith('Already in My Plan');
+    expect(savesNow().actions).toEqual([]);
   });
 });

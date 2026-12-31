@@ -120,8 +120,18 @@ func (h *Handler) publishIn(ctx context.Context, tx pgx.Tx, v viewer, in publish
 		if err := inbox.NotifyParents(ctx, q, c.Student, note); err != nil {
 			return 0, err
 		}
+		if err := inbox.Notify(ctx, q, c.Student, learnerNote(c, id)); err != nil {
+			return 0, err
+		}
 	}
 	return published, nil
+}
+
+// learnerNote tells the learner their own card is out, whether or not a parent is on Maple.
+func learnerNote(c card, id int64) inbox.Note {
+	return inbox.Note{Kind: "report_card", Title: fmt.Sprintf("Your %s report card", c.Term),
+		Body: fmt.Sprintf("Your report card from %s is ready: average %s (%s), position %d of %d.", c.School, formatMark(c.Average), c.Grade, c.Position, c.Size),
+		Link: fmt.Sprintf("/report/%d", id)}
 }
 
 // alreadyOut are the learners whose card for the term is published already.

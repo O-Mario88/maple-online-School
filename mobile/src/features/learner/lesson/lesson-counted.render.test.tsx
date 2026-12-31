@@ -5,7 +5,7 @@ let mockState: unknown;
 const mockCount = jest.fn();
 jest.mock('expo-router', () => ({ router: {}, usePathname: () => '/learn/lesson', useLocalSearchParams: () => ({ id: '9' }) }));
 jest.mock('@/lib/mock', () => ({ DESIGN_DATA: false, mockData: () => null }));
-jest.mock('@/lib/access/access-context', () => ({ useCountOpened: (...a: unknown[]) => mockCount(...a) }));
+jest.mock('@/lib/access/access-context', () => ({ useCountOpened: (...a: unknown[]) => mockCount(...a), useRecheckPlan: () => undefined }));
 jest.mock('./lesson-api', () => ({ useLessonPage: () => mockState }));
 jest.mock('./teacher-lesson-api', () => ({ useTeacherLessonPage: () => mockState }));
 jest.mock('./ClassQuestions', () => ({ useClassPanels: () => null }));

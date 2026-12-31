@@ -63,12 +63,15 @@ interface ViewProps {
   onRead?: (row: PastPaperRow) => void;
   /** Why the last save, or opening a paper, did not go through. */
   saveError?: string | null;
+  /** The subject whose papers were asked for; one with no papers leaves every paper listed. */
+  subject?: string;
 }
 
-export function PastPapersView({ rows, status, record, onSave, onRead, saveError }: ViewProps) {
+export function PastPapersView({ rows, status, record, onSave, onRead, saveError, subject }: ViewProps) {
   const { wide } = useShell();
   const [tip, setTip] = useState(true);
-  const [f, setF] = useState<PaperFilters>(ALL_FILTERS);
+  const [picked, setF] = useState<PaperFilters>({ ...ALL_FILTERS, subject: subject ?? null });
+  const f = picked.subject === null || rows.some((r) => r.subject === picked.subject) ? picked : { ...picked, subject: null };
   const toggleSaved = () => setF((was) => ({ ...was, saved: !was.saved }));
   const saved = rows.filter((r) => r.saved).length;
   const listed = status === undefined;

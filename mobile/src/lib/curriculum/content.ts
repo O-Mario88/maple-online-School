@@ -90,8 +90,12 @@ function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-/** A subject's line in the queue: its gaps, how many a teacher is working on, and how many Maple writes itself. */
-export function subjectGapLine(gaps: readonly ContentGap[]): string {
+/**
+ * A subject's line in the queue: its gaps, how many a teacher is working on, and how many Maple writes itself. A subject
+ * whose topics aren't recorded has nowhere to find a gap, which is not the same as none.
+ */
+export function subjectGapLine({ gaps, topics }: Pick<ContentQueueSubject, 'gaps' | 'topics'>): string {
+  if (topics === 0) return 'No topics recorded yet';
   if (gaps.length === 0) return 'No gaps';
   const parts = [plural(gaps.length, 'gap')];
   const working = gaps.filter((g) => g.task).length;

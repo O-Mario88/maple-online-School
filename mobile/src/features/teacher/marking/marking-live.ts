@@ -5,6 +5,7 @@
  * each learner's work stands and names the lines of the working; the app works neither out.
  */
 import type { Picture } from '@/components/picture';
+import { STRATEGIES } from '@/features/learner/activity/activity-page';
 import { sizeText } from '@/features/learner/work/workspace';
 import type { components } from '@/lib/api/schema';
 import { schoolDay } from '@/lib/format/dates';
@@ -144,7 +145,7 @@ function submissionOf(attempt: ApiAttempt): SubmissionView {
   return {
     attempt: attempt.submissions,
     understanding: { question: '', answer: work ? [work.understand.task, work.understand.information].filter(Boolean).join('\n\n') : attempt.understanding },
-    plan: { strategy: work ? work.plan.strategies.join(', ') : '', why: work ? work.plan.why : attempt.plan, prediction: work?.plan.prediction ?? '', changes: work?.solve.changes.length ?? 0, conclusion: '' },
+    plan: { strategy: work ? work.plan.strategies.map((key) => STRATEGIES.find((s) => s.key === key)?.label ?? key).join(', ') : '', why: work ? work.plan.why : attempt.plan, steps: work?.plan.steps ?? [], prediction: work?.plan.prediction ?? '', changes: work?.solve.changes.length ?? 0, conclusion: '' },
     // The learner's own table has no record: the working is the lines the server names.
     working: { table: null, lines: linesOf(attempt), notebook: '' },
     reflection: { prompt: '', answer: work?.reflect.sense ?? '', assumptions: work?.reflect.assumptions ?? '' },

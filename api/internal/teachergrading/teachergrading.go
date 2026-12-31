@@ -27,6 +27,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
+	"github.com/O-Mario88/maple-online-School/api/internal/workband"
 	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
 )
 
@@ -51,6 +52,8 @@ type AssignmentSummary struct {
 	GradedCount      int        `json:"graded_count"`
 	// Rubric is what the teacher wrote for the work, on the open assignment only; empty where they wrote none.
 	Rubric []workrubric.Line `json:"rubric,omitempty"`
+	// Bands are what a mark on the open assignment is called, highest first, in the words its learners read.
+	Bands []workband.Band `json:"bands,omitempty"`
 	// Expected is how many learners the open assignment reaches, and NotHandedIn those of them it still waits for.
 	Expected    int       `json:"expected,omitempty"`
 	NotHandedIn []Learner `json:"not_handed_in,omitempty"`
@@ -67,6 +70,8 @@ type Counts struct {
 	ToGrade int `json:"to_grade"`
 	Graded  int `json:"graded"`
 	Total   int `json:"total"`
+	// Waiting counts every assignment's work to mark, not the open one's alone.
+	Waiting int `json:"waiting"`
 }
 
 type AnswerStep struct {
@@ -112,6 +117,8 @@ type SubmissionItem struct {
 	Suggestion *markassist.View `json:"suggestion"`
 	// Returns are the times the work went back for changes, the first one first, each with the work as it was.
 	Returns []Return `json:"returns"`
+	// Attempts are every time the learner handed the work in, the newest last and the same as the work above.
+	Attempts []assignmentwork.Attempt `json:"attempts"`
 }
 
 type GradingResponse struct {
@@ -249,6 +256,14 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		Assignments: assignments,
 		Submissions: []SubmissionItem{},
 	}
+	waiting, err := q.TeacherUngradedStats(ctx, dbgen.TeacherUngradedStatsParams{
+		CreatedByID: pgtype.Int8{Int64: user.ID, Valid: true}, WorkspaceSchool: ws.Filter,
+	})
+	if err != nil {
+		failed(w, err)
+		return
+	}
+	resp.Counts.Waiting = int(waiting.Total)
 
 	if len(assignments) == 0 {
 		httpx.WriteJSON(w, http.StatusOK, resp)
@@ -291,6 +306,10 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		failed(w, err)
 		return
 	}
+	if active.Bands, err = workband.ForWork(ctx, h.pool, active.ID, 0); err != nil {
+		failed(w, err)
+		return
+	}
 	if active.Expected, active.NotHandedIn, err = awaited(ctx, h.pool, active.ID); err != nil {
 		failed(w, err)
 		return
@@ -309,6 +328,11 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	returned, err := returnsOf(ctx, h.pool, active.ID)
+	if err != nil {
+		failed(w, err)
+		return
+	}
+	attempts, err := assignmentwork.Attempts(ctx, h.pool, active.ID, 0, assignmentwork.TeacherAttemptPath)
 	if err != nil {
 		failed(w, err)
 		return
@@ -417,6 +441,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 			Levels:        levels,
 			Suggestion:    assist,
 			Returns:       append([]Return{}, returned[sr.ID]...),
+			Attempts:      append([]assignmentwork.Attempt{}, attempts[sr.ID]...),
 		})
 	}
 

@@ -43,6 +43,16 @@ export function dropUnsent(person: number, work: string): void {
   }
 }
 
+/** Whether anything this person wrote is still only here; anybody's, when who it was isn't known. */
+export function anyUnsent(person?: number): boolean {
+  try {
+    const dir = folder();
+    return dir.exists && dir.list().some((f) => person === undefined || f.name.startsWith(`${person}.`));
+  } catch {
+    return false;
+  }
+}
+
 export function clearUnsent(): void {
   closeUnsent();
   try {

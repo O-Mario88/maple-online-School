@@ -220,7 +220,7 @@ export function LiveTreasury() {
           title="Daily Automated Controls"
           right={
             <View style={[styles.badge, { backgroundColor: data.freeze_now ? Maple.errorSoft : Maple.successSoft }]}>
-              <Text style={[styles.badgeText, { color: data.freeze_now ? RED : GREEN }]}>
+              <Text style={[styles.badgeText, { color: data.freeze_now ? RED : Maple.successText }]}>
                 {data.freeze_now ? 'Freeze Recommended' : 'Controls Balanced'}
               </Text>
             </View>
@@ -244,7 +244,7 @@ export function LiveTreasury() {
                   <View style={styles.colStatus}>
                     <View style={[styles.pill, { backgroundColor: c.passed ? Maple.successSoft : Maple.errorSoft }]}>
                       <Icon name={c.passed ? 'check' : 'alert'} size={13} color={c.passed ? GREEN : RED} />
-                      <Text style={[styles.pillText, { color: c.passed ? GREEN : RED }]}>
+                      <Text style={[styles.pillText, { color: c.passed ? Maple.successText : RED }]}>
                         {c.passed ? 'Passed' : 'Failed'}
                       </Text>
                     </View>
@@ -522,5 +522,5 @@ const styles = StyleSheet.create({
     backgroundColor: Maple.successSoft,
     marginBottom: 12,
   },
-  successText: { fontSize: 13, fontWeight: '600', color: GREEN, flex: 1 },
+  successText: { fontSize: 13, fontWeight: '600', color: Maple.successText, flex: 1 },
 });

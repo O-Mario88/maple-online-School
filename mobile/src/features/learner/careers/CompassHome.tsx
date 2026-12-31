@@ -231,7 +231,7 @@ function Tiles({ x }: { x: Compass }) {
   return (
     <View style={s.row}>
       {TILES.filter((t) => t.key === 'plan' || isLiveSection(t.key)).map((t) => (
-        <Pressable key={t.key} style={[s.tile, { backgroundColor: t.tint }]} onPress={() => (t.key === 'plan' ? x.openPlan() : x.setTab(t.key))} accessibilityRole="link" accessibilityLabel={`${t.title}: ${t.sub}`}>
+        <Pressable key={t.key} style={[s.tile, { backgroundColor: t.tint }]} onPress={() => (t.key === 'plan' ? x.openPlan() : x.setTab(t.key))} accessibilityRole="link">
           <Icon name={t.icon} size={30} color={t.color} />
           <Text style={s.tileTitle}>{t.title}</Text>
           <Text style={s.small}>{t.sub}</Text>
@@ -266,7 +266,7 @@ function Glance({ x }: { x: Compass }) {
         </View>
         <View style={s.flex}>
           {rows.map((r) => (
-            <Pressable key={r.title} style={s.glanceRow} onPress={() => x.setTab('interests')} accessibilityRole="button" accessibilityLabel={`${r.title}: ${r.sub}`}>
+            <Pressable key={r.title} style={s.glanceRow} onPress={() => x.setTab('interests')} accessibilityRole="button">
               <View style={[s.glanceIcon, { backgroundColor: r.tint }]}>
                 <Icon name={r.icon} size={18} color={r.color} />
               </View>
@@ -301,8 +301,7 @@ function PathsCard({ x }: { x: Compass }) {
               x.setArea(a.area);
               x.setTab('explorer');
             }}
-            accessibilityRole="button"
-            accessibilityLabel={`${a.label}, ${a.percent}% match`}>
+            accessibilityRole="button">
             <View style={s.pathIcon}>
               <Icon name={area?.icon ?? 'map'} size={20} color={BRAND_BLUE} />
             </View>

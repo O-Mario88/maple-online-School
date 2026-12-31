@@ -25,23 +25,6 @@ export function passwordProblem(password: string, email: string): string | null 
   return null;
 }
 
-export interface SignUpForm {
-  email: string;
-  fullName: string;
-  password: string;
-  confirm: string;
-}
-
-/** The first thing to fix on the sign-up form, or null when it's ready. */
-export function signUpProblem(form: SignUpForm): string | null {
-  if (!form.fullName.trim()) return 'Enter your full name.';
-  if (!EMAIL.test(form.email.trim())) return 'Enter a valid email address.';
-  const password = passwordProblem(form.password, form.email.trim());
-  if (password) return password;
-  if (form.password !== form.confirm) return "The passwords don't match.";
-  return null;
-}
-
 /** Who is signing up, as the sign-up page's role cards name them. */
 export type SignUpRole = 'learner' | 'parent' | 'teacher' | 'school';
 
@@ -95,20 +78,28 @@ export interface NewAccountForm {
   password: string;
 }
 
+/** The sign-up page's fields, in the order it shows them. */
+export const SIGN_UP_FIELDS = ['first', 'last', 'grade', 'dob', 'claimCode', 'email', 'password'] as const;
+export type SignUpField = (typeof SIGN_UP_FIELDS)[number];
+export type SignUpProblems = Partial<Record<SignUpField, string>>;
+
 /**
- * The first thing to fix on the sign-up page, or null when it's ready. Learners also give a class and date of birth;
- * one under 18 signs up and then asks a parent or guardian to agree (guardian consent).
+ * Everything to fix on the sign-up page, each by its field; empty when it's ready. Learners also give a class and date
+ * of birth; one under 18 signs up and then asks a parent or guardian to agree (guardian consent).
  */
-export function newAccountProblem(f: NewAccountForm, today: Date): string | null {
-  if (!f.first.trim()) return 'Enter your first name.';
-  if (!f.last.trim()) return 'Enter your last name.';
-  if (f.role === 'learner') {
-    if (!f.grade) return 'Choose your class or grade.';
-    const dob = parseDob(f.dob, today);
-    if ('problem' in dob) return dob.problem;
-  }
-  if (f.role === 'parent' && f.claimCode?.length !== CLAIM_CODE_LENGTH) {
-    return `Enter the ${CLAIM_CODE_LENGTH}-character claim code from your child’s card.`;
-  }
-  return signUpProblem({ email: f.email, fullName: `${f.first.trim()} ${f.last.trim()}`, password: f.password, confirm: f.password });
+export function newAccountProblems(f: NewAccountForm, today: Date): SignUpProblems {
+  const dob = f.role === 'learner' ? parseDob(f.dob, today) : null;
+  const email = f.email.trim();
+  const password = passwordProblem(f.password, email);
+  return {
+    ...(f.first.trim() ? {} : { first: 'Enter your first name.' }),
+    ...(f.last.trim() ? {} : { last: 'Enter your last name.' }),
+    ...(f.role === 'learner' && !f.grade ? { grade: 'Choose your class or grade.' } : {}),
+    ...(dob && 'problem' in dob ? { dob: dob.problem } : {}),
+    ...(f.role === 'parent' && f.claimCode?.length !== CLAIM_CODE_LENGTH
+      ? { claimCode: `Enter the ${CLAIM_CODE_LENGTH}-character claim code from your child’s card.` }
+      : {}),
+    ...(EMAIL.test(email) ? {} : { email: 'Enter a valid email address.' }),
+    ...(password ? { password } : {}),
+  };
 }

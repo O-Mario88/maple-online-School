@@ -31,6 +31,36 @@ var (
 	errNotReady = refusal{http.StatusConflict, "not_ready", "Choose the course's price before you publish."}
 )
 
+// unnamedCourse is the title a course starts with until its teacher gives it one.
+const unnamedCourse = "New subject"
+
+// missingSetup says what Subject Setup still needs before a course is checked, or nil when learners will know what it is
+// and whom it is for. A course built for a class is for that class's curriculum, so it needs no other.
+func missingSetup(ctx context.Context, tx pgx.Tx, c courseJSON) error {
+	var class bool
+	if err := tx.QueryRow(ctx, `SELECT class_level_id IS NOT NULL FROM teacher_courses WHERE id = $1`, c.ID).Scan(&class); err != nil {
+		return fmt.Errorf("the course's class: %w", err)
+	}
+	missing := []string{}
+	if t := strings.TrimSpace(c.Title); t == "" || strings.EqualFold(t, unnamedCourse) {
+		missing = append(missing, "its title")
+	}
+	if strings.TrimSpace(c.Board) == "" && !class {
+		missing = append(missing, "its curriculum")
+	}
+	if strings.TrimSpace(c.Subject) == "" {
+		missing = append(missing, "its subject")
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+	list := missing[0]
+	if n := len(missing); n > 1 {
+		list = strings.Join(missing[:n-1], ", ") + " and " + missing[n-1]
+	}
+	return refusal{http.StatusConflict, "not_ready", "Before you publish, open Subject Setup and give the course " + list + "."}
+}
+
 // settingsJSON is Pricing & Access, Completion Settings and the cover.
 type settingsJSON struct {
 	PriceKind   string `json:"price_kind"`
@@ -176,7 +206,10 @@ func (c *courseChange) save(ctx context.Context, tx pgx.Tx, course int64) error 
 	if _, err := tx.Exec(ctx, `UPDATE teacher_courses SET title = COALESCE($2, title), description = COALESCE($3, description),
 		board = COALESCE($4, board), subject = COALESCE($5, subject), price_kind = COALESCE($6, price_kind), price_ugx = COALESCE($7, price_ugx),
 		access = COALESCE($8, access), enrol = COALESCE($9, enrol), video_done = COALESCE($10, video_done), quiz_pass = COALESCE($11, quiz_pass),
-		certificate = COALESCE($12, certificate), cover_file_id = CASE WHEN $13 THEN NULL ELSE COALESCE($14, cover_file_id) END
+		certificate = COALESCE($12, certificate), cover_file_id = CASE WHEN $13 THEN NULL ELSE COALESCE($14, cover_file_id) END,
+		approved = CASE WHEN status = 'published' AND approved IS NULL AND (COALESCE($2, title), COALESCE($3, description), COALESCE($4, board), COALESCE($5, subject))
+		    IS DISTINCT FROM (title, description, board, subject)
+		  THEN jsonb_build_object('title', title, 'description', description, 'board', board, 'subject', subject) ELSE approved END
 		WHERE id = $1`, course, c.Title, c.Description, c.Board, c.Subject, c.PriceKind, c.PriceUGX, c.Access, c.Enrol, c.VideoDone,
 		c.QuizPass, c.Certificate, clearCover, c.CoverFileID); err != nil {
 		return fmt.Errorf("save the course: %w", err)
@@ -212,8 +245,9 @@ func (h *Handler) present(c courseJSON) courseJSON {
 	return c
 }
 
-// publish sends a draft for Maple's quality check, after which Trust & Safety lists it (Reviewed). A published
-// course's listing is updated at once: listed for anyone on Maple, unlisted when only the teacher's classes or
+// publish sends a draft for Maple's quality check, after which Trust & Safety lists it (Reviewed), and so a published
+// course whose title, description, curriculum or subject changed. Its price and who may enrol update its listing at once:
+// listed for anyone on Maple, unlisted when only the teacher's classes or
 // invited learners may enrol.
 func (h *Handler) publish(w http.ResponseWriter, r *http.Request) {
 	var course courseJSON
@@ -227,7 +261,16 @@ func (h *Handler) publish(w http.ResponseWriter, r *http.Request) {
 			return errInReview
 		case !c.Checks.Ready:
 			return errNotReady
-		case c.Status == "published":
+		}
+		if err := missingSetup(r.Context(), tx, c); err != nil {
+			return err
+		}
+		changed, err := detailsChanged(r.Context(), tx, id)
+		if err != nil {
+			return err
+		}
+		switch {
+		case c.Status == "published" && !changed:
 			if _, err := catalogue(r.Context(), tx, c); err != nil {
 				return err
 			}
@@ -244,6 +287,17 @@ func (h *Handler) publish(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, h.present(course))
+}
+
+// detailsChanged reports whether a published course's words differ from those that passed its last quality check. Words put
+// back as they were leave nothing to check.
+func detailsChanged(ctx context.Context, tx pgx.Tx, course int64) (bool, error) {
+	var changed bool
+	if err := tx.QueryRow(ctx, `UPDATE teacher_courses SET approved = CASE WHEN approved = jsonb_build_object('title', title, 'description', description,
+		'board', board, 'subject', subject) THEN NULL ELSE approved END WHERE id = $1 RETURNING approved IS NOT NULL`, course).Scan(&changed); err != nil {
+		return false, fmt.Errorf("what changed since the course was approved: %w", err)
+	}
+	return changed, nil
 }
 
 // catalogue writes the course's catalogue item, tied to its curriculum, and returns its id.

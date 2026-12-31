@@ -200,8 +200,8 @@ function ParentHeroBanner({
       <View style={styles.heroBody}>
         <View style={styles.heroTopRow}>
           <View style={styles.flex}>
-            <Text style={styles.heroWelcome} {...PAGE_TITLE}>{`Welcome back, ${activeChild.firstName}!`}</Text>
-            <Text style={styles.heroSub}>{"Here's how your learning is going this week."}</Text>
+            <Text style={styles.heroWelcome} {...PAGE_TITLE}>Welcome back!</Text>
+            <Text style={styles.heroSub}>{`Here’s how ${activeChild.firstName}’s learning is going this week.`}</Text>
           </View>
           <View style={styles.weekRightCol}>
             <Pressable

@@ -49,15 +49,24 @@ func (q *Queries) CreateParentProfileFor(ctx context.Context, userID int64) (int
 
 const issueClaimCode = `-- name: IssueClaimCode :one
 
-INSERT INTO parent_claim_codes (code_hash, student_id, school_id, issued_by, expires_at)
-VALUES ($1, $2, $3, $4, $5)
-RETURNING id, expires_at
+WITH ended AS (
+  UPDATE parent_claim_codes o SET expires_at = now()
+  WHERE $1::boolean AND o.student_id = $2 AND o.school_id = $3
+    AND o.claimed_at IS NULL AND o.expires_at > now()
+  RETURNING o.id
+), made AS (
+  INSERT INTO parent_claim_codes (code_hash, student_id, school_id, issued_by, expires_at)
+  VALUES ($4, $2, $3, $5, $6)
+  RETURNING id, expires_at
+)
+SELECT made.id, made.expires_at, (SELECT count(*) FROM ended)::bigint AS ended FROM made
 `
 
 type IssueClaimCodeParams struct {
-	CodeHash  []byte
+	Replaces  bool
 	StudentID int64
 	SchoolID  int64
+	CodeHash  []byte
 	IssuedBy  int64
 	ExpiresAt pgtype.Timestamptz
 }
@@ -65,19 +74,23 @@ type IssueClaimCodeParams struct {
 type IssueClaimCodeRow struct {
 	ID        int64
 	ExpiresAt pgtype.Timestamptz
+	Ended     int64
 }
 
 // Parent claim codes (internal/family, migration 00030).
+// Makes a code. When it replaces the learner's others at the school (a card printed again), their unused ones end now,
+// and ended says how many did.
 func (q *Queries) IssueClaimCode(ctx context.Context, arg IssueClaimCodeParams) (IssueClaimCodeRow, error) {
 	row := q.db.QueryRow(ctx, issueClaimCode,
-		arg.CodeHash,
+		arg.Replaces,
 		arg.StudentID,
 		arg.SchoolID,
+		arg.CodeHash,
 		arg.IssuedBy,
 		arg.ExpiresAt,
 	)
 	var i IssueClaimCodeRow
-	err := row.Scan(&i.ID, &i.ExpiresAt)
+	err := row.Scan(&i.ID, &i.ExpiresAt, &i.Ended)
 	return i, err
 }
 

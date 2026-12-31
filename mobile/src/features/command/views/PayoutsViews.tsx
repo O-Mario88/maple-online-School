@@ -555,7 +555,7 @@ const styles = StyleSheet.create({
   sumRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, borderBottomWidth: 1, borderColor: LINE },
   sumLabel: { fontSize: 13, color: NAVY },
   sumValue: { fontSize: 19, fontWeight: '800', color: NAVY },
-  sumDelta: { fontSize: 13, fontWeight: '700', color: GREEN },
+  sumDelta: { fontSize: 13, fontWeight: '700', color: Maple.successText },
   small_table: { borderRadius: 8, borderWidth: 1, borderColor: LINE, overflow: 'hidden' },
   stRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: 8, borderBottomWidth: 1, borderColor: LINE },
   stHead: { backgroundColor: Maple.blueSoft },

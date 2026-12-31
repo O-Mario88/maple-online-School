@@ -50,7 +50,7 @@ export function ApprovalsFrame({ me, phone, children }: { me: CmdMe; phone?: boo
   return (
     <CommandDesk me={me} search={SEARCH} active="Trust & Safety">
       <View style={s.crumbs}>
-        <Tap label="Home" onPress={() => router.push('/' as Href)} style={s.crumb} hoverStyle={s.hover}>
+        <Tap hint="Opens your home page" onPress={() => router.push('/' as Href)} style={s.crumb} hoverStyle={s.hover}>
           <Icon name="home" size={18} color={Maple.navy} />
           <Text style={s.small}>Maple Online School</Text>
         </Tap>

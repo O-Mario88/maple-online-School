@@ -175,10 +175,24 @@ export function removeRow<T>(rows: readonly T[], index: number): T[] {
   return rows.filter((_, i) => i !== index);
 }
 
-/** The subjects whose name contains the query, without those already chosen. */
+/** A subject without the level a board names it by: Principal and Core Mathematics are Mathematics (the API's subject_family). */
+const BY_LEVEL = /^(core|essential|principal|subsidiary)\s+/i;
+const plainName = (name: string) => name.trim().replace(BY_LEVEL, '');
+
+/**
+ * The curriculum's subjects a tutor chooses from: one name for a subject the boards name by level, since a tutor of
+ * Principal Mathematics is offered wherever Mathematics is asked for.
+ */
+export function tutorSubjects(all: readonly string[]): string[] {
+  const listed = new Set(all.map((s) => s.toLowerCase()));
+  return [...new Set(all.map((s) => (listed.has(plainName(s).toLowerCase()) ? plainName(s) : s)))].sort((a, b) => a.localeCompare(b));
+}
+
+/** The subjects whose name contains the query (typed with or without a level), without those already chosen. */
 export function matchingSubjects(all: readonly string[], query: string, chosen: readonly string[]): string[] {
-  const q = query.trim().toLowerCase();
-  return all.filter((s) => !chosen.includes(s) && s.toLowerCase().includes(q));
+  const typed = query.trim().toLowerCase();
+  const plain = plainName(typed);
+  return all.filter((s) => !chosen.includes(s) && (s.toLowerCase().includes(typed) || s.toLowerCase().includes(plain)));
 }
 
 export interface Choice<K extends string = string> {

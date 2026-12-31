@@ -143,7 +143,7 @@ func TestReturnedWorkIsTheLearnersToDoAndNobodyWaitsToMarkIt(t *testing.T) {
 		t.Errorf("returned work is closed: %v %v", work["closed"], work["editable"])
 	}
 	_, page := m.Call(m.teacher, http.MethodGet, fmt.Sprintf("/api/v1/teacher/grading/?assignment=%d", m.work), nil)
-	if counts := page["counts"].(map[string]any); counts["to_grade"] != 1.0 || counts["total"] != 2.0 {
+	if counts := page["counts"].(map[string]any); counts["to_grade"] != 1.0 || counts["waiting"] != 1.0 || counts["total"] != 2.0 {
 		t.Errorf("waiting to be marked: %v", counts)
 	}
 	// Parents hear that it came back, not what the teacher wrote to the learner.

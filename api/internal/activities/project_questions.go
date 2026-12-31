@@ -88,13 +88,29 @@ func (s *store) askContribution(ctx context.Context, p Place, id int64, text str
 // tellTeamsTeacher tells whoever marks the project that a member has asked, without saying who or what: a notice can be
 // read over a shoulder.
 func tellTeamsTeacher(ctx context.Context, w teamWork) error {
+	return notifyMarkers(ctx, w, "Who did what: ", "A member of a group asks you to check the record of who did what. Answer before you assess the group.")
+}
+
+// tellMarkers tells whoever marks the project that the team has something waiting for them.
+func tellMarkers(ctx context.Context, w teamWork, title, did string) error {
+	who := w.team.Name
+	if w.activity.Project.Grouping != "group" || who == "" {
+		name, err := w.q.UserFullName(ctx, w.learner)
+		if err != nil {
+			return fmt.Errorf("who handed it in: %w", err)
+		}
+		who = name
+	}
+	return notifyMarkers(ctx, w, title, who+" "+did)
+}
+
+func notifyMarkers(ctx context.Context, w teamWork, title, body string) error {
 	markers, err := w.q.ProjectMarkers(ctx, dbgen.ProjectMarkersParams{ActivityID: w.activity.ID, LearnerID: w.learner})
 	if err != nil {
 		return fmt.Errorf("who marks the project: %w", err)
 	}
 	for _, teacher := range markers {
-		if err := inbox.Notify(ctx, w.q, teacher, inbox.Note{Kind: projectNoticeKind, Title: "Who did what: " + w.activity.Title,
-			Body: "A member of a group asks you to check the record of who did what. Answer before you assess the group.", Link: projectMarkingLink}); err != nil {
+		if err := inbox.Notify(ctx, w.q, teacher, inbox.Note{Kind: projectNoticeKind, Title: title + w.activity.Title, Body: body, Link: projectMarkingLink}); err != nil {
 			return err
 		}
 	}

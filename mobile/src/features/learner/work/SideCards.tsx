@@ -11,7 +11,7 @@ import { SendWork } from './SendWork';
 import type { Workspace } from './useWorkspace';
 import { card } from './work-style';
 import { WorkButton } from './WorkButton';
-import { clockText, type PageTab, sizeText, tabFor, type WorkFile, type WorkTab } from './workspace';
+import { clockText, type PageTab, sizeText, tabFor, takesViva, type WorkFile, type WorkTab } from './workspace';
 
 const STATES = {
   due: { label: 'Not started', color: Maple.navy, background: Maple.blueSelected },
@@ -57,7 +57,7 @@ export function ChecklistCard({ s, tab, onTab, onWork }: SideProps & { tab: Page
       </View>
       {work.editable ? (
         <View style={[card.line, styles.buttons]}>
-          <WorkButton label={recorded ? 'Record viva again' : 'Record viva'} icon="mic" onPress={() => onWork('viva')} />
+          {takesViva(work) ? <WorkButton label={recorded ? 'Record viva again' : 'Record viva'} icon="mic" onPress={() => onWork('viva')} /> : null}
           {tab === 'submit' ? <SendWork s={s} /> : <WorkButton label="Submit assignment" icon="uploadTray" disabled={!s.canSubmit} onPress={() => onTab('submit')} />}
         </View>
       ) : null}

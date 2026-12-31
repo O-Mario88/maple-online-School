@@ -7,6 +7,7 @@ import {
   resourceLabel,
   reviewProblem,
   schemeLine,
+  schemeToPlan,
   STATUS,
   toWeekInputs,
   toggleId,
@@ -70,6 +71,15 @@ describe('groupSchemes', () => {
     const mine = summary({ id: 3, status: 'submitted' });
     const other = summary({ id: 4, mine: false, status: 'approved' });
     expect(groupSchemes([other, mine, waiting])).toEqual({ waiting: [waiting], mine: [mine], school: [other] });
+  });
+});
+
+describe('schemeToPlan', () => {
+  it('is the teacher’s own latest scheme, before one waiting for approval, and none when they have none', () => {
+    const [old, latest, sent] = [summary({ id: 3 }), summary({ id: 5, status: 'approved' }), summary({ id: 9, status: 'submitted' })];
+    expect(schemeToPlan([old, sent, latest, summary({ id: 12, mine: false })])).toBe(5);
+    expect(schemeToPlan([sent])).toBe(9);
+    expect(schemeToPlan([summary({ mine: false })])).toBeNull();
   });
 });
 

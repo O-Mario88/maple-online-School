@@ -51,7 +51,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathAssignments+"{ref}/uploads/{upload}/", h.openUpload)
 		r.Delete(pathAssignments+"{ref}/uploads/{upload}/", h.removeUpload)
 		r.Get(pathAssignments+"{ref}/files/{key}/", h.openFile)
+		r.Get(pathAssignments+"{ref}/attempts/{n}/files/{key}", h.openAttemptFile)
 		r.Get(pathSubmissions+"{id}/files/{key}", h.openSubmittedFile)
+		r.Get(pathSubmissions+"{id}/attempts/{n}/files/{key}", h.openTeacherAttemptFile)
 		r.Get(pathSubmissions+"{id}/returns/{return}/files/{key}", h.openReturnedFile)
 	})
 }

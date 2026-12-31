@@ -5,7 +5,6 @@
  * documents, who has it and its audit trail). Also the periods the date box offers, and the CSV of the tab shown.
  */
 import { monthRanges } from '@/features/command/invoices/invoices-data';
-import type { CaseAction } from '@/features/command/logic/trust';
 import { type CaseDetail, type HubDetail, type HubRow, inRange, type TrustHubDesign } from '@/features/command/views/TrustHubViews';
 import type { HubCase } from '@/mock/command-center/trust';
 
@@ -157,13 +156,6 @@ export function trustHubDesign(
     caseDetails: Object.fromEntries(api.cases.map((c) => [c.ref, caseDetail(c)])),
     ranges: ranges(api),
   };
-}
-
-/** What Hide Content and Dismiss Report on a School Network post ask the network's moderation for; null for the rest. */
-export function networkDecision(action: CaseAction): 'remove' | 'publish' | null {
-  if (action === 'remove') return 'remove';
-  if (action === 'dismiss') return 'publish';
-  return null;
 }
 
 const cell = (v: string | number) => {

@@ -264,7 +264,7 @@ func tellTeachers(ctx context.Context, tx pgx.Tx, parent, child int64, name, rea
 			continue
 		}
 		told[p.teacher] = true
-		if err := inbox.Notify(ctx, dbgen.New(tx), p.teacher, inbox.Note{Kind: "attendance", Title: title, Body: "From their parent. " + said, Link: "/teach/learners"}); err != nil {
+		if err := inbox.Notify(ctx, dbgen.New(tx), p.teacher, inbox.Note{Kind: "attendance", Title: title, Body: "From their parent. " + said, Link: "/teach/attendance"}); err != nil {
 			return err
 		}
 	}

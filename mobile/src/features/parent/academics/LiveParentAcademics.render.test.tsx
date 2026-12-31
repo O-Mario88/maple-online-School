@@ -180,7 +180,7 @@ describe('LiveParentAcademics', () => {
 
     expect(await screen.findByText('No earlier report cards on Maple.')).toBeTruthy();
     expect(screen.getByText('No teacher has written yet.')).toBeTruthy();
-    expect(screen.getByLabelText('Mathematics: 60%')).toBeTruthy();
+    expect(screen.getByText('60%')).toBeTruthy();
     expect(screen.queryByLabelText('Marked script with the teacher\'s notes')).toBeNull();
     await fireEvent.press(screen.getByText('Download Report Card'));
     expect(mockSave).not.toHaveBeenCalled();
@@ -189,7 +189,7 @@ describe('LiveParentAcademics', () => {
     expect(await screen.findByText('What the teacher said')).toBeTruthy();
     expect(screen.getByText('Marked by')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Close'));
-    await fireEvent.press(screen.getByLabelText(/^Next worksheet/));
+    await fireEvent.press(screen.getByText('Next worksheet'));
     expect(await screen.findByText('Show your working.')).toBeTruthy();
     expect(router.push).not.toHaveBeenCalled();
   });

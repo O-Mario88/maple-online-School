@@ -76,6 +76,16 @@ func (q *Queries) ApproveItemPlacement(ctx context.Context, arg ApproveItemPlace
 	return err
 }
 
+const carryLibraryApproval = `-- name: CarryLibraryApproval :exec
+SELECT carry_library_approval($1::uuid)
+`
+
+// The approved class, topic and outcomes become the item's curriculum review, unless a person has made one.
+func (q *Queries) CarryLibraryApproval(ctx context.Context, itemID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, carryLibraryApproval, itemID)
+	return err
+}
+
 const classLevelVersion = `-- name: ClassLevelVersion :one
 SELECT cv.id FROM curriculum_classlevel cl
 JOIN curriculum_curriculumversion cv ON cv.education_level_id = cl.level_id AND cv.status IN ('approved', 'active')

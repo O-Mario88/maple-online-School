@@ -14,9 +14,9 @@ var coverageStatuses = []string{"available", "partial", "under_review", "require
 
 // The kinds that teach an outcome, practise it and assess it (§57).
 var (
-	teachingKinds   = []string{"books", "notes", "videos", "assignments", "assessments"}
+	teachingKinds   = []string{"books", "notes", "videos", "assignments"}
 	practiceKinds   = []string{"exercises", "paper_questions"}
-	assessmentKinds = []string{"integration", "projects", "practicals"}
+	assessmentKinds = []string{"integration", "projects", "practicals", "assessments"}
 )
 
 // stateRank orders a resource's states: counted (full, partial) above waiting (review, update) above draft.
@@ -184,8 +184,9 @@ func coversAll(outcomes []coverageOutcome, covered []int64) bool {
 	return true
 }
 
-// outcomeOf counts the counted resources that teach, practise and assess an outcome.
-func outcomeOf(o coverageOutcome, kinds map[string]map[string]*coverageResource, learners int64) OutcomeCoverage {
+// outcomeOf counts the counted resources that teach, practise and assess an outcome. It is covered when there is one of
+// each; a purpose none of whose kinds applies to the topic is not asked for.
+func outcomeOf(o coverageOutcome, kinds map[string]map[string]*coverageResource, learners int64, cells []CoverageCell) OutcomeCoverage {
 	out := OutcomeCoverage{ID: o.ID, Code: o.Code, Description: o.Description, LearnersWithEvidence: learners}
 	for kind, resources := range kinds {
 		for _, r := range resources {
@@ -207,7 +208,16 @@ func outcomeOf(o coverageOutcome, kinds map[string]map[string]*coverageResource,
 		}
 	}
 	out.Missing = out.Resources+out.Practice+out.Assessments == 0
+	met := func(count int, kinds []string) bool { return count > 0 || !anyApplies(cells, kinds) }
+	out.Covered = !out.Missing && met(out.Resources, teachingKinds) && met(out.Practice, practiceKinds) && met(out.Assessments, assessmentKinds)
 	return out
+}
+
+// anyApplies is whether any of the kinds applies to the topic.
+func anyApplies(cells []CoverageCell, kinds []string) bool {
+	return slices.ContainsFunc(cells, func(c CoverageCell) bool {
+		return c.Status != "not_applicable" && slices.Contains(kinds, c.Kind)
+	})
 }
 
 // buildTopics is every topic's row of the matrix and its outcomes, in the topics' order.
@@ -228,7 +238,7 @@ func buildTopics(topics []coverageTopic, outcomes map[int64][]coverageOutcome, s
 			row.Cells = append(row.Cells, cell)
 		}
 		for _, o := range outcomes[t.ID] {
-			row.Outcomes = append(row.Outcomes, outcomeOf(o, merged[t.ID], evidence[o.ID]))
+			row.Outcomes = append(row.Outcomes, outcomeOf(o, merged[t.ID], evidence[o.ID], row.Cells))
 		}
 		out = append(out, row)
 	}

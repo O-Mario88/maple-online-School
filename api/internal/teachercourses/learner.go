@@ -105,7 +105,9 @@ type viewer struct {
 // asked is the course a request names, as admit weighs it.
 type asked struct {
 	course, teacher, price int64
-	status, enrol          string
+	enrol                  string
+	// live is a course learners may take: published, and so while a later change to its words is checked.
+	live bool
 	// curriculum is the code of the one its listing is for; neutral is for any.
 	curriculum string
 	neutral    bool
@@ -117,9 +119,9 @@ func findAsked(ctx context.Context, tx pgx.Tx, what string, id int64) (asked, er
 		course = `(SELECT m.course_id FROM teacher_course_lessons l JOIN teacher_course_modules m ON m.id = l.module_id WHERE l.id = $1)`
 	}
 	var a asked
-	err := tx.QueryRow(ctx, `SELECT c.id, c.teacher_id, c.price_ugx, c.status, c.enrol, COALESCE(t.code, ''), COALESCE(i.curriculum_neutral, false)
+	err := tx.QueryRow(ctx, `SELECT c.id, c.teacher_id, c.price_ugx, (c.status = 'published' OR c.status = 'review' AND c.approved IS NOT NULL), c.enrol, COALESCE(t.code, ''), COALESCE(i.curriculum_neutral, false)
 		FROM teacher_courses c LEFT JOIN catalogue_items i ON i.id = c.item_id LEFT JOIN curriculum_curriculumtrack t ON t.id = i.curriculum_id
-		WHERE c.id = `+course, id).Scan(&a.course, &a.teacher, &a.price, &a.status, &a.enrol, &a.curriculum, &a.neutral)
+		WHERE c.id = `+course, id).Scan(&a.course, &a.teacher, &a.price, &a.live, &a.enrol, &a.curriculum, &a.neutral)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, errNotOpen
 	}
@@ -142,7 +144,7 @@ func admit(ctx context.Context, tx pgx.Tx, what string, id int64) (int64, viewer
 		who.preview = true
 		return a.course, who, nil
 	}
-	if user.Role != learnerRole || a.status != "published" {
+	if user.Role != learnerRole || !a.live {
 		return 0, who, errNotOpen
 	}
 	if a.enrol == "invite" {
@@ -212,9 +214,11 @@ func (h *Handler) coursePage(ctx context.Context, tx pgx.Tx, course int64, who v
 	out := learnerCourse{ID: course, Cohort: learnerCohort{Faces: []string{}}, Badges: []struct{}{}, Photos: learnerPhotos{Lessons: []string{}}, Modules: []learnerModule{}}
 	var cover *int64
 	outcomes := []string{}
-	if err := tx.QueryRow(ctx, `SELECT c.title, c.subject, COALESCE(cl.name, c.board), c.description, c.cover_file_id,
+	if err := tx.QueryRow(ctx, `SELECT CASE WHEN $2 THEN c.title ELSE COALESCE(c.approved->>'title', c.title) END, CASE WHEN $2 THEN c.subject ELSE COALESCE(c.approved->>'subject', c.subject) END,
+		COALESCE(cl.name, CASE WHEN $2 THEN c.board ELSE COALESCE(c.approved->>'board', c.board) END),
+		CASE WHEN $2 THEN c.description ELSE COALESCE(c.approved->>'description', c.description) END, c.cover_file_id,
 		ARRAY(SELECT text FROM teacher_course_objectives o WHERE o.course_id = c.id ORDER BY o.position, o.id)
-		FROM teacher_courses c LEFT JOIN curriculum_classlevel cl ON cl.id = c.class_level_id WHERE c.id = $1`, course).
+		FROM teacher_courses c LEFT JOIN curriculum_classlevel cl ON cl.id = c.class_level_id WHERE c.id = $1`, course, who.preview).
 		Scan(&out.Title, &out.Subject, &out.Level, &out.Description, &cover, &outcomes); err != nil {
 		return out, fmt.Errorf("the course: %w", err)
 	}

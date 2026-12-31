@@ -162,6 +162,24 @@ export const parent = {
     },
   } as ParentFeesData,
   term: 'Term 2, 2026',
+  week: {
+    title: 'This week at school',
+    subtitle: 'Daniel Okello · Mon, 26 Oct 2026 to Sun, 1 Nov 2026',
+    learning: [
+      { label: 'Lessons attended', value: '4 of 5' },
+      { label: 'Work handed in', value: '3 of 4' },
+      { label: 'Marked this week', value: '18/20 in Algebra Test' },
+      { label: 'New skills', value: 'Fractions' },
+    ],
+    comingUp: [
+      { label: 'Algebra Worksheet', value: 'Due Fri' },
+      { label: 'Parent–Teacher Meeting', value: 'Tue, 3:00 PM' },
+    ],
+    others: [
+      { from: '2026-10-19', label: '19 to 25 Oct 2026' },
+      { from: '2026-10-12', label: '12 to 18 Oct 2026' },
+    ],
+  },
   academics: {
     subjects: [
       { subject: 'Mathematics', score: 86, delta: 12, tone: 'blue', icon: 'calculator' },
@@ -349,6 +367,12 @@ export const parent = {
       { name: 'Mr. Okello J.', detail: 'Science • Daniel (O-Level)', avatar: face.okello },
       { name: 'Mrs. A. Nakato', detail: 'English • Grace (Primary 6)', avatar: face.nakato },
       { name: 'Mr. Kato P.', detail: 'Class Teacher • Samuel (S.2)', avatar: face.kato },
+    ],
+    contacts: [
+      { thread: 'sarah', name: 'Ms. Sarah N.', detail: 'Mathematics', child: 'Daniel', school: 'Maple Online School', avatar: face.sarah },
+      { thread: 'okello', name: 'Mr. Okello J.', detail: 'Science', child: 'Daniel', school: 'Maple Online School', avatar: face.okello },
+      { thread: 'nakato', name: 'Mrs. A. Nakato', detail: 'English', child: 'Grace', school: 'Maple Online School', avatar: face.nakato },
+      { thread: 'kato', name: 'Mr. Kato P.', detail: 'Class teacher', child: 'Samuel', school: 'Maple Online School', avatar: face.kato },
     ],
     helpArt: require('@/assets/images/mock/pp-help-art.png') as Photo,
   },

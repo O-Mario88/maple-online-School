@@ -362,11 +362,10 @@ func run() error {
 		return fmt.Errorf("teacher workspace suite: %w", err)
 	}
 	fmt.Printf("Stored %d Teacher Portal workspace modules and %d teacher site_assets.\n", tMods, tAssets)
-	clsAssets, err := seedSharedPublicPages(ctx, pool, exported, *appRoot)
-	if err != nil {
+	if err := seedSharedPublicPages(ctx, pool, exported); err != nil {
 		return fmt.Errorf("shared public pages: %w", err)
 	}
-	fmt.Printf("Stored shared Checkout, Report Concern, and Live Classroom (%d classroom site_assets).\n", clsAssets)
+	fmt.Println("Stored shared Checkout and Report Concern.")
 	if err := seedFeedbackTeacher(ctx, pool, exported); err != nil {
 		return fmt.Errorf("the marked assignment's teacher: %w", err)
 	}

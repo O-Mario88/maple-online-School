@@ -240,7 +240,7 @@ SELECT EXISTS (
 -- name: TeamsWaiting :many
 -- Teams waiting for the teacher who created or set their project: a proposal to approve, milestones to review, or a final
 -- report to assess, oldest first.
-SELECT t.id, t.name, t.status, a.id AS activity_id, a.title, cl.name::text AS class_name, s.name::text AS subject_name,
+SELECT t.id, t.name, t.status, a.id AS activity_id, a.title, a.due_at, cl.name::text AS class_name, s.name::text AS subject_name,
        coalesce((SELECT string_agg(u.full_name, ', ' ORDER BY u.full_name) FROM project_team_members m
                  JOIN accounts_user u ON u.id = m.learner_id WHERE m.team_id = t.id), '')::text AS members,
        (SELECT count(*) FROM project_milestone_work w WHERE w.team_id = t.id AND w.status = 'submitted')::int AS milestones_waiting,

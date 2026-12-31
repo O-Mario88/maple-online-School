@@ -14,9 +14,10 @@ func TestAssess(t *testing.T) {
 		level   string
 		reasons []string
 	}{
-		{"nothing recorded yet", Signals{}, LevelOK, nil},
+		{"nothing recorded yet", Signals{}, LevelUnknown, nil},
 		{"doing well", Signals{DaysMarked: 20, DaysAttended: 19, WorkSet: 4, WorkDone: 4, Average: pct(0.78)}, LevelOK, nil},
-		{"too few days to judge attendance", Signals{DaysMarked: 2, DaysAttended: 0}, LevelOK, nil},
+		{"too few days to judge attendance", Signals{DaysMarked: 2, DaysAttended: 0}, LevelUnknown, nil},
+		{"work handed in and not marked yet", Signals{WorkSet: 1, WorkDone: 1}, LevelOK, nil},
 		{"often absent", Signals{DaysMarked: 4, DaysAttended: 1}, LevelHigh, []string{"Attended 1 of the last 4 school days"}},
 		{"sometimes absent", Signals{DaysMarked: 20, DaysAttended: 17}, LevelMedium, []string{"Attended 17 of the last 20 school days"}},
 		{"struggling with marks", Signals{Average: pct(0.32)}, LevelHigh, []string{"Averaging 32% on marked work"}},
@@ -41,7 +42,7 @@ func TestAssess(t *testing.T) {
 }
 
 func TestLevelsSortMostUrgentFirst(t *testing.T) {
-	if !(rank(LevelHigh) < rank(LevelMedium) && rank(LevelMedium) < rank(LevelOK)) {
-		t.Error("high, then medium, then ok")
+	if !(rank(LevelHigh) < rank(LevelMedium) && rank(LevelMedium) < rank(LevelUnknown) && rank(LevelUnknown) < rank(LevelOK)) {
+		t.Error("high, then medium, then those there is too little to go on for, then ok")
 	}
 }

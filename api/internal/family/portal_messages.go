@@ -37,6 +37,8 @@ type ParentChatMessage struct {
 	// By names a writer who is neither the parent nor the teacher (the child, another parent) in a conversation
 	// from a teacher's page; From is then "child" or "family".
 	By string `json:"by,omitempty"`
+	// Thread is the conversation a sent message is in, which a first message has just started.
+	Thread string `json:"thread,omitempty"`
 }
 
 type ParentMessageThread struct {
@@ -119,6 +121,7 @@ type ParentMessagesResponse struct {
 	Meetings         []ParentMeeting                `json:"meetings"`
 	Announcements    []ParentAnnouncement           `json:"announcements"`
 	Teachers         []ParentTeacherSummary         `json:"teachers"`
+	Contacts         []ParentContact                `json:"contacts"`
 	HelpArt          string                         `json:"help_art"`
 }
 
@@ -130,6 +133,14 @@ type SendParentMessageInput struct {
 }
 
 func (in SendParentMessageInput) hasFile() bool { return in.Media != "" || in.FileName != "" }
+
+// file is what the parent sends with the message, or nil.
+func (in SendParentMessageInput) file() *messages.SentFile {
+	if !in.hasFile() {
+		return nil
+	}
+	return &messages.SentFile{Media: in.Media, Name: in.FileName}
+}
 
 // errNowhereForFile is a file sent where no teacher would receive it.
 var errNowhereForFile = errors.New("this conversation carries no files")
@@ -253,6 +264,10 @@ func (s *PostgresStore) ParentMessages(ctx context.Context, userID int64) (Paren
 	if err := s.loadDirect(ctx, userID, &resp); err != nil {
 		return resp, err
 	}
+	if resp.Contacts, err = s.loadContacts(ctx, userID); err != nil {
+		return resp, err
+	}
+	resp.Teachers = withContactTeachers(resp.Teachers, resp.Contacts)
 	if len(resp.Teachers) > 0 {
 		resp.Booking.Teacher = resp.Teachers[0].Name
 	}
@@ -307,6 +322,9 @@ func (s *PostgresStore) ParentMessages(ctx context.Context, userID int64) (Paren
 func (s *PostgresStore) SendParentMessage(ctx context.Context, userID int64, threadKey string, in SendParentMessageInput) (ParentChatMessage, error) {
 	if id, ok := directID(threadKey); ok {
 		return s.sendDirect(ctx, userID, id, in)
+	}
+	if staff, child, ok := newID(threadKey); ok {
+		return s.startConversation(ctx, userID, staff, child, in)
 	}
 	if in.hasFile() {
 		return ParentChatMessage{}, errNowhereForFile
