@@ -132,7 +132,7 @@ The second row is lower because a new case was mostly written down when somethin
 | `npm run check:no-mock` | passes |
 | `npm run test:real` | 53 pass, 4 skipped, none fail, in 3 hours 36 minutes on `af78be10`. The four skipped are the keyboard check and three widths, which run only with `AUDIT_EXTRA=1` |
 | `npm run test:nav` | on `52c53236`: 61 pass, 418 skipped, 16 fail. All 16 are the pictures below |
-| `npm run test:visual` | on `52c53236`: 8 pass, 16 fail. Each was looked at: 15 are changes Edwin approved since the picture was taken, and one was a real fault, the four tiles of the teacher's phone home in one long column. It is fixed (`3cd17958`) |
+| `npm run test:visual` | on `52c53236`: 8 pass, 16 fail. Each was looked at: 15 are changes Edwin approved since the picture was taken, and one was a real fault, the four tiles of the teacher's phone home in one long column. It is fixed (`3cd17958`). On 31 December the 16 pictures were taken again and looked at, and all 24 pass |
 
 These suites pass and the journey still fails. They test parts, and most faults lie between the parts.
 
