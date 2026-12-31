@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, SOFT, type Tone, WHITE } from '@/features/portal/tokens';
+import type { LearnerPlans } from '@/lib/school/learner-plans';
 import { type SchoolLearners, useSampleLearners } from '@/lib/school/learners';
 import type { RosterDesign } from '@/lib/school/roster-import';
 import { toast } from '@/lib/toast';
@@ -23,12 +24,12 @@ export interface RosterData {
   me: AdminMe;
   roster: Roster;
   /** Learners in your school, in design builds; the real page passes the card on the API instead. */
-  schoolLearners?: SchoolLearners;
+  schoolLearners?: SchoolLearners & Pick<LearnerPlans, 'plans'>;
 }
 
 /** Design builds: the learners card on the sample. */
-function SampleLearners({ sample, phone = false }: { sample: SchoolLearners; phone?: boolean }) {
-  const desk = useSampleLearners(sample);
+function SampleLearners({ sample, phone = false }: { sample: SchoolLearners & Pick<LearnerPlans, 'plans'>; phone?: boolean }) {
+  const desk = useSampleLearners(sample, sample.plans);
   return <SchoolLearnersCard desk={desk} phone={phone} print={(badges) => toast(`A sheet of ${badges.length === 1 ? '1 badge' : `${badges.length} badges`} to print is saved.`)} />;
 }
 

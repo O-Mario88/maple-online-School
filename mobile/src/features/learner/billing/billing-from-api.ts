@@ -70,7 +70,8 @@ export function billingFromApi(input: BillingInput): Hub {
   const purchases: PurchaseRow[] = input.purchases.map((p) => ({
     id: p.id,
     title: p.title,
-    amount: p.amount_ugx,
+    amount: p.amount,
+    currency: p.currency,
     date: kampalaDay(p.date),
     method: p.method,
     icon: PURCHASE_ICON[p.kind],

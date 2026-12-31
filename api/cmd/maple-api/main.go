@@ -602,7 +602,7 @@ func payments(c config.Finance) finance.Payments {
 	p := finance.Payments{WebhookSecret: c.WebhookSecret, Providers: map[string]finance.Provider{}}
 	if c.Sandbox {
 		slog.Warn("FINANCE_SANDBOX is on: mobile money and card payments are simulated")
-		for _, method := range []string{"mtn_momo", "airtel_money", "card"} {
+		for _, method := range []string{"mtn_momo", "airtel_money", "mpesa", "card"} {
 			p.Providers[method] = finance.Sandbox{}
 		}
 	}

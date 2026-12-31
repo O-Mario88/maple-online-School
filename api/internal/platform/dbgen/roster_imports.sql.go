@@ -186,6 +186,29 @@ func (q *Queries) EnrolImportedLearner(ctx context.Context, arg EnrolImportedLea
 	return err
 }
 
+const keepParentPhone = `-- name: KeepParentPhone :exec
+INSERT INTO school_parent_phones (school_id, learner_id, phone, set_by) VALUES ($1, $2, $3, $4)
+ON CONFLICT (school_id, learner_id) DO UPDATE SET phone = EXCLUDED.phone, set_by = EXCLUDED.set_by, set_at = now()
+`
+
+type KeepParentPhoneParams struct {
+	SchoolID  int64
+	LearnerID int64
+	Phone     string
+	SetBy     pgtype.Int8
+}
+
+// The parent's number an imported row gave, for asking them to pay their child's plan.
+func (q *Queries) KeepParentPhone(ctx context.Context, arg KeepParentPhoneParams) error {
+	_, err := q.db.Exec(ctx, keepParentPhone,
+		arg.SchoolID,
+		arg.LearnerID,
+		arg.Phone,
+		arg.SetBy,
+	)
+	return err
+}
+
 const markRosterRowImported = `-- name: MarkRosterRowImported :exec
 UPDATE roster_import_rows SET state = 'imported', person_id = $3 WHERE import_id = $1 AND n = $2
 `

@@ -512,7 +512,7 @@ For each fault: write the failing test, make the change, run the test, then repe
 - Failing test first: browser
 - Needs a picture approved by Edwin before the page changes
 - Then repeat: SQ02, SQ03, SQ04, SQ05
-- Result of the repeat: repeated in part, 2026-12-31 (7f8e36b0). Tessa invited Diana with a purpose and something to do instead. Diana said no, could still join until the last day, joined, and left again from Squad options. Asking to join a squad isn't built: it needs a drawing.
+- Result of the repeat: repeated: passed, 2026-12-31 (659d7368). Tessa invited Diana with a purpose and something to do instead. Diana said no, could still join until the last day, joined, and left again from Squad options. Asking to join is built since (659d7368): Sarah pressed Ask to join on Audit Fractions in Discover Squads, took it back, and asked again. Tessa was told, saw Sarah under Asking to join on the squad's Members tab, and added them. Sarah was told, and the squad opens.
 
 ### A45. A finished practice paper cannot be opened again, has no worked solutions, and gives the wrong size
 

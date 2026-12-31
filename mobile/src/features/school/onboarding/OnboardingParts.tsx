@@ -192,8 +192,8 @@ export function Preview({ p, style }: { p: Profile; style?: StyleProp<ViewStyle>
   );
 }
 
-/** A numbered step heading for the step 2–4 cards. */
-function StepHead({ n, title, body }: { n: number; title: string; body: string }) {
+/** A numbered step heading for the step 2–5 cards. */
+export function StepHead({ n, title, body }: { n: number; title: string; body: string }) {
   return (
     <View style={styles.stepHead}>
       <View style={styles.stepBadge}>

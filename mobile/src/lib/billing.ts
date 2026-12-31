@@ -34,6 +34,8 @@ export interface Purchase {
   id: string;
   title: string;
   amount: number;
+  /** The money it was paid in, where that isn't Uganda shillings. */
+  currency?: string;
   date: string;
   method: string;
 }
@@ -46,7 +48,7 @@ export function receiptText(p: Purchase, name: string): string {
     `Billed to ${name}`,
     '',
     p.title,
-    `Amount: ${formatMoney(p.amount, 'UGX')}`,
+    `Amount: ${formatMoney(p.amount, p.currency ?? 'UGX')}`,
     `Paid with ${p.method} on ${p.date}`,
     'Status: Paid',
   ].join('\n');

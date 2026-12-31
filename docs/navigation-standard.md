@@ -172,7 +172,9 @@ A reorganization is a visible change, so it needs approval before it is built.
 - A learner's school fees show only when they have a school context. Everything else in the learner menu is the
   same in both contexts.
 - **Two parents, two menus (Edwin, 18 Dec 2026).** A school learner's parent pays the school; an independent
-  learner's parent pays Maple. Which one a parent is follows the chosen child, as the API says
+  learner's parent pays Maple. That is about fees and menus: a school learner's own Maple plan is also paid by their
+  parent, from the parent's phone, when the school asks from School Onboarding or Rosters (Edwin, 31 Dec 2026). It adds
+  nothing to either menu. Which one a parent is follows the chosen child, as the API says
   (`parent_context.kind`). Every parent page, the parent home, the phone bar, More and the top bar's search draw
   that parent's menu. Each page keeps its own approved look (the white portal sidebar, or the home's navy one).
   Until the API answers, a page shows the sidebar it was drawn with.

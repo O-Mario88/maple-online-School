@@ -11,6 +11,7 @@ import { BLUE, BODY, LINE, NAVY, WHITE } from '@/features/portal/tokens';
 import type { LearnersDesk, NewBadge, SchoolLearner } from '@/lib/school/learners';
 
 import { Cell, type Column, DataTable, MiniBtn, Search } from '../kit/AdminKit';
+import { AskParentBox } from '../plans/PlanBoxes';
 import { InviteBox } from './InviteBox';
 import { BadgeBox, PrintBadgesBox, PutInClassBox } from './LearnerBoxes';
 import { EndLinkBox, LeaveBox } from './LeavingBoxes';
@@ -24,11 +25,12 @@ const LEAVE: Pick = { key: 'leave', label: 'Transfer or withdraw', icon: 'logout
 const ACTIONS: readonly Pick[] = [
   { key: 'class', label: 'Put in a class', icon: 'people' },
   { key: 'badge', label: 'Sign-in badge', icon: 'qr' },
+  { key: 'pay', label: 'Ask the parent to pay', icon: 'mail' },
   { key: 'link', label: 'End a parent’s link', icon: 'unlink' },
   LEAVE,
 ];
 const LEARNER_BOXES = { class: PutInClassBox, link: EndLinkBox, leave: LeaveBox };
-type LearnerBox = keyof typeof LEARNER_BOXES | 'badge';
+type LearnerBox = keyof typeof LEARNER_BOXES | 'badge' | 'pay';
 type Box = { kind: 'badges' | 'invite' } | { kind: LearnerBox; learner: SchoolLearner };
 
 /** What the school can do for a learner: one who has left has only their leaving to open, where the school recorded it. */
@@ -107,7 +109,7 @@ export function SchoolLearnersCard({ desk, print, phone = false }: { desk: Learn
   const [box, setBox] = useState<Box | null>(null);
   const { page, view, setView } = desk;
   const close = () => setBox(null);
-  const OneLearner = box && 'learner' in box && box.kind !== 'badge' ? LEARNER_BOXES[box.kind] : null;
+  const OneLearner = box && 'learner' in box && box.kind !== 'badge' && box.kind !== 'pay' ? LEARNER_BOXES[box.kind] : null;
   const classes: readonly Pick[] = [{ key: '', label: 'All classes' }, { key: NO_CLASS, label: 'No class yet' }, ...(page?.streams ?? []).map((x) => ({ key: String(x.id), label: x.name }))];
   const search = <Search placeholder="Name or admission number" value={view.q} onChange={(q) => setView({ q })} style={phone ? undefined : s.search} />;
   const list = page ? (
@@ -159,6 +161,7 @@ export function SchoolLearnersCard({ desk, print, phone = false }: { desk: Learn
       <View>{list}</View>
       {OneLearner && box && 'learner' in box ? <OneLearner desk={desk} learner={box.learner} onClose={close} /> : null}
       {box?.kind === 'badge' ? <BadgeBox desk={desk} learner={box.learner} onClose={close} print={print} /> : null}
+      {box?.kind === 'pay' ? <AskParentBox calls={desk.plans} learner={box.learner} onClose={close} /> : null}
       {box?.kind === 'invite' ? <InviteBox desk={desk} onClose={close} /> : null}
       {box?.kind === 'badges' ? <PrintBadgesBox desk={desk} onClose={close} print={print} /> : null}
     </Card>

@@ -32,6 +32,8 @@ export interface PurchaseRow {
   id: string;
   title: string;
   amount: number;
+  /** The money it was paid in, where that isn't Uganda shillings. */
+  currency?: string;
   date: string;
   method: string;
   icon: Picture;

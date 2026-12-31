@@ -4,12 +4,14 @@
  * once, so they are only ever held by the box that shows them.
  */
 import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import { saveFile } from '@/lib/files/save-file';
 import { schoolDay } from '@/lib/format/dates';
+
+import { learnerPlansKey, type LearnerPlans, type PlansCalls, plansCalls } from './learner-plans';
 
 export type SchoolLearners = components['schemas']['SchoolLearners'];
 export type SchoolLearner = components['schemas']['SchoolLearner'];
@@ -64,6 +66,8 @@ export interface LearnersDesk {
   keep: (learner: number) => Promise<Refusal>;
   /** Saves the transfer letter. */
   letter: (learner: SchoolLearner) => Promise<Refusal>;
+  /** The learner's own Maple plan, paid from their parent's phone. */
+  plans: PlansCalls;
 }
 
 const SEND_FAILED = 'That didn’t go through. Please try again.';
@@ -112,6 +116,7 @@ export function useSchoolLearners(school: number): LearnersDesk {
     placeholderData: keepPreviousData,
   });
   const reload = () => client.invalidateQueries({ queryKey: learnersKey(school) });
+  const plans = useMemo(() => plansCalls(school, () => void client.invalidateQueries({ queryKey: learnerPlansKey(school) })), [client, school]);
   const at = (learner: number) => ({ params: { path: { school, learner } } });
   return {
     page: joined(list.data?.pages ?? []),
@@ -119,6 +124,7 @@ export function useSchoolLearners(school: number): LearnersDesk {
     retry: () => void list.refetch(),
     more: list.hasNextPage && !list.isFetchingNextPage ? () => void list.fetchNextPage() : undefined,
     view,
+    plans,
     setView: (v) => set((was) => ({ ...was, ...v })),
     putInClass: async (learner, stream, subjects) => {
       const { refused } = await sent(() => api.PUT('/api/v1/schools/{school}/learners/{learner}/class/', { ...at(learner), body: { stream_id: stream, subject_classes: [...subjects] } }));
@@ -182,8 +188,24 @@ export function useSchoolLearners(school: number): LearnersDesk {
 
 const SAMPLE_BADGE = { badge: 'ABCDEFGHJK23', pin: '4071' };
 
+const SAMPLE_PHONE = { phone: '+256772305418', network: 'MTN' };
+
+/** Design builds: any learner of the sample is on the Free plan, with a parent who can be asked. */
+const samplePlans = (learners: readonly SchoolLearner[], plans: LearnerPlans['plans']): PlansCalls => ({
+  load: async (id): Promise<LearnerPlans> => ({
+    currency: 'UGX',
+    closed: '',
+    plans,
+    learners: learners
+      .filter((l) => l.id === id)
+      .map((l) => ({ id, name: l.name, class: l.class, ...SAMPLE_PHONE, status: 'not_asked', reason: '', paid_until: null, plan: null, billing: null, amount: null, can_ask: true })),
+  }),
+  setPhone: async () => null,
+  ask: async () => null,
+});
+
 /** Design builds: the same list and boxes on a copy of the sample. */
-export function useSampleLearners(sample: SchoolLearners): LearnersDesk {
+export function useSampleLearners(sample: SchoolLearners, plans: LearnerPlans['plans']): LearnersDesk {
   const [learners, setLearners] = useState<readonly SchoolLearner[]>(sample.learners);
   const [view, set] = useState<LearnersView>(ALL);
   const change = (id: number, next: Partial<SchoolLearner>) => setLearners((prev) => prev.map((l) => (l.id === id ? { ...l, ...next } : l)));
@@ -200,6 +222,7 @@ export function useSampleLearners(sample: SchoolLearners): LearnersDesk {
     failed: false,
     retry: () => undefined,
     view,
+    plans: samplePlans(learners, plans),
     setView: (v) => set((was) => ({ ...was, ...v })),
     putInClass: async (id, stream, subjects) => {
       change(id, { class_id: stream, class: sample.streams.find((s) => s.id === stream)?.name ?? '', subject_classes: [...subjects] });

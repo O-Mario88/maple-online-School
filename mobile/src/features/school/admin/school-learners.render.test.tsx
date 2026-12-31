@@ -47,7 +47,8 @@ const desk = (over: Partial<LearnersDesk> = {}): LearnersDesk => ({
   page: PAGE, failed: false, retry: jest.fn(), more: jest.fn(), view: { q: '', cls: '', status: 'active' }, setView: jest.fn(),
   putInClass: jest.fn().mockResolvedValue(null), makeBadge: jest.fn().mockResolvedValue(BADGE), takeBadge: jest.fn().mockResolvedValue(null),
   makeBadges: jest.fn().mockResolvedValue({ badges: [BADGE], problem: null }),
-  invite: jest.fn().mockResolvedValue({ needs_parent: true }), endLink: jest.fn().mockResolvedValue(null), leave: jest.fn().mockResolvedValue(LEFT), keep: jest.fn().mockResolvedValue(null), letter: jest.fn().mockResolvedValue(null), ...over,
+  invite: jest.fn().mockResolvedValue({ needs_parent: true }), endLink: jest.fn().mockResolvedValue(null), leave: jest.fn().mockResolvedValue(LEFT), keep: jest.fn().mockResolvedValue(null), letter: jest.fn().mockResolvedValue(null),
+  plans: { load: jest.fn().mockResolvedValue('Not read'), setPhone: jest.fn(), ask: jest.fn() }, ...over,
 });
 const draw = (d: LearnersDesk, phone = false) => render(<SchoolLearnersCard desk={d} print={print} phone={phone} />);
 const press = (name: string) => act(async () => fireEvent.press(screen.getByRole('button', { name })));

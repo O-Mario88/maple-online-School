@@ -3,6 +3,7 @@
  * Report Cards, Library, Fees & Finance, Student Ledger, Accounting, Settings and Attendance & QR.
  * Names, dates and figures are illustrative, copied from Edwin's references.
  */
+import { parentPlanPrices } from './learner-plans';
 import type { IconName } from '@/lib/icons';
 import { Maple } from '@/constants/maple';
 
@@ -57,6 +58,7 @@ const learner = (id: number, name: string, class_id: number | null, cls: string,
 
 /** Learners in your school: the sample of the card above the import. */
 export const schoolLearners = {
+  plans: parentPlanPrices,
   counts: { learners: 5, no_class: 1, no_badge: 2 },
   streams: [p4(1, 'P4A', 'Sarah Namutebi', 38, 'Peter Kato'), p4(2, 'P4B', 'John Okello', 36, 'Peter Kato'), p4(3, 'P4C', 'Grace Auma', 40, 'Peter Kato')],
   learners: [

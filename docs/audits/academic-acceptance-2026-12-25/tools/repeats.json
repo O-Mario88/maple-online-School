@@ -150,10 +150,10 @@
   "note": "Tessa planned a squad session on the page, moved it, and it opened at its time. Sarah answered in writing; the closing box named Sarah as answered and Liam and Stella as not yet; the summary reached all three. Real Teams calls wait for the Teams API."
  },
  "A44": {
-  "commit": "7f8e36b0",
-  "state": "part",
+  "commit": "659d7368",
+  "state": "passed",
   "when": "2026-12-31",
-  "note": "Tessa invited Diana with a purpose and something to do instead. Diana said no, could still join until the last day, joined, and left again from Squad options. Asking to join a squad isn't built: it needs a drawing."
+  "note": "Tessa invited Diana with a purpose and something to do instead. Diana said no, could still join until the last day, joined, and left again from Squad options. Asking to join is built since (659d7368): Sarah pressed Ask to join on Audit Fractions in Discover Squads, took it back, and asked again. Tessa was told, saw Sarah under Asking to join on the squad's Members tab, and added them. Sarah was told, and the squad opens."
  },
  "A46": {
   "commit": "8d8bfd4b",

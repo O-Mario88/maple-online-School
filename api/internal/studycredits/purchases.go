@@ -24,7 +24,7 @@ var kampala = time.FixedZone("EAT", 3*60*60)
 
 // methodNames are how the page names each way of paying; anything else is the provider's own name.
 var methodNames = map[string]string{
-	"mtn_momo": "MTN Mobile Money", "airtel_money": "Airtel Money", methodCard: "Card", creditsMethod: "Study Credits",
+	"mtn_momo": "MTN Mobile Money", "airtel_money": "Airtel Money", "mpesa": "M-Pesa", methodCard: "Card", creditsMethod: "Study Credits",
 }
 
 // Purchase is one thing bought: a study pass (paid through a provider or with Study Credits), Study Credits
@@ -34,28 +34,31 @@ type Purchase struct {
 	Kind      string `json:"kind"` // pass, credits or bootcamp
 	Title     string `json:"title"`
 	AmountUGX int64  `json:"amount_ugx"`
-	Date      string `json:"date"`
-	Method    string `json:"method"`
-	Status    string `json:"status"` // Successful or Refunded
+	// Currency and Amount are what was really paid, in whole shillings: a parent in Kenya pays Kenyan shillings.
+	Currency string `json:"currency"`
+	Amount   int64  `json:"amount"`
+	Date     string `json:"date"`
+	Method   string `json:"method"`
+	Status   string `json:"status"` // Successful or Refunded
 }
 
 // The study passes a learner paid for through a provider, the Study Credits they bought, and what they spent
 // those credits on (2005 debits naming them).
-const purchasesSQL = `SELECT id, kind, title, amount, at, method, status FROM (
+const purchasesSQL = `SELECT id, kind, title, amount, currency, CASE WHEN currency = 'UGX' THEN amount ELSE paid_minor / 100 END, at, method, status FROM (
 	SELECT 'payment:' || p.id AS id, 'pass' AS kind, COALESCE(ap.name, 'Study Pass') || ' (' || s.billing || ')' AS title,
-		p.amount_ugx AS amount, p.at, CASE WHEN p.method <> '' THEN p.method ELSE p.provider END AS method, p.status
+		p.amount_ugx AS amount, p.charged_currency AS currency, COALESCE(p.charged_minor, 0) AS paid_minor, p.at, CASE WHEN p.method <> '' THEN p.method ELSE p.provider END AS method, p.status
 	FROM maple_payments p
 	JOIN access_subscriptions s ON s.id = p.subscription_id
 	LEFT JOIN access_plans ap ON ap.id = s.plan_id
 	WHERE s.user_id = $1 AND p.status IN ('Successful', 'Refunded')
 	UNION ALL
-	SELECT 'topup:' || t.id, 'credits', 'Study Credits top-up', t.amount_ugx, COALESCE(t.settled_at, t.created_at), t.method, 'Successful'
+	SELECT 'topup:' || t.id, 'credits', 'Study Credits top-up', t.amount_ugx, 'UGX', 0, COALESCE(t.settled_at, t.created_at), t.method, 'Successful'
 	FROM study_credit_topups t
 	WHERE t.holder_id = $1 AND t.status = 'succeeded'
 	UNION ALL
 	SELECT 'credits:' || e.id,
 		CASE WHEN e.source_type = 'bootcamp_enrolment' THEN 'bootcamp' ELSE 'pass' END,
-		COALESCE(b.title, e.description), l.debit_minor, e.posted_at, '` + creditsMethod + `', 'Successful'
+		COALESCE(b.title, e.description), l.debit_minor, 'UGX', 0, e.posted_at, '` + creditsMethod + `', 'Successful'
 	FROM journal_lines l
 	JOIN journal_entries e ON e.id = l.entry_id
 	LEFT JOIN bootcamps b ON e.source_type = 'bootcamp_enrolment' AND b.id::text = split_part(e.source_id, ':', 1)
@@ -72,7 +75,7 @@ func (h *Handler) purchases(w http.ResponseWriter, r *http.Request) {
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Purchase, error) {
 		var p Purchase
 		var at time.Time
-		if err := row.Scan(&p.ID, &p.Kind, &p.Title, &p.AmountUGX, &at, &p.Method, &p.Status); err != nil {
+		if err := row.Scan(&p.ID, &p.Kind, &p.Title, &p.AmountUGX, &p.Currency, &p.Amount, &at, &p.Method, &p.Status); err != nil {
 			return p, err
 		}
 		p.Date = at.In(kampala).Format(time.DateOnly)

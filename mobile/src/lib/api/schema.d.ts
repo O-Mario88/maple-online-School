@@ -45498,6 +45498,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/learner-plans/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /** The school's learners with the Maple plan each has, and what a plan costs their parent. For the school's leaders and registrar. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only this learner */
+                    learner?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The plans */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLearnerPlans"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/learner-plans/phones/{learner}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                learner: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Keep the phone number the school asks a learner's parent on */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example 0772 410 226 */
+                        phone: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The learner as they now stand */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLearnerPlans"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/learner-plans/requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask parents to pay for their child's plan from their own phone; all of those sent or none
+         * @description The parent's network shows the request, and the parent enters their own PIN. No plan starts until the provider confirms the payment.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description These parents have agreed and have their phone and the money ready */
+                        agreed: boolean;
+                        learners: {
+                            /** Format: int64 */
+                            learner_id: number;
+                            plan: string;
+                            /** @enum {string} */
+                            billing: "Monthly" | "Termly" | "Annual";
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The requests were sent */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLearnerPlans"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description One of them can't be asked now (waiting, no_phone or paid) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The network isn't connected to Maple (no_provider) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/year-move/": {
         parameters: {
             query?: never;
@@ -77664,6 +77840,47 @@ export interface components {
                 subjects: components["schemas"]["SchoolLibraryOption"][];
             };
         };
+        SchoolLearnerPlans: {
+            /** @enum {string} */
+            currency: "UGX" | "KES";
+            /** @description Why no parent can be asked now; empty when they can */
+            closed: string;
+            plans: {
+                id: string;
+                name: string;
+                prices: {
+                    /** @enum {string} */
+                    billing: "Monthly" | "Termly" | "Annual";
+                    months: number;
+                    /** @description The percentage taken off */
+                    off: number;
+                    /** Format: int64 */
+                    amount: number;
+                }[];
+            }[];
+            learners: components["schemas"]["SchoolLearnerPlan"][];
+        };
+        SchoolLearnerPlan: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            class: string;
+            /** @description The parent's number, as +256772410226; empty when the school has none */
+            phone: string;
+            /** @description MTN, Airtel or M-Pesa */
+            network: string;
+            /** @enum {string} */
+            status: "paid" | "waiting" | "not_paid" | "not_asked" | "no_phone";
+            /** @description Why the last request wasn't paid */
+            reason: string;
+            /** Format: date */
+            paid_until: string | null;
+            plan: string | null;
+            billing: string | null;
+            /** Format: int64 */
+            amount: number | null;
+            can_ask: boolean;
+        };
         SchoolOnboardingPage: {
             school: {
                 /** Format: int64 */
@@ -77676,6 +77893,8 @@ export interface components {
                 curriculum: boolean;
                 import: boolean;
                 plan: boolean;
+                /** @description A parent has been asked to pay for a learner's own plan */
+                learners: boolean;
             };
             profile: {
                 name: string;
@@ -80145,6 +80364,16 @@ export interface components {
             title: string;
             /** Format: int64 */
             amount_ugx: number;
+            /**
+             * @description The money it was paid in
+             * @enum {string}
+             */
+            currency: "UGX" | "KES";
+            /**
+             * Format: int64
+             * @description What was paid in that money, in whole shillings
+             */
+            amount: number;
             /** Format: date */
             date: string;
             /** @description How it was paid: MTN Mobile Money, Airtel Money, Card, Study Credits or the provider's name */

@@ -13,7 +13,7 @@ type ProfileForm = components['schemas']['SchoolOnboardingProfileForm'];
 export type Onboarding = SchoolAdmin['onboarding'];
 type Profile = Onboarding['profile'];
 
-const STEP_KEYS = ['profile', 'curriculum', 'import', 'plan'] as const;
+const STEP_KEYS = ['profile', 'curriculum', 'import', 'plan', 'learners'] as const;
 
 /** A signed picture link the API gave, made absolute; none draws nothing. */
 const picture = (url: string | null | undefined, apiUrl: string) => (url ? { uri: url.startsWith('http') ? url : `${apiUrl}${url}` } : null);

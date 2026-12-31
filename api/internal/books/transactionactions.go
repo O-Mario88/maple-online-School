@@ -42,7 +42,7 @@ var (
 	// manualMethods are the ways money reaches Maple outside the gateways.
 	manualMethods = []string{"Bank Transfer", "Cash", "Mobile Money", "Cheque"}
 	// methodProvider is how the page names a payment taken through a provider, by method.
-	methodProvider = map[string]string{"mtn_momo": "Mobile Money", "airtel_money": "Airtel Money", "card": "Card"}
+	methodProvider = map[string]string{"mtn_momo": "Mobile Money", "airtel_money": "Airtel Money", "mpesa": "M-Pesa", "card": "Card"}
 )
 
 // newTxnReference is a reference for a payment a provider confirmed: TRX- and eight hex digits.

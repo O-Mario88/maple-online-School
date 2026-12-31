@@ -187,16 +187,19 @@ func (h *Handler) failOrder(ctx context.Context, id int64, reason string) {
 type storedOrder struct {
 	id, learner, amount          int64
 	plan, billing, method, phone string
-	status                       string
+	status, currency             string
+	minor                        int64
+	school                       pgtype.Int8
 }
 
 // confirmPass settles a provider's signed confirmation of a learner's pass. It answers false for a reference that
 // isn't a pass order, and changes nothing for one already settled.
 func (h *Handler) confirmPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, provider, ref string, ok bool, amount int64, currency, reason string) (bool, error) {
 	var o storedOrder
-	err := tx.QueryRow(ctx, `SELECT id, learner_id, amount_ugx, plan_id, billing, method, phone, status FROM access_pass_orders
-		WHERE provider = $1 AND provider_reference = $2 FOR UPDATE`, provider, ref).
-		Scan(&o.id, &o.learner, &o.amount, &o.plan, &o.billing, &o.method, &o.phone, &o.status)
+	err := tx.QueryRow(ctx, `SELECT id, learner_id, amount_ugx, plan_id, billing, method, phone, status,
+		currency, COALESCE(amount_minor, amount_ugx * $3), school_id FROM access_pass_orders
+		WHERE provider = $1 AND provider_reference = $2 FOR UPDATE`, provider, ref, accessMinorPerUGX).
+		Scan(&o.id, &o.learner, &o.amount, &o.plan, &o.billing, &o.method, &o.phone, &o.status, &o.currency, &o.minor, &o.school)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -211,7 +214,7 @@ func (h *Handler) confirmPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, 
 			o.id, nonEmpty(reason, "The payment didn't go through."))
 		return true, err
 	}
-	if amount != o.amount*accessMinorPerUGX || !strings.EqualFold(currency, accessCurrency) {
+	if amount != o.minor || !strings.EqualFold(currency, o.currency) {
 		return true, finance.ErrMismatch
 	}
 	return true, h.grantPass(ctx, tx, q, o, provider, ref)
@@ -254,7 +257,7 @@ func (h *Handler) grantPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, o 
 	if err != nil {
 		return err
 	}
-	if err := h.recordPassPayment(ctx, q, x, s, provider, ref, o.amount); err != nil {
+	if err := h.recordPassPayment(ctx, q, x, s, provider, ref, o); err != nil {
 		return err
 	}
 	if err := postSubscriptionPayment(ctx, tx, x, s, provider, ref, o.amount, h.now()); err != nil {
@@ -264,11 +267,16 @@ func (h *Handler) grantPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, o 
 	if !current.hasPass || current.monthly != plan.MonthlyMinor {
 		kind = "upgrade"
 	}
+	if o.school.Valid {
+		if err := tellPlanPaid(ctx, tx, q, o.learner, plan.Name, paid); err != nil {
+			return err
+		}
+	}
 	return subscriptionEvent(ctx, q, id, kind, o.amount, fmt.Sprintf("%s paid for a %s %s pass", s.Name, strings.ToLower(o.billing), plan.Name))
 }
 
 // recordPassPayment adds a learner's pass to Maple's payments.
-func (h *Handler) recordPassPayment(ctx context.Context, q *dbgen.Queries, x dbgen.LockCommandSubscriptionRow, s Subscription, gateway, gatewayRef string, amount int64) error {
+func (h *Handler) recordPassPayment(ctx context.Context, q *dbgen.Queries, x dbgen.LockCommandSubscriptionRow, s Subscription, gateway, gatewayRef string, o storedOrder) error {
 	email, err := billingEmail(ctx, q, x)
 	if err != nil {
 		return err
@@ -281,7 +289,8 @@ func (h *Handler) recordPassPayment(ctx context.Context, q *dbgen.Queries, x dbg
 		Reference: ref, At: pgtype.Timestamptz{Time: h.now(), Valid: true}, Customer: x.Name, CustomerKind: "Learner", CustomerRef: s.Reference,
 		Email: email, Type: "Subscription", Provider: nonEmpty(methodProvider[x.PayMethod], "Card"), Gateway: gateway,
 		GatewayRef: pgtype.Text{String: gatewayRef, Valid: true}, Method: x.PayMethod, Phone: x.PayPhone,
-		AmountUgx: amount, Status: txnSuccessful, SubscriptionID: pgtype.Int8{Int64: x.ID, Valid: true},
+		AmountUgx: o.amount, Status: txnSuccessful, SubscriptionID: pgtype.Int8{Int64: x.ID, Valid: true},
+		ChargedCurrency: pgtype.Text{String: o.currency, Valid: true}, ChargedMinor: pgtype.Int8{Int64: o.minor, Valid: true},
 	})
 	if err != nil {
 		return fmt.Errorf("add the pass to Maple's payments: %w", err)

@@ -11,7 +11,7 @@ import (
 
 // methodClearing is the account a payment method's money lands in; a bank or cash payment carries no gateway fee.
 var methodClearing = map[string]string{
-	"mtn_momo": MobileMoneyClearing, "airtel_money": MobileMoneyClearing, "card": CardClearing,
+	"mtn_momo": MobileMoneyClearing, "airtel_money": MobileMoneyClearing, "mpesa": MobileMoneyClearing, "card": CardClearing,
 	"bank": OperatingBank, "cash": OperatingBank,
 }
 

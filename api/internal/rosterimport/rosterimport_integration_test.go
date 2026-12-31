@@ -291,6 +291,11 @@ func TestImportingLearnersAddsThemToTheSchoolAndTheirClassThenTheImportIsDone(t 
 	if name != "Daniel Okello" || dob != "2015-03-12" || role != "student" || !enrolled {
 		t.Errorf("learner: %s %s %s enrolled=%v", name, dob, role, enrolled)
 	}
+	// The number the row gives is the one the school later asks the parent to pay on (Edwin, 31 December 2026).
+	var phone string
+	if err := w.Pool.QueryRow(t.Context(), `SELECT phone FROM school_parent_phones WHERE school_id = $1 AND learner_id = $2`, id, learner).Scan(&phone); err != nil || phone != "+256772123456" {
+		t.Errorf("the parent's number = %q (%v), want +256772123456", phone, err)
+	}
 	if o := openImport(t, w, head, id); summary(o)["ready"] != 1 || o["imported"].(float64) != 1 {
 		t.Errorf("after one: %v %v", summary(o), o["imported"])
 	}

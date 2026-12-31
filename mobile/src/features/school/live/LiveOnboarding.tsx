@@ -3,7 +3,8 @@
  * OnboardingPhone on a phone) on the school's onboarding from the Go API. Step one saves the school's details,
  * logo and banner (and creates the school for a verified school account that has none), step two records the
  * curriculum template, step three uploads the students or teachers for review in the Roster Manager or imports the
- * classes, and step four records the chosen plan. While the page loads, or when it doesn't, the frame stays and says so.
+ * classes, step four records the chosen plan, and step five asks each learner's parent to pay
+ * for the learner's own plan from their phone. While the page loads, or when it doesn't, the frame stays and says so.
  */
 import { useQueryClient } from '@tanstack/react-query';
 import { type Href, router } from 'expo-router';
@@ -26,6 +27,7 @@ import { useUnreadCount } from '@/lib/inbox/queries';
 import { pickUpload } from '@/lib/pick-file';
 import { adminMe } from '@/lib/school/admin-me';
 import { useRosterActions } from '@/lib/school/roster-import-queries';
+import { type PlansDesk, useLearnerPlans } from '@/lib/school/learner-plans';
 import { templateCsv } from '@/lib/school/roster-import';
 import { toast } from '@/lib/toast';
 
@@ -36,6 +38,15 @@ const NO_PICKER = 'Choosing a file works in the web app for now.';
 const SCHOOL_FIRST = 'Save step 1 first: Maple needs your school before the rest.';
 const SAVE_FAILED = 'Couldn’t save the file. Please try again.';
 const CLAIM_LATER = 'Claiming teachers’ existing class spaces isn’t available yet.';
+/** Before step one makes the school there is nobody to list. */
+const NO_SCHOOL_YET: PlansDesk = {
+  page: { currency: 'UGX', closed: '', plans: [], learners: [] },
+  failed: false,
+  retry: () => undefined,
+  load: async () => SCHOOL_FIRST,
+  setPhone: async () => SCHOOL_FIRST,
+  ask: async () => SCHOOL_FIRST,
+};
 const CLASSES_FILE = 'classes-template.csv';
 
 /** How the wizard shows a picture just chosen, before it is saved: the file itself on the web. */
@@ -53,6 +64,7 @@ export function LiveOnboarding({ plan }: { plan?: string }) {
   const data = page.data;
   const school = data?.school?.id ?? null;
   const roster = useRosterActions(school ?? 0);
+  const plans = useLearnerPlans(school ?? 0);
   const [pictures, setPictures] = useState<NewPictures>({});
 
   const person = useMemo(() => {
@@ -153,7 +165,7 @@ export function LiveOnboarding({ plan }: { plan?: string }) {
   }, [data, school, act, roster, client, pictures]);
 
   if (design && live) {
-    return wide ? <OnboardingDesk o={design} plan={plan} live={live} /> : <OnboardingPhone o={design} plan={plan} live={live} />;
+    return wide ? <OnboardingDesk o={design} plans={school === null ? NO_SCHOOL_YET : plans} plan={plan} live={live} /> : <OnboardingPhone o={design} plans={school === null ? NO_SCHOOL_YET : plans} plan={plan} live={live} />;
   }
   const body = page.isError ? (
     <View style={styles.state}>

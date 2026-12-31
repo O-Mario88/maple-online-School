@@ -34,7 +34,7 @@ type Handler struct {
 	pool        *pgxpool.Pool
 	requireUser func(http.Handler) http.Handler
 	now         func() time.Time
-	// providers collect payments made from Maple's payment links, by method (mtn_momo, airtel_money, card).
+	// providers collect payments made from Maple's payment links, by method (mtn_momo, airtel_money, mpesa, card).
 	providers map[string]finance.Provider
 	archive   archive.Store
 	// mail sends invoice reminders; appURL is where the app is served, for the links in them.
@@ -70,6 +70,7 @@ func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler,
 func (h *Handler) Mount(r chi.Router) {
 	h.mountInvoiceLinks(r)
 	h.mountLearnerPasses(r)
+	h.mountSchoolPasses(r)
 	h.mountAuditor(r)
 	h.mountSchoolInvoices(r)
 	r.Group(func(r chi.Router) {

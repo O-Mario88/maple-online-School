@@ -1,4 +1,5 @@
 import { iconArt } from '@/components/picture';
+import { receiptText } from '@/lib/billing';
 
 import { billingFromApi, type BillingInput } from './billing-from-api';
 
@@ -27,8 +28,9 @@ const input: BillingInput = {
     { id: '9', kind: 'card', label: 'Visa ending 4242', sub: 'Expires 08/2028', phone: '', primary: false },
   ],
   purchases: [
-    { id: 'topup:3', kind: 'credits', title: 'Study Credits top-up', amount_ugx: 50000, date: '2026-10-10', method: 'MTN Mobile Money', status: 'Successful' },
-    { id: 'credits:4', kind: 'bootcamp', title: 'Live Bootcamp – Science', amount_ugx: 25000, date: '2026-09-15', method: 'Study Credits', status: 'Successful' },
+    { id: 'topup:3', kind: 'credits', title: 'Study Credits top-up', amount_ugx: 50000, currency: 'UGX', amount: 50000, date: '2026-10-10', method: 'MTN Mobile Money', status: 'Successful' },
+    { id: 'credits:4', kind: 'bootcamp', title: 'Live Bootcamp – Science', amount_ugx: 25000, currency: 'UGX', amount: 25000, date: '2026-09-15', method: 'Study Credits', status: 'Successful' },
+    { id: 'payment:5', kind: 'pass', title: 'Basic (Termly)', amount_ugx: 216000, currency: 'KES', amount: 7517, date: '2026-08-31', method: 'M-Pesa', status: 'Successful' },
   ],
 };
 
@@ -61,8 +63,12 @@ describe('billingFromApi', () => {
     expect(hub.purchases.map((p) => [p.id, p.title, p.amount, p.date, p.method])).toEqual([
       ['topup:3', 'Study Credits top-up', 50000, '10 Oct 2026', 'MTN Mobile Money'],
       ['credits:4', 'Live Bootcamp – Science', 25000, '15 Sep 2026', 'Study Credits'],
+      ['payment:5', 'Basic (Termly)', 7517, '31 Aug 2026', 'M-Pesa'],
     ]);
-    expect(hub.purchases.map((p) => p.icon)).toEqual([iconArt('clock', 'teal'), iconArt('flask', 'teal')]);
+    expect(hub.purchases.slice(0, 2).map((p) => p.icon)).toEqual([iconArt('clock', 'teal'), iconArt('flask', 'teal')]);
+    // A parent in Kenya paid Kenyan shillings, so the receipt says so.
+    expect(receiptText(hub.purchases[2], 'Daniel')).toContain('KES 7,517');
+    expect(receiptText(hub.purchases[0], 'Daniel')).toContain('UGX 50,000');
   });
 
   test('reads the billing cycle and a cancelled plan', () => {

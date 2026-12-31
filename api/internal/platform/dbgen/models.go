@@ -50,6 +50,10 @@ type AccessPassOrder struct {
 	Reason            string
 	CreatedAt         pgtype.Timestamptz
 	SettledAt         pgtype.Timestamptz
+	SchoolID          pgtype.Int8
+	AskedBy           pgtype.Int8
+	Currency          string
+	AmountMinor       pgtype.Int8
 }
 
 type AccessPaymentRetry struct {
@@ -4846,27 +4850,29 @@ type MapleOfficerTitle struct {
 }
 
 type MaplePayment struct {
-	ID             int64
-	Reference      string
-	At             pgtype.Timestamptz
-	Customer       string
-	CustomerKind   string
-	CustomerRef    string
-	Email          string
-	PhotoKey       string
-	Type           string
-	Provider       string
-	Gateway        string
-	GatewayRef     pgtype.Text
-	Method         string
-	Phone          string
-	AmountUgx      int64
-	Status         string
-	RefundedUgx    int64
-	Settled        bool
-	Reason         string
-	SubscriptionID pgtype.Int8
-	RecordedBy     pgtype.Int8
+	ID              int64
+	Reference       string
+	At              pgtype.Timestamptz
+	Customer        string
+	CustomerKind    string
+	CustomerRef     string
+	Email           string
+	PhotoKey        string
+	Type            string
+	Provider        string
+	Gateway         string
+	GatewayRef      pgtype.Text
+	Method          string
+	Phone           string
+	AmountUgx       int64
+	Status          string
+	RefundedUgx     int64
+	Settled         bool
+	Reason          string
+	SubscriptionID  pgtype.Int8
+	RecordedBy      pgtype.Int8
+	ChargedCurrency string
+	ChargedMinor    pgtype.Int8
 }
 
 type MaplePaymentRefund struct {
@@ -7242,6 +7248,14 @@ type SchoolOnboarding struct {
 	PlanDoneAt       pgtype.Timestamptz
 	UpdatedBy        pgtype.Int8
 	UpdatedAt        pgtype.Timestamptz
+}
+
+type SchoolParentPhone struct {
+	SchoolID  int64
+	LearnerID int64
+	Phone     string
+	SetBy     pgtype.Int8
+	SetAt     pgtype.Timestamptz
 }
 
 type SchoolPlanCharge struct {

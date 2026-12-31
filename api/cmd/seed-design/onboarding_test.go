@@ -20,7 +20,8 @@ const onboardingSampleJSON = `{
 				{"key": "launch", "body": "A complete digital school.", "recommended": false, "features": ["One", "Two"]},
 				{"key": "growth", "body": "More capacity.", "recommended": true, "features": ["Three"]}
 			]
-		}
+		},
+		"learnerPlans": {"learners": [{"name": "Doreen Ayo", "class": "P6", "phone": "+256772410226"}, {"name": "Hassan Wafula", "class": "P6", "phone": ""}]}
 	}
 }`
 
@@ -43,6 +44,9 @@ func TestTheOnboardingSampleIsAPrimarySchoolInUgandaWithItsPictures(t *testing.T
 	}
 	if o.crest != "assets/images/mock/sa-crest.png" || o.banner != "assets/images/mock/sa-banner.png" {
 		t.Errorf("pictures = %q, %q", o.crest, o.banner)
+	}
+	if len(o.learners) != 2 || o.learners[0] != (payingLearner{Name: "Doreen Ayo", Class: "P6", Phone: "+256772410226"}) || o.learners[1].Phone != "" {
+		t.Errorf("learners = %+v", o.learners)
 	}
 	if len(o.plans) != 2 || o.plans[1].Key != "growth" || !o.plans[1].Recommended || strings.Join(o.plans[0].Features, "|") != "One|Two" {
 		t.Errorf("plans = %+v", o.plans)

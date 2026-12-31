@@ -311,14 +311,14 @@ export function Purchases({ s, limit }: { s: BillingState; limit?: number }) {
         </Pressable>
       }>
       {rows.map((r) => (
-        <Pressable key={r.id} style={styles.buy} onPress={() => s.open({ kind: 'receipt', id: r.id })} accessibilityRole="button" accessibilityLabel={`${r.title}, ${ugx(r.amount)}, ${r.date}, paid. Open receipt`}>
+        <Pressable key={r.id} style={styles.buy} onPress={() => s.open({ kind: 'receipt', id: r.id })} accessibilityRole="button" accessibilityLabel={`${r.title}, ${formatMoney(r.amount, r.currency ?? 'UGX')}, ${r.date}, paid. Open receipt`}>
           <Image decorative source={r.icon} style={styles.buyIcon} contentFit="contain" />
           <View style={styles.flex}>
             <Text style={styles.buyTitle}>{r.title}</Text>
             <Text style={styles.buyDate}>{r.date}</Text>
           </View>
           <View style={styles.buyRight}>
-            <Text style={styles.buyAmount}>{ugx(r.amount)}</Text>
+            <Text style={styles.buyAmount}>{formatMoney(r.amount, r.currency ?? 'UGX')}</Text>
             <Text style={[styles.chip, styles.chipGreen, styles.paid]}>Paid</Text>
           </View>
         </Pressable>

@@ -10,6 +10,7 @@ import type { IconName } from '@/lib/icons';
 
 import { photos } from './photos';
 import { planCards, planVersions } from './institution-plans';
+import { newSchoolLearnerPlans } from './learner-plans';
 import { Maple } from '@/constants/maple';
 
 type Photo = number;
@@ -455,6 +456,8 @@ export const school = {
     }),
     art: ONBOARDING_ART,
   },
+  /** Step 5 of the wizard: the learners' own plans, paid by their parents. */
+  learnerPlans: newSchoolLearnerPlans,
 };
 
 export type SchoolAdmin = typeof school;

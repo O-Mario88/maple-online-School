@@ -32,6 +32,8 @@ type onboardingSeed struct {
 	crest, banner             string
 	centreNumber              string
 	plans                     []onboardingPlan
+	// learners are step five's, each with their own plan to pay for.
+	learners []payingLearner
 }
 
 type sampleAsset struct {
@@ -61,6 +63,9 @@ func onboardingFromExport(portal json.RawMessage) (onboardingSeed, error) {
 				} `json:"profile"`
 				Plans []onboardingPlan `json:"plans"`
 			} `json:"onboarding"`
+			LearnerPlans struct {
+				Learners []payingLearner `json:"learners"`
+			} `json:"learnerPlans"`
 		} `json:"school"`
 	}
 	if err := json.Unmarshal(portal, &page); err != nil {
@@ -85,6 +90,7 @@ func onboardingFromExport(portal json.RawMessage) (onboardingSeed, error) {
 		crest: p.Crest.Asset, banner: p.Banner.Asset,
 		centreNumber: p.CentreNumber,
 		plans:        o.Plans,
+		learners:     page.School.LearnerPlans.Learners,
 	}, nil
 }
 
@@ -98,6 +104,10 @@ func (s *seeder) seedOnboarding(pages pagesExport, appRoot string) (string, erro
 		return "", err
 	}
 	admin, err := s.person(o.admin, "institution", "")
+	if err != nil {
+		return "", err
+	}
+	learners, err := s.payingLearners(o.learners)
 	if err != nil {
 		return "", err
 	}
@@ -133,6 +143,9 @@ func (s *seeder) seedOnboarding(pages pagesExport, appRoot string) (string, erro
 		start := pgtype.Date{Time: trialStartFor(time.Now(), s.data.Access.TrialDaysUsed["school"]), Valid: true}
 		if err := dbgen.New(tx).UpsertSchoolSubscription(s.ctx, dbgen.UpsertSchoolSubscriptionParams{SchoolID: pgtype.Int8{Int64: school, Valid: true}, TrialStart: start}); err != nil {
 			return fmt.Errorf("%s's free month: %w", o.school.Name, err)
+		}
+		if err := storePayingLearners(s, tx, school, admin, o.learners, learners); err != nil {
+			return err
 		}
 		return storeOnboardingPlans(s, tx, o.plans)
 	})

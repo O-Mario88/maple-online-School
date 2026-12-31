@@ -24,6 +24,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/institutions"
+	"github.com/O-Mario88/maple-online-School/api/internal/momo"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/schoollearners"
@@ -417,6 +418,12 @@ func addLearners(ctx context.Context, q *dbgen.Queries, school, imp int64, ready
 		}
 		if err := q.MarkRosterRowImported(ctx, dbgen.MarkRosterRowImportedParams{ImportID: imp, N: r.N, PersonID: pgtype.Int8{Int64: learner, Valid: true}}); err != nil {
 			return 0, noClass, fmt.Errorf("mark row %d: %w", r.N, err)
+		}
+		// A number no network answers is left out: the school adds one before it asks the parent to pay.
+		if phone, _, ok := momo.Number(country, r.person.Phone); ok {
+			if err := q.KeepParentPhone(ctx, dbgen.KeepParentPhoneParams{SchoolID: school, LearnerID: learner, Phone: phone}); err != nil {
+				return 0, noClass, fmt.Errorf("keep the parent's number of row %d: %w", r.N, err)
+			}
 		}
 	}
 	return len(ready), noClass, nil
