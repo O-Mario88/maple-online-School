@@ -14,6 +14,8 @@
   "/admin/finance/fees INSTITUTION (phone)": 0.3,
   "/admin/onboarding INSTITUTION (phone)": 16.1,
   "/admin/onboarding INSTITUTION": 15.5,
+  "/admin/rosters INSTITUTION": 5.5,
+  "/admin/rosters INSTITUTION (phone)": 6.2,
   "/admin/settings INSTITUTION": 2.9,
   "/checkout PARENT (phone)": 15.3,
   "/checkout PARENT": 11.3,

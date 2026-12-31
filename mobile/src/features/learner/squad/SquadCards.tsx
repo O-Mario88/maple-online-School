@@ -188,9 +188,9 @@ export function GoalCard({ room, s, phone = false }: { room: Room; s: SquadState
       </View>
       <View style={styles.goalFoot}>
         <Text style={[styles.goalMine, phone && styles.flex]}>
-          {s.real ? "You've solved " : "You've done "}
+          {"You've done "}
           <Text style={styles.bold}>{g.mine}</Text>
-          {phone ? ' questions this week!' : ' questions this week. Keep going!'}
+          {` question${g.mine === 1 ? '' : 's'} this week${phone ? '!' : '. Keep going!'}`}
         </Text>
         {phone ? (
           <Pressable onPress={s.practise} accessibilityRole="link" accessibilityLabel="Add practice" hitSlop={8}>
