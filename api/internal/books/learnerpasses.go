@@ -220,8 +220,19 @@ func (h *Handler) confirmPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, 
 	return true, h.grantPass(ctx, tx, q, o, provider, ref)
 }
 
-// grantPass makes a paid order the learner's pass, from today or from the end of the days already paid for, and
-// records the payment in Maple's payments and books.
+// trialStart is the day a learner's free month started: the day they joined, unless their subscription says otherwise.
+func trialStart(ctx context.Context, tx pgx.Tx, learner int64) (time.Time, error) {
+	var day time.Time
+	err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT trial_start FROM access_subscriptions WHERE payer = 'learner' AND user_id = u.id),
+		(u.date_joined AT TIME ZONE 'Africa/Kampala')::date) FROM accounts_user u WHERE u.id = $1`, learner).Scan(&day)
+	if err != nil {
+		return day, fmt.Errorf("the learner's free month: %w", err)
+	}
+	return day, nil
+}
+
+// grantPass makes a paid order the learner's pass, from the end of the free month, from the end of the days already
+// paid for, or from today, and records the payment in Maple's payments and books.
 func (h *Handler) grantPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, o storedOrder, provider, ref string) error {
 	plan, err := q.CommandPlanPrice(ctx, o.plan)
 	if err != nil {
@@ -232,7 +243,14 @@ func (h *Handler) grantPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, o 
 		return err
 	}
 	today := h.today()
+	trial, err := trialStart(ctx, tx, o.learner)
+	if err != nil {
+		return err
+	}
 	start := today
+	if ends := access.TrialEnd(trial); ends.After(start) {
+		start = ends
+	}
 	if current.stillPaid(today) {
 		start = current.paidUntil.Time
 	}
@@ -243,7 +261,7 @@ func (h *Handler) grantPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, o 
 		return fmt.Errorf("give the learner the pass: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `UPDATE access_subscriptions SET reference = COALESCE(NULLIF(reference, ''), $2), pay_method = $3,
-		pay_phone = $4, next_plan_id = NULL, next_billing = NULL WHERE id = $1`, id, fmt.Sprintf(learnerReference, id), o.method, o.phone); err != nil {
+		pay_phone = $4, trial_start = $5, next_plan_id = NULL, next_billing = NULL WHERE id = $1`, id, fmt.Sprintf(learnerReference, id), o.method, o.phone, pgDate(trial)); err != nil {
 		return fmt.Errorf("keep how the pass is paid: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `UPDATE access_pass_orders SET status = 'paid', settled_at = now() WHERE id = $1`, o.id); err != nil {

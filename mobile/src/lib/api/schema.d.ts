@@ -80429,6 +80429,7 @@ export interface components {
             trial_start: string;
             /** Format: date */
             trial_ends: string;
+            /** @description Days left of the free month, in which everything is open whether or not a plan is paid */
             days_left: number;
             /** @enum {string} */
             tier?: "basic" | "pro" | "premium";

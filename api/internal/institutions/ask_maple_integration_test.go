@@ -12,6 +12,9 @@ import (
 // A founder's school is saved even when one of the Maple administrators to be told is removed at that very moment.
 func TestTheRequestToCheckASchoolSkipsAnAdministratorRemovedMeanwhile(t *testing.T) {
 	w := testkit.New(t)
+	if w.Pool.Config().MaxConns < 2 {
+		t.Skip("one connection removes the administrator while another tells the rest, so this needs two")
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	stays, leaves := w.Person("admin", "", 0), w.Person("admin", "", 0)

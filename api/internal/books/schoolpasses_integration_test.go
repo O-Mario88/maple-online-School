@@ -58,6 +58,8 @@ func newAsking(t *testing.T, country string, methods ...string) asking {
 	}
 	a.head = w.Person("institution", "headteacher", a.school)
 	a.amina, a.joy = w.Person("student", "student", a.school), w.Person("student", "student", a.school)
+	joined(t, w, a.amina, -60)
+	joined(t, w, a.joy, -60)
 	t.Cleanup(func() {
 		for _, q := range []string{`DELETE FROM access_pass_orders WHERE learner_id = ANY($1)`, `DELETE FROM access_subscriptions WHERE user_id = ANY($1)`, `DELETE FROM school_parent_phones WHERE learner_id = ANY($1)`} {
 			_, _ = w.Pool.Exec(context.Background(), q, []int64{a.amina, a.joy})

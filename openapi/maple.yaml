@@ -36073,7 +36073,7 @@ components:
         phase: { type: string, enum: [trial, paid, locked] }
         trial_start: { type: string, format: date }
         trial_ends: { type: string, format: date }
-        days_left: { type: integer }
+        days_left: { type: integer, description: "Days left of the free month, in which everything is open whether or not a plan is paid" }
         tier: { type: string, enum: [basic, pro, premium] }
         paid_until: { type: string, format: date }
         plan: { type: string }

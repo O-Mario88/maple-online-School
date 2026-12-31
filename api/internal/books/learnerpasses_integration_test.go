@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -27,7 +28,16 @@ func savedNumber(t *testing.T, w *testkit.World, learner int64) int64 {
 		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM access_subscriptions WHERE user_id = $1`, learner)
 		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM payment_methods WHERE holder_id = $1`, learner)
 	})
+	joined(t, w, learner, -60)
 	return id
+}
+
+// joined moves the day a learner joined, which is when their free month started.
+func joined(t *testing.T, w *testkit.World, learner int64, days int) {
+	t.Helper()
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE accounts_user SET date_joined = now() + make_interval(days => $2) WHERE id = $1`, learner, days); err != nil {
+		t.Fatal(err)
+	}
 }
 
 type learnerPass struct {
@@ -104,6 +114,40 @@ func TestALearnerBuysTheirOwnPassThroughTheirSavedNumber(t *testing.T) {
 	school := testPlan(t, w, "school", 400_000)
 	if code, out := w.Call(learner, http.MethodPost, passPath, map[string]any{"plan": school, "billing": "Monthly", "method_id": method}); code != http.StatusBadRequest {
 		t.Errorf("a school's plan: %d %v", code, out)
+	}
+}
+
+// Paying before the free month is over costs nobody the free days left: the paid days start when it ends, and until then
+// everything stays open.
+func TestAPassPaidInTheFreeMonthStartsWhenItEnds(t *testing.T) {
+	w, h, _ := payWorld(t)
+	plan := testPlan(t, w, "learner", 50_000)
+	learner := w.Person("student", "", 0)
+	method := savedNumber(t, w, learner)
+	joined(t, w, learner, -5)
+	start := eatToday().AddDate(0, 0, -5)
+	sub, err := access.NewPostgresStore(w.Pool).PersonSubscription(t.Context(), "learner", learner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ends := access.TrialEnd(sub.TrialStart)
+
+	if code, out := w.Call(learner, http.MethodPost, passPath, map[string]any{"plan": plan, "billing": "Monthly", "method_id": method}); code != http.StatusAccepted {
+		t.Fatalf("buy in the free month: %d %v", code, out)
+	}
+	ref, amount := orderRef(t, w, learner)
+	if err := h.Confirm(t.Context(), "sandbox", ref, true, amount, "UGX", ""); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := passOf(t, w, learner).renews, ends.AddDate(0, 1, 0).Format(time.DateOnly); got != want {
+		t.Errorf("paid until %s, want %s: a month from the end of the free one", got, want)
+	}
+	var trial time.Time
+	if err := w.Pool.QueryRow(t.Context(), `SELECT trial_start FROM access_subscriptions WHERE user_id = $1`, learner).Scan(&trial); err != nil {
+		t.Fatal(err)
+	}
+	if trial.Format(time.DateOnly) != start.Format(time.DateOnly) {
+		t.Errorf("the free month now starts %s, want the day they joined, %s", trial.Format(time.DateOnly), start.Format(time.DateOnly))
 	}
 }
 

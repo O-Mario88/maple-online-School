@@ -27,7 +27,8 @@ func TestOnlyTheFreeMonthAndProPlansOpenEveryLiveClass(t *testing.T) {
 		standing Standing
 		open     bool
 	}{
-		{Standing{Phase: "trial"}, true},
+		{Standing{Phase: "trial", DaysLeft: 1}, true},
+		{Standing{Phase: "paid", Tier: "basic", DaysLeft: 1}, true},
 		{Standing{Phase: "paid", Tier: "pro"}, true},
 		{Standing{Phase: "paid", Tier: "premium"}, true},
 		{Standing{Phase: "paid", Tier: "basic"}, false},

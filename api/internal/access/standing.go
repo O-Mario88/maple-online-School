@@ -24,6 +24,7 @@ type Subscription struct {
 type Standing struct {
 	Phase     string `json:"phase"` // trial, paid or locked
 	TrialEnds string `json:"trial_ends"`
+	// DaysLeft is what is left of the free month, in which everything is open whether or not a plan is paid.
 	DaysLeft  int    `json:"days_left"`
 	Tier      string `json:"tier,omitempty"`
 	PaidUntil string `json:"paid_until,omitempty"`
@@ -31,8 +32,8 @@ type Standing struct {
 
 const dayHours = 24
 
-// trialEnd is the day the free month ends: the same date a month on, or that month's last day.
-func trialEnd(start time.Time) time.Time {
+// TrialEnd is the day the free month ends: the same date a month on, or that month's last day.
+func TrialEnd(start time.Time) time.Time {
 	y, m, d := start.Date()
 	first := time.Date(y, m+1, 1, 0, 0, 0, 0, time.UTC)
 	last := first.AddDate(0, 1, -1).Day()
@@ -47,8 +48,8 @@ func dateOnly(t time.Time) time.Time {
 // standingOn is a payer's standing on a calendar day (the school's day in Kampala).
 func standingOn(s Subscription, today time.Time) Standing {
 	today = dateOnly(today)
-	ends := trialEnd(dateOnly(s.TrialStart))
-	out := Standing{TrialEnds: ends.Format(time.DateOnly)}
+	ends := TrialEnd(dateOnly(s.TrialStart))
+	out := Standing{TrialEnds: ends.Format(time.DateOnly), DaysLeft: max(0, int(ends.Sub(today).Hours()/dayHours))}
 	if s.PaidUntil != nil && !dateOnly(*s.PaidUntil).Before(today) {
 		out.Phase = "paid"
 		out.Tier = s.Tier
@@ -58,10 +59,8 @@ func standingOn(s Subscription, today time.Time) Standing {
 		out.PaidUntil = dateOnly(*s.PaidUntil).Format(time.DateOnly)
 		return out
 	}
-	left := int(ends.Sub(today).Hours() / dayHours)
-	if left > 0 {
+	if out.DaysLeft > 0 {
 		out.Phase = "trial"
-		out.DaysLeft = left
 		return out
 	}
 	out.Phase = "locked"
