@@ -385,9 +385,10 @@ const styles = StyleSheet.create({
   side: { width: 320, flexGrow: 0, borderRightWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   sideScroll: { padding: Space.md, paddingBottom: Space.xl },
   center: { flex: 1, minWidth: 0, minHeight: 0 },
-  toolbar: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, paddingHorizontal: Space.sm, paddingVertical: Space.xxs, borderBottomWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
+  // On a laptop with both side columns open the controls don't fit one row, so they wrap: none may slide out of reach.
+  toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs, paddingHorizontal: Space.sm, paddingVertical: Space.xxs, borderBottomWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   back: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: Space.xs, paddingVertical: 6, borderRadius: Radius.sm },
-  barTitle: { flex: 1, minWidth: 0 },
+  barTitle: { flex: 1, minWidth: 120 },
   group: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   rule: { width: 1, height: 24, backgroundColor: Maple.border },
   pageText: { minWidth: 92, textAlign: 'center' },

@@ -736,6 +736,7 @@ const editLibraryNote = `-- name: EditLibraryNote :one
 UPDATE library_notes n SET body = $1, updated_at = now()
 FROM resources_contentitem i
 WHERE n.id = $2 AND n.user_id = $3 AND i.id = n.item_id AND i.archived_at IS NULL
+  AND ($4::text IS NULL OR n.body = $4::text)
 RETURNING n.id, n.page, n.body, n.created_at, n.updated_at
 `
 
@@ -743,6 +744,7 @@ type EditLibraryNoteParams struct {
 	Body   string
 	ID     pgtype.UUID
 	UserID int64
+	Was    pgtype.Text
 }
 
 type EditLibraryNoteRow struct {
@@ -753,9 +755,14 @@ type EditLibraryNoteRow struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
-// A person's own note with new words, in a book still in the library.
+// A person's own note with new words, in a book still in the library; none when it no longer says what they opened.
 func (q *Queries) EditLibraryNote(ctx context.Context, arg EditLibraryNoteParams) (EditLibraryNoteRow, error) {
-	row := q.db.QueryRow(ctx, editLibraryNote, arg.Body, arg.ID, arg.UserID)
+	row := q.db.QueryRow(ctx, editLibraryNote,
+		arg.Body,
+		arg.ID,
+		arg.UserID,
+		arg.Was,
+	)
 	var i EditLibraryNoteRow
 	err := row.Scan(
 		&i.ID,
@@ -1089,6 +1096,24 @@ func (q *Queries) LibraryHighlights(ctx context.Context, arg LibraryHighlightsPa
 		return nil, err
 	}
 	return items, nil
+}
+
+const libraryNoteBody = `-- name: LibraryNoteBody :one
+SELECT n.body FROM library_notes n JOIN resources_contentitem i ON i.id = n.item_id
+WHERE n.id = $1 AND n.user_id = $2 AND i.archived_at IS NULL
+`
+
+type LibraryNoteBodyParams struct {
+	ID     pgtype.UUID
+	UserID int64
+}
+
+// What a person's own note says now, in a book still in the library.
+func (q *Queries) LibraryNoteBody(ctx context.Context, arg LibraryNoteBodyParams) (string, error) {
+	row := q.db.QueryRow(ctx, libraryNoteBody, arg.ID, arg.UserID)
+	var body string
+	err := row.Scan(&body)
+	return body, err
 }
 
 const libraryNotes = `-- name: LibraryNotes :many

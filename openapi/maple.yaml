@@ -16959,6 +16959,7 @@ paths:
               required: [body]
               properties:
                 body: { type: string, minLength: 1, maxLength: 2000 }
+                was: { type: string, maxLength: 2000, description: "What the note said when it was opened; when it says something else now the change is refused" }
       responses:
         "200":
           description: The note
@@ -16967,6 +16968,17 @@ paths:
               schema: { $ref: "#/components/schemas/LibraryNote" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The note was changed on another device after it was opened
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, detail, current]
+                properties:
+                  code: { type: string, enum: [changed] }
+                  detail: { type: string }
+                  current: { type: string, description: What the note says now }
     delete:
       summary: Delete one of your own notes
       responses:

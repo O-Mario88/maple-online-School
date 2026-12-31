@@ -354,11 +354,17 @@ WHERE (SELECT count(*) FROM library_notes n WHERE n.user_id = sqlc.arg(user_id):
 RETURNING id, page, body, created_at, updated_at;
 
 -- name: EditLibraryNote :one
--- A person's own note with new words, in a book still in the library.
+-- A person's own note with new words, in a book still in the library; none when it no longer says what they opened.
 UPDATE library_notes n SET body = sqlc.arg(body), updated_at = now()
 FROM resources_contentitem i
 WHERE n.id = sqlc.arg(id) AND n.user_id = sqlc.arg(user_id) AND i.id = n.item_id AND i.archived_at IS NULL
+  AND (sqlc.narg(was)::text IS NULL OR n.body = sqlc.narg(was)::text)
 RETURNING n.id, n.page, n.body, n.created_at, n.updated_at;
+
+-- name: LibraryNoteBody :one
+-- What a person's own note says now, in a book still in the library.
+SELECT n.body FROM library_notes n JOIN resources_contentitem i ON i.id = n.item_id
+WHERE n.id = sqlc.arg(id) AND n.user_id = sqlc.arg(user_id) AND i.archived_at IS NULL;
 
 -- name: DeleteLibraryNote :execrows
 DELETE FROM library_notes WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id);

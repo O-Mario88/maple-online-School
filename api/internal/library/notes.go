@@ -36,6 +36,11 @@ const (
 // ErrFull means the person already keeps the most notes a book may hold.
 var ErrFull = errors.New("library: too many notes")
 
+// NoteChangedError means the note was changed on another device after it was opened; Current is what it says now.
+type NoteChangedError struct{ Current string }
+
+func (NoteChangedError) Error() string { return "library: the note was changed on another device" }
+
 // Note is one of a reader's notes on a page of a book.
 type Note struct {
 	ID        string    `json:"id"`
@@ -145,7 +150,8 @@ func (h *Handler) editNote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Body string `json:"body"`
+		Body string  `json:"body"`
+		Was  *string `json:"was"`
 	}
 	err := httpx.DecodeJSON(r, &in)
 	body := noteBody(in.Body)
@@ -153,8 +159,12 @@ func (h *Handler) editNote(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, fmt.Sprintf("Send the note, up to %d characters.", maxNoteChars))
 		return
 	}
-	note, err := h.store.EditNote(r.Context(), identity.UserFrom(r.Context()).ID, noteID, body)
+	note, err := h.store.EditNote(r.Context(), identity.UserFrom(r.Context()).ID, noteID, body, in.Was)
+	var changed NoteChangedError
 	switch {
+	case errors.As(err, &changed):
+		httpx.WriteJSON(w, http.StatusConflict, map[string]string{"code": "changed", "current": changed.Current,
+			"detail": "You changed this note on another device. What it says now is below. Save again to put these words in its place."})
 	case errors.Is(err, ErrNotFound):
 		notFound(w)
 	case err != nil:
@@ -264,15 +274,31 @@ func (s *PostgresStore) AddNote(ctx context.Context, user int64, item pgtype.UUI
 	return toNote(n.ID, n.Page, n.Body, n.CreatedAt, n.UpdatedAt), nil
 }
 
-func (s *PostgresStore) EditNote(ctx context.Context, user int64, note pgtype.UUID, body string) (Note, error) {
-	n, err := s.q.EditLibraryNote(ctx, dbgen.EditLibraryNoteParams{Body: body, ID: note, UserID: user})
+func (s *PostgresStore) EditNote(ctx context.Context, user int64, note pgtype.UUID, body string, was *string) (Note, error) {
+	opened := pgtype.Text{}
+	if was != nil {
+		opened = pgtype.Text{String: *was, Valid: true}
+	}
+	n, err := s.q.EditLibraryNote(ctx, dbgen.EditLibraryNoteParams{Body: body, ID: note, UserID: user, Was: opened})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Note{}, ErrNotFound
+		return Note{}, s.whyUnchanged(ctx, user, note)
 	}
 	if err != nil {
 		return Note{}, fmt.Errorf("edit note: %w", err)
 	}
 	return toNote(n.ID, n.Page, n.Body, n.CreatedAt, n.UpdatedAt), nil
+}
+
+// whyUnchanged tells a note that says something else now from one the person doesn't have.
+func (s *PostgresStore) whyUnchanged(ctx context.Context, user int64, note pgtype.UUID) error {
+	now, err := s.q.LibraryNoteBody(ctx, dbgen.LibraryNoteBodyParams{ID: note, UserID: user})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return ErrNotFound
+	case err != nil:
+		return fmt.Errorf("read note: %w", err)
+	}
+	return NoteChangedError{Current: now}
 }
 
 func (s *PostgresStore) DeleteNote(ctx context.Context, user int64, note pgtype.UUID) error {

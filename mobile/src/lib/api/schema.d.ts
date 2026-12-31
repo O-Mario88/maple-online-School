@@ -46322,6 +46322,8 @@ export interface paths {
                 content: {
                     "application/json": {
                         body: string;
+                        /** @description What the note said when it was opened; when it says something else now the change is refused */
+                        was?: string;
                     };
                 };
             };
@@ -46337,6 +46339,21 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 404: components["responses"]["NotFound"];
+                /** @description The note was changed on another device after it was opened */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "changed";
+                            detail: string;
+                            /** @description What the note says now */
+                            current: string;
+                        };
+                    };
+                };
             };
         };
         trace?: never;

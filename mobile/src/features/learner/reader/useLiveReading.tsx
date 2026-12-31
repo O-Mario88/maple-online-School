@@ -21,6 +21,7 @@ import { clampPage, type ContentsEntry, readingProgress, startPage, ZOOM, zoomBy
 import type { Appearance, GoTo, PdfLoaded, ReaderAction } from './pdf-pages-props';
 import { PDF_IN_APP, PdfPages } from './PdfPages';
 import { MIN_SEARCH, type ReadingSpot, type SearchHit } from './reader-view';
+import { keepPageColour, keptPageColour } from './page-colour';
 import { savedSpot, saveSpot } from './reading-spot';
 
 /** The page is recorded with Maple once the learner has stayed on it this long. */
@@ -74,7 +75,14 @@ export function useLiveReading(b: LiveBook, openAt?: number): LiveReading | null
   const [spot, setSpot] = useState<ReadingSpot | null>(null);
   const [goTo, setGoTo] = useState<GoTo | null>(null);
   const [zoom, setZoom] = useState<number>(ZOOM.start);
-  const [appearance, setAppearance] = useState<Appearance>('light');
+  const [appearance, setShown] = useState<Appearance>('light');
+  const setAppearance = useCallback((colour: Appearance) => {
+    setShown(colour);
+    void keepPageColour(colour);
+  }, []);
+  useEffect(() => {
+    void keptPageColour().then((colour) => colour && setShown(colour));
+  }, []);
   const [search, setSearch] = useState('');
   const [found, setFound] = useState<{ query: string; hits: SearchHit[] }>({ query: '', hits: [] });
   const [readAloud, setReadAloud] = useState(false);

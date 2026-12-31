@@ -50,7 +50,7 @@ type Store interface {
 	ThumbnailKey(ctx context.Context, item pgtype.UUID) (string, error)
 	Notes(ctx context.Context, user int64, item pgtype.UUID) ([]Note, error)
 	AddNote(ctx context.Context, user int64, item pgtype.UUID, page int32, body string) (Note, error)
-	EditNote(ctx context.Context, user int64, note pgtype.UUID, body string) (Note, error)
+	EditNote(ctx context.Context, user int64, note pgtype.UUID, body string, was *string) (Note, error)
 	DeleteNote(ctx context.Context, user int64, note pgtype.UUID) error
 	Bookmarks(ctx context.Context, user int64, item pgtype.UUID) ([]Bookmark, error)
 	AddBookmark(ctx context.Context, user int64, item pgtype.UUID, page int32) (Bookmark, error)

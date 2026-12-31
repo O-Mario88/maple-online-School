@@ -406,7 +406,8 @@ const s = StyleSheet.create({
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm, padding: Space.md },
   stat: {
     flex: 1,
-    minWidth: 148,
+    // Two side by side from a 375-wide phone up.
+    minWidth: 144,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Space.sm,

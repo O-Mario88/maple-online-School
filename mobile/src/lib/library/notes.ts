@@ -20,6 +20,16 @@ function fail(error: { detail?: string } | undefined, fallback: string): never {
   throw new Error(error?.detail ?? fallback);
 }
 
+/** The note says something else now: it was changed on another device after it was opened here. */
+export class NoteChanged extends Error {
+  constructor(
+    message: string,
+    readonly current: string,
+  ) {
+    super(message);
+  }
+}
+
 /** The learner's notes in a book, by page then when written. */
 export function useBookNotes(item: string) {
   return useQuery({
@@ -45,12 +55,13 @@ export function useNoteActions(item: string) {
     onSuccess: refresh,
   });
   const edit = useMutation({
-    mutationFn: async ({ id, body }: { id: string; body: string }) => {
-      const { data, error } = await api.PATCH('/api/v1/library/notes/{note}/', { params: { path: { note: id } }, body: { body } });
+    mutationFn: async ({ id, body, was }: { id: string; body: string; was: string }) => {
+      const { data, error } = await api.PATCH('/api/v1/library/notes/{note}/', { params: { path: { note: id } }, body: { body, was } });
+      if (error && 'current' in error) throw new NoteChanged(error.detail, error.current);
       if (error || !data) fail(error, 'Could not change your note.');
       return data;
     },
-    onSuccess: refresh,
+    onSettled: refresh,
   });
   const remove = useMutation({
     mutationFn: async (id: string) => {

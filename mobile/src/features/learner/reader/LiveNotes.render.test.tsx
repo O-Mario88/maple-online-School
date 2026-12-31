@@ -93,7 +93,22 @@ test('a note is changed in place', async () => {
   await act(async () => {
     fireEvent.press(screen.getByRole('button', { name: 'Save note' }));
   });
-  expect(mockPatch).toHaveBeenCalledWith('/api/v1/library/notes/{note}/', { params: { path: { note: 'n1' } }, body: { body: 'Rivers carve deep valleys.' } });
+  expect(mockPatch).toHaveBeenCalledWith('/api/v1/library/notes/{note}/', { params: { path: { note: 'n1' } }, body: { body: 'Rivers carve deep valleys.', was: NOTE.body } });
+});
+
+test('a note changed on another device is not overwritten unseen', async () => {
+  const there = { ...NOTE, body: 'Glaciers carve valleys too.' };
+  mockGet.mockResolvedValueOnce(list([NOTE])).mockResolvedValue(list([there]));
+  mockPatch.mockResolvedValueOnce({ data: undefined, error: { code: 'changed', detail: 'This note changed on another device.', current: there.body } }).mockResolvedValue({ data: NOTE, error: undefined });
+  await open();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Edit note on page 4' }));
+  await fireEvent.changeText(screen.getByLabelText('Note on page 4'), 'Mine');
+  await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Save note' })));
+  expect(await screen.findByText('This note changed on another device.')).toBeTruthy();
+  expect(await screen.findByText(there.body)).toBeTruthy();
+  expect(screen.getByDisplayValue('Mine')).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Save note' })));
+  expect(mockPatch).toHaveBeenLastCalledWith('/api/v1/library/notes/{note}/', { params: { path: { note: 'n1' } }, body: { body: 'Mine', was: there.body } });
 });
 
 test('a note is deleted only once the learner confirms', async () => {
