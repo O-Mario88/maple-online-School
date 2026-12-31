@@ -82,6 +82,7 @@ func practiceFromExport(raw json.RawMessage) (dbgen.UpsertPracticePaperParams, [
 		questions = append(questions, dbgen.InsertPracticeQuestionParams{
 			N: q.N, Text: q.Text, FigureAsset: figure, FigureLabel: q.FigureLabel, Options: q.Options, Answer: q.Answer,
 			Domain: q.Domain, Summary: q.Summary, Steps: q.Steps, Scheme: q.Scheme, Topic: q.Topic,
+			Kind: "choice", Marks: 1, Guide: []byte("[]"),
 		})
 	}
 	if len(questions) == 0 {
