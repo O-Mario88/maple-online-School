@@ -16,7 +16,7 @@ Everything runs on this computer, on a throwaway database. The seeder refuses an
 | --- | --- |
 | Every link and button | `ACC=… PW=mobile/node_modules/playwright PAGES=… node tools/sweep.mjs <person> <desktop or phone> <server port> <file>` |
 | A second look at presses that did nothing | `node tools/second-look.mjs <person> <desktop or phone> <file>` |
-| Who may do what | `node tools/permissions.mjs`, then `node tools/permissions-bodies.mjs` |
+| Who may do what | `node tools/permissions.mjs`, then `node tools/permissions-bodies.mjs` and `node tools/permissions-new.mjs` |
 | Many people at once | `node tools/together.mjs`, `node tools/together-few.mjs` |
 | Accessibility and widths | `node tools/looks.mjs <part>of<parts>` |
 | Beside the approved designs | `PARITY_MEASURE_ONLY=1 PARITY_WIDTHS=1440x900,1024x768,390x844 npx playwright test e2e/design-parity.spec.ts`, then `node tools/parity-rows.mjs` |

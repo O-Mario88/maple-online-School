@@ -32,6 +32,27 @@ Edwin asked for these three on 30 December, before the audit was finished. The f
 | A02, project work | only the teacher who created a project opens, changes or accepts work on it | other activities, and who marks work on Maple's own projects, which no teacher created |
 | A03, report card remarks | a teacher comments only on learners they supported in the subject; the class teacher's remark is theirs or a leader's; a published card can't be changed | every member of staff can still read a card, and A05, the page that corrects one |
 
+## After the verdict: what was fixed and tried again
+
+The verdict above and every figure below are the baseline of 25 and 30 December, and stay as they were. On 30 December Edwin approved the 23 missing things as drawn and asked for all 46 P1 faults to be fixed. By 31 December:
+
+- **All 23 are built, and all 3 P0 and 46 P1 faults are fixed**, each with a test that failed first.
+- **Their cases were tried again** on a copy of the audit's own records, by the same people, on the corrected build. [retest.md](retest.md) says what happened for each. One is repeated only in part: a learner can't ask to join a Study Squad (A44), because that has no drawing.
+- **The book checks were run** (7 that had not been). Two failed and are fixed: a note changed on two devices was overwritten unseen, and the page colour was lost on a reload. Two need the phone app and offline learning, which is switched off, and stay not run.
+- **Who may do what was tried again** as the same 17 people on the corrected build: 663 operations, 38 of them new, and 53 writes with a proper body. Nobody read or changed a learner's work, mark, card or message who was not meant to. A teacher can still read the title and instructions of a colleague's published assignment at the same school, with no learner's work in it. Two things are stricter, as asked: a head teacher and a deputy no longer open a project another teacher created, and no colleague opens an activity of learners they do not teach. As before, an operation with no record to act on shows nothing either way.
+- **Trying the cases again found more faults**, which no check in this audit had caught:
+
+| Found on 31 December | Now |
+| --- | --- |
+| Where a stream's subjects have classes of their own, a report card carried one subject, and approving it locked the learner's other marks for the term | the stream's card gathers every subject, and the approvals happen in the stream (`6f9eb72e`) |
+| A learner counted as not having handed in work that was not due yet, was due before they joined, or was set for another class: on the teacher's pages and in the school's at-risk list | only work due, set for a class they are in, since they joined |
+| On a computer the first press on a recorded lesson did not play it | it plays, from where the learner stopped |
+| A lesson could be emptied by a save that left its contents out | refused; an empty list still clears it |
+| A parent read "wrote to you" about a message written to their child | the notice names who wrote and in whose messages |
+| Six notices opened "Page not found", among them the one that tells a teacher of a problem reported in a squad | each opens the page it is about, and a test reads every such link |
+
+**The verdict stays NO-GO until** real Teams calls, the phone apps and the remaining P2 and P3 faults have been dealt with or accepted by Edwin.
+
 ## 2. What fails, and where the handoff breaks
 
 **The most serious (P0)**
@@ -109,9 +130,9 @@ The second row is lower because a new case was mostly written down when somethin
 | `npx expo lint` | passes |
 | `npm test -- --runInBand` | 4,390 pass |
 | `npm run check:no-mock` | passes |
-| `npm run test:real` | still running when this was written: of 57 tests, 17 had passed, 4 had been skipped and none had failed. It ran on `af78be10`. The final count will be added here |
-| `npm run test:nav` | not run yet. It follows the one above, because they share the browser |
-| `npm run test:visual` | not run yet. 15 of its pictures for macOS were already known to be out of date |
+| `npm run test:real` | 53 pass, 4 skipped, none fail, in 3 hours 36 minutes on `af78be10`. The four skipped are the keyboard check and three widths, which run only with `AUDIT_EXTRA=1` |
+| `npm run test:nav` | on `52c53236`: 61 pass, 418 skipped, 16 fail. All 16 are the pictures below |
+| `npm run test:visual` | on `52c53236`: 8 pass, 16 fail. Each was looked at: 15 are changes Edwin approved since the picture was taken, and one was a real fault, the four tiles of the teacher's phone home in one long column. It is fixed (`3cd17958`) |
 
 These suites pass and the journey still fails. They test parts, and most faults lie between the parts.
 
