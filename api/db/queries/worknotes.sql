@@ -180,3 +180,26 @@ JOIN accounts_studentprofile sp ON sp.user_id = r.student_id
 JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
 JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
 WHERE parent_takes(pp.user_id, 'assignment');
+
+-- name: TellReadingChanged :exec
+-- The learners an item was given to as reading and who haven't finished it, and their approved parents where it is
+-- required, once for each child.
+WITH told AS (
+    SELECT DISTINCT a.student_id, bool_or(a.assignment_type = 'required') AS required
+    FROM resources_contentassignment a
+    WHERE a.content_item_id = sqlc.arg(item_id) AND a.is_active AND NOT EXISTS (
+        SELECT 1 FROM resources_contentengagement e WHERE e.content_item_id = a.content_item_id AND e.student_id = a.student_id AND e.is_completed)
+    GROUP BY a.student_id
+)
+INSERT INTO inbox_notifications (user_id, kind, title, body, link)
+SELECT r.student_id, 'assignment', sqlc.arg(heading)::text || sqlc.arg(file)::text, sqlc.arg(body)::text, sqlc.arg(learner_link)::text
+FROM told r
+UNION ALL
+SELECT DISTINCT pp.user_id, 'assignment', sqlc.arg(parent_heading)::text || split_part(u.full_name, ' ', 1) || ': ' || sqlc.arg(file)::text,
+       sqlc.arg(body)::text, sqlc.arg(parent_link)::text || r.student_id
+FROM told r
+JOIN accounts_user u ON u.id = r.student_id
+JOIN accounts_studentprofile sp ON sp.user_id = r.student_id
+JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
+JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+WHERE r.required AND parent_takes(pp.user_id, 'assignment');

@@ -25,7 +25,7 @@ var KeptRecords = []Kept{
 		"parent_portal_parentstudentlink"}},
 	{"Subject registrations", []string{"account_setups", "account_setup_subjects", "classes_classenrollment",
 		"institutions_learnerregistration", "exams_subjectselection"}},
-	{"Books and educational content", []string{"resources_contentitem", "resources_contentversion", "library_files",
+	{"Books and educational content", []string{"resources_contentitem", "resources_contentversion", "library_files", "library_file_versions",
 		"past_papers", "practice_papers", "practice_questions", "lessons_lessonrecording", "media_files"}},
 	{"Reading places and video progress", []string{"resources_contentengagement", "resources_resourceengagementrecord",
 		"resources_contentaccesssession"}},

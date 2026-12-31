@@ -423,6 +423,18 @@ func (s *PostgresStore) File(ctx context.Context, item pgtype.UUID) (StoredFile,
 	return StoredFile{ContentType: r.ContentType, Size: int(r.SizeBytes), SHA256: r.Sha256, Key: r.StorageKey}, nil
 }
 
+// FileVersion is an earlier version of an item's file.
+func (s *PostgresStore) FileVersion(ctx context.Context, item pgtype.UUID, version int32) (StoredFile, error) {
+	r, err := s.q.LibraryFileVersion(ctx, dbgen.LibraryFileVersionParams{ItemID: item, Version: version})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return StoredFile{}, ErrNotFound
+	}
+	if err != nil {
+		return StoredFile{}, fmt.Errorf("get an earlier version: %w", err)
+	}
+	return StoredFile{ContentType: r.ContentType, Size: int(r.SizeBytes), SHA256: r.Sha256, Key: r.StorageKey}, nil
+}
+
 // ---- offline -------------------------------------------------------------------------
 
 // ErrNoFile means the person can see the item, but Maple holds no file of it to save.

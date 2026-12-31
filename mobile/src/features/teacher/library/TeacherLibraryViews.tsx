@@ -11,7 +11,8 @@ import type { TeacherMe } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
 import { type ChosenThumbnail, validateThumbnail } from '@/lib/library/thumbnail';
 import { toast } from '@/lib/toast';
-import type { LibraryFileCard, LibraryPicture, TeacherLibrary } from './library-data';
+import { DetailsTab, ShareTab, StackFace, VersionsTab } from './InspectorTabs';
+import type { LibraryFileCard, TeacherLibrary } from './library-data';
 import { TEACHER_LIBRARY_REF_WIDTH, s, s as deskS } from './TeacherLibraryViews.styles';
 import { phoneS } from './TeacherLibraryViews.phoneStyles';
 import { Maple, Space } from '@/constants/maple';
@@ -19,18 +20,6 @@ import { PAGE_TITLE } from '@/lib/fonts/type';
 import { useTitleType } from '@/lib/page-scale';
 
 export { TEACHER_LIBRARY_REF_WIDTH };
-
-/** One face in a row of faces: a photo, or the person's initials where they have none. */
-function StackFace({ face, first, s }: { face: LibraryPicture; first: boolean; s: typeof deskS }) {
-  if (face && typeof face === 'object' && 'initials' in face) {
-    return (
-      <View style={[s.stackAvatar, s.stackInitials, !first && s.stackOverlap]}>
-        <Text style={s.stackInitialsText}>{face.initials}</Text>
-      </View>
-    );
-  }
-  return <Image decorative source={face} style={[s.stackAvatar, !first && s.stackOverlap]} contentFit="cover" />;
-}
 
 export type LibraryUploadType = 'textbook' | 'notes' | 'video' | 'worksheet' | 'mock_exam';
 
@@ -49,6 +38,10 @@ export interface TeacherLibraryLive {
   open: (id: string) => void;
   download: (id: string) => void;
   share: () => void;
+  openVersion: (version: number) => void;
+  addVersion: () => void;
+  /** Where a file is given to the whole school, or to every Maple learner. */
+  libraryReview: () => void;
   more: () => void;
   filter: () => void;
   upgradeStorage: () => void;
@@ -510,59 +503,13 @@ export function TeacherLibraryDesk({
               })}
             </View>
 
-            {/* Metadata Key-Value Rows */}
-            <View style={s.metaTable}>
-              <View style={s.metaRow}>
-                <Text style={s.metaKey}>Type</Text>
-                <Text style={s.metaVal}>{lib.selectedFile.type}</Text>
-              </View>
-              <View style={s.metaRow}>
-                <Text style={s.metaKey}>Subject</Text>
-                <Text style={s.metaVal}>{lib.selectedFile.subject}</Text>
-              </View>
-              <View style={s.metaRow}>
-                <Text style={s.metaKey}>Level</Text>
-                <Text style={s.metaVal}>{lib.selectedFile.level}</Text>
-              </View>
-              <View style={s.metaRow}>
-                <Text style={s.metaKey}>Tags</Text>
-                <View style={s.tagsWrap}>
-                  {lib.selectedFile.tags.map((tg) => (
-                    <View key={tg} style={s.tagPill}>
-                      <Text style={s.tagPillText}>{tg}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-              <View style={[s.metaRow, { alignItems: 'flex-start' }]}>
-                <Text style={s.metaKey}>Description</Text>
-                <Text style={[s.metaVal, { flex: 1, lineHeight: 13 }]}>
-                  {lib.selectedFile.description}
-                </Text>
-              </View>
-              <View style={s.metaRow}>
-                <Text style={s.metaKey}>Shared with</Text>
-                <View style={s.sharedWithRight}>
-                  <View style={s.avatarStackRow}>
-                    {lib.selectedFile.sharedFaces.map((f, i) => (
-                      <StackFace key={i} face={f} first={i === 0} s={s} />
-                    ))}
-                    {lib.selectedFile.sharedExtra ? (
-                      <View style={s.extraCountCircle}>
-                        <Text style={s.extraCountText}>
-                          {lib.selectedFile.sharedExtra}
-                        </Text>
-                      </View>
-                    ) : null}
-                  </View>
-                  <Pressable
-                    style={s.manageSmallBtn}
-                    onPress={() => (live ? live.share() : toast('Managing co-teacher permissions.'))}>
-                    <Text style={s.manageSmallText}>Manage</Text>
-                  </Pressable>
-                </View>
-              </View>
-            </View>
+            {inspectorTab === 'Versions' && lib.selectedFile.versions ? (
+              <VersionsTab s={s} file={lib.selectedFile} live={live} />
+            ) : inspectorTab === 'Share' ? (
+              <ShareTab s={s} file={lib.selectedFile} live={live} />
+            ) : (
+              <DetailsTab s={s} file={lib.selectedFile} live={live} />
+            )}
 
             {/* Open + Share / Download */}
             <Pressable

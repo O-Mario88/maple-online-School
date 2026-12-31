@@ -1,4 +1,4 @@
-import { apiAddress, checkNewLink, dueLabel, itemDetail, itemHref, libraryChoices, type LibraryItem, typeLabel } from './library';
+import { apiAddress, checkNewLink, dueLabel, itemDetail, itemHref, libraryChoices, type LibraryItem, toldApart, typeLabel } from './library';
 
 const base: LibraryItem = {
   id: '6f1c2b1e-0000-4000-8000-000000000001',
@@ -101,5 +101,13 @@ describe('typeLabel', () => {
     expect(typeLabel('mock_exam')).toBe('Past paper');
     expect(typeLabel('video')).toBe('Video');
     expect(typeLabel('hologram')).toBe('Resource');
+  });
+});
+
+describe('toldApart', () => {
+  it('adds the day only where two items are called the same', () => {
+    const item = (id: string, title: string) => ({ id, title, created_at: '2026-12-30T09:00:00+03:00' });
+    const all = [item('1', 'Worksheet'), item('2', 'Worksheet'), item('3', 'Reader')];
+    expect(all.map((i) => toldApart(i, all))).toEqual(['Worksheet · 30 Dec 2026', 'Worksheet · 30 Dec 2026', 'Reader']);
   });
 });

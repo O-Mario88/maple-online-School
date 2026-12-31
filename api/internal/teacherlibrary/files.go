@@ -19,8 +19,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/workattach"
+	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
 
 const (
@@ -64,14 +67,7 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxUpload+maxThumb+uploadOverhead)
-	if err := r.ParseMultipartForm(8 << 20); err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
-			httpx.WriteError(w, http.StatusRequestEntityTooLarge, "too_large", "Files can be up to 50 MB.")
-			return
-		}
-		badRequest(w, `Send the file as a form's "file", with its title.`)
+	if !readUpload(w, r) {
 		return
 	}
 	defer func() { _ = r.MultipartForm.RemoveAll() }()
@@ -80,18 +76,8 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "Enter a title for this resource.")
 		return
 	}
-	data, name, status := formFile(r, "file", maxUpload)
-	switch status {
-	case http.StatusRequestEntityTooLarge:
-		httpx.WriteError(w, status, "too_large", "Files can be up to 50 MB.")
-		return
-	case http.StatusBadRequest:
-		badRequest(w, `Choose a file to upload.`)
-		return
-	}
-	mime := FileType(name, data)
-	if mime == "" {
-		httpx.WriteError(w, http.StatusUnsupportedMediaType, "unsupported", "Upload a PDF, Word, PowerPoint or Excel file, a picture or an MP4 video.")
+	data, name, mime, ok := uploadedFile(w, r)
+	if !ok {
 		return
 	}
 	contentType := pick(r.FormValue("content_type"), uploadTypes, "document")
@@ -133,6 +119,43 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusCreated, files[0])
 }
 
+// readUpload reads the form a file is sent in, writing the refusal when it can't.
+func readUpload(w http.ResponseWriter, r *http.Request) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, maxUpload+maxThumb+uploadOverhead)
+	err := r.ParseMultipartForm(8 << 20)
+	if err == nil {
+		return true
+	}
+	var tooBig *http.MaxBytesError
+	if errors.As(err, &tooBig) {
+		httpx.WriteError(w, http.StatusRequestEntityTooLarge, "too_large", "Files can be up to 50 MB.")
+	} else {
+		badRequest(w, `Send the file as a form's "file".`)
+	}
+	return false
+}
+
+// uploadedFile is the form's file, its name and its type, writing the refusal when the library doesn't keep it.
+func uploadedFile(w http.ResponseWriter, r *http.Request) (data []byte, name, mime string, ok bool) {
+	data, name, status := formFile(r, "file", maxUpload)
+	switch status {
+	case http.StatusRequestEntityTooLarge:
+		httpx.WriteError(w, status, "too_large", "Files can be up to 50 MB.")
+		return nil, "", "", false
+	case http.StatusBadRequest:
+		badRequest(w, "Choose a file to upload.")
+		return nil, "", "", false
+	case emptyFile:
+		badRequest(w, "That file is empty. Choose another one.")
+		return nil, "", "", false
+	}
+	if mime = FileType(name, data); mime == "" {
+		httpx.WriteError(w, http.StatusUnsupportedMediaType, "unsupported", "Upload a PDF, Word, PowerPoint or Excel file, a picture or an MP4 video.")
+		return nil, "", "", false
+	}
+	return data, name, mime, true
+}
+
 // destination is the folder or collection an upload goes into, writing the refusal when it can't.
 type destination struct{ folder, collection *int64 }
 
@@ -170,7 +193,7 @@ func (h *Handler) destination(ctx context.Context, w http.ResponseWriter, v view
 // thumbnail stores an upload's optional thumbnail, judged as the library judges thumbnails.
 func (h *Handler) thumbnail(ctx context.Context, w http.ResponseWriter, r *http.Request, contentType string) (string, bool) {
 	data, _, status := formFile(r, "thumbnail", maxThumb)
-	if status == http.StatusBadRequest {
+	if status == http.StatusBadRequest || status == emptyFile {
 		return "", true
 	}
 	ext, problem, msg := library.CheckThumbnail(contentType, data)
@@ -192,8 +215,11 @@ func (h *Handler) thumbnail(ctx context.Context, w http.ResponseWriter, r *http.
 	return key, true
 }
 
-// formFile reads one form file up to limit, returning its bytes and name, or 400 when there is none
-// and 413 when it is too large.
+// emptyFile is what formFile answers for a file with nothing in it.
+const emptyFile = http.StatusUnprocessableEntity
+
+// formFile reads one form file up to limit, returning its bytes and name, or 400 when there is none,
+// emptyFile when there is nothing in it and 413 when it is too large.
 func formFile(r *http.Request, field string, limit int64) ([]byte, string, int) {
 	f, hdr, err := r.FormFile(field)
 	if err != nil {
@@ -201,8 +227,11 @@ func formFile(r *http.Request, field string, limit int64) ([]byte, string, int) 
 	}
 	defer func() { _ = f.Close() }()
 	data, err := io.ReadAll(io.LimitReader(f, limit+1))
-	if err != nil || len(data) == 0 {
+	if err != nil {
 		return nil, "", http.StatusBadRequest
+	}
+	if len(data) == 0 {
+		return nil, "", emptyFile
 	}
 	if int64(len(data)) > limit {
 		return nil, "", http.StatusRequestEntityTooLarge
@@ -219,8 +248,16 @@ type storedFile struct {
 func (h *Handler) saveUpload(ctx context.Context, v viewer, title, contentType string, f storedFile, dest destination) (string, error) {
 	var id string
 	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+		title, err := freeTitle(ctx, tx, v.id, title)
+		if err != nil {
+			return err
+		}
+		subject, level, err := placeOf(ctx, tx, v, dest)
+		if err != nil {
+			return err
+		}
 		item, err := dbgen.New(tx).CreateLibraryItem(ctx, dbgen.CreateLibraryItemParams{
-			Title: title, ContentType: contentType, OwnerType: "teacher", VisibilityScope: "private",
+			SubjectID: subject, ClassLevelID: level, Title: title, ContentType: contentType, OwnerType: "teacher", VisibilityScope: "private",
 			PublicationStatus: "published", Language: "en", UploadedByID: v.id,
 		})
 		if err != nil {
@@ -244,6 +281,44 @@ func (h *Handler) saveUpload(ctx context.Context, v viewer, title, contentType s
 		return err
 	})
 	return id, err
+}
+
+// freeTitle is the title, numbered when the teacher already has a file called that: "Worksheet (2)".
+func freeTitle(ctx context.Context, tx pgx.Tx, teacher int64, title string) (string, error) {
+	rows, err := tx.Query(ctx, `SELECT lower(i.title) FROM resources_contentitem i JOIN library_files f ON f.item_id = i.id
+		WHERE i.uploaded_by_id = $1 AND i.archived_at IS NULL AND starts_with(lower(i.title), lower($2::text))`, teacher, title)
+	if err != nil {
+		return "", fmt.Errorf("read the teacher's titles: %w", err)
+	}
+	taken, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return "", fmt.Errorf("read the teacher's titles: %w", err)
+	}
+	free := title
+	for n := 2; slices.Contains(taken, strings.ToLower(free)); n++ {
+		free = fmt.Sprintf("%s (%d)", clip(title, maxTitle-8), n)
+	}
+	return free, nil
+}
+
+// placeOf is the subject and class level an upload is for, where the teacher's work leaves no doubt: the class whose
+// folder it goes into, or the one subject or level the teacher teaches.
+func placeOf(ctx context.Context, tx pgx.Tx, v viewer, dest destination) (subject, level pgtype.Int8, err error) {
+	err = tx.QueryRow(ctx, `WITH here AS (
+			SELECT sp.class_id FROM teacher_library_folders f JOIN teacher_class_spaces sp ON sp.id = f.class_space_id
+			WHERE f.id = $3 AND sp.class_id IS NOT NULL
+		), taught AS (
+			SELECT c.class_level_id AS level, s.subject_id AS subject
+			FROM classes_class c JOIN institutions_institutionsubject s ON s.id = c.institution_subject_id
+			WHERE c.id IN (SELECT class_id FROM here)
+			   OR (NOT EXISTS (SELECT 1 FROM here) AND c.teacher_id = $1 AND c.institution_id = ANY($2::bigint[]))
+		)
+		SELECT CASE WHEN count(DISTINCT subject) = 1 THEN min(subject) END, CASE WHEN count(DISTINCT level) = 1 THEN min(level) END FROM taught`,
+		v.id, v.schools, dest.folder).Scan(&subject, &level)
+	if err != nil {
+		return subject, level, fmt.Errorf("place the upload: %w", err)
+	}
+	return subject, level, nil
 }
 
 func uuidString(u pgtype.UUID) string {
@@ -329,39 +404,50 @@ func (h *Handler) mark(w http.ResponseWriter, r *http.Request, query string) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// trash moves the teacher's own file to the trash; restore brings it back.
+// trash moves the teacher's own file to the trash; restore brings it back. Learners whose work gives them the file are
+// told either way.
 func (h *Handler) trash(w http.ResponseWriter, r *http.Request) {
-	h.own(w, r, `UPDATE resources_contentitem SET archived_at = now(), publication_status = 'archived', updated_at = now()
+	h.own(w, r, worknotes.FileTaken, `UPDATE resources_contentitem i SET archived_at = now(), publication_status = 'archived', updated_at = now()
 		WHERE id = $1::uuid AND uploaded_by_id = $2 AND archived_at IS NULL
-		AND EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = resources_contentitem.id)
-		AND NOT EXISTS (SELECT 1 FROM school_library_items si WHERE si.item_id = resources_contentitem.id)`)
+		AND EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AND `+notSchoolItem+` RETURNING title`)
 }
 
 func (h *Handler) restore(w http.ResponseWriter, r *http.Request) {
-	h.own(w, r, `UPDATE resources_contentitem SET archived_at = NULL, publication_status = 'published', updated_at = now()
+	h.own(w, r, worknotes.FileBack, `UPDATE resources_contentitem i SET archived_at = NULL, publication_status = 'published', updated_at = now()
 		WHERE id = $1::uuid AND uploaded_by_id = $2 AND archived_at IS NOT NULL
-		AND EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = resources_contentitem.id)
-		AND NOT EXISTS (SELECT 1 FROM school_library_items si WHERE si.item_id = resources_contentitem.id)`)
+		AND EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AND `+notSchoolItem+` RETURNING title`)
 }
 
-func (h *Handler) own(w http.ResponseWriter, r *http.Request, query string) {
+func (h *Handler) own(w http.ResponseWriter, r *http.Request, what worknotes.FileChange, query string) {
 	v, ok := h.teacher(w, r)
 	if !ok {
 		return
 	}
-	id := fileID(r)
+	ctx, id := r.Context(), fileID(r)
 	if id == "" {
 		notFound(w)
 		return
 	}
-	tag, err := h.pool.Exec(r.Context(), query, id, v.id)
-	if err != nil {
-		failed(w, "trash", err)
-		return
-	}
-	if tag.RowsAffected() == 0 {
+	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+		var title string
+		if err := tx.QueryRow(ctx, query, id, v.id).Scan(&title); err != nil {
+			return err
+		}
+		uses, err := workattach.Uses(ctx, tx, id, v.id)
+		if err != nil {
+			return err
+		}
+		if err := tellUses(ctx, tx, uses, what, title); err != nil {
+			return err
+		}
+		return worknotes.ReadingChanged(ctx, dbgen.New(tx), id, what, title, identity.UserFrom(ctx).FullName)
+	})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
 		notFound(w)
-		return
+	case err != nil:
+		failed(w, "trash", err)
+	default:
+		w.WriteHeader(http.StatusNoContent)
 	}
-	w.WriteHeader(http.StatusNoContent)
 }

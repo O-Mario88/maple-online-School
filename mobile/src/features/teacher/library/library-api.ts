@@ -2,7 +2,7 @@
  * API calls for Teach › Library (/teach/library), the teacher's Resource Library on the Go API:
  * - GET /api/v1/teacher/library/ at a folder, collection, section or the trash
  * - POST folders/, collections/ and files/ (multipart upload); GET colleagues/
- * - files/{id}/: DELETE (trash), restore/, open/, download/, favorite/ (PUT, DELETE), shares/ (PUT)
+ * - files/{id}/: DELETE (trash), restore/, open/, download/, favorite/ (PUT, DELETE), shares/ (PUT), versions/ (POST), versions/{n}/open/
  */
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
@@ -156,7 +156,30 @@ export function useLibraryActions() {
     [refresh],
   );
 
-  return { createFolder, createCollection, upload, link, setFavorite, trash, restore, share };
+  const addVersion = useCallback(
+    async (id: string, v: { file: { blob: Blob; name: string }; whatChanged: string; openInWork: boolean }) => {
+      const form = new FormData();
+      form.append('what_changed', v.whatChanged);
+      form.append('open_in_work', String(v.openInWork));
+      form.append('file', v.file.blob, v.file.name);
+      const { error } = await api.POST('/api/v1/teacher/library/files/{id}/versions/', {
+        params: { path: { id } },
+        body: form as never,
+        bodySerializer: (body: unknown) => body as FormData,
+      });
+      if (error) throw new Error(problem(error, 'Could not add that version.'));
+      await refresh();
+    },
+    [refresh],
+  );
+
+  const versionLink = useCallback(async (id: string, version: number) => {
+    const { data, error } = await api.POST('/api/v1/teacher/library/files/{id}/versions/{version}/open/', { params: { path: { id, version } } });
+    if (error || !data) throw new Error(problem(error, 'Could not open that version.'));
+    return data.url;
+  }, []);
+
+  return { createFolder, createCollection, upload, link, setFavorite, trash, restore, share, addVersion, versionLink };
 }
 
 export function useLibraryColleagues(enabled: boolean) {

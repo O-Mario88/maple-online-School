@@ -4139,6 +4139,22 @@ type LibraryFile struct {
 	CreatedAt   pgtype.Timestamptz
 	FileName    string
 	PageCount   pgtype.Int4
+	Version     int32
+	WhatChanged string
+}
+
+type LibraryFileVersion struct {
+	ItemID      pgtype.UUID
+	Version     int32
+	ContentType string
+	SizeBytes   int32
+	Sha256      string
+	StorageKey  string
+	UploadedBy  int64
+	FileName    string
+	PageCount   pgtype.Int4
+	WhatChanged string
+	CreatedAt   pgtype.Timestamptz
 }
 
 type LibraryHighlight struct {
@@ -4247,6 +4263,13 @@ type LibrarySubjectBroughtForward struct {
 	SubjectID int64
 	Resources int32
 	Position  int32
+}
+
+type LibraryWorkVersion struct {
+	ItemID       pgtype.UUID
+	AssessmentID int64
+	FromAt       pgtype.Timestamptz
+	Version      int32
 }
 
 type LiveClassAnswer struct {

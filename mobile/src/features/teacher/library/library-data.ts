@@ -13,6 +13,11 @@ import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
 import type { TeacherDest } from '@/lib/teacher-home';
 
+import { type FileVersion, NOT_USED, type UsedIn, versionRows } from './file-versions';
+import { libraryDay } from './library-day';
+
+export { libraryDay };
+
 type ApiPage = components['schemas']['TeacherLibraryPage'];
 type ApiFile = components['schemas']['TeacherLibraryFile'];
 type ApiPerson = components['schemas']['TeacherLibraryPerson'];
@@ -83,6 +88,9 @@ export interface LibrarySelectedFile {
   canManage?: boolean;
   favorite?: boolean;
   archived?: boolean;
+  /** Newest first. */
+  versions?: FileVersion[];
+  usedIn?: UsedIn;
 }
 
 export interface CoTeachingCollectionCard {
@@ -163,14 +171,14 @@ export const LIBRARY_COPY = {
   collectionColors: { blue: Maple.blue, green: Maple.successText, amber: Maple.warning } as Record<string, string>,
 };
 
-const KAMPALA_MS = 3 * 60 * 60 * 1000;
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const FACES_SHOWN = 3;
 
-/** The day a time falls on in Kampala, as "12 Oct 2026". */
-export function libraryDay(iso: string): string {
-  const d = new Date(new Date(iso).getTime() + KAMPALA_MS);
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+/** What a file is called: the title its teacher gave it, ending in the kind of file it is. */
+export function shownName(f: { title: string; file_name: string }): string {
+  const dot = f.file_name.lastIndexOf('.');
+  const ending = dot > 0 ? f.file_name.slice(dot) : '';
+  if (!f.title.trim()) return f.file_name;
+  return f.title.toLowerCase().endsWith(ending.toLowerCase()) ? f.title : `${f.title}${ending}`;
 }
 
 /** A file name over two lines, broken where the design breaks its names. */
@@ -213,7 +221,7 @@ function fileCard(f: ApiFile, base: string): LibraryFileCard {
   const badge = LIBRARY_COPY.kinds[kind];
   return {
     id: f.id,
-    title: twoLineName(f.file_name),
+    title: twoLineName(shownName(f)),
     meta: `${extOf(f.file_name, kind)} • ${fileSize(f.size_bytes)}`,
     date: libraryDay(f.at),
     kind,
@@ -245,6 +253,8 @@ const NO_FILE: LibrarySelectedFile = {
   sharedFaces: [],
   sharedExtra: '',
   preview: { head: '', title: '', lines: [] },
+  versions: [],
+  usedIn: NOT_USED,
 };
 
 function selectedFile(s: ApiPage['selected'], base: string): LibrarySelectedFile {
@@ -254,7 +264,7 @@ function selectedFile(s: ApiPage['selected'], base: string): LibrarySelectedFile
   const shown = faces(s.shared, base);
   return {
     id: s.id,
-    title: s.file_name,
+    title: shownName(s),
     meta: `${extOf(s.file_name, kind)} • ${fileSize(s.size_bytes)} • ${libraryDay(s.at)}`,
     type: s.type_label,
     subject: s.subject,
@@ -267,6 +277,8 @@ function selectedFile(s: ApiPage['selected'], base: string): LibrarySelectedFile
     canManage: s.can_manage,
     favorite: s.favorite,
     archived: s.archived,
+    versions: versionRows(s.versions),
+    usedIn: s.used_in,
   };
 }
 
@@ -320,7 +332,7 @@ export function libraryFromApi(page: ApiPage, base: string = API_URL): TeacherLi
       const kind = kindOf(f.file_name, f.mime);
       return {
         id: f.id,
-        title: f.file_name,
+        title: shownName(f),
         meta: `${fileSize(f.size_bytes)} • ${libraryDay(f.at)}`,
         badgeColor: LIBRARY_COPY.kinds[kind].color,
         badgeText: LIBRARY_COPY.kinds[kind].text,

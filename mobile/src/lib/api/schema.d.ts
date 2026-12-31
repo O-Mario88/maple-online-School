@@ -29023,6 +29023,141 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/library/files/{id}/versions/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a corrected copy of the teacher's own file as its next version
+         * @description The version before it is kept. Each assignment that uses the file opens the new version only when open_in_work is true, and learners who have handed in keep the version they worked from.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                        what_changed: string;
+                        /** @enum {string} */
+                        open_in_work?: "true" | "false";
+                    };
+                };
+            };
+            responses: {
+                /** @description The file's versions, newest first, and where it is used */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            versions: components["schemas"]["TeacherLibraryVersion"][];
+                            used_in: components["schemas"]["TeacherLibraryUse"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The same file, one already reviewed for the whole library, or another kind of file than learners open */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Too large */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a kind of file the library keeps */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/files/{id}/versions/{version}/open/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A signed link to one version of a file the teacher can see */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: string;
+                    version: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The link */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherLibraryLink"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/library/files/{id}/shares/": {
         parameters: {
             query?: never;
@@ -83066,6 +83201,27 @@ export interface components {
             shared: components["schemas"]["TeacherLibraryPerson"][];
             can_manage: boolean;
             archived: boolean;
+            versions: components["schemas"]["TeacherLibraryVersion"][];
+            used_in: components["schemas"]["TeacherLibraryUse"];
+        };
+        TeacherLibraryVersion: {
+            version: number;
+            file_name: string;
+            /** Format: int64 */
+            size_bytes: number;
+            /** Format: date-time */
+            at: string;
+            what_changed: string;
+            /** @description How many assignments open this version */
+            assignments: number;
+            newest: boolean;
+        };
+        /** @description Work that gives learners the file */
+        TeacherLibraryUse: {
+            assignments: number;
+            activities: number;
+            /** @description Classes it was given to as reading */
+            classes: number;
         };
         TeacherLibraryFolder: {
             /** Format: int64 */

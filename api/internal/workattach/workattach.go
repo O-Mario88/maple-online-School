@@ -157,13 +157,17 @@ func Choices(ctx context.Context, q db, teacher int64, at Place) ([]Choice, erro
 // Opened is an attachment as the learner's page draws it: what it is, and where it opens.
 type Opened struct{ Title, Meta, Action, Href, FileName string }
 
-// Of is what the teacher attached to the work, in their order, leaving out anything since taken out of the library.
+// Of is what the teacher attached to the work, in their order, leaving out anything since taken out of the library. A
+// learner who has handed it in is given the version of each file they worked from.
 // Work set before items were kept by their number names them by a file link, or by the title of Maple's own.
-func Of(ctx context.Context, q db, assessment int64, links *media.Signer, now time.Time) ([]Opened, error) {
+func Of(ctx context.Context, q db, assessment, learner int64, links *media.Signer, now time.Time) ([]Opened, error) {
 	rows, err := q.Query(ctx, `
 		SELECT t.att ->> 'name', COALESCE(t.att ->> 'meta', ''), COALESCE(t.att ->> 'url', ''), COALESCE(i.id::text, ''), COALESCE(i.content_type, ''),
-		       COALESCE(i.visibility_scope, ''), COALESCE(i.external_url, ''), COALESCE(f.content_type, ''), COALESCE(f.file_name, '')
+		       COALESCE(i.visibility_scope, ''), COALESCE(i.external_url, ''), COALESCE(old.content_type, f.content_type, ''), COALESCE(old.file_name, f.file_name, ''),
+		       COALESCE(old.version, 0)
 		FROM assessments_assessment a
+		CROSS JOIN LATERAL (SELECT COALESCE(max(s.submitted_at), now()) AS at FROM assessments_submission s
+			WHERE s.assessment_id = a.id AND s.student_id = $2 AND s.status NOT IN ('in_progress', 'returned')) worked
 		CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(a.builder_config -> 'attachments') = 'array'
 			THEN a.builder_config -> 'attachments' ELSE '[]' END) WITH ORDINALITY AS t(att, place)
 		CROSS JOIN LATERAL (SELECT COALESCE(NULLIF(t.att ->> 'item', ''), substring(t.att ->> 'url' FROM '^/api/v1/library/items/([0-9a-f-]{36})/file/')) AS item) said
@@ -174,8 +178,9 @@ func Of(ctx context.Context, q db, assessment int64, links *media.Signer, now ti
 			END AS id) named
 		LEFT JOIN resources_contentitem i ON i.id = named.id AND `+attachable("a.created_by_id")+`
 		LEFT JOIN library_files f ON f.item_id = i.id
+		LEFT JOIN library_file_versions old ON old.item_id = i.id AND old.version = library_work_version(i.id, a.id, worked.at)
 		WHERE a.id = $1 AND jsonb_typeof(t.att) = 'object' AND COALESCE(t.att ->> 'name', '') <> ''
-		ORDER BY t.place`, assessment)
+		ORDER BY t.place`, assessment, learner)
 	if err != nil {
 		return nil, fmt.Errorf("read the attachments: %w", err)
 	}
@@ -192,7 +197,11 @@ func Of(ctx context.Context, q db, assessment int64, links *media.Signer, now ti
 	return out, nil
 }
 
-type stored struct{ Name, Meta, URL, Item, Kind, Scope, External, Mime, FileName string }
+type stored struct {
+	Name, Meta, URL, Item, Kind, Scope, External, Mime, FileName string
+	// Version is the earlier version to open; zero is the newest.
+	Version int
+}
 
 // open is where the attachment opens. Maple's own open in the library's reader; a teacher's or a school's file is
 // handed over by a short-lived link, since attaching it is what lets these learners read it.
@@ -205,7 +214,7 @@ func (s stored) open(links *media.Signer, now time.Time) Opened {
 	case s.Scope == scopeGlobal:
 		o.Action, o.Href = actionRead, libraryPages+s.Item
 	case s.Mime != "" && links != nil:
-		o.Action, o.Href, o.FileName = actionDownload, library.SignedFileURL(links, s.Item, now), named(s.Name, s.FileName, s.Mime)
+		o.Action, o.Href, o.FileName = actionDownload, s.file(links, now), named(s.Name, s.FileName, s.Mime)
 	case webLink(s.External):
 		o.Action, o.Href = actionOpen, s.External
 	}
@@ -213,6 +222,14 @@ func (s stored) open(links *media.Signer, now time.Time) Opened {
 		o.Action = actionWatch
 	}
 	return o
+}
+
+// file is the short-lived link to the version of the file the learner is given.
+func (s stored) file(links *media.Signer, now time.Time) string {
+	if s.Version > 0 {
+		return library.SignedVersionURL(links, s.Item, s.Version, now)
+	}
+	return library.SignedFileURL(links, s.Item, now)
 }
 
 var extensions = map[string]string{

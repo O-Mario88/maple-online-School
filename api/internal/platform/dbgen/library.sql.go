@@ -1010,6 +1010,37 @@ func (q *Queries) LibraryFile(ctx context.Context, itemID pgtype.UUID) (LibraryF
 	return i, err
 }
 
+const libraryFileVersion = `-- name: LibraryFileVersion :one
+SELECT f.content_type, f.size_bytes, f.sha256, f.storage_key
+FROM library_file_versions f JOIN resources_contentitem i ON i.id = f.item_id AND i.archived_at IS NULL
+WHERE f.item_id = $1 AND f.version = $2
+`
+
+type LibraryFileVersionParams struct {
+	ItemID  pgtype.UUID
+	Version int32
+}
+
+type LibraryFileVersionRow struct {
+	ContentType string
+	SizeBytes   int32
+	Sha256      string
+	StorageKey  string
+}
+
+// An earlier version of an item's file, kept for work that still opens it.
+func (q *Queries) LibraryFileVersion(ctx context.Context, arg LibraryFileVersionParams) (LibraryFileVersionRow, error) {
+	row := q.db.QueryRow(ctx, libraryFileVersion, arg.ItemID, arg.Version)
+	var i LibraryFileVersionRow
+	err := row.Scan(
+		&i.ContentType,
+		&i.SizeBytes,
+		&i.Sha256,
+		&i.StorageKey,
+	)
+	return i, err
+}
+
 const libraryHighlights = `-- name: LibraryHighlights :many
 SELECT id, page, quote, color, rects, created_at FROM library_highlights
 WHERE user_id = $1 AND item_id = $2

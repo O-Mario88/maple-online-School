@@ -367,6 +367,53 @@ func (q *Queries) TellActivitySet(ctx context.Context, arg TellActivitySetParams
 	return result.RowsAffected(), nil
 }
 
+const tellReadingChanged = `-- name: TellReadingChanged :exec
+WITH told AS (
+    SELECT DISTINCT a.student_id, bool_or(a.assignment_type = 'required') AS required
+    FROM resources_contentassignment a
+    WHERE a.content_item_id = $7 AND a.is_active AND NOT EXISTS (
+        SELECT 1 FROM resources_contentengagement e WHERE e.content_item_id = a.content_item_id AND e.student_id = a.student_id AND e.is_completed)
+    GROUP BY a.student_id
+)
+INSERT INTO inbox_notifications (user_id, kind, title, body, link)
+SELECT r.student_id, 'assignment', $1::text || $2::text, $3::text, $4::text
+FROM told r
+UNION ALL
+SELECT DISTINCT pp.user_id, 'assignment', $5::text || split_part(u.full_name, ' ', 1) || ': ' || $2::text,
+       $3::text, $6::text || r.student_id
+FROM told r
+JOIN accounts_user u ON u.id = r.student_id
+JOIN accounts_studentprofile sp ON sp.user_id = r.student_id
+JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
+JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+WHERE r.required AND parent_takes(pp.user_id, 'assignment')
+`
+
+type TellReadingChangedParams struct {
+	Heading       string
+	File          string
+	Body          string
+	LearnerLink   string
+	ParentHeading string
+	ParentLink    string
+	ItemID        pgtype.UUID
+}
+
+// The learners an item was given to as reading and who haven't finished it, and their approved parents where it is
+// required, once for each child.
+func (q *Queries) TellReadingChanged(ctx context.Context, arg TellReadingChangedParams) error {
+	_, err := q.db.Exec(ctx, tellReadingChanged,
+		arg.Heading,
+		arg.File,
+		arg.Body,
+		arg.LearnerLink,
+		arg.ParentHeading,
+		arg.ParentLink,
+		arg.ItemID,
+	)
+	return err
+}
+
 const tellReadingSet = `-- name: TellReadingSet :exec
 WITH reached AS (
     SELECT DISTINCT e.student_id FROM classes_classenrollment e

@@ -45,6 +45,7 @@ type Store interface {
 	StudyNext(ctx context.Context, student int64, asOf time.Time) ([]StudyTopic, error)
 	SaveFile(ctx context.Context, item pgtype.UUID, by int64, f StoredFile) error
 	File(ctx context.Context, item pgtype.UUID) (StoredFile, error)
+	FileVersion(ctx context.Context, item pgtype.UUID, version int32) (StoredFile, error)
 	SaveThumbnail(ctx context.Context, item pgtype.UUID, key string) error
 	ThumbnailKey(ctx context.Context, item pgtype.UUID) (string, error)
 	Notes(ctx context.Context, user int64, item pgtype.UUID) ([]Note, error)

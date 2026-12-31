@@ -151,7 +151,7 @@ func (h *Handler) read(ctx context.Context, learnerID int64, ref string) (Work, 
 			return Work{}, err
 		}
 		b.work.Paper = papers[*b.assessment]
-		attached, err := workattach.Of(ctx, h.pool, *b.assessment, h.files, time.Now())
+		attached, err := workattach.Of(ctx, h.pool, *b.assessment, learnerID, h.files, time.Now())
 		if err != nil {
 			return Work{}, err
 		}

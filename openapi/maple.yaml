@@ -10780,6 +10780,71 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/library/files/{id}/versions/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+    post:
+      summary: Add a corrected copy of the teacher's own file as its next version
+      description: >-
+        The version before it is kept. Each assignment that uses the file opens the new version only when open_in_work is
+        true, and learners who have handed in keep the version they worked from.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, what_changed]
+              properties:
+                file: { type: string, format: binary }
+                what_changed: { type: string, maxLength: 500 }
+                open_in_work: { type: string, enum: ["true", "false"] }
+      responses:
+        "201":
+          description: The file's versions, newest first, and where it is used
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [versions, used_in]
+                properties:
+                  versions: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryVersion" } }
+                  used_in: { $ref: "#/components/schemas/TeacherLibraryUse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The same file, one already reviewed for the whole library, or another kind of file than learners open
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "413": { description: Too large }
+        "415": { description: Not a kind of file the library keeps }
+  /api/v1/teacher/library/files/{id}/versions/{version}/open/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+    post:
+      summary: A signed link to one version of a file the teacher can see
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: version
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The link
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherLibraryLink" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/library/files/{id}/shares/:
     parameters:
       - { $ref: "#/components/parameters/TeacherWorkspace" }
@@ -38831,7 +38896,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/TeacherLibraryFile"
         - type: object
-          required: [type_label, description, subject, level, tags, preview_lines, shared, can_manage, archived]
+          required: [type_label, description, subject, level, tags, preview_lines, shared, can_manage, archived, versions, used_in]
           properties:
             type_label: { type: string }
             description: { type: string }
@@ -38842,6 +38907,27 @@ components:
             shared: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryPerson" } }
             can_manage: { type: boolean }
             archived: { type: boolean }
+            versions: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryVersion" } }
+            used_in: { $ref: "#/components/schemas/TeacherLibraryUse" }
+    TeacherLibraryVersion:
+      type: object
+      required: [version, file_name, size_bytes, at, what_changed, assignments, newest]
+      properties:
+        version: { type: integer }
+        file_name: { type: string }
+        size_bytes: { type: integer, format: int64 }
+        at: { type: string, format: date-time }
+        what_changed: { type: string }
+        assignments: { type: integer, description: How many assignments open this version }
+        newest: { type: boolean }
+    TeacherLibraryUse:
+      type: object
+      description: Work that gives learners the file
+      required: [assignments, activities, classes]
+      properties:
+        assignments: { type: integer }
+        activities: { type: integer }
+        classes: { type: integer, description: Classes it was given to as reading }
     TeacherLibraryFolder:
       type: object
       required: [id, name, color, badge, files]

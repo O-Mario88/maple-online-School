@@ -159,16 +159,20 @@ func fileKey() (string, error) {
 
 // serveFile sends an item's file to whoever holds a valid, unexpired link to it.
 func (h *Handler) serveFile(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id, version := chi.URLParam(r, "id"), r.URL.Query().Get("v")
+	signed := id
+	if version != "" {
+		signed = versionName(id, version)
+	}
 	exp, err := strconv.ParseInt(r.URL.Query().Get("exp"), 10, 64)
-	if err != nil || !h.files.Links.Valid(id, exp, r.URL.Query().Get("sig"), time.Now()) {
+	if err != nil || !h.files.Links.Valid(signed, exp, r.URL.Query().Get("sig"), time.Now()) {
 		httpx.WriteError(w, http.StatusForbidden, "forbidden", "This link has expired or isn't valid. Open the item again in Maple.")
 		return
 	}
 	itemID, err := parseID(id)
 	var f StoredFile
 	if err == nil {
-		f, err = h.store.File(r.Context(), itemID)
+		f, err = h.storedFile(r.Context(), itemID, version)
 	}
 	if errors.Is(err, ErrNotFound) {
 		notFound(w)
@@ -191,6 +195,27 @@ func (h *Handler) serveFile(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Content-Length", strconv.Itoa(len(data)))
 	_, _ = w.Write(data)
+}
+
+// storedFile is an item's file, or the earlier version of it asked for.
+func (h *Handler) storedFile(ctx context.Context, item pgtype.UUID, version string) (StoredFile, error) {
+	if version == "" {
+		return h.store.File(ctx, item)
+	}
+	n, err := strconv.ParseInt(version, 10, 32)
+	if err != nil {
+		return StoredFile{}, ErrNotFound
+	}
+	return h.store.FileVersion(ctx, item, int32(n))
+}
+
+// versionName is what a link to one version of a file is signed for, so it opens no other.
+func versionName(id, version string) string { return id + "|v" + version }
+
+// SignedVersionURL is a signed link to an earlier version of an item's file.
+func SignedVersionURL(links *media.Signer, id string, version int, now time.Time) string {
+	v := strconv.Itoa(version)
+	return filePath(id) + "?v=" + v + "&" + links.Query(versionName(id, v), now)
 }
 
 // SignedFileURL is a signed link to an item's file, for other pages that hand out library files

@@ -331,6 +331,12 @@ SELECT f.content_type, f.size_bytes, f.sha256, f.storage_key
 FROM library_files f JOIN resources_contentitem i ON i.id = f.item_id AND i.archived_at IS NULL
 WHERE f.item_id = $1;
 
+-- name: LibraryFileVersion :one
+-- An earlier version of an item's file, kept for work that still opens it.
+SELECT f.content_type, f.size_bytes, f.sha256, f.storage_key
+FROM library_file_versions f JOIN resources_contentitem i ON i.id = f.item_id AND i.archived_at IS NULL
+WHERE f.item_id = $1 AND f.version = $2;
+
 -- ---- a reader's notes and bookmarks ----------------------------------------------
 
 -- name: LibraryNotes :many
