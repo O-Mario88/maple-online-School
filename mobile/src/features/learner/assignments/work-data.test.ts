@@ -1,3 +1,4 @@
+import { bannerDue } from './hub-data';
 import { homeWork, workFromApi, type ApiWork } from './work-data';
 
 // Wed 16 Dec 2026, 10:00 in Kampala.
@@ -20,6 +21,8 @@ const base: ApiWork = {
   marked_at: null,
   steps_done: 0,
   steps_total: 0,
+  paper_id: null,
+  opens_at: null,
 };
 
 describe('the Assignments rows from the API', () => {
@@ -60,6 +63,13 @@ describe('the Assignments rows from the API', () => {
     const [later, late] = workFromApi([{ ...base, due_at: '2026-12-25T13:00:00Z' }, { ...base, due_at: '2026-12-14T13:00:00Z' }], NOW);
     expect(later.due).toBe('Fri 25 Dec · 16:00');
     expect(late.due).toBe('Mon 14 Dec · 16:00');
+  });
+
+  it('says when a past paper opens until it does, then when it closes', () => {
+    const paper = { ...base, paper_id: 2, opens_at: '2026-12-17T06:00:00Z' };
+    expect(workFromApi([paper], NOW)[0].due).toBe('Opens tomorrow · 09:00');
+    expect(bannerDue('Opens tomorrow · 09:00')).toBe('Opens tomorrow at 09:00');
+    expect(workFromApi([paper], new Date('2026-12-17T06:00:00Z'))[0].due).toBe('Tomorrow · 23:59');
   });
 
   it('leaves out a topic the work has none of, and says when nothing is due', () => {

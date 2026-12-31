@@ -476,7 +476,7 @@ func (q *Queries) TellWorkLearners(ctx context.Context, arg TellWorkLearnersPara
 
 const workSetDetails = `-- name: WorkSetDetails :one
 
-SELECT a.title, a.due_at, COALESCE(u.full_name, '')::text AS teacher
+SELECT a.title, a.due_at, a.opens_at, COALESCE(u.full_name, '')::text AS teacher
 FROM assessments_assessment a LEFT JOIN accounts_user u ON u.id = a.created_by_id
 WHERE a.id = $1
 `
@@ -484,6 +484,7 @@ WHERE a.id = $1
 type WorkSetDetailsRow struct {
 	Title   string
 	DueAt   pgtype.Timestamptz
+	OpensAt pgtype.Timestamptz
 	Teacher string
 }
 
@@ -491,6 +492,11 @@ type WorkSetDetailsRow struct {
 func (q *Queries) WorkSetDetails(ctx context.Context, id int64) (WorkSetDetailsRow, error) {
 	row := q.db.QueryRow(ctx, workSetDetails, id)
 	var i WorkSetDetailsRow
-	err := row.Scan(&i.Title, &i.DueAt, &i.Teacher)
+	err := row.Scan(
+		&i.Title,
+		&i.DueAt,
+		&i.OpensAt,
+		&i.Teacher,
+	)
 	return i, err
 }

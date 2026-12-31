@@ -85,6 +85,7 @@ describe('teacher grading speed-grader helpers', () => {
           due_at: '2026-10-31T23:59:00Z',
           total_submissions: 2,
           graded_count: 1,
+          paper: null,
         },
       ],
       active_assignment: {
@@ -95,6 +96,7 @@ describe('teacher grading speed-grader helpers', () => {
         due_at: '2026-10-31T23:59:00Z',
         total_submissions: 2,
         graded_count: 1,
+          paper: null,
       },
       assistant: false,
       counts: { to_grade: 1, graded: 1, total: 2 },
@@ -220,8 +222,8 @@ describe('the board and the other teacher samples', () => {
 describe('work nobody has marked yet', () => {
   const unmarked = (over: Record<string, unknown> = {}) =>
     fromApi({
-      assignments: [{ id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0 }],
-      active_assignment: { id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0 },
+      assignments: [{ id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0, paper: null }],
+      active_assignment: { id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0, paper: null },
       assistant: false,
       counts: { to_grade: 1, graded: 0, total: 1 },
       submissions: [

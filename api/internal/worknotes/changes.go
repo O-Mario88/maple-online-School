@@ -35,7 +35,7 @@ func Changed(ctx context.Context, q *dbgen.Queries, assessment int64, except []i
 		return fmt.Errorf("worknotes: read the changed work: %w", err)
 	}
 	return tellWork(ctx, q, dbgen.TellWorkLearnersParams{AssessmentID: assessment, ExceptLearners: listed(except), Work: d.Title,
-		LearnerTitle: "Work changed: ", ParentTitle: "Work changed for ", Body: byline(d.Teacher) + " changed this work." + handInBy(d.DueAt),
+		LearnerTitle: "Work changed: ", ParentTitle: "Work changed for ", Body: byline(d.Teacher) + " changed this work." + when(d.OpensAt, d.DueAt),
 		LearnerLink: workLink(assessment), ParentLink: parentWorkLink})
 }
 

@@ -238,19 +238,22 @@ func (h *Handler) learnerExercises(ctx context.Context, learnerKey string, learn
 
 // learnerPastPapers is the learner's first sitting of each past paper, once for every one of their topics its questions
 // test (practice_questions.topic_id), with the marks on that topic's questions. A sitting kept without its answers says
-// nothing of any topic. A finished sitting shows the paper's answers, so a later one is practice.
+// nothing of any topic, and a written question says nothing until its teacher has marked it. A finished sitting shows the paper's answers, so a later one is practice.
 func (h *Handler) learnerPastPapers(ctx context.Context, learnerKey string, learner int64, topics []int64, byTopic map[int64]SkillPayload) ([]PastPaperPayload, error) {
 	rows, err := h.pool.Query(ctx, `
 		SELECT a.paper_id, t.id, a.correct, a.total, a.completed, a.created_at,
-		       count(*) AS topic_total,
-		       count(*) FILTER (WHERE a.answers ->> q.n::text = q.answer::text) AS topic_correct,
+		       sum(q.marks)::int AS topic_total,
+		       sum(CASE q.kind WHEN 'choice' THEN CASE WHEN a.answers ->> q.n::text = q.answer::text THEN q.marks ELSE 0 END
+		           ELSE (g.rubric_scores ->> ('q' || q.n))::int END)::int AS topic_correct,
 		       CASE practice_paper_label(a.paper_id) WHEN 'official_uneb' THEN 'authentic_national' WHEN 'school' THEN 'school_exam' ELSE 'maple_practice' END
 		FROM (SELECT DISTINCT ON (paper_id) * FROM practice_attempts
 		      WHERE user_id = $1 AND (completed OR mode = 'practice') ORDER BY paper_id, id) a
 		JOIN practice_papers p ON p.id = a.paper_id
 		JOIN practice_questions q ON q.paper_id = a.paper_id
 		JOIN curriculum_topic t ON t.id = ANY($2) AND t.id = q.topic_id
-		WHERE a.answered = 0 OR a.answers <> '{}'
+		LEFT JOIN assessments_submission s ON s.assessment_id = a.assessment_id AND s.student_id = a.user_id
+		LEFT JOIN grading_graderecord g ON g.submission_id = s.id
+		WHERE (a.answered = 0 OR a.answers <> '{}') AND (q.kind = 'choice' OR g.rubric_scores ? ('q' || q.n))
 		GROUP BY a.id, a.paper_id, a.correct, a.total, a.completed, a.created_at, t.id
 		ORDER BY a.created_at DESC, a.id DESC
 		LIMIT $3`, learner, topics, maxEvidence)

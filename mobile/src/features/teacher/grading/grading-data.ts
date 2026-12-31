@@ -72,6 +72,8 @@ export interface GradingAssignment {
   readonly dueAt: string | null;
   readonly totalSubmissions: number;
   readonly gradedCount: number;
+  /** A set past paper, marked answer by answer. */
+  readonly isPaper?: boolean;
 }
 
 export interface WorkedStep {
@@ -355,6 +357,7 @@ export function fromApi(data: components['schemas']['TeacherGradingPage']): Grad
     dueAt: a.due_at ?? null,
     totalSubmissions: a.total_submissions,
     gradedCount: a.graded_count,
+    isPaper: a.paper !== null,
   }));
   const activeAssignment: GradingAssignment | null = data.active_assignment
     ? {
@@ -365,6 +368,7 @@ export function fromApi(data: components['schemas']['TeacherGradingPage']): Grad
         dueAt: data.active_assignment.due_at ?? null,
         totalSubmissions: data.active_assignment.total_submissions,
         gradedCount: data.active_assignment.graded_count,
+        isPaper: data.active_assignment.paper !== null,
       }
     : null;
   const ownRubric = ownRubricOf(data.active_assignment);

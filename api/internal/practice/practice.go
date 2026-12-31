@@ -25,6 +25,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
@@ -48,7 +49,7 @@ type Summary struct {
 	Section     string `json:"section"`
 	Minutes     int    `json:"minutes"`
 	Questions   int    `json:"questions"`
-	// Marks is the paper's full marks: as the exam sets them where Maple has them, otherwise one a question.
+	// Marks is the paper's full marks: as the exam sets them where Maple has them, otherwise its questions' together.
 	Marks int `json:"marks"`
 	// Saved is whether the signed-in learner saved the paper.
 	Saved bool `json:"saved"`
@@ -101,6 +102,9 @@ type Question struct {
 	Options     []string `json:"options"`
 	Domain      string   `json:"domain"`
 	Topic       Topic    `json:"topic"`
+	// Kind is choice, answered by an option, or written, answered in the learner's own words against a marking guide.
+	Kind  string `json:"kind"`
+	Marks int    `json:"marks"`
 	// Solution is sent only once the learner has answered the question or submitted the paper; nil until then.
 	Solution *Solution `json:"solution"`
 	// key is the question's solution as stored, which the server marks from and never sends while locked.
@@ -115,6 +119,8 @@ type Solution struct {
 	Steps       []Step       `json:"steps"`
 	Scheme      Scheme       `json:"scheme"`
 	Walkthrough *Walkthrough `json:"walkthrough"`
+	// Guide is what earns each mark of a written question; empty for multiple choice.
+	Guide []setpapers.GuideLine `json:"guide"`
 }
 
 // Step is one line of the worked answer; Scheme is how the official scheme awards it; Topic is what it tests.
@@ -199,19 +205,11 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		papers = append(papers, Summary{
 			ID: p.ID, Board: p.Board, Subject: p.Subject, Year: int(p.Year), Paper: p.Paper, Exam: p.Exam,
 			SubjectName: p.SubjectName, Title: Title(p.Exam, p.SubjectName, int(p.Year), p.Paper), Section: p.Section,
-			Minutes: int(p.Minutes), Questions: int(p.Questions), Marks: marksOf(p.TotalMarks, int(p.Questions)),
+			Minutes: int(p.Minutes), Questions: int(p.Questions), Marks: int(p.Marks),
 			Saved: p.Saved, Label: p.Label, Source: p.Source, PermittedUse: p.PermittedUse,
 		})
 	}
 	httpx.WriteJSON(w, http.StatusOK, List{Papers: papers})
-}
-
-// marksOf is a paper's full marks: the exam's where stored, otherwise one a question.
-func marksOf(total pgtype.Int4, questions int) int {
-	if total.Valid {
-		return int(total.Int32)
-	}
-	return questions
 }
 
 func (h *Handler) paper(w http.ResponseWriter, r *http.Request) {
@@ -225,7 +223,7 @@ func (h *Handler) paper(w http.ResponseWriter, r *http.Request) {
 		academic.WriteError(w, err)
 		return
 	}
-	paper, err := load(r.Context(), dbgen.New(h.pool), id, curriculum)
+	paper, err := h.theirs(r.Context(), identity.UserFrom(r.Context()).ID, id, curriculum)
 	if err == nil {
 		err = h.closeOver(r.Context(), identity.UserFrom(r.Context()).ID, paper)
 	}
@@ -239,7 +237,7 @@ func (h *Handler) paper(w http.ResponseWriter, r *http.Request) {
 		paper.Resume = nil // practice waits until the timed sitting is done and its solutions open
 	}
 	if err == nil && paper.Resume != nil && paper.Resume.Mode == modePractice {
-		paper.unlock(answeredIn(paper.Resume.Answers))
+		paper.unlock(answeredIn(paper.Resume.Answers, paper.Resume.Written))
 	}
 	switch {
 	case errors.Is(err, errNotFound):
@@ -251,9 +249,41 @@ func (h *Handler) paper(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// load reads a published paper of the curriculum (or for any curriculum) with its questions.
-func load(ctx context.Context, q *dbgen.Queries, id, curriculum int64) (Paper, error) {
-	p, err := q.PublishedPracticePaper(ctx, dbgen.PublishedPracticePaperParams{ID: id, CurriculumID: curriculum})
+// choices is how many of the paper's questions are multiple choice, which are the ones Maple marks and counts.
+func (p Paper) choices() int {
+	n := 0
+	for _, q := range p.Questions {
+		if q.Kind != kindWritten {
+			n++
+		}
+	}
+	return n
+}
+
+// marksEach is what each question carries, 0 where they differ.
+func (p Paper) marksEach() int {
+	each := 0
+	for i, q := range p.Questions {
+		if i > 0 && q.Marks != each {
+			return 0
+		}
+		each = q.Marks
+	}
+	return each
+}
+
+// theirs reads a paper the learner may open: a published one of their curriculum, or one a teacher set for them.
+func (h *Handler) theirs(ctx context.Context, learner, id, curriculum int64) (Paper, error) {
+	given, err := setpapers.Given(ctx, h.pool, learner, id)
+	if err != nil {
+		return Paper{}, err
+	}
+	return load(ctx, dbgen.New(h.pool), id, curriculum, given)
+}
+
+// load reads a published paper of the curriculum (or for any curriculum) with its questions; any paper once it was set.
+func load(ctx context.Context, q *dbgen.Queries, id, curriculum int64, set bool) (Paper, error) {
+	p, err := q.PublishedPracticePaper(ctx, dbgen.PublishedPracticePaperParams{ID: id, CurriculumID: curriculum, SetForThem: set})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Paper{}, errNotFound
 	}
@@ -304,12 +334,18 @@ func questionFrom(row dbgen.PracticeQuestionsRow) (Question, error) {
 	if err := json.Unmarshal(row.Topic, &topic); err != nil {
 		return Question{}, fmt.Errorf("question %d's topic is not valid: %w", row.N, err)
 	}
+	guide, err := setpapers.Guide(row.Guide)
+	if err != nil {
+		return Question{}, fmt.Errorf("question %d: %w", row.N, err)
+	}
 	return Question{
+		Kind: row.Kind, Marks: int(row.Marks),
 		N: int(row.N), Text: row.Text, FigureURL: figureURL(row.FigureAsset), FigureLabel: row.FigureLabel,
 		Options: orEmpty(row.Options), Domain: row.Domain, Topic: topic,
 		key: Solution{
 			Answer: int(row.Answer), Summary: row.Summary, Steps: orEmpty(steps),
 			Scheme: Scheme{Award: scheme.Award, Answer: scheme.Answer, Notes: orEmpty(scheme.Notes)},
+			Guide:  guide,
 		},
 	}, nil
 }

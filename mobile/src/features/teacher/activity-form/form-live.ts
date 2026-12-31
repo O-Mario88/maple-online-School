@@ -34,6 +34,7 @@ export const OWN_FORMS: Readonly<Record<string, string>> = {
   project: '/teach/assignments/new?type=project',
   practical: '/teach/assignments/new?type=practical',
   group_project: '/teach/assignments/new?type=project',
+  past_paper: '/teach/assignments/new?type=past_paper',
 };
 /** An Activity of Integration in a subject assessed by constructs, whose bases of assessment this form has no place for. */
 export const BASES_FORM = '/teach/assignments/new?type=integration&form=bases';

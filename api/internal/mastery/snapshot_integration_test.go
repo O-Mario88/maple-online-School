@@ -72,6 +72,9 @@ func TestSnapshotFilesEvidenceUnderItsTopic(t *testing.T) {
 	}
 	// Right on questions 1 and 3, wrong on 2, unanswered 4.
 	exec(`INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed) VALUES ($1, $2, '{"1": 0, "2": 1, "3": 0}', 3, 2, 4, true)`, learner, paper)
+	// A written question on Sets says nothing of the topic until its teacher has marked it.
+	exec(`INSERT INTO practice_questions (paper_id, n, text, options, answer, domain, scheme, topic, topic_id, kind, marks, guide)
+		VALUES ($1, 5, 'Explain', '{}', 0, 'skills', '{}', '{"title": "Sets", "meta": ""}', $2, 'written', 3, '[{"says": "Names the sets", "marks": 3}]')`, paper, sets)
 	// The same paper again, once its answers had been shown.
 	exec(`INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed) VALUES ($1, $2, '{"1": 0, "2": 0, "3": 0, "4": 0}', 4, 4, 4, true)`, learner, paper)
 	// A timed mock still being sat is no evidence yet, so nothing gives its marks away.

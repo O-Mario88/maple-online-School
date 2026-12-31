@@ -34,7 +34,7 @@ func assistRef(submission int64, answers []byte) markassist.Ref {
 // suggest asks the assistant about a hand-in that has no mark yet, for the teacher who set the work.
 func (h *Handler) suggest(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	user, sub, ok := h.opened(w, r)
+	user, sub, ok := h.openedWork(w, r)
 	if !ok {
 		return
 	}

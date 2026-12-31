@@ -396,7 +396,7 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
-                /** @description Learners have handed it in (handed_in), or set work was sent as a draft (still_set) */
+                /** @description Learners have handed it in (handed_in), or set work was sent as a draft (still_set). A past paper a learner has started keeps its paper and opening time (started), and one that has closed is set again instead (closed) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -26972,6 +26972,10 @@ export interface paths {
                         answers: {
                             [key: string]: number;
                         };
+                        /** @description What the learner wrote for each written question. */
+                        written?: {
+                            [key: string]: string;
+                        };
                         /** @description Submitted (true) or left part-way (false). */
                         completed: boolean;
                         /**
@@ -26996,6 +27000,11 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PracticeAttempt"] & {
+                            written: {
+                                [key: string]: string;
+                            };
+                            /** @description How many written answers the teacher marks before the result is known */
+                            to_mark: number;
                             solutions: components["schemas"]["PracticeUnlocked"][];
                             /** @description The option kept for each question number: what a submitted paper was marked on. Answers sent after a mock's time ran out are not among them. */
                             answers: {
@@ -27077,7 +27086,7 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
-                /** @description practice_open: practice on the paper is left part-way. already_sat: a teacher's timed sitting is done and its solutions are not yet open */
+                /** @description practice_open: practice on the paper is left part-way. already_sat: a teacher's timed sitting is done and its solutions are not yet open. not_open or closed: a teacher set the paper and it is not open now */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -27128,8 +27137,10 @@ export interface paths {
                     "application/json": {
                         /** @description The question's number. */
                         n: number;
+                        /** @description The answer to a written question. In practice it is final, and opens the marking guide. */
+                        text?: string;
                         /** @description The chosen option */
-                        option: number;
+                        option?: number;
                         /**
                          * @description What the page is sitting. 409 no_mock or mock_open when the learner's sitting is the other kind.
                          * @enum {string}
@@ -27148,7 +27159,9 @@ export interface paths {
                         "application/json": {
                             n: number;
                             /** @description The learner's first answer to the question. */
-                            option: number;
+                            option: number | null;
+                            /** @description What the learner wrote, for a written question. */
+                            text: string | null;
                             correct: boolean | null;
                             solution: components["schemas"]["PracticeSolution"] | null;
                         };
@@ -29300,6 +29313,192 @@ export interface paths {
                 404: components["responses"]["NotFound"];
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/submissions/{id}/paper/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** A set past paper a learner handed in, with the answers to mark */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The paper */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SetPaperSheet"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/submissions/{id}/paper/{n}/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path: {
+                id: number;
+                /** @description The question's number */
+                n: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark one written answer against its guide
+         * @description Only the teacher sees the marks until the result is sent.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: number;
+                    /** @description The question's number */
+                    n: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The marks for each line of the guide */
+                        awards: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The paper as marked so far */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SetPaperSheet"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/submissions/{id}/paper/send/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the learner the paper's result
+         * @description Once every written answer is marked. A result sent before is corrected only with a reason (400 reason).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                    /** @description One key per intent (one press of Send, kept for its retries). A repeat with the same key gets the first answer instead of saving again; the same key with a different request is refused (422). */
+                    "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        feedback?: string;
+                        /** @description The version of the result the page shows */
+                        version?: number;
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The result as sent */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedTeacherGrade"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Answers are still to be marked (to_mark), or the result was sent again since (changed) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -67263,6 +67462,16 @@ export interface components {
         LearnerWork: {
             /**
              * Format: int64
+             * @description The past paper the work is, sat on its own page; null for other work
+             */
+            paper_id: number | null;
+            /**
+             * Format: date-time
+             * @description When a past paper opens; null for other work
+             */
+            opens_at: string | null;
+            /**
+             * Format: int64
              * @description An assignment's number, minus an activity's number, or 0 for reading, which goes by its link.
              */
             id: number;
@@ -68891,6 +69100,18 @@ export interface components {
             outcomes: number[];
         };
         ActivityFormChoices: {
+            /** @description The past papers of the class's subject and curriculum that can be set for it, the newest first */
+            papers: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                label: components["schemas"]["PaperLabel"];
+                minutes: number;
+                marks: number;
+                questions: number;
+                /** @description The questions the teacher marks */
+                written: number;
+            }[];
             /** @description The ways of reading a book report may be on, with the parts and criteria Maple proposes for each */
             reading_approaches: {
                 key: components["schemas"]["ActivityReadingApproach"];
@@ -70674,7 +70895,7 @@ export interface components {
                 key: string;
                 title: string;
                 questions: number;
-                /** @description The marks each question carries. */
+                /** @description The marks each question carries; 0 where they differ. */
                 marks: number;
             }[];
             label: components["schemas"]["PaperLabel"];
@@ -70683,6 +70904,20 @@ export interface components {
             permitted_use: components["schemas"]["PaperPermittedUse"];
             /** @description A teacher set the paper to be sat once, timed: practice is closed until it has been sat and its due date is past. Null where the learner may practise it */
             set: {
+                /** @description The assignment that sets the paper; null for a study recommendation */
+                assignment: {
+                    /** Format: int64 */
+                    id: number;
+                    title: string;
+                    /** Format: date-time */
+                    opens_at: string;
+                    /** Format: date-time */
+                    closes_at: string;
+                    /** @description In the paper's own minutes; otherwise until it closes */
+                    timed: boolean;
+                    open: boolean;
+                    sat: boolean;
+                } | null;
                 /** @description Whether the learner has handed in the timed sitting */
                 sat: boolean;
                 /** @description YYYY-MM-DD; null where they open on handing it in */
@@ -70694,6 +70929,9 @@ export interface components {
             video_url: string | null;
             /** @description The signed-in learner's sitting left part-way, to pick up. */
             resume: {
+                written: {
+                    [key: string]: string;
+                };
                 /**
                  * @description In a mock no solution is open, and seconds_left is the server's clock.
                  * @enum {string}
@@ -70708,6 +70946,12 @@ export interface components {
             } | null;
         };
         PracticeQuestion: {
+            /**
+             * @description A written question has no options and a teacher marks it
+             * @enum {string}
+             */
+            kind: "choice" | "written";
+            marks: number;
             /** @description Its number in the paper */
             n: number;
             text: string;
@@ -70725,6 +70969,8 @@ export interface components {
             solution: components["schemas"]["PracticeSolution"] | null;
         };
         PracticeSolution: {
+            /** @description How a written question is marked; empty for multiple choice */
+            guide: components["schemas"]["PaperGuideLine"][];
             /** @description The right option */
             answer: number;
             /** @description The answer in one line. */
@@ -76102,6 +76348,8 @@ export interface components {
              * @description When its teacher took set work back; null for a draft and for work that is set
              */
             withdrawn_at: string | null;
+            /** @description Null for work that is not a past paper */
+            paper: components["schemas"]["SetPaper"] | null;
             /** @description On creating published work: how many learners it reaches, each counted once */
             learners_reached?: number;
         };
@@ -76194,9 +76442,65 @@ export interface components {
             is_published: boolean;
             /**
              * Format: date-time
-             * @description Optional; refused when it has already passed
+             * @description Optional; refused when it has already passed. When a past paper closes
              */
             due_at?: string;
+            /** @description Sets a past paper. Its marks replace max_score, it counts as a test where it is timed, and its rubric is its marking guide. Published, it needs when it opens and due_at, which are at least its minutes apart where it is timed. */
+            paper?: {
+                /** Format: int64 */
+                id: number;
+                /** @description Taken once in the paper's own minutes; otherwise at any time until it closes */
+                timed: boolean;
+                /** Format: date-time */
+                opens_at?: string | null;
+            } | null;
+        };
+        /** @description The past paper an assignment is. It closes when the assignment is due. */
+        SetPaper: {
+            /** Format: int64 */
+            id: number;
+            timed: boolean;
+            /** Format: date-time */
+            opens_at: string | null;
+            /** @description Such as UCE Mathematics 2025, Paper 1 */
+            name: string;
+            minutes: number;
+            label: components["schemas"]["PaperLabel"];
+        };
+        PaperGuideLine: {
+            says: string;
+            marks: number;
+        };
+        /** @description A learner's set past paper as its teacher marks it. */
+        SetPaperSheet: {
+            name: string;
+            /** @description What Maple gave the multiple choice */
+            maple_marks: number;
+            teacher_marks: number;
+            /** @description The marks of the answers still to be marked */
+            left_marks: number;
+            total_marks: number;
+            /** @description How many answers are still to be marked */
+            to_mark: number;
+            answers: {
+                n: number;
+                question: string;
+                figure_url: string | null;
+                figure_label: string;
+                /** @description Empty where the learner wrote nothing */
+                answer: string;
+                guide: components["schemas"]["PaperGuideLine"][];
+                out_of: number;
+                /** @description The marks given for each line of the guide; null until it is marked */
+                awards: number[] | null;
+            }[];
+            /** @description The result the learner has; null until it is sent */
+            sent_score: number | null;
+            /** @description Whether the marks differ from the result that was sent */
+            changed: boolean;
+            /** @description The version of the result that was sent; 0 before that */
+            version: number;
+            feedback: string;
         };
         Submission: {
             /** Format: int64 */
@@ -83015,6 +83319,8 @@ export interface components {
             outcome: string;
         };
         TeacherGradingAssignment: {
+            /** @description Null for work that is marked as a whole */
+            paper: components["schemas"]["SetPaper"] | null;
             /** Format: int64 */
             id: number;
             title: string;
@@ -83210,6 +83516,8 @@ export interface components {
             thread_id: number | null;
         };
         AssignmentWork: {
+            /** @description The past paper the work is, sat on its own page; null for other work */
+            paper: components["schemas"]["SetPaper"] | null;
             /** @description What the teacher asked to be changed, while the learner has the work back */
             returned: components["schemas"]["WorkReturned"] | null;
             ref: string;

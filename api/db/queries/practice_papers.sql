@@ -7,7 +7,7 @@
 -- (migration 00288); a curriculum of 0 leaves only the latter.
 SELECT p.id, p.board, p.subject, p.year, p.paper, p.exam, p.subject_name, p.section, p.minutes,
        (SELECT count(*) FROM practice_questions q WHERE q.paper_id = p.id)::bigint AS questions,
-       p.total_marks,
+       COALESCE(p.total_marks, (SELECT sum(q.marks) FROM practice_questions q WHERE q.paper_id = p.id), 0)::int AS marks,
        EXISTS (SELECT 1 FROM practice_paper_saves s WHERE s.paper_id = p.id AND s.user_id = sqlc.arg(user_id)) AS saved,
        practice_paper_label(p.id)::text AS label,
        p.source, p.permitted_use
@@ -20,11 +20,12 @@ ORDER BY p.year DESC, p.exam, p.subject_name, p.paper;
 SELECT p.id, p.board, p.subject, p.year, p.paper, p.exam, p.subject_name, p.subject_short, p.section, p.sub, p.minutes,
        p.source, p.permitted_use,
        practice_paper_label(p.id)::text AS label
-FROM practice_papers p WHERE p.id = sqlc.arg(id) AND p.published
-  AND (p.curriculum_neutral OR p.curriculum_id = sqlc.arg(curriculum_id)::bigint);
+FROM practice_papers p WHERE p.id = sqlc.arg(id)
+  -- A paper a teacher set for the learner opens for them whatever else is offered to them.
+  AND (sqlc.arg(set_for_them)::boolean OR p.published AND (p.curriculum_neutral OR p.curriculum_id = sqlc.arg(curriculum_id)::bigint));
 
 -- name: PracticeQuestions :many
-SELECT n, text, figure_asset, figure_label, options, answer, domain, summary, steps, scheme, topic
+SELECT n, text, figure_asset, figure_label, options, answer, domain, summary, steps, scheme, topic, kind, marks, guide
 FROM practice_questions WHERE paper_id = $1 ORDER BY n;
 
 -- name: UpsertPracticePaper :one
@@ -39,8 +40,8 @@ RETURNING id;
 DELETE FROM practice_questions WHERE paper_id = $1;
 
 -- name: InsertPracticeQuestion :exec
-INSERT INTO practice_questions (paper_id, n, text, figure_asset, figure_label, options, answer, domain, summary, steps, scheme, topic)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12);
+INSERT INTO practice_questions (paper_id, n, text, figure_asset, figure_label, options, answer, domain, summary, steps, scheme, topic, kind, marks, guide)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15);
 
 -- name: TiePracticeQuestion :execrows
 -- The curriculum topic the question tests: its class and name in the paper's subject and curriculum. A topic Maple does

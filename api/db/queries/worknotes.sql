@@ -1,7 +1,7 @@
 -- Notifications about school work (internal/worknotes): when it is set, and when it is marked.
 
 -- name: WorkSetDetails :one
-SELECT a.title, a.due_at, COALESCE(u.full_name, '')::text AS teacher
+SELECT a.title, a.due_at, a.opens_at, COALESCE(u.full_name, '')::text AS teacher
 FROM assessments_assessment a LEFT JOIN accounts_user u ON u.id = a.created_by_id
 WHERE a.id = $1;
 

@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/workattach"
 )
 
@@ -111,6 +112,14 @@ var workRefusals = []struct {
 	{errStillSet, http.StatusConflict, "still_set", "This work was set for learners, so it can't become a draft or be deleted. Withdraw it instead."},
 	{errNotSet, http.StatusConflict, "not_set", "This work isn't set for anybody now."},
 	{errWithLearner, http.StatusConflict, "returned", "This work is back with the learner. Mark it once they hand it in again."},
+	{setpapers.ErrPaper, http.StatusConflict, "paper", "This is a past paper. Mark its answers one by one, then send the result."},
+	{setpapers.ErrNoPaper, http.StatusBadRequest, "invalid", "Choose a past paper that has questions."},
+	{setpapers.ErrOtherClass, http.StatusBadRequest, "invalid", "That paper is of another curriculum than your class's. Choose another one."},
+	{setpapers.ErrTimes, http.StatusBadRequest, "invalid", "Say when the paper opens and when it closes, with the closing time after the opening."},
+	{setpapers.ErrTooShort, http.StatusBadRequest, "too_short", "The paper is open for less time than it takes. Close it later."},
+	{setpapers.ErrStarted, http.StatusConflict, "started", "A learner has started this paper, so the paper, how it is taken and when it opened stay as they are. You can still move its closing time."},
+	{setpapers.ErrClosed, http.StatusConflict, "closed", "This paper has closed and its answers are open to your learners. Set it again as new work instead."},
+	{setpapers.ErrNotOnePaper, http.StatusConflict, "still_set", "Work that is set can't turn into a past paper, or a past paper into other work. Withdraw it and set new work."},
 	{errDeleteBlocked, http.StatusConflict, "in_use", "This draft is used elsewhere in Maple, so it can't be deleted."},
 }
 

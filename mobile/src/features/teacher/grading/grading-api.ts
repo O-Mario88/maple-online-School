@@ -20,6 +20,10 @@ export const TEACHER_GRADING_KEY = ['teacher', 'grading'] as const;
 const problem = (error: unknown, fallback: string) => (error as { detail?: string } | undefined)?.detail ?? fallback;
 
 export function useTeacherGradingApi(assignmentId?: number) {
+  const client = useQueryClient();
+  // The page that opened on the work with most waiting already holds that work's page when it is then named.
+  const opened = client.getQueryState<Page>([...TEACHER_GRADING_KEY, 'default']);
+  const held = assignmentId !== undefined && opened?.data?.active_assignment?.id === assignmentId ? opened : undefined;
   return useQuery({
     queryKey: [...TEACHER_GRADING_KEY, assignmentId ?? 'default'],
     queryFn: async () => {
@@ -30,6 +34,8 @@ export function useTeacherGradingApi(assignmentId?: number) {
       return data;
     },
     staleTime: STALE_MS,
+    initialData: held?.data,
+    initialDataUpdatedAt: held?.dataUpdatedAt,
     refetchInterval: (q) => rereadEvery((q.state.data?.submissions ?? []).map((s) => s.suggestion)),
   });
 }

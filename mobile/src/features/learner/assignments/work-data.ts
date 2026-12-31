@@ -29,6 +29,9 @@ export interface WorkRow {
   readonly stepsTotal: number;
 }
 
+/** What stands before the time work opens, where a due time has nothing. */
+export const OPENS = 'Opens ';
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A day within this many days is named by its weekday. */
 const WEEKDAY_SPAN = 6;
@@ -70,7 +73,8 @@ function when(w: ApiWork, now: Date): string {
     case 'graded':
       return pastWhen('Marked', w.marked_at ?? w.submitted_at, now);
     default:
-      return dueWhen(w.due_at, now);
+      // A set past paper can't be started before it opens.
+      return w.opens_at && Date.parse(w.opens_at) > now.getTime() ? `${OPENS}${dueWhen(w.opens_at, now).replace(/^(Today|Tomorrow)/, (d) => d.toLowerCase())}` : dueWhen(w.due_at, now);
   }
 }
 

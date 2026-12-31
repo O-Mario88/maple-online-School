@@ -520,22 +520,25 @@ type AssessmentRubricLine struct {
 }
 
 type AssessmentsAssessment struct {
-	ID            int64
-	Type          string
-	Source        string
-	MaxScore      pgtype.Numeric
-	CreatedAt     pgtype.Timestamptz
-	TargetGroupID pgtype.Int8
-	TermID        pgtype.Int8
-	TopicID       pgtype.Int8
-	WindowID      pgtype.Int8
-	CreatedByID   pgtype.Int8
-	Instructions  string
-	IsPublished   bool
-	Title         string
-	DueAt         pgtype.Timestamptz
-	BuilderConfig []byte
-	WithdrawnAt   pgtype.Timestamptz
+	ID              int64
+	Type            string
+	Source          string
+	MaxScore        pgtype.Numeric
+	CreatedAt       pgtype.Timestamptz
+	TargetGroupID   pgtype.Int8
+	TermID          pgtype.Int8
+	TopicID         pgtype.Int8
+	WindowID        pgtype.Int8
+	CreatedByID     pgtype.Int8
+	Instructions    string
+	IsPublished     bool
+	Title           string
+	DueAt           pgtype.Timestamptz
+	BuilderConfig   []byte
+	WithdrawnAt     pgtype.Timestamptz
+	PracticePaperID pgtype.Int8
+	OpensAt         pgtype.Timestamptz
+	PaperTimed      bool
 }
 
 type AssessmentsAssessmentwindow struct {
@@ -5931,6 +5934,15 @@ type OpsStudentRiskSnapshot struct {
 	ComputedAt  pgtype.Timestamptz
 }
 
+type PaperAnswerMark struct {
+	SubmissionID int64
+	N            int32
+	Awards       []int32
+	Marks        int32
+	MarkedByID   pgtype.Int8
+	MarkedAt     pgtype.Timestamptz
+}
+
 type ParentChatMessage struct {
 	ID            int64
 	ThreadID      int64
@@ -6299,21 +6311,23 @@ type PracticalVerification struct {
 }
 
 type PracticeAttempt struct {
-	ID          int64
-	UserID      int64
-	PaperID     int64
-	Answers     []byte
-	Answered    int32
-	Correct     int32
-	Total       int32
-	Completed   bool
-	CreatedAt   pgtype.Timestamptz
-	Current     pgtype.Int4
-	Flagged     []int32
-	SecondsLeft pgtype.Int4
-	Mode        string
-	EndsAt      pgtype.Timestamptz
-	SetAside    bool
+	ID           int64
+	UserID       int64
+	PaperID      int64
+	Answers      []byte
+	Answered     int32
+	Correct      int32
+	Total        int32
+	Completed    bool
+	CreatedAt    pgtype.Timestamptz
+	Current      pgtype.Int4
+	Flagged      []int32
+	SecondsLeft  pgtype.Int4
+	Mode         string
+	EndsAt       pgtype.Timestamptz
+	SetAside     bool
+	AssessmentID pgtype.Int8
+	Written      []byte
 }
 
 type PracticePaper struct {
@@ -6364,6 +6378,9 @@ type PracticeQuestion struct {
 	Topic       []byte
 	Walkthrough []byte
 	TopicID     pgtype.Int8
+	Kind        string
+	Marks       int32
+	Guide       []byte
 }
 
 type ProfilePhoto struct {

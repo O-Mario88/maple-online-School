@@ -8,7 +8,7 @@
 import type { Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
 
-import { dayMonthYear } from '@/lib/format/dates';
+import { dayMonthYear, designClock, schoolDay, shortDate } from '@/lib/format/dates';
 
 import type { Exam, Question, Solution } from './useExam';
 
@@ -19,14 +19,25 @@ type ApiSolution = components['schemas']['PracticeSolution'];
 const served = (base: string, url: string | null): Picture | null => (url ? { uri: `${base}${url}` } : null);
 
 const count = (n: number) => `${n} ${n === 1 ? 'question' : 'questions'}`;
-const marksEach = (n: number) => `${n} ${n === 1 ? 'mark' : 'marks'} each`;
+/** 0 where the section's questions are worth different marks. */
+const marksEach = (n: number) => (n === 0 ? 'marks by question' : `${n} ${n === 1 ? 'mark' : 'marks'} each`);
+
+/** "Sat 2 Jan, 1:00 PM", or "16 Jan 2027" where only the day is known. */
+export const opensWords = (on: string): string => (on.includes('T') ? `${shortDate(on)}, ${designClock(on)}` : dayMonthYear(on));
+
+/** When a set paper's solutions open: as it closes, or on a later day another teacher's setting of it waits for. */
+export function solutionsOpen(set: ApiPaper['set']): string | null {
+  const closes = set?.assignment?.closes_at;
+  const day = set?.solutions_open_on ?? null;
+  return closes && (!day || schoolDay(closes) >= day) ? closes : day;
+}
 
 /** Stands in for a solution the server keeps until the question is answered: no option is right, nothing is shown. */
 const LOCKED: Solution = { answer: -1, summary: '', steps: [], scheme: { award: '', answer: '', notes: [] } };
 
 /** A solution from the API, as the exam simulator's question carries it. */
 export function solutionFrom(s: ApiSolution): Solution {
-  return { answer: s.answer, summary: s.summary, steps: s.steps, scheme: s.scheme, ...(s.walkthrough ? { walkthrough: s.walkthrough } : {}) };
+  return { answer: s.answer, summary: s.summary, steps: s.steps, scheme: s.scheme, guide: s.guide, ...(s.walkthrough ? { walkthrough: s.walkthrough } : {}) };
 }
 
 function questionFrom(q: ApiQuestion, base: string): Question {
@@ -35,6 +46,8 @@ function questionFrom(q: ApiQuestion, base: string): Question {
     text: q.text,
     figure: served(base, q.figure_url),
     figureLabel: q.figure_label,
+    kind: q.kind,
+    marks: q.marks,
     options: q.options,
     topic: q.topic,
     domain: q.domain,
@@ -45,9 +58,13 @@ function questionFrom(q: ApiQuestion, base: string): Question {
 /** What a timed mock says under its title, in place of the paper's line. */
 const MOCK_SUB = 'Timed mock. Your marks and the solutions open when you submit.';
 
+/** When the marks come: at once, or once a teacher has marked what is written. */
+const marksWhen = (exam: Exam): string =>
+  exam.teacherMarks && exam.questions.some((q) => q.kind === 'written') ? 'Your result comes once your teacher has marked it' : 'Your marks open when you submit';
+
 /** The exam as a timed mock with this many seconds left; opensOn is the day its solutions open, where that is not on submitting. */
 export function asMock(exam: Exam, secondsLeft: number, opensOn?: string | null): Exam {
-  const sub = opensOn ? `Timed mock. Your marks open when you submit, and the solutions on ${dayMonthYear(opensOn)}.` : MOCK_SUB;
+  const sub = opensOn ? `${exam.untimed ? 'Set by your teacher.' : 'Timed mock.'} ${marksWhen(exam)}, and the solutions ${opensOn.includes('T') ? 'at' : 'on'} ${opensWords(opensOn)}.` : MOCK_SUB;
   return { ...exam, mode: 'mock', opensOn, sub: exam.sample ? `Sample paper. ${sub}` : sub, secondsLeft };
 }
 
@@ -58,6 +75,7 @@ export function examFromPaper(p: ApiPaper, base: string): Exam {
     id: String(p.id),
     ...(p.label === 'sample' ? { sample: true } : {}),
     ...(p.label === 'official_uneb' ? { official: true } : {}),
+    ...(p.set?.assignment ? { teacherMarks: true, untimed: !p.set.assignment.timed } : {}),
     crumbs: p.crumbs,
     phoneCrumbs: p.phone_crumbs,
     title: p.heading,
@@ -70,10 +88,10 @@ export function examFromPaper(p: ApiPaper, base: string): Exam {
     questions: p.questions.map((q) => questionFrom(q, base)),
     locked: p.questions.filter((q) => !q.solution).map((q) => q.n),
     start: p.resume
-      ? { current: p.resume.current, answers: Object.fromEntries(Object.entries(p.resume.answers).map(([n, o]) => [Number(n), o])), flagged: p.resume.flagged }
+      ? { current: p.resume.current, answers: { ...p.resume.answers, ...p.resume.written }, flagged: p.resume.flagged }
       : { current: 1, answers: {}, flagged: [] },
   };
-  return p.resume?.mode === 'mock' ? asMock(exam, exam.secondsLeft, p.set?.solutions_open_on) : exam;
+  return p.resume?.mode === 'mock' ? asMock(exam, exam.secondsLeft, solutionsOpen(p.set)) : exam;
 }
 
 /** The exam opened on the question its address names, with what the learner had done; unchanged where it has none such. */

@@ -122,6 +122,8 @@ export interface CurriculumAlignmentRef {
 export interface RecentAssignmentItem {
   /** Set work its teacher took back. It can be set again. */
   readonly isWithdrawn?: boolean;
+  /** A past paper, set on a form of its own. */
+  readonly isPaper?: boolean;
   /** The kind of work the server has it as, and how it was built. */
   readonly type?: string;
   readonly config?: Partial<AssignmentBuilderConfig>;

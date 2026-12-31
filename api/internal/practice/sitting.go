@@ -25,7 +25,8 @@ type Section struct {
 	Key       string `json:"key"`
 	Title     string `json:"title"`
 	Questions int    `json:"questions"`
-	Marks     int    `json:"marks"`
+	// Marks is what each of its questions carries, 0 where they differ.
+	Marks int `json:"marks"`
 }
 
 // Walkthrough is a teacher's filmed walkthrough: its length, its opening caption, and whether the filmed board
@@ -39,11 +40,13 @@ type Walkthrough struct {
 // Resume is a sitting left part-way: the open question, the checked answers, the flags and the time left.
 type Resume struct {
 	// Mode is practice or mock; in a mock no solution is open and the clock is the server's.
-	Mode        string         `json:"mode"`
-	Current     int            `json:"current"`
-	Answers     map[string]int `json:"answers"`
-	Flagged     []int          `json:"flagged"`
-	SecondsLeft int            `json:"seconds_left"`
+	Mode    string         `json:"mode"`
+	Current int            `json:"current"`
+	Answers map[string]int `json:"answers"`
+	// Written is what they have written so far, by question number.
+	Written     map[string]string `json:"written"`
+	Flagged     []int             `json:"flagged"`
+	SecondsLeft int               `json:"seconds_left"`
 }
 
 // describe adds the paper's names, sections, teacher, video still and walkthroughs, and the learner's sitting.
@@ -63,7 +66,7 @@ func (h *Handler) describe(ctx context.Context, p *Paper, user int64) error {
 		return fmt.Errorf("practice paper %d's sections are not valid: %w", p.ID, err)
 	}
 	if len(p.Sections) == 0 {
-		p.Sections = []Section{{Key: p.Section, Title: p.Section, Questions: len(p.Questions), Marks: 1}}
+		p.Sections = []Section{{Key: p.Section, Title: p.Section, Questions: len(p.Questions), Marks: p.marksEach()}}
 	}
 	name(p, curriculum, class)
 	if teacher != "" {
@@ -126,26 +129,32 @@ func (h *Handler) walkthroughs(ctx context.Context, p *Paper) error {
 // resume is the learner's unfinished attempt at the paper, as a sitting to pick up.
 func (h *Handler) resume(ctx context.Context, p *Paper, user int64) (*Resume, error) {
 	var mode string
-	var raw []byte
+	var raw, written []byte
 	var current, left pgtype.Int4
 	var flagged []int32
-	err := h.pool.QueryRow(ctx, `SELECT mode, answers, current, flagged,
+	err := h.pool.QueryRow(ctx, `SELECT mode, answers, written, current, flagged,
 		  CASE WHEN mode = 'mock' THEN greatest(0, ceil(extract(epoch FROM ends_at - now())))::int ELSE seconds_left END FROM practice_attempts
-		WHERE user_id = $1 AND paper_id = $2 AND NOT completed AND NOT set_aside`, user, p.ID).Scan(&mode, &raw, &current, &flagged, &left)
+		WHERE user_id = $1 AND paper_id = $2 AND NOT completed AND NOT set_aside`, user, p.ID).Scan(&mode, &raw, &written, &current, &flagged, &left)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read the sitting at practice paper %d: %w", p.ID, err)
 	}
-	out := Resume{Mode: mode, Current: 1, Answers: map[string]int{}, Flagged: []int{}, SecondsLeft: p.Minutes * 60}
+	out := Resume{Mode: mode, Current: 1, Answers: map[string]int{}, Written: map[string]string{}, Flagged: []int{}, SecondsLeft: p.Minutes * 60}
 	if err := json.Unmarshal(raw, &out.Answers); err != nil {
 		return nil, fmt.Errorf("the sitting's answers are not valid: %w", err)
+	}
+	if err := json.Unmarshal(written, &out.Written); err != nil {
+		return nil, fmt.Errorf("the sitting's written answers are not valid: %w", err)
 	}
 	if current.Valid && int(current.Int32) <= len(p.Questions) {
 		out.Current = int(current.Int32)
 	}
-	if left.Valid {
+	switch {
+	case mode == modeMock:
+		out.SecondsLeft = int(left.Int32) // the clock's, which a paper open for days may set past the paper's own minutes
+	case left.Valid:
 		out.SecondsLeft = min(int(left.Int32), out.SecondsLeft)
 	}
 	for _, n := range flagged {
@@ -154,8 +163,8 @@ func (h *Handler) resume(ctx context.Context, p *Paper, user int64) (*Resume, er
 	return &out, nil
 }
 
-// checkPlace refuses a place that is not on the paper: a question past it, a flag off it, or more time than
-// the paper allows.
+// checkPlace refuses a place that is not on the paper: a question past it, a flag off it, or, in practice, more time
+// than the paper allows. A mock's time is the server's, whatever its page says.
 func checkPlace(p Paper, in attemptIn) error {
 	total := len(p.Questions)
 	if in.Current != nil && (*in.Current < 1 || *in.Current > total) {
@@ -166,7 +175,7 @@ func checkPlace(p Paper, in attemptIn) error {
 			return fmt.Errorf("question %d is not on this paper", n)
 		}
 	}
-	if in.SecondsLeft != nil && (*in.SecondsLeft < 0 || *in.SecondsLeft > p.Minutes*60) {
+	if in.SecondsLeft != nil && (*in.SecondsLeft < 0 || in.Mode != modeMock && *in.SecondsLeft > p.Minutes*60) {
 		return fmt.Errorf("the paper allows %d minutes", p.Minutes)
 	}
 	return nil

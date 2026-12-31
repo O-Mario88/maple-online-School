@@ -5,11 +5,10 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import type { Answer, Answers } from '@/lib/exam';
 import type { DeviceCopy } from '@/lib/work/device-copy';
 
 import type { Exam } from './useExam';
-
-export type Answers = Readonly<Record<number, number>>;
 
 /** The answers the device holds, with when the mock they belong to ends, so a later mock never takes them. */
 export interface KeptAnswers {
@@ -18,6 +17,8 @@ export interface KeptAnswers {
 }
 
 export const RETRY_MS = 5000;
+/** Words go once the learner has stopped typing for this long. */
+const TYPING_MS = 1000;
 /** How far apart two readings of one mock's end may be: the time the page took to load. */
 const SAME_MOCK_MS = 60_000;
 
@@ -30,8 +31,9 @@ export function keptAnswersFrom(kept: unknown): KeptAnswers | null {
 /** The kept answers of this very mock to questions it has; none of an earlier one's. */
 export function answersOnDevice(kept: KeptAnswers | null, exam: Exam, endsAt: number): Answers {
   if (!kept || Math.abs(kept.endsAt - endsAt) > SAME_MOCK_MS) return {};
-  const fits = (n: number, option: number) => exam.questions.some((q) => q.n === n && Number.isInteger(option) && option >= 0 && option < q.options.length);
-  return Object.fromEntries(Object.entries(kept.answers).filter(([n, option]) => fits(Number(n), option)));
+  const fits = (n: number, answer: Answer) =>
+    exam.questions.some((q) => q.n === n && (q.kind === 'written' ? typeof answer === 'string' : Number.isInteger(answer) && Number(answer) >= 0 && Number(answer) < q.options.length));
+  return Object.fromEntries(Object.entries(kept.answers).filter(([n, answer]) => fits(Number(n), answer)));
 }
 
 const without = (answers: Answers, n: number): Answers => Object.fromEntries(Object.entries(answers).filter(([k]) => Number(k) !== n));
@@ -40,7 +42,7 @@ interface Sitting {
   readonly found: Answers;
   readonly endsAt: number;
   readonly done: boolean;
-  readonly send?: (n: number, option: number) => Promise<unknown>;
+  readonly send?: (n: number, answer: Answer) => Promise<unknown>;
   readonly copy?: DeviceCopy<KeptAnswers>;
 }
 
@@ -50,6 +52,7 @@ export function useMockAnswers({ found, endsAt, done, send, copy }: Sitting) {
   const [onDevice, setOnDevice] = useState(false);
   // One request at a time, so the last option chosen is the one Maple keeps.
   const busy = useRef(false);
+  const typedAt = useRef(0);
   const again = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [, setTurn] = useState(0);
 
@@ -57,6 +60,8 @@ export function useMockAnswers({ found, endsAt, done, send, copy }: Sitting) {
     const first = Object.entries(unsent)[0];
     if (!send || done || busy.current || !first) return;
     const [n, option] = [Number(first[0]), first[1]];
+    // The page draws again every second of the clock, so what was just typed goes on a later turn.
+    if (typeof option === 'string' && Date.now() - typedAt.current < TYPING_MS) return;
     const next = () => {
       busy.current = false;
       setTurn((t) => t + 1);
@@ -87,7 +92,10 @@ export function useMockAnswers({ found, endsAt, done, send, copy }: Sitting) {
     /** The answers only this device has, once one could not be sent. */
     waiting: failed ? unsent : NONE,
     onDevice,
-    choose: useCallback((n: number, option: number) => setUnsent((u) => ({ ...u, [n]: option })), []),
+    choose: useCallback((n: number, answer: Answer) => {
+      if (typeof answer === 'string') typedAt.current = Date.now();
+      setUnsent((u) => ({ ...u, [n]: answer }));
+    }, []),
     /** The paper is handed in: nothing is left to send. */
     settle: useCallback(() => setUnsent(NONE), []),
   };

@@ -7,6 +7,8 @@ import type { Picture } from '@/components/picture';
 import type { CheckKey, StrategyKey } from '@/features/learner/activity/activity-page';
 import { parseDay, schoolDay } from '@/lib/format/dates';
 
+import type { PaperPart } from './paper-page';
+
 export const TABS = [
   { key: 'details', label: 'Details' },
   { key: 'scenario', label: 'Scenario & tasks' },
@@ -24,8 +26,12 @@ export function tabOf(raw: string | undefined): FormTab {
   return ORDER.find((t) => t === raw) ?? 'details';
 }
 
-export function nextTab(tab: FormTab, by: 1 | -1): FormTab | null {
-  return ORDER[ORDER.indexOf(tab) + by] ?? null;
+/** The tabs a form has: a past paper brings its own tasks, guidance and marking, so it is all on Details. */
+export const tabsOf = (source: Pick<FormSource, 'paper'>): readonly (typeof TABS)[number][] => (source.paper ? TABS.slice(0, 1) : TABS);
+
+export function nextTab(tab: FormTab, by: 1 | -1, tabs: readonly { readonly key: FormTab }[] = TABS): FormTab | null {
+  const order: readonly FormTab[] = [...tabs.map((t) => t.key), 'review'];
+  return order[order.indexOf(tab) + by] ?? null;
 }
 
 export const MODES = [
@@ -222,6 +228,8 @@ export interface FormSource {
   readonly saved: SaveState;
   /** Why the last save was refused, in the server's words. */
   readonly why?: string | null;
+  /** Which past paper is set and when, where the form sets one. */
+  readonly paper?: PaperPart;
   readonly actions: {
     readonly publish: () => Promise<void>;
     readonly template: () => Promise<void>;

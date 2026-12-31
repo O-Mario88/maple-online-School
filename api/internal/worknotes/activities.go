@@ -30,6 +30,14 @@ func handInBy(due pgtype.Timestamptz) string {
 	return " Hand it in by " + due.Time.In(eastAfrica).Format(dueFormat) + "."
 }
 
+// when is the time the work has: a past paper is open from one time to another, other work is handed in by one.
+func when(opens, due pgtype.Timestamptz) string {
+	if !opens.Valid || !due.Valid {
+		return handInBy(due)
+	}
+	return " It is open from " + opens.Time.In(eastAfrica).Format(dueFormat) + " until " + due.Time.In(eastAfrica).Format(dueFormat) + "."
+}
+
 // activityWord is what a kind of activity is called to the people it is set for.
 func activityWord(kind string) string {
 	if kind == "project" || kind == "practical" {

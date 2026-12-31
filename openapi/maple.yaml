@@ -150,7 +150,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: "Learners have handed it in (handed_in), or set work was sent as a draft (still_set)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "Learners have handed it in (handed_in), or set work was sent as a draft (still_set). A past paper a learner has started keeps its paper and opening time (started), and one that has closed is set again instead (closed)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
     delete:
       summary: Delete a draft
       description: Only its author, and only a draft that was never set for anybody.
@@ -9992,6 +9992,7 @@ paths:
                   type: object
                   description: The chosen option, counted from 0, by question number.
                   additionalProperties: { type: integer, minimum: 0 }
+                written: { type: object, additionalProperties: { type: string, maxLength: 10000 }, description: What the learner wrote for each written question. }
                 completed: { type: boolean, description: Submitted (true) or left part-way (false). }
                 mode: { type: string, enum: [practice, mock], description: "mock on a timed mock's sheet: sent late or twice, it answers with the mock as marked. Practice when left out." }
                 current: { type: integer, description: The question the learner had open, kept to pick the sitting up there. }
@@ -10008,8 +10009,10 @@ paths:
                 allOf:
                   - { $ref: "#/components/schemas/PracticeAttempt" }
                   - type: object
-                    required: [solutions, solutions_open_on, answers]
+                    required: [solutions, solutions_open_on, answers, written, to_mark]
                     properties:
+                      written: { type: object, additionalProperties: { type: string } }
+                      to_mark: { type: integer, description: How many written answers the teacher marks before the result is known }
                       solutions: { type: array, items: { $ref: "#/components/schemas/PracticeUnlocked" } }
                       answers: { type: object, additionalProperties: { type: integer }, description: "The option kept for each question number: what a submitted paper was marked on. Answers sent after a mock's time ran out are not among them." }
                       solutions_open_on: { type: string, nullable: true, description: "YYYY-MM-DD, where a teacher set the paper to be timed and it is not yet due: the marks are given and the solutions wait" }
@@ -10031,7 +10034,7 @@ paths:
         "201": { description: The mock started, content: { application/json: { schema: { $ref: "#/components/schemas/PracticeClock" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: "practice_open: practice on the paper is left part-way. already_sat: a teacher's timed sitting is done and its solutions are not yet open" }
+        "409": { description: "practice_open: practice on the paper is left part-way. already_sat: a teacher's timed sitting is done and its solutions are not yet open. not_open or closed: a teacher set the paper and it is not open now" }
         "429": { description: Too many attempts in the last hour }
   /api/v1/learner/practice-papers/{id}/answers/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
@@ -10048,9 +10051,10 @@ paths:
           application/json:
             schema:
               type: object
-              required: [n, option]
+              required: [n]
               properties:
                 n: { type: integer, description: The question's number. }
+                text: { type: string, maxLength: 10000, description: "The answer to a written question. In practice it is final, and opens the marking guide." }
                 option: { type: integer, minimum: 0, description: The chosen option, counted from 0. }
                 mode: { type: string, enum: [practice, mock], description: "What the page is sitting. 409 no_mock or mock_open when the learner's sitting is the other kind." }
       responses:
@@ -10060,10 +10064,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [n, option, correct, solution]
+                required: [n, option, text, correct, solution]
                 properties:
                   n: { type: integer }
-                  option: { type: integer, description: The learner's first answer to the question. }
+                  option: { type: integer, nullable: true, description: The learner's first answer to the question. }
+                  text: { type: string, nullable: true, description: "What the learner wrote, for a written question." }
                   correct: { type: boolean, nullable: true }
                   solution: { nullable: true, allOf: [{ $ref: "#/components/schemas/PracticeSolution" }] }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -10889,6 +10894,59 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/grading/submissions/{id}/paper/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: A set past paper a learner handed in, with the answers to mark
+      responses:
+        "200": { description: The paper, content: { application/json: { schema: { $ref: "#/components/schemas/SetPaperSheet" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/grading/submissions/{id}/paper/{n}/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: n, in: path, required: true, description: "The question's number", schema: { type: integer } }
+    put:
+      summary: Mark one written answer against its guide
+      description: Only the teacher sees the marks until the result is sent.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [awards], properties: { awards: { type: array, items: { type: integer, minimum: 0 }, description: The marks for each line of the guide } } } } }
+      responses:
+        "200": { description: The paper as marked so far, content: { application/json: { schema: { $ref: "#/components/schemas/SetPaperSheet" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/grading/submissions/{id}/paper/send/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      summary: Send the learner the paper's result
+      description: Once every written answer is marked. A result sent before is corrected only with a reason (400 reason).
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                feedback: { type: string, maxLength: 5000 }
+                version: { type: integer, description: The version of the result the page shows }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        "200": { description: The result as sent, content: { application/json: { schema: { $ref: "#/components/schemas/SavedTeacherGrade" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "Answers are still to be marked (to_mark), or the result was sent again since (changed)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/teacher/grading/submissions/{id}/marks/:
     parameters:
       - { $ref: "#/components/parameters/TeacherWorkspace" }
@@ -23466,8 +23524,10 @@ components:
                     started: { type: boolean, description: Attended for less than the recordings' length. }
     LearnerWork:
       type: object
-      required: [id, title, kind, level, subject, topic, due_at, max_score, state, draft_saved_at, submitted_at, score, marked_at, steps_done, steps_total, link]
+      required: [id, title, kind, level, subject, topic, due_at, max_score, state, draft_saved_at, submitted_at, score, marked_at, steps_done, steps_total, link, paper_id, opens_at]
       properties:
+        paper_id: { type: integer, format: int64, nullable: true, description: "The past paper the work is, sat on its own page; null for other work" }
+        opens_at: { type: string, format: date-time, nullable: true, description: "When a past paper opens; null for other work" }
         id: { type: integer, format: int64, description: "An assignment's number, minus an activity's number, or 0 for reading, which goes by its link." }
         title: { type: string }
         link: { type: string, description: "Where work that is not an assignment opens in the app, or an empty string for an assignment." }
@@ -25191,8 +25251,22 @@ components:
         outcomes: { type: array, items: { type: integer, format: int64 }, description: The outcomes it is marked on; a rule needs one the activity is marked on too }
     ActivityFormChoices:
       type: object
-      required: [class, topics, skills, squads, learners, resources, follow_up_tasks, reading_approaches]
+      required: [class, topics, skills, squads, learners, resources, follow_up_tasks, reading_approaches, papers]
       properties:
+        papers:
+          type: array
+          description: "The past papers of the class's subject and curriculum that can be set for it, the newest first"
+          items:
+            type: object
+            required: [id, name, label, minutes, marks, questions, written]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              label: { $ref: "#/components/schemas/PaperLabel" }
+              minutes: { type: integer }
+              marks: { type: integer }
+              questions: { type: integer }
+              written: { type: integer, description: The questions the teacher marks }
         reading_approaches:
           type: array
           description: The ways of reading a book report may be on, with the parts and criteria Maple proposes for each
@@ -27088,7 +27162,7 @@ components:
               key: { type: string }
               title: { type: string }
               questions: { type: integer }
-              marks: { type: integer, description: The marks each question carries. }
+              marks: { type: integer, description: The marks each question carries; 0 where they differ. }
         label: { $ref: "#/components/schemas/PaperLabel" }
         source: { type: string, description: "Where the paper came from; empty until it is recorded" }
         permitted_use: { $ref: "#/components/schemas/PaperPermittedUse" }
@@ -27096,8 +27170,21 @@ components:
           type: object
           nullable: true
           description: "A teacher set the paper to be sat once, timed: practice is closed until it has been sat and its due date is past. Null where the learner may practise it"
-          required: [sat, solutions_open_on]
+          required: [sat, solutions_open_on, assignment]
           properties:
+            assignment:
+              type: object
+              nullable: true
+              description: "The assignment that sets the paper; null for a study recommendation"
+              required: [id, title, opens_at, closes_at, timed, open, sat]
+              properties:
+                id: { type: integer, format: int64 }
+                title: { type: string }
+                opens_at: { type: string, format: date-time }
+                closes_at: { type: string, format: date-time }
+                timed: { type: boolean, description: "In the paper's own minutes; otherwise until it closes" }
+                open: { type: boolean }
+                sat: { type: boolean }
             sat: { type: boolean, description: Whether the learner has handed in the timed sitting }
             solutions_open_on: { type: string, nullable: true, description: "YYYY-MM-DD; null where they open on handing it in" }
         teacher: { type: string, nullable: true, description: Who filmed the walkthroughs. }
@@ -27106,8 +27193,9 @@ components:
           type: object
           nullable: true
           description: The signed-in learner's sitting left part-way, to pick up.
-          required: [mode, current, answers, flagged, seconds_left]
+          required: [mode, current, answers, written, flagged, seconds_left]
           properties:
+            written: { type: object, additionalProperties: { type: string } }
             mode: { type: string, enum: [practice, mock], description: "In a mock no solution is open, and seconds_left is the server's clock." }
             current: { type: integer }
             answers: { type: object, additionalProperties: { type: integer } }
@@ -27115,8 +27203,10 @@ components:
             seconds_left: { type: integer }
     PracticeQuestion:
       type: object
-      required: [n, text, figure_url, figure_label, options, domain, topic, solution]
+      required: [n, text, figure_url, figure_label, options, domain, topic, kind, marks, solution]
       properties:
+        kind: { type: string, enum: [choice, written], description: "A written question has no options and a teacher marks it" }
+        marks: { type: integer }
         n: { type: integer, description: Its number in the paper, from 1. }
         text: { type: string }
         figure_url: { type: string, nullable: true }
@@ -27133,8 +27223,9 @@ components:
           description: Null until the learner has answered the question in this sitting.
     PracticeSolution:
       type: object
-      required: [answer, summary, steps, scheme, walkthrough]
+      required: [answer, summary, steps, scheme, walkthrough, guide]
       properties:
+        guide: { type: array, items: { $ref: "#/components/schemas/PaperGuideLine" }, description: "How a written question is marked; empty for multiple choice" }
         answer: { type: integer, description: The right option, counted from 0. }
         summary: { type: string, description: The answer in one line. }
         steps:
@@ -32579,7 +32670,7 @@ components:
         correct_answer: { type: string, description: Staff only }
     Assessment:
       type: object
-      required: [id, title, instructions, type, source, max_score, is_published, created_at, created_by, due_at, questions, withdrawn_at]
+      required: [id, title, instructions, type, source, max_score, is_published, created_at, created_by, due_at, questions, withdrawn_at, paper]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
@@ -32600,6 +32691,7 @@ components:
           items: { $ref: "#/components/schemas/Question" }
         builder_config: { type: object, additionalProperties: true, description: "How the work was built, as its author sent it" }
         withdrawn_at: { type: [string, "null"], format: date-time, description: "When its teacher took set work back; null for a draft and for work that is set" }
+        paper: { nullable: true, allOf: [{ $ref: "#/components/schemas/SetPaper" }], description: Null for work that is not a past paper }
         learners_reached: { type: integer, description: "On creating published work: how many learners it reaches, each counted once" }
     AssignmentClasses:
       type: object
@@ -32686,7 +32778,64 @@ components:
         type: { type: string, enum: [assignment, quiz, test, exam, exercise], default: assignment }
         max_score: { type: string, description: "Defaults to 100" }
         is_published: { type: boolean, default: false }
-        due_at: { type: string, format: date-time, description: "Optional; refused when it has already passed" }
+        due_at: { type: string, format: date-time, description: "Optional; refused when it has already passed. When a past paper closes" }
+        paper:
+          type: object
+          nullable: true
+          description: >-
+            Sets a past paper. Its marks replace max_score, it counts as a test where it is timed, and its rubric is its
+            marking guide. Published, it needs when it opens and due_at, which are at least its minutes apart where it is timed.
+          required: [id, timed]
+          properties:
+            id: { type: integer, format: int64 }
+            timed: { type: boolean, description: "Taken once in the paper's own minutes; otherwise at any time until it closes" }
+            opens_at: { type: string, format: date-time, nullable: true }
+    SetPaper:
+      type: object
+      description: The past paper an assignment is. It closes when the assignment is due.
+      required: [id, timed, opens_at, name, minutes, label]
+      properties:
+        id: { type: integer, format: int64 }
+        timed: { type: boolean }
+        opens_at: { type: string, format: date-time, nullable: true }
+        name: { type: string, description: "Such as UCE Mathematics 2025, Paper 1" }
+        minutes: { type: integer }
+        label: { $ref: "#/components/schemas/PaperLabel" }
+    PaperGuideLine:
+      type: object
+      required: [says, marks]
+      properties:
+        says: { type: string }
+        marks: { type: integer }
+    SetPaperSheet:
+      type: object
+      description: A learner's set past paper as its teacher marks it.
+      required: [name, maple_marks, teacher_marks, left_marks, total_marks, to_mark, answers, sent_score, changed, version, feedback]
+      properties:
+        name: { type: string }
+        maple_marks: { type: integer, description: What Maple gave the multiple choice }
+        teacher_marks: { type: integer }
+        left_marks: { type: integer, description: The marks of the answers still to be marked }
+        total_marks: { type: integer }
+        to_mark: { type: integer, description: How many answers are still to be marked }
+        answers:
+          type: array
+          items:
+            type: object
+            required: [n, question, figure_url, figure_label, answer, guide, out_of, awards]
+            properties:
+              n: { type: integer }
+              question: { type: string }
+              figure_url: { type: string, nullable: true }
+              figure_label: { type: string }
+              answer: { type: string, description: Empty where the learner wrote nothing }
+              guide: { type: array, items: { $ref: "#/components/schemas/PaperGuideLine" } }
+              out_of: { type: integer }
+              awards: { type: array, nullable: true, items: { type: integer }, description: The marks given for each line of the guide; null until it is marked }
+        sent_score: { type: integer, nullable: true, description: The result the learner has; null until it is sent }
+        changed: { type: boolean, description: Whether the marks differ from the result that was sent }
+        version: { type: integer, description: The version of the result that was sent; 0 before that }
+        feedback: { type: string }
     Submission:
       type: object
       required: [id, assessment, student, status, submitted_at, answers_data, total_score]
@@ -38954,8 +39103,9 @@ components:
         outcome: { type: string, description: "What that outcome says, empty where there is none" }
     TeacherGradingAssignment:
       type: object
-      required: [id, title, instructions, max_score, due_at, total_submissions, graded_count]
+      required: [id, title, instructions, max_score, due_at, total_submissions, graded_count, paper]
       properties:
+        paper: { nullable: true, allOf: [{ $ref: "#/components/schemas/SetPaper" }], description: Null for work that is marked as a whole }
         id: { type: integer, format: int64 }
         title: { type: string }
         instructions: { type: string }
@@ -39121,8 +39271,9 @@ components:
         thread_id: { type: integer, format: int64, nullable: true, description: The learner's conversation with this teacher }
     AssignmentWork:
       type: object
-      required: [ref, assessment_id, title, subject, subtitle, kind, due_at, scenario, competency, competency_tag, steps, diagram, graph, resources, solution, final_answer, code, code_language, code_filename, expected_output, expected_output_hint, checklist, uploads, files, viva, attempts_used, attempts_max, assessment_label, rubric, weight, status, editable, closed, receipt_code, submitted_at, saved_at, thinking, version, returned]
+      required: [ref, assessment_id, title, subject, subtitle, kind, due_at, scenario, competency, competency_tag, steps, diagram, graph, resources, solution, final_answer, code, code_language, code_filename, expected_output, expected_output_hint, checklist, uploads, files, viva, attempts_used, attempts_max, assessment_label, rubric, weight, status, editable, closed, receipt_code, submitted_at, saved_at, thinking, version, returned, paper]
       properties:
+        paper: { nullable: true, allOf: [{ $ref: "#/components/schemas/SetPaper" }], description: "The past paper the work is, sat on its own page; null for other work" }
         returned: { nullable: true, allOf: [{ $ref: "#/components/schemas/WorkReturned" }], description: "What the teacher asked to be changed, while the learner has the work back" }
         ref: { type: string }
         version: { type: string, description: Names the words as they are here; a save sends it in If-Match }

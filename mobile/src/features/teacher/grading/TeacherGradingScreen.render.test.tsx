@@ -10,13 +10,15 @@ import { TeacherSpeedGraderBoard } from './TeacherGradingScreen';
 import { fromApi } from './grading-data';
 import { KEEP_AFTER_MS } from './useKeptMarks';
 
+const mockPaper = jest.fn();
+jest.mock('./PaperMarking', () => ({ PaperMarking: ({ work }: { work: { id: number } }) => mockPaper(work.id) ?? null, PaperStudentView: () => null }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   useLocalSearchParams: () => ({}),
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), setParams: jest.fn() },
 }));
 
-const assignment = { id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0 };
+const assignment = { id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0, paper: null };
 
 const page = fromApi({
   assignments: [assignment],
@@ -208,4 +210,12 @@ describe('returning work for changes, and a mark left unfinished (audit A27)', (
     await screen.unmount();
     await waitFor(() => expect(onKeepMark).toHaveBeenCalledTimes(1));
   });
+});
+
+it('marks a set past paper answer by answer, with no rubric and no return for changes (audit PP09)', async () => {
+  const paper = { ...page, activeAssignment: page.activeAssignment && { ...page.activeAssignment, isPaper: true } };
+  await draw(undefined, paper);
+  expect(mockPaper).toHaveBeenCalledWith(7);
+  expect(screen.queryByText('Rubric Breakdown')).toBeNull();
+  expect(screen.queryByText('Return for changes')).toBeNull();
 });

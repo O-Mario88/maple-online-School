@@ -25,7 +25,7 @@ SELECT DISTINCT x.day::date AS day FROM (
     FROM exercise_attempts t WHERE t.learner_id = sqlc.arg(learner_id)
     UNION
     SELECT (p.created_at AT TIME ZONE 'Africa/Kampala')::date
-    FROM practice_attempts p WHERE p.user_id = sqlc.arg(learner_id) AND p.answered > 0
+    FROM practice_attempts p WHERE p.user_id = sqlc.arg(learner_id) AND (p.answered > 0 OR p.written <> '{}')
     UNION
     SELECT (h.submitted_at AT TIME ZONE 'Africa/Kampala')::date
     FROM activity_submissions h JOIN activity_attempts w ON w.id = h.attempt_id WHERE w.learner_id = sqlc.arg(learner_id)

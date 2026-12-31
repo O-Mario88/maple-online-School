@@ -1,12 +1,9 @@
 package practice
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"net/http"
-	"slices"
 	"strconv"
 	"time"
 
@@ -66,8 +63,10 @@ type Progress struct {
 }
 
 type attemptIn struct {
-	Answers   map[string]int `json:"answers"`
-	Completed bool           `json:"completed"`
+	Answers map[string]int `json:"answers"`
+	// Written are the written questions' answers, by question number.
+	Written   map[string]string `json:"written"`
+	Completed bool              `json:"completed"`
 	// Mode is "mock" on a timed mock's sheet, so one sent after the mock has closed is never kept as practice.
 	Mode string `json:"mode"`
 	// Where the learner was, what they flagged and the time they had left, kept with an unfinished attempt.
@@ -92,8 +91,7 @@ func percent(correct, total int) int {
 	return (correct*100 + total/2) / total
 }
 
-// offered reads the published paper the address names, of the learner's curriculum or for any, answering 404 when
-// there is none.
+// offered reads the paper the address names, where the learner may open it, answering 404 when there is none.
 func (h *Handler) offered(w http.ResponseWriter, r *http.Request) (Paper, bool) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil || id <= 0 {
@@ -105,7 +103,7 @@ func (h *Handler) offered(w http.ResponseWriter, r *http.Request) (Paper, bool) 
 		academic.WriteError(w, err)
 		return Paper{}, false
 	}
-	paper, err := load(r.Context(), dbgen.New(h.pool), id, curriculum)
+	paper, err := h.theirs(r.Context(), identity.UserFrom(r.Context()).ID, id, curriculum)
 	switch {
 	case errors.Is(err, errNotFound):
 		notFound(w)
@@ -187,6 +185,10 @@ func (h *Handler) attempt(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
 		return
 	}
+	if in.Written, err = checkWritten(paper, in.Written); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
+		return
+	}
 	if err := checkPlace(paper, in); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
 		return
@@ -195,7 +197,7 @@ func (h *Handler) attempt(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Sit the paper as practice or as a mock.")
 		return
 	}
-	if answered == 0 && !in.Completed {
+	if answered+len(in.Written) == 0 && !in.Completed {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "There is nothing to keep until a question is answered.")
 		return
 	}
@@ -217,16 +219,16 @@ func (h *Handler) attempt(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		serverError(w, err)
 	default:
-		httpx.WriteJSON(w, http.StatusCreated, Kept{Attempt: saved, Solutions: paper.unlocked(answeredIn(in.Answers), in.Completed), Answers: sheet(in.Answers)})
+		httpx.WriteJSON(w, http.StatusCreated, Kept{Attempt: saved, Solutions: paper.unlocked(answeredIn(in.Answers, in.Written), in.Completed), Answers: sheet(in.Answers), Written: sheet(in.Written)})
 	}
 }
 
 var errTooMany = errors.New("too many practice attempts")
 
 // sheet is a sheet of answers as it is sent: an empty one is {}, never null.
-func sheet(answers map[string]int) map[string]int {
+func sheet[T any](answers map[string]T) map[string]T {
 	if answers == nil {
-		return map[string]int{}
+		return map[string]T{}
 	}
 	return answers
 }
@@ -234,17 +236,13 @@ func sheet(answers map[string]int) map[string]int {
 // store keeps the attempt, replacing the learner's unfinished attempt at the paper, if any.
 func (h *Handler) store(r *http.Request, user int64, paper Paper, in attemptIn, answered, correct int) (Attempt, error) {
 	ctx := r.Context()
-	answers := []byte("{}")
-	if len(in.Answers) > 0 {
-		encoded, err := json.Marshal(in.Answers)
-		if err != nil {
-			return Attempt{}, fmt.Errorf("encode the answers: %w", err)
-		}
-		answers = encoded
+	answers, written, err := encode(in.Answers, in.Written)
+	if err != nil {
+		return Attempt{}, err
 	}
-	total := len(paper.Questions)
+	total := paper.choices()
 	var row dbgen.InsertPracticeAttemptRow
-	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
 		if err := mayPractise(ctx, tx, user, paper.ID); err != nil {
 			return err
 		}
@@ -266,13 +264,16 @@ func (h *Handler) store(r *http.Request, user int64, paper Paper, in attemptIn, 
 		if err != nil {
 			return fmt.Errorf("store the attempt at practice paper %d: %w", paper.ID, err)
 		}
+		if _, err := tx.Exec(ctx, `UPDATE practice_attempts SET written = $2 WHERE id = $1`, row.ID, written); err != nil {
+			return fmt.Errorf("keep the written answers: %w", err)
+		}
 		if err := keepPlace(ctx, tx, row.ID, in); err != nil {
 			return err
 		}
 		if err := masteryqueue.Changed(ctx, tx, user); err != nil {
 			return err
 		}
-		return studyrecs.PaperSat(ctx, tx, user, paper.ID, slices.Collect(maps.Keys(in.Answers)), in.Completed, false)
+		return studyrecs.PaperSat(ctx, tx, user, paper.ID, keysOf(in.Answers, in.Written), in.Completed, false)
 	})
 	if err != nil {
 		return Attempt{}, err

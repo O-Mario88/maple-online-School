@@ -298,6 +298,7 @@ func run() error {
 	modules = append(modules, schoolBooks.Mount)
 	go runSchoolTaxAlerts(ctx, schoolBooks, ledgerPass)
 	go schoollearners.RunDepartures(ctx, pool, ledgerPass)
+	go practice.RunSetPapers(ctx, pool)
 	go runYearCertificates(ctx, pool, cfg.PassportKey, ledgerPass)
 	// Learner Billing & Subscriptions (/learn/billing), with sandbox checkout.
 	modules = append(modules, learnerbilling.NewHandler(pool, signedIn, cfg.Finance.Sandbox).Mount)

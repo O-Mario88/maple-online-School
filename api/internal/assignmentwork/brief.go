@@ -135,6 +135,7 @@ type brief struct {
 	vivaRequired bool
 	allowLate    bool
 	withdrawn    bool
+	paper        bool
 	guidance     guidance
 }
 
@@ -143,7 +144,7 @@ const loadBrief = `
 	       b.competency_tag, b.steps_json, b.checklist_json, b.diagram_asset, b.graph_asset, b.editor_draft, b.final_answer, b.code_draft,
 	       b.code_language, b.code_filename, b.expected_output, b.expected_output_hint, b.viva_frame_asset, b.viva_max, b.viva_tips,
 	       b.attempts_used, b.attempts_max + (SELECT count(*) FROM work_returns t WHERE t.submission_id = sub.id), b.assessment_label, b.weight_label,
-	       b.receipt_code, COALESCE(back.hand_in_by, a.due_at), a.withdrawn_at IS NOT NULL, back.note, back.hand_in_by, back.returned_at,
+	       b.receipt_code, COALESCE(back.hand_in_by, a.due_at), a.withdrawn_at IS NOT NULL, a.practice_paper_id IS NOT NULL, back.note, back.hand_in_by, back.returned_at,
 	       COALESCE(a.builder_config ->> 'require_viva' = 'true', false), COALESCE(a.builder_config ->> 'allow_late' <> 'false', true),
 	       d.saved_at, COALESCE(sub.submitted_at, own.submitted_at),
 	       COALESCE(b.guidance, a.builder_config -> 'guidance', '{}'), fw.labels, b.understanding, b.plan, b.reflection,
@@ -181,7 +182,7 @@ func load(ctx context.Context, q db, id int64, lock bool) (brief, error) {
 	err := q.QueryRow(ctx, query, id).Scan(&b.id, &b.learner, &b.assessment, &b.ref, &w.Title, &w.Subject, &w.Subtitle, &w.Kind, &w.Scenario, &w.Competency,
 		&w.CompetencyTag, &steps, &checks, &w.Diagram, &b.graph, &w.Solution, &w.FinalAnswer, &w.Code,
 		&w.CodeLanguage, &w.CodeFilename, &w.ExpectedOutput, &w.ExpectedOutputHint, &w.Viva.Frame, &w.Viva.MaxSeconds, &w.Viva.Tips,
-		&w.AttemptsUsed, &w.AttemptsMax, &w.AssessmentLabel, &w.Weight, &w.ReceiptCode, &w.DueAt, &b.withdrawn, &note, &by, &at,
+		&w.AttemptsUsed, &w.AttemptsMax, &w.AssessmentLabel, &w.Weight, &w.ReceiptCode, &w.DueAt, &b.withdrawn, &b.paper, &note, &by, &at,
 		&b.vivaRequired, &b.allowLate, &w.SavedAt, &w.SubmittedAt, &support, &labels, &said.Understanding, &said.Plan, &said.Reflection, &w.Status)
 	if err != nil {
 		return b, fmt.Errorf("read the learner's copy: %w", err)
@@ -203,7 +204,7 @@ func load(ctx context.Context, q db, id int64, lock bool) (brief, error) {
 		w.Returned = &Returned{Note: *note, HandInBy: *by, ReturnedAt: *at}
 	}
 	w.Ref, w.AssessmentID, w.Graph, w.Viva.Required = b.ref, b.assessment, b.graph, b.vivaRequired
-	w.Closed = !b.allowLate && w.DueAt != nil && time.Now().After(*w.DueAt)
+	w.Closed = (b.paper || !b.allowLate) && w.DueAt != nil && time.Now().After(*w.DueAt)
 	w.Editable = b.refuses() == nil
 	return b, nil
 }
@@ -215,6 +216,8 @@ func (b brief) refuses() error {
 		return errMarked
 	case b.withdrawn:
 		return errWithdrawn
+	case b.paper:
+		return errPaper
 	case b.work.AttemptsUsed >= b.work.AttemptsMax:
 		return errNoAttempts
 	}

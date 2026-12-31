@@ -3,9 +3,16 @@ import { type Identifier, identifierFor } from './cbc';
 
 export type QuestionState = 'answered' | 'current' | 'flagged' | 'unanswered';
 
+/** An answer: the option chosen, counted from 0, or what was written. */
+export type Answer = number | string;
+export type Answers = Readonly<Record<number, Answer>>;
+
+/** Whether the question has an answer; words that are only spaces are none. */
+export const isAnswered = (answer: Answer | undefined): boolean => (typeof answer === 'string' ? answer.trim() !== '' : answer != null);
+
 export interface AnswerSheet {
   current: number;
-  answers: Readonly<Record<number, number>>;
+  answers: Answers;
   flagged: readonly number[];
 }
 
@@ -34,23 +41,24 @@ export function formatPlayback(seconds: number): string {
 export function questionState(n: number, sheet: AnswerSheet): QuestionState {
   if (n === sheet.current) return 'current';
   if (sheet.flagged.includes(n)) return 'flagged';
-  return sheet.answers[n] == null ? 'unanswered' : 'answered';
+  return isAnswered(sheet.answers[n]) ? 'answered' : 'unanswered';
 }
 
-/** Auto-marks the objective answers against the key. */
-export function tally(key: readonly { n: number; answer: number }[], answers: Readonly<Record<number, number>>): Tally {
-  const answered = key.filter((q) => answers[q.n] != null);
-  const correct = answered.filter((q) => answers[q.n] === q.answer).length;
-  return { correct, incorrect: answered.length - correct, unanswered: key.length - answered.length, answered: answered.length };
+/** Auto-marks the objective answers against the key; written answers count as answered and are neither right nor wrong. */
+export function tally(key: readonly { n: number; answer: number }[], answers: Answers): Tally {
+  const answered = key.filter((q) => isAnswered(answers[q.n]));
+  const chosen = answered.filter((q) => typeof answers[q.n] === 'number');
+  const correct = chosen.filter((q) => answers[q.n] === q.answer).length;
+  return { correct, incorrect: chosen.length - correct, unanswered: key.length - answered.length, answered: answered.length };
 }
 
 /** An identifier (1–3) for each learning domain, from the share of its answered questions that are right. */
 export function domainIdentifiers(
   key: readonly { n: number; answer: number; domain: 'knowledge' | 'skills' }[],
-  answers: Readonly<Record<number, number>>,
+  answers: Answers,
 ): Record<'knowledge' | 'skills', Identifier | null> {
   const of = (d: 'knowledge' | 'skills') => {
-    const answered = key.filter((q) => q.domain === d && answers[q.n] != null);
+    const answered = key.filter((q) => q.domain === d && typeof answers[q.n] === 'number');
     if (answered.length === 0) return null;
     return identifierFor(answered.filter((q) => answers[q.n] === q.answer).length, answered.length);
   };

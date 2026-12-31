@@ -14,6 +14,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 	"github.com/O-Mario88/maple-online-School/api/internal/workattach"
 	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
@@ -77,7 +78,7 @@ func (s *PostgresStore) ListAssessments(ctx context.Context, sc Scope, published
 	for _, r := range rows {
 		out = append(out, toAssessment(r))
 	}
-	if err := s.attachQuestions(ctx, out, withAnswers); err != nil {
+	if err := s.attachParts(ctx, out, withAnswers); err != nil {
 		return nil, 0, err
 	}
 	return out, count, nil
@@ -95,7 +96,7 @@ func (s *PostgresStore) GetAssessment(ctx context.Context, sc Scope, id int64, p
 		return Assessment{}, fmt.Errorf("get assignment: %w", err)
 	}
 	out := []Assessment{toAssessment(dbgen.ListVisibleAssessmentsRow(row))}
-	if err := s.attachQuestions(ctx, out, withAnswers); err != nil {
+	if err := s.attachParts(ctx, out, withAnswers); err != nil {
 		return Assessment{}, err
 	}
 	return out[0], nil
@@ -140,10 +141,6 @@ func setClasses(ctx context.Context, q *dbgen.Queries, id int64, in NewAssessmen
 }
 
 func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) (Assessment, error) {
-	maxScore, err := toNumeric(in.MaxScore)
-	if err != nil {
-		return Assessment{}, err
-	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return Assessment{}, fmt.Errorf("begin: %w", err)
@@ -151,6 +148,13 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := s.q.WithTx(tx)
 	if err := mayUse(ctx, tx, q, in); err != nil {
+		return Assessment{}, err
+	}
+	if in, err = forPaper(ctx, tx, in); err != nil {
+		return Assessment{}, err
+	}
+	maxScore, err := toNumeric(in.MaxScore)
+	if err != nil {
 		return Assessment{}, err
 	}
 	row, err := q.CreateAssessment(ctx, dbgen.CreateAssessmentParams{
@@ -162,6 +166,9 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 		return Assessment{}, fmt.Errorf("create assignment: %w", err)
 	}
 	if err := setClasses(ctx, q, row.ID, in); err != nil {
+		return Assessment{}, err
+	}
+	if err := setpapers.Keep(ctx, tx, row.ID, in.Paper); err != nil {
 		return Assessment{}, err
 	}
 	if row.TopicID, row.TermID, err = align(ctx, q, row.ID, in.Alignment); err != nil {
@@ -185,7 +192,59 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 	if err := tx.Commit(ctx); err != nil {
 		return Assessment{}, fmt.Errorf("commit: %w", err)
 	}
+	if in.Paper != nil {
+		list := []Assessment{a}
+		if err := s.attachParts(ctx, list, true); err != nil {
+			return Assessment{}, err
+		}
+		return list[0], nil
+	}
 	return a, nil
+}
+
+// forPaper takes from the past paper what the work is marked out of and how it counts, once it can be set as asked.
+func forPaper(ctx context.Context, tx pgx.Tx, in NewAssessment) (NewAssessment, error) {
+	if in.Paper == nil {
+		return in, nil
+	}
+	paper, err := setpapers.Check(ctx, tx, in.Paper.ID, in.Spaces, in.SchoolClasses)
+	if err != nil {
+		return in, err
+	}
+	if in.IsPublished {
+		if err := setpapers.Times(in.Paper.OpensAt, in.DueAt, in.Paper.Timed, paper.Minutes); err != nil {
+			return in, err
+		}
+	}
+	in.MaxScore, in.Type = float64(paper.Marks), "assignment"
+	says := "Answer every question before the paper closes."
+	if in.Paper.Timed {
+		in.Type = "test"
+		says = fmt.Sprintf("Once you start, you have %d minutes. Answer every question.", paper.Minutes)
+	}
+	if in.Instructions == "" {
+		in.Instructions = says
+	}
+	return in, nil
+}
+
+// attachParts adds each piece of work's questions, and its past paper where it is one.
+func (s *PostgresStore) attachParts(ctx context.Context, list []Assessment, withAnswers bool) error {
+	if err := s.attachQuestions(ctx, list, withAnswers); err != nil || len(list) == 0 {
+		return err
+	}
+	ids := make([]int64, len(list))
+	for i := range list {
+		ids[i] = list[i].ID
+	}
+	papers, err := setpapers.Of(ctx, s.pool, ids)
+	if err != nil {
+		return err
+	}
+	for i := range list {
+		list[i].Paper = papers[list[i].ID]
+	}
+	return nil
 }
 
 func (s *PostgresStore) attachQuestions(ctx context.Context, list []Assessment, withAnswers bool) error {
@@ -265,6 +324,11 @@ func (s *PostgresStore) Submit(ctx context.Context, a Assessment, studentID int6
 		}
 		if exists {
 			return ErrAlreadySubmitted
+		}
+		if paper, err := setpapers.IsPaper(ctx, tx, a.ID); err != nil {
+			return err
+		} else if paper {
+			return setpapers.ErrPaper
 		}
 		status, total, err := autoMark(ctx, q, a.ID, answers)
 		if err != nil {
@@ -370,6 +434,9 @@ func (s *PostgresStore) Grade(ctx context.Context, staffSchools []int64, marker,
 		}
 		if err != nil {
 			return fmt.Errorf("load submission: %w", err)
+		}
+		if err := notPaper(ctx, tx, submissionID); err != nil {
+			return err
 		}
 		if score > fromNumeric(sub.MaxScore) {
 			return ErrScoreTooHigh

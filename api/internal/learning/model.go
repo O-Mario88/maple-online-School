@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 )
 
 var (
@@ -54,6 +56,8 @@ type Assessment struct {
 	DueAt         *time.Time      `json:"due_at"`
 	BuilderConfig json.RawMessage `json:"builder_config,omitempty"`
 	Questions     []Question      `json:"questions"`
+	// Paper is the past paper the work is, with how it is taken and when it opens; null for other work.
+	Paper *setpapers.Paper `json:"paper"`
 	// LearnersReached is how many learners newly published work reaches, each counted once.
 	LearnersReached *int64 `json:"learners_reached,omitempty"`
 	// WithdrawnAt is when its teacher took set work back; null for a draft and for work that is set.
@@ -103,6 +107,8 @@ type NewAssessment struct {
 	SchoolClasses []int64
 	// Alignment is the work's topic, outcomes and rubric (builder_config.curriculum and .rubric).
 	Alignment Alignment
+	// Paper is the past paper to set, null for other work. Its marks, minutes and rubric come from the paper.
+	Paper *setpapers.Paper
 	// Attached are the library items that go with the work (builder_config.attachments).
 	Attached []string
 }

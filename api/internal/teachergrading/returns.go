@@ -67,7 +67,7 @@ func (in *returnIn) tidy(now time.Time) string {
 
 // returnWork sends a hand-in back to its learner with what to change. It gives no mark, and keeps the work as it was.
 func (h *Handler) returnWork(w http.ResponseWriter, r *http.Request) {
-	user, sub, ok := h.opened(w, r)
+	user, sub, ok := h.openedWork(w, r)
 	if !ok {
 		return
 	}

@@ -5,10 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 )
 
 // A past paper a teacher sets (audit F-26). Maple marks it, so handing it in is what finishes it. Set to be timed, it is
@@ -25,11 +28,40 @@ type PaperRule struct {
 	Sat bool `json:"sat"`
 	// SolutionsOpenOn is the day the solutions open, null where nothing is left to wait for but handing it in.
 	SolutionsOpenOn *string `json:"solutions_open_on"`
+	// Assignment is the set paper they are to sit, or have sat, before it closes; null where a study set it.
+	Assignment *setpapers.Assigned `json:"assignment"`
 }
 
 // PaperRuleFor is the rule the learner is under on the paper today, nil when they may practise it: no teacher has set it
-// to be timed, or they have sat it and its due date is past.
+// to be timed or for their class, or they have sat it and it is over.
 func PaperRuleFor(ctx context.Context, db dbgen.DBTX, learner, paper int64) (*PaperRule, error) {
+	rule, err := studyRule(ctx, db, learner, paper)
+	if err != nil {
+		return nil, err
+	}
+	set, err := setpapers.For(ctx, db, learner, paper)
+	if err != nil || len(set) == 0 {
+		return rule, err
+	}
+	if rule == nil {
+		rule = &PaperRule{Sat: true}
+	}
+	for _, a := range set {
+		if !a.Sat {
+			rule.Sat = false
+		}
+		if rule.Assignment == nil || rule.Assignment.Sat || rule.Assignment.Closed && !a.Sat {
+			rule.Assignment = &a
+		}
+		if day := a.ClosesAt.In(schoolday.Zone).Format(time.DateOnly); rule.SolutionsOpenOn == nil || *rule.SolutionsOpenOn < day {
+			rule.SolutionsOpenOn = &day
+		}
+	}
+	return rule, nil
+}
+
+// studyRule is the rule of the studies that set the paper to be timed.
+func studyRule(ctx context.Context, db dbgen.DBTX, learner, paper int64) (*PaperRule, error) {
 	var rule PaperRule
 	err := db.QueryRow(ctx, `
 		SELECT sat, opens::text FROM (

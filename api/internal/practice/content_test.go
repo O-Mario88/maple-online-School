@@ -1,14 +1,17 @@
 package practice
 
 import (
+	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/curriculum/syllabus"
 )
 
-// Maple's own practice papers (content/*.json) are multiple choice with a full solution for every question, and say
+// Maple's own practice papers (content/*.json) are multiple choice, or written with a marking guide, with a full
+// solution for every question, and say
 // whose paper they are based on without passing themselves off as that board's paper or as UNEB's.
 
 var phoneNumber = regexp.MustCompile(`(\+?256|\b0)7\d{2}[ ]?\d{3}[ ]?\d{3}`)
@@ -23,7 +26,7 @@ func TestMaplesPracticePapersAreWholeAndLabelledAsMaples(t *testing.T) {
 	}
 	seen := map[string]bool{}
 	for _, p := range papers {
-		name := p.Board + " " + p.Subject
+		name := fmt.Sprintf("%s %s %d %s", p.Board, p.Subject, p.Year, p.Paper)
 		if seen[name] {
 			t.Errorf("%s is written twice", name)
 		}
@@ -49,20 +52,18 @@ func checkQuestions(t *testing.T, paper string, questions []ContentQuestion) {
 	if len(questions) < 6 {
 		t.Errorf("%s has only %d questions", paper, len(questions))
 	}
+	if !slices.ContainsFunc(questions, func(q ContentQuestion) bool { return q.Kind == "" }) {
+		t.Errorf("%s has nothing Maple can mark", paper)
+	}
 	for i, q := range questions {
 		where := paper + " question " + q.Text
 		if q.N != i+1 {
 			t.Errorf("%s is numbered %d, not %d", where, q.N, i+1)
 		}
-		if len(q.Options) != 4 || q.Answer < 0 || q.Answer >= len(q.Options) {
-			t.Errorf("%s needs four options and an answer among them: %v %d", where, q.Options, q.Answer)
-		}
-		distinct := map[string]bool{}
-		for _, o := range q.Options {
-			distinct[o] = true
-		}
-		if len(distinct) != len(q.Options) {
-			t.Errorf("%s repeats an option: %v", where, q.Options)
+		if q.Kind == kindWritten {
+			checkGuide(t, where, q)
+		} else {
+			checkOptions(t, where, q)
 		}
 		if q.Domain != "knowledge" && q.Domain != "skills" {
 			t.Errorf("%s has no learning domain: %q", where, q.Domain)
@@ -75,6 +76,41 @@ func checkQuestions(t *testing.T, paper string, questions []ContentQuestion) {
 				t.Errorf("%s carries a phone number: %q", where, text)
 			}
 		}
+	}
+}
+
+func checkOptions(t *testing.T, where string, q ContentQuestion) {
+	t.Helper()
+	if len(q.Options) != 4 || q.Answer < 0 || q.Answer >= len(q.Options) {
+		t.Errorf("%s needs four options and an answer among them: %v %d", where, q.Options, q.Answer)
+	}
+	distinct := map[string]bool{}
+	for _, o := range q.Options {
+		distinct[o] = true
+	}
+	if len(distinct) != len(q.Options) {
+		t.Errorf("%s repeats an option: %v", where, q.Options)
+	}
+	if q.Marks > 1 || len(q.Guide) > 0 || q.Kind != "" {
+		t.Errorf("%s is multiple choice with a guide or more than its one mark: %q %d %v", where, q.Kind, q.Marks, q.Guide)
+	}
+}
+
+// checkGuide holds a written question to a guide that shares out all its marks.
+func checkGuide(t *testing.T, where string, q ContentQuestion) {
+	t.Helper()
+	total := 0
+	for _, line := range q.Guide {
+		if line.Says == "" || line.Marks < 1 {
+			t.Errorf("%s has a guide line with no words or no marks: %+v", where, line)
+		}
+		total += line.Marks
+	}
+	if len(q.Guide) == 0 || len(q.Guide) > 20 || total != q.Marks {
+		t.Errorf("%s has a guide of %d lines worth %d marks, not %d", where, len(q.Guide), total, q.Marks)
+	}
+	if len(q.Options) > 0 || q.Answer != 0 {
+		t.Errorf("%s is written and still offers options: %v", where, q.Options)
 	}
 }
 

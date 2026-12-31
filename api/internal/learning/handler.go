@@ -16,6 +16,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerwork"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/workattach"
 )
 
@@ -155,6 +156,12 @@ type createAssessmentRequest struct {
 	DueAt *string `json:"due_at"`
 	// BuilderConfig holds optional format, rubric criteria, target classes, and delivery settings.
 	BuilderConfig json.RawMessage `json:"builder_config"`
+	// Paper sets a past paper: which one, whether it is taken in its own minutes, and when it opens. It closes at due_at.
+	Paper *struct {
+		ID      int64      `json:"id"`
+		Timed   bool       `json:"timed"`
+		OpensAt *time.Time `json:"opens_at"`
+	} `json:"paper"`
 	// Accepted for compatibility with the Django API and ignored.
 	Source json.RawMessage `json:"source"`
 }
@@ -227,7 +234,7 @@ func validateAssessment(req createAssessmentRequest, author int64, now time.Time
 	switch {
 	case title == "" || len(title) > maxTitle:
 		return NewAssessment{}, "A title of up to 255 characters is required."
-	case instructions == "" || len(instructions) > maxInstructions:
+	case instructions == "" && req.Paper == nil || len(instructions) > maxInstructions:
 		return NewAssessment{}, "Instructions are required (up to 20,000 characters)."
 	case !assessmentTypes[kind]:
 		return NewAssessment{}, "Type must be assignment, quiz, test, exam or exercise."
@@ -268,7 +275,11 @@ func validateAssessment(req createAssessmentRequest, author int64, now time.Time
 			return NewAssessment{}, problem
 		}
 	}
-	return NewAssessment{Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished,
+	var paper *setpapers.Paper
+	if req.Paper != nil {
+		paper, aligned = &setpapers.Paper{ID: req.Paper.ID, Timed: req.Paper.Timed, OpensAt: req.Paper.OpensAt}, Alignment{}
+	}
+	return NewAssessment{Paper: paper, Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished,
 		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces, SchoolClasses: schoolClasses, Alignment: aligned, Attached: attached}, ""
 }
 
@@ -412,6 +423,8 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, ErrAlreadySubmitted):
 		httpx.WriteError(w, http.StatusConflict, "already_submitted", "You have already submitted this assignment.")
+	case errors.Is(err, setpapers.ErrPaper):
+		httpx.WriteError(w, http.StatusConflict, "paper", "This is a past paper. Open it to sit it and hand it in.")
 	case err != nil:
 		serverError(w, "submit", err)
 	default:

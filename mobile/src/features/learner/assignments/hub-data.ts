@@ -1,5 +1,5 @@
 /** What the Assignments page works out from the learner's work and subjects: its filters, banner and subject cards. */
-import type { WorkRow, WorkState } from './work-data';
+import { OPENS, type WorkRow, type WorkState } from './work-data';
 
 /** Which kinds of work the list shows: everything at first; the Filter leaves marked topic checks out, or shows only checks. */
 export type KindFilter = 'assignments' | 'checks' | 'all';
@@ -79,6 +79,7 @@ export function upNext(rows: readonly WorkRow[]): WorkRow | null {
 export function bannerDue(due: string): string {
   const [day, time] = due.split(SEPARATOR);
   if (!time) return due;
+  if (day.startsWith(OPENS)) return `${day} at ${time}`;
   return `Due ${day === 'Today' || day === 'Tomorrow' ? day.toLowerCase() : day} at ${time}`;
 }
 

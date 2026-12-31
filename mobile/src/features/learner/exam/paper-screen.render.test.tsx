@@ -32,6 +32,8 @@ const mockPaper: ApiPaper = {
     options: ['7 cm', '8 cm', '10 cm', '12 cm'],
     domain: 'skills' as const,
     topic: { title: 'Pythagoras’ Theorem', meta: 'S2 Mathematics' },
+    kind: 'choice' as const,
+    marks: 1,
     // The server keeps each solution back until the question is answered.
     solution: null,
   })),
@@ -55,19 +57,23 @@ const SOLUTION = {
   steps: [{ label: 'Use Pythagoras’ theorem:', math: 'AC² = AB² + BC²' }],
   scheme: { award: 'B1', answer: 'AC = 10 cm', notes: ['Units required.'] },
   walkthrough: null,
+  guide: [],
 };
 
 let mockPapers: { id: number }[] = [{ id: 7 }];
-type MockKept = { solutions: { n: number; solution: typeof SOLUTION }[]; answers?: Record<number, number>; correct?: number; solutions_open_on?: string };
-const mockKeep = jest.fn(async (_: { answers: Record<number, number>; completed: boolean }): Promise<MockKept> => ({ solutions: [] }));
+type MockKept = { solutions: { n: number; solution: typeof SOLUTION }[]; answers?: Record<number, number | string>; correct?: number; solutions_open_on?: string };
+const mockKeep = jest.fn(async (_: { answers: Record<number, number | string>; completed: boolean }): Promise<MockKept> => ({ solutions: [] }));
 /** The device's store of unsent work, by its name. */
 const mockDevice = new Map<string, unknown>();
 let mockResume: ApiPaper['resume'] = null;
 let mockSet: ApiPaper['set'] = null;
+let mockQuestions = mockPaper.questions;
 let mockLabel: ApiPaper['label'] = 'unclassified';
 let mockQuery: Record<string, string> = {};
 const mockStart = jest.fn((_: number, then: { onSuccess: (seconds: number) => void }) => then.onSuccess(5400));
-const mockAnswer = jest.fn(async ({ n, option }: { id: number; n: number; option: number; mode: string }): Promise<{ n: number; option: number; correct: boolean | null; solution: typeof SOLUTION | null }> => ({ n, option, correct: option === 2, solution: SOLUTION }));
+/** The answer as the server says it back. */
+const given = (answer: number | string) => ({ option: typeof answer === 'number' ? answer : null, text: typeof answer === 'string' ? answer : null });
+const mockAnswer = jest.fn(async ({ n, answer }: { id: number; n: number; answer: number | string; mode: string }): Promise<{ n: number; option: number | null; text: string | null; correct: boolean | null; solution: typeof SOLUTION | null }> => ({ n, ...given(answer), correct: answer === 2, solution: SOLUTION }));
 
 jest.mock('@/lib/mock', () => ({
   mockData: () => null,
@@ -76,10 +82,10 @@ jest.mock('@/lib/mock', () => ({
 jest.mock('@/lib/access/access-context', () => ({ useAccess: () => ({ hasFeature: () => true }) }));
 jest.mock('@/lib/learning/queries', () => ({
   usePracticePapers: () => ({ data: mockPapers, isSuccess: true, error: null }),
-  usePracticePaper: (id: number | null) => ({ data: id === 7 ? { ...mockPaper, resume: mockResume, set: mockSet, label: mockLabel } : undefined, error: null, isFetchedAfterMount: true }),
+  usePracticePaper: (id: number | null) => ({ data: id === 7 ? { ...mockPaper, resume: mockResume, set: mockSet, label: mockLabel, questions: mockQuestions } : undefined, error: null, isFetchedAfterMount: true }),
   useStartMock: () => ({ mutate: mockStart, isPending: false, error: null }),
   // The server answers with the sheet it kept: the one sent, unless a test says otherwise.
-  useRecordPracticeAttempt: () => async (sent: { answers: Record<number, number>; completed: boolean }) => ({ answers: sent.answers, ...(await mockKeep(sent)) }),
+  useRecordPracticeAttempt: () => async (sent: { answers: Record<number, number | string>; completed: boolean }) => ({ answers: sent.answers, written: {}, ...(await mockKeep(sent)) }),
   useAnswerPracticeQuestion: () => mockAnswer,
 }));
 jest.mock('@/lib/auth/auth-context', () => ({ useMe: () => ({ data: { id: 1 } }) }));
@@ -138,7 +144,7 @@ describe('the exam simulator on a practice paper from the API', () => {
     expect(screen.getByText('0 of 2 answered • 0 correct • 0 incorrect')).toBeTruthy();
     await fireEvent.press(screen.getByRole('radio', { name: /^C\. 10 cm/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Check Answer' }));
-    expect(mockAnswer).toHaveBeenCalledWith({ id: 7, n: 1, option: 2, mode: 'practice' });
+    expect(mockAnswer).toHaveBeenCalledWith({ id: 7, n: 1, answer: 2, mode: 'practice' });
     expect(await screen.findByText(/Correct Answer: C\. 10 cm/)).toBeTruthy();
     expect(screen.getByText('1 of 2 answered • 1 correct • 0 incorrect')).toBeTruthy();
     // A checked answer is final.
@@ -243,9 +249,9 @@ describe('a timed mock', () => {
     mockKeep.mockReset();
     mockKeep.mockImplementation(async () => ({ solutions: [open(1), open(2)] }));
     mockAnswer.mockReset();
-    mockAnswer.mockImplementation(async ({ n, option }) => ({ n, option, correct: null, solution: null }));
+    mockAnswer.mockImplementation(async ({ n, answer }) => ({ n, ...given(answer), correct: null, solution: null }));
     mockStart.mockClear();
-    mockResume = { mode: 'mock', current: 1, answers: {}, flagged: [], seconds_left: 600 };
+    mockResume = { mode: 'mock', current: 1, answers: {}, written: {}, flagged: [], seconds_left: 600 };
     mockQuery = {};
   });
 
@@ -254,7 +260,7 @@ describe('a timed mock', () => {
     expect(screen.queryByRole('button', { name: 'Check Answer' })).toBeNull();
     await fireEvent.press(screen.getByRole('radio', { name: /^A\. 7 cm/ }));
     await fireEvent.press(screen.getByRole('radio', { name: /^C\. 10 cm/ }));
-    await waitFor(() => expect(mockAnswer).toHaveBeenLastCalledWith({ id: 7, n: 1, option: 2, mode: 'mock' }));
+    await waitFor(() => expect(mockAnswer).toHaveBeenLastCalledWith({ id: 7, n: 1, answer: 2, mode: 'mock' }));
     expect(screen.getByText('1 of 2 answered')).toBeTruthy();
     expect(screen.getByText('Answer kept. You can change it until you submit.')).toBeTruthy();
     expect(screen.queryByText(/Correct Answer/)).toBeNull();
@@ -288,7 +294,7 @@ describe('a timed mock', () => {
 
       await act(async () => jest.advanceTimersByTime(5000));
       expect(mockAnswer).toHaveBeenCalledTimes(2);
-      expect(mockAnswer).toHaveBeenLastCalledWith({ id: 7, n: 1, option: 0, mode: 'mock' });
+      expect(mockAnswer).toHaveBeenLastCalledWith({ id: 7, n: 1, answer: 0, mode: 'mock' });
       expect(screen.queryByText(waitingNote)).toBeNull();
       expect(screen.getByText('Answer kept. You can change it until you submit.')).toBeTruthy();
       expect(mockDevice.size).toBe(0);
@@ -303,10 +309,10 @@ describe('a timed mock', () => {
       await first.unmount();
 
       mockAnswer.mockReset();
-      mockAnswer.mockImplementation(async ({ n, option }) => ({ n, option, correct: null, solution: null }));
+      mockAnswer.mockImplementation(async ({ n, answer }) => ({ n, ...given(answer), correct: null, solution: null }));
       await draw();
       expect(screen.getByText('1 of 2 answered')).toBeTruthy();
-      await waitFor(() => expect(mockAnswer).toHaveBeenCalledWith({ id: 7, n: 1, option: 0, mode: 'mock' }));
+      await waitFor(() => expect(mockAnswer).toHaveBeenCalledWith({ id: 7, n: 1, answer: 0, mode: 'mock' }));
     });
 
     it('gives a later mock nothing of an earlier one', async () => {
@@ -362,7 +368,7 @@ describe('a timed mock', () => {
   describe('on a paper a teacher set to be timed', () => {
     beforeEach(() => {
       mockResume = null;
-      mockSet = { sat: false, solutions_open_on: '2027-01-16' };
+      mockSet = { sat: false, solutions_open_on: '2027-01-16', assignment: null };
     });
     afterEach(() => {
       mockSet = null;
@@ -390,7 +396,7 @@ describe('a timed mock', () => {
     });
 
     it('is not offered again once sat', async () => {
-      mockSet = { sat: true, solutions_open_on: '2027-01-16' };
+      mockSet = { sat: true, solutions_open_on: '2027-01-16', assignment: null };
       await draw();
       expect(screen.queryByRole('button', { name: /^Start/ })).toBeNull();
       expect(screen.getByText('You have sat this paper. Its solutions open on 16 Jan 2027, and you can practise it then.')).toBeTruthy();
@@ -402,5 +408,88 @@ describe('a timed mock', () => {
       await draw();
       expect(screen.getByText('A sample paper, not an official one. Choose how you want to sit this paper.')).toBeTruthy();
     });
+  });
+});
+
+// Acceptance audit A48: a teacher couldn't set a timed paper, and nothing took a written answer.
+describe('a past paper a teacher set, with a written question', () => {
+  const WRITTEN = { ...mockPaper.questions[1], kind: 'written' as const, marks: 4, options: [], text: 'Find the selling price.' };
+  const GUIDE = [{ says: 'Finds the cost', marks: 1 }, { says: 'Adds the profit', marks: 3 }];
+  const work = { id: 5, title: 'Profit paper', opens_at: '2027-01-02T06:00:00Z', closes_at: '2027-01-02T10:00:00Z', timed: true, open: true, sat: false };
+  const setIt = (change: Partial<typeof work> = {}) => {
+    mockSet = { sat: false, solutions_open_on: '2027-01-02', assignment: { ...work, ...change } };
+  };
+  beforeEach(() => {
+    mockDevice.clear();
+    mockPapers = [{ id: 7 }];
+    mockQuery = {};
+    mockResume = null;
+    mockQuestions = [mockPaper.questions[0], WRITTEN];
+    mockKeep.mockReset();
+    mockKeep.mockImplementation(async () => ({ solutions: [], correct: 1, solutions_open_on: '2027-01-02' }));
+    mockAnswer.mockReset();
+    mockAnswer.mockImplementation(async ({ n, answer }) => ({ n, ...given(answer), correct: null, solution: null }));
+    mockStart.mockClear();
+  });
+  afterEach(() => {
+    mockSet = null;
+    mockQuestions = mockPaper.questions;
+    jest.useRealTimers();
+  });
+
+  it('says when it opens, and can\'t be started before', async () => {
+    setIt({ open: false });
+    await draw();
+    expect(screen.getByText('Your teacher set this paper to be sat once. It opens at Sat 2 Jan 2027, 9:00 AM and closes at Sat 2 Jan 2027, 1:00 PM.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Start/ })).toBeNull();
+  });
+
+  it('is sat in the paper\'s own minutes where it is timed, and by its closing time where it isn\'t', async () => {
+    setIt();
+    const timed = await draw();
+    expect(screen.getByText('2 questions in 90 minutes, like the exam.')).toBeTruthy();
+    expect(screen.getByText('Your teacher marks what you write, then sends your result. The solutions open at Sat 2 Jan 2027, 1:00 PM.')).toBeTruthy();
+    await timed.unmount();
+    setIt({ timed: false });
+    await draw();
+    expect(screen.getByText('2 questions. Hand it in before Sat 2 Jan 2027, 1:00 PM.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start the paper' })).toBeTruthy();
+  });
+
+  it('takes the written answer, hands it in and says who marks it', async () => {
+    jest.useFakeTimers();
+    setIt();
+    await draw();
+    await fireEvent.press(screen.getByRole('button', { name: 'Start timed mock' }));
+    await fireEvent.press(screen.getByRole('radio', { name: /^C\. 10 cm/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Next question' }));
+    expect(screen.getByText('4 marks')).toBeTruthy();
+    expect(screen.queryByRole('radio')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Your answer'), 'Cost = 48');
+    await fireEvent.changeText(screen.getByLabelText('Your answer'), 'Cost = 48,000');
+    expect(mockAnswer).not.toHaveBeenCalledWith(expect.objectContaining({ n: 2 }));
+    await act(async () => jest.advanceTimersByTime(3000));
+    const sent = mockAnswer.mock.calls.filter(([a]) => a.n === 2);
+    expect(sent).toEqual([[{ id: 7, n: 2, answer: 'Cost = 48,000', mode: 'mock' }]]);
+    expect(screen.getByText('2 of 2 answered')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Submit Section' }));
+    expect(mockKeep).toHaveBeenCalledWith(expect.objectContaining({ answers: { 1: 2, 2: 'Cost = 48,000' }, completed: true, mode: 'mock' }));
+    expect(await screen.findByText('You got 1 of the 1 multiple-choice questions right. Your teacher marks what you wrote, then sends your result.')).toBeTruthy();
+    expect(screen.getByText('Handed in. Your teacher marks this answer. The solution opens at Sat 2 Jan 2027, 1:00 PM.')).toBeTruthy();
+    expect(screen.getByLabelText('Your answer').props.editable).toBe(false);
+  });
+
+  it('opens the marking guide in practice once an answer is written', async () => {
+    mockAnswer.mockImplementation(async ({ n, answer }) => ({ n, ...given(answer), correct: null, solution: { ...SOLUTION, answer: 0, guide: GUIDE as never[] } }));
+    mockQuestions = [WRITTEN, mockPaper.questions[0]].map((q, i) => ({ ...q, n: i + 1 }));
+    await practise();
+    expect(screen.getByRole('button', { name: 'See the Marking Guide' }).props.accessibilityState.disabled).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('Your answer'), 'Cost = 48,000');
+    await fireEvent.press(screen.getByRole('button', { name: 'See the Marking Guide' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'See the Worked Solution' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Marking Scheme' }));
+    expect(screen.getByText('Finds the cost')).toBeTruthy();
+    expect(screen.getByText('Compare your answer with the marking scheme and see which marks you earned.')).toBeTruthy();
   });
 });

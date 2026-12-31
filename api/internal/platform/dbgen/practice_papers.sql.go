@@ -71,8 +71,8 @@ func (q *Queries) InsertPracticeAttempt(ctx context.Context, arg InsertPracticeA
 }
 
 const insertPracticeQuestion = `-- name: InsertPracticeQuestion :exec
-INSERT INTO practice_questions (paper_id, n, text, figure_asset, figure_label, options, answer, domain, summary, steps, scheme, topic)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+INSERT INTO practice_questions (paper_id, n, text, figure_asset, figure_label, options, answer, domain, summary, steps, scheme, topic, kind, marks, guide)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 `
 
 type InsertPracticeQuestionParams struct {
@@ -88,6 +88,9 @@ type InsertPracticeQuestionParams struct {
 	Steps       []byte
 	Scheme      []byte
 	Topic       []byte
+	Kind        string
+	Marks       int32
+	Guide       []byte
 }
 
 func (q *Queries) InsertPracticeQuestion(ctx context.Context, arg InsertPracticeQuestionParams) error {
@@ -104,6 +107,9 @@ func (q *Queries) InsertPracticeQuestion(ctx context.Context, arg InsertPractice
 		arg.Steps,
 		arg.Scheme,
 		arg.Topic,
+		arg.Kind,
+		arg.Marks,
+		arg.Guide,
 	)
 	return err
 }
@@ -171,7 +177,7 @@ func (q *Queries) PracticeAttempts(ctx context.Context, arg PracticeAttemptsPara
 }
 
 const practiceQuestions = `-- name: PracticeQuestions :many
-SELECT n, text, figure_asset, figure_label, options, answer, domain, summary, steps, scheme, topic
+SELECT n, text, figure_asset, figure_label, options, answer, domain, summary, steps, scheme, topic, kind, marks, guide
 FROM practice_questions WHERE paper_id = $1 ORDER BY n
 `
 
@@ -187,6 +193,9 @@ type PracticeQuestionsRow struct {
 	Steps       []byte
 	Scheme      []byte
 	Topic       []byte
+	Kind        string
+	Marks       int32
+	Guide       []byte
 }
 
 func (q *Queries) PracticeQuestions(ctx context.Context, paperID int64) ([]PracticeQuestionsRow, error) {
@@ -210,6 +219,9 @@ func (q *Queries) PracticeQuestions(ctx context.Context, paperID int64) ([]Pract
 			&i.Steps,
 			&i.Scheme,
 			&i.Topic,
+			&i.Kind,
+			&i.Marks,
+			&i.Guide,
 		); err != nil {
 			return nil, err
 		}
@@ -244,12 +256,14 @@ const publishedPracticePaper = `-- name: PublishedPracticePaper :one
 SELECT p.id, p.board, p.subject, p.year, p.paper, p.exam, p.subject_name, p.subject_short, p.section, p.sub, p.minutes,
        p.source, p.permitted_use,
        practice_paper_label(p.id)::text AS label
-FROM practice_papers p WHERE p.id = $1 AND p.published
-  AND (p.curriculum_neutral OR p.curriculum_id = $2::bigint)
+FROM practice_papers p WHERE p.id = $1
+  -- A paper a teacher set for the learner opens for them whatever else is offered to them.
+  AND ($2::boolean OR p.published AND (p.curriculum_neutral OR p.curriculum_id = $3::bigint))
 `
 
 type PublishedPracticePaperParams struct {
 	ID           int64
+	SetForThem   bool
 	CurriculumID int64
 }
 
@@ -271,7 +285,7 @@ type PublishedPracticePaperRow struct {
 }
 
 func (q *Queries) PublishedPracticePaper(ctx context.Context, arg PublishedPracticePaperParams) (PublishedPracticePaperRow, error) {
-	row := q.db.QueryRow(ctx, publishedPracticePaper, arg.ID, arg.CurriculumID)
+	row := q.db.QueryRow(ctx, publishedPracticePaper, arg.ID, arg.SetForThem, arg.CurriculumID)
 	var i PublishedPracticePaperRow
 	err := row.Scan(
 		&i.ID,
@@ -296,7 +310,7 @@ const publishedPracticePapers = `-- name: PublishedPracticePapers :many
 
 SELECT p.id, p.board, p.subject, p.year, p.paper, p.exam, p.subject_name, p.section, p.minutes,
        (SELECT count(*) FROM practice_questions q WHERE q.paper_id = p.id)::bigint AS questions,
-       p.total_marks,
+       COALESCE(p.total_marks, (SELECT sum(q.marks) FROM practice_questions q WHERE q.paper_id = p.id), 0)::int AS marks,
        EXISTS (SELECT 1 FROM practice_paper_saves s WHERE s.paper_id = p.id AND s.user_id = $1) AS saved,
        practice_paper_label(p.id)::text AS label,
        p.source, p.permitted_use
@@ -322,7 +336,7 @@ type PublishedPracticePapersRow struct {
 	Section      string
 	Minutes      int32
 	Questions    int64
-	TotalMarks   pgtype.Int4
+	Marks        int32
 	Saved        bool
 	Label        string
 	Source       string
@@ -354,7 +368,7 @@ func (q *Queries) PublishedPracticePapers(ctx context.Context, arg PublishedPrac
 			&i.Section,
 			&i.Minutes,
 			&i.Questions,
-			&i.TotalMarks,
+			&i.Marks,
 			&i.Saved,
 			&i.Label,
 			&i.Source,

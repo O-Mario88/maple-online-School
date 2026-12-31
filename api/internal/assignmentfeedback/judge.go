@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/knec"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
 )
 
@@ -34,6 +35,7 @@ var (
 const (
 	rubricRACE    = "RACE"
 	rubricGeneral = "Rubric"
+	rubricPaper   = "Past paper"
 )
 
 // criteriaOf is the rubric the scores were given under, and each criterion with its share of the marks. Marks given
@@ -59,6 +61,18 @@ func criteriaOf(scores map[string]float64, notes map[string]string, maxScore flo
 		out[i] = Criterion{Key: l.key, Label: l.label, Score: scores[l.key], Max: shares[i], Note: notes[l.key]}
 	}
 	return name, out
+}
+
+// questionsOf is a past paper's result line by line.
+func questionsOf(lines []setpapers.Line, scores map[string]float64) []Criterion {
+	out := make([]Criterion, len(lines))
+	for i, l := range lines {
+		out[i] = Criterion{Key: l.Keys[0], Label: l.Label, Max: float64(l.Max)}
+		for _, key := range l.Keys {
+			out[i].Score += scores[key]
+		}
+	}
+	return out
 }
 
 func has(scores map[string]float64, key string) bool {

@@ -61,7 +61,7 @@ export function useLiveForm({ classes, editing, onStored, onOtherForm }: LiveFor
   const change = (patch: Partial<Draft>) => {
     const other = patch.type ? OWN_FORMS[patch.type] : undefined;
     if (other) {
-      onOtherForm(other);
+      onOtherForm(patch.type === 'past_paper' && cls ? `${other}&class=${cls.id}` : other);
       return;
     }
     const next = follow(draft, patch, classes, choices.data ?? null);

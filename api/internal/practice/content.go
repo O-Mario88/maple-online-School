@@ -1,6 +1,7 @@
 package practice
 
 import (
+	"cmp"
 	"context"
 	"embed"
 	"encoding/json"
@@ -11,9 +12,10 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 )
 
-// Maple's own practice papers: multiple-choice questions Maple wrote, each based on another board's paper and
+// Maple's own practice papers: questions Maple wrote, multiple choice or written, each based on another board's paper and
 // labelled as Maple practice, never as that board's or UNEB's paper. cmd/practice-import writes them into the
 // practice paper tables; importing again replaces a paper's questions with the file's.
 
@@ -49,6 +51,11 @@ type ContentQuestion struct {
 	Steps   []Step   `json:"steps"`
 	Scheme  Scheme   `json:"scheme"`
 	Topic   Topic    `json:"topic"`
+	// Kind is "written" for a question answered in the learner's own words, with its marking Guide in place of options;
+	// left out for multiple choice. Marks is what it carries, one where it is left out.
+	Kind  string                `json:"kind"`
+	Marks int                   `json:"marks"`
+	Guide []setpapers.GuideLine `json:"guide"`
 	// CurriculumTopic is the syllabus topic the question tests; left out until Maple holds that topic.
 	CurriculumTopic *TopicRef `json:"curriculum_topic"`
 }
@@ -124,9 +131,14 @@ func insertQuestion(ctx context.Context, q *dbgen.Queries, paper int64, c Conten
 	if err != nil {
 		return err
 	}
+	guide, err := json.Marshal(orEmpty(c.Guide))
+	if err != nil {
+		return err
+	}
 	err = q.InsertPracticeQuestion(ctx, dbgen.InsertPracticeQuestionParams{
-		PaperID: paper, N: int32(c.N), Text: c.Text, Options: c.Options, Answer: int32(c.Answer), Domain: c.Domain,
+		PaperID: paper, N: int32(c.N), Text: c.Text, Options: orEmpty(c.Options), Answer: int32(c.Answer), Domain: c.Domain,
 		Summary: c.Summary, Steps: steps, Scheme: scheme, Topic: topic,
+		Kind: cmp.Or(c.Kind, kindChoice), Marks: int32(cmp.Or(c.Marks, 1)), Guide: guide,
 	})
 	if err != nil {
 		return fmt.Errorf("write question %d of practice paper %d: %w", c.N, paper, err)

@@ -1,0 +1,481 @@
+{
+ "board": "maple-uneb",
+ "subject": "mathematics",
+ "subject_name": "Mathematics",
+ "subject_short": "Math",
+ "exam": "UCE",
+ "year": 2026,
+ "paper": "Practice paper 1",
+ "section": "Sections A and B",
+ "sub": "Maple practice questions based on the form of a UCE Mathematics paper: multiple choice, then written answers. Not a UNEB paper.",
+ "minutes": 45,
+ "label": "maple_practice",
+ "source": "Questions and marking guides written by Maple.",
+ "permitted_use": "maple_original",
+ "questions": [
+  {
+   "n": 1,
+   "text": "A headteacher has 84 exercise books and 126 pens to pack into identical sets, with nothing left over. What is the greatest number of sets?",
+   "options": [
+    "14",
+    "21",
+    "42",
+    "63"
+   ],
+   "answer": 2,
+   "domain": "skills",
+   "summary": "The highest common factor of 84 and 126 is 42, so 42 sets.",
+   "steps": [
+    {
+     "label": "Prime factors:",
+     "math": "84 = 2² × 3 × 7 and 126 = 2 × 3² × 7"
+    },
+    {
+     "label": "Lowest power of each shared prime:",
+     "math": "2 × 3 × 7 = 42"
+    }
+   ],
+   "scheme": {
+    "award": "A1",
+    "answer": "42 sets",
+    "notes": [
+     "Each set holds 2 books and 3 pens."
+    ]
+   },
+   "topic": {
+    "title": "Highest common factor",
+    "meta": "Mathematics · Numbers"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Working with Integers"
+   }
+  },
+  {
+   "n": 2,
+   "text": "A shopkeeper buys a bag for UGX 40,000 and sells it for UGX 46,000. What is the percentage profit?",
+   "options": [
+    "6%",
+    "13%",
+    "15%",
+    "87%"
+   ],
+   "answer": 2,
+   "domain": "skills",
+   "summary": "The profit is UGX 6,000, which is 15% of the cost.",
+   "steps": [
+    {
+     "label": "Profit:",
+     "math": "46,000 − 40,000 = 6,000"
+    },
+    {
+     "label": "As a percentage of the cost:",
+     "math": "6,000 ÷ 40,000 × 100 = 15%"
+    }
+   ],
+   "scheme": {
+    "award": "A1",
+    "answer": "15%",
+    "notes": [
+     "Dividing by the selling price gives 13%, which is not the percentage profit."
+    ]
+   },
+   "topic": {
+    "title": "Percentages",
+    "meta": "Mathematics · Numbers"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Fractions, Percentages and Decimals"
+   }
+  },
+  {
+   "n": 3,
+   "text": "A straight line passes through (2, 3) and (6, 11). What is its gradient?",
+   "options": [
+    "½",
+    "2",
+    "4",
+    "8"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "The line rises 8 for every 4 across, so its gradient is 2.",
+   "steps": [
+    {
+     "label": "Change in y over change in x:",
+     "math": "(11 − 3) ÷ (6 − 2) = 8 ÷ 4 = 2"
+    }
+   ],
+   "scheme": {
+    "award": "A1",
+    "answer": "2",
+    "notes": [
+     "Turning the fraction over gives ½."
+    ]
+   },
+   "topic": {
+    "title": "Gradient of a line",
+    "meta": "Mathematics · Patterns and Algebra"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Equation of a Straight Line"
+   }
+  },
+  {
+   "n": 4,
+   "text": "A fair die is thrown once. What is the probability of a number greater than 4?",
+   "options": [
+    "1/6",
+    "1/3",
+    "1/2",
+    "2/3"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "Two of the six faces, 5 and 6, are greater than 4.",
+   "steps": [
+    {
+     "label": "Faces that count:",
+     "math": "5 and 6"
+    },
+    {
+     "label": "Probability:",
+     "math": "2/6 = 1/3"
+    }
+   ],
+   "scheme": {
+    "award": "A1",
+    "answer": "1/3",
+    "notes": [
+     "4 itself is not greater than 4."
+    ]
+   },
+   "topic": {
+    "title": "Probability",
+    "meta": "Mathematics · Data and Probability"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Probability"
+   }
+  },
+  {
+   "n": 5,
+   "text": "Six workers dig a trench in 10 days. Working at the same rate, how many days would 15 workers take?",
+   "options": [
+    "4",
+    "6",
+    "15",
+    "25"
+   ],
+   "answer": 0,
+   "domain": "skills",
+   "summary": "The job is 60 days of work, which 15 workers share in 4 days.",
+   "steps": [
+    {
+     "label": "Days of work in all:",
+     "math": "6 × 10 = 60"
+    },
+    {
+     "label": "Shared by 15 workers:",
+     "math": "60 ÷ 15 = 4"
+    }
+   ],
+   "scheme": {
+    "award": "A1",
+    "answer": "4 days",
+    "notes": [
+     "More workers take fewer days, so the proportion is inverse."
+    ]
+   },
+   "topic": {
+    "title": "Inverse proportion",
+    "meta": "Mathematics · Patterns and Algebra"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Ratio and Proportion"
+   }
+  },
+  {
+   "n": 6,
+   "text": "A phone costs UGX 300,000. In a sale its price falls by 12%. What is the sale price?",
+   "options": [
+    "UGX 36,000",
+    "UGX 264,000",
+    "UGX 288,000",
+    "UGX 336,000"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "12% of UGX 300,000 is UGX 36,000, which leaves UGX 264,000.",
+   "steps": [
+    {
+     "label": "The reduction:",
+     "math": "12/100 × 300,000 = 36,000"
+    },
+    {
+     "label": "Sale price:",
+     "math": "300,000 − 36,000 = 264,000"
+    }
+   ],
+   "scheme": {
+    "award": "A1",
+    "answer": "UGX 264,000",
+    "notes": [
+     "UGX 36,000 is only the reduction."
+    ]
+   },
+   "topic": {
+    "title": "Percentages",
+    "meta": "Mathematics · Numbers"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Fractions, Percentages and Decimals"
+   }
+  },
+  {
+   "n": 7,
+   "kind": "written",
+   "marks": 4,
+   "text": "A trader bought 40 kg of maize at UGX 1,200 a kg and sold it at 25% profit. Find the selling price of all the maize. Show your working.",
+   "guide": [
+    {
+     "says": "Finds the total cost, UGX 48,000",
+     "marks": 1
+    },
+    {
+     "says": "Finds 25% of the cost, UGX 12,000",
+     "marks": 2
+    },
+    {
+     "says": "Adds the profit and gives UGX 60,000",
+     "marks": 1
+    }
+   ],
+   "options": [],
+   "answer": 0,
+   "domain": "skills",
+   "summary": "The maize cost UGX 48,000. A profit of 25% is UGX 12,000, so it sold for UGX 60,000.",
+   "steps": [
+    {
+     "label": "Total cost:",
+     "math": "40 × 1,200 = 48,000"
+    },
+    {
+     "label": "Profit:",
+     "math": "25/100 × 48,000 = 12,000"
+    },
+    {
+     "label": "Selling price:",
+     "math": "48,000 + 12,000 = 60,000"
+    }
+   ],
+   "scheme": {
+    "award": "B1 M1 A1 A1",
+    "answer": "UGX 60,000",
+    "notes": [
+     "125% of the cost in one step earns the marks for the profit too."
+    ]
+   },
+   "topic": {
+    "title": "Profit and loss",
+    "meta": "Mathematics · Numbers"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Fractions, Percentages and Decimals"
+   }
+  },
+  {
+   "n": 8,
+   "kind": "written",
+   "marks": 6,
+   "text": "At a canteen, 3 chapatis and 2 cups of tea cost UGX 4,000, while 2 chapatis and 5 cups of tea cost UGX 4,500. Find the price of one chapati and of one cup of tea. Show your working.",
+   "guide": [
+    {
+     "says": "Writes an equation for each order",
+     "marks": 2
+    },
+    {
+     "says": "Removes one unknown correctly",
+     "marks": 2
+    },
+    {
+     "says": "Gives the price of a chapati, UGX 1,000",
+     "marks": 1
+    },
+    {
+     "says": "Gives the price of a cup of tea, UGX 500",
+     "marks": 1
+    }
+   ],
+   "options": [],
+   "answer": 0,
+   "domain": "skills",
+   "summary": "A chapati costs UGX 1,000 and a cup of tea UGX 500.",
+   "steps": [
+    {
+     "label": "The two orders:",
+     "math": "3c + 2t = 4,000 and 2c + 5t = 4,500"
+    },
+    {
+     "label": "Make the tea equal:",
+     "math": "15c + 10t = 20,000 and 4c + 10t = 9,000"
+    },
+    {
+     "label": "Subtract:",
+     "math": "11c = 11,000, so c = 1,000"
+    },
+    {
+     "label": "Put c back:",
+     "math": "3,000 + 2t = 4,000, so t = 500"
+    }
+   ],
+   "scheme": {
+    "award": "B2 M2 A1 A1",
+    "answer": "Chapati UGX 1,000, tea UGX 500",
+    "notes": [
+     "Substitution, matrices or a graph earn the same marks."
+    ]
+   },
+   "topic": {
+    "title": "Simultaneous equations",
+    "meta": "Mathematics · Patterns and Algebra"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Simultaneous Equations"
+   }
+  },
+  {
+   "n": 9,
+   "kind": "written",
+   "marks": 6,
+   "text": "In a test, 4 learners scored 0 to 9 marks, 6 scored 10 to 19, 10 scored 20 to 29 and 5 scored 30 to 39. Estimate the mean mark, and say why your answer is only an estimate.",
+   "guide": [
+    {
+     "says": "Finds the middle of each group: 4.5, 14.5, 24.5 and 34.5",
+     "marks": 1
+    },
+    {
+     "says": "Multiplies each by its number of learners and adds, 522.5",
+     "marks": 2
+    },
+    {
+     "says": "Divides by the 25 learners",
+     "marks": 1
+    },
+    {
+     "says": "Gives a mean of 20.9",
+     "marks": 1
+    },
+    {
+     "says": "Says that the exact mark of each learner is not known",
+     "marks": 1
+    }
+   ],
+   "options": [],
+   "answer": 0,
+   "domain": "skills",
+   "summary": "The mean is about 20.9 marks. It is an estimate because each learner is counted at the middle of a group, not at their own mark.",
+   "steps": [
+    {
+     "label": "Middles:",
+     "math": "4.5, 14.5, 24.5, 34.5"
+    },
+    {
+     "label": "Total of the marks:",
+     "math": "4 × 4.5 + 6 × 14.5 + 10 × 24.5 + 5 × 34.5 = 522.5"
+    },
+    {
+     "label": "Mean:",
+     "math": "522.5 ÷ 25 = 20.9"
+    }
+   ],
+   "scheme": {
+    "award": "B1 M2 M1 A1 E1",
+    "answer": "20.9 marks",
+    "notes": [
+     "A mean of 21 with its working shown earns the answer mark."
+    ]
+   },
+   "topic": {
+    "title": "Grouped data",
+    "meta": "Mathematics · Data and Probability"
+   },
+   "curriculum_topic": {
+    "class": "S3",
+    "name": "Data Collection and Display"
+   }
+  },
+  {
+   "n": 10,
+   "kind": "written",
+   "marks": 8,
+   "text": "Bundle A costs UGX 5,000 and then UGX 50 for each extra megabyte (MB). Bundle B costs UGX 2,000 and then UGX 80 for each extra MB. For how many extra MB do the two cost the same? Which would you advise a student who needs 150 extra MB to buy, and why?",
+   "guide": [
+    {
+     "says": "Writes the cost of each bundle for a number of extra MB",
+     "marks": 2
+    },
+    {
+     "says": "Makes the costs equal and finds 100 MB",
+     "marks": 2
+    },
+    {
+     "says": "Works out both costs for 150 MB, UGX 12,500 and UGX 14,000",
+     "marks": 2
+    },
+    {
+     "says": "Advises Bundle A",
+     "marks": 1
+    },
+    {
+     "says": "Gives the saving or another reason from the figures",
+     "marks": 1
+    }
+   ],
+   "options": [],
+   "answer": 0,
+   "domain": "skills",
+   "summary": "The bundles cost the same at 100 extra MB. For 150 MB the student should buy Bundle A, which costs UGX 1,500 less.",
+   "steps": [
+    {
+     "label": "Costs for x extra MB:",
+     "math": "A = 5,000 + 50x and B = 2,000 + 80x"
+    },
+    {
+     "label": "Equal costs:",
+     "math": "5,000 + 50x = 2,000 + 80x, so 30x = 3,000 and x = 100"
+    },
+    {
+     "label": "At 150 MB:",
+     "math": "A = 12,500 and B = 14,000"
+    },
+    {
+     "label": "Advice:",
+     "math": "Bundle A saves 1,500"
+    }
+   ],
+   "scheme": {
+    "award": "B2 M1 A1 M1 A1 B1 E1",
+    "answer": "100 MB; Bundle A",
+    "notes": [
+     "Advice with no figures behind it earns no mark for the reason."
+    ]
+   },
+   "topic": {
+    "title": "Equations and inequalities",
+    "meta": "Mathematics · Patterns and Algebra"
+   },
+   "curriculum_topic": {
+    "class": "S4",
+    "name": "Equations and Inequalities"
+   }
+  }
+ ]
+}

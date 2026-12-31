@@ -9,6 +9,7 @@ import { Problem } from '@/features/teacher/marking/marking-parts';
 
 import { type Check, checklist, problemsOf, tabName } from './form-page';
 import { FormCard } from './form-parts';
+import { paperChecks, paperProblems } from './paper-page';
 import type { FormState } from './useActivityForm';
 
 function CheckLine({ c, onOpen }: { c: Check; onOpen: () => void }) {
@@ -25,12 +26,14 @@ function CheckLine({ c, onOpen }: { c: Check; onOpen: () => void }) {
 }
 
 export function ReviewTab({ s }: { s: FormState }) {
-  const problems = problemsOf(s.draft);
+  const { paper } = s.source;
+  const problems = paper ? paperProblems(s.draft, paper) : problemsOf(s.draft);
+  const checks = paper ? paperChecks(s.draft, paper) : checklist(s.draft);
   const published = s.source.status === 'published';
   return (
     <FormCard title="Review & publish" icon="clipboardCheck" note={problems.length > 0 ? `${problems.length === 1 ? 'One thing is' : `${problems.length} things are`} missing before you can publish.` : published ? 'This activity is published.' : 'Everything needed is in place.'}>
       <View>
-        {checklist(s.draft).map((c) => (
+        {checks.map((c) => (
           <CheckLine key={c.name} c={c} onOpen={() => s.setTab(c.tab)} />
         ))}
       </View>
@@ -41,7 +44,7 @@ export function ReviewTab({ s }: { s: FormState }) {
         </Text>
       ) : null}
       <View style={[ui.wrap, styles.buttons]}>
-        <PageButton look="quiet" icon="save" label="Save as template" onPress={s.template} />
+        {paper ? null : <PageButton look="quiet" icon="save" label="Save as template" onPress={s.template} />}
         <PageButton label={published ? 'Publish changes' : 'Publish activity'} icon="send" disabled={problems.length > 0} onPress={s.publish} />
       </View>
     </FormCard>

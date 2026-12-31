@@ -5,15 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"net/http"
-	"slices"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/masteryqueue"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
@@ -34,6 +33,8 @@ var (
 	errMockOpen     = errors.New("a mock on the paper is under way")
 	errTimeUp       = errors.New("the mock's time is up")
 	errTimedOnly    = errors.New("a teacher set the paper to be timed")
+	errNotOpen      = errors.New("the set paper is not open yet")
+	errClosed       = errors.New("the set paper has closed")
 	errAlreadySat   = errors.New("the timed sitting is done and the paper not yet open")
 )
 
@@ -56,7 +57,11 @@ func wrongSitting(w http.ResponseWriter, err error) bool {
 	case errors.Is(err, errMockOpen):
 		httpx.WriteError(w, http.StatusConflict, "mock_open", "You have a timed mock under way on this paper. Open the paper again to go on with it.")
 	case errors.Is(err, errTimedOnly):
-		httpx.WriteError(w, http.StatusConflict, "timed_only", "Your teacher set this paper to be sat timed. You can practise it once its solutions open.")
+		httpx.WriteError(w, http.StatusConflict, "timed_only", "Your teacher set this paper. You can practise it once its solutions open.")
+	case errors.Is(err, errNotOpen):
+		httpx.WriteError(w, http.StatusConflict, "not_open", "This paper isn't open yet.")
+	case errors.Is(err, errClosed):
+		httpx.WriteError(w, http.StatusConflict, "closed", "This paper has closed.")
 	case errors.Is(err, errAlreadySat):
 		httpx.WriteError(w, http.StatusConflict, "already_sat", "You have sat this paper. You can try it again once its solutions open.")
 	default:
@@ -75,23 +80,31 @@ type sitting struct {
 	id      int64
 	mode    string
 	answers map[string]int
+	written map[string]string
 	left    int
 	over    bool
+	// work is the assignment it is for, nil for the learner's own; timed is false only where that gave no time limit.
+	work  *int64
+	timed bool
 }
 
 // unfinished is the learner's unfinished attempt at the paper, locked; pgx.ErrNoRows when there is none.
 func unfinished(ctx context.Context, tx pgx.Tx, user, paper int64) (sitting, error) {
-	s := sitting{answers: map[string]int{}}
-	var raw []byte
+	s := sitting{answers: map[string]int{}, written: map[string]string{}}
+	var raw, words []byte
 	err := tx.QueryRow(ctx, `SELECT id, mode, answers, coalesce(greatest(0, ceil(extract(epoch FROM ends_at - now()))), 0)::int,
-		  coalesce(ends_at + $3::interval < now(), false)
+		  coalesce(ends_at + $3::interval < now(), false), written, assessment_id,
+		  coalesce((SELECT a.paper_timed FROM assessments_assessment a WHERE a.id = assessment_id), true)
 		FROM practice_attempts WHERE user_id = $1 AND paper_id = $2 AND NOT completed AND NOT set_aside FOR UPDATE`,
-		user, paper, mockGrace).Scan(&s.id, &s.mode, &raw, &s.left, &s.over)
+		user, paper, mockGrace).Scan(&s.id, &s.mode, &raw, &s.left, &s.over, &words, &s.work, &s.timed)
 	if err != nil {
 		return s, err
 	}
 	if err := json.Unmarshal(raw, &s.answers); err != nil {
 		return s, fmt.Errorf("the sitting's answers are not valid: %w", err)
+	}
+	if err := json.Unmarshal(words, &s.written); err != nil {
+		return s, fmt.Errorf("the sitting's written answers are not valid: %w", err)
 	}
 	return s, nil
 }
@@ -119,6 +132,7 @@ func (h *Handler) mock(w http.ResponseWriter, r *http.Request) {
 
 // startMock starts a mock, or answers with the clock of the one under way.
 func (h *Handler) startMock(ctx context.Context, user int64, paper Paper) (left int, started bool, err error) {
+	ranOut := false // a set paper is sat once: finding its time gone hands it in and starts nothing
 	err = pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
 		rule, err := studyrecs.PaperRuleFor(ctx, tx, user, paper.ID)
 		if err != nil {
@@ -127,10 +141,18 @@ func (h *Handler) startMock(ctx context.Context, user int64, paper Paper) (left 
 		if rule != nil && rule.Sat {
 			return errAlreadySat
 		}
+		var set *setpapers.Assigned
+		if rule != nil && rule.Assignment != nil && !rule.Assignment.Sat {
+			set = rule.Assignment
+		}
 		s, err := unfinished(ctx, tx, user, paper.ID)
 		switch {
-		case err == nil && s.mode != modeMock && rule != nil:
-			// Practice left part-way can't go on, so it makes room for the timed sitting.
+		case set != nil && set.Closed && (err != nil || !isFor(s, set)):
+			return errClosed
+		case set != nil && !set.Open && (err != nil || !isFor(s, set)):
+			return errNotOpen
+		case err == nil && (s.mode != modeMock && rule != nil || set != nil && !isFor(s, set)):
+			// Practice, or a mock of their own, left part-way can't go on, so it makes room for the sitting that was set.
 			if _, err := tx.Exec(ctx, `UPDATE practice_attempts SET set_aside = true WHERE id = $1`, s.id); err != nil {
 				return fmt.Errorf("set the practice aside: %w", err)
 			}
@@ -140,13 +162,17 @@ func (h *Handler) startMock(ctx context.Context, user int64, paper Paper) (left 
 			left = s.left
 			return nil
 		case err == nil:
-			if _, err := finishMock(ctx, tx, user, paper, s.id, s.answers); err != nil {
+			if _, err := finishMock(ctx, tx, user, paper, s, s.answers, s.written); err != nil {
 				return err
+			}
+			if s.work != nil {
+				ranOut = true
+				return nil
 			}
 		case !errors.Is(err, pgx.ErrNoRows):
 			return err
 		}
-		s, err = startSitting(ctx, tx, user, paper, modeMock)
+		s, err = startSitting(ctx, tx, user, paper, modeMock, set)
 		if err != nil {
 			return err
 		}
@@ -156,25 +182,34 @@ func (h *Handler) startMock(ctx context.Context, user int64, paper Paper) (left 
 		left, started = s.left, true
 		return nil
 	})
+	if err == nil && ranOut {
+		err = errAlreadySat
+	}
 	return left, started, err
 }
 
-// finishMock marks the answers, closes the mock and finishes the study that set it.
-func finishMock(ctx context.Context, tx pgx.Tx, user int64, paper Paper, id int64, answers map[string]int) (Attempt, error) {
+// isFor is whether the sitting is the set paper's.
+func isFor(s sitting, set *setpapers.Assigned) bool { return s.work != nil && *s.work == set.ID }
+
+// finishMock marks the answers, closes the mock, hands it in where a teacher set it, and finishes the study that set it.
+func finishMock(ctx context.Context, tx pgx.Tx, user int64, paper Paper, s sitting, answers map[string]int, written map[string]string) (Attempt, error) {
 	answered, correct, err := mark(paper, answers)
 	if err != nil {
 		return Attempt{}, err
 	}
-	if err := updateMock(ctx, tx, id, answers, answered, correct, true); err != nil {
+	if err := updateMock(ctx, tx, s.id, answers, written, answered, correct, true); err != nil {
+		return Attempt{}, err
+	}
+	if err := setpapers.HandIn(ctx, tx, s.id); err != nil {
 		return Attempt{}, err
 	}
 	if err := masteryqueue.Changed(ctx, tx, user); err != nil {
 		return Attempt{}, err
 	}
-	if err := studyrecs.PaperSat(ctx, tx, user, paper.ID, slices.Collect(maps.Keys(answers)), true, true); err != nil {
+	if err := studyrecs.PaperSat(ctx, tx, user, paper.ID, keysOf(answers, written), true, s.timed); err != nil {
 		return Attempt{}, err
 	}
-	return kept(ctx, tx, paper, id, answered, &correct)
+	return kept(ctx, tx, paper, s.id, answered, &correct)
 }
 
 // open is every solution of the paper and nothing to wait for, or none and the day they open.
@@ -189,14 +224,14 @@ func open(ctx context.Context, tx pgx.Tx, user int64, paper Paper) ([]Unlocked, 
 	return paper.unlocked(nil, true), nil, nil
 }
 
-func updateMock(ctx context.Context, tx pgx.Tx, id int64, answers map[string]int, answered, correct int, completed bool) error {
-	encoded, err := json.Marshal(answers)
+func updateMock(ctx context.Context, tx pgx.Tx, id int64, answers map[string]int, written map[string]string, answered, correct int, completed bool) error {
+	encoded, words, err := encode(answers, written)
 	if err != nil {
-		return fmt.Errorf("encode the answers: %w", err)
+		return err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE practice_attempts SET answers = $2, answered = $3, correct = $4, completed = $5,
-		seconds_left = greatest(0, extract(epoch FROM ends_at - now()))::int WHERE id = $1`,
-		id, encoded, answered, correct, completed); err != nil {
+		seconds_left = greatest(0, extract(epoch FROM ends_at - now()))::int, written = $6 WHERE id = $1`,
+		id, encoded, answered, correct, completed, words); err != nil {
 		return fmt.Errorf("keep the mock's answers: %w", err)
 	}
 	return nil
@@ -204,7 +239,7 @@ func updateMock(ctx context.Context, tx pgx.Tx, id int64, answers map[string]int
 
 // kept is the mock as its learner reads it: without its marks while it is being sat.
 func kept(ctx context.Context, tx pgx.Tx, paper Paper, id int64, answered int, correct *int) (Attempt, error) {
-	total := len(paper.Questions)
+	total := paper.choices()
 	out := Attempt{ID: id, PaperID: paper.ID, Title: AttemptTitle(paper.Exam, paper.SubjectName, paper.Year, paper.Paper), Mode: modeMock,
 		Answered: answered, Correct: correct, Total: total, Completed: correct != nil}
 	if correct != nil {
@@ -218,16 +253,12 @@ func kept(ctx context.Context, tx pgx.Tx, paper Paper, id int64, answered int, c
 }
 
 // answerMock keeps an answer, which stays the learner's to change, without marking it.
-func (h *Handler) answerMock(ctx context.Context, tx pgx.Tx, paper Paper, s sitting, n, option int) error {
-	answers := make(map[string]int, len(s.answers)+1)
-	for k, v := range s.answers {
-		answers[k] = v
-	}
-	answers[fmt.Sprint(n)] = option
-	if err := updateMock(ctx, tx, s.id, answers, len(answers), 0, false); err != nil {
+func (h *Handler) answerMock(ctx context.Context, tx pgx.Tx, s sitting, in answerIn) error {
+	answers, written := with(s, in)
+	if err := updateMock(ctx, tx, s.id, answers, written, len(answers), 0, false); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE practice_attempts SET current = $2 WHERE id = $1`, s.id, n); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE practice_attempts SET current = $2 WHERE id = $1`, s.id, in.N); err != nil {
 		return fmt.Errorf("keep the place in the mock: %w", err)
 	}
 	return nil
@@ -247,7 +278,10 @@ func (h *Handler) attemptMock(ctx context.Context, user int64, paper Paper, in a
 				return nil
 			}
 			sat = true
-			if out.Attempt, out.Answers, err = lastMock(ctx, tx, user, paper); err != nil {
+			if out.Attempt, out.Answers, out.Written, err = lastMock(ctx, tx, user, paper); err != nil {
+				return err
+			}
+			if out.ToMark, err = setpapers.ToMark(ctx, tx, out.ID); err != nil {
 				return err
 			}
 			out.Solutions, out.SolutionsOpenOn, err = open(ctx, tx, user, paper)
@@ -260,23 +294,26 @@ func (h *Handler) attemptMock(ctx context.Context, user int64, paper Paper, in a
 		out.Solutions = []Unlocked{}
 		switch {
 		case s.over:
-			out.Answers = s.answers
-			out.Attempt, err = finishMock(ctx, tx, user, paper, s.id, s.answers)
+			out.Answers, out.Written = s.answers, s.written
+			out.Attempt, err = finishMock(ctx, tx, user, paper, s, s.answers, s.written)
 		case in.Completed:
-			out.Answers = sheet(in.Answers)
-			out.Attempt, err = finishMock(ctx, tx, user, paper, s.id, in.Answers)
+			out.Answers, out.Written = sheet(in.Answers), sheet(in.Written)
+			out.Attempt, err = finishMock(ctx, tx, user, paper, s, in.Answers, in.Written)
 		default:
 			if err := keepPlace(ctx, tx, s.id, in); err != nil {
 				return err
 			}
-			if err := updateMock(ctx, tx, s.id, in.Answers, len(in.Answers), 0, false); err != nil {
+			if err := updateMock(ctx, tx, s.id, in.Answers, in.Written, len(in.Answers), 0, false); err != nil {
 				return err
 			}
-			out.Answers = sheet(in.Answers)
+			out.Answers, out.Written = sheet(in.Answers), sheet(in.Written)
 			out.Attempt, err = kept(ctx, tx, paper, s.id, len(in.Answers), nil)
 			return err
 		}
 		if err != nil {
+			return err
+		}
+		if out.ToMark, err = setpapers.ToMark(ctx, tx, out.ID); err != nil {
 			return err
 		}
 		out.Solutions, out.SolutionsOpenOn, err = open(ctx, tx, user, paper)
@@ -286,24 +323,27 @@ func (h *Handler) attemptMock(ctx context.Context, user int64, paper Paper, in a
 }
 
 // lastMock is the learner's latest marked mock at the paper, with the answers it was marked on.
-func lastMock(ctx context.Context, tx pgx.Tx, user int64, paper Paper) (Attempt, map[string]int, error) {
+func lastMock(ctx context.Context, tx pgx.Tx, user int64, paper Paper) (Attempt, map[string]int, map[string]string, error) {
 	var id int64
 	var answered, correct int
-	var raw []byte
-	err := tx.QueryRow(ctx, `SELECT id, answered, correct, answers FROM practice_attempts
-		WHERE user_id = $1 AND paper_id = $2 AND completed AND mode = 'mock' ORDER BY id DESC LIMIT 1`, user, paper.ID).Scan(&id, &answered, &correct, &raw)
+	var raw, words []byte
+	err := tx.QueryRow(ctx, `SELECT id, answered, correct, answers, written FROM practice_attempts
+		WHERE user_id = $1 AND paper_id = $2 AND completed AND mode = 'mock' ORDER BY id DESC LIMIT 1`, user, paper.ID).Scan(&id, &answered, &correct, &raw, &words)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Attempt{}, nil, errNoMock
+		return Attempt{}, nil, nil, errNoMock
 	}
 	if err != nil {
-		return Attempt{}, nil, fmt.Errorf("read the latest mock: %w", err)
+		return Attempt{}, nil, nil, fmt.Errorf("read the latest mock: %w", err)
 	}
-	answers := map[string]int{}
+	answers, written := map[string]int{}, map[string]string{}
 	if err := json.Unmarshal(raw, &answers); err != nil {
-		return Attempt{}, nil, fmt.Errorf("the mock's answers are not valid: %w", err)
+		return Attempt{}, nil, nil, fmt.Errorf("the mock's answers are not valid: %w", err)
+	}
+	if err := json.Unmarshal(words, &written); err != nil {
+		return Attempt{}, nil, nil, fmt.Errorf("the mock's written answers are not valid: %w", err)
 	}
 	out, err := kept(ctx, tx, paper, id, answered, &correct)
-	return out, answers, err
+	return out, answers, written, err
 }
 
 // closeOver marks the learner's mock at the paper once its time is up, for a learner who never came back to submit.
@@ -316,7 +356,7 @@ func (h *Handler) closeOver(ctx context.Context, user int64, paper Paper) error 
 		if err != nil {
 			return err
 		}
-		_, err = finishMock(ctx, tx, user, paper, s.id, s.answers)
+		_, err = finishMock(ctx, tx, user, paper, s, s.answers, s.written)
 		return err
 	})
 }

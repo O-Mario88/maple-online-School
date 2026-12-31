@@ -36,6 +36,7 @@ function pageFrom(w: Sample, thinking: Thinking | null): WorkPage {
     ref: w.id,
     version: '',
     assessment_id: null,
+    paper: null,
     thinking,
     title: w.title,
     subject: w.subject,

@@ -1,18 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import type { Picture } from '@/components/picture';
-import { type AnswerSheet, domainIdentifiers, tally } from '@/lib/exam';
+import { type Answer, type Answers, type AnswerSheet, domainIdentifiers, isAnswered, tally } from '@/lib/exam';
 import type { DeviceCopy } from '@/lib/work/device-copy';
 
-import { type Answers, answersOnDevice, type KeptAnswers, useMockAnswers } from './useMockAnswers';
+import { answersOnDevice, type KeptAnswers, useMockAnswers } from './useMockAnswers';
 
-/** One objective question: its options and the right one, the worked steps, the official scheme and the topic it tests. */
+/** One question: its options and the right one, or how what is written is marked, the worked steps, the official scheme and the topic it tests. */
 export interface Question {
   n: number;
   text: string;
   figure?: Picture | null;
   /** What the figure shows, for screen readers. */
   figureLabel?: string;
+  /** Written: answered in the learner's own words, with no options. Multiple choice when left out. */
+  kind?: 'choice' | 'written';
+  /** What it is worth; 1 when left out. */
+  marks?: number;
+  /** What earns each mark of a written question, once its solution is open. */
+  guide?: readonly { says: string; marks: number }[];
   options: readonly string[];
   answer: number;
   steps: readonly { label: string; math: string }[];
@@ -36,6 +42,10 @@ export interface Exam {
   official?: boolean;
   /** The day a timed paper's solutions open, where that is later than submitting it. */
   opensOn?: string | null;
+  /** The learner's teacher set it, and marks what is written. */
+  teacherMarks?: boolean;
+  /** It was set with no time limit of its own, only a closing time. */
+  untimed?: boolean;
   id: string;
   crumbs: readonly string[];
   phoneCrumbs: readonly string[];
@@ -54,10 +64,10 @@ export interface Exam {
 }
 
 /** What a question's solution adds once it is open: the right option, the working, the scheme and any walkthrough. */
-export type Solution = Pick<Question, 'answer' | 'summary' | 'steps' | 'scheme' | 'walkthrough'>;
+export type Solution = Pick<Question, 'answer' | 'summary' | 'steps' | 'scheme' | 'walkthrough' | 'guide'>;
 
-/** Marks one answer on the server: the option it kept (the first, where it was answered before) and the solution, null in a mock. */
-export type MarkAnswer = (n: number, option: number) => Promise<{ option: number; solution: Solution | null }>;
+/** Marks one answer on the server: the answer it kept (the first, where it was answered before) and the solution, null in a mock. */
+export type MarkAnswer = (n: number, answer: Answer) => Promise<{ answer: Answer; solution: Solution | null }>;
 
 /** The marks of a paper whose solutions wait for a day: its teacher set it to be timed and it is not yet due. */
 export interface HeldResult {
@@ -78,13 +88,14 @@ const TICK_MS = 1000;
 export function useExam(exam: Exam, markAnswer?: MarkAnswer, copy?: DeviceCopy<KeptAnswers>) {
   // Both are the sitting's own: the paper read again after it is submitted no longer says it was a mock.
   const [mock] = useState(exam.mode === 'mock');
+  const [teacherMarks] = useState(exam.teacherMarks === true);
   const [endsAt] = useState(() => Date.now() + exam.secondsLeft * TICK_MS);
   const [left, setLeft] = useState(exam.secondsLeft);
   const [current, setCurrent] = useState(exam.start.current);
   const [found] = useState(() => (mock ? answersOnDevice(copy?.read() ?? null, exam, endsAt) : {}));
   const [answers, setAnswers] = useState<Answers>({ ...exam.start.answers, ...found });
   const [late, setLate] = useState(0);
-  const [picked, setPicked] = useState<Readonly<Record<number, number>>>({});
+  const [picked, setPicked] = useState<Answers>({});
   const [flagged, setFlagged] = useState<readonly number[]>(exam.start.flagged);
   const [section, setSection] = useState(exam.sections[0].key);
   const [submitted, setSubmitted] = useState(false);
@@ -107,10 +118,11 @@ export function useExam(exam: Exam, markAnswer?: MarkAnswer, copy?: DeviceCopy<K
   const total = questions.length;
   const q = questions[current - 1];
   const sheet: AnswerSheet = { current, answers, flagged };
-  const checked = !mock && answers[current] != null;
-  const keepMockAnswer = (n: number, option: number) => {
-    setAnswers((a) => ({ ...a, [n]: option }));
-    if (markAnswer) sendMockAnswer(n, option);
+  const checked = !mock && isAnswered(answers[current]);
+  const written = questions.filter((x) => x.kind === 'written').length;
+  const keepMockAnswer = (n: number, answer: Answer) => {
+    setAnswers((a) => ({ ...a, [n]: answer }));
+    if (markAnswer) sendMockAnswer(n, answer);
   };
   return {
     /** Whether this is a timed mock. */
@@ -127,10 +139,15 @@ export function useExam(exam: Exam, markAnswer?: MarkAnswer, copy?: DeviceCopy<K
     done,
     q,
     total,
+    /** How many questions are answered in writing, and how many are multiple choice, which Maple marks. */
+    written,
+    choices: total - written,
+    /** Whether the learner's teacher marks what is written; otherwise they compare it with the guide themselves. */
+    teacherMarks,
     sheet,
     section,
     setSection,
-    /** The option picked on the open question and not yet checked. */
+    /** What is picked or written on the open question and not yet checked. */
     picked: checked ? undefined : picked[current],
     /** Whether the open question's answer has been checked. */
     checked,
@@ -151,7 +168,7 @@ export function useExam(exam: Exam, markAnswer?: MarkAnswer, copy?: DeviceCopy<K
       setMarkFailed(false);
       setCurrent(Math.min(total, Math.max(1, n)));
     },
-    choose: (option: number) => {
+    choose: (option: Answer) => {
       if (mock) {
         if (!done) keepMockAnswer(current, option);
         return;
@@ -161,7 +178,7 @@ export function useExam(exam: Exam, markAnswer?: MarkAnswer, copy?: DeviceCopy<K
     check: async () => {
       const n = current;
       const option = picked[n];
-      if (done || checked || marking || option == null) return;
+      if (done || checked || marking || !isAnswered(option)) return;
       if (!markAnswer) {
         setAnswers((a) => ({ ...a, [n]: option }));
         return;
@@ -169,7 +186,7 @@ export function useExam(exam: Exam, markAnswer?: MarkAnswer, copy?: DeviceCopy<K
       setMarking(true);
       setMarkFailed(false);
       try {
-        const { option: kept, solution } = await markAnswer(n, option);
+        const { answer: kept, solution } = await markAnswer(n, option);
         if (!solution) throw new Error('The answer was not marked.');
         setOpened((o) => ({ ...o, [n]: solution }));
         setAnswers((a) => ({ ...a, [n]: kept }));
@@ -185,7 +202,7 @@ export function useExam(exam: Exam, markAnswer?: MarkAnswer, copy?: DeviceCopy<K
     hold: (result: HeldResult) => setHeld(result),
     /** The mock is handed in: the sheet becomes the one Maple marked. */
     handedIn: (kept: Answers) => {
-      setLate(Object.entries(answers).filter(([n, option]) => kept[Number(n)] !== option).length);
+      setLate(Object.entries(answers).filter(([n, answer]) => isAnswered(answer) && kept[Number(n)] !== answer).length);
       setAnswers(kept);
       settle();
     },

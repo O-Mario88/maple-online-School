@@ -15,6 +15,7 @@ export const ECONOMICS: ApiClass = { ...EAST, id: 53, title: 'Economics', stream
 export const MIXED: ApiClass = { ...EAST, id: 52, title: 'Remedial maths', stream: '' };
 
 export const CHOICES: ApiChoices = {
+  papers: [{ id: 61, name: 'UCE Mathematics 2025, Paper 1', label: 'maple_practice', minutes: 150, marks: 100, questions: 15, written: 5 }],
   class: EAST,
   topics: [
     {

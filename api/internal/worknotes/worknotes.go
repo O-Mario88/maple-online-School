@@ -47,11 +47,7 @@ func SetFor(ctx context.Context, q *dbgen.Queries, assessment int64, except []in
 	if err != nil {
 		return fmt.Errorf("worknotes: read the work: %w", err)
 	}
-	body := "Your teacher set this work."
-	if d.Teacher != "" {
-		body = d.Teacher + " set this work."
-	}
-	body += handInBy(d.DueAt)
+	body := byline(d.Teacher) + " set this work." + when(d.OpensAt, d.DueAt)
 	if err := q.AddWorkSetNotifications(ctx, dbgen.AddWorkSetNotificationsParams{
 		AssessmentID: assessment, Work: d.Title, Body: body, LearnerLink: workLink(assessment), ParentLink: parentWorkLink,
 		ExceptLearners: listed(except),

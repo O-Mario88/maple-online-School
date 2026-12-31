@@ -53,6 +53,9 @@ type Work struct {
 	StepsTotal int `json:"steps_total"`
 	// Link is where work that isn't an assignment opens; "" for an assignment, which has its own page.
 	Link string `json:"link"`
+	// PaperID is the past paper the work is, sat in the exam simulator, and OpensAt when it opens; null for other work.
+	PaperID *int64     `json:"paper_id"`
+	OpensAt *time.Time `json:"opens_at"`
 }
 
 // Handler serves the list and the drafts.
@@ -113,8 +116,8 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,class_level_name}', ''), cls.level, ''),
 		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,subject_name}', ''), cls.subject, ''),
 		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,topic_name}', ''), tp.name), COALESCE(back.hand_in_by, a.due_at), a.max_score::float8,
-		       d.saved_at, sub.status, sub.submitted_at, g.score::float8, g.graded_at,
-		       COALESCE(steps.done, 0)::int, COALESCE(steps.total, 0)::int
+		       COALESCE(d.saved_at, (SELECT x.created_at FROM practice_attempts x WHERE x.assessment_id = a.id AND x.user_id = $1 AND NOT x.completed AND NOT x.set_aside)), sub.status, sub.submitted_at, g.score::float8, g.graded_at,
+		       COALESCE(steps.done, 0)::int, COALESCE(steps.total, 0)::int, a.practice_paper_id, a.opens_at
 		FROM assessments_assessment a
 		LEFT JOIN curriculum_topic tp ON tp.id = a.topic_id
 		LEFT JOIN LATERAL (
@@ -148,7 +151,7 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 		var status *string
 		err := row.Scan(&wk.ID, &wk.Title, &wk.Kind, &wk.Level, &wk.Subject, &wk.Topic, &wk.DueAt, &wk.MaxScore,
 			&wk.DraftSavedAt, &status, &wk.SubmittedAt, &wk.Score, &wk.MarkedAt,
-			&wk.StepsDone, &wk.StepsTotal)
+			&wk.StepsDone, &wk.StepsTotal, &wk.PaperID, &wk.OpensAt)
 		wk.State = stateOf(status, wk.Score, wk.DraftSavedAt)
 		return wk, err
 	})
@@ -274,10 +277,11 @@ func (h *Handler) saveDraft(w http.ResponseWriter, r *http.Request) {
 		INSERT INTO learner_work_drafts (assessment_id, student_id, answers_data, saved_at)
 		SELECT $1, $2, $3, now()
 		WHERE NOT EXISTS (SELECT 1 FROM assessments_submission WHERE assessment_id = $1 AND student_id = $2 AND status <> 'returned')
+		  AND NOT EXISTS (SELECT 1 FROM assessments_assessment WHERE id = $1 AND practice_paper_id IS NOT NULL)
 		ON CONFLICT (assessment_id, student_id) DO UPDATE SET answers_data = EXCLUDED.answers_data, saved_at = EXCLUDED.saved_at
 		RETURNING saved_at`, id, user.ID, body).Scan(&saved)
 	if errors.Is(err, pgx.ErrNoRows) {
-		httpx.WriteError(w, http.StatusConflict, "already_submitted", "You have already handed this in.")
+		httpx.WriteError(w, http.StatusConflict, "already_submitted", "You have already handed this in, or it is a past paper you sit on its own page.")
 		return
 	}
 	if err != nil {

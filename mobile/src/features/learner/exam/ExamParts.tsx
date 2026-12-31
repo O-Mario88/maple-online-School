@@ -5,11 +5,12 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Button, ErrorText } from '@/components/ui';
+import { TextBox } from '@/features/learner/activity/parts';
 import { DomainChip } from '@/features/learner/cbc/CbcParts';
-import { formatClock } from '@/lib/exam';
-import { dayMonthYear } from '@/lib/format/dates';
+import { formatClock, isAnswered } from '@/lib/exam';
 import type { IconName } from '@/lib/icons';
 
+import { opensWords } from './live-exam';
 import type { Exam, ExamState, Question } from './useExam';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
@@ -23,6 +24,8 @@ export const ORANGE = Maple.warning;
 export const MATH = Platform.select({ ios: 'Times New Roman', android: 'serif', default: '"Times New Roman", Georgia, serif' });
 /** Under five minutes the clock turns red. */
 const LOW_TIME = 5 * 60;
+/** What the server keeps of one written answer. */
+const MAX_WRITTEN = 10_000;
 const SECTION_ICONS: readonly IconName[] = ['notes', 'clipboard', 'shield'];
 
 export const letter = (i: number) => String.fromCharCode(65 + i);
@@ -88,6 +91,9 @@ export function SectionTabs({ exam, s }: { exam: Exam; s: ExamState }) {
   );
 }
 
+/** "4 marks". */
+const marksOf = (q: Question) => `${q.marks ?? 1} ${(q.marks ?? 1) === 1 ? 'mark' : 'marks'}`;
+
 export function QuestionHead({ s, phone = false }: { s: ExamState; phone?: boolean }) {
   const flagged = s.sheet.flagged.includes(s.q.n);
   return (
@@ -100,7 +106,7 @@ export function QuestionHead({ s, phone = false }: { s: ExamState; phone?: boole
         </Pressable>
       ) : null}
       <DomainChip domain={s.q.domain} />
-      <Text style={[styles.mark, phone && styles.markP]}>1 mark</Text>
+      <Text style={[styles.mark, phone && styles.markP]}>{marksOf(s.q)}</Text>
     </View>
   );
 }
@@ -150,7 +156,7 @@ const answersIn = (n: number) => (n === 1 ? '1 answer' : `${n} answers`);
 
 /** Where a mock's answers are when Maple does not have them all, or that some came too late; nothing otherwise. */
 function mockNote(s: ExamState): string | null {
-  if (s.late > 0) return `${answersIn(s.late)} did not reach Maple before the time ran out, so ${s.late === 1 ? 'it was' : 'they were'} not marked.`;
+  if (s.late > 0) return `${answersIn(s.late)} did not reach Maple before the time ran out, so ${s.late === 1 ? 'it was' : 'they were'} not ${s.written > 0 ? 'handed in' : 'marked'}.`;
   const waiting = Object.keys(s.waiting).length;
   if (waiting === 0 || s.done) return null;
   const where = s.onDevice ? `${answersIn(waiting)} saved on this device only.` : `${answersIn(waiting)} not saved yet. Keep this page open.`;
@@ -161,11 +167,22 @@ function mockNote(s: ExamState): string | null {
 export function CheckAnswer({ s }: { s: ExamState }) {
   if (s.mock) return <ErrorText message={mockNote(s)} />;
   if (s.checked || s.done) return null;
+  const written = s.q.kind === 'written';
   return (
     <>
-      <Button label="Check Answer" icon="check" onPress={s.check} disabled={s.picked == null || s.marking} block />
+      <Button label={written ? 'See the Marking Guide' : 'Check Answer'} icon="check" onPress={s.check} disabled={!isAnswered(s.picked) || s.marking} block />
       {s.markFailed ? <ErrorText message="Your answer could not be marked. Check your connection and try again." /> : null}
     </>
+  );
+}
+
+/** Where a written question is answered; what was handed in, or compared with the guide, can't be changed. */
+function Writing({ q, s, phone }: { q: Question; s: ExamState; phone: boolean }) {
+  const words = s.sheet.answers[q.n] ?? s.picked;
+  return (
+    <View style={[styles.writing, phone && styles.writingP]}>
+      <TextBox key={q.n} label="Your answer" tall multiline maxLength={MAX_WRITTEN} value={typeof words === 'string' ? words : ''} onChangeText={s.choose} editable={!s.done && !s.checked} placeholder="Show your working and write your answer." />
+    </View>
   );
 }
 
@@ -176,35 +193,50 @@ export function QuestionBody({ s, phone = false }: { s: ExamState; phone?: boole
     <>
       <Text style={[styles.qText, phone && styles.qTextP]}>{q.text}</Text>
       {q.figure ? <Image source={q.figure} style={phone ? styles.figureP : styles.figure} contentFit="contain" accessibilityLabel={q.figureLabel || `Figure for question ${q.n}`} /> : null}
-      <View style={[styles.options, phone && styles.optionsP]} accessibilityRole="radiogroup">
-        {q.options.map((o, i) => (
-          <Option key={o} q={q} i={i} s={s} phone={phone} />
-        ))}
-      </View>
+      {q.kind === 'written' ? (
+        <Writing q={q} s={s} phone={phone} />
+      ) : (
+        <View style={[styles.options, phone && styles.optionsP]} accessibilityRole="radiogroup">
+          {q.options.map((o, i) => (
+            <Option key={o} q={q} i={i} s={s} phone={phone} />
+          ))}
+        </View>
+      )}
     </>
   );
 }
 
 /** What the answer box says while there is no mark to show. */
 function idleNote(s: ExamState, chosen: boolean): string {
-  if (s.done && s.held) return `${chosen ? 'Handed in' : 'Not answered'}. The solution opens on ${dayMonthYear(s.held.opensOn)}.`;
+  const written = s.q.kind === 'written';
+  if (s.done && s.held) {
+    const marked = written && chosen && s.teacherMarks ? ' Your teacher marks this answer.' : '';
+    return `${chosen ? 'Handed in' : 'Not answered'}.${marked} The solution opens ${s.held.opensOn.includes('T') ? 'at' : 'on'} ${opensWords(s.held.opensOn)}.`;
+  }
   if (s.done) return chosen ? 'Handed in. The marks are on their way.' : 'Not answered.';
+  if (!s.mock && written) return 'Write your answer, then compare it with the marking guide.';
   if (!s.mock) return 'Choose an answer, then Check Answer to see it marked.';
   if (s.waiting[s.q.n] != null) return s.onDevice ? 'Answer saved on this device. You can change it until you submit.' : 'Answer not saved yet. Keep this page open.';
-  return chosen ? 'Answer kept. You can change it until you submit.' : 'Choose an answer. You can change it until you submit.';
+  return chosen ? 'Answer kept. You can change it until you submit.' : `${written ? 'Write your' : 'Choose an'} answer. You can change it until you submit.`;
 }
 
 /** The auto-marked result for the open question. */
 export function AnswerBox({ s, phone = false }: { s: ExamState; phone?: boolean }) {
   const q = s.q;
   const chosen = s.sheet.answers[q.n];
-  if (chosen == null || !s.marked) {
+  if (!isAnswered(chosen) || !s.marked) {
     return (
       <View style={[styles.answer, styles.answerIdle, phone && styles.answerP]}>
-        <Text style={styles.answerSub}>{idleNote(s, chosen != null)}</Text>
+        <Text style={styles.answerSub}>{idleNote(s, isAnswered(chosen))}</Text>
       </View>
     );
   }
+  if (q.kind === 'written')
+    return (
+      <View style={[styles.answer, styles.answerIdle, phone && styles.answerP]}>
+        <Text style={styles.answerSub}>{s.teacherMarks ? 'Your teacher marks this answer with the marking scheme.' : 'Compare your answer with the marking scheme and see which marks you earned.'}</Text>
+      </View>
+    );
   const right = chosen === q.answer;
   return (
     <View style={[styles.answer, !right && styles.answerWrong, phone && styles.answerP]} accessibilityLiveRegion="polite">
@@ -247,6 +279,8 @@ const styles = StyleSheet.create({
   qTextP: { marginTop: 14, fontSize: 13.5, lineHeight: 20 },
   figure: { width: 258, height: 168, marginTop: 14, marginLeft: 23 },
   figureP: { width: 210, height: 137, marginTop: 6, marginLeft: 20 },
+  writing: { marginTop: 23 },
+  writingP: { marginTop: 10 },
   options: { gap: 10, marginTop: 23, marginLeft: 4 },
   optionsP: { gap: 7, marginTop: 10, marginLeft: 0 },
   option: { height: 43, flexDirection: 'row', alignItems: 'center', gap: 18, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },

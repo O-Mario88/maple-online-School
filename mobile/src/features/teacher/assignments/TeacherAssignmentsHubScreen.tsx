@@ -63,6 +63,9 @@ import { type CreateAssignmentDraftSeed, CreateAssignmentModal } from './CreateA
 import { type EndAssignment, EndWork } from './EndWork';
 
 export type AssignmentsHubTab = 'assignments' | 'marking' | 'activities' | 'projects' | 'exercises';
+/** A past paper is set, changed and copied on the activity form. */
+const paperForm = (as: 'assignment' | 'copy', id: number) => ({ pathname: '/teach/assignments/new', params: { type: 'past_paper', [as]: String(id) } }) as Href;
+
 const standingOf = (a: RecentAssignmentItem) => (a.isPublished ? 'set' : a.isWithdrawn ? 'withdrawn' : 'draft');
 const STANDINGS = {
   set: { label: 'Published', tone: 'good' },
@@ -109,6 +112,7 @@ function toAssignmentItem(a: AssessmentWithConfig): RecentAssignmentItem {
     requireViva: Boolean(cfg.require_viva),
     rubricCount: Array.isArray(cfg.rubric) ? cfg.rubric.length : 0,
     curriculum: cfg.curriculum,
+    isPaper: a.paper !== null,
   };
 }
 
@@ -368,6 +372,7 @@ function AssignmentsHubBoard({
   };
 
   const openDuplicateCreate = (item: RecentAssignmentItem) => {
+    if (item.isPaper) return router.push(paperForm('copy', item.id));
     setCreateSeed({
       title: `${item.title} (Copy)`,
       instructions: item.instructions,
@@ -379,6 +384,7 @@ function AssignmentsHubBoard({
   };
 
   const openEdit = (item: RecentAssignmentItem) => {
+    if (item.isPaper) return router.push(paperForm('assignment', item.id));
     const config = item.config ?? {};
     setCreateSeed({
       title: item.title,
@@ -618,7 +624,7 @@ function AssignmentsHubBoard({
                           <View style={styles.cardTop}>
                             <View style={styles.badgeRow}>
                               <Badge {...STANDINGS[standingOf(item)]} />
-                              <Badge label={fmt.title} tone="info" />
+                              <Badge label={item.isPaper ? 'Past paper' : fmt.title} tone="info" />
                               {item.requireViva ? <Badge label="60s Viva" tone="neutral" /> : null}
                             </View>
                             {curriculumAlignmentLabel(item.curriculum) ? (

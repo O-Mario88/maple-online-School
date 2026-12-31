@@ -12,7 +12,8 @@ import { PageButton } from '@/features/learner/activity/parts';
 import { Crumbs } from '@/features/learner/work/Crumbs';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
-import { labelOf, type SaveState, TABS, totalMarks } from './form-page';
+import { labelOf, type SaveState, tabsOf, totalMarks } from './form-page';
+import { paperOf } from './paper-page';
 import type { FormState } from './useActivityForm';
 
 /** The drawing keeps its own shape (816 by 217 in the design) at the hero's height. */
@@ -24,7 +25,7 @@ function Hero({ s, phone, drawn }: { s: FormState; phone: boolean; drawn: boolea
   const title = usePageTitle();
   const { draft, source } = s;
   const { lists } = source;
-  const marks = totalMarks(draft);
+  const marks = source.paper ? (paperOf(source.paper)?.marks ?? 0) : totalMarks(draft);
   const facts = [labelOf(lists.classes, draft.classId), labelOf(lists.subjects, draft.subject), labelOf(lists.topics, draft.topic), marks > 0 ? `${marks} marks` : ''].filter(Boolean);
   return (
     <View style={styles.hero}>
@@ -63,7 +64,7 @@ function SaveBar({ s, stacked }: { s: FormState; stacked: boolean }) {
         {s.source.saved === 'failed' ? <PageButton look="quiet" label="Try again" onPress={s.source.actions.retry} /> : null}
       </View>
       <View style={[ui.wrap, styles.buttons]}>
-        <PageButton look="quiet" icon="eye" label="Preview as learner" onPress={() => s.setDrawer('preview')} />
+        {s.source.paper ? null : <PageButton look="quiet" icon="eye" label="Preview as learner" onPress={() => s.setDrawer('preview')} />}
         <PageButton label="Review & publish" forward disabled={s.tab === 'review'} onPress={() => s.setTab('review')} />
       </View>
     </View>
@@ -75,7 +76,7 @@ function Tabs({ s }: { s: FormState }) {
   const showTab = (left: number) => strip.current?.scrollTo({ x: Math.max(0, left - TAB_PEEK), animated: false });
   return (
     <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabRow} accessibilityRole="tablist" accessibilityLabel="Parts of the activity">
-      {TABS.map((t, i) => {
+      {tabsOf(s.source).map((t, i) => {
         const on = t.key === s.tab;
         const done = s.ticked.includes(t.key);
         return (

@@ -14,6 +14,8 @@ const question = (n: number, figure: string | null = null): ApiPaper['questions'
   options: ['7 cm', '8 cm', '10 cm', '12 cm'],
   domain: n % 2 ? 'knowledge' : 'skills',
   topic: { title: 'Pythagoras’ Theorem', meta: 'S2 Mathematics' },
+  kind: 'choice',
+  marks: 1,
   solution: solution(),
 });
 
@@ -24,6 +26,7 @@ function solution(walkthrough: ApiSolution['walkthrough'] = null): ApiSolution {
     steps: [{ label: 'Use Pythagoras’ theorem:', math: 'AC² = AB² + BC²' }],
     scheme: { award: 'B1', answer: 'AC = 10 cm', notes: ['Units required.'] },
     walkthrough,
+    guide: [],
   };
 }
 
@@ -70,7 +73,7 @@ const DESCRIBED: ApiPaper = {
   teacher: 'Ms. Nakato',
   video_url: '/api/v1/site/assets/practice/exam-video.jpg',
   questions: [question(1), { ...question(2), solution: solution({ seconds: 134, caption: 'So AC squared.', board: true }) }],
-  resume: { mode: 'practice', current: 2, answers: { '1': 2 }, flagged: [1], seconds_left: 5325 },
+  resume: { mode: 'practice', current: 2, answers: { '1': 2 }, written: {}, flagged: [1], seconds_left: 5325 },
 };
 
 describe('examFromPaper', () => {

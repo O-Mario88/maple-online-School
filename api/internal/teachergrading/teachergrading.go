@@ -24,6 +24,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
@@ -36,6 +37,7 @@ const (
 	pathMarks        = pathSubmissionID + "marks/"
 	pathReturn       = pathSubmissionID + "return/"
 	pathSuggestion   = pathSubmissionID + "suggestion/"
+	pathPaper        = pathSubmissionID + "paper/"
 	pathRelease      = pathGrading + "assignments/{id}/release/"
 )
 
@@ -52,6 +54,8 @@ type AssignmentSummary struct {
 	// Expected is how many learners the open assignment reaches, and NotHandedIn those of them it still waits for.
 	Expected    int       `json:"expected,omitempty"`
 	NotHandedIn []Learner `json:"not_handed_in,omitempty"`
+	// Paper is the past paper the work is, marked answer by answer; null for other work.
+	Paper *setpapers.Paper `json:"paper"`
 }
 
 type Learner struct {
@@ -160,6 +164,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathMarks, h.marks)
 		r.Post(pathReturn, h.returnWork)
 		r.Post(pathRelease, h.release)
+		r.Get(pathPaper, h.paper)
+		r.Put(pathPaper+"{n}/", h.markAnswer)
+		r.Post(pathPaper+"send/", h.sendPaper)
 	})
 }
 
@@ -222,6 +229,19 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 			TotalSubmissions: int(a.TotalSubmissions),
 			GradedCount:      int(a.GradedCount),
 		})
+	}
+
+	ids := make([]int64, len(assignments))
+	for i, a := range assignments {
+		ids[i] = a.ID
+	}
+	papers, err := setpapers.Of(ctx, h.pool, ids)
+	if err != nil {
+		failed(w, err)
+		return
+	}
+	for i := range assignments {
+		assignments[i].Paper = papers[assignments[i].ID]
 	}
 
 	resp := GradingResponse{

@@ -14,12 +14,13 @@ import { useWindowDimensions } from '@/lib/window-size';
 
 import { AssessmentTab } from './AssessmentTab';
 import { DetailsTab } from './DetailsTab';
-import { type FormSource, type FormTab, nextTab, tabName } from './form-page';
+import { type FormSource, type FormTab, nextTab, tabName, tabsOf } from './form-page';
 import { FormDrawers } from './FormDrawers';
 import { FormHead } from './FormHead';
 import { FormSide } from './FormSide';
 import { GuidanceTab } from './GuidanceTab';
 import { PartTwoTab } from './PartTwoTab';
+import { PaperTab } from './PaperTab';
 import { ReviewTab } from './ReviewTab';
 import { ScenarioTab } from './ScenarioTab';
 import { SettingsTab } from './SettingsTab';
@@ -33,7 +34,8 @@ const DRAWN = 1100;
 
 /** Back to the tab before, and on to the next by name. */
 function Steps({ s }: { s: FormState }) {
-  const [back, on] = [nextTab(s.tab, -1), nextTab(s.tab, 1)];
+  const tabs = tabsOf(s.source);
+  const [back, on] = [nextTab(s.tab, -1, tabs), nextTab(s.tab, 1, tabs)];
   return (
     <View style={ui.between}>
       {back ? <PageButton look="quiet" icon="arrowLeft" label="Back" says={`Back to ${tabName(back)}`} onPress={() => s.setTab(back)} /> : <View />}
@@ -45,7 +47,7 @@ function Steps({ s }: { s: FormState }) {
 function Main({ s, phone }: { s: FormState; phone: boolean }) {
   switch (s.tab) {
     case 'details':
-      return <DetailsTab s={s} />;
+      return s.source.paper ? <PaperTab s={s} part={s.source.paper} /> : <DetailsTab s={s} />;
     case 'scenario':
       return <ScenarioTab s={s} />;
     case 'guidance':

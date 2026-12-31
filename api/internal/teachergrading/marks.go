@@ -21,6 +21,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
@@ -98,6 +99,7 @@ type Mark struct {
 type handIn struct {
 	id, assessment int64
 	maxScore       int
+	paper          bool
 }
 
 func wholeMarks(marks float64) int {
@@ -143,7 +145,22 @@ func (h *Handler) opened(w http.ResponseWriter, r *http.Request) (identity.User,
 		failed(w, err)
 		return user, handIn{}, false
 	}
-	return user, handIn{id: id, assessment: sub.AssessmentID, maxScore: wholeMarks(sub.MaxScore)}, true
+	paper, err := setpapers.IsPaper(ctx, h.pool, sub.AssessmentID)
+	if err != nil {
+		failed(w, err)
+		return user, handIn{}, false
+	}
+	return user, handIn{id: id, assessment: sub.AssessmentID, maxScore: wholeMarks(sub.MaxScore), paper: paper}, true
+}
+
+// openedWork is opened for work that is marked as a whole, which a past paper is not.
+func (h *Handler) openedWork(w http.ResponseWriter, r *http.Request) (identity.User, handIn, bool) {
+	user, sub, ok := h.opened(w, r)
+	if ok && sub.paper {
+		httpx.WriteError(w, http.StatusConflict, "paper", "This is a past paper. Mark its answers one by one, then send the result.")
+		return user, sub, false
+	}
+	return user, sub, ok
 }
 
 // tidy trims a mark and says what is wrong with it, "" when nothing is.
@@ -181,7 +198,7 @@ func (m *markIn) kept() (rubric, quick, levels []byte, err error) {
 }
 
 func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
-	user, sub, ok := h.opened(w, r)
+	user, sub, ok := h.openedWork(w, r)
 	if !ok {
 		return
 	}
@@ -430,7 +447,7 @@ func (h *Handler) fitsRubric(ctx context.Context, assessment, submission int64, 
 }
 
 func (h *Handler) saveDraft(w http.ResponseWriter, r *http.Request) {
-	user, sub, ok := h.opened(w, r)
+	user, sub, ok := h.openedWork(w, r)
 	if !ok {
 		return
 	}

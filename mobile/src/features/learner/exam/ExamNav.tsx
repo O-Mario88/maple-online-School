@@ -154,6 +154,7 @@ export function Progress({ s }: { s: ExamState }) {
       <Text style={[styles.title, styles.perfTitle]}>Section Performance (Auto-marked)</Text>
       <Perf icon="check" color={GREEN} label="Correct" value={s.marked ? m.correct : NO_MARK} />
       <Perf icon="close" color={RED} label="Incorrect" value={s.marked ? m.incorrect : NO_MARK} />
+      {s.written > 0 ? <Perf icon="dot" color={BODY} label="Written answers" value={m.answered - m.correct - m.incorrect} /> : null}
       <Perf icon="dot" color={BODY} label="Not Answered" value={m.unanswered} />
       <Text style={[styles.title, styles.domTitle]}>By learning domain (CBC)</Text>
       {(['knowledge', 'skills'] as const).map((d) => {
@@ -169,8 +170,16 @@ export function Progress({ s }: { s: ExamState }) {
   );
 }
 
+/** Under a submitted paper with written answers: what Maple marked, and who marks the rest. */
+export function WrittenNote({ s }: { s: ExamState }) {
+  if (!s.done || s.written === 0 || !(s.marked || s.held)) return null;
+  const right = s.held?.correct ?? s.marks.correct;
+  const rest = s.teacherMarks ? 'Your teacher marks what you wrote, then sends your result.' : 'Mark what you wrote with each question’s marking scheme.';
+  return <Text style={styles.written}>{`You got ${right} of the ${s.choices} multiple-choice questions right. ${rest}`}</Text>;
+}
+
 export function SubmitButton({ s, phone = false }: { s: ExamState; phone?: boolean }) {
-  const label = !s.done ? 'Submit Section' : s.marked || s.held ? `Submitted • ${s.held?.correct ?? s.marks.correct} / ${s.total} marks` : 'Submitted';
+  const label = !s.done ? 'Submit Section' : s.written === 0 && (s.marked || s.held) ? `Submitted • ${s.held?.correct ?? s.marks.correct} / ${s.total} marks` : 'Submitted';
   return (
     <Pressable style={[styles.submit, phone && styles.submitP, s.done && styles.submitDone]} onPress={s.submit} disabled={s.done} accessibilityRole="button" accessibilityState={{ disabled: s.done }}>
       <Text style={styles.submitText}>{label}</Text>
@@ -209,11 +218,12 @@ const styles = StyleSheet.create({
   progressBar: { marginTop: 10 },
   perfTitle: { marginTop: 20, marginBottom: 4, fontSize: 12.5 },
   domTitle: { marginTop: 8, marginBottom: 2, fontSize: 12 },
-  perf: { height: 25, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  perf: { minHeight: 25, flexDirection: 'row', alignItems: 'center', gap: 8 },
   perfIcon: { width: 12, height: 12, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
   perfRing: { borderWidth: 2, borderColor: Maple.faint },
   perfLabel: { flex: 1, fontSize: 12.5, color: BODY },
   perfValue: { fontSize: 13, fontWeight: '700', color: INK },
+  written: { marginTop: 14, marginBottom: 10, fontSize: 12.5, lineHeight: 18, color: INK },
   submit: { height: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 6, backgroundColor: Maple.blue },
   submitP: { height: 46 },
   submitDone: { backgroundColor: GREEN },

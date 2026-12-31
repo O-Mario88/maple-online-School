@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
 )
 
@@ -132,6 +133,7 @@ type mark struct {
 	practice                               []Question
 	thread                                 *int64
 	own                                    []workrubric.Line // the rubric the teacher wrote for the work
+	paper                                  []setpapers.Line  // the lines of a past paper's result
 }
 
 // The mark on the learner's latest hand-in. The teacher is the one who set the work: only they can mark it.
@@ -188,7 +190,10 @@ func readMark(ctx context.Context, pool *pgxpool.Pool, brief int64) (mark, error
 		}
 	}
 	var err error
-	m.own, err = workrubric.Of(ctx, pool, m.assessment)
+	if m.own, err = workrubric.Of(ctx, pool, m.assessment); err != nil {
+		return m, err
+	}
+	m.paper, err = setpapers.Lines(ctx, pool, m.assessment)
 	return m, err
 }
 
@@ -201,6 +206,9 @@ func (m mark) feedback() Feedback {
 		percent = int(math.Round(100 * m.score / m.maxScore))
 	}
 	rubric, criteria := criteriaOf(m.scores, m.notes, m.maxScore, m.own)
+	if len(m.paper) > 0 {
+		rubric, criteria = rubricPaper, questionsOf(m.paper, m.scores)
+	}
 	level, verdict := verdictOf(percent)
 	framework := frameworks[m.track]
 	if framework == "" {

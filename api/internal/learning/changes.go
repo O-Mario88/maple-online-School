@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
 
@@ -73,6 +74,12 @@ func (s *PostgresStore) UpdateAssessment(ctx context.Context, id int64, in NewAs
 		if err := mayUse(ctx, tx, q, in); err != nil {
 			return err
 		}
+		if err := setpapers.MayChange(ctx, tx, id, in.Paper, in.DueAt); err != nil {
+			return err
+		}
+		if in, err = forPaper(ctx, tx, in); err != nil {
+			return err
+		}
 		if was.handedIn > 0 {
 			if err := keepsMarking(ctx, tx, id, in); err != nil {
 				return err
@@ -113,7 +120,7 @@ func (s *PostgresStore) UpdateAssessment(ctx context.Context, id int64, in NewAs
 		return Assessment{}, err
 	}
 	list := []Assessment{out}
-	if err := s.attachQuestions(ctx, list, true); err != nil {
+	if err := s.attachParts(ctx, list, true); err != nil {
 		return Assessment{}, err
 	}
 	return list[0], nil
@@ -141,12 +148,16 @@ func keepsMarking(ctx context.Context, tx pgx.Tx, id int64, in NewAssessment) er
 	return nil
 }
 
-// says reports whether the change is one the work's learners would read: its title, instructions, due time or files.
+// says reports whether the change is one the work's learners would read: its title, instructions, times or files.
 func says(ctx context.Context, tx pgx.Tx, id int64, in NewAssessment) (bool, error) {
 	var changed bool
-	err := tx.QueryRow(ctx, `SELECT title <> $2 OR instructions <> $3 OR due_at IS DISTINCT FROM $4
+	var opens *time.Time
+	if in.Paper != nil {
+		opens = in.Paper.OpensAt
+	}
+	err := tx.QueryRow(ctx, `SELECT title <> $2 OR opens_at IS DISTINCT FROM $6 OR instructions <> $3 OR due_at IS DISTINCT FROM $4
 		OR COALESCE(builder_config -> 'attachments', '[]') <> COALESCE($5::jsonb -> 'attachments', '[]')
-		FROM assessments_assessment WHERE id = $1`, id, in.Title, in.Instructions, in.DueAt, string(in.config())).Scan(&changed)
+		FROM assessments_assessment WHERE id = $1`, id, in.Title, in.Instructions, in.DueAt, string(in.config()), opens).Scan(&changed)
 	if err != nil {
 		return false, fmt.Errorf("compare what the learners read: %w", err)
 	}
@@ -155,10 +166,21 @@ func says(ctx context.Context, tx pgx.Tx, id int64, in NewAssessment) (bool, err
 
 // rewrite saves the work as sent. Once it is handed in, only its classes can grow; its curriculum and rubric stand.
 func rewrite(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, id int64, in NewAssessment, handedIn bool) error {
+	var paper *int64
+	var opens *time.Time
+	var timed bool
+	if in.Paper != nil {
+		paper, opens, timed = &in.Paper.ID, in.Paper.OpensAt, in.Paper.Timed
+	}
 	if _, err := tx.Exec(ctx, `UPDATE assessments_assessment SET title = $2, instructions = $3, type = $4, max_score = $5, due_at = $6, builder_config = $7::jsonb,
-			is_published = $8, withdrawn_at = CASE WHEN $8 THEN NULL ELSE withdrawn_at END WHERE id = $1`,
-		id, in.Title, in.Instructions, in.Type, in.MaxScore, in.DueAt, string(in.config()), in.IsPublished); err != nil {
+			practice_paper_id = $9, opens_at = $10, paper_timed = $11, is_published = $8, withdrawn_at = CASE WHEN $8 THEN NULL ELSE withdrawn_at END WHERE id = $1`,
+		id, in.Title, in.Instructions, in.Type, in.MaxScore, in.DueAt, string(in.config()), in.IsPublished, paper, opens, timed); err != nil {
 		return fmt.Errorf("save the work: %w", err)
+	}
+	if paper != nil {
+		if err := setpapers.Retime(ctx, tx, id); err != nil {
+			return err
+		}
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM assessment_classes WHERE assessment_id = $1`, id); err != nil {
 		return fmt.Errorf("clear the work's classes: %w", err)
@@ -215,6 +237,9 @@ func (s *PostgresStore) Withdraw(ctx context.Context, author, id int64, reason s
 		}
 		if _, err := tx.Exec(ctx, `UPDATE assessments_assessment SET is_published = false, withdrawn_at = now() WHERE id = $1`, id); err != nil {
 			return fmt.Errorf("withdraw the work: %w", err)
+		}
+		if err := setpapers.Release(ctx, tx, id); err != nil {
+			return err
 		}
 		done, err := handedInBy(ctx, tx, id)
 		if err != nil {
@@ -297,6 +322,18 @@ func some(ids []int64) []int64 {
 		return []int64{}
 	}
 	return ids
+}
+
+// notPaper refuses one mark for a past paper, which has marks for each of its questions.
+func notPaper(ctx context.Context, tx pgx.Tx, submission int64) error {
+	var paper bool
+	if err := tx.QueryRow(ctx, `SELECT a.practice_paper_id IS NOT NULL FROM assessments_submission s JOIN assessments_assessment a ON a.id = s.assessment_id WHERE s.id = $1`, submission).Scan(&paper); err != nil {
+		return fmt.Errorf("read what the work is: %w", err)
+	}
+	if paper {
+		return setpapers.ErrPaper
+	}
+	return nil
 }
 
 // notReturned refuses a mark for work that is back with its learner for changes.

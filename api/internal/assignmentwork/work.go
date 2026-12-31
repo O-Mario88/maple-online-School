@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/workattach"
 	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
 )
@@ -103,6 +104,8 @@ type Work struct {
 	Version string `json:"version"`
 	// Returned is what the teacher asked to be changed, while the learner has the work back; null otherwise.
 	Returned *Returned `json:"returned"`
+	// Paper is the past paper the work is, which is sat on its own page; null for other work.
+	Paper *setpapers.Paper `json:"paper"`
 }
 
 // Returned is why a hand-in came back and when it is wanted again.
@@ -143,6 +146,11 @@ func (h *Handler) read(ctx context.Context, learnerID int64, ref string) (Work, 
 	}
 	b.work.Rubric = []workrubric.Line{}
 	if b.assessment != nil {
+		papers, err := setpapers.Of(ctx, h.pool, []int64{*b.assessment})
+		if err != nil {
+			return Work{}, err
+		}
+		b.work.Paper = papers[*b.assessment]
 		attached, err := workattach.Of(ctx, h.pool, *b.assessment, h.files, time.Now())
 		if err != nil {
 			return Work{}, err

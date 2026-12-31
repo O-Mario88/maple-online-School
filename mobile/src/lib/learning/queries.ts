@@ -41,9 +41,11 @@ export function useMyAssignments() {
   });
 }
 
+export const assignmentKey = (id: number) => [...KEYS.assignments, id] as const;
+
 export function useAssignment(id: number) {
   return useQuery({
-    queryKey: [...KEYS.assignments, id],
+    queryKey: assignmentKey(id),
     enabled: Number.isInteger(id) && id > 0,
     queryFn: async (): Promise<Assessment> => {
       const { data, error } = await api.GET('/api/v1/assessments/assessment/{id}/', { params: { path: { id } } });
@@ -178,8 +180,8 @@ export interface SittingPlace {
 
 /** Has the server mark one answer on a practice paper and send the question's solution; throws when it could not. */
 export function useAnswerPracticeQuestion() {
-  return useCallback(async ({ id, n, option, mode }: { id: number; n: number; option: number; mode: 'practice' | 'mock' }) => {
-    const { data, error } = await api.POST('/api/v1/learner/practice-papers/{id}/answers/', { params: { path: { id } }, body: { n, option, mode } });
+  return useCallback(async ({ id, n, answer, mode }: { id: number; n: number; answer: number | string; mode: 'practice' | 'mock' }) => {
+    const { data, error } = await api.POST('/api/v1/learner/practice-papers/{id}/answers/', { params: { path: { id } }, body: { n, ...(typeof answer === 'string' ? { text: answer } : { option: answer }), mode } });
     if (error || !data) fail(error, 'Could not mark this answer.');
     return data;
   }, []);
@@ -199,8 +201,11 @@ export function useStartMock() {
 export function useRecordPracticeAttempt() {
   const client = useQueryClient();
   return useCallback(
-    async ({ id, answers, flagged, ...rest }: { id: number; answers: Readonly<Record<number, number>>; completed: boolean; mode: 'practice' | 'mock' } & SittingPlace) => {
-      const body = { answers: { ...answers }, ...rest, ...(flagged ? { flagged: [...flagged] } : {}) };
+    async ({ id, answers, flagged, ...rest }: { id: number; answers: Readonly<Record<number, number | string>>; completed: boolean; mode: 'practice' | 'mock' } & SittingPlace) => {
+      const all = Object.entries(answers);
+      const chosen = Object.fromEntries(all.filter((a): a is [string, number] => typeof a[1] === 'number'));
+      const written = Object.fromEntries(all.filter((a): a is [string, string] => typeof a[1] === 'string'));
+      const body = { answers: chosen, written, ...rest, ...(flagged ? { flagged: [...flagged] } : {}) };
       const { data, error } = await api.POST('/api/v1/learner/practice-papers/{id}/attempts/', { params: { path: { id } }, body });
       if (error || !data) fail(error, 'Could not keep this attempt.');
       // The paper carries the sitting to pick up, so it is read again.

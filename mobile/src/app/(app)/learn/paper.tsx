@@ -7,16 +7,17 @@ import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-
 import { Icon } from '@/components/icon';
 import { Button, EmptyState, ErrorText, Loading, Screen, useContentWidth, useShell, usePageTitle } from '@/components/ui';
 import { UpgradeNote } from '@/features/access/UpgradeNote';
-import { Legend, NavGrid, NavStrip, Progress, SubmitButton } from '@/features/learner/exam/ExamNav';
+import { Legend, NavGrid, NavStrip, Progress, SubmitButton, WrittenNote } from '@/features/learner/exam/ExamNav';
 import { AnswerBox, BLUE, BODY, CheckAnswer, Crumbs, INK, leaveExam, ORANGE, QuestionBody, QuestionHead, RED, SectionTabs, TimerCard } from '@/features/learner/exam/ExamParts';
 import { SolutionTabs } from '@/features/learner/exam/ExamSolution';
 import { type Exam, type ExamState, type HeldResult, type MarkAnswer, type Solution, useExam } from '@/features/learner/exam/useExam';
 import { SittingChoice } from '@/features/learner/exam/SittingChoice';
-import { type Answers, type KeptAnswers, keptAnswersFrom, RETRY_MS } from '@/features/learner/exam/useMockAnswers';
-import { asMock, examFromPaper, openedAt, paperToOpen, solutionFrom } from '@/features/learner/exam/live-exam';
+import { type KeptAnswers, keptAnswersFrom, RETRY_MS } from '@/features/learner/exam/useMockAnswers';
+import { asMock, examFromPaper, openedAt, paperToOpen, solutionFrom, solutionsOpen } from '@/features/learner/exam/live-exam';
 import { type Filmed, isFilmed, walkthroughLabel, WalkthroughPlayer } from '@/features/learner/exam/Walkthrough';
 import { RefScale } from '@/features/public/home/RefScale';
 import { useAccess } from '@/lib/access/access-context';
+import type { Answers } from '@/lib/exam';
 import { API_URL } from '@/lib/api/client';
 import { type SittingPlace, useAnswerPracticeQuestion, usePracticePaper, usePracticePapers, useRecordPracticeAttempt, useStartMock } from '@/lib/learning/queries';
 import { mockData } from '@/lib/mock';
@@ -194,6 +195,7 @@ function Desktop({ exam, s, onExpand, keepFailed }: { exam: Exam; s: ExamState; 
         <NavGrid s={s} />
         <View style={styles.sideGap} />
         <Progress s={s} />
+        <WrittenNote s={s} />
         {keepFailed ? <KeepFailed mock={s.mock} /> : null}
         <View style={styles.submitPos}>
           <SubmitButton s={s} />
@@ -244,7 +246,8 @@ function Phone({ exam, s, onWatch, keepFailed }: { exam: Exam; s: ExamState; onW
         <View style={styles.phonePad}>
           <Text style={styles.autoTitle}>Auto-marking</Text>
           <AnswerBox s={s} phone />
-          <Text style={styles.phoneProgress}>{`${s.marks.answered} of ${s.total} answered${s.marked ? ` • ${s.marks.correct} correct • ${s.marks.incorrect} incorrect` : ''}`}</Text>
+          <Text style={styles.phoneProgress}>{`${s.marks.answered} of ${s.total} answered${s.marked && s.written === 0 ? ` • ${s.marks.correct} correct • ${s.marks.incorrect} incorrect` : ''}`}</Text>
+          <WrittenNote s={s} />
           <SubmitButton s={s} phone />
           {keepFailed ? <KeepFailed mock={s.mock} /> : null}
         </View>
@@ -270,6 +273,10 @@ function SampleSitting({ exam }: { exam: Exam }) {
   return <ExamView exam={mode === 'mock' ? asMock(fresh, SAMPLE_MINUTES * 60) : fresh} />;
 }
 
+/** How long after its opening time a set paper is read again, and the longest a timer can wait. */
+const OPENING_GRACE_MS = 1000;
+const LONGEST_TIMER_MS = 2 ** 31 - 1;
+
 /** The exam on a practice paper from the API: the one the address names, else the newest. */
 function LivePaper() {
   const { id, question } = useLocalSearchParams<{ id?: string; question?: string }>();
@@ -286,9 +293,20 @@ function LivePaper() {
   const exam = useMemo(() => {
     if (!data || !sitting) return null;
     const read = openedAt(examFromPaper(data, API_URL), question);
-    return sitting.seconds === undefined ? read : asMock(read, sitting.seconds, data.set?.solutions_open_on);
+    return sitting.seconds === undefined ? read : asMock(read, sitting.seconds, solutionsOpen(data.set));
   }, [data, sitting, question]);
   const paperId = data?.id;
+  const opensOn = data ? solutionsOpen(data.set) : null;
+  // A set paper that isn't open yet is read again as it opens, so the learner waiting for it can start.
+  const work = data?.set?.assignment;
+  const opensAt = work && !work.open && !work.sat ? work.opens_at : null;
+  const { refetch } = paper;
+  useEffect(() => {
+    const wait = opensAt ? Date.parse(opensAt) - Date.now() + OPENING_GRACE_MS : 0;
+    if (!opensAt || wait > LONGEST_TIMER_MS) return;
+    const id = setTimeout(() => void refetch(), Math.max(OPENING_GRACE_MS, wait));
+    return () => clearTimeout(id);
+  }, [opensAt, refetch]);
   const mode = sitting?.mode ?? 'practice';
   const answer = useAnswerPracticeQuestion();
   const copy = useDeviceCopy(`paper.${open ?? 0}`, keptAnswersFrom);
@@ -299,19 +317,19 @@ function LivePaper() {
             const kept = await record({ id: paperId, answers, completed, mode, ...place });
             return {
               solutions: kept.solutions.map((x) => ({ n: x.n, solution: solutionFrom(x.solution) })),
-              answers: kept.answers,
-              held: kept.solutions_open_on && kept.correct !== null ? { correct: kept.correct, opensOn: kept.solutions_open_on } : null,
+              answers: { ...kept.answers, ...kept.written },
+              held: kept.solutions_open_on && kept.correct !== null ? { correct: kept.correct, opensOn: opensOn ?? kept.solutions_open_on } : null,
             };
           }
         : undefined,
-    [paperId, record, mode],
+    [paperId, record, mode, opensOn],
   );
   const markAnswer = useMemo<MarkAnswer | undefined>(
     () =>
       paperId
-        ? async (n, option) => {
-            const marked = await answer({ id: paperId, n, option, mode });
-            return { option: marked.option, solution: marked.solution ? solutionFrom(marked.solution) : null };
+        ? async (n, given) => {
+            const marked = await answer({ id: paperId, n, answer: given, mode });
+            return { answer: marked.text ?? marked.option ?? given, solution: marked.solution ? solutionFrom(marked.solution) : null };
           }
         : undefined,
     [paperId, answer, mode],
@@ -322,6 +340,7 @@ function LivePaper() {
         title={data.heading}
         minutes={data.minutes}
         questions={data.questions.length}
+        written={data.questions.filter((q) => q.kind === 'written').length}
         sample={data.label === 'sample'}
         set={data.set}
         busy={startMock.isPending}
@@ -354,7 +373,7 @@ function LivePaper() {
  * Keeps an attempt in the learner's practice history, with where they were when left part-way, and returns the
  * solutions it opens (every question's once submitted, or only the marks where they wait for a day); throws when it could not.
  */
-type Keep = (answers: Readonly<Record<number, number>>, completed: boolean, place?: SittingPlace) => Promise<{ solutions: readonly { n: number; solution: Solution }[]; answers: Answers; held: HeldResult | null }>;
+type Keep = (answers: Answers, completed: boolean, place?: SittingPlace) => Promise<{ solutions: readonly { n: number; solution: Solution }[]; answers: Answers; held: HeldResult | null }>;
 
 /**
  * Keeps the attempt: once when the paper is submitted or the clock runs out, and as an unfinished attempt

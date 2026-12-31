@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { MAIN_ID } from '@/components/shell/skip-target';
 import { Button, ErrorText, Loading, Type } from '@/components/ui';
 import { Maple, Space } from '@/constants/maple';
+import { SetPaperWork } from '@/features/learner/exam/SetPaperWork';
 import { unsentDraftFrom } from '@/features/learner/work/useAutosave';
 import { useAssignmentWork, useWorkActions } from '@/features/learner/work/work-live';
 import { useSampleWork } from '@/features/learner/work/work-sample';
@@ -18,6 +19,13 @@ function LiveWorkspace({ id }: { id: string }) {
   const { data, error, isFetching, refetch } = useAssignmentWork(id);
   const actions = useWorkActions(id);
   const copy = useDeviceCopy(`assignment.${id}`, unsentDraftFrom);
+  if (data?.paper) {
+    return (
+      <View style={styles.state} role="main" nativeID={MAIN_ID}>
+        <SetPaperWork work={data} paper={data.paper} />
+      </View>
+    );
+  }
   if (data && copy) return <WorkspacePage key={id} work={data} actions={actions} copy={copy} />;
   return (
     <View style={styles.state} role="main" nativeID={MAIN_ID}>
