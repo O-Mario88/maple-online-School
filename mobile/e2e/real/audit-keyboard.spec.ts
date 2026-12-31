@@ -16,6 +16,8 @@ import served from './served.json';
 
 const TAB_STOPS = 40;
 const TRAP_PRESSES = 4;
+/** How long a control may take to drop its focused look: read at once, many still show it and seem not to change. */
+const LOOK_SETTLES_MS = 500;
 
 interface Stop {
   name: string;
@@ -24,18 +26,23 @@ interface Stop {
 
 /** The focused element's name and whether focus changed how it looks. */
 function focusedStop(page: Page): Promise<Stop | null> {
-  return page.evaluate(() => {
+  return page.evaluate(async (settles) => {
     const el = document.activeElement as HTMLElement | null;
     if (!el || el === document.body) return null;
     const look = (s: CSSStyleDeclaration) =>
       [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow, s.borderColor, s.backgroundColor, s.textDecorationLine].join('|');
     const focused = look(getComputedStyle(el));
     el.blur();
-    const plain = look(getComputedStyle(el));
+    const until = performance.now() + settles;
+    let plain = look(getComputedStyle(el));
+    while (plain === focused && performance.now() < until) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      plain = look(getComputedStyle(el));
+    }
     el.focus({ preventScroll: true });
     const name = (el.getAttribute('aria-label') ?? el.innerText ?? el.tagName).trim().replace(/\s+/g, ' ').slice(0, 40);
     return { name: `${el.tagName.toLowerCase()}:${name}`, changed: focused !== plain };
-  });
+  }, LOOK_SETTLES_MS);
 }
 
 /** Controls, landmarks (1.3.1, 2.4.1), a skip link (2.4.1) and h1s on the page. */

@@ -33,6 +33,14 @@ func TestSharedCheckoutConcernsAndClassroom(t *testing.T) {
 		t.Fatalf("seed classroom: %v", err)
 	}
 
+	// Where payments are real, nobody was asked for this money, so no receipt says it came.
+	if code, body := w.Call(userID, http.MethodPost, pathSharedCheckout+"pay/", map[string]any{
+		"payment_method": "MTN MoMo", "phone_number": "0772123456",
+	}); code != http.StatusServiceUnavailable || body["code"] != "no_provider" {
+		t.Fatalf("paying with no provider = %d %v, want 503 no_provider", code, body)
+	}
+	h.WithTestPayments(true)
+
 	// 1. Checkout GET + POST pay (verifying client-supplied price_ugx cannot tamper with authoritative server price)
 	code, body := w.Call(userID, http.MethodGet, pathSharedCheckout, nil)
 	if code != http.StatusOK || body["item"] == "" {

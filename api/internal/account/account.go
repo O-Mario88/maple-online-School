@@ -86,6 +86,8 @@ type Handler struct {
 	requireUser func(http.Handler) http.Handler
 	// squadChat is whether learners may write in a study squad at all; off until WithSquadChat turns it on.
 	squadChat bool
+	// testPayments is whether money is simulated here; off until WithTestPayments turns it on.
+	testPayments bool
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
@@ -96,6 +98,13 @@ func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler)
 // writing to each other, so it opens only where the people who look after a squad can read it.
 func (h *Handler) WithSquadChat(open bool) *Handler {
 	h.squadChat = open
+	return h
+}
+
+// WithTestPayments lets the shared checkout finish without a provider, where every payment is simulated. Elsewhere it
+// refuses: it asks nobody for the money, so it must not say that it came.
+func (h *Handler) WithTestPayments(on bool) *Handler {
+	h.testPayments = on
 	return h
 }
 

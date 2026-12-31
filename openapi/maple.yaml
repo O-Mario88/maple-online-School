@@ -21689,6 +21689,7 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/AccountCheckoutOrderRecord" } } }
         "400": { description: "Send a valid checkout payment payload. (invalid_json); Enter your mobile money phone number. (missing_phone)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "503": { description: "No payment provider is connected, so nothing was charged. (no_provider)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/shared/concerns/:
     get:
       summary: "The safety concerns the signed-in person has reported, and the kinds they may report"

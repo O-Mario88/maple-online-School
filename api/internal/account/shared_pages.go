@@ -162,6 +162,10 @@ func (h *Handler) getSharedCheckout(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) postSharedCheckoutPay(w http.ResponseWriter, r *http.Request) {
 	user := identity.UserFrom(r.Context())
+	if !h.testPayments {
+		httpx.WriteError(w, http.StatusServiceUnavailable, "no_provider", "Paying here isn't connected yet. Nothing was charged.")
+		return
+	}
 	var in CheckoutPayInput
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid_json", "Send a valid checkout payment payload.")

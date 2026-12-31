@@ -130,11 +130,15 @@ The second row is lower because a new case was mostly written down when somethin
 | `npx expo lint` | passes |
 | `npm test -- --runInBand` | 4,390 pass |
 | `npm run check:no-mock` | passes |
-| `npm run test:real` | 53 pass, 4 skipped, none fail, in 3 hours 36 minutes on `af78be10`. The four skipped are the keyboard check and three widths, which run only with `AUDIT_EXTRA=1` |
+| `npm run test:real` | 53 pass, 4 skipped, none fail, in 3 hours 36 minutes on `af78be10`. The four skipped are the keyboard check and three widths, which run only with `AUDIT_EXTRA=1`. Run on 31 December on the corrected build, all four pass: nothing scrolls sideways or collapses at 320, 360 or 1024 sideways, and on 87 pages the keyboard is never trapped and every stop shows its ring |
 | `npm run test:nav` | on `52c53236`: 61 pass, 418 skipped, 16 fail. All 16 are the pictures below |
 | `npm run test:visual` | on `52c53236`: 8 pass, 16 fail. Each was looked at: 15 are changes Edwin approved since the picture was taken, and one was a real fault, the four tiles of the teacher's phone home in one long column. It is fixed (`3cd17958`). On 31 December the 16 pictures were taken again and looked at, and all 24 pass |
 
 These suites pass and the journey still fails. They test parts, and most faults lie between the parts.
+
+## Found after the retest
+
+On 31 December, `POST /api/v1/learner/billing/payments/`, which no page uses, gave a learner any paid plan or tutoring credits and recorded the money as received, though no provider had been asked, even with test payments off. The shared checkout likewise recorded an order as completed. This would be a P0. The first is removed (Billing pays through `/api/v1/access/pass/`, which waits for the provider's signed answer), the second now refuses unless test payments are on, and a test keeps every other package from recording a plan as paid. The audit missed it because it followed the pages and the described addresses: 19 addresses the server answered were missing from `openapi/maple.yaml`, seven of them these billing ones. The code of the other 12 was read on 31 December: ten check who is asking, one gives out only cover pictures, and one always answers that meeting links aren't set up.
 
 ## What was left out, and why
 
