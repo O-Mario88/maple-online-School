@@ -5,7 +5,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/nextsteps"
 )
 
 func ids(refs []rankedRef) []string {
@@ -55,5 +58,22 @@ func TestTheRankerUsesTheAnalyticsRulesAndFallsBackWhenTheyAreDown(t *testing.T)
 	got, how = NewRanker(srv.URL).Rank(context.Background(), cands)
 	if how != "rules-fallback" || got.Next.ID != "a" {
 		t.Errorf("an outage falls back to the stable order: %s %+v", how, got.Next)
+	}
+}
+
+// Maple's own suggestions never come before what a teacher chose, even a teacher's optional challenge, and keep the order
+// the learner's needs put them in.
+func TestWhatMapleSuggestsFollowsWhatATeacherSetInTheOrderOfNeed(t *testing.T) {
+	items := append([]planItem{{ID: "rec-1", Purpose: "challenge", EffortMinutes: 60, Source: "teacher", Resource: map[string]any{}, Teachers: []teacherRef{{ID: 4}}}},
+		suggestions([]nextsteps.Step{
+			{OutcomeID: 9, Title: "Try: Water", Minutes: 40}, {OutcomeID: 2, Title: "Set by a teacher", Set: true}, {TopicID: 3, Title: "Practise: Ratio", Minutes: 15},
+		})...)
+	got := fallback(candidates(items))
+	if got.Next == nil || got.Next.ID != "rec-1" || !slices.Equal(ids(got.Alternatives), []string{"need-outcome-9", "need-topic-3"}) {
+		t.Errorf("order = %+v", got)
+	}
+	cands := candidates(items)
+	if first, second := *cands[1].Features["skill_fit"], *cands[2].Features["skill_fit"]; first <= second || first > 1 || second < 0 {
+		t.Errorf("the greater need fits better: %v, then %v", first, second)
 	}
 }

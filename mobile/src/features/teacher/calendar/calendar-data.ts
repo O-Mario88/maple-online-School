@@ -8,6 +8,8 @@ import type { components } from '@/lib/api/schema';
 import { ICON_NAMES, type IconName } from '@/lib/icons';
 import { type CalendarCategory, type CalendarSlot, formatHourLabel } from '@/lib/teacher-calendar';
 
+import type { LiveClass, TeacherClass } from './live-class';
+
 const KNOWN_ICONS: ReadonlySet<string> = new Set(ICON_NAMES);
 
 export type ApiTeacherCalendar = components['schemas']['TeacherCalendar'];
@@ -30,6 +32,8 @@ export interface CalendarEvent extends CalendarSlot {
   meetingLink: string;
   startsAtISO: string;
   icon: IconName;
+  /** The live class it is, where it is one of the teacher's classes'. */
+  live?: LiveClass;
 }
 
 export interface CalendarUpcoming {
@@ -75,6 +79,8 @@ export interface TeacherCalendarData {
   upcoming: readonly CalendarUpcoming[];
   meetingLinks: readonly CalendarMeetingLink[];
   recurringRules: readonly CalendarRecurring[];
+  /** The teacher's classes, for which a live class can be planned; the design's sample has none. */
+  classes: readonly TeacherClass[];
 }
 
 export interface CategoryStyle {
@@ -88,7 +94,7 @@ export interface CategoryStyle {
 
 export const CALENDAR_CATEGORIES: readonly CategoryStyle[] = [
   { key: 'school', label: 'School Classes', shortLabel: 'Classes', accent: Maple.blue, soft: Maple.blueSoft, icon: 'book' },
-  { key: 'tutoring', label: 'Private Tutoring', shortLabel: 'Tutoring', accent: Palette.orange600, soft: Palette.orange100, icon: 'person' },
+  { key: 'tutoring', label: 'Private Tutoring', shortLabel: 'Tutoring', accent: Palette.orange700, soft: Palette.orange100, icon: 'person' },
   { key: 'instant', label: 'Instant Help', shortLabel: 'Instant Help', accent: Maple.successText, soft: Maple.successSoft, icon: 'bolt' },
   { key: 'tasks', label: 'My Tasks', shortLabel: 'Tasks', accent: Categorical.teal, soft: Palette.teal100b, icon: 'clipboard' },
   { key: 'content', label: 'Content Creation', shortLabel: 'Content', accent: Maple.errorText, soft: Maple.errorSoft, icon: 'play' },
@@ -242,6 +248,7 @@ export function calendarFromApi(api: ApiTeacherCalendar, now: Date = new Date())
       phoneTitle: ev.subtitle ? `${ev.title} ${ev.subtitle}` : ev.title,
       category: cat,
       icon: KNOWN_ICONS.has(ev.icon) ? (ev.icon as IconName) : (CATEGORY_MAP[cat]?.icon ?? 'calendar'),
+      live: ev.live ? { session: ev.live.session, title: ev.live.title, className: ev.live.class_name, learners: ev.live.learners } : undefined,
     });
   }
 
@@ -260,6 +267,7 @@ export function calendarFromApi(api: ApiTeacherCalendar, now: Date = new Date())
       bufferMinutes: api.settings.buffer_minutes,
     },
     events,
+    classes: api.classes,
     upcoming: api.upcoming.map((u) => ({
       id: u.id,
       title: upcomingTitle(u.title, u.subtitle),
@@ -357,5 +365,6 @@ export function calendarFromSample(sample: SampleCalendarInput): TeacherCalendar
     })),
     meetingLinks: sample.meetingLinks,
     recurringRules: sample.recurringRules,
+    classes: [],
   };
 }

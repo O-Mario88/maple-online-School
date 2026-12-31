@@ -51,6 +51,9 @@ func TestTheSampleExamBecomesAPracticePaper(t *testing.T) {
 	if q1.N != 1 || q1.Answer != 1 || q1.Domain != "knowledge" || q1.FigureAsset.Valid || q1.Summary != "15% of 80 is 12." || len(q1.Options) != 4 {
 		t.Errorf("question 1: %+v", q1)
 	}
+	if q1.Kind != "choice" || q1.Marks != 1 || string(q1.Guide) != "[]" {
+		t.Errorf("a multiple-choice question for one mark, with no marking guide: %q %d %s", q1.Kind, q1.Marks, q1.Guide)
+	}
 	if !q2.FigureAsset.Valid || q2.FigureAsset.String != "past-papers/exam-diagram.png" || q2.FigureLabel != "Right-angled triangle ABC" {
 		t.Errorf("question 2's figure as a site image: %+v", q2)
 	}

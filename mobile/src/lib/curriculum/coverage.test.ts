@@ -45,6 +45,7 @@ const outcome = (over: Partial<OutcomeCoverage> = {}): OutcomeCoverage => ({
   learners_with_evidence: 0,
   needs_review: false,
   missing: true,
+  covered: false,
   ...over,
 });
 
@@ -87,7 +88,8 @@ describe('curriculum coverage', () => {
     expect(outcomeLine(outcome())).toBe('Nothing teaches, practises or assesses it yet');
     expect(outcomeBadge(outcome({ needs_review: true }))).toEqual({ label: 'Missing', tone: 'danger' });
     expect(outcomeBadge(outcome({ missing: false, needs_review: true, resources: 1 }))).toEqual({ label: 'Needs review', tone: 'warning' });
-    expect(outcomeBadge(outcome({ missing: false, resources: 1 }))).toEqual({ label: 'Covered', tone: 'good' });
+    expect(outcomeBadge(outcome({ missing: false, assessments: 1 }))).toEqual({ label: 'Partially covered', tone: 'info' });
+    expect(outcomeBadge(outcome({ missing: false, resources: 1, practice: 1, assessments: 1, covered: true }))).toEqual({ label: 'Covered', tone: 'good' });
   });
 
   it('asks for a reason the server accepts', () => {

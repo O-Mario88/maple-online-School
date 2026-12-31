@@ -170,6 +170,16 @@ func TestATeacherRunsTheMembersOfASquad(t *testing.T) {
 	if code, body := r.post(r.teacher, map[string]any{"role": "Analyst"}, "members/", r.joel, "/role/"); code != http.StatusOK {
 		t.Errorf("giving a role = %d %v", code, body)
 	}
+	told := r.w.Notes(r.joel, "study")
+	r.post(r.teacher, map[string]any{"role": "Analyst"}, "members/", r.joel, "/role/")
+	r.post(r.teacher, map[string]any{"role": "Coordinator"}, "members/", r.joel, "/role/")
+	if n := r.w.Notes(r.joel, "study") - told; n != 1 {
+		t.Errorf("the same role again and then a new one told the learner %d times, want once", n)
+	}
+	_, seen := r.w.Call(r.joel, http.MethodGet, "/api/v1/learner/squads/", nil)
+	if !strings.Contains(fmt.Sprint(seen), "Coordinator") {
+		t.Errorf("no page of the learner's shows their role: %v", seen)
+	}
 	if code, _ := r.post(r.teacher, map[string]any{"role": "Boss"}, "members/", r.joel, "/role/"); code != http.StatusBadRequest {
 		t.Errorf("a role nobody has = %d, want 400", code)
 	}
@@ -189,8 +199,8 @@ func TestATeacherRunsTheMembersOfASquad(t *testing.T) {
 	joel := byID(r.read(r.teacher)["members"], "learner_id", r.joel)
 	// Three whole days after today, so a day's mute given in the evening is still a day.
 	last := time.Now().In(eastAfrica).AddDate(0, 0, 3).Format(time.DateOnly)
-	if joel["role"] != "Analyst" || joel["muted_until"] != last {
-		t.Errorf("the member = %v, want the Analyst muted until %s", joel, last)
+	if joel["role"] != "Coordinator" || joel["muted_until"] != last {
+		t.Errorf("the member = %v, want the Coordinator muted until %s", joel, last)
 	}
 	if code, _ := r.post(r.teacher, map[string]any{"days": 2}, "members/", r.joel, "/mute/"); code != http.StatusBadRequest {
 		t.Errorf("muting for two days = %d, want 400", code)

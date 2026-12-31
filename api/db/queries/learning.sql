@@ -4,7 +4,8 @@
 -- they hold an ACTIVE membership. An assignment belongs to its author's
 -- schools; a submission or grade is visible to staff only when both the
 -- assignment's author and the student are active in one of the staff
--- member's schools.
+-- member's schools, and the work is theirs to open: they set it, teach its
+-- subject to the learner's class, or lead the school (staff_opens_assessment).
 
 -- name: ActiveSchoolIDs :many
 SELECT DISTINCT institution_id
@@ -18,80 +19,60 @@ WHERE user_id = $1
   AND status = 'active'
   AND role = ANY(sqlc.arg(staff_roles)::text[]);
 
--- Staff see their own work and their schools' work; a learner (or a parent, for their children) sees
--- only work set for a class they are enrolled in, or a class space they joined (assessment_classes).
+-- Staff see their own work, and what others published for the classes they teach or the school they lead; a learner (or a parent, for their children) sees
+-- only work set for a class they are enrolled in or a class space they joined, and what they handed in (learner_work).
 -- name: CountVisibleAssessments :one
 SELECT count(*)
 FROM assessments_assessment a
 WHERE ((NOT sqlc.arg(as_learner)::boolean
-         AND (a.created_by_id = sqlc.arg(viewer_id)
-              OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
-                         WHERE m.user_id = a.created_by_id AND m.status = 'active'
-                           AND m.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))))
+         AND (a.created_by_id = sqlc.arg(viewer_id)::bigint
+              OR (a.is_published AND staff_opens_assessment(sqlc.arg(viewer_id)::bigint, a.id, NULL, sqlc.arg(leader_roles)::text[]))))
        OR (sqlc.arg(as_learner)::boolean
-         AND EXISTS (SELECT 1 FROM assessment_classes t
-                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
-                     WHERE t.assessment_id = a.id
-                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
-                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
-                                      AND e.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))
-                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
-                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))))))
-  AND (NOT sqlc.arg(published_only)::boolean OR a.is_published)
-  AND (NOT sqlc.arg(mine_only)::boolean OR a.created_by_id = sqlc.arg(viewer_id));
+         AND a.id IN (SELECT w.assessment_id FROM learner_work(sqlc.arg(learner_ids)::bigint[]) w)))
+  AND (NOT sqlc.arg(published_only)::boolean OR a.is_published OR sqlc.arg(as_learner)::boolean AND learner_work_shown(a.id, sqlc.arg(learner_ids)::bigint[]))
+  AND (NOT sqlc.arg(mine_only)::boolean OR a.created_by_id = sqlc.arg(viewer_id)::bigint);
 
 -- name: ListVisibleAssessments :many
 SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_published,
        a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at,
-       a.builder_config
+       a.builder_config, a.withdrawn_at
 FROM assessments_assessment a
 WHERE ((NOT sqlc.arg(as_learner)::boolean
-         AND (a.created_by_id = sqlc.arg(viewer_id)
-              OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
-                         WHERE m.user_id = a.created_by_id AND m.status = 'active'
-                           AND m.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))))
+         AND (a.created_by_id = sqlc.arg(viewer_id)::bigint
+              OR (a.is_published AND staff_opens_assessment(sqlc.arg(viewer_id)::bigint, a.id, NULL, sqlc.arg(leader_roles)::text[]))))
        OR (sqlc.arg(as_learner)::boolean
-         AND EXISTS (SELECT 1 FROM assessment_classes t
-                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
-                     WHERE t.assessment_id = a.id
-                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
-                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
-                                      AND e.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))
-                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
-                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))))))
-  AND (NOT sqlc.arg(published_only)::boolean OR a.is_published)
-  AND (NOT sqlc.arg(mine_only)::boolean OR a.created_by_id = sqlc.arg(viewer_id))
+         AND a.id IN (SELECT w.assessment_id FROM learner_work(sqlc.arg(learner_ids)::bigint[]) w)))
+  AND (NOT sqlc.arg(published_only)::boolean OR a.is_published OR sqlc.arg(as_learner)::boolean AND learner_work_shown(a.id, sqlc.arg(learner_ids)::bigint[]))
+  AND (NOT sqlc.arg(mine_only)::boolean OR a.created_by_id = sqlc.arg(viewer_id)::bigint)
 ORDER BY a.created_at DESC, a.id DESC
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 
 -- name: GetVisibleAssessment :one
 SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_published,
        a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at,
-       a.builder_config
+       a.builder_config, a.withdrawn_at
 FROM assessments_assessment a
 WHERE a.id = sqlc.arg(id)
   AND ((NOT sqlc.arg(as_learner)::boolean
-         AND (a.created_by_id = sqlc.arg(viewer_id)
-              OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
-                         WHERE m.user_id = a.created_by_id AND m.status = 'active'
-                           AND m.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))))
+         AND (a.created_by_id = sqlc.arg(viewer_id)::bigint
+              OR (a.is_published AND staff_opens_assessment(sqlc.arg(viewer_id)::bigint, a.id, NULL, sqlc.arg(leader_roles)::text[]))))
        OR (sqlc.arg(as_learner)::boolean
-         AND EXISTS (SELECT 1 FROM assessment_classes t
-                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
-                     WHERE t.assessment_id = a.id
-                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
-                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
-                                      AND e.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))
-                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
-                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))))))
-  AND (NOT sqlc.arg(published_only)::boolean OR a.is_published);
+         AND a.id IN (SELECT w.assessment_id FROM learner_work(sqlc.arg(learner_ids)::bigint[]) w)))
+  AND (NOT sqlc.arg(published_only)::boolean OR a.is_published OR sqlc.arg(as_learner)::boolean AND learner_work_shown(a.id, sqlc.arg(learner_ids)::bigint[]));
+
+-- name: GetOwnAssessment :one
+SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_published,
+       a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at,
+       a.builder_config, a.withdrawn_at
+FROM assessments_assessment a
+WHERE a.id = sqlc.arg(id) AND a.created_by_id = sqlc.arg(author);
 
 -- name: CreateAssessment :one
 INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published, created_by_id, created_at, due_at, builder_config)
 VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8, $9)
 RETURNING id, title, instructions, type, source, max_score, is_published,
           created_at, created_by_id, target_group_id, term_id, topic_id, window_id, due_at,
-          builder_config;
+          builder_config, withdrawn_at;
 
 -- name: CountOwnClassSpaces :one
 SELECT count(*)
@@ -151,7 +132,8 @@ WHERE EXISTS (SELECT 1 FROM institutions_institutionmembership ma
                 AND ma.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))
   AND EXISTS (SELECT 1 FROM institutions_institutionmembership ms
               WHERE ms.user_id = s.student_id AND ms.status = 'active'
-                AND ms.institution_id = ANY(sqlc.arg(school_ids)::bigint[]));
+                AND ms.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))
+  AND staff_opens_assessment(sqlc.arg(viewer_id)::bigint, a.id, s.student_id, sqlc.arg(leader_roles)::text[]);
 
 -- name: ListStaffSubmissions :many
 SELECT s.id, s.assessment_id, s.student_id, s.status, s.submitted_at, s.answers_data, s.total_score,
@@ -165,6 +147,7 @@ WHERE EXISTS (SELECT 1 FROM institutions_institutionmembership ma
   AND EXISTS (SELECT 1 FROM institutions_institutionmembership ms
               WHERE ms.user_id = s.student_id AND ms.status = 'active'
                 AND ms.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))
+  AND staff_opens_assessment(sqlc.arg(viewer_id)::bigint, a.id, s.student_id, sqlc.arg(leader_roles)::text[])
 ORDER BY s.submitted_at DESC NULLS LAST, s.id DESC
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 
@@ -193,13 +176,22 @@ WHERE s.id = sqlc.arg(submission_id)
                 AND ma.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))
   AND EXISTS (SELECT 1 FROM institutions_institutionmembership ms
               WHERE ms.user_id = s.student_id AND ms.status = 'active'
-                AND ms.institution_id = ANY(sqlc.arg(school_ids)::bigint[]));
+                AND ms.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))
+  AND staff_opens_assessment(sqlc.arg(viewer_id)::bigint, a.id, s.student_id, sqlc.arg(leader_roles)::text[]);
+
+-- name: LockSubmission :exec
+-- Marks for one hand-in are saved one at a time, so each reads the mark before it.
+SELECT 1 FROM assessments_submission WHERE id = $1 FOR UPDATE;
 
 -- name: UpsertGrade :one
-INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at)
-VALUES ($1, $2, $3, now())
+-- A new score given here has no rubric behind it, so the marks and levels by criterion of the old one go with it to mark_history.
+INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at, marked_by_id, change_reason)
+VALUES ($1, $2, $3, now(), $4, $5)
 ON CONFLICT (submission_id) DO UPDATE
-  SET score = EXCLUDED.score, teacher_feedback = EXCLUDED.teacher_feedback, graded_at = now()
+  SET score = EXCLUDED.score, teacher_feedback = EXCLUDED.teacher_feedback, graded_at = now(), marked_by_id = EXCLUDED.marked_by_id,
+      change_reason = EXCLUDED.change_reason,
+      rubric_scores = CASE WHEN grading_graderecord.score = EXCLUDED.score THEN grading_graderecord.rubric_scores ELSE '{}' END,
+      rubric_levels = CASE WHEN grading_graderecord.score = EXCLUDED.score THEN grading_graderecord.rubric_levels ELSE '{}' END
 RETURNING id, submission_id, score, teacher_feedback, graded_at, (xmax = 0) AS created;
 
 -- name: MarkSubmissionGraded :exec
@@ -232,7 +224,8 @@ WHERE EXISTS (SELECT 1 FROM institutions_institutionmembership ma
                 AND ma.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))
   AND EXISTS (SELECT 1 FROM institutions_institutionmembership ms
               WHERE ms.user_id = s.student_id AND ms.status = 'active'
-                AND ms.institution_id = ANY(sqlc.arg(school_ids)::bigint[]));
+                AND ms.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))
+  AND staff_opens_assessment(sqlc.arg(viewer_id)::bigint, a.id, s.student_id, sqlc.arg(leader_roles)::text[]);
 
 -- name: ListStaffGrades :many
 SELECT g.id, g.submission_id, g.score, g.teacher_feedback, g.graded_at,
@@ -247,5 +240,27 @@ WHERE EXISTS (SELECT 1 FROM institutions_institutionmembership ma
   AND EXISTS (SELECT 1 FROM institutions_institutionmembership ms
               WHERE ms.user_id = s.student_id AND ms.status = 'active'
                 AND ms.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))
+  AND staff_opens_assessment(sqlc.arg(viewer_id)::bigint, a.id, s.student_id, sqlc.arg(leader_roles)::text[])
 ORDER BY g.graded_at DESC, g.id DESC
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
+
+-- name: SetAssessmentTopic :execrows
+-- The topic of the curriculum the work is for.
+UPDATE assessments_assessment SET topic_id = t.id
+FROM curriculum_topic t
+WHERE assessments_assessment.id = sqlc.arg(assessment_id) AND t.id = sqlc.arg(topic) AND curriculum_topic_in_use(t.id);
+
+-- name: AddAssessmentOutcomes :execrows
+-- Only outcomes of the work's own topic; the caller compares how many went in.
+INSERT INTO assessment_outcomes (assessment_id, competency_id)
+SELECT a.id, c.id
+FROM assessments_assessment a
+JOIN curriculum_topiccompetency c ON c.topic_id = a.topic_id
+WHERE a.id = sqlc.arg(assessment_id) AND c.id = ANY(sqlc.arg(outcomes)::bigint[]) AND curriculum_outcome_in_use(c.id);
+
+-- name: AddAssessmentRubricLine :exec
+INSERT INTO assessment_rubric_lines (assessment_id, position, name, description, weight, levels, competency_id)
+VALUES (sqlc.arg(assessment_id), sqlc.arg(position), sqlc.arg(name), sqlc.arg(description), sqlc.arg(weight), sqlc.arg(levels), sqlc.narg(competency_id));
+
+-- name: SetAssessmentTerm :one
+UPDATE assessments_assessment SET term_id = assessment_term(id) WHERE id = $1 RETURNING term_id;

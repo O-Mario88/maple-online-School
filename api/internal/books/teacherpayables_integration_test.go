@@ -37,6 +37,19 @@ func payablesTeacher(t *testing.T, w *testkit.World, admin, teacher int64) map[s
 	return nil
 }
 
+// kampalaNow is the time in Uganda, whose days, months and years the books keep.
+func kampalaNow() time.Time { return time.Now().In(time.FixedZone("EAT", 3*3600)) }
+
+// yesterdayThisYear is a day ago or, on New Year's Day, the start of the year: this year's figures count it.
+func yesterdayThisYear() time.Time {
+	now := kampalaNow()
+	newYear := time.Date(now.Year(), time.January, 1, 0, 0, 0, 0, now.Location())
+	if day := now.AddDate(0, 0, -1); day.After(newYear) {
+		return day
+	}
+	return newYear
+}
+
 // payableTeacher is a teacher who earned the amounts given (yesterday), was paid paid, and is paid by method
 // (mtn or bank, or none).
 func payableTeacher(t *testing.T, w *testkit.World, earned []int64, paid int64, method string) int64 {
@@ -47,13 +60,13 @@ func payableTeacher(t *testing.T, w *testkit.World, earned []int64, paid int64, 
 	ctx := t.Context()
 	for _, n := range earned {
 		if _, err := w.Pool.Exec(ctx, `INSERT INTO teacher_earning_records (teacher_id, source_type, description, amount_minor, status, earned_at)
-			VALUES ($1, 'marketplace_class', 'Algebra class', $2, 'completed', now() - interval '1 day')`, teacher, n); err != nil {
+			VALUES ($1, 'marketplace_class', 'Algebra class', $2, 'completed', $3)`, teacher, n, yesterdayThisYear()); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if paid > 0 {
 		if _, err := w.Pool.Exec(ctx, `INSERT INTO teacher_payout_requests (teacher_id, provider, destination, amount_minor, reference, created_at)
-			VALUES ($1, 'mtn', '+256700000009', $2, 'PAY-TEST', now() - interval '1 day')`, teacher, paid); err != nil {
+			VALUES ($1, 'mtn', '+256700000009', $2, 'PAY-TEST', $3)`, teacher, paid, yesterdayThisYear()); err != nil {
 			t.Fatal(err)
 		}
 	}

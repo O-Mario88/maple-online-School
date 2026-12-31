@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
   linkText: { fontSize: 16, fontWeight: '700', color: Maple.blue },
   batches: { gap: 14, paddingBottom: 14 },
   batchHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' },
-  batchTitle: { flexDirection: 'row', alignItems: 'baseline', gap: 14 },
+  batchTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 14 },
   bigTitle: { fontSize: 26, fontWeight: '800', color: NAVY, letterSpacing: -0.3 },
   unit: { fontSize: 14, color: BODY },
   tools: { flexDirection: 'row', alignItems: 'center', gap: 12 },

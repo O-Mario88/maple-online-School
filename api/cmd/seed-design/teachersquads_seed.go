@@ -226,6 +226,7 @@ func (a *activityPageSeed) teacherSquads() error {
 	return steps(
 		a.squadRoles,
 		func() error { return a.squadMessages(days, cases) },
+		func() error { return a.squadRequests(days) },
 		func() error { return a.squadLibrary(days) },
 		func() error { return a.squadProjects(days) },
 		func() error { return a.squadChecks(days) },
@@ -275,6 +276,30 @@ func (a *activityPageSeed) squadMessages(days sampleDays, cases map[string]int64
 				if cases[c.ID], err = a.squadCase(c, slug, a.people[said[i-1].By].id, id, at.Add(time.Minute)); err != nil {
 					return fmt.Errorf("the case %s: %w", c.ID, err)
 				}
+			}
+		}
+	}
+	return nil
+}
+
+// squadRequests has each learner who asks to join a squad do so, at the time drawn.
+func (a *activityPageSeed) squadRequests(days sampleDays) error {
+	for _, q := range a.squads.Squads {
+		for _, one := range a.squads.Rooms[q.ID].Asking {
+			var slug string
+			if err := a.s.pool.QueryRow(a.s.ctx, `SELECT slug FROM study_squads WHERE id = $1`, a.squadIDs[q.ID]).Scan(&slug); err != nil {
+				return fmt.Errorf("the address of %s: %w", q.Name, err)
+			}
+			at, err := days.clock(a.squads.Today, one.Time)
+			if err != nil {
+				return err
+			}
+			learner := a.people[one.By].id
+			if _, err := a.p.call(learner, http.MethodPut, "/api/v1/learner/squads/"+slug+"/ask/", map[string]any{"asking": true}, 0, http.StatusOK); err != nil {
+				return fmt.Errorf("%s asks to join %s: %w", one.By, q.Name, err)
+			}
+			if err := a.s.exec(`UPDATE study_squad_join_requests SET asked_at = $3 WHERE squad_id = $1 AND learner_id = $2`, a.squadIDs[q.ID], learner, at); err != nil {
+				return err
 			}
 		}
 	}
@@ -465,8 +490,10 @@ func (a *activityPageSeed) squadProject(t squadTask, due string) error {
 	if _, err := does(first, http.MethodPost, fmt.Sprintf("milestones/%d/submit/", milestone), map[string]any{"text": "Each of us has a part, and we meet on Friday to put them together."}); err != nil {
 		return err
 	}
-	_, err = does(first, http.MethodPost, "final/submit/", map[string]any{"text": squadReport})
-	return err
+	if _, err = does(first, http.MethodPost, "final/submit/", map[string]any{"text": squadReport}); err != nil {
+		return err
+	}
+	return a.defend(t, does)
 }
 
 // squadReport is the report the Business Arithmetic squad handed in; its figures are the activity page's own.

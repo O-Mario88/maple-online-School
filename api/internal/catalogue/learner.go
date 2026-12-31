@@ -21,6 +21,8 @@ type LearnerItem struct {
 	AddedOn    *string `json:"added_on"` // YYYY-MM-DD
 	Progress   float64 `json:"progress"` // 0 to 1
 	AssignedBy string  `json:"assigned_by"`
+	// The teacher's course it opens; none for Maple's own items.
+	TeacherCourse *int64 `json:"teacher_course"`
 }
 
 // LearnerCatalogue is the catalogue as one learner sees it: their curriculum's items and those for any curriculum,
@@ -71,6 +73,9 @@ func learnerItem(r dbgen.LearnerCatalogueItemsRow) LearnerItem {
 			HasPage: r.HasPage, Curriculum: r.Curriculum,
 		},
 		ClassLevel: r.ClassLevel, Stage: r.Stage, Learners: r.Learners, Progress: r.Progress, AssignedBy: r.AssignedBy,
+	}
+	if r.TeacherCourse != 0 {
+		it.TeacherCourse = &r.TeacherCourse
 	}
 	if r.WasUgx.Valid {
 		was := r.WasUgx.Int64

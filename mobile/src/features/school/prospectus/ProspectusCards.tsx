@@ -165,7 +165,7 @@ export function StatisticsCard({ page, on, room }: CardProps) {
       </View>
       <Grid columns={room === 'narrow' ? 4 : 2}>
         {page.stats.map((x) => (
-          <Tap key={x.key} label={`${x.label}: ${x.value}. Change it`} onPress={() => on.openStat(x.key)} style={[s.tile, room !== 'wide' && s.tileTight]} hoverStyle={s.hover}>
+          <Tap key={x.key} hint="Change it" onPress={() => on.openStat(x.key)} style={[s.tile, room !== 'wide' && s.tileTight]} hoverStyle={s.hover}>
             <Icon name={x.icon} size={room === 'wide' ? 32 : 24} color={Maple.navy} />
             <View style={s.fill}>
               <Text style={room === 'wide' ? s.figure : s.figureSmall}>{x.value}</Text>
@@ -331,7 +331,7 @@ export function FacilitiesCard({ page, on, room }: CardProps) {
       {page.facilities.length ? (
         <Grid columns={room === 'phone' ? 2 : 3}>
           {page.facilities.map((x, i) => (
-            <Tap key={x.title} label={`${x.title}, ${x.status.label}. Change it`} onPress={() => on.editFacility(i)} style={s.item} hoverStyle={s.hover}>
+            <Tap key={x.title} hint="Change it" onPress={() => on.editFacility(i)} style={s.item} hoverStyle={s.hover}>
               <Photo source={x.photo} label={x.title} icon="building" />
               <View style={s.itemText}>
                 <Text style={s.strong}>{x.title}</Text>

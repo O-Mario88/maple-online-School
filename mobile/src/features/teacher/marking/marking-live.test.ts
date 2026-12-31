@@ -2,7 +2,7 @@
  * The marking workspace on real data: the Go API's answers in the shape the design draws, and what the page's
  * controls send back. The server says where each learner's work stands; the app never works it out.
  */
-import { assessmentBody, correctionBody, decisionCode, improvementFollowUp, independenceOf, lineRef, markingFits, planBody, planRef, queueOf, viewOf, workOf } from './marking-live';
+import { assessmentBody, correctionBody, decisionCode, improvementFollowUp, independenceOf, lineRef, markingFits, planBody, planRef, queueOf, sessionSquad, viewOf, workOf } from './marking-live';
 import { activity, type ApiAttempt, type ApiRow, assessed, attempt, BASE, BOOK, comparison, criterion, followUp, independence, outcomeMeasures, plan, planView, queue, row, TASK } from './marking-live.fixtures';
 import { type FollowUpInput, recommendationOf } from './marking-page';
 
@@ -75,7 +75,7 @@ describe('a learner’s work', () => {
     expect(work.submission).toMatchObject({
       attempt: 1,
       understanding: { answer: 'Compare maize and beans.\n\nUGX 400,000; whole bags only.' },
-      plan: { why: 'I’ll compare in a table.', prediction: 'Beans may win.', conclusion: '' },
+      plan: { strategy: 'Make a table', why: 'I’ll compare in a table.', steps: ['Cost per bag.'], prediction: 'Beans may win.', conclusion: '' },
       reflection: { answer: 'Yes, within budget.', assumptions: 'Every bag is sold.' },
       evidence: [],
     });
@@ -100,6 +100,16 @@ describe('a learner’s work', () => {
 
   it('shows no second part until the learner has handed it in', () => {
     expect(workOf(rows[0], attempt({ second_handed_in_at: null })).submission?.partTwo).toBeNull();
+  });
+
+  it('lists the files handed in, each with the box it was put with', () => {
+    const file = { id: 5, place: 'task:2', name: 'page.jpg', content_type: 'image/jpeg', size_bytes: 348_160, added_at: '2026-12-24T17:00:00Z', path: '/api/v1/activities/attempts/9/files/5/' };
+    const files = [file, { ...file, id: 6, place: 'part2:1', name: 'again.pdf', content_type: 'application/pdf' }, { ...file, id: 7, place: 'information' }];
+    expect(workOf(rows[0], attempt({ files })).submission?.evidence).toEqual([
+      { id: '5', kind: 'image', title: 'page.jpg', meta: 'Task 2 · 340 KB', path: file.path },
+      { id: '6', kind: 'doc', title: 'again.pdf', meta: 'Part 2, question 1 · 340 KB', path: file.path },
+      { id: '7', kind: 'image', title: 'page.jpg', meta: 'What information matters · 340 KB', path: file.path },
+    ]);
   });
 
   it('reads work written without steps from its plain answers', () => {
@@ -170,6 +180,7 @@ describe('what the controls send', () => {
     expect(assessmentBody(attempt(), { marks: [3, 4], levels: ['demonstrating', 'developing'], feedback: 'Well argued.', outcome: 'assessed' })).toEqual({
       outcome: 'assessed',
       feedback: 'Well argued.',
+      suggestion: null,
       criteria: [
         { criterion_id: 53, level: 'demonstrating', marks: 3, comment: '' },
         { criterion_id: 55, level: 'developing', marks: 4, comment: '' },
@@ -181,6 +192,7 @@ describe('what the controls send', () => {
     expect(assessmentBody(attempt(), { marks: [2, 0], levels: ['developing', 'further_practice'], feedback: 'Show the cost.', outcome: 'returned' })).toEqual({
       outcome: 'returned',
       feedback: 'Show the cost.',
+      suggestion: null,
       criteria: [
         { criterion_id: 53, level: 'developing', marks: null, comment: '' },
         { criterion_id: 55, level: 'further_practice', marks: null, comment: '' },
@@ -262,6 +274,8 @@ describe('the follow-up plan', () => {
 
   it('names the topic where no outcome was assessed lowest', () => {
     const view = planView();
+    const shown = view.gap.outcome && { ...view.gap.outcome, level: 'demonstrating' as const };
+    expect(workOf(rows[0], work(), { ...view, gap: { ...view.gap, outcome: shown } }).plan?.gap).toMatchObject({ subtopic: 'Business Arithmetic', competency: '–' });
     expect(workOf(rows[0], work(), { ...view, gap: { ...view.gap, outcome: null } }).plan?.gap).toMatchObject({ subtopic: 'Business Arithmetic', competency: '–' });
   });
 
@@ -308,6 +322,15 @@ describe('the follow-up plan', () => {
     notify: ['learner', 'calendar', 'squad'],
   };
 
+  it('names the squad a session is for: one the plan sets, else the learner’s own, and none unless it is asked for', () => {
+    const own = { ...planView().candidates[0], ref: 'squad:7', kind: 'squad' as const };
+    const view = { ...planView(), candidates: [own] };
+    expect(sessionSquad(input, view)).toBe('7');
+    expect(sessionSquad({ ...input, resources: [BOOK, 'squad:9'] }, view)).toBe('9');
+    expect(sessionSquad(input, { ...view, candidates: [] })).toBeNull();
+    expect(sessionSquad({ ...input, notify: ['learner'] }, view)).toBeNull();
+  });
+
   it('sends the plan as the server names its parts, with the gap’s outcome as the subtopic', () => {
     expect(planBody(input, planView())).toEqual({
       subtopic: 'Calculate profit and loss.',
@@ -352,6 +375,14 @@ describe('the follow-up plan', () => {
     ]);
     expect(planRef(drawn[0].id)).toBe(BOOK);
     expect(planRef('4')).toBeNull();
+  });
+
+  it('still lists a second check an earlier plan left waiting, so it can be moved or cancelled', () => {
+    const newer = plan({ status: 'scheduled', items: [{ ref: BOOK, kind: 'book', title: 'Business Arithmetic, pages 42–47', on: '2026-12-29', status: 'scheduled', minutes: 15 }] });
+    const waiting = followUp(12, 'scheduled', { planned: true, purpose: 'retention', activity: { id: 31, title: 'Selling eggs', kind: 'integration' } });
+    const done = followUp(11, 'completed', { planned: true });
+    const drawn = workOf(rows[0], work({ follow_up_plan: newer, follow_ups: [waiting, done] })).followUps;
+    expect(drawn.map((f) => [f.id, f.title])).toEqual([[`plan:${BOOK}`, 'Business Arithmetic, pages 42–47'], ['12', 'Selling eggs']]);
   });
 
   it('lists nothing of a draft, which has reached nobody', () => {

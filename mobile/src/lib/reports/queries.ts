@@ -36,14 +36,15 @@ export function useReport(id: number) {
   });
 }
 
-export function useClassMarks(classId: number) {
+/** The class's marks for the term under way, with what each learner's marked work gives, for its teacher and leaders. */
+export function useMarksSheet(classId: number) {
   return useQuery({
-    queryKey: ['subject-marks', classId],
+    queryKey: ['subject-marks', 'sheet', classId],
     enabled: Number.isInteger(classId) && classId > 0,
-    queryFn: async (): Promise<SubjectMark[]> => {
-      const { data, error } = await api.GET('/api/v1/grading/subjects/', { params: { query: { class: classId } } });
-      if (error || !data) fail(error, 'Could not load marks.');
-      return data.results;
+    queryFn: async (): Promise<components['schemas']['TermMarksSheet']> => {
+      const { data, error } = await api.GET('/api/v1/grading/sheet/', { params: { query: { class: classId } } });
+      if (error || !data) fail(error, 'Could not load the class’s marks.');
+      return data;
     },
   });
 }

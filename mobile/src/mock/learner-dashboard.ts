@@ -37,6 +37,7 @@ export const learnerDashboard: LearnerDashboard = {
   ],
   reading: { title: 'Our Changing Earth', subject: 'Geography', topic: 'Chapter 3', percent: 65, cover: p.earth, href: '/learn/library' },
   goal: 90,
+  own: false,
   streak: { days: 8, today: true },
   notices: [
     { id: 'n1', title: 'End of Term Assessments', detail: 'Schedule now available', ago: '2h ago', icon: 'calendar', href: '/inbox' },

@@ -29,7 +29,7 @@ func TestTheRubricReadsAsTheTeacherMarkedIt(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			rubric, got := criteriaOf(tt.scores, notes, tt.max)
+			rubric, got := criteriaOf(tt.scores, notes, tt.max, nil)
 			if rubric != tt.rubric || len(got) != len(tt.want) {
 				t.Fatalf("criteria = %q %+v", rubric, got)
 			}
@@ -39,18 +39,6 @@ func TestTheRubricReadsAsTheTeacherMarkedIt(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestTheVerdictFollowsTheScore(t *testing.T) {
-	for percent, want := range map[int][2]string{
-		100: {"Exceeding Expectations", "Excellent work"}, 75: {"Exceeding Expectations", "Excellent work"},
-		74: {"Meeting Expectations", "Good work"}, 41: {"Meeting Expectations", "Good work"},
-		40: {"Approaching Expectations", "Keep going"}, 20: {"Below Expectations", "Let's work on this"}, 0: {"Below Expectations", "Let's work on this"},
-	} {
-		if level, verdict := verdictOf(percent); level != want[0] || verdict != want[1] {
-			t.Errorf("%d%% = %q %q, want %v", percent, level, verdict, want)
-		}
 	}
 }
 

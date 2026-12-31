@@ -62,6 +62,15 @@ type SetupOffering struct {
 	SubjectIDs   []int64 `json:"subject_ids"`
 }
 
+// SetupSchool is where a school's learner begins: the class their school has put them in, or its curriculum alone while
+// they are in none.
+type SetupSchool struct {
+	School       string `json:"school"`
+	TrackID      int64  `json:"track_id"`
+	ClassLevelID *int64 `json:"class_level_id"`
+	ClassName    string `json:"class_name"`
+}
+
 // SetupPage is GET /api/v1/curriculum/setup/: the account's role, its set-up (null until saved), the countries it
 // can choose from and, for a learner at a school, the electives the school offers in each class it has set up and
 // the codes of the alternatives it has arranged for them (phase 6b). The curricula, classes and subjects come from
@@ -72,6 +81,7 @@ type SetupPage struct {
 	Countries            []SetupCountry  `json:"countries"`
 	HomeCountries        []SetupCountry  `json:"home_countries"`
 	SchoolOfferings      []SetupOffering `json:"school_offerings"`
+	SchoolClass          *SetupSchool    `json:"school_class"`
 	ArrangedAlternatives []string        `json:"arranged_alternatives"`
 }
 
@@ -146,6 +156,15 @@ func (h *SetupHandler) page(ctx context.Context, user identity.User) (SetupPage,
 	page.SchoolOfferings = make([]SetupOffering, 0, len(offerings))
 	for _, o := range offerings {
 		page.SchoolOfferings = append(page.SchoolOfferings, SetupOffering{ClassLevelID: o.ClassLevelID, SubjectIDs: o.SubjectIds})
+	}
+	at, err := q.LearnerSchoolClass(ctx, user.ID)
+	if err == nil {
+		page.SchoolClass = &SetupSchool{School: at.School, TrackID: at.TrackID, ClassName: at.ClassName}
+		if at.ClassLevelID != 0 {
+			page.SchoolClass.ClassLevelID = &at.ClassLevelID
+		}
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return SetupPage{}, fmt.Errorf("the learner's school class: %w", err)
 	}
 	arranged, err := q.LearnerArrangedAlternatives(ctx, user.ID)
 	if err != nil {

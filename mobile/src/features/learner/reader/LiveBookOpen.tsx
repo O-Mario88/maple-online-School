@@ -30,7 +30,7 @@ export function LiveBookTop({ b, onComplete, saving, phone = false }: { b: LiveB
       progress={b.percent}
       note={lastOpenedLabel(b.lastOpened, new Date())}
       phone={phone}
-      actions={<Button label={b.completed ? 'Completed' : 'Mark as Completed'} icon="check" onPress={onComplete} disabled={b.completed || saving} block={phone} />}
+      actions={b.keepsProgress ? <Button label={b.completed ? 'Completed' : 'Mark as Completed'} icon="check" onPress={onComplete} disabled={b.completed || saving} block={phone} /> : null}
     />
   );
 }

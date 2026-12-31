@@ -109,10 +109,10 @@ describe('School Network from the API', () => {
       schools: [school(), riverside],
       saved: [{ school: 9 }],
       applications: [
-        { school: 9, status: 'started' },
-        { school: 7, status: 'submitted' },
-        { school: 5, status: 'admitted' },
-        { school: 4, status: 'enrolled' },
+        { school: 9, status: 'started', reference: 'AD-00009' },
+        { school: 7, status: 'submitted', reference: 'AD-00007' },
+        { school: 5, status: 'admitted', reference: 'AD-00005' },
+        { school: 4, status: 'enrolled', reference: 'AD-00004' },
       ],
       prefs: NO_PREFS,
       plans: [],
@@ -121,10 +121,10 @@ describe('School Network from the API', () => {
     });
     expect(net.saved).toEqual(['9']);
     expect(net.applications).toEqual([
-      { schoolId: '9', submitted: false },
-      { schoolId: '7', submitted: true },
-      { schoolId: '5', submitted: true },
-      { schoolId: '4', submitted: true },
+      { schoolId: '9', submitted: false, reference: 'AD-00009', status: 'started' },
+      { schoolId: '7', submitted: true, reference: 'AD-00007', status: 'submitted' },
+      { schoolId: '5', submitted: true, reference: 'AD-00005', status: 'admitted' },
+      { schoolId: '4', submitted: true, reference: 'AD-00004', status: 'enrolled' },
     ]);
     expect(net.categoryCounts).toEqual({ all: 2, near: 0, top: 1, online: 1, boarding: 1, scholarships: 1 });
     expect(net.districts).toEqual(['Kampala', 'Wakiso']);

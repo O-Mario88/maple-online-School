@@ -31,7 +31,7 @@ const (
 	claimAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 	claimLength   = 8
 	claimLifetime = 30 * 24 * time.Hour
-	// Checks and claims one client may make in a window; 31^8 codes make guessing hopeless at this rate.
+	// Checks and claims one person may make in a window; 31^8 codes make guessing hopeless at this rate.
 	claimAttempts = 10
 	claimWindow   = 15 * time.Minute
 	// A fresh code colliding with a stored one is next to impossible; a few tries settle it.
@@ -46,6 +46,8 @@ var ErrBadCode = errors.New("not a claim code")
 type IssuedCode struct {
 	Code      string    `json:"code"`
 	ExpiresAt time.Time `json:"expires_at"`
+	// Ended is how many of the learner's unused codes this one replaced.
+	Ended int64 `json:"-"`
 }
 
 // ClaimPreview is who a code is for, shown to the parent before they link.
@@ -86,8 +88,18 @@ func ClaimHash(typed string) ([]byte, error) {
 
 func formatClaimCode(code string) string { return code[:4] + "-" + code[4:] }
 
-// IssueClaimCode makes a code for a learner at one of the viewer's admissions schools.
+// IssueClaimCode makes a code for a learner at one of the viewer's admissions schools. The learner's other codes keep
+// working, so each parent can have one.
 func (s *PostgresStore) IssueClaimCode(ctx context.Context, v Viewer, student int64) (IssuedCode, error) {
+	return s.issue(ctx, v, student, false)
+}
+
+// ReplaceClaimCode makes a code in place of the learner's unused ones: a card printed again is a card that was lost.
+func (s *PostgresStore) ReplaceClaimCode(ctx context.Context, v Viewer, student int64) (IssuedCode, error) {
+	return s.issue(ctx, v, student, true)
+}
+
+func (s *PostgresStore) issue(ctx context.Context, v Viewer, student int64, replaces bool) (IssuedCode, error) {
 	q := dbgen.New(s.pool)
 	staffAt, err := q.StudentSchoolsAmong(ctx, dbgen.StudentSchoolsAmongParams{UserID: student, Schools: nonNil(v.Staff)})
 	if err != nil {
@@ -109,7 +121,7 @@ func (s *PostgresStore) IssueClaimCode(ctx context.Context, v Viewer, student in
 		hash, _ := ClaimHash(code)
 		row, err := q.IssueClaimCode(ctx, dbgen.IssueClaimCodeParams{
 			CodeHash: hash, StudentID: student, SchoolID: school, IssuedBy: v.UserID,
-			ExpiresAt: pgtype.Timestamptz{Time: expires, Valid: true},
+			ExpiresAt: pgtype.Timestamptz{Time: expires, Valid: true}, Replaces: replaces,
 		})
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -118,7 +130,7 @@ func (s *PostgresStore) IssueClaimCode(ctx context.Context, v Viewer, student in
 		if err != nil {
 			return IssuedCode{}, fmt.Errorf("issue claim code: %w", err)
 		}
-		return IssuedCode{Code: formatClaimCode(code), ExpiresAt: row.ExpiresAt.Time}, nil
+		return IssuedCode{Code: formatClaimCode(code), ExpiresAt: row.ExpiresAt.Time, Ended: row.Ended}, nil
 	}
 	return IssuedCode{}, errors.New("issue claim code: no unused code found")
 }
@@ -136,6 +148,13 @@ func openCode(ctx context.Context, q *dbgen.Queries, typed string) (dbgen.OpenCl
 		return dbgen.OpenClaimCodeRow{}, fmt.Errorf("open claim code: %w", err)
 	}
 	return row, nil
+}
+
+// ClaimCodeOpen checks, inside a transaction the caller has begun, that a code can still be claimed: ErrBadCode or
+// ErrNotFound when it can't. The code is not used up.
+func ClaimCodeOpen(ctx context.Context, q *dbgen.Queries, typed string) error {
+	_, err := openCode(ctx, q, typed)
+	return err
 }
 
 // CheckClaimCode is who an open code is for.
@@ -272,7 +291,8 @@ func parentCode(w http.ResponseWriter, r *http.Request) (string, bool) {
 	return in.Code, true
 }
 
-func claimError(w http.ResponseWriter, action string, err error) {
+// WriteClaimError answers for a claim code that can't be used, or for a failure while reading it.
+func WriteClaimError(w http.ResponseWriter, action string, err error) {
 	switch {
 	case errors.Is(err, ErrBadCode):
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "A claim code has 8 letters and numbers, like A7K9-M3D2.")
@@ -290,7 +310,7 @@ func (h *Handler) checkCode(w http.ResponseWriter, r *http.Request) {
 	}
 	preview, err := h.store.CheckClaimCode(r.Context(), code)
 	if err != nil {
-		claimError(w, "check claim code", err)
+		WriteClaimError(w, "check claim code", err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, preview)
@@ -303,7 +323,7 @@ func (h *Handler) claimChild(w http.ResponseWriter, r *http.Request) {
 	}
 	link, err := h.store.ClaimChild(r.Context(), identity.UserFrom(r.Context()).ID, code)
 	if err != nil {
-		claimError(w, "claim child", err)
+		WriteClaimError(w, "claim child", err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, link)

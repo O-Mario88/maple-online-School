@@ -12,6 +12,8 @@ export interface Pick {
   key: string;
   label: string;
   icon?: IconName;
+  /** Red: it ends or takes something away. */
+  danger?: boolean;
 }
 
 const WIDTH = 210;
@@ -54,8 +56,8 @@ export function PickMenu({ label, picks, chosen, onPick, children }: { label: st
                   }}
                   style={s.row}
                   hoverStyle={s.hover}>
-                  {p.icon ? <Icon name={p.icon} size={16} color={Maple.navy} /> : null}
-                  <Text style={[s.text, on && s.on]}>{p.label}</Text>
+                  {p.icon ? <Icon name={p.icon} size={16} color={p.danger ? Maple.errorText : Maple.navy} /> : null}
+                  <Text style={[s.text, on && s.on, p.danger && s.danger]}>{p.label}</Text>
                   {on ? <Icon name="tick" size={15} color={Growth.mintDot} /> : null}
                 </Tap>
               );
@@ -74,4 +76,5 @@ const s = StyleSheet.create({
   hover: { backgroundColor: Maple.blueSoft },
   text: { flex: 1, fontSize: 13.5, lineHeight: 18, color: Maple.navy },
   on: { fontWeight: '600' },
+  danger: { color: Maple.errorText },
 });

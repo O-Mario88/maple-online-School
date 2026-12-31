@@ -1,14 +1,11 @@
 /** The row of tabs along the bottom of a page's head card. On a phone it is wider than the card, so the open tab is brought into it. */
-import { type ComponentRef, useRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from '@/components/ui';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { ControlHeight, Maple, Radii, Space, TabIndicator, TypeScale } from '@/constants/maple';
 
 import { Count } from './squads-parts';
-
-/** How much of the tab before the open one stays in sight. */
-const TAB_PEEK = 48;
 
 interface TabStripProps<K extends string> {
   readonly says: string;
@@ -18,17 +15,16 @@ interface TabStripProps<K extends string> {
 }
 
 export function TabStrip<K extends string>({ says, tabs, value, onChange }: TabStripProps<K>) {
-  const strip = useRef<ComponentRef<typeof ScrollView>>(null);
-  const showTab = (left: number) => strip.current?.scrollTo({ x: Math.max(0, left - TAB_PEEK), animated: false });
+  const [strip, placed] = useOpenTabInView(value);
   return (
     <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabRow} accessibilityRole="tablist" accessibilityLabel={says}>
       {tabs.map((t, i) => {
         const on = t.key === value;
         const count = t.count ?? 0;
         return (
-          <View key={on ? `${t.key}-on` : t.key} style={styles.tabCell} onLayout={on ? (e) => showTab(e.nativeEvent.layout.x) : undefined}>
+          <View key={t.key} style={styles.tabCell} onLayout={placed(t.key)}>
             {i > 0 ? <View style={styles.divider} /> : null}
-            <Tap role="tab" selected={on} onPress={() => onChange(t.key)} label={count > 0 ? `${t.label}, ${count} waiting` : t.label} style={styles.tab}>
+            <Tap role="tab" selected={on} onPress={() => onChange(t.key)} hint={count > 0 ? `${count} waiting` : undefined} style={styles.tab}>
               <Text style={[styles.tabText, on && styles.tabTextOn]}>{t.label}</Text>
               {count > 0 ? <Count n={count} /> : null}
               {on ? <View style={styles.tabUnder} /> : null}

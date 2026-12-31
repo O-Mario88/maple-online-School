@@ -25,25 +25,29 @@ const absolute = (url: string, base: string): string => (/^https?:\/\//.test(url
 
 export function hostFromApi(c: Console, now: Date, base: string): HostPage {
   const start = c.session.scheduled_start ? Date.parse(c.session.scheduled_start) : NaN;
+  // Only who has come in is in the class; the rest of its register is on the Attendance page.
+  const here = c.learners.filter((l) => l.joined);
   const elapsed = Number.isNaN(start) ? 0 : Math.max(0, Math.floor((now.getTime() - start) / 1000));
   return {
     sessionId: String(c.session.id),
     course: c.class || [c.session.subject, c.level].filter(Boolean).join(' '),
     topic: c.session.title,
     elapsedSeconds: elapsed,
-    studentsCount: c.learners.length,
+    time: Number.isNaN(start) ? undefined : { startsAt: start, endsAt: start + c.session.duration_minutes * 60_000, closed: Boolean(c.session.ended_at) || c.session.status === 'completed' },
+    studentsCount: here.length,
     coTeachersCount: 0,
     teacherVideo: null,
     nav: HOST_NAV,
     materials: c.materials.map((m) => ({ id: m.id, title: m.title, ...LOOK[m.kind], url: absolute(m.url, base) })),
     pdf: null,
-    studentTiles: c.learners.slice(0, TILES).map((l) => ({
+    studentTiles: here.slice(0, TILES).map((l) => ({
       id: String(l.id),
       name: l.name,
       photo: l.avatar ? { uri: absolute(l.avatar, base) } : iconArt('person', 'blue'),
       videoOff: l.video_off,
+      micKnown: false,
     })),
-    othersCount: Math.max(0, c.learners.length - TILES),
+    othersCount: Math.max(0, here.length - TILES),
     pulseQuiz: null,
     comprehension: null,
     breakoutRooms: null,

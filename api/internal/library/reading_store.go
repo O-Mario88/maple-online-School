@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
 
 // Share is a request to put an item on a class's reading list.
@@ -33,7 +34,9 @@ type ReadingRow struct {
 	Required    bool       `json:"required"`
 	Assigned    int64      `json:"assigned"`
 	Completed   int64      `json:"completed"`
-	hasFile     bool
+	// Said is how many of the completed ones rest on the learner's own word.
+	Said    int64 `json:"said"`
+	hasFile bool
 }
 
 // Assigned is reading assigned to one learner, with their progress.
@@ -90,6 +93,9 @@ func (s *PostgresStore) ShareWithClass(ctx context.Context, sh Share) (int64, er
 		if sh.Due != nil {
 			due = pgtype.Timestamptz{Time: *sh.Due, Valid: true}
 		}
+		if err := worknotes.ReadingSet(ctx, q, worknotes.Reading{Item: itemID, Class: sh.Class, Teacher: sh.By, Type: kind, Due: due}); err != nil {
+			return err
+		}
 		assigned, err = q.AssignItemToClass(ctx, dbgen.AssignItemToClassParams{
 			AssignmentType: kind, Note: sh.Note, DueDate: due, AssignedBy: pgtype.Int8{Int64: sh.By, Valid: true},
 			ItemID: itemID, ClassID: class,
@@ -137,7 +143,7 @@ func (s *PostgresStore) ReadingList(ctx context.Context, classID int64) ([]Readi
 	for _, r := range rows {
 		out = append(out, ReadingRow{
 			Item: uuidString(r.ID), Title: r.Title, ContentType: r.ContentType, ExternalURL: r.ExternalUrl,
-			hasFile: r.HasFile, DueDate: optTime(r.DueDate), Required: r.Required, Assigned: r.Assigned, Completed: r.Completed,
+			hasFile: r.HasFile, DueDate: optTime(r.DueDate), Required: r.Required, Assigned: r.Assigned, Completed: r.Completed, Said: r.Said,
 		})
 	}
 	return out, nil
@@ -152,7 +158,7 @@ func (s *PostgresStore) AssignedReading(ctx context.Context, learners []int64) (
 	for _, r := range rows {
 		out = append(out, Assigned{
 			ID: uuidString(r.ID), Student: r.StudentID, Item: uuidString(r.ItemID), Title: r.Title, ContentType: r.ContentType,
-			ExternalURL: r.ExternalUrl, hasFile: r.HasFile, Required: r.AssignmentType == "required", Note: r.Note,
+			ExternalURL: r.ExternalUrl, hasFile: r.HasFile, Required: r.Required, Note: r.Note,
 			DueDate: optTime(r.DueDate), Class: optID(r.TargetClassID), CompletionPercentage: decimal(r.Completion),
 			IsCompleted: r.IsCompleted,
 		})

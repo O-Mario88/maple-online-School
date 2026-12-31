@@ -18,6 +18,12 @@ func TestALearnersLongerPassesCostLessAMonth(t *testing.T) {
 			t.Errorf("%s %s: %d, want %d", c.payer, c.billing, got, c.want)
 		}
 	}
+	// Maple's three learner plans at each length, as Edwin set them (31 Dec 2026).
+	for monthly, want := range map[int64][2]int64{60_000: {216_000, 576_000}, 90_000: {324_000, 864_000}, 150_000: {540_000, 1_440_000}} {
+		if term, year := CycleCharge("learner", monthly, "Termly"), CycleCharge("learner", monthly, "Annual"); term != want[0] || year != want[1] {
+			t.Errorf("%d a month: %d a term and %d a year, want %v", monthly, term, year, want)
+		}
+	}
 	if CycleMonths("Termly") != 4 || CycleMonths("Annual") != 12 || CycleMonths("Monthly") != 1 {
 		t.Fatal("a Termly Pass is 4 months and an Annual one 12")
 	}

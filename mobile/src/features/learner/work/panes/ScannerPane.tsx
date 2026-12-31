@@ -11,7 +11,7 @@ import { toast } from '@/lib/toast';
 import type { Workspace } from '../useWorkspace';
 import { card } from '../work-style';
 import { WorkButton } from '../WorkButton';
-import { sizeText } from '../workspace';
+import { MAX_PAGES, sizeText } from '../workspace';
 import { CameraSheet } from './CameraSheet';
 import { Page, pageStyles } from './uploads';
 
@@ -29,6 +29,10 @@ export function ScannerPane({ s }: { s: Workspace }) {
       const files = await pickFiles(true, PAPER_TYPES);
       const photos = files.filter((f) => !isPdf(f));
       const documents = files.filter(isPdf);
+      if (pages.length + photos.length > MAX_PAGES) {
+        toast(`You can add up to ${MAX_PAGES} pages. Upload more than that as one PDF.`);
+        return;
+      }
       if (photos.length > 0 && !(await s.add('scan', photos))) return;
       if (documents.length > 0) await s.add('file', documents);
     } catch {
@@ -42,9 +46,9 @@ export function ScannerPane({ s }: { s: Workspace }) {
         <View style={styles.add}>
           <Icon name="scan" size={30} color={Maple.blue} strokeWidth={1.6} />
           <Text style={card.name}>Add your written work</Text>
-          <Text style={[card.text, styles.centre]}>Photograph each page in good light, or upload photos (JPG or PNG) or a PDF. Each can be up to 15 MB.</Text>
+          <Text style={[card.text, styles.centre]}>Photograph each page in good light, or upload photos (JPG or PNG) or a PDF. {`Up to ${MAX_PAGES} pages; each file can be up to 15 MB.`}</Text>
           <View style={styles.buttons}>
-            <WorkButton label="Take a picture" icon="camera" disabled={busy} onPress={() => setCamera(true)} />
+            <WorkButton label="Take a picture" icon="camera" disabled={busy || pages.length >= MAX_PAGES} onPress={() => setCamera(true)} />
             <WorkButton label="Upload" icon="uploadTray" look="quiet" busy={busy} onPress={() => void choose()} says="Upload photos or a PDF" />
           </View>
         </View>

@@ -664,6 +664,33 @@ func (q *Queries) SubmitApplication(ctx context.Context, arg SubmitApplicationPa
 	return result.RowsAffected(), nil
 }
 
+const tellSchoolOfApplication = `-- name: TellSchoolOfApplication :exec
+INSERT INTO inbox_notifications (user_id, kind, title, body, link)
+SELECT DISTINCT m.user_id, 'school_application', $1::text, $2::text, $3::text
+FROM institutions_institutionmembership m
+WHERE m.institution_id = $4 AND m.status = 'active' AND m.role = ANY($5::text[])
+`
+
+type TellSchoolOfApplicationParams struct {
+	Title      string
+	Body       string
+	Link       string
+	School     int64
+	StaffRoles []string
+}
+
+// The school's leaders and registrar are told an application reached them.
+func (q *Queries) TellSchoolOfApplication(ctx context.Context, arg TellSchoolOfApplicationParams) error {
+	_, err := q.db.Exec(ctx, tellSchoolOfApplication,
+		arg.Title,
+		arg.Body,
+		arg.Link,
+		arg.School,
+		arg.StaffRoles,
+	)
+	return err
+}
+
 const unsaveSchool = `-- name: UnsaveSchool :exec
 DELETE FROM network_saves WHERE user_id = $1 AND school_id = $2
 `

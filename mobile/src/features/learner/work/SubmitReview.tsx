@@ -49,7 +49,7 @@ export function SubmitReview({ s, onWork }: { s: Workspace; onWork: (tab: WorkTa
         <View style={[card.note, card.row]}>
           <Icon name="tick" size={18} color={Maple.successText} />
           <Text style={[card.text, card.grow]}>
-            {`Submitted ${whenText(work.submitted_at)}${work.receipt_code ? `. Receipt ${work.receipt_code}` : ''}.${work.editable ? ' You can still change it and submit again before it is marked.' : ''}`}
+            {`Submitted ${whenText(work.submitted_at)}${work.receipt_code ? `. Receipt ${work.receipt_code}` : ''}.${work.returned ? ' Your teacher returned it for changes.' : work.editable ? ' You can still change it and submit again before it is marked.' : ''}`}
           </Text>
         </View>
       ) : null}

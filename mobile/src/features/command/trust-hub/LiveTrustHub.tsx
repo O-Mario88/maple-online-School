@@ -31,17 +31,19 @@ const slug = (tab: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-async function openMapleDocument(user: number, index: number) {
+/** Opens a paper, then reads the page again: it says which papers somebody has opened. */
+async function openMapleDocument(user: number, index: number, reload: () => void) {
   try {
     const link = await mapleDocumentLink(user, index);
     if (!link) return toast(OPEN_FAILED);
     await Linking.openURL(link);
+    reload();
   } catch {
     toast(OPEN_FAILED);
   }
 }
 
-function useLive(details: Readonly<Record<string, HubDetail>>, caseDetails: Readonly<Record<string, CaseDetail>>, refresh: () => void): TrustHubLive {
+function useLive(details: Readonly<Record<string, HubDetail>>, caseDetails: Readonly<Record<string, CaseDetail>>, refresh: () => void, reload: () => void): TrustHubLive {
   const postOf = useCallback((ref: string) => caseDetails[ref]?.postId ?? null, [caseDetails]);
   const act = useTrustHubActions(postOf);
   return useMemo<TrustHubLive>(
@@ -58,7 +60,7 @@ function useLive(details: Readonly<Record<string, HubDetail>>, caseDetails: Read
           toast(`${doc.file} wasn’t uploaded, so there is nothing to open.`);
           return;
         }
-        void openMapleDocument(user, index);
+        void openMapleDocument(user, index, reload);
       },
       exportTab: (tab, apps, cases) => {
         const name = `trust-and-safety-${slug(tab)}-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -68,7 +70,7 @@ function useLive(details: Readonly<Record<string, HubDetail>>, caseDetails: Read
           .catch(() => toast(SAVE_FAILED));
       },
     }),
-    [act, details, caseDetails, refresh],
+    [act, details, caseDetails, refresh, reload],
   );
 }
 
@@ -83,7 +85,8 @@ export function LiveTrustHub(_: { title?: string }) {
   const refresh = useCallback(() => {
     void Promise.resolve(refetch()).then(() => toast('Queues refreshed.'));
   }, [refetch]);
-  const live = useLive(page?.details ?? {}, page?.caseDetails ?? {}, refresh);
+  const reload = useCallback(() => void refetch(), [refetch]);
+  const live = useLive(page?.details ?? {}, page?.caseDetails ?? {}, refresh, reload);
   if (page) {
     const c: TrustHubData = { me: person, ranges: page.ranges, trust: page.design };
     return wide ? <TrustHubDesk c={c} live={live} /> : <TrustHubPhone c={c} live={live} />;

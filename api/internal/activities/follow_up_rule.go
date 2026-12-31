@@ -354,7 +354,7 @@ func (s *store) setFollowUpRule(ctx context.Context, user identity.User, id int6
 	var out Activity
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		cur, err := s.lockManaged(ctx, q, user, id)
+		cur, err := lockManaged(ctx, q, user, id)
 		if err != nil {
 			return err
 		}
@@ -497,7 +497,7 @@ func (s *store) confirm(ctx context.Context, user identity.User, id int64, in Co
 	if len(wanted) == 0 || len(wanted) > maxConfirmed {
 		return Candidates{}, bad("Choose between 1 and %d learners for the follow-up.", maxConfirmed)
 	}
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return Candidates{}, err
 	}

@@ -8,14 +8,14 @@ import { type ReactNode, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Banner, Chip, ChipRow, Tap, Type } from '@/components/ui';
+import { Badge, Banner, Button, Chip, ChipRow, Tap, Type } from '@/components/ui';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import type { IconName } from '@/lib/icons';
 
 import { toast } from '@/lib/toast';
 
-import type { LessonActivity, LessonCheck, LessonFact, LessonMark, LessonMoment, LessonNext } from './lesson-data';
+import type { LessonActivity, LessonCheck, LessonExercise, LessonFact, LessonInCourse, LessonMark, LessonMoment, LessonNext, LessonStep } from './lesson-data';
 
 /** The progress ring: full in the side column, small in the phone's summary. */
 const RING = { size: 92, stroke: 9, label: 19 } as const;
@@ -27,7 +27,7 @@ export function Panel({ children, tint = false }: { children: ReactNode; tint?: 
   return <View style={[styles.panel, tint && styles.panelTint]}>{children}</View>;
 }
 
-function PanelTitle({ icon, title }: { icon: IconName; title: string }) {
+export function PanelTitle({ icon, title }: { icon: IconName; title: string }) {
   return (
     <View style={styles.panelTitle}>
       <Icon name={icon} size={IconSize.section} color={Maple.blue} />
@@ -127,6 +127,25 @@ export function Notes({ notes }: { notes: readonly string[] }) {
   );
 }
 
+/** The exercise that follows the lesson (or the few there are), each opened with a tap. */
+export function Exercises({ items }: { items: readonly LessonExercise[] }) {
+  return (
+    <Panel>
+      <PanelTitle icon="edit" title={items.length === 1 ? 'Exercise' : 'Exercises'} />
+      {items.map((e) => (
+        <Tap key={e.id} role="link" onPress={() => router.push(e.href)} style={styles.exercise} hoverStyle={styles.momentHover}>
+          <View style={styles.flex}>
+            <Type role="cardTitle">{e.title}</Type>
+            <Type role="meta">{e.detail}</Type>
+          </View>
+          <Badge label={e.standing} tone={e.tried ? 'good' : 'neutral'} />
+          <Icon name="chevronRight" size={IconSize.standard} color={Maple.navy} />
+        </Tap>
+      ))}
+    </Panel>
+  );
+}
+
 /** Your Progress: the share of the lesson's activities done, with the list (or, compact, a summary). */
 export function Progress({ items, compact = false }: { items: readonly LessonActivity[]; compact?: boolean }) {
   const done = items.filter((a) => a.done).length;
@@ -153,10 +172,32 @@ export function Progress({ items, compact = false }: { items: readonly LessonAct
   );
 }
 
+/** In this course: where the lesson is in it, and the lessons before and after. */
+export function InCourse({ course }: { course: LessonInCourse }) {
+  const go = (step: LessonStep | null) => () => (step ? router.push(step.href) : undefined);
+  return (
+    <Panel>
+      <View style={styles.place}>
+        <Type role="cardTitle">In this course</Type>
+        <Type role="meta">{`Lesson ${course.n} of ${course.of} · ${course.title}`}</Type>
+      </View>
+      <View style={styles.steps}>
+        <View style={styles.flex}>
+          <Button label="‹ Previous" accessibilityLabel={course.previous ? `Previous: ${course.previous.title}` : 'Previous'} variant="secondary" disabled={!course.previous} onPress={go(course.previous)} />
+        </View>
+        <View style={styles.flex}>
+          <Button label="Next ›" accessibilityLabel={course.next ? `Next: ${course.next.title}` : 'Next'} disabled={!course.next} onPress={go(course.next)} />
+        </View>
+      </View>
+      <Type role="meta">{course.next ? `Next: ${course.next.title}` : 'This is the last lesson of the course.'}</Type>
+    </Panel>
+  );
+}
+
 /** Continue Learning: the class's next lesson, opened with a tap. */
 export function Continue({ next }: { next: LessonNext }) {
   return (
-    <Tap onPress={() => router.push(next.href)} label={`Continue learning: ${next.title}. ${next.detail}`} style={styles.panel} hoverStyle={styles.panelHover}>
+    <Tap onPress={() => router.push(next.href)} style={styles.panel} hoverStyle={styles.panelHover}>
       <View style={styles.panelTitle}>
         <Icon name="play" size={IconSize.section} color={Maple.blue} />
         <View style={styles.flex}>
@@ -195,8 +236,8 @@ function markHere(check: LessonCheck, choice: number): LessonMark {
 }
 
 /** The Quick Check: one question; picking an answer says whether it is right (in a real build, the API marks it and keeps it). */
-export function QuickCheck({ check, mark }: { check: LessonCheck; mark?: (choice: number) => Promise<LessonMark> }) {
-  const [result, setResult] = useState<LessonMark | null>(null);
+export function QuickCheck({ check, title = 'Quick Check', mark }: { check: LessonCheck; title?: string; mark?: (choice: number) => Promise<LessonMark> }) {
+  const [result, setResult] = useState<LessonMark | null>(check.mine ?? null);
   const [busy, setBusy] = useState(false);
   const pick = (choice: number) => {
     if (busy) return;
@@ -212,7 +253,7 @@ export function QuickCheck({ check, mark }: { check: LessonCheck; mark?: (choice
   };
   return (
     <Panel>
-      <PanelTitle icon="clipboard" title="Quick Check" />
+      <PanelTitle icon="clipboard" title={title} />
       <View style={styles.checkBox}>
         <Type role="body">{check.question}</Type>
         <ChipRow>
@@ -240,11 +281,14 @@ const styles = StyleSheet.create({
   fact: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingVertical: Space.xxs },
   moment: { flexDirection: 'row', alignItems: 'center', gap: Space.md, paddingVertical: Space.sm, paddingHorizontal: Space.xs, borderRadius: Radii.control },
   momentHover: { backgroundColor: Maple.blueSoft },
+  exercise: { flexDirection: 'row', alignItems: 'center', gap: Space.md, padding: Space.md, borderRadius: Radii.card, backgroundColor: Maple.subtle },
   progressHead: { flexDirection: 'row', alignItems: 'center', gap: Space.lg },
   activity: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
   tick: { width: Space.xl, height: Space.xl, borderRadius: Radii.pill, alignItems: 'center', justifyContent: 'center' },
   tickDone: { backgroundColor: Maple.success },
   tickTodo: { borderWidth: 1.5, borderColor: Maple.borderStrong },
+  place: { gap: Space.xxs },
+  steps: { flexDirection: 'row', gap: Space.sm },
   next: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
   thumb: { width: THUMB_WIDTH, aspectRatio: 16 / 10, borderRadius: Radii.card, backgroundColor: Maple.navyDeep, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   thumbPlay: { width: Space.xxl, height: Space.xxl, borderRadius: Radii.pill, backgroundColor: Maple.surface, alignItems: 'center', justifyContent: 'center' },

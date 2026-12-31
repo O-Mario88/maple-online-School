@@ -10,6 +10,7 @@ import { CheckRow, SelectBox } from '@/features/teacher/marking/marking-parts';
 import { typedDay } from '@/lib/format/dates';
 import type { IconName } from '@/lib/icons';
 
+import { AskingToJoin } from './AskingToJoin';
 import { addable, isMuted, MUTE_DAYS, type Resource, RESOURCE_LABEL, type ResourceKind, ROLES, type RoomMember } from './squad-room';
 import { SQUAD_MIN } from './squad-forms';
 import { Badge, Tile, type TileTone } from './squads-parts';
@@ -69,29 +70,32 @@ export function RoomMembers(props: RoomProps) {
       })
       .catch(quietly);
   return (
-    <PageCard title="Members" icon="people" aside={spare > 0 ? <PageButton look="quiet" icon="userPlus" label="Add learners" onPress={() => setAdding(!adding)} /> : undefined}>
-      <Text style={ui.quiet}>{`${room.members.length} of ${max} learners.${spare > 0 ? '' : ' The squad is full: raise the maximum in Settings to add another.'}`}</Text>
-      {adding && spare > 0 ? (
-        <View style={ui.stack}>
-          <SearchField label="Search the class" value={words} onChangeText={setWords} />
-          <ScrollView style={styles.list} nestedScrollEnabled>
-            {found.map((l) => (
-              <CheckRow key={l.id} label={l.name} checked={chosen.includes(l.id)} onChange={() => toggle(l.id)} />
-            ))}
-            {found.length === 0 ? <Text style={ui.text}>No learner matches.</Text> : null}
-          </ScrollView>
-          <View style={ui.between}>
-            <Text style={ui.quiet}>{`${chosen.length} chosen. There is room for ${spare}.`}</Text>
-            <PageButton label="Add to squad" disabled={chosen.length === 0} onPress={add} />
+    <>
+      <AskingToJoin {...props} />
+      <PageCard title="Members" icon="people" aside={spare > 0 ? <View style={ui.wrap}><PageButton look="quiet" icon="mail" label="Invite learners" onPress={() => s.setDrawer({ kind: 'invite' })} /><PageButton look="quiet" icon="userPlus" label="Add learners" onPress={() => setAdding(!adding)} /></View> : undefined}>
+        <Text style={ui.quiet}>{`${room.members.length} of ${max} learners.${spare > 0 ? '' : ' The squad is full: raise the maximum in Settings to add another.'}`}</Text>
+        {adding && spare > 0 ? (
+          <View style={ui.stack}>
+            <SearchField label="Search the class" value={words} onChangeText={setWords} />
+            <ScrollView automaticallyAdjustKeyboardInsets style={styles.list} nestedScrollEnabled>
+              {found.map((l) => (
+                <CheckRow key={l.id} label={l.name} checked={chosen.includes(l.id)} onChange={() => toggle(l.id)} />
+              ))}
+              {found.length === 0 ? <Text style={ui.text}>No learner matches.</Text> : null}
+            </ScrollView>
+            <View style={ui.between}>
+              <Text style={ui.quiet}>{`${chosen.length} chosen. There is room for ${spare}.`}</Text>
+              <PageButton label="Add to squad" disabled={chosen.length === 0} onPress={add} />
+            </View>
           </View>
+        ) : null}
+        <View>
+          {room.members.map((m) => (
+            <Member key={m.id} {...props} m={m} />
+          ))}
         </View>
-      ) : null}
-      <View>
-        {room.members.map((m) => (
-          <Member key={m.id} {...props} m={m} />
-        ))}
-      </View>
-    </PageCard>
+      </PageCard>
+    </>
   );
 }
 

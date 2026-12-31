@@ -141,10 +141,12 @@ describe('Maple Command’s Verification Queue on the design’s own page', () =
     await draw();
     await press('Review Joan Akello');
     expect(screen.getByText('Document Checks')).toBeTruthy();
-    await press(/^National ID \/ Passport passport\.pdf /);
+    // Nobody has opened it, so it isn't called verified (acceptance audit A92).
+    await press('National ID / Passport passport.pdf Not checked yet');
     await settle();
     expect(mockDocumentLink).toHaveBeenCalledWith(42, 0);
     expect(open).toHaveBeenCalledWith('https://files.example/passport.pdf');
+    expect(mockRefetch).toHaveBeenCalled();
   });
 
   it('draws the phone version', async () => {

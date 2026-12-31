@@ -7,7 +7,8 @@ import (
 )
 
 func criterion(name string) CriterionInput {
-	return CriterionInput{Name: name, Evidence: "The written report", Descriptors: Descriptors{
+	outcome := int64(41)
+	return CriterionInput{Name: name, CompetencyID: &outcome, Evidence: "The written report", Descriptors: Descriptors{
 		FurtherPractice: "Names one cause of wastage", Developing: "Names several causes", Demonstrating: "Explains causes with measurements",
 	}}
 }
@@ -67,12 +68,49 @@ func TestCheckActivityLetsADraftBeIncomplete(t *testing.T) {
 	}
 }
 
+// Acceptance audit A38: an activity with no outcome was published, and full marks on it counted towards nothing.
+func TestPublishedWorkAssessesALearningOutcome(t *testing.T) {
+	kinds := map[string]func() ActivityInput{"activity": waterActivity, "practical": boilingPractical, "project": gardenProject}
+	for kind, ready := range kinds {
+		none := ready()
+		none.CompetencyIDs = nil
+		for i := range none.Rubric.Criteria {
+			none.Rubric.Criteria[i].CompetencyID = nil
+		}
+		if msg := badMessage(t, refusal(CheckActivity(none))); !strings.Contains(msg, "learning outcome") {
+			t.Errorf("%s with no outcome: %q", kind, msg)
+		}
+
+		untied := ready()
+		for i := range untied.Rubric.Criteria {
+			untied.Rubric.Criteria[i].CompetencyID = nil
+		}
+		if msg := badMessage(t, refusal(CheckActivity(untied))); !strings.Contains(msg, untied.Rubric.Criteria[0].Name) {
+			t.Errorf("%s whose criteria assess none of its outcomes: %q, want the criterion named", kind, msg)
+		}
+		untied.Publish = false
+		if _, err := CheckActivity(untied); err != nil {
+			t.Errorf("%s kept as a draft: %v", kind, err)
+		}
+	}
+
+	// A criterion may still score something no outcome covers, beside one that does.
+	mixed := waterActivity()
+	mixed.Rubric.Criteria[1].CompetencyID = nil
+	if _, err := CheckActivity(mixed); err != nil {
+		t.Errorf("one criterion assesses an outcome: %v", err)
+	}
+}
+
 func TestCheckActivityRefusesToPublishWithoutItsParts(t *testing.T) {
 	cases := map[string]func(*ActivityInput){
 		"situation": func(a *ActivityInput) { a.Scenario = "" },
 		"step":      func(a *ActivityInput) { a.Tasks = []string{" "} },
 		"evidence":  func(a *ActivityInput) { a.EvidenceKinds = nil },
-		"topic":     func(a *ActivityInput) { a.TopicIDs = nil; a.CompetencyIDs = nil },
+		"topic": func(a *ActivityInput) {
+			a.TopicIDs, a.CompetencyIDs = nil, nil
+			a.Rubric.Criteria[0].CompetencyID, a.Rubric.Criteria[1].CompetencyID = nil, nil
+		},
 		"criterion": func(a *ActivityInput) { a.Rubric.Criteria = nil },
 	}
 	for want, change := range cases {

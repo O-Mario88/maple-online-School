@@ -7,10 +7,13 @@ package activities
 
 import (
 	"math"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 const (
@@ -22,8 +25,8 @@ const (
 	maxChoiceLength      = 200
 	maxWrittenAnswer     = 4000
 	// secureFrom and developingFrom are the percentages from which an attempt shows the outcome secure or developing.
-	secureFrom     = 80
-	developingFrom = 50
+	secureFrom     = studyrecs.SecureFrom
+	developingFrom = studyrecs.DevelopingFrom
 )
 
 // Difficulties are an exercise's levels, easiest first.
@@ -66,20 +69,24 @@ type QuestionInput struct {
 	ModelAnswer string   `json:"model_answer"`
 	Explanation string   `json:"explanation"`
 	Marks       int      `json:"marks"`
+	// OutcomeID is the outcome the question practises where it isn't the exercise's own.
+	OutcomeID *int64 `json:"outcome_id"`
 }
 
 // ExerciseInput is an exercise as a teacher writes it. SchoolID chooses the school for a teacher at more than one.
 type ExerciseInput struct {
-	Title        string          `json:"title"`
-	Instructions string          `json:"instructions"`
-	ClassLevelID int64           `json:"class_level_id"`
-	SubjectID    int64           `json:"subject_id"`
-	TopicID      int64           `json:"topic_id"`
-	OutcomeID    *int64          `json:"outcome_id"`
-	Difficulty   string          `json:"difficulty"`
-	SchoolID     *int64          `json:"school_id"`
-	Questions    []QuestionInput `json:"questions"`
-	Publish      bool            `json:"publish"`
+	Title        string `json:"title"`
+	Instructions string `json:"instructions"`
+	ClassLevelID int64  `json:"class_level_id"`
+	SubjectID    int64  `json:"subject_id"`
+	TopicID      int64  `json:"topic_id"`
+	OutcomeID    *int64 `json:"outcome_id"`
+	Difficulty   string `json:"difficulty"`
+	SchoolID     *int64 `json:"school_id"`
+	// LessonID is the lesson the exercise follows; without one it is at the end of its topic.
+	LessonID  *int64          `json:"lesson_id"`
+	Questions []QuestionInput `json:"questions"`
+	Publish   bool            `json:"publish"`
 }
 
 // ExerciseQuestion is a stored question with its answer key.
@@ -177,7 +184,7 @@ func checkQuestion(q QuestionInput) (QuestionInput, error) {
 		return q, bad("keep the model answer and the explanation to 2000 characters each.")
 	}
 	kept := QuestionInput{Type: q.Type, Style: q.Style, Prompt: q.Prompt, Stimulus: q.Stimulus, ModelAnswer: q.ModelAnswer, Explanation: q.Explanation,
-		Marks: q.Marks, Options: []string{}, Pairs: []Pair{}, Accepted: []string{}}
+		Marks: q.Marks, OutcomeID: q.OutcomeID, Options: []string{}, Pairs: []Pair{}, Accepted: []string{}}
 	switch q.Type {
 	case "multiple_choice":
 		return keepChoice(kept, q)
@@ -285,9 +292,14 @@ func Rights(pairs []Pair) []string {
 	return out
 }
 
-// normalise is how a short answer is compared: case, outer spaces, repeated spaces and a final full stop don't count.
+// grouped is a number whose thousands are set apart with commas or spaces: 8,000 or 1 250 000.5.
+var grouped = regexp.MustCompile(`\b[0-9]{1,3}([, ][0-9]{3})+\b`)
+
+// normalise is how a short answer is compared: case, outer spaces, repeated spaces, a final full stop and the commas or
+// spaces between a number's thousands don't count.
 func normalise(s string) string {
 	s = strings.Join(strings.Fields(strings.ToLower(s)), " ")
+	s = grouped.ReplaceAllStringFunc(s, func(n string) string { return strings.NewReplacer(",", "", " ", "").Replace(n) })
 	return strings.TrimSpace(strings.TrimSuffix(s, "."))
 }
 

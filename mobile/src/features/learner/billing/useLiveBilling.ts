@@ -9,7 +9,7 @@ import { useMemo } from 'react';
 
 import { api, API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
-import type { Cycle } from '@/lib/billing';
+import { BILLING_OF, type Cycle } from '@/lib/billing';
 import { formatMoney } from '@/lib/finance/fees';
 import { dayMonthYear } from '@/lib/format/dates';
 import { useStudyCredits } from '@/lib/study-credits/queries';
@@ -18,8 +18,6 @@ import { type ApiAccess, type ApiPaymentMethod, type ApiPurchase, type ApiSiteBi
 import type { BillingOps, Hub, Method } from './useBilling';
 
 type ApiError = { detail?: string } | undefined;
-/** The API's name for each billing cycle. */
-const BILLING_OF: Readonly<Record<Cycle, 'Monthly' | 'Termly' | 'Annual'>> = { monthly: 'Monthly', term: 'Termly', annual: 'Annual' };
 const detail = (error: unknown, fallback: string) => (error as ApiError)?.detail ?? fallback;
 
 function useBillingRecords() {
@@ -62,7 +60,7 @@ function useBillingRecords() {
 function useBillingOps(): BillingOps {
   const client = useQueryClient();
   return useMemo<BillingOps>(() => {
-    const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ['billing'] }), client.invalidateQueries({ queryKey: ['study-credits'] })]);
+    const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ['billing'] }), client.invalidateQueries({ queryKey: ['study-credits'] }), client.invalidateQueries({ queryKey: ['access'] })]);
     return {
       topUp: async (amount: number, method: Method | undefined) => {
         if (!method) throw new Error('Add a mobile money number to pay with first.');

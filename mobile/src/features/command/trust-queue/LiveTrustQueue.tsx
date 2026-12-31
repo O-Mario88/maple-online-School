@@ -4,7 +4,7 @@
  * every control going to the API or saving what it says. While the page loads, or when it doesn't, the frame stays and
  * says so.
  */
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { Button, ErrorText, Loading, useShell } from '@/components/ui';
@@ -24,17 +24,19 @@ const SEARCH = 'Search teachers, schools, applications, or reference numbers...'
 const SAVE_FAILED = 'Couldn’t save the file. Please try again.';
 const OPEN_FAILED = 'Couldn’t open that document. Please try again.';
 
-async function openMapleDocument(user: number, index: number) {
+/** Opens a paper, then reads the page again: it says which papers somebody has opened. */
+async function openMapleDocument(user: number, index: number, reload: () => void) {
   try {
     const link = await mapleDocumentLink(user, index);
     if (!link) return toast(OPEN_FAILED);
     await Linking.openURL(link);
+    reload();
   } catch {
     toast(OPEN_FAILED);
   }
 }
 
-function useLive(details: TrustQueueLive['details']): TrustQueueLive {
+function useLive(details: TrustQueueLive['details'], reload: () => void): TrustQueueLive {
   const act = useTrustQueueActions();
   return useMemo<TrustQueueLive>(
     () => ({
@@ -48,7 +50,7 @@ function useLive(details: TrustQueueLive['details']): TrustQueueLive {
           toast(`Maple kept the AI pre-screen’s result for ${doc.file}, not the file itself.`);
           return;
         }
-        void openMapleDocument(user, index);
+        void openMapleDocument(user, index, reload);
       },
       exportQueue: (rows, all) => {
         const name = `verification-queue-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -57,7 +59,7 @@ function useLive(details: TrustQueueLive['details']): TrustQueueLive {
           .catch(() => toast(SAVE_FAILED));
       },
     }),
-    [act, details],
+    [act, details, reload],
   );
 }
 
@@ -68,7 +70,9 @@ export function LiveTrustQueue(_: { title?: string }) {
   const unread = useUnreadCount();
   const person: CmdMe = { name: me.data?.full_name ?? '', role: ROLE_NAMES[me.data?.role ?? ''] ?? 'Maple staff', notifications: unread.data ?? 0 };
   const page = useMemo(() => (q.data ? trustQueueDesign(q.data, API_URL) : null), [q.data]);
-  const live = useLive(page?.details ?? {});
+  const { refetch } = q;
+  const reload = useCallback(() => void refetch(), [refetch]);
+  const live = useLive(page?.details ?? {}, reload);
   if (page && page.design.queue.length > 0) {
     const c: TrustQueueData = { me: person, trust: page.design };
     return wide ? <TrustQueueDesk c={c} live={live} /> : <TrustQueuePhone c={c} live={live} />;

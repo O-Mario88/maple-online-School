@@ -31,13 +31,14 @@ const basePath = "/api/v1/schools/{school}/roster-imports/"
 type Schools interface {
 	UserVerified(ctx context.Context, userID int64) (bool, error)
 	SchoolVerified(ctx context.Context, schoolID int64) (bool, error)
-	Invite(ctx context.Context, school int64, emails []string, role string) ([]institutions.Invitee, string, error)
+	InviteOn(ctx context.Context, q *dbgen.Queries, school int64, emails []string, role string) ([]institutions.Invitee, string, error)
 }
 
 // Claims issues parent claim codes (internal/family).
 type Claims interface {
 	Viewer(ctx context.Context, userID int64) (family.Viewer, error)
 	IssueClaimCode(ctx context.Context, v family.Viewer, student int64) (family.IssuedCode, error)
+	ReplaceClaimCode(ctx context.Context, v family.Viewer, student int64) (family.IssuedCode, error)
 }
 
 type Handler struct {

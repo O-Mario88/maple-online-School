@@ -3,15 +3,19 @@ package schoolreportcards
 import (
 	"context"
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
-	"github.com/jackc/pgx/v5"
-
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/reportrights"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolterm"
+	"github.com/jackc/pgx/v5"
 )
 
 const (
@@ -20,11 +24,11 @@ const (
 	maxImportBytes = 256 << 10
 )
 
-// markIn is one learner's mark out of 100 and the teacher's comment.
+// markIn is one learner's mark out of 100 and the teacher's comment. A comment left out keeps the one that is there.
 type markIn struct {
 	Student int64    `json:"student"`
 	Mark    *float64 `json:"mark"`
-	Comment string   `json:"comment"`
+	Comment *string  `json:"comment"`
 }
 
 type marksIn struct {
@@ -32,6 +36,12 @@ type marksIn struct {
 	Class   int64    `json:"class"`
 	Subject int64    `json:"subject"`
 	Marks   []markIn `json:"marks"`
+}
+
+// savedJSON is how many marks were saved, and whether a changed one took the class's approvals back.
+type savedJSON struct {
+	Saved    int  `json:"saved"`
+	Reopened bool `json:"reopened"`
 }
 
 // saveMarks is PUT marks/: the subject's marks for some or all of the class, all or none.
@@ -46,71 +56,197 @@ func (h *Handler) saveMarks(w http.ResponseWriter, r *http.Request) {
 		answer(w, "save marks", invalid("Send the term, class, subject and marks."))
 		return
 	}
-	if err := h.change(r.Context(), in.Class, func(tx pgx.Tx) error { return v.save(r.Context(), tx, in) }); err != nil {
+	var out savedJSON
+	err = h.change(r.Context(), in.Class, func(tx pgx.Tx) error {
+		var err error
+		out, err = v.save(r.Context(), tx, in)
+		return err
+	})
+	if err != nil {
 		answer(w, "save marks", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]int{"saved": len(in.Marks)})
+	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
-// save checks the viewer may mark the subject in the class and that every learner is in it, then upserts the marks.
-func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) error {
+// save checks the viewer may mark the subject in the class and that every learner is in it, then upserts the marks. A mark
+// changed after the term was approved takes the approvals back.
+func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) (savedJSON, error) {
+	out := savedJSON{Saved: len(in.Marks)}
 	if len(in.Marks) == 0 || len(in.Marks) > maxMarks {
-		return invalid(fmt.Sprintf("Send between 1 and %d marks.", maxMarks))
+		return out, invalid(fmt.Sprintf("Send between 1 and %d marks.", maxMarks))
 	}
 	for _, m := range in.Marks {
 		if m.Mark == nil || *m.Mark < 0 || *m.Mark > 100 {
-			return invalid("Each mark is out of 100.")
+			return out, invalid("Each mark is out of 100.")
 		}
-		if len(m.Comment) > maxComment {
-			return invalid(fmt.Sprintf("Keep each comment under %d characters.", maxComment))
+		if m.Comment != nil && len(*m.Comment) > maxComment {
+			return out, invalid(fmt.Sprintf("Keep each comment under %d characters.", maxComment))
 		}
 	}
 	if err := v.classAt(ctx, tx, in.Class, in.Term); err != nil {
-		return err
+		return out, err
+	}
+	if err := schoolterm.Open(ctx, dbgen.New(tx), in.Term); err != nil {
+		return out, err
 	}
 	role, err := v.in(ctx, tx, in.Class, in.Term)
 	if err != nil {
-		return err
+		return out, err
 	}
 	taught, err := subjects(ctx, tx, in.Class, in.Term)
 	if err != nil {
-		return err
+		return out, err
 	}
 	if !hasSubject(taught, in.Subject) {
-		return errNoSubject
+		return out, errNoSubject
 	}
 	if !role.marks(in.Subject) {
-		return errNotYours
+		return out, errNotYours
+	}
+	parts, err := byHome(ctx, tx, in)
+	if err != nil {
+		return out, err
 	}
 	graded, err := scaleFor(ctx, tx, in.Class)
 	if err != nil {
-		return err
+		return out, err
 	}
+	change := reportrights.Change{Class: in.Class, Term: in.Term, By: v.id}
+	for _, part := range parts {
+		learners, err := v.savePart(ctx, tx, part, graded)
+		if err != nil {
+			return out, err
+		}
+		change.Learners = append(change.Learners, learners...)
+	}
+	if len(change.Learners) == 0 {
+		return out, nil
+	}
+	out.Reopened, err = reportrights.Reopen(ctx, tx, change)
+	return out, err
+}
+
+// byHome splits the marks by the class each is kept in, so a mark entered from a stream is the one its subject's class has.
+func byHome(ctx context.Context, tx pgx.Tx, in marksIn) ([]marksIn, error) {
+	at, err := homes(ctx, tx, in.Class, in.Term, in.Subject)
+	if err != nil {
+		return nil, err
+	}
+	var out []marksIn
 	for _, m := range in.Marks {
-		var enrolled, published bool
+		home, takes := at[m.Student]
+		if !takes {
+			return nil, errNotEnroled
+		}
+		i := slices.IndexFunc(out, func(p marksIn) bool { return p.Class == home })
+		if i < 0 {
+			i = len(out)
+			out = append(out, marksIn{Term: in.Term, Class: home, Subject: in.Subject})
+		}
+		out[i].Marks = append(out[i].Marks, m)
+	}
+	return out, nil
+}
+
+// savePart upserts marks kept in one class, and is the learners whose mark changed.
+func (v viewer) savePart(ctx context.Context, tx pgx.Tx, in marksIn, graded scale) ([]int64, error) {
+	if err := v.mayComment(ctx, tx, in); err != nil {
+		return nil, err
+	}
+	if err := oneMark(ctx, tx, in); err != nil {
+		return nil, err
+	}
+	var changed []int64
+	for _, m := range in.Marks {
+		var enrolled, published, same bool
 		if err := tx.QueryRow(ctx, `SELECT
 			  EXISTS (SELECT 1 FROM classes_classenrollment WHERE enrolled_class_id = $1 AND student_id = $2 AND status = 'active'),
-			  EXISTS (SELECT 1 FROM grading_reportcard WHERE student_id = $2 AND term_id = $3 AND is_published)`,
-			in.Class, m.Student, in.Term).Scan(&enrolled, &published); err != nil {
-			return fmt.Errorf("the learner: %w", err)
+			  EXISTS (SELECT 1 FROM grading_reportcard WHERE student_id = $2 AND term_id = $3 AND is_published),
+			  EXISTS (SELECT 1 FROM grading_subjectgrade WHERE student_id = $2 AND assigned_class_id = $1 AND term_id = $3 AND subject_id = $4
+			    AND total_score = $5::numeric(5,2))`,
+			in.Class, m.Student, in.Term, in.Subject, *m.Mark).Scan(&enrolled, &published, &same); err != nil {
+			return nil, fmt.Errorf("the learner: %w", err)
 		}
 		if !enrolled {
-			return errNotEnroled
+			return nil, errNotEnroled
 		}
 		if published {
-			return errPublished
+			return nil, errPublished
+		}
+		if !same {
+			changed = append(changed, m.Student)
 		}
 		g := graded.grade(*m.Mark)
 		if _, err := tx.Exec(ctx, `INSERT INTO grading_subjectgrade (student_id, assigned_class_id, term_id, subject_id,
 			  formative_score, summative_score, total_score, grade_letter, descriptor, teacher_remarks, finalized_by_id, finalized_at)
 			VALUES ($1, $2, $3, $4, 0, $5, $5, $6, $7, nullif($8, ''), $9, now())
 			ON CONFLICT (student_id, assigned_class_id, term_id, subject_id) WHERE subject_id IS NOT NULL DO UPDATE
-			SET summative_score = EXCLUDED.summative_score, total_score = EXCLUDED.total_score, grade_letter = EXCLUDED.grade_letter,
-			    descriptor = EXCLUDED.descriptor, teacher_remarks = EXCLUDED.teacher_remarks,
+			SET formative_score = CASE WHEN grading_subjectgrade.total_score = EXCLUDED.total_score THEN grading_subjectgrade.formative_score ELSE 0 END,
+			    summative_score = CASE WHEN grading_subjectgrade.total_score = EXCLUDED.total_score THEN grading_subjectgrade.summative_score ELSE EXCLUDED.summative_score END,
+			    in_parts = grading_subjectgrade.in_parts AND grading_subjectgrade.total_score = EXCLUDED.total_score, total_score = EXCLUDED.total_score, grade_letter = EXCLUDED.grade_letter,
+			    descriptor = EXCLUDED.descriptor,
+			    teacher_remarks = CASE WHEN $10 THEN EXCLUDED.teacher_remarks ELSE grading_subjectgrade.teacher_remarks END,
 			    finalized_by_id = EXCLUDED.finalized_by_id, finalized_at = now()`,
-			m.Student, in.Class, in.Term, in.Subject, *m.Mark, g.letter, g.descriptor, strings.TrimSpace(m.Comment), v.id); err != nil {
-			return fmt.Errorf("save the mark: %w", err)
+			m.Student, in.Class, in.Term, in.Subject, *m.Mark, g.letter, g.descriptor, said(m.Comment), v.id, m.Comment != nil); err != nil {
+			return nil, fmt.Errorf("save the mark: %w", err)
+		}
+	}
+	return changed, nil
+}
+
+// oneMark takes in a mark the subject's teacher entered in parts, so the learner has one mark in the subject.
+func oneMark(ctx context.Context, tx pgx.Tx, in marksIn) error {
+	own, err := reportrights.OwnSubject(ctx, tx, in.Class)
+	if err != nil || own != in.Subject {
+		return err
+	}
+	learners := make([]int64, len(in.Marks))
+	for i, m := range in.Marks {
+		learners[i] = m.Student
+	}
+	return reportrights.OneMark(ctx, tx, in.Class, in.Term, in.Subject, learners)
+}
+
+// said is a comment as it is kept, empty when there is none.
+func said(comment *string) string {
+	if comment == nil {
+		return ""
+	}
+	return strings.TrimSpace(*comment)
+}
+
+// mayComment refuses a teacher's comment on a learner they did not support in the subject this term (Edwin, 30 Dec
+// 2026). A leader may enter one for the teacher, and a comment sent back as it stands is no new one.
+func (v viewer) mayComment(ctx context.Context, tx pgx.Tx, in marksIn) error {
+	if v.leader {
+		return nil
+	}
+	var learners []int64
+	for _, m := range in.Marks {
+		if m.Comment == nil {
+			continue
+		}
+		var stands string
+		err := tx.QueryRow(ctx, `SELECT coalesce(teacher_remarks, '') FROM grading_subjectgrade
+			WHERE student_id = $1 AND assigned_class_id = $2 AND term_id = $3 AND subject_id = $4`, m.Student, in.Class, in.Term, in.Subject).Scan(&stands)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("the comment as it stands: %w", err)
+		}
+		if said(m.Comment) != stands {
+			learners = append(learners, m.Student)
+		}
+	}
+	if len(learners) == 0 {
+		return nil
+	}
+	supported, err := reportrights.Supported(ctx, tx, reportrights.Scope{Teacher: v.id, Class: in.Class, Subject: in.Subject, Term: in.Term}, learners)
+	if err != nil {
+		return err
+	}
+	for _, id := range learners {
+		if !supported[id] {
+			return errNotSupported
 		}
 	}
 	return nil
@@ -161,7 +297,7 @@ func (h *Handler) importMarks(w http.ResponseWriter, r *http.Request) {
 		answer(w, "import marks", invalid("Send the term, class, subject and the spreadsheet as CSV, up to 256 KB."))
 		return
 	}
-	saved := 0
+	var out savedJSON
 	err = h.change(r.Context(), in.Class, func(tx pgx.Tx) error {
 		if err := v.classAt(r.Context(), tx, in.Class, in.Term); err != nil {
 			return err
@@ -175,14 +311,14 @@ func (h *Handler) importMarks(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		saved = len(marks)
-		return v.save(r.Context(), tx, marksIn{Term: in.Term, Class: in.Class, Subject: in.Subject, Marks: marks})
+		out, err = v.save(r.Context(), tx, marksIn{Term: in.Term, Class: in.Class, Subject: in.Subject, Marks: marks})
+		return err
 	})
 	if err != nil {
 		answer(w, "import marks", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]int{"saved": saved})
+	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
 // csvColumns says which column holds each field; -1 where the sheet has none.
@@ -259,7 +395,11 @@ func readCSV(text string, roster []learnerJSON) ([]markIn, error) {
 		if err != nil || mark < 0 || mark > 100 {
 			return nil, invalid(fmt.Sprintf("Row %d needs a mark out of 100.", line))
 		}
-		out = append(out, markIn{Student: student, Mark: &mark, Comment: cell(row, col.comment)})
+		in := markIn{Student: student, Mark: &mark}
+		if words := cell(row, col.comment); words != "" {
+			in.Comment = &words
+		}
+		out = append(out, in)
 	}
 	if len(out) == 0 {
 		return nil, invalid("The spreadsheet has no marks.")

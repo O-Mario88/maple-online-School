@@ -1,6 +1,6 @@
 /**
  * Step 2, Teaching Profile (Dec 2026 reference 29): the profile photo and short bio, the subjects taught
- * (chosen from Maple's subjects, or typed when Maple doesn't list one), curricula, levels, how they'll
+ * (chosen from the curriculum's subjects, so Maple can offer the teacher for them), curricula, levels, how they'll
  * teach, languages, and their experience.
  */
 import { useState } from 'react';
@@ -56,7 +56,7 @@ function Subjects({ answers: a, change }: Pick<StepProps, 'answers' | 'change'>)
     if (!full && !a.subjects.includes(name)) change({ subjects: [...a.subjects, name] });
     setQuery('');
   };
-  const unlisted = typed !== '' && !all.some((n) => n.toLowerCase() === typed.toLowerCase()) && !a.subjects.includes(typed);
+  const chosen = a.subjects.some((n) => n.toLowerCase() === typed.toLowerCase());
   return (
     <Panel icon="layers" title="Subjects You Teach" required sub="Select all subjects you can confidently teach.">
       {a.subjects.length > 0 ? (
@@ -72,21 +72,20 @@ function Subjects({ answers: a, change }: Pick<StepProps, 'answers' | 'change'>)
       {full ? (
         <Text style={s.note}>You&apos;ve chosen 12 subjects, the most an application holds.</Text>
       ) : (
-        <TextBox label="Search and select subjects" quiet icon="search" value={query} onChange={setQuery} placeholder="Search and select subjects..." maxLength={120} onSubmitEditing={() => unlisted && add(typed)} />
+        <TextBox label="Search and select subjects" quiet icon="search" value={query} onChange={setQuery} placeholder="Search and select subjects..." maxLength={120} onSubmitEditing={() => found.length > 0 && add(found[0])} />
       )}
-      {found.length > 0 || unlisted ? (
+      {typed && found.length === 0 && all.length > 0 ? (
+        <Text style={s.note} accessibilityLiveRegion="polite">
+          {chosen ? `You’ve already chosen ${typed}.` : `Maple has no subject called “${typed}”. Choose the nearest one from the list.`}
+        </Text>
+      ) : null}
+      {found.length > 0 ? (
         <View style={s.menu}>
           {found.map((name) => (
             <Tap key={name} label={`Add ${name}`} onPress={() => add(name)} style={s.option} hoverStyle={s.optionHover}>
               <Text style={s.optionText}>{name}</Text>
             </Tap>
           ))}
-          {unlisted ? (
-            <Tap label={`Add ${typed}`} onPress={() => add(typed)} style={s.option} hoverStyle={s.optionHover}>
-              <Icon name="plus" size={IconSize.inline} color={Maple.blue} />
-              <Text style={s.optionText}>Add “{typed}”</Text>
-            </Tap>
-          ) : null}
         </View>
       ) : null}
     </Panel>

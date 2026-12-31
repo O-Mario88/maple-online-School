@@ -153,3 +153,24 @@ func TestALearnerHighlightsTextInABook(t *testing.T) {
 		t.Errorf("the removed highlight is gone: %v", page)
 	}
 }
+
+func TestANoteChangedOnAnotherDeviceIsNotOverwritten(t *testing.T) {
+	s := newShelf(t)
+	id := idOf(s.add(t, s.teacher, map[string]any{"title": "Our Changing Earth", "content_type": "textbook", "external_url": "https://example.org/earth", "visibility_scope": "institution", "owner_institution": s.school}))
+	_, note := s.w.Call(s.student, http.MethodPost, itemsURL+id+"/notes/", map[string]any{"page": 4, "body": "Plates move."})
+	url := notesURL + idOf(note) + "/"
+
+	if code, got := s.w.Call(s.student, http.MethodPatch, url, map[string]any{"body": "Laptop", "was": "Plates move."}); code != http.StatusOK {
+		t.Fatalf("the first device: %d %v", code, got)
+	}
+	code, got := s.w.Call(s.student, http.MethodPatch, url, map[string]any{"body": "Phone", "was": "Plates move."})
+	if code != http.StatusConflict || got["code"] != "changed" || got["current"] != "Laptop" {
+		t.Fatalf("the second device is told what the note says now: %d %v", code, got)
+	}
+	if code, got := s.w.Call(s.colleague, http.MethodPatch, url, map[string]any{"body": "Mine", "was": "Plates move."}); code != http.StatusNotFound || got["current"] != nil {
+		t.Errorf("someone else learns nothing about the note: %d %v", code, got)
+	}
+	if code, got := s.w.Call(s.student, http.MethodPatch, url, map[string]any{"body": "Phone", "was": "Laptop"}); code != http.StatusOK || got["body"] != "Phone" {
+		t.Errorf("saved once the learner has seen the other: %d %v", code, got)
+	}
+}

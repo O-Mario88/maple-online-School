@@ -118,7 +118,7 @@ function SchoolLedger({ school, person }: { school: SchoolChoice; person: Ledger
       if (r.status === 'failed') return toast(r.error.message);
       if (r.status !== 'done') return;
       const origin = Platform.OS === 'web' ? ((globalThis as unknown as { location?: { origin?: string } }).location?.origin ?? '') : '';
-      shareText(`Pay ${l.student.name}'s school fees (${owed}) with Maple: ${origin}${r.value.path}`);
+      void shareText(`Pay ${l.student.name}'s school fees (${owed}) with Maple: ${origin}${r.value.path}`);
       toast(`A payment link for ${owed} is ready to send to the family. It lasts two weeks.`);
     });
   };

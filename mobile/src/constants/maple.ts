@@ -55,6 +55,7 @@ export const Maple = {
   error: '#DC3545',
   errorText: '#B42318',
   errorSoft: '#FDECEE',
+  errorBorder: '#F1B8B3',
 
   // Accent: the warm gold for the one main action on a dark Maple Blue surface (a hero), and its rule.
   goldSoft: '#F5DFA9',

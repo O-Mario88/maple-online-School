@@ -5,7 +5,7 @@
  */
 import { useEventListener } from 'expo';
 import { useVideoPlayer, type VideoPlayer, VideoView } from 'expo-video';
-import { type ReactElement, useEffect, useRef, useState } from 'react';
+import { type ReactElement, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import type { usePlayback } from '@/features/learner/exam/Walkthrough';
@@ -31,6 +31,8 @@ export interface RecordingPlayback extends Playback {
   started: boolean;
   muted: boolean;
   toggleMute: () => void;
+  /** Whether the video could not be loaded or stopped with a fault. */
+  broken: boolean;
   view: ReactElement;
 }
 
@@ -57,6 +59,7 @@ export function useRecording({ url, total, start, jump, keep, playNow = false }:
   const [started, setStarted] = useState(playNow);
   const [speed, setSpeed] = useState<Speed>(1);
   const [muted, setMuted] = useState(false);
+  const [failed, setFailed] = useState(false);
   const kept = useRef(start);
   const wasPlaying = useRef(false);
   const keeper = useRef(keep);
@@ -68,9 +71,14 @@ export function useRecording({ url, total, start, jump, keep, playNow = false }:
   useEffect(() => {
     keeper.current = keep;
   }, [keep]);
+  // On the web a video plays and moves only once it is on the page, which it is after the press that starts it.
+  const begin = useEffectEvent(() => {
+    apply(player, { currentTime: pos >= total ? 0 : pos });
+    player.play();
+  });
   useEffect(() => {
-    if (playNow) player.play();
-  }, [playNow, player]);
+    if (started) begin();
+  }, [started]);
   useEffect(() => {
     if (!jump) return;
     apply(player, { currentTime: jump.to });
@@ -95,6 +103,10 @@ export function useRecording({ url, total, start, jump, keep, playNow = false }:
     if (!isPlaying && wasPlaying.current) keepAt(Math.min(total, Math.floor(player.currentTime)));
     wasPlaying.current = isPlaying;
   });
+  useEventListener(player, 'statusChange', ({ status }) => {
+    setFailed(status === 'error');
+    if (status === 'error') setRunning(false);
+  });
   useEventListener(player, 'playToEnd', () => {
     setPos(total);
     keepAt(total, true);
@@ -106,8 +118,13 @@ export function useRecording({ url, total, start, jump, keep, playNow = false }:
     speed,
     started,
     muted,
+    // One not started yet still shows its title card: pressing play is what finds the fault.
+    broken: started && failed,
     toggle: () => {
-      setStarted(true);
+      if (!started) {
+        setStarted(true);
+        return;
+      }
       if (running) {
         player.pause();
         return;

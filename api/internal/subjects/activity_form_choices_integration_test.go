@@ -185,3 +185,50 @@ func TestAnActivityKeepsWhatItIsSetAs(t *testing.T) {
 		t.Errorf("an Activity of Integration again = %v", out["format"])
 	}
 }
+
+// Only papers a class can sit are offered: of its subject and curriculum, published, and with a question Maple marks.
+func TestTheActivityFormOffersThePapersAClassCanSit(t *testing.T) {
+	aw := newActivityWorld(t)
+	aw.takes()
+	board := fmt.Sprintf("form-%d", aw.learner)
+	aw.exec(`INSERT INTO curriculum_board_links (board, track_id, neutral) VALUES ($1, NULL, true)`, board)
+	t.Cleanup(func() {
+		aw.exec(`DELETE FROM practice_papers WHERE board = $1`, board)
+		aw.exec(`DELETE FROM curriculum_board_links WHERE board = $1`, board)
+	})
+	paper := func(year int, subject string, published bool) int64 {
+		return aw.scalar(`INSERT INTO practice_papers (board, subject, year, paper, exam, subject_name, subject_short, section, minutes, label, published)
+			VALUES ($1, 'maths', $2, 'Paper 1', 'PLE', $3, 'Math', 'Section A', 90, 'maple_practice', $4) RETURNING id`, board, year, subject, published)
+	}
+	question := func(paper int64, n int, kind string, marks int) {
+		if kind == "written" {
+			aw.exec(`INSERT INTO practice_questions (paper_id, n, text, options, answer, domain, scheme, topic, kind, marks, guide)
+				VALUES ($1, $2, 'Explain', '{}', 0, 'skills', '{}', '{"title": "", "meta": ""}', 'written', $3, jsonb_build_array(jsonb_build_object('says', 'Explains', 'marks', $3::int)))`, paper, n, marks)
+			return
+		}
+		aw.exec(`INSERT INTO practice_questions (paper_id, n, text, options, answer, domain, scheme, topic, kind, marks)
+			VALUES ($1, $2, 'Choose', ARRAY['a', 'b'], 0, 'knowledge', '{}', '{"title": "", "meta": ""}', 'choice', $3)`, paper, n, marks)
+	}
+	sat := paper(2025, aw.mathsName, true)
+	question(sat, 1, "choice", 1)
+	question(sat, 2, "written", 4)
+	for i, other := range []int64{paper(2024, aw.mathsName, false), paper(2023, "Another subject", true)} {
+		question(other, i+1, "choice", 1)
+	}
+	paper(2022, aw.mathsName, true) // no questions
+	written := paper(2021, aw.mathsName, true)
+	question(written, 1, "written", 4)
+
+	rows := []map[string]any{}
+	for _, r := range list(aw.formClass(t, aw.teacher2, aw.class)["papers"]) {
+		if id := num(r["id"]); id >= sat {
+			rows = append(rows, r)
+		}
+	}
+	if len(rows) != 1 || num(rows[0]["id"]) != sat {
+		t.Fatalf("the papers offered = %v", rows)
+	}
+	if p := rows[0]; num(p["minutes"]) != 90 || num(p["marks"]) != 5 || num(p["questions"]) != 2 || num(p["written"]) != 1 || p["label"] != "maple_practice" || p["name"] == "" {
+		t.Errorf("the paper = %v", p)
+	}
+}

@@ -169,7 +169,7 @@ type U = ReturnType<typeof useSupport>;
 
 function SlaCell({ t, s }: { t: TicketRow; s: S }) {
   const st = slaState(t, s.NOW);
-  const color = st.breached ? RED : st.minutesLeft < 60 ? Maple.warning : GREEN;
+  const color = st.breached ? RED : st.minutesLeft < 60 ? Maple.warningText : Maple.successText;
   return (
     <View style={styles.inline}>
       <Icon name={st.breached ? 'alert' : 'timer'} size={13} color={color} />

@@ -385,7 +385,9 @@ SELECT (EXISTS (SELECT 1 FROM lessons_lessonattendance WHERE lesson_id = $1::big
     OR EXISTS (SELECT 1 FROM live_sessions_livesession WHERE lesson_id = $1::bigint)
     OR EXISTS (SELECT 1 FROM lessons_lessonqualificationrecord WHERE lesson_id = $1::bigint)
     OR EXISTS (SELECT 1 FROM resources_contentitem WHERE lesson_id = $1::bigint)
-    OR EXISTS (SELECT 1 FROM resources_contentassignment WHERE lesson_id = $1::bigint))::boolean AS in_use
+    OR EXISTS (SELECT 1 FROM resources_contentassignment WHERE lesson_id = $1::bigint)
+    OR EXISTS (SELECT 1 FROM lesson_video_replies v JOIN lesson_video_prompts p ON p.id = v.prompt_id
+               JOIN lessons_lessonrecording r ON r.id = p.recording_id WHERE r.lesson_id = $1::bigint))::boolean AS in_use
 `
 
 // Attendance, live sessions, payouts and content mean a lesson must be kept.
@@ -661,7 +663,7 @@ func (q *Queries) UpdateLesson(ctx context.Context, arg UpdateLessonParams) erro
 
 const updateLessonAttendance = `-- name: UpdateLessonAttendance :one
 UPDATE lessons_lessonattendance
-SET status = $3, duration_minutes = $4, recorded_at = now()
+SET status = $3, duration_minutes = $4, recorded_at = now(), worked_out = false
 WHERE lesson_id = $1 AND student_id = $2
 RETURNING id, recorded_at
 `

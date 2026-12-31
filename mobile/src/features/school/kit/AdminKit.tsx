@@ -10,6 +10,7 @@ import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, PAGE_TITLE_TYPE, PAGE_TITLE_TYPE
 import type { IconName } from '@/lib/icons';
 import { useMe } from '@/lib/auth/auth-context';
 import { frameIdentity } from '@/lib/frame-identity';
+import { stepChoice } from '@/lib/next-choice';
 import { toast } from '@/lib/toast';
 import type { NavItem } from '@/mock/portal';
 import { Maple } from '@/constants/maple';
@@ -48,7 +49,7 @@ export function AdminDesk({ me, search, active, sub, place, children }: { me: Ad
 export function AdminPhone({ children, footer }: { me: AdminMe; children: ReactNode; footer?: ReactNode }) {
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView contentContainerStyle={styles.phoneScroll} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
       {footer}
@@ -94,7 +95,7 @@ export function SelectBox({
   width?: number;
   style?: StyleProp<ViewStyle>;
 }) {
-  const next = () => onChange(options[(options.indexOf(value) + 1) % options.length]);
+  const next = () => stepChoice(value, options, onChange);
   return (
     <Pressable
       style={[styles.select, label ? styles.selectTall : null, width ? { width } : null, style]}
@@ -362,14 +363,14 @@ export function Search({ placeholder, value, onChange, style }: { placeholder: s
 }
 
 /** A small white outlined button with an icon ("Import CSV", "Export"). */
-export function MiniBtn({ label, icon, onPress, tone = 'blue', style }: { label: string; icon?: IconName; onPress: () => void; tone?: Tone; style?: StyleProp<ViewStyle> }) {
+export function MiniBtn({ label, says = label, icon, onPress, tone = 'blue', style }: { label: string; /** Its name, for a button that is only a picture. */ says?: string; icon?: IconName; onPress: () => void; tone?: Tone; style?: StyleProp<ViewStyle> }) {
   const c = TONES[tone].text;
   return (
     <Pressable
       style={({ hovered }) => [styles.mini, hovered && styles.miniHover, { borderColor: tone === 'red' ? Palette.red200b : Maple.blueLine }, style]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={label}>
+      accessibilityLabel={says}>
       {icon ? <Icon name={icon} size={17} color={c} /> : null}
       <Text style={[styles.miniText, { color: c }]} numberOfLines={1}>
         {label}
@@ -507,7 +508,7 @@ export function Pager({ pages, page, onPage, label }: { pages: number; page: num
     <View style={styles.pagerRow}>
       <Text style={styles.pagerLabel}>{label}</Text>
       <View style={styles.pager}>
-        <Pressable style={styles.pageBtn} onPress={() => onPage(Math.max(1, page - 1))} accessibilityRole="button" accessibilityLabel="Previous page">
+        <Pressable style={[styles.pageBtn, page <= 1 && styles.pageBtnOff]} onPress={() => onPage(page - 1)} disabled={page <= 1} accessibilityRole="button" accessibilityLabel="Previous page">
           <Icon name="chevronLeft" size={16} color={BODY} />
         </Pressable>
         {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
@@ -515,7 +516,7 @@ export function Pager({ pages, page, onPage, label }: { pages: number; page: num
             <Text style={[styles.pageText, p === page && styles.pageTextOn]}>{p}</Text>
           </Pressable>
         ))}
-        <Pressable style={styles.pageBtn} onPress={() => onPage(Math.min(pages, page + 1))} accessibilityRole="button" accessibilityLabel="Next page">
+        <Pressable style={[styles.pageBtn, page >= pages && styles.pageBtnOff]} onPress={() => onPage(page + 1)} disabled={page >= pages} accessibilityRole="button" accessibilityLabel="Next page">
           <Icon name="chevronRight" size={16} color={BODY} />
         </Pressable>
       </View>
@@ -629,6 +630,7 @@ const styles = StyleSheet.create({
   pagerLabel: { fontSize: 13.5, color: BODY },
   pager: { flexDirection: 'row', gap: 6 },
   pageBtn: { width: 34, height: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
+  pageBtnOff: { opacity: 0.4 },
   pageBtnOn: { backgroundColor: BLUE, borderColor: BLUE },
   pageText: { fontSize: 13.5, color: NAVY },
   pageTextOn: { color: WHITE, fontWeight: '700' },

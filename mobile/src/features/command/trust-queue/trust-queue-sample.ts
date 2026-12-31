@@ -7,8 +7,8 @@ import type { components } from '@/lib/api/schema';
 export type TrustQueueApi = components['schemas']['TrustQueuePage'];
 
 const DOCS = (first: string) => [
-  { title: 'National ID / Passport', file: `${first}_id.pdf`, stored: false },
-  { title: 'Academic Certificates', file: 'degree_certificate.pdf', stored: false },
+  { title: 'National ID / Passport', file: `${first}_id.pdf`, stored: false, opened: false },
+  { title: 'Academic Certificates', file: 'degree_certificate.pdf', stored: false, opened: false },
 ];
 
 export const TRUST_QUEUE_API: TrustQueueApi = {
@@ -97,7 +97,7 @@ export const TRUST_QUEUE_API: TrustQueueApi = {
       level: 'lower_secondary, a_level',
       photo: null,
       checks: [
-        { label: 'Government ID', state: 'ok' },
+        { label: 'Government ID not checked yet', state: 'warn' },
         { label: 'No academic certificate', state: 'fail' },
       ],
       score: 0,
@@ -105,7 +105,7 @@ export const TRUST_QUEUE_API: TrustQueueApi = {
       status: 'review',
       submitted_at: '2026-12-08T06:30:00Z',
       read: null,
-      documents: [{ title: 'National ID / Passport', file: 'passport.pdf', stored: true }],
+      documents: [{ title: 'National ID / Passport', file: 'passport.pdf', stored: true, opened: false }],
       history: [],
       assigned_to: '',
       maple: { user_id: 42, country: 'KE', subjects: ['Biology', 'Chemistry'], levels: ['lower_secondary', 'a_level'] },

@@ -35,12 +35,11 @@ export function useParentAcademics(childId?: string, term?: string) {
   });
 }
 
-/** Keeps a report card on the device: the school's published card as a PDF, a sample child's as text. */
+/** Keeps the school's published report card on the device, as a PDF. */
 export async function downloadReportCardFile(file: string, title: string): Promise<void> {
   const res = await session.fetch(new Request(`${API_URL}${file}`));
   if (!res.ok) throw new Error(`Could not download ${title} (${res.status})`);
-  const pdf = file.endsWith('.pdf');
-  const name = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.${pdf ? 'pdf' : 'txt'}`;
-  const problem = await saveFile(name, await res.arrayBuffer(), pdf ? 'application/pdf' : 'text/plain');
+  const name = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`;
+  const problem = await saveFile(name, await res.arrayBuffer(), 'application/pdf');
   if (problem) throw new Error(problem);
 }

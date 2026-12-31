@@ -11,7 +11,7 @@ import { Icon } from '@/components/icon';
 import { Button, Field, IconButton, Tap } from '@/components/ui';
 import { Maple } from '@/constants/maple';
 import { Radius, Type } from '@/constants/theme';
-import { type LibraryNote, useBookNotes, useNoteActions } from '@/lib/library/notes';
+import { type LibraryNote, NoteChanged, useBookNotes, useNoteActions } from '@/lib/library/notes';
 
 import { noteStamp } from './reader-notes';
 
@@ -23,6 +23,8 @@ interface Draft {
   id: string | null;
   page: number;
   text: string;
+  /** What the note said when it was opened, so a change made on another device isn't lost. */
+  was: string;
 }
 
 interface LiveNotesProps {
@@ -45,26 +47,27 @@ export function LiveNotes({ item, page, onGo, seed = null }: LiveNotesProps) {
   if (seed && seed.seq !== seeded) {
     setSeeded(seed.seq);
     setFailure(null);
-    setDraft({ id: null, page: seed.page, text: `\u201c${seed.quote}\u201d\n` });
+    setDraft({ id: null, page: seed.page, text: `\u201c${seed.quote}\u201d\n`, was: '' });
   }
 
   const startAdd = () => {
     setFailure(null);
-    setDraft({ id: null, page, text: '' });
+    setDraft({ id: null, page, text: '', was: '' });
   };
   const startEdit = (n: LibraryNote) => {
     setFailure(null);
-    setDraft({ id: n.id, page: n.page, text: n.body });
+    setDraft({ id: n.id, page: n.page, text: n.body, was: n.body });
   };
   const save = async () => {
     if (!draft) return;
     const body = draft.text.trim();
     try {
-      if (draft.id) await edit.mutateAsync({ id: draft.id, body });
+      if (draft.id) await edit.mutateAsync({ id: draft.id, body, was: draft.was });
       else await add.mutateAsync({ page: draft.page, body });
       setDraft(null);
       setFailure(null);
     } catch (e) {
+      if (e instanceof NoteChanged) setDraft({ ...draft, was: e.current });
       setFailure(e instanceof Error ? e.message : 'Could not save your note.');
     }
   };

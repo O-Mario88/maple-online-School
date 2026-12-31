@@ -10,9 +10,10 @@ import { Crumbs } from '@/features/learner/work/Crumbs';
 import { card } from '@/features/learner/work/work-style';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
+import { bandRanges } from '@/lib/work/bands';
 
 import { dayText, type MarkedPageData, type MarkedTab } from './marked';
-import { usePageTitle } from '@/components/ui';
+import { Badge, usePageTitle } from '@/components/ui';
 
 const TABS: readonly { key: MarkedTab; label: string; icon: IconName }[] = [
   { key: 'overview', label: 'Overview', icon: 'doc' },
@@ -27,14 +28,6 @@ const RING_LINE = 6;
 const RADIUS = (RING - RING_LINE) / 2;
 const AROUND = 2 * Math.PI * RADIUS;
 const WHOLE = 100;
-
-/** KNEC's KJSEA bands, which Maple's CBC and CBE levels follow (api/internal/knec). */
-const LEVELS = [
-  ['Exceeding Expectations', '75% and above'],
-  ['Meeting Expectations', '41% to 74%'],
-  ['Approaching Expectations', '21% to 40%'],
-  ['Below Expectations', '20% and below'],
-] as const;
 
 function Ring({ percent }: { percent: number }) {
   return (
@@ -69,7 +62,7 @@ function LevelChip({ work }: { work: MarkedPageData }) {
       </Pressable>
       <Sheet visible={open} title="What the levels mean" onClose={() => setOpen(false)}>
         <Text style={card.text}>The level follows your mark on this assignment.</Text>
-        {LEVELS.map(([name, share]) => (
+        {bandRanges(work.bands).map(([name, share]) => (
           <View key={name} style={[card.line, styles.levelRow]}>
             <Text style={card.name}>{name}</Text>
             <Text style={card.text}>{share}</Text>
@@ -137,6 +130,7 @@ export function MarkedHead({ work, tab, onTab, wide, phone }: { work: MarkedPage
           <Icon name="check" size={18} color={Maple.successText} />
           <Text style={styles.gradedText}>Graded</Text>
         </View>
+        {work.late_seconds > 0 ? <Badge label="Handed in late" tone="warning" /> : null}
         {phone ? null : <View style={styles.ruleShort} />}
         {work.submitted_at ? <When text={dayText('Submitted', work.submitted_at)} /> : null}
         <When text={dayText('Marked', work.marked_at)} />

@@ -78,6 +78,21 @@ func spend(t *testing.T, w *testkit.World, holder, amount int64) {
 	})
 }
 
+// A parent in Kenya pays by M-Pesa in Kenyan shillings (Edwin, 31 December 2026), and the receipt says what they paid.
+func TestAPurchaseShowsTheMoneyItWasPaidIn(t *testing.T) {
+	w, _ := world(t)
+	learner := holderAs(t, w, "student")
+	paidPass(t, w, learner)
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE maple_payments SET method = 'mpesa', charged_currency = 'KES', charged_minor = 751700
+		WHERE subscription_id = (SELECT id FROM access_subscriptions WHERE user_id = $1)`, learner); err != nil {
+		t.Fatal(err)
+	}
+	_, got := w.Call(learner, http.MethodGet, purchasesPath, nil)
+	if p := got["purchases"].([]any)[0].(map[string]any); p["currency"] != "KES" || p["amount"] != 7_517.0 || p["amount_ugx"] != 324_000.0 || p["method"] != "M-Pesa" {
+		t.Errorf("the purchase = %v, want KES 7,517 by M-Pesa", p)
+	}
+}
+
 func TestALearnerSeesWhatTheyBoughtNewestFirst(t *testing.T) {
 	w, h := world(t)
 	learner := holderAs(t, w, "student")
@@ -113,7 +128,7 @@ func TestALearnerSeesWhatTheyBoughtNewestFirst(t *testing.T) {
 	}
 	for i, wt := range want {
 		r := rows[i].(map[string]any)
-		if r["kind"] != wt.kind || r["title"] != wt.title || r["method"] != wt.method || r["amount_ugx"] != wt.amount || r["date"] == "" || r["id"] == "" {
+		if r["kind"] != wt.kind || r["title"] != wt.title || r["method"] != wt.method || r["amount_ugx"] != wt.amount || r["amount"] != wt.amount || r["currency"] != "UGX" || r["date"] == "" || r["id"] == "" {
 			t.Errorf("purchase %d: want %+v, got %v", i, wt, r)
 		}
 	}

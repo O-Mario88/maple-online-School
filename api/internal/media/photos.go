@@ -28,11 +28,17 @@ func (p *PhotoLinks) File(id string) string {
 
 // Links maps each person who has a photo to a signed link to it.
 func (p *PhotoLinks) Links(ctx context.Context, users []int64) (map[int64]string, error) {
+	return p.LinksOn(ctx, p.q, users)
+}
+
+// LinksOn is Links read on the connection of q. A page made inside a transaction uses it: asking the pool for a second
+// connection there can leave every request waiting for the others (internal/platform/txcheck).
+func (p *PhotoLinks) LinksOn(ctx context.Context, q *dbgen.Queries, users []int64) (map[int64]string, error) {
 	out := map[int64]string{}
 	if len(users) == 0 {
 		return out, nil
 	}
-	rows, err := p.q.ProfilePhotoMedia(ctx, users)
+	rows, err := q.ProfilePhotoMedia(ctx, users)
 	if err != nil {
 		return nil, fmt.Errorf("profile photos: %w", err)
 	}

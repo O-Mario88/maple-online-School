@@ -11,6 +11,12 @@ const matching = question({ id: 4, type: 'matching', lefts: ['1/4', '1/2'], righ
 const written = question({ id: 5, type: 'written_explanation', model_answer: '10/15 > 9/15' });
 
 describe('answering an exercise', () => {
+  it('reads a number whose thousands are set apart', () => {
+    const read = (number: string) => answerOf(calc, { number });
+    expect([read('8,000'), read('1 250 000.5'), read('8000'), read('-1,200')]).toEqual([{ number: 8000 }, { number: 1250000.5 }, { number: 8000 }, { number: -1200 }]);
+    expect([read('8,00'), read('1,2,3'), read('eight')]).toEqual([null, null, null]);
+  });
+
   it('turns what the learner gave into the API’s answers, and names what is still unanswered', () => {
     expect(answerOf(choice, { choice: 0 })).toEqual({ choice: 0 });
     expect(answerOf(short, { text: '  ' })).toBeNull();
@@ -42,7 +48,7 @@ describe('answering an exercise', () => {
 
 describe('an exercise in its subject', () => {
   const ex = (over: Partial<ExerciseSummary> = {}): ExerciseSummary => ({
-    id: 7, title: 'Fractions', topic: 3, topic_name: 'Fractions', outcome: 'Compares fractions', difficulty: 'foundation', status: 'published', questions: 1, attempts: 0, best: null, ...over,
+    id: 7, title: 'Fractions', topic: 3, topic_name: 'Fractions', outcome: 'Compares fractions', difficulty: 'foundation', status: 'published', questions: 1, attempts: 0, best: null, lesson: null, ...over,
   });
 
   it('describes it and badges the learner’s best', () => {

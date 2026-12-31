@@ -12,6 +12,10 @@ type StudyItem = components['schemas']['StudyPlanItem'];
 
 const task = (over: Partial<StudyItem> = {}): StudyItem => ({
   id: 'rec-12',
+  source: 'teacher',
+  outcome: '',
+  answers: '',
+  check: null,
   recommendations: [12],
   subject: 'Mathematics',
   skill: 'Completing the square',

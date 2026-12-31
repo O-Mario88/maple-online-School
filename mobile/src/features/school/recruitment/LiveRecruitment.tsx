@@ -3,6 +3,7 @@
  * decides who a school may see, invite, offer a place and enrol.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 
 import { Button, ErrorText, Loading, useShell } from '@/components/ui';
@@ -65,10 +66,12 @@ function SchoolRecruitment({ school }: { school: SchoolRef }) {
   const { wide } = useShell();
   const me = useAdminPerson(school.id);
   const live = useActions(school.id);
+  const { application } = useLocalSearchParams<{ application?: string }>();
   const page = useQuery({ queryKey: pageKey(school.id), queryFn: () => load(school.id) });
   if (page.data) {
     const a = { me, recruitment: { page: page.data } };
-    return wide ? <RecruitmentDesk a={a} live={live} /> : <RecruitmentPhone a={a} live={live} />;
+    const props = { a, live, application: Number(application) || undefined };
+    return wide ? <RecruitmentDesk key={application} {...props} /> : <RecruitmentPhone key={application} {...props} />;
   }
   return (
     <RecruitmentFrame me={me} phone={!wide}>

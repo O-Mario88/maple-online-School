@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
@@ -71,7 +72,7 @@ func schemesPage(ctx context.Context, q *dbgen.Queries, user int64) (SchemesPage
 	if err != nil {
 		return SchemesPage{}, fmt.Errorf("list schemes: %w", err)
 	}
-	choices, err := schemeChoices(ctx, q, access.schools)
+	choices, err := schemeChoices(ctx, q, user, access.schools)
 	if err != nil {
 		return SchemesPage{}, err
 	}
@@ -86,7 +87,8 @@ func schemesPage(ctx context.Context, q *dbgen.Queries, user int64) (SchemesPage
 
 // schemeChoices are, for each school, its terms and the classes at the levels it teaches with the subjects it teaches
 // in them: a class's compulsory subjects and, once the school has set the class up (phase 6a), the electives it offers.
-func schemeChoices(ctx context.Context, q *dbgen.Queries, schools []dbgen.SchemeSchoolsRow) ([]SchemeChoice, error) {
+// A teacher who approves no schemes there has only the classes and subjects they teach.
+func schemeChoices(ctx context.Context, q *dbgen.Queries, user int64, schools []dbgen.SchemeSchoolsRow) ([]SchemeChoice, error) {
 	ids := make([]int64, 0, len(schools))
 	for _, s := range schools {
 		ids = append(ids, s.ID)
@@ -94,6 +96,10 @@ func schemeChoices(ctx context.Context, q *dbgen.Queries, schools []dbgen.Scheme
 	terms, err := q.SchemeSchoolTerms(ctx, ids)
 	if err != nil {
 		return nil, fmt.Errorf("scheme terms: %w", err)
+	}
+	taught, err := q.SchemeTaughtClasses(ctx, dbgen.SchemeTaughtClassesParams{UserID: user, SchoolIds: ids})
+	if err != nil {
+		return nil, fmt.Errorf("the classes they teach: %w", err)
 	}
 	byCountry := map[string][]curriculumClass{}
 	out := make([]SchemeChoice, 0, len(schools))
@@ -107,6 +113,9 @@ func schemeChoices(ctx context.Context, q *dbgen.Queries, schools []dbgen.Scheme
 		if err != nil {
 			return nil, err
 		}
+		if !s.Approves {
+			classes = taughtOf(classes, s.ID, taught)
+		}
 		choice := SchemeChoice{SchoolID: s.ID, SchoolName: s.Name, Approves: s.Approves, Terms: []SchemeChoiceTerm{}, Classes: classes}
 		for _, t := range terms {
 			if t.InstitutionID == s.ID {
@@ -116,6 +125,25 @@ func schemeChoices(ctx context.Context, q *dbgen.Queries, schools []dbgen.Scheme
 		out = append(out, choice)
 	}
 	return out, nil
+}
+
+// taughtOf keeps of a school's classes and subjects those a teacher teaches there.
+func taughtOf(classes []SchemeChoiceClass, school int64, taught []dbgen.SchemeTaughtClassesRow) []SchemeChoiceClass {
+	out := []SchemeChoiceClass{}
+	for _, c := range classes {
+		subjects := []SchemeChoiceSubject{}
+		for _, sub := range c.Subjects {
+			if slices.ContainsFunc(taught, func(t dbgen.SchemeTaughtClassesRow) bool {
+				return t.InstitutionID == school && t.ClassLevelID == c.ID && (t.SubjectID == 0 || t.SubjectID == sub.ID)
+			}) {
+				subjects = append(subjects, sub)
+			}
+		}
+		if len(subjects) > 0 {
+			out = append(out, SchemeChoiceClass{ID: c.ID, Name: c.Name, LevelName: c.LevelName, Subjects: subjects})
+		}
+	}
+	return out
 }
 
 func schoolSchemeClasses(ctx context.Context, q *dbgen.Queries, school dbgen.SchemeSchoolsRow, all []curriculumClass) ([]SchemeChoiceClass, error) {
@@ -165,34 +193,38 @@ func createScheme(ctx context.Context, q *dbgen.Queries, user int64, in SchemeIn
 	if in.TermID <= 0 || in.ClassLevelID <= 0 || in.SubjectID <= 0 {
 		return 0, refuse(http.StatusBadRequest, "Choose a term, a class and a subject.")
 	}
-	schoolID, err := q.SchemeTermSchool(ctx, in.TermID)
+	term, err := q.SchemeTerm(ctx, in.TermID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, refuse(http.StatusBadRequest, "No such term.")
 	}
 	if err != nil {
 		return 0, fmt.Errorf("term: %w", err)
 	}
-	school, ok := access.school(schoolID)
+	school, ok := access.school(term.InstitutionID)
 	if !ok {
 		return 0, refuse(http.StatusForbidden, "You write schemes of work only for your own school's terms.")
 	}
-	choices, err := schemeChoices(ctx, q, []dbgen.SchemeSchoolsRow{school})
+	choices, err := schemeChoices(ctx, q, user, []dbgen.SchemeSchoolsRow{school})
 	if err != nil {
 		return 0, err
 	}
+	noClass, noSubject := "That is not a class you teach. Your school's leaders set who teaches each class.", "You do not teach that subject in that class."
+	if school.Approves {
+		noClass, noSubject = "Your school does not teach that class.", "Your school does not teach that subject in that class."
+	}
 	i := slices.IndexFunc(choices[0].Classes, func(c SchemeChoiceClass) bool { return c.ID == in.ClassLevelID })
 	if i < 0 {
-		return 0, refuse(http.StatusBadRequest, "Your school does not teach that class.")
+		return 0, refuse(http.StatusBadRequest, noClass)
 	}
 	if !slices.ContainsFunc(choices[0].Classes[i].Subjects, func(s SchemeChoiceSubject) bool { return s.ID == in.SubjectID }) {
-		return 0, refuse(http.StatusBadRequest, "Your school does not teach that subject in that class.")
+		return 0, refuse(http.StatusBadRequest, noSubject)
 	}
 	// The class's curriculum version, chosen as the library's review chooses it (phase 6c); none before one is approved.
 	version, err := q.ClassLevelVersion(ctx, in.ClassLevelID)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return 0, fmt.Errorf("class version: %w", err)
 	}
-	id, err := q.CreateScheme(ctx, dbgen.CreateSchemeParams{InstitutionID: schoolID, TermID: in.TermID, ClassLevelID: in.ClassLevelID,
+	id, err := q.CreateScheme(ctx, dbgen.CreateSchemeParams{InstitutionID: term.InstitutionID, TermID: in.TermID, ClassLevelID: in.ClassLevelID,
 		SubjectID: in.SubjectID, AuthorID: user, CurriculumVersionID: pgtype.Int8{Int64: version, Valid: version != 0}})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -202,14 +234,18 @@ func createScheme(ctx context.Context, q *dbgen.Queries, user int64, in SchemeIn
 		return 0, fmt.Errorf("create scheme: %w", err)
 	}
 	if in.FromCurriculum {
-		return id, weeksFromCurriculum(ctx, q, id, in, version)
+		return id, weeksFromCurriculum(ctx, q, id, in, version, term)
 	}
 	return id, nil
 }
 
-// weeksFromCurriculum gives a new scheme a week per official topic, in the curriculum's order, with the topic's
-// outcomes. The weeks are the school's plan: Maple holds no official timings.
-func weeksFromCurriculum(ctx context.Context, q *dbgen.Queries, scheme int64, in SchemeInput, version int64) error {
+// weeksFromCurriculum gives a new scheme the curriculum's topics for its term, in the curriculum's order over the weeks
+// their periods take, each with the topic's competency and outcomes. They are where the teacher's own plan starts.
+func weeksFromCurriculum(ctx context.Context, q *dbgen.Queries, scheme int64, in SchemeInput, version int64, term dbgen.SchemeTermRow) error {
+	number, err := curriculumTerm(ctx, q, in.ClassLevelID, term)
+	if err != nil {
+		return err
+	}
 	topics, err := q.SchemeTopics(ctx, dbgen.SchemeTopicsParams{ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID})
 	if err != nil {
 		return fmt.Errorf("topics: %w", err)
@@ -218,25 +254,35 @@ func weeksFromCurriculum(ctx context.Context, q *dbgen.Queries, scheme int64, in
 	if err != nil {
 		return fmt.Errorf("topic outcomes: %w", err)
 	}
-	// A group of the school's choice is left out: Maple does not pick for the school.
-	topics = slices.DeleteFunc(topics, func(t dbgen.SchemeTopicsRow) bool { return t.ChoiceGroup != "" })
-	for i, t := range topics[:min(len(topics), maxSchemeWeeks)] {
-		entry, err := q.InsertSchemeEntry(ctx, dbgen.InsertSchemeEntryParams{SchemeID: scheme, Position: int32(i),
-			Week: int32(min(i+1, maxSchemeWeek)), TopicID: pgtype.Int8{Int64: t.ID, Valid: true}})
+	ofTopic := map[int64][]int64{}
+	for _, o := range outcomes {
+		ofTopic[o.TopicID] = append(ofTopic[o.TopicID], o.ID)
+	}
+	for i, w := range planWeeks(termTopics(topics, number), weeksBetween(term.StartDate, term.EndDate)) {
+		entry, err := q.InsertSchemeEntry(ctx, dbgen.InsertSchemeEntryParams{SchemeID: scheme, Position: int32(i), Week: w.Week,
+			TopicID: pgtype.Int8{Int64: w.Topic.ID, Valid: true}, Competency: w.Topic.Competency,
+			Periods: pgtype.Int4{Int32: w.Periods, Valid: w.Periods > 0}})
 		if err != nil {
 			return fmt.Errorf("week from curriculum: %w", err)
 		}
-		var ids []int64
-		for _, o := range outcomes {
-			if o.TopicID == t.ID {
-				ids = append(ids, o.ID)
-			}
-		}
-		if err := q.AddSchemeEntryOutcomes(ctx, dbgen.AddSchemeEntryOutcomesParams{EntryID: entry, Ids: ids}); err != nil {
+		if err := q.AddSchemeEntryOutcomes(ctx, dbgen.AddSchemeEntryOutcomesParams{EntryID: entry, Ids: ofTopic[w.Topic.ID]}); err != nil {
 			return fmt.Errorf("week outcomes: %w", err)
 		}
 	}
 	return nil
+}
+
+// curriculumTerm is which term of the class's curriculum a school's term is: by the ministry's calendar, else by the
+// number in its name; 0 when neither says.
+func curriculumTerm(ctx context.Context, q *dbgen.Queries, classLevel int64, term dbgen.SchemeTermRow) (int32, error) {
+	number, err := q.SchemeTermNumber(ctx, dbgen.SchemeTermNumberParams{ClassLevelID: classLevel, TermStart: term.StartDate, TermEnd: term.EndDate})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return termNamed(term.Name), nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("the curriculum's term: %w", err)
+	}
+	return number, nil
 }
 
 // loadScheme reads a scheme the user may see: their own, or any at a school where they approve schemes.
@@ -390,7 +436,7 @@ func submitScheme(ctx context.Context, q *dbgen.Queries, user int64, s Scheme) e
 		return fmt.Errorf("submit scheme: %w", err)
 	}
 	if !s.approverHere {
-		return nil
+		return tellApprovers(ctx, q, s)
 	}
 	// An approver's own scheme needs nobody else's approval: nobody approves their own, and they approve the school's.
 	return q.ReviewScheme(ctx, dbgen.ReviewSchemeParams{ID: s.ID, Status: "approved", Decision: pgtype.Text{String: "approve", Valid: true},
@@ -417,8 +463,35 @@ func reviewScheme(ctx context.Context, q *dbgen.Queries, user int64, s Scheme, i
 	case len([]rune(note)) > maxSchemeNote:
 		return refuse(http.StatusBadRequest, "Keep the note under 1,000 characters.")
 	}
-	return q.ReviewScheme(ctx, dbgen.ReviewSchemeParams{ID: s.ID, Status: status, Decision: pgtype.Text{String: in.Decision, Valid: true},
-		Reviewer: pgtype.Int8{Int64: user, Valid: true}, Note: note})
+	if err := q.ReviewScheme(ctx, dbgen.ReviewSchemeParams{ID: s.ID, Status: status, Decision: pgtype.Text{String: in.Decision, Valid: true},
+		Reviewer: pgtype.Int8{Int64: user, Valid: true}, Note: note}); err != nil {
+		return fmt.Errorf("review scheme: %w", err)
+	}
+	told := inbox.Note{Kind: schemeNoteKind, Title: "Scheme of work approved: " + s.named(), Body: "You can plan its lessons.", Link: s.link()}
+	if status != "approved" {
+		told.Title, told.Body = "Changes asked for: "+s.named()+" scheme of work", note
+	}
+	return inbox.Notify(ctx, q, s.AuthorID, told)
+}
+
+const schemeNoteKind = "planning"
+
+func (s Scheme) named() string { return s.ClassName + " " + s.SubjectName }
+func (s Scheme) link() string  { return fmt.Sprintf("/curriculum?scheme=%d", s.ID) }
+
+// tellApprovers tells the school's leaders who approve schemes that one is waiting for them.
+func tellApprovers(ctx context.Context, q *dbgen.Queries, s Scheme) error {
+	approvers, err := q.SchemeApprovers(ctx, dbgen.SchemeApproversParams{School: s.SchoolID, Roles: roles.SchemeApprovers})
+	if err != nil {
+		return fmt.Errorf("who approves schemes: %w", err)
+	}
+	for _, person := range approvers {
+		if err := inbox.Notify(ctx, q, person, inbox.Note{Kind: schemeNoteKind, Title: "Scheme of work to approve: " + s.named(),
+			Body: s.AuthorName + " sent it for approval.", Link: s.link()}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func deleteScheme(ctx context.Context, q *dbgen.Queries, user, id int64) error {

@@ -3,6 +3,8 @@
  * picture): what the squad is for, its discussion, its members, what it studies from, whether its learners now do
  * better on their own, and its settings. Pure: no colours, no fetching.
  */
+import { shortDate } from '@/lib/format/dates';
+
 import { type NewSquad, type RosterLearner, SQUAD_MAX, SQUAD_MIN } from './squad-forms';
 import type { Person } from './squads-page';
 
@@ -143,8 +145,60 @@ export function settingsProblem(s: RoomSettings, members: number, taken: readonl
   return '';
 }
 
+/** The longest purpose or alternative the server keeps, and how long an invitation may wait: a week unless the teacher says. */
+export const INVITE_MAX = 500;
+const ANSWER_DAYS = 7;
+const ANSWER_DAYS_MAX = 60;
+
+export interface Invited {
+  readonly learner: string;
+  /** `expired`: nobody answered in time. */
+  readonly status: 'open' | 'accepted' | 'declined' | 'withdrawn' | 'expired';
+  /** The last day to answer, YYYY-MM-DD. */
+  readonly by: string;
+}
+
+/** What the teacher sends the learners they ask into the squad. */
+export interface Invitation {
+  readonly learners: readonly string[];
+  readonly purpose: string;
+  readonly instead: string;
+  readonly by: string;
+}
+
+/** The day so many days on, YYYY-MM-DD. */
+export const daysOn = (day: string, days: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+export const answerDays = (today: string): { readonly usual: string; readonly last: string } => ({ usual: daysOn(today, ANSWER_DAYS), last: daysOn(today, ANSWER_DAYS_MAX) });
+
+/** The last time a learner was asked; `invited` has the latest first. */
+export const latestInvitation = (invited: readonly Invited[], learner: string): Invited | undefined => invited.find((i) => i.learner === learner);
+
+/** What the teacher reads beside a learner who is not in the squad; '' for one never asked, or whose invitation was taken back. */
+export function inviteSays(i: Invited | undefined): string {
+  if (!i || i.status === 'withdrawn') return '';
+  if (i.status === 'open') return `Invited. They can answer until ${shortDate(`${i.by}T12:00:00`)}.`;
+  if (i.status === 'declined') return 'Said no. You can ask again.';
+  return i.status === 'expired' ? 'Didn’t answer in time.' : 'Said yes, and is no longer in the squad.';
+}
+
+/** The longest word the server keeps with a "not now". */
+export const WORD_MAX = 300;
+
+/** A learner of the class asking to join; `asked` is when, in words. */
+export interface AsksToJoin {
+  readonly id: number;
+  readonly learner: string;
+  readonly name: string;
+  readonly face: Person['face'];
+  readonly asked: string;
+}
+
 export interface SquadRoom {
   readonly squad: string;
+  /** The learners asked into it, the latest first. */
+  readonly invited: readonly Invited[];
+  /** The learners waiting for the teacher's answer, the first to ask first. */
+  readonly asking: readonly AsksToJoin[];
   readonly settings: RoomSettings;
   readonly outcomes: readonly string[];
   readonly members: readonly RoomMember[];
@@ -169,6 +223,11 @@ export interface RoomActions {
   readonly mute: (member: string, days: number) => Promise<void>;
   readonly setRole: (member: string, role: string) => Promise<void>;
   readonly add: (learners: readonly string[]) => Promise<void>;
+  /** Ask learners in. They join only when they say yes. */
+  readonly invite: (invitation: Invitation) => Promise<void>;
+  /** Add a learner who asked to join, or tell them not now. */
+  readonly letIn: (request: number) => Promise<void>;
+  readonly notNow: (request: number, word: string) => Promise<void>;
   readonly drop: (member: string) => Promise<void>;
   readonly transfer: (member: string, to: string) => Promise<void>;
   readonly giveResource: (id: string) => Promise<void>;

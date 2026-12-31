@@ -7,6 +7,7 @@ import { UpgradeNote } from '@/features/access/UpgradeNote';
 import { useAccess } from '@/lib/access/access-context';
 
 import { BLUE, BODY, GREEN, INK, letter, MATH, RED } from './ExamParts';
+import { opensWords } from './live-exam';
 import type { ExamState, Question } from './useExam';
 import { Maple } from '@/constants/maple';
 
@@ -23,6 +24,7 @@ function Steps({ q, phone }: { q: Question; phone: boolean }) {
       </>
     );
   }
+  if (q.steps.length === 0) return <Text style={styles.closedText}>This question has no worked steps. Its answer is in the marking scheme.</Text>;
   return (
     <>
       <Text style={styles.heading}>Step-by-step solution</Text>
@@ -43,13 +45,40 @@ function Steps({ q, phone }: { q: Question; phone: boolean }) {
   );
 }
 
-/** The official scheme's line for the question, set against the learner's own answer. */
+/** What earns each mark of a written question, under the learner's own words. */
+function Guide({ q, s }: { q: Question; s: ExamState }) {
+  const words = s.sheet.answers[q.n];
+  return (
+    <>
+      <Text style={styles.heading}>Marking scheme</Text>
+      <View style={styles.table}>
+        <View style={[styles.tr, styles.th]}>
+          <Text style={[styles.td, styles.flex, styles.thText]}>What earns the marks</Text>
+          <Text style={[styles.td, styles.tdM, styles.thText]}>Marks</Text>
+        </View>
+        {(q.guide ?? []).map((line) => (
+          <View key={line.says} style={styles.tr}>
+            <Text style={[styles.td, styles.flex, styles.tdLine]}>{line.says}</Text>
+            <Text style={[styles.td, styles.tdM, styles.award]}>{line.marks}</Text>
+          </View>
+        ))}
+      </View>
+      <View style={styles.compare}>
+        <Text style={styles.compareLabel}>Your answer</Text>
+        <Text style={styles.compareValue}>{typeof words === 'string' && words.trim() ? words : 'Not answered'}</Text>
+      </View>
+    </>
+  );
+}
+
+/** The marking scheme's line for the question, set against the learner's own answer. */
 function Scheme({ q, s }: { q: Question; s: ExamState }) {
-  const chosen = s.sheet.answers[q.n];
+  const answer = s.sheet.answers[q.n];
+  const chosen = typeof answer === 'number' ? answer : null;
   const verdict = chosen == null ? null : chosen === q.answer;
   return (
     <>
-      <Text style={styles.heading}>Official UNEB marking scheme</Text>
+      <Text style={styles.heading}>{s.official ? 'Official UNEB marking scheme' : 'Marking scheme'}</Text>
       <View style={styles.table}>
         <View style={[styles.tr, styles.th]}>
           <Text style={[styles.td, styles.tdQ, styles.thText]}>Qn</Text>
@@ -59,7 +88,7 @@ function Scheme({ q, s }: { q: Question; s: ExamState }) {
         <View style={styles.tr}>
           <Text style={[styles.td, styles.tdQ]}>{q.n}</Text>
           <Text style={[styles.td, styles.flex, styles.tdMath]}>{q.scheme.answer}</Text>
-          <Text style={[styles.td, styles.tdM, styles.award]}>{`${q.scheme.award} (1)`}</Text>
+          <Text style={[styles.td, styles.tdM, styles.award]}>{`${q.scheme.award} (${q.marks ?? 1})`}</Text>
         </View>
       </View>
       {q.scheme.notes.map((n) => (
@@ -71,7 +100,7 @@ function Scheme({ q, s }: { q: Question; s: ExamState }) {
         {verdict == null ? null : (
           <View style={styles.verdict}>
             <Icon name={verdict ? 'check' : 'close'} size={14} color={verdict ? GREEN : RED} />
-            <Text style={[styles.verdictText, { color: verdict ? GREEN : RED }]}>{verdict ? `Matches the scheme • ${q.scheme.award} awarded, 1 / 1` : 'Does not match the scheme • 0 / 1'}</Text>
+            <Text style={[styles.verdictText, { color: verdict ? Maple.successText : RED }]}>{verdict ? `Matches the scheme • ${q.scheme.award} awarded, ${q.marks ?? 1} / ${q.marks ?? 1}` : `Does not match the scheme • 0 / ${q.marks ?? 1}`}</Text>
           </View>
         )}
       </View>
@@ -101,11 +130,12 @@ function Topic({ q }: { q: Question }) {
 }
 
 /** Stands in for the worked steps and the scheme until the learner has checked their answer. */
-function Closed() {
+function Closed({ mock, opensOn }: { mock: boolean; opensOn: string | null }) {
+  const when = opensOn ? `${opensOn.includes('T') ? 'at' : 'on'} ${opensWords(opensOn)}` : 'when you submit the paper';
   return (
     <View style={styles.closed}>
       <Icon name="lock" size={18} color={BODY} />
-      <Text style={styles.closedText}>Check your answer to open the worked solution and the marking scheme.</Text>
+      <Text style={styles.closedText}>{mock ? `The worked solution and the marking scheme open ${when}.` : 'Check your answer to open the worked solution and the marking scheme.'}</Text>
     </View>
   );
 }
@@ -113,7 +143,7 @@ function Closed() {
 /** Explanation, marking scheme and related topic for the open question; the first two once it is checked. */
 export function SolutionTabs({ s, phone = false }: { s: ExamState; phone?: boolean }) {
   const [tab, setTab] = useState<Tab>('Explanation');
-  const body = tab === 'Related Topic' ? <Topic q={s.q} /> : !s.revealed ? <Closed /> : tab === 'Explanation' ? <Steps q={s.q} phone={phone} /> : <Scheme q={s.q} s={s} />;
+  const body = tab === 'Related Topic' ? <Topic q={s.q} /> : !s.revealed ? <Closed mock={s.mock} opensOn={s.opensOn} /> : tab === 'Explanation' ? <Steps q={s.q} phone={phone} /> : s.q.kind === 'written' ? <Guide q={s.q} s={s} /> : <Scheme q={s.q} s={s} />;
   return (
     <>
       <View style={[styles.tabs, phone && styles.tabsP]} accessibilityRole="tablist">
@@ -164,6 +194,7 @@ const styles = StyleSheet.create({
   tdQ: { width: 44 },
   tdM: { width: 76, textAlign: 'right' },
   tdMath: { fontFamily: MATH, fontStyle: 'italic', fontSize: 15 },
+  tdLine: { paddingVertical: 8, lineHeight: 19 },
   award: { fontWeight: '700', color: BLUE },
   note: { marginTop: 8, fontSize: 12.5, color: BODY },
   compare: { marginTop: 14, padding: 12, borderRadius: 8, backgroundColor: Maple.blueSoft },

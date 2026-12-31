@@ -1,8 +1,7 @@
 /**
  * Claiming a child (/claim-child) through the API: a parent enters the code from the school's
  * Parent Claim card, sees who it is for (POST /api/v1/family/claim-codes/check/), then links
- * (…/claim/). The page draws the design's photo and example card from the API's site images; the
- * design's scanner picture stood in for a camera the page hasn't got, so real builds take the code typed.
+ * (…/claim/). The page draws the design's photo, scan frame and example card from the API's site images.
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -25,6 +24,7 @@ export interface Claimer {
 
 export interface ClaimArt {
   panel: { uri: string };
+  scanner: { uri: string };
   card: { uri: string };
 }
 
@@ -45,10 +45,10 @@ export function previewFromSample(m: { name: string; cls: string; school: string
   };
 }
 
-/** The page's photo and example card, stored as site images. */
+/** The page's photo, scan frame and example card, stored as site images. */
 export function claimArtFrom(base: string = API_URL): ClaimArt {
   const image = (key: string) => ({ uri: `${base}/api/v1/site/assets/claim/${key}` });
-  return { panel: image('claim-panel.jpg'), card: image('claim-card.jpg') };
+  return { panel: image('claim-panel.jpg'), scanner: image('claim-scanner.jpg'), card: image('claim-card.jpg') };
 }
 
 function fail(error: ApiError, fallback: string): never {

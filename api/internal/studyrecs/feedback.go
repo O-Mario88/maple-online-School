@@ -66,11 +66,13 @@ func (s *Store) Record(ctx context.Context, learner int64, learnerName string, i
 	stored := false
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var state, skill string
+		var marked bool
 		var author int64
-		err := tx.QueryRow(ctx, `SELECT rr.state, r.skill, r.author_id FROM study_recommendation_recipients rr
+		err := tx.QueryRow(ctx, `SELECT rr.state, r.skill, r.author_id,
+		           r.resource_kind = 'exercise' OR (r.resource_kind = 'past_paper' AND COALESCE(r.segment ->> 'section', '') = '') FROM study_recommendation_recipients rr
 			JOIN study_recommendations r ON r.id = rr.recommendation_id
 			WHERE rr.recommendation_id = $1 AND rr.learner_id = $2 AND r.status = 'active' AND rr.state <> 'removed'
-			FOR UPDATE OF rr`, id, learner).Scan(&state, &skill, &author)
+			FOR UPDATE OF rr`, id, learner).Scan(&state, &skill, &author, &marked)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errNotFound
 		}
@@ -86,13 +88,18 @@ func (s *Store) Record(ctx context.Context, learner int64, learnerName string, i
 			return nil
 		}
 		stored = true
+		did := e.Kind
+		if did == "finished" && marked {
+			// Maple marks exercises and papers, so it knows whether one was tried.
+			did = "opened"
+		}
 		reason := ""
 		if slices.Contains(tellTeacher, e.Kind) {
 			reason = e.Kind
 		}
 		if _, err := tx.Exec(ctx, `UPDATE study_recommendation_recipients SET state = $3::text, updated_at = now(),
 			blocked_reason = CASE WHEN $4 = '' OR $3::text <> 'blocked' THEN blocked_reason ELSE $4 END
-			WHERE recommendation_id = $1 AND learner_id = $2`, id, learner, stateAfter(state, e.Kind), reason); err != nil {
+			WHERE recommendation_id = $1 AND learner_id = $2`, id, learner, stateAfter(state, did), reason); err != nil {
 			return fmt.Errorf("state: %w", err)
 		}
 		if reason == "" {
@@ -117,14 +124,15 @@ var barrierText = map[string]string{
 // date and the teachers, and nothing about other learners.
 func (s *Store) Support(ctx context.Context, learner int64) ([]map[string]any, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT r.id, r.subject, r.skill, r.goal, r.criterion, r.resource_title, r.effort_minutes,
-		       COALESCE(to_char(r.due_on, 'YYYY-MM-DD'), ''), r.required, r.parent_prompt, r.fallback, rr.state, u.full_name,
-		       COALESCE((SELECT jsonb_agg(jsonb_build_object('action', a.action, 'at', a.created_at) ORDER BY a.id)
+		SELECT r.id, r.subject, r.skill, r.goal, r.criterion, r.resource_kind, r.resource_title, r.effort_minutes,
+		       COALESCE(to_char(r.due_on, 'YYYY-MM-DD'), ''), r.required, r.parent_prompt, r.fallback, rr.state, u.full_name, COALESCE(c.description, ''),
+		       COALESCE((SELECT jsonb_agg(jsonb_build_object('action', a.action, 'at', a.created_at, 'scheduled_for', a.scheduled_for) ORDER BY a.id)
 		                 FROM study_support_actions a WHERE a.recommendation_id = r.id AND a.learner_id = rr.learner_id), '[]'::jsonb)
 		FROM study_recommendation_recipients rr
 		JOIN study_recommendations r ON r.id = rr.recommendation_id
 		JOIN accounts_user u ON u.id = r.author_id
-		WHERE rr.learner_id = $1 AND r.status = 'active' AND rr.state NOT IN ('removed', 'retained')
+		LEFT JOIN curriculum_topiccompetency c ON c.id = r.competency_id
+		WHERE rr.learner_id = $1 AND r.status = 'active' AND rr.state NOT IN ('removed', 'reassessed', 'retained')
 		ORDER BY r.required DESC, r.due_on NULLS LAST, r.id`, learner)
 	if err != nil {
 		return nil, fmt.Errorf("support: %w", err)
@@ -134,19 +142,16 @@ func (s *Store) Support(ctx context.Context, learner int64) ([]map[string]any, e
 	for rows.Next() {
 		var id int64
 		var effort int
-		var subject, skill, goal, criterion, title, due, prompt, fallback, state, teacher string
+		var subject, skill, goal, criterion, kind, title, due, prompt, fallback, state, teacher, outcome string
 		var required bool
 		var done json.RawMessage
-		if err := rows.Scan(&id, &subject, &skill, &goal, &criterion, &title, &effort, &due, &required, &prompt, &fallback,
-			&state, &teacher, &done); err != nil {
+		if err := rows.Scan(&id, &subject, &skill, &goal, &criterion, &kind, &title, &effort, &due, &required, &prompt, &fallback,
+			&state, &teacher, &outcome, &done); err != nil {
 			return nil, fmt.Errorf("support row: %w", err)
 		}
-		if prompt == "" {
-			prompt = fmt.Sprintf("Help set aside %d quiet minutes for %s.", effort, title)
-		}
-		out = append(out, map[string]any{"id": id, "subject": subject, "skill": skill, "objective": goal,
-			"done_when": criterion, "resource_title": title, "effort_minutes": effort, "due_on": due, "required": required,
-			"home_action": prompt, "fallback": fallback, "state": state, "teacher": teacher, "actions": done,
+		out = append(out, map[string]any{"id": id, "subject": subject, "skill": skill, "outcome": outcome, "objective": goal,
+			"done_when": criterion, "resource_kind": kind, "resource_title": title, "effort_minutes": effort, "due_on": due, "required": required,
+			"home_action": homeAction(prompt, effort, title), "fallback": fallback, "state": state, "teacher": teacher, "actions": done,
 			"choices": parentActions})
 	}
 	return out, rows.Err()
@@ -158,8 +163,8 @@ type SupportAction struct {
 	ScheduledFor string `json:"scheduled_for"`
 }
 
-// Act stores the parent's action. It never changes the learner's progress; a request for help or another
-// format tells the teacher.
+// Act stores the parent's action. It never changes the learner's progress; the teacher is told of help given, once, and
+// of a request for help or another format. A chosen time is one the parent is reminded at.
 func (s *Store) Act(ctx context.Context, parent int64, parentName string, learner, id int64, action string, a SupportAction) error {
 	if !slices.Contains(parentActions, action) {
 		return inputError("Choose schedule, tried, other format or request help.")
@@ -174,15 +179,24 @@ func (s *Store) Act(ctx context.Context, parent int64, parentName string, learne
 		if err != nil {
 			return inputError("Give the time as an ISO date and time.")
 		}
+		if !t.After(time.Now()) {
+			return inputError("Choose a time that is still to come.")
+		}
 		when = t
+	}
+	if action == "schedule" && when == nil {
+		return inputError("Choose a time.")
 	}
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var author int64
 		var skill, child string
-		err := tx.QueryRow(ctx, `SELECT r.author_id, r.skill, u.full_name FROM study_recommendation_recipients rr
+		var again bool
+		err := tx.QueryRow(ctx, `SELECT r.author_id, r.skill, u.full_name,
+			  EXISTS (SELECT 1 FROM study_support_actions a WHERE a.recommendation_id = r.id AND a.learner_id = rr.learner_id AND a.parent_id = $3 AND a.action = $4)
+			FROM study_recommendation_recipients rr
 			JOIN study_recommendations r ON r.id = rr.recommendation_id JOIN accounts_user u ON u.id = rr.learner_id
 			WHERE rr.recommendation_id = $1 AND rr.learner_id = $2 AND r.status = 'active' AND rr.state <> 'removed'`,
-			id, learner).Scan(&author, &skill, &child)
+			id, learner, parent, action).Scan(&author, &skill, &child, &again)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errNotFound
 		}
@@ -193,17 +207,10 @@ func (s *Store) Act(ctx context.Context, parent int64, parentName string, learne
 			VALUES ($1, $2, $3, $4, $5, $6)`, id, learner, parent, action, a.Note, when); err != nil {
 			return fmt.Errorf("support action: %w", err)
 		}
-		if !slices.Contains(parentToldKind, action) {
+		note := toldOf(action, again, parentName, child, skill, a.Note)
+		if note == nil {
 			return nil
 		}
-		what := "asked for help"
-		if action == "other_format" {
-			what = "asked for another format"
-		}
-		body := fmt.Sprintf("%s, %s's parent, %s with %s.", parentName, child, what, skill)
-		if a.Note != "" {
-			body += " \u201c" + a.Note + "\u201d"
-		}
-		return inbox.Notify(ctx, dbgen.New(tx), author, inbox.Note{Kind: noteKind, Title: "A parent asked about your study task", Body: body, Link: teacherLink})
+		return inbox.Notify(ctx, dbgen.New(tx), author, *note)
 	})
 }

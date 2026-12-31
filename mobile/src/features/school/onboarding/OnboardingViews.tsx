@@ -7,12 +7,14 @@ import { Icon } from '@/components/icon';
 import { SchoolDesk } from '@/features/portal/PortalFrame';
 import { Btn, Card } from '@/features/portal/PortalParts';
 import { BLUE, BODY, CANVAS, GREEN, LINE, NAVY, WHITE } from '@/features/portal/tokens';
+import { anyAsked, type PlansDesk } from '@/lib/school/learner-plans';
 import { toast } from '@/lib/toast';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { SchoolAdmin } from '@/mock/portal';
 
+import { LearnerPlansStep } from '../plans/LearnerPlansStep';
 import { firstOpen } from './onboarding-data';
-import { BasicInfo, Branding, CurriculumCard, ImportCard, type PictureKind, PlanCard, Preview, type Profile, Stepper } from './OnboardingParts';
+import { BasicInfo, Branding, CurriculumCard, ImportCard, type PictureKind, PlanCard, Preview, type Profile, StepHead, Stepper } from './OnboardingParts';
 import { Maple } from '@/constants/maple';
 
 type Onboarding = SchoolAdmin['onboarding'];
@@ -44,30 +46,34 @@ export interface OnboardingLive {
 const firstPlan = (o: Onboarding, ...keys: (string | null | undefined)[]) =>
   keys.map((k) => o.plans.find((p) => p.key === k)?.key).find(Boolean) ?? o.plans.find((p) => p.recommended)?.key ?? o.plans[0]?.key ?? '';
 
+/** Learners' Plans, the last step: done once a parent has been asked. */
+const LEARNERS = 4;
+
 /** The wizard's state: the profile being edited, the choices, the current step and the finished ones. */
-function useWizard(o: Onboarding, live?: OnboardingLive, initialPlan?: string) {
+function useWizard(o: Onboarding, plans: PlansDesk, live?: OnboardingLive, initialPlan?: string) {
   const [profile, setProfile] = useState<Profile>(o.profile);
   const [current, setCurrent] = useState(() => (live ? firstOpen(live.done) : 0));
   const [localDone, setLocalDone] = useState<readonly number[]>([]);
   const [curriculum, setCurriculum] = useState(live?.curriculum ?? 'uneb');
   const [plan, setPlan] = useState(() => firstPlan(o, initialPlan, live?.plan));
   const busy = useRef(false);
-  const done = live ? live.done : localDone;
+  const saved = live ? live.done : localDone;
+  const done = anyAsked(plans.page) && !saved.includes(LEARNERS) ? [...saved, LEARNERS] : saved;
   const set = (patch: Partial<Profile>) => setProfile((prev) => ({ ...prev, ...patch }));
   const finish = async (i: number, choice: Partial<WizardState> = {}): Promise<number | null> => {
     if (live) {
       if (busy.current) return null;
       busy.current = true;
-      const saved = await live.save(i, { profile, curriculum, plan, ...choice }).finally(() => {
+      const kept = await live.save(i, { profile, curriculum, plan, ...choice }).finally(() => {
         busy.current = false;
       });
-      if (!saved) return null;
+      if (!kept) return null;
     } else {
       setLocalDone((prev) => (prev.includes(i) ? prev : [...prev, i]));
     }
     const next = Math.min(i + 1, o.steps.length - 1);
     setCurrent(next);
-    if (!live) toast(i === o.steps.length - 1 ? 'All set. Your school is live on Maple.' : `Saved. Next: ${o.steps[next].title}.`);
+    if (!live) toast(`Saved. Next: ${o.steps[next].title}.`);
     return next;
   };
   const pickCurriculum = (key: string, save: boolean) => {
@@ -100,13 +106,13 @@ function BackTitle({ title, onBack, size }: { title: string; onBack: () => void;
   );
 }
 
-/** The 15-Minute Self-Service School Onboarding Wizard on the desktop reference: all four steps on one page. */
+/** The 15-Minute Self-Service School Onboarding Wizard on the desktop reference: all five steps on one page. */
 
 /** Back from the wizard: to where the admin came from, or the dashboard when they opened it directly. */
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-export function OnboardingDesk({ o, plan, live }: { o: Onboarding; plan?: string; live?: OnboardingLive }) {
-  const w = useWizard(o, live, plan);
+export function OnboardingDesk({ o, plans, plan, live }: { o: Onboarding; plans: PlansDesk; plan?: string; live?: OnboardingLive }) {
+  const w = useWizard(o, plans, live, plan);
   return (
     <SchoolDesk search="Search for anything..." me={o.me} help nav={o.nav} active="Onboarding">
       <View style={styles.headRow}>
@@ -141,17 +147,21 @@ export function OnboardingDesk({ o, plan, live }: { o: Onboarding; plan?: string
           <PlanCard o={o} plan={w.plan} onPlan={(key) => w.pickPlan(key, true)} onClaim={live?.claimSpaces} />
         </View>
       </View>
+      <Card style={styles.step5}>
+        <StepHead n={5} title="Step 5: Learners’ Plans" body="Each learner has their own Maple plan, paid by their parent. The parent gets a request on their phone and enters their PIN." />
+        <LearnerPlansStep desk={plans} />
+      </Card>
     </SchoolDesk>
   );
 }
 
 /** One step on its own phone screen, with Save & Continue at the bottom. */
-function PhoneStep({ o, w, index, onBack, onNext, live }: { o: Onboarding; w: ReturnType<typeof useWizard>; index: number; onBack: () => void; onNext: (next: number) => void; live?: OnboardingLive }) {
+function PhoneStep({ o, plans, w, index, onBack, onNext, live }: { o: Onboarding; plans: PlansDesk; w: ReturnType<typeof useWizard>; index: number; onBack: () => void; onNext: (next: number) => void; live?: OnboardingLive }) {
   const s = o.steps[index];
   return (
-    <ScrollView contentContainerStyle={styles.phoneScroll}>
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
       <View style={styles.phonePad}>
-        <BackTitle title={`Step ${index + 1} of 4`} onBack={onBack} size={26} />
+        <BackTitle title={`Step ${index + 1} of ${o.steps.length}`} onBack={onBack} size={26} />
         <Text style={styles.phoneStepTitle}>{s.title}</Text>
         <Text style={styles.phoneSub}>{s.body}</Text>
       </View>
@@ -166,26 +176,32 @@ function PhoneStep({ o, w, index, onBack, onNext, live }: { o: Onboarding; w: Re
         {index === 1 ? <CurriculumCard o={o} pick={w.curriculum} onPick={(key) => w.pickCurriculum(key, false)} phone /> : null}
         {index === 2 ? <ImportCard o={o} onChoose={live?.chooseFile} onTemplate={live?.downloadTemplate} /> : null}
         {index === 3 ? <PlanCard o={o} plan={w.plan} onPlan={(key) => w.pickPlan(key, false)} onClaim={live?.claimSpaces} /> : null}
-        <Btn label={index === 3 ? 'Activate & Finish' : 'Save & Continue'} iconRight="arrowRight" onPress={() => void w.finish(index).then((next) => next !== null && onNext(next))} height={56} textStyle={styles.continueText} />
+        {index === LEARNERS ? (
+          <Card style={styles.step5}>
+            <LearnerPlansStep desk={plans} phone onFinish={onBack} />
+          </Card>
+        ) : (
+          <Btn label="Save & Continue" iconRight="arrowRight" onPress={() => void w.finish(index).then((next) => next !== null && onNext(next))} height={56} textStyle={styles.continueText} />
+        )}
       </View>
     </ScrollView>
   );
 }
 
-/** The phone reference: the four steps as a checklist, the time it takes, and Continue. */
-export function OnboardingPhone({ o, plan, live }: { o: Onboarding; plan?: string; live?: OnboardingLive }) {
-  const w = useWizard(o, live, plan);
+/** The phone reference: the five steps as a checklist, the time it takes, and Continue. */
+export function OnboardingPhone({ o, plans, plan, live }: { o: Onboarding; plans: PlansDesk; plan?: string; live?: OnboardingLive }) {
+  const w = useWizard(o, plans, live, plan);
   const [open, setOpen] = useState<number | null>(null);
   if (open !== null) {
     return (
       <View style={styles.phoneRoot}>
-        <PhoneStep o={o} w={w} index={open} live={live} onBack={() => setOpen(null)} onNext={(next) => setOpen(w.done.length >= 3 && open === 3 ? null : next)} />
+        <PhoneStep o={o} plans={plans} w={w} index={open} live={live} onBack={() => setOpen(null)} onNext={setOpen} />
       </View>
     );
   }
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView contentContainerStyle={styles.phoneScroll}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
         <View style={styles.phonePad}>
           <BackTitle title="School Onboarding" onBack={leave} size={27} />
           <Text style={styles.phoneSub}>Get your school set up in just 15 minutes.</Text>
@@ -246,6 +262,7 @@ const styles = StyleSheet.create({
   colBasic: { flex: 1.05 },
   colBrand: { flex: 1 },
   colPreview: { flex: 1 },
+  step5: { gap: 16, marginTop: 20 },
   save: { alignSelf: 'flex-end', marginTop: 20, paddingHorizontal: 34 },
   phoneRoot: { flex: 1, backgroundColor: CANVAS },
   phoneScroll: { paddingBottom: 36 },

@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolterm"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // PostgresStore implements Store.
@@ -201,6 +201,9 @@ func (s *PostgresStore) SaveRegister(ctx context.Context, c Class, on time.Time,
 		}
 		if err != nil {
 			return fmt.Errorf("find term: %w", err)
+		}
+		if err := schoolterm.Open(ctx, q, term); err != nil {
+			return err
 		}
 		ids, err := q.ActiveRosterIDs(ctx, c.ID)
 		if err != nil {

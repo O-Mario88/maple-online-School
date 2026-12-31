@@ -1,7 +1,7 @@
 import { iconArt } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
 
-import { completedText, courseFromApi, endsIn, fileMeta, levelName } from './course-data';
+import { completedText, courseFromApi, endsIn, fileMeta, lessonHref, levelName } from './course-data';
 
 type Api = components['schemas']['LearnerCourse'];
 
@@ -47,6 +47,35 @@ const api: Api = {
     mod(3, 'Decimals', []),
   ],
 };
+
+describe('a course a teacher published', () => {
+  const module = api.modules[1];
+  const taught: Api = {
+    ...api,
+    modules: [
+      {
+        ...module,
+        resources: [
+          { id: 'file-7', url: '/api/v1/teacher-course-files/7/?sig=x', title: 'Worksheet.pdf', kind: 'document', content_type: 'application/pdf', size_bytes: 2048 },
+          { id: 'link-3', url: 'https://example.org/chart', title: 'Chart', kind: 'document', content_type: '', size_bytes: 0 },
+        ],
+      },
+    ],
+  };
+
+  test('its lessons open as the course’s, not as a class’s', () => {
+    const c = courseFromApi(taught, 'http://api.test', undefined, new Date(), 9);
+    expect(c.current.lessons.map((l) => lessonHref(l.id, l.course))[0]).toEqual({ pathname: '/learn/lesson', params: { id: '2', course: '9' } });
+    expect(lessonHref(2)).toEqual({ pathname: '/learn/lesson', params: { id: '2' } });
+    expect(lessonHref(undefined)).toBe('/learn/lesson');
+  });
+
+  test('its files and links open where the teacher keeps them', () => {
+    const [file, link] = courseFromApi(taught, 'http://api.test').resources;
+    expect(file).toMatchObject({ url: 'http://api.test/api/v1/teacher-course-files/7/?sig=x', meta: 'PDF • 2 KB' });
+    expect(link).toMatchObject({ url: 'https://example.org/chart', meta: 'Link' });
+  });
+});
 
 describe('a learner’s course from the API', () => {
   test('the class level reads as the design writes it', () => {

@@ -54,6 +54,8 @@ interface Props {
   thumbs: DocumentThumbs;
   /** The exam application that starts open. */
   opened?: number | null;
+  /** The tab the page opens on, where a link names one. */
+  startTab?: ApplicationsTab;
   live?: MyApplicationsLive;
 }
 
@@ -136,14 +138,14 @@ function StatusLine({ steps, phone }: { steps: StatusStep[]; phone?: boolean }) 
         const label = `${step.label}${step.state === 'current' ? ', current' : step.state === 'done' ? ', done' : ''}`;
         if (phone) {
           return (
-            <View key={step.label} style={s.stepPhone} accessibilityLabel={label}>
+            <View key={step.label} role="listitem" style={s.stepPhone} accessibilityLabel={label}>
               <StepDot state={step.state} />
               {words}
             </View>
           );
         }
         return (
-          <View key={step.label} style={s.step} accessibilityLabel={label}>
+          <View key={step.label} role="listitem" style={s.step} accessibilityLabel={label}>
             <View style={s.stepTrack}>
               <View style={[s.track, i > 0 && (step.state === 'next' ? s.trackNext : s.trackDone)]} />
               <StepDot state={step.state} />
@@ -449,7 +451,7 @@ interface ListRowProps {
 function ListRow({ row, cells, open, onToggle, onMore, phone }: ListRowProps) {
   return (
     <View style={[s.row, s.rowLine, open && s.rowOn]}>
-      <Tap label={`${row.number}, ${row.school}, ${row.status}`} expanded={open} onPress={onToggle} style={[s.rowTap, phone && s.rowTapPhone]} hoverStyle={s.hover}>
+      <Tap expanded={open} onPress={onToggle} style={[s.rowTap, phone && s.rowTapPhone]} hoverStyle={s.hover}>
         <View style={s.cellToggle}>
           <Icon name={open ? 'chevronDown' : 'chevronRight'} size={20} color={L.ink} />
         </View>
@@ -502,8 +504,9 @@ function Empty({ tab, live }: { tab: ApplicationsTab; live?: MyApplicationsLive 
   );
 }
 
-function Body({ page, thumbs, opened = null, live, phone }: Props & { phone?: boolean }) {
-  const [tab, setTab] = useState<ApplicationsTab>('exam');
+function Body({ page, thumbs, opened = null, live, startTab, phone }: Props & { phone?: boolean }) {
+  // The tab the link names, or the one that has something in it.
+  const [tab, setTab] = useState<ApplicationsTab>(startTab ?? (page.exams.length === 0 && page.admissions.length > 0 ? 'admission' : 'exam'));
   const [status, setStatus] = useState(ALL_STATUSES);
   const [sort, setSort] = useState<SortOrder>('newest');
   const [open, setOpen] = useState<number | null>(opened);
@@ -621,7 +624,7 @@ export function MyApplicationsDesk(props: Props) {
 /** Phones: the same page, stacked. */
 export function MyApplicationsPhone(props: Props) {
   return (
-    <ScrollView style={s.phoneRoot} contentContainerStyle={s.phone}>
+    <ScrollView automaticallyAdjustKeyboardInsets style={s.phoneRoot} contentContainerStyle={s.phone}>
       <Head live={props.live} phone />
       <Body {...props} phone />
     </ScrollView>
@@ -646,12 +649,12 @@ const s = StyleSheet.create({
   small: { ...TypeScale.meta, color: L.body },
   td: { ...TypeScale.body, color: L.navy },
   th: { ...TypeScale.label, color: L.body },
-  tabs: { flexDirection: 'row', alignSelf: 'flex-start', marginTop: Space.lg, marginBottom: Space.sm, borderWidth: 1, borderColor: Maple.borderStrong, borderRadius: Radii.control, backgroundColor: L.white, overflow: 'hidden' },
+  tabs: { flexDirection: 'row', alignSelf: 'flex-start', maxWidth: '100%', marginTop: Space.lg, marginBottom: Space.sm, borderWidth: 1, borderColor: Maple.borderStrong, borderRadius: Radii.control, backgroundColor: L.white, overflow: 'hidden' },
   tabsPhone: { alignSelf: 'stretch', marginTop: 0, marginBottom: 0 },
-  tab: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Space.sm, paddingHorizontal: Space.xl },
+  tab: { flexShrink: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Space.sm, paddingHorizontal: Space.xl },
   tabPhone: { flexGrow: 1, paddingHorizontal: Space.sm },
   tabOn: { backgroundColor: Maple.blue },
-  tabText: { ...TypeScale.body, fontWeight: '600', color: L.navy },
+  tabText: { ...TypeScale.body, flexShrink: 1, fontWeight: '600', color: L.navy },
   tabTextOn: { color: Maple.white },
   card: { backgroundColor: L.white, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.panel, padding: Space.sm, marginBottom: Space.lg },
   cardPhone: { marginBottom: 0 },

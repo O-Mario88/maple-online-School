@@ -35,23 +35,26 @@ import type { IconName } from '@/lib/icons';
 import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/queries';
 import { studentWork } from '@/lib/learning/work';
 import { useLearnerMastery } from '@/lib/mastery/queries';
+import { skillsSummary } from '@/lib/mastery/readiness';
 import { mockData } from '@/lib/mock';
-import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 
 import {
   levelFor,
+  NOT_ASSESSED,
+  standing,
   overallProgress,
   type PlanTab,
   planTabFromLink,
   phaseStatus,
-  planStatus,
+  planCheer, planStatus,
   scalePhases,
   subjectAction,
   type SubjectLevel,
 } from './plan';
 import { GoalsTab } from './PlanGoals';
 import { PlanProgressTab } from './PlanProgressTab';
+import { PlanReadiness } from './PlanReadiness';
 import { RecsTab } from './PlanRecs';
 import { ScheduleTab } from './PlanSchedule';
 import { SubjectsTab } from './PlanSubjects';
@@ -74,10 +77,11 @@ const PLAN_TAB_DEFS: readonly { key: PlanTab; label: string; icon: IconName }[] 
   { key: 'recs', label: 'Recommendations', icon: 'bulb' },
 ];
 
-const LEVEL_TONE: Readonly<Record<SubjectLevel, 'accent' | 'good' | 'warning'>> = {
+const LEVEL_TONE: Readonly<Record<SubjectLevel, 'accent' | 'good' | 'warning' | 'neutral'>> = {
   Strong: 'accent',
   Good: 'good',
   Developing: 'warning',
+  [NOT_ASSESSED]: 'neutral',
 };
 
 const SUBJECT_TILE_BG: Readonly<Record<string, string>> = {
@@ -142,12 +146,18 @@ function useResolvedPlan(): Resolved {
     const firstLevel = lib?.context.levels[0];
     const level = firstLevel ? `${levelLabel(firstLevel.name)} · ${lib?.context.curriculum || 'Uganda CBC'}` : 'Uganda CBC';
 
-    // Topics covered in each subject the records show, the most covered class where a subject repeats.
+    // What the learner has opened, attended and handed in of each subject, the furthest class where a subject repeats.
     const coverage: Record<string, { done: number; of: number }> = {};
+    // Of the learning outcomes a teacher has assessed in each subject, the share they have shown.
+    const shown: Record<string, number> = {};
     for (const s of prog?.subjects ?? []) {
       const had = coverage[s.subject.name];
       const share = (c: { done: number; of: number }) => (c.of > 0 ? c.done / c.of : 0);
-      if (!had || share(s.coverage) > share(had)) coverage[s.subject.name] = s.coverage;
+      const mine = { done: s.coverage.done + s.activities.done, of: s.coverage.of + s.activities.of };
+      if (!had || share(mine) > share(had)) coverage[s.subject.name] = mine;
+      const o = s.outcomes;
+      const assessed = o.demonstrating + o.developing + o.further_practice;
+      if (assessed > 0) shown[s.subject.name] = Math.max(shown[s.subject.name] ?? 0, o.demonstrating / assessed);
     }
 
     const pendingWork = studentWork(assignmentsQuery.data ?? [], submissionsQuery.data ?? [], gradesQuery.data ?? []).filter((w) => w.state === 'todo');
@@ -177,6 +187,7 @@ function useResolvedPlan(): Resolved {
       level,
       look: (name) => ({ icon: subjectLook(name).icon, tint: SUBJECT_TILE_BG[name] ?? Maple.blue }),
       coverage,
+      shown,
       focus,
     }), studyQuery.data);
     const compass = compassQuery.data;
@@ -210,6 +221,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
   const { plan, lessons, firstName, careerTitle } = resolved;
   const mastery = useLearnerMastery();
   const p = usePlan(plan, lessons, startTab);
+  const skills = skillsSummary(mastery.data, p.subjects.map((s) => s.name));
   const topEvidenceNote = mastery.data?.motivational_feedback?.[0] ?? null;
 
   // Sync URL ?tab= when switching tabs so Back / refresh restores the exact tab
@@ -229,6 +241,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
   const subjects = p.subjects;
   const overall = overallProgress(subjects.map((x) => x.progress));
   const status = planStatus(overall, p.week, p.weeks);
+  const cheer = planCheer(overall, status);
   const doneFocusCount = p.focus.filter((f) => f.done).length;
   const totalFocusCount = Math.max(1, p.focus.length);
   const phases = scalePhases(plan.phases, plan.weeks, p.weeks);
@@ -306,7 +319,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
             {/* Card 1: My Goal */}
             <Tap
               role="button"
-              label={`My Goal: ${p.goal}. Edit`}
+              hint="Edit"
               onPress={() => p.setAdjusting(true)}
               style={[st.statCard, wide && st.statGoal]}
               hoverStyle={st.hoverSoft}>
@@ -339,7 +352,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
             <View style={[st.statCard, st.statCombined, wide && st.statCombinedWide]}>
               <Tap
                 role="button"
-                label={`Target Date: ${p.target}. Edit`}
+                hint="Edit"
                 onPress={() => p.setAdjusting(true)}
                 style={st.combinedPart}
                 hoverStyle={st.hoverSoft}>
@@ -357,7 +370,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
 
               <Tap
                 role="button"
-                label={`Overall Progress ${overall}%, ${status}. Open My Skill Tree and Progress`}
+                hint="Opens My Skill Tree and Progress"
                 onPress={() => selectTab('progress')}
                 style={st.combinedPart}
                 hoverStyle={st.hoverSoft}>
@@ -371,16 +384,15 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
                 />
                 <View style={st.grow}>
                   <Type role="label">Overall Progress</Type>
-                  <Badge label={status} tone={status === 'Behind' ? 'warning' : 'good'} />
+                  <Badge label={status} tone={status === 'Behind' ? 'warning' : status === 'On track' ? 'good' : 'neutral'} />
                 </View>
                 <Icon name="chevronRight" size={IconSize.inline} color={Maple.navy} />
               </Tap>
             </View>
 
-            {/* Card 4: You're Doing Great! Golden Celebration Card */}
+            {/* Card 4: how the plan is going, in words */}
             <Tap
               role="button"
-              label={`You're Doing Great! ${overall}% closer to your goal`}
               onPress={() => selectTab('progress')}
               style={[st.statCard, st.greatCard, wide && st.statGreat]}
               hoverStyle={st.hoverWarm}>
@@ -388,9 +400,9 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
                 <Icon name="trophy" size={IconSize.standard} color={Maple.warning} />
               </View>
               <View style={st.grow}>
-                <Type role="label">You’re Doing Great!</Type>
+                <Type role="label">{cheer.title}</Type>
                 <Type role="meta" lines={2}>
-                  {`Keep your momentum. You’re ${overall}% closer to your goal.`}
+                  {cheer.body}
                 </Type>
               </View>
             </Tap>
@@ -408,7 +420,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
             </View>
           </View>
           <View style={st.compactRight}>
-            <Badge label={`${overall}% · ${status}`} tone={status === 'Behind' ? 'warning' : 'good'} />
+            <Badge label={`${overall}% · ${status}`} tone={status === 'Behind' ? 'warning' : status === 'On track' ? 'good' : 'neutral'} />
             <Button
               label="Adjust Plan"
               variant="secondary"
@@ -422,7 +434,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
 
       {/* 2. HORIZONTAL NAVIGATION TAB BAR (with My Skill Tree & Progress) */}
       <View style={st.tabStrip}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.tabList}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel="Parts of my plan" contentContainerStyle={st.tabList}>
           {PLAN_TAB_DEFS.map((t) => {
             const on = p.tab === t.key;
             return (
@@ -594,9 +606,9 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
               ) : (
                 <View style={st.tableBody}>
                   {subjects.map((sub, i) => {
-                    const lvl = levelFor(sub.progress);
+                    const lvl = levelFor(standing(sub));
                     const tone = LEVEL_TONE[lvl];
-                    const action = subjectAction(sub.progress);
+                    const action = subjectAction(standing(sub));
                     const pct = Math.round(sub.progress * 100);
                     const iconBg = SUBJECT_TILE_BG[sub.name] ?? sub.tint ?? Maple.blue;
                     const barColor = sub.progress >= 0.65 ? Maple.successText : Maple.warning;
@@ -688,6 +700,9 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
                 </View>
               )}
             </View>
+
+            {/* My skills and exam readiness, moved here from the library page (Edwin, 25 Dec 2026) */}
+            {skills ? <PlanReadiness skills={skills} wide={wide} onOpenTree={() => selectTab('progress')} /> : null}
           </View>
 
           {/* RIGHT RAIL COLUMN (~34%) */}
@@ -828,10 +843,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
             <Button
               label="Save Plan"
               size="compact"
-              onPress={() => {
-                p.setAdjusting(false);
-                toast('Your personalized learning plan is updated.');
-              }}
+              onPress={p.save}
             />
           </View>
         </View>

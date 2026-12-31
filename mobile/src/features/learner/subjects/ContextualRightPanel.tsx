@@ -76,7 +76,8 @@ export function ContextualRightPanel({
 
   /* Mode 1: Reading Book or Topic Notes (Reference Image 1) */
   if (readingMode || selectedTopicId !== null) {
-    const firstEx = topicExercises[0] ?? page.exercises?.[0];
+    // One placed after a lesson is offered there; the topic offers what comes at its end.
+    const firstEx = topicExercises.find((e) => e.lesson === null) ?? topicExercises[0] ?? page.exercises?.[0];
     const firstAct = topicActivities[0] ?? page.activities?.[0];
     const firstProj = topicProjects[0] ?? page.projects?.[0];
     const firstPaper = topicPapers[0];

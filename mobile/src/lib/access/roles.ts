@@ -28,10 +28,17 @@ export interface Who {
   institution: boolean;
   /** An active membership whose finances the API lets them read (sees_finances). */
   seesFinances: boolean;
+  /** An active membership at a school where they keep counselling sessions (counsels). */
+  counsels?: boolean;
 }
+
+/** The school's Counselling page, which its counsellors open too, whatever portal their account has. */
+const COUNSELLING = '/admin/counselling';
 
 /** Pages under another portal's area that every portal uses: Classes and the one Library. */
 const SHARED = ['/learn/live', '/learn/library'];
+/** A learner's course and lesson, which a teacher opens to see their own as a learner would (audit A99). */
+const PREVIEWS = ['/learn/course', '/learn/lesson'];
 const AREAS: readonly [string, Portal][] = [
   ['/command/', 'command'],
   ['/network/school', 'school'],
@@ -62,9 +69,11 @@ const under = (path: string, prefix: string) => path === prefix.replace(/\/$/, '
 export function canOpen(path: string, who: Who): boolean {
   const clean = path.split(/[?#]/, 1)[0];
   if (SHARED.some((p) => under(clean, p))) return true;
+  if (who.portals.includes('teacher') && PREVIEWS.includes(clean)) return true;
   // Whole path segments only: /network/school is the school's page, /network/schools/… anyone's to read.
   const area = AREAS.find(([prefix]) => under(clean, prefix));
   if (!area) return true;
+  if (who.counsels && under(clean, COUNSELLING)) return true;
   if (!who.portals.includes(area[1])) return false;
   if (area[1] !== 'school') return true;
   if (under(clean, FINANCE_AREA)) return who.seesFinances;

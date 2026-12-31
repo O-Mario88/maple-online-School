@@ -8,7 +8,7 @@ type Page = components['schemas']['SchoolOnboardingPage'];
 const page: Page = {
   school: { id: 7, name: 'Green Valley Primary School' },
   can_create: false,
-  steps: { profile: true, curriculum: false, import: true, plan: false },
+  steps: { profile: true, curriculum: false, import: true, plan: false, learners: false },
   profile: {
     name: 'Green Valley Primary School',
     type: 'Primary School',
@@ -58,7 +58,8 @@ describe('the onboarding page from the API', () => {
     expect(stepsDone(page.steps)).toEqual([0, 2]);
     expect(firstOpen(stepsDone(page.steps))).toBe(1);
     expect(firstOpen([])).toBe(0);
-    expect(firstOpen([0, 1, 2, 3])).toBe(3);
+    expect(firstOpen([0, 1, 2, 3])).toBe(4);
+    expect(firstOpen([0, 1, 2, 3, 4])).toBe(4);
   });
 
   it('sends step one with the school, and the pictures only when new ones were uploaded', () => {

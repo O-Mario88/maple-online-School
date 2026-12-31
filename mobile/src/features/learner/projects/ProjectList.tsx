@@ -8,7 +8,7 @@ import type { Tone } from '@/features/portal/tokens';
 import type { IconName } from '@/lib/icons';
 import type { ProjectStatus } from '@/lib/projects';
 
-import { type Page, type Project, type ProjectsState, STATUS_LABEL } from './useProjects';
+import { type Page, type Project, type ProjectsState, STATUS_LABEL, subjectLine } from './useProjects';
 import { Maple } from '@/constants/maple';
 
 const INK = Maple.navy;
@@ -69,8 +69,7 @@ export function StatCards({ page, s, phone = false }: { page: Page; s: ProjectsS
             key={x.key}
             style={[styles.stat, phone && styles.statP]}
             onPress={() => pick(x.key)}
-            accessibilityRole="button"
-            accessibilityLabel={`${count} ${x.label}${entry ? `, ${entry.percent}%` : ''}`}>
+            accessibilityRole="button">
             <Image decorative source={page.statIcons[x.key]} style={styles.statIcon} />
             <View style={styles.flex}>
               <Text style={styles.statNum}>{count}</Text>
@@ -106,7 +105,7 @@ function ProjectCard({ p, s, on, onOpen }: { p: Project; s: ProjectsState; on: b
         onOpen?.();
       }}
       accessibilityRole="button"
-      accessibilityState={{ selected: on }} accessibilityLabel={`${p.title}, ${p.subject}, ${STATUS_LABEL[p.status]}, ${p.date}, ${Math.round(p.progress * 100)}%`}>
+      accessibilityState={{ selected: on }}>
       <Image decorative source={p.thumb} style={styles.thumb} contentFit="cover" />
       <View style={styles.flex}>
         <View style={styles.cardTop}>
@@ -115,7 +114,7 @@ function ProjectCard({ p, s, on, onOpen }: { p: Project; s: ProjectsState; on: b
           </Text>
           <StatusPill status={p.status} />
         </View>
-        <Text style={styles.cardSub}>{`${p.subject}  •  Primary 6`}</Text>
+        <Text style={styles.cardSub}>{subjectLine(p)}</Text>
         <Text style={styles.cardText} numberOfLines={2}>
           {p.card}
         </Text>
@@ -127,7 +126,7 @@ function ProjectCard({ p, s, on, onOpen }: { p: Project; s: ProjectsState; on: b
           <View style={styles.cardBar}>
             <Bar value={p.progress} color={t.bar} track={Maple.blueSelected} height={7} />
           </View>
-          <Text style={styles.cardPct}>{`${Math.round(p.progress * 100)}%`}</Text>
+          <Text style={styles.cardPct} numberOfLines={1}>{`${Math.round(p.progress * 100)}%`}</Text>
         </View>
       </View>
     </Pressable>
@@ -223,7 +222,7 @@ const styles = StyleSheet.create({
   cardFoot: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 8 },
   cardDate: { flex: 1, fontSize: 10.5, color: INK },
   cardBar: { width: 80 },
-  cardPct: { width: 30, fontSize: 11.5, fontWeight: '600', color: INK, textAlign: 'right' },
+  cardPct: { minWidth: 30, fontSize: 11.5, fontWeight: '600', color: INK, textAlign: 'right' },
   pager: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 20 },
   showing: { fontSize: 12, color: NAVY },
   pageBtn: { width: 29, height: 31, alignItems: 'center', justifyContent: 'center', borderRadius: 5, borderWidth: 1, borderColor: Maple.blueLine, backgroundColor: Maple.surface },

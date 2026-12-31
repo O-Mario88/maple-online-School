@@ -5,6 +5,7 @@
  * the teacher is; New Folder and New Collection make them; Open and Download hand out signed links; Share and
  * Manage choose colleagues; the ••• button favourites, trashes or restores the file.
  */
+import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
@@ -12,6 +13,7 @@ import { Body, Button, ErrorText, Loading, useShell } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { Space } from '@/constants/maple';
 import { Choice, Choices, Input } from '@/features/shared/DesignForm';
+import { useFormClasses } from '@/features/teacher/activity-form/form-api';
 import { useTeacherMe } from '@/features/teacher/frame/teacher-me';
 import { TeacherPage } from '@/features/teacher/frame/TeacherPage';
 import { API_URL } from '@/lib/api/client';
@@ -19,7 +21,9 @@ import { pickUpload } from '@/lib/pick-file';
 import { toast } from '@/lib/toast';
 
 import { useLibraryActions, useLibraryColleagues, useTeacherLibrary } from './library-api';
-import { type LibraryPlace, type LibrarySection, libraryFromApi, newFolderHome, placeOfCrumb } from './library-data';
+import { trashWarning, versionRows } from './file-versions';
+import { type LibraryPlace, type LibrarySection, libraryFromApi, newFolderHome, placeOfCrumb, shownName } from './library-data';
+import { NewVersion } from './NewVersion';
 import {
   TEACHER_LIBRARY_REF_WIDTH,
   TeacherLibraryDesk,
@@ -29,7 +33,14 @@ import {
 
 const FILE_TYPES = '.pdf,.docx,.pptx,.xlsx,.png,.jpg,.jpeg,.mp4';
 
-type Dialog = 'folder' | 'collection' | 'share' | 'more' | null;
+type Dialog = 'folder' | 'collection' | 'share' | 'more' | 'version' | null;
+
+/** Opens a file's link once the API hands it out. */
+function follow(link: Promise<string>) {
+  void link
+    .then((url) => Linking.openURL(/^https?:\/\//.test(url) ? url : `${API_URL.replace(/\/+$/, '')}${url}`))
+    .catch((e: unknown) => toast(messageOf(e)));
+}
 
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : 'Something went wrong. Please try again.');
 
@@ -38,8 +49,10 @@ export function LiveResourceLibrary() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const query = useTeacherLibrary(place);
   const actions = useLibraryActions();
+  const classes = useFormClasses().data;
   const { wide } = useShell();
   const person = useTeacherMe();
+  const router = useRouter();
 
   const page = query.data;
   const lib = useMemo(() => (page ? libraryFromApi(page) : null), [page]);
@@ -48,14 +61,8 @@ export function LiveResourceLibrary() {
   const go = useCallback((next: LibraryPlace) => setPlace(next), []);
   const openLink = useCallback(
     (id: string, kind: 'open' | 'download') => {
-      if (!id) {
-        toast('Choose a file first.');
-        return;
-      }
-      void actions
-        .link(id, kind)
-        .then((url) => Linking.openURL(/^https?:\/\//.test(url) ? url : `${API_URL.replace(/\/+$/, '')}${url}`))
-        .catch((e: unknown) => toast(messageOf(e)));
+      if (id) follow(actions.link(id, kind));
+      else toast('Choose a file first.');
     },
     [actions],
   );
@@ -75,7 +82,8 @@ export function LiveResourceLibrary() {
       selectFile: (id) => setPlace((p) => ({ ...p, ...placeOf(here), file: id })),
       newFolder: () => setDialog('folder'),
       newCollection: () => setDialog('collection'),
-      upload: async ({ title, type, thumbnail }) => {
+      paperClasses: classes ?? [],
+      upload: async ({ title, type, thumbnail, paper }) => {
         if (!pickUpload) return 'Upload files from Maple on the web for now.';
         const file = await pickUpload(FILE_TYPES);
         if (!file) return null;
@@ -85,10 +93,11 @@ export function LiveResourceLibrary() {
             contentType: type,
             file,
             thumbnail,
+            paper,
             folder: here.folder_id ?? undefined,
             collection: here.collection_id ?? undefined,
           });
-          toast(`Uploaded ${done.file_name}`);
+          toast(`Uploaded ${shownName(done)}`);
           setPlace((p) => ({ ...p, ...placeOf(here), file: done.id }));
           return null;
         } catch (e) {
@@ -102,11 +111,16 @@ export function LiveResourceLibrary() {
         else if (!selected.can_manage) toast('Only the teacher who uploaded this file can share it.');
         else setDialog('share');
       },
+      openVersion: (version) => {
+        if (selected) follow(actions.versionLink(selected.id, version));
+      },
+      addVersion: () => (pickUpload ? setDialog('version') : toast('Add a version from Maple on the web for now.')),
+      libraryReview: () => router.push('/library-review'),
       more: () => (selected ? setDialog('more') : toast('Choose a file first.')),
       filter: () => toast('Choose a file type above to show only those files.'),
       upgradeStorage: () => toast('Every teacher keeps up to 10 GB; more storage isn’t offered yet.'),
     };
-  }, [page, selected, go, actions, openLink]);
+  }, [page, classes, selected, go, actions, openLink, router]);
 
   if (query.isLoading) return <Loading label="Loading your library" />;
   if (!page || !lib || !live) {
@@ -131,7 +145,26 @@ export function LiveResourceLibrary() {
             sharedWith={selected.shared.slice(1).map((p) => p.id)}
             save={(ids) => actions.share(selected.id, ids)}
           />
+          {dialog === 'version' && pickUpload ? (
+            <NewVersion
+              title={shownName(selected)}
+              versions={versionRows(selected.versions)}
+              used={selected.used_in}
+              pick={() => pickUpload!(FILE_TYPES)}
+              add={(v) =>
+                actions.addVersion(selected.id, v).then(
+                  () => {
+                    toast(`Added version ${selected.versions.length + 1}.`);
+                    return null;
+                  },
+                  (e: unknown) => messageOf(e),
+                )
+              }
+              onClose={close}
+            />
+          ) : null}
           <MoreSheet
+            warning={trashWarning(selected.used_in)}
             visible={dialog === 'more'}
             onClose={close}
             favorite={selected.favorite}
@@ -321,6 +354,7 @@ function ShareSheet({
 }
 
 function MoreSheet({
+  warning,
   visible,
   onClose,
   favorite,
@@ -330,6 +364,8 @@ function MoreSheet({
   trash,
   restore,
 }: {
+  /** What taking the file away does to learners; null when no work uses it. */
+  warning: string | null;
   visible: boolean;
   onClose: () => void;
   favorite: boolean;
@@ -361,6 +397,7 @@ function MoreSheet({
             onPress={run(() => setFavorite(!favorite), favorite ? 'Removed from your favorites.' : 'Added to your favorites.')}
           />
         )}
+        {canManage && !archived && warning ? <Body>{warning}</Body> : null}
         {canManage && !archived ? (
           <Button label="Move to Trash" icon="trash" variant="danger" onPress={run(trash, 'Moved to the trash.')} />
         ) : null}

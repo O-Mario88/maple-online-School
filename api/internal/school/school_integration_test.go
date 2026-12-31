@@ -219,3 +219,17 @@ func TestASchoolOpensClassesFromP4ToS6(t *testing.T) {
 		}
 	}
 }
+
+// Audit A70: a closed term's registers stay as they are.
+func TestAClosedTermTakesNoRegister(t *testing.T) {
+	w := newWorld(t)
+	s := setUp(w)
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE scheduling_academicterm SET closed_at = now() WHERE institution_id = $1`, s.id); err != nil {
+		t.Fatal(err)
+	}
+	code, body := w.Call(s.teacher, http.MethodPost, registerURL, map[string]any{"class": s.class, "record_date": today(),
+		"entries": []map[string]any{{"student": s.student, "status": "present"}}})
+	if code != http.StatusConflict || body["code"] != "term_closed" {
+		t.Errorf("a register: %d %v", code, body)
+	}
+}

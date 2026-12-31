@@ -82,6 +82,7 @@ func practiceFromExport(raw json.RawMessage) (dbgen.UpsertPracticePaperParams, [
 		questions = append(questions, dbgen.InsertPracticeQuestionParams{
 			N: q.N, Text: q.Text, FigureAsset: figure, FigureLabel: q.FigureLabel, Options: q.Options, Answer: q.Answer,
 			Domain: q.Domain, Summary: q.Summary, Steps: q.Steps, Scheme: q.Scheme, Topic: q.Topic,
+			Kind: "choice", Marks: 1, Guide: []byte("[]"),
 		})
 	}
 	if len(questions) == 0 {
@@ -177,6 +178,9 @@ func seedPractice(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, ap
 			if err := q.InsertPracticeQuestion(ctx, question); err != nil {
 				return fmt.Errorf("question %d: %w", question.N, err)
 			}
+		}
+		if err := markSamplePaper(ctx, tx, id); err != nil {
+			return err
 		}
 		return storePracticeLayout(ctx, tx, id, layout, student)
 	})

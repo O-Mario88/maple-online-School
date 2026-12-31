@@ -124,7 +124,7 @@ func (s *PostgresStore) writeDirect(ctx context.Context, writer identity.User, t
 	if err != nil {
 		return 0, fmt.Errorf("thread: %w", err)
 	}
-	if err := post(ctx, q, id, writer.ID, writer.FullName, in.Body); err != nil {
+	if err := post(ctx, q, id, writer.ID, writer.FullName, in.Body, nil); err != nil {
 		return 0, err
 	}
 	if err := q.MarkThreadRead(ctx, dbgen.MarkThreadReadParams{ThreadID: id, UserID: writer.ID}); err != nil {
@@ -147,20 +147,44 @@ func directAccess(ctx context.Context, q *dbgen.Queries, viewer int64, t dbgen.G
 }
 
 // notifyDirect tells everyone in a direct conversation but the author about a new message.
-func notifyDirect(ctx context.Context, q *dbgen.Queries, t dbgen.GetThreadRow, author int64, note inbox.Note) error {
+func notifyDirect(ctx context.Context, q *dbgen.Queries, t dbgen.GetThreadRow, author int64, authorName string, note inbox.Note) error {
 	parents, err := q.LinkedParents(ctx, t.StudentID)
 	if err != nil {
 		return fmt.Errorf("parents: %w", err)
 	}
-	for _, who := range append([]int64{t.StaffID, t.StudentID}, parents...) {
+	for i, who := range append([]int64{t.StaffID, t.StudentID}, parents...) {
 		if who == author {
 			continue
 		}
-		if err := inbox.Notify(ctx, q, who, note); err != nil {
+		if parent := i > 1; parent {
+			takes, err := q.ParentTakes(ctx, dbgen.ParentTakesParams{Parent: who, Kind: note.Kind})
+			if err != nil {
+				return fmt.Errorf("does the parent take messages: %w", err)
+			}
+			if !takes {
+				continue
+			}
+		}
+		told := note
+		told.Title = directTitle(t, author, who, authorName)
+		if err := inbox.Notify(ctx, q, who, told); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// directTitle says who wrote, and to whom: a parent reads their child's conversation, so what is written there was not
+// written to them, and what a parent writes is for the teacher.
+func directTitle(t dbgen.GetThreadRow, author, reader int64, authorName string) string {
+	switch {
+	case reader == t.StaffID, reader == t.StudentID && author == t.StaffID:
+		return authorName + " wrote to you on Maple"
+	case reader == t.StudentID:
+		return authorName + " wrote to " + t.StaffName + " on Maple"
+	default:
+		return authorName + " wrote in " + t.StudentName + "’s messages on Maple"
+	}
 }
 
 func (h *Handler) writePage(w http.ResponseWriter, r *http.Request) {

@@ -19,7 +19,7 @@ import { useMe } from '@/lib/auth/auth-context';
 import { pickUpload } from '@/lib/pick-file';
 import { toast } from '@/lib/toast';
 
-import { submitStep, type VerificationDocKind, verificationFromApi } from './verification-data';
+import { submitStep, uploadsClosed, type VerificationDocKind, verificationFromApi } from './verification-data';
 import { VERIFICATION_REF_WIDTH, VerificationDesk, type VerificationLive, VerificationPhone } from './VerificationViews';
 
 const DOCUMENT_TYPES = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
@@ -52,6 +52,8 @@ export function LiveVerification() {
       badge: view.badge,
       progress: view.progress,
       upload: (kind: VerificationDocKind) => {
+        const closed = uploadsClosed(view.status);
+        if (closed) return toast(closed);
         if (!pickUpload) {
           toast('Upload your documents from Maple on the web for now.');
           return;

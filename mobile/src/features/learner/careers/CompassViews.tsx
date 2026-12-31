@@ -1,7 +1,9 @@
 import { type Href, router } from 'expo-router';
+import { type ComponentRef, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { ScrollHost } from '@/components/shell/bring-into-view';
 import { useNavMode } from '@/components/shell/LearnerChrome';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 
@@ -156,9 +158,10 @@ function PhoneTabs({ x }: { x: Compass }) {
 export function CompassPhone({ cc, avatar, tab, keeper }: Props) {
   const x = useCompass(cc, tab, keeper);
   const sec = sectionOf(x.tab);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   return (
     <View style={s.phoneRoot}>
-      <ScrollView contentContainerStyle={s.phone}>
+      <ScrollView ref={scroll} automaticallyAdjustKeyboardInsets contentContainerStyle={s.phone}>
         <SectionHead phone icon="map" title="Career Compass" sub={SUB.home} />
         <PhoneTabs x={x} />
         {x.tab !== 'home' && !(x.tab === 'interests' && x.step) ? (
@@ -167,7 +170,9 @@ export function CompassPhone({ cc, avatar, tab, keeper }: Props) {
             <Text style={s.phoneSecText}>{sec.label}</Text>
           </View>
         ) : null}
-        <Section x={x} phone />
+        <ScrollHost.Provider value={scroll}>
+          <Section x={x} phone />
+        </ScrollHost.Provider>
       </ScrollView>
       <Sheets x={x} />
     </View>

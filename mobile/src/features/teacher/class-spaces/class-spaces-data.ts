@@ -6,6 +6,11 @@ import { API_URL } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import type { ClassSpacesManager } from '@/mock/teacher-class-spaces';
 
+/** The Library opened on a class's subject. A subject the shelf doesn't have ("Multiple Subjects") opens all of it. */
+export function subjectLibrary(subject: string): string {
+  return `/learn/library?subject=${encodeURIComponent(subject)}`;
+}
+
 export type SpaceStatus = 'active' | 'draft' | 'archived';
 export type StatusFilterTab = 'all' | SpaceStatus;
 export type SortMode = 'recent' | 'students' | 'coverage' | 'name';
@@ -27,8 +32,24 @@ export const SORT_LABELS: Readonly<Record<SortMode, string>> = {
   name: 'Name (A–Z)',
 };
 
+/** What the New Class box offers. */
+export interface NewClassBox {
+  /** A school's teacher makes a class space for one of their classes there. */
+  readonly needsClass: boolean;
+  readonly classes: readonly { readonly id: number; readonly label: string; readonly about: string; readonly term: string }[];
+  readonly grades: readonly string[];
+  readonly subjects: readonly string[];
+  /** The first is the current one. */
+  readonly terms: readonly { readonly label: string; readonly dates: string }[];
+}
+
 export interface ClassSpaceItem {
+  /** Below 0 for a school class, which has no class space. */
   readonly id: number;
+  /** The class a school gave the teacher: the school enrols its learners, so it has no join code or places of its own. */
+  readonly schoolClass?: { readonly id: number; readonly school: string };
+  /** The school's class whose term marks the teacher enters: this class, or the one the space is for. A home class has none. */
+  readonly marksClass?: number;
   readonly title: string;
   readonly gradeLevel: string;
   readonly subject: string;
@@ -72,6 +93,7 @@ export interface TeachingTaskItem {
 export interface ClassSpacesViewModel {
   readonly counts: ClassSpacesCounts;
   readonly spaces: readonly ClassSpaceItem[];
+  readonly box: NewClassBox;
   readonly referralUrl: string;
 }
 
@@ -169,7 +191,63 @@ function mondayOf(d: Date): Date {
   return copy;
 }
 
-export function fromApi(data: components['schemas']['TeacherClassSpacesPage']): ClassSpacesViewModel {
+type SpacesPage = components['schemas']['TeacherClassSpacesPage'];
+
+const dayMonth = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** A class the school gave the teacher, as an item of their list. */
+function schoolItem(c: SpacesPage['school_classes'][number]): ClassSpaceItem {
+  return {
+    id: -c.id,
+    schoolClass: { id: c.id, school: c.school },
+    marksClass: c.subject ? c.id : undefined,
+    title: c.title,
+    gradeLevel: c.grade_level,
+    subject: c.subject,
+    termTitle: c.term_title,
+    termDates: c.term_starts && c.term_ends ? `${dayMonth(c.term_starts)} – ${dayMonth(c.term_ends)}` : '',
+    capacity: 0,
+    studentsCount: c.students_count,
+    curriculumCoverage: 0,
+    joinMethod: 'code',
+    joinCode: '',
+    joinUrl: '',
+    status: 'active',
+    thumb: null,
+    updatedAt: '',
+  };
+}
+
+/** "S1 · Mathematics", or the level alone for a class of no subject. */
+export function classAbout(gradeLevel: string, subject: string): string {
+  return [gradeLevel, subject].filter(Boolean).join(' · ');
+}
+
+const YEAR_TERMS = ['Term 1', 'Term 2', 'Term 3'];
+
+/** The year's terms from the current one, for a class of no school; a school's own term stands alone. */
+function termsFrom(current: string, dates: string): NewClassBox['terms'] {
+  const at = YEAR_TERMS.indexOf(current);
+  if (at < 0 || dates) return [{ label: current, dates }];
+  return [...YEAR_TERMS.slice(at), ...YEAR_TERMS.slice(0, at), 'Holiday'].map((label) => ({ label, dates: '' }));
+}
+
+function boxOf(data: SpacesPage): NewClassBox {
+  return {
+    needsClass: data.needs_class,
+    classes: data.classes.map((c) => ({
+      id: c.id,
+      label: `${c.title} · ${classAbout(c.grade_level, c.subject)}`,
+      about: [c.school, c.term_title, c.term_dates].filter(Boolean).join(' · '),
+      term: c.term_title,
+    })),
+    grades: data.grade_levels,
+    subjects: data.subjects,
+    terms: termsFrom(data.term_title, data.term_dates),
+  };
+}
+
+export function fromApi(data: SpacesPage): ClassSpacesViewModel {
   return {
     counts: {
       active: data.counts.active,
@@ -179,8 +257,10 @@ export function fromApi(data: components['schemas']['TeacherClassSpacesPage']): 
       subjectsCount: data.counts.subjects_count,
       avgCoverage: data.counts.avg_coverage,
     },
-    spaces: data.spaces.map((sp) => ({
+    box: boxOf(data),
+    spaces: [...data.spaces.map((sp) => ({
       id: sp.id,
+      marksClass: sp.marks_class,
       title: sp.title,
       gradeLevel: sp.grade_level,
       subject: sp.subject,
@@ -195,7 +275,7 @@ export function fromApi(data: components['schemas']['TeacherClassSpacesPage']): 
       status: sp.status,
       thumb: resolveThumb(sp.thumb_url),
       updatedAt: sp.updated_at,
-    })),
+    })), ...data.school_classes.map(schoolItem)],
     referralUrl: data.referral_url,
   };
 }
@@ -254,6 +334,7 @@ export function fromMock(m: ClassSpacesManager): ClassSpacesViewModel {
       avgCoverage: active > 0 ? Math.round(covSum / active) : 0,
     },
     spaces,
+    box: { needsClass: false, classes: [], grades: GRADE_OPTIONS, subjects: SUBJECT_OPTIONS, terms: TERM_OPTIONS },
     referralUrl: 'https://maple.school/upgrade?ref=sarah-kimani',
   };
 }

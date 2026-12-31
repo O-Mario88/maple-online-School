@@ -5,6 +5,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { Button, EmptyState, Loading, Screen } from '@/components/ui';
 import { type Answered, type ConsentLink, useConsentLink, useDecideConsent } from '@/features/auth/consent/consent-api';
 import { ConsentView } from '@/features/auth/consent/ConsentView';
+import { SchoolInvite } from '@/features/auth/consent/SchoolInvite';
 import { PreviewScreen, PublicFrame } from '@/features/preview/PreviewScreen';
 import { mockData } from '@/lib/mock';
 import { toast } from '@/lib/toast';
@@ -14,14 +15,14 @@ const SUBTITLE = "Your child's account opens once you agree";
 const AGREED = 'Thank you. The account is open, so your child can sign in now.';
 
 /** The real page's frame: a private link, never indexed by search engines. */
-function Private({ children }: { children: ReactNode }) {
+function Private({ children, subtitle = SUBTITLE }: { children: ReactNode; subtitle?: string }) {
   return (
     <PublicFrame>
       <Head>
         <title>Guardian consent | Maple</title>
         <meta name="robots" content="noindex, nofollow" />
       </Head>
-      <Screen title={TITLE} subtitle={SUBTITLE} width="narrow">
+      <Screen title={TITLE} subtitle={subtitle} width="narrow">
         {children}
       </Screen>
     </PublicFrame>
@@ -55,8 +56,7 @@ function Answer({ token, link }: { token: string; link: ConsentLink }) {
 }
 
 /** A real build: the request the emailed link opens, from the API. */
-function LiveConsent() {
-  const { token } = useLocalSearchParams<{ token?: string }>();
+function LiveConsent({ token }: { token?: string }) {
   const state = useConsentLink(token);
   let body: ReactNode;
   if (state.status === 'loading') body = <Loading label="Opening the link" />;
@@ -68,6 +68,17 @@ function LiveConsent() {
   return <Private>{body}</Private>;
 }
 
+/** A real build: consent to an account (?token=…), or a school's invitation to a child (?invitation=…). */
+function LivePage() {
+  const { token, invitation } = useLocalSearchParams<{ token?: string; invitation?: string }>();
+  if (!invitation) return <LiveConsent token={token} />;
+  return (
+    <Private subtitle="A school has invited your child">
+      <SchoolInvite token={invitation} />
+    </Private>
+  );
+}
+
 /**
  * Inventory 5: a parent or guardian agrees to a learner's account. Both builds draw the approved design: a design
  * build on the sample, a real build on the request the emailed link opens (/consent?token=…), whose three switches
@@ -75,7 +86,7 @@ function LiveConsent() {
  */
 export default function ConsentScreen() {
   const mock = useMemo(() => mockData(), []);
-  if (!mock) return <LiveConsent />;
+  if (!mock) return <LivePage />;
   return (
     <PreviewScreen publicNav title={TITLE} subtitle={SUBTITLE} width="narrow">
       {(m) => (

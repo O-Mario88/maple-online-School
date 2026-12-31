@@ -15,6 +15,8 @@ import { prefersReducedMotion } from '@/lib/motion';
 const COLS = 5;
 const STRIP_ITEM = 38;
 const STRIP_GAP = 6;
+/** Stands for a mark a timed mock keeps until it is submitted. */
+const NO_MARK = '–';
 const STATE_LABEL: Record<QuestionState, string> = { answered: 'answered', current: 'current', flagged: 'flagged for review', unanswered: 'not answered' };
 
 function Dot({ kind }: { kind: QuestionState }) {
@@ -125,7 +127,7 @@ export function ProgressRing({ value, size = 92, stroke = 9, color = BLUE, track
   );
 }
 
-function Perf({ icon, color, label, value }: { icon: 'check' | 'close' | 'dot'; color: string; label: string; value: number }) {
+function Perf({ icon, color, label, value }: { icon: 'check' | 'close' | 'dot'; color: string; label: string; value: number | string }) {
   return (
     <View style={styles.perf}>
       <View style={[styles.perfIcon, icon === 'dot' ? styles.perfRing : { backgroundColor: color }]}>{icon === 'dot' ? null : <Icon name={icon} size={8} color={Maple.surface} />}</View>
@@ -150,12 +152,13 @@ export function Progress({ s }: { s: ExamState }) {
         </View>
       </View>
       <Text style={[styles.title, styles.perfTitle]}>Section Performance (Auto-marked)</Text>
-      <Perf icon="check" color={GREEN} label="Correct" value={m.correct} />
-      <Perf icon="close" color={RED} label="Incorrect" value={m.incorrect} />
+      <Perf icon="check" color={GREEN} label="Correct" value={s.marked ? m.correct : NO_MARK} />
+      <Perf icon="close" color={RED} label="Incorrect" value={s.marked ? m.incorrect : NO_MARK} />
+      {s.written > 0 ? <Perf icon="dot" color={BODY} label="Written answers" value={m.answered - m.correct - m.incorrect} /> : null}
       <Perf icon="dot" color={BODY} label="Not Answered" value={m.unanswered} />
       <Text style={[styles.title, styles.domTitle]}>By learning domain (CBC)</Text>
       {(['knowledge', 'skills'] as const).map((d) => {
-        const id = s.domains[d];
+        const id = s.marked ? s.domains[d] : null;
         return (
           <View key={d} style={styles.perf}>
             <Text style={styles.perfLabel}>{DOMAINS[d].label}</Text>
@@ -167,10 +170,19 @@ export function Progress({ s }: { s: ExamState }) {
   );
 }
 
-export function SubmitButton({ s, phone = false }: { s: ExamState; phone?: boolean }) {
-  const label = s.done ? `Submitted • ${s.marks.correct} / ${s.total} marks` : 'Submit Section';
+/** Under a submitted paper with written answers: what Maple marked, and who marks the rest. */
+export function WrittenNote({ s }: { s: ExamState }) {
+  if (!s.done || s.written === 0 || !(s.marked || s.held)) return null;
+  if (s.finished?.says) return <Text style={styles.written}>{s.finished.says}</Text>;
+  const right = s.held?.correct ?? s.marks.correct;
+  const rest = s.teacherMarks ? 'Your teacher marks what you wrote, then sends your result.' : 'Mark what you wrote with each question’s marking scheme.';
+  return <Text style={styles.written}>{`You got ${right} of the ${s.choices} multiple-choice questions right. ${rest}`}</Text>;
+}
+
+export function SubmitButton({ s, phone = false, onPress }: { s: ExamState; phone?: boolean; onPress: () => void }) {
+  const label = s.finished ? s.finished.label : !s.done ? 'Submit Section' : s.written === 0 && (s.marked || s.held) ? `Submitted • ${s.held?.correct ?? s.marks.correct} / ${s.total} marks` : 'Submitted';
   return (
-    <Pressable style={[styles.submit, phone && styles.submitP, s.done && styles.submitDone]} onPress={s.submit} disabled={s.done} accessibilityRole="button" accessibilityState={{ disabled: s.done }}>
+    <Pressable style={[styles.submit, phone && styles.submitP, s.done && styles.submitDone]} onPress={onPress} disabled={s.done} accessibilityRole="button" accessibilityState={{ disabled: s.done }}>
       <Text style={styles.submitText}>{label}</Text>
     </Pressable>
   );
@@ -193,11 +205,11 @@ const styles = StyleSheet.create({
   answered: { backgroundColor: Maple.successSoft },
   current: { backgroundColor: BLUE, borderWidth: 2, borderColor: Maple.blueLine },
   flagged: { backgroundColor: Maple.warningSoft },
-  flaggedRound: { backgroundColor: ORANGE },
+  flaggedRound: { backgroundColor: Maple.warningText },
   unanswered: { backgroundColor: Maple.blueSoft },
   cellText: { fontSize: 13, color: INK },
   answeredText: { color: Maple.successText, fontWeight: '600' },
-  flaggedText: { color: Maple.warning, fontWeight: '600' },
+  flaggedText: { color: Maple.warningText, fontWeight: '600' },
   onText: { color: Maple.surface, fontWeight: '700' },
   strip: { gap: STRIP_GAP, paddingHorizontal: 12 },
   ringLabel: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
@@ -207,11 +219,12 @@ const styles = StyleSheet.create({
   progressBar: { marginTop: 10 },
   perfTitle: { marginTop: 20, marginBottom: 4, fontSize: 12.5 },
   domTitle: { marginTop: 8, marginBottom: 2, fontSize: 12 },
-  perf: { height: 25, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  perf: { minHeight: 25, flexDirection: 'row', alignItems: 'center', gap: 8 },
   perfIcon: { width: 12, height: 12, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
   perfRing: { borderWidth: 2, borderColor: Maple.faint },
   perfLabel: { flex: 1, fontSize: 12.5, color: BODY },
   perfValue: { fontSize: 13, fontWeight: '700', color: INK },
+  written: { marginTop: 14, marginBottom: 10, fontSize: 12.5, lineHeight: 18, color: INK },
   submit: { height: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 6, backgroundColor: Maple.blue },
   submitP: { height: 46 },
   submitDone: { backgroundColor: GREEN },

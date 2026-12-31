@@ -134,7 +134,7 @@ export function outcomeLine(o: OutcomeCoverage): string {
 export function outcomeBadge(o: OutcomeCoverage): { label: string; tone: BadgeTone } {
   if (o.missing) return { label: 'Missing', tone: 'danger' };
   if (o.needs_review) return { label: 'Needs review', tone: 'warning' };
-  return { label: 'Covered', tone: 'good' };
+  return o.covered ? { label: 'Covered', tone: 'good' } : { label: STATUS_LABELS.partial, tone: 'info' };
 }
 
 export const MIN_REASON = 3;

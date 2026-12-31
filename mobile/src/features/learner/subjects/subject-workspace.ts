@@ -184,7 +184,7 @@ export interface TermGroup {
 export function groupTopicsByTerm(topics: SubjectPage['topics']): readonly TermGroup[] {
   const byTerm = new Map<TopicTerm, TermTopic[]>();
   topics.forEach((t, idx) => {
-    const raw = (t as { term?: number | null }).term;
+    const raw = t.term;
     const term: TopicTerm = raw === 1 || raw === 2 || raw === 3 ? raw : null;
     const topic: TermTopic = { id: t.id, name: t.name, strand: t.strand, school_choice: t.school_choice, term, number: idx + 1 };
     byTerm.set(term, [...(byTerm.get(term) ?? []), topic]);
@@ -584,9 +584,8 @@ export function categoryCounts(
   };
   for (const item of scoped) {
     counts[item.category] += 1;
-    if (item.category === 'papers' || item.category === 'assignments') {
-      counts.assessments += 1;
-    }
+    // The Assessments tab lists the papers; assignments have a tab and a count of their own.
+    if (item.category === 'papers') counts.assessments += 1;
   }
   return counts;
 }
@@ -600,7 +599,7 @@ export function filterSubjectCatalog(
   return items.filter((item) => {
     if (filter.category !== 'all') {
       if (filter.category === 'assessments') {
-        if (item.category !== 'papers' && item.category !== 'assignments') return false;
+        if (item.category !== 'papers') return false;
       } else if (item.category !== filter.category) {
         return false;
       }

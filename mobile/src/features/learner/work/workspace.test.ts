@@ -1,4 +1,4 @@
-import { clockText, dueText, missingFrom, missingText, progressOf, savedText, sizeText, tabFor, type Typed, whenText, type WorkUpload } from './workspace';
+import { clockText, dueText, missingFrom, missingText, progressOf, savedText, sizeText, tabFor, takesCode, takesViva, type Typed, whenText, type WorkUpload } from './workspace';
 
 const NOW = new Date('2026-12-21T12:00:00+03:00');
 const EMPTY: Typed = { solution: '# Solution', final_answer: '', code: '', code_language: '' };
@@ -37,4 +37,20 @@ test('what is missing before work can go in', () => {
 test('each file opens where it is changed', () => {
   const file = (key: string, kind: 'text' | 'image' | 'audio') => ({ key, kind, name: '', content_type: '', size_bytes: 0, pages: 0, duration_secs: 0, path: '' });
   expect([file('solution', 'text'), file('scans', 'image'), file('upload-3', 'audio'), file('upload-4', 'image')].map(tabFor)).toEqual(['text', 'scanner', 'viva', 'files']);
+});
+
+test('code is offered only where the work can be code', () => {
+  const work = { subject: 'Mathematics', code: '', expected_output: '' };
+  expect(takesCode(work)).toBe(false);
+  expect(takesCode({ ...work, subject: 'Information and Communication Technology' })).toBe(true);
+  expect(takesCode({ ...work, subject: 'Computer Science' })).toBe(true);
+  expect(takesCode({ ...work, expected_output: '55' })).toBe(true);
+  expect(takesCode({ ...work, code: 'print(1)' })).toBe(true);
+});
+
+test('the viva is offered only where the teacher asked for one or it is recorded', () => {
+  const viva = { required: false, max_seconds: 60, frame: '', tips: [] };
+  expect(takesViva({ viva, uploads: [] })).toBe(false);
+  expect(takesViva({ viva: { ...viva, required: true }, uploads: [] })).toBe(true);
+  expect(takesViva({ viva, uploads: [upload('voice')] })).toBe(true);
 });

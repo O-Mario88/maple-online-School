@@ -23,7 +23,9 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/reportrights"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolterm"
 )
 
 const basePath = "/api/v1/schools/{school}/report-cards/"
@@ -33,10 +35,17 @@ type Handler struct {
 	requireUser func(http.Handler) http.Handler
 	passport    ed25519.PrivateKey
 	files       files
+	appURL      string
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
 	return &Handler{pool: pool, requireUser: requireUser}
+}
+
+// WithApp is the app's address, which a printed card's QR code opens.
+func (h *Handler) WithApp(url string) *Handler {
+	h.appURL = url
+	return h
 }
 
 // WithPassportKey is the Ed25519 key published cards are signed with for the Maple Learning Passport. Without one,
@@ -63,6 +72,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(basePath+"moderations/", h.moderate)
 		r.Post(basePath+"signoffs/", h.signOff)
 		r.Post(basePath+"publish/", h.publish)
+		r.Post(basePath+"corrections/", h.correct)
 		r.Put(basePath+"stamps/", h.setStamp)
 		r.Get(basePath+"cards/{student}/", h.cardPage)
 		r.Get(basePath+"cards/{student}.pdf", h.cardPDF)
@@ -90,13 +100,14 @@ func invalid(detail string) refusal {
 }
 
 var (
-	errNotStaff   = refusal{status: http.StatusForbidden, code: "permission_denied", detail: "Only the school's leaders and teachers keep its report cards."}
-	errNotYours   = refusal{status: http.StatusForbidden, code: "permission_denied", detail: "Only the school's leaders, the class teacher and the subject's teacher enter these marks."}
-	errNoClass    = refusal{status: http.StatusNotFound, code: "not_found", detail: "That class isn't at your school."}
-	errNoTerm     = invalid("Add a term to the school year first.")
-	errNoSubject  = invalid("That subject isn't taught to this class this term.")
-	errNotEnroled = invalid("Every learner must be in the class.")
-	errPublished  = refusal{status: http.StatusConflict, code: "published", detail: "This learner's report card is published, so the term's marks are locked."}
+	errNotStaff     = refusal{status: http.StatusForbidden, code: "permission_denied", detail: "Only the school's leaders and teachers keep its report cards."}
+	errNotYours     = refusal{status: http.StatusForbidden, code: "permission_denied", detail: "Only the school's leaders, the class teacher and the subject's teacher enter these marks."}
+	errNotSupported = refusal{status: http.StatusForbidden, code: "not_supported", detail: "You can comment only on learners who took your assignments, exercises, projects or Study Squad in this subject this term. Nothing was saved."}
+	errNoClass      = refusal{status: http.StatusNotFound, code: "not_found", detail: "That class isn't at your school."}
+	errNoTerm       = invalid("Add a term to the school year first.")
+	errNoSubject    = invalid("That subject isn't taught to this class this term.")
+	errNotEnroled   = invalid("Every learner must be in the class.")
+	errPublished    = refusal{status: http.StatusConflict, code: "published", detail: "This learner's report card is published, so the term's marks are locked."}
 )
 
 // answer writes err as the refusal it is, or as a server error.
@@ -104,6 +115,9 @@ func answer(w http.ResponseWriter, action string, err error) {
 	var r refusal
 	if errors.As(err, &r) {
 		httpx.WriteError(w, r.status, r.code, r.detail)
+		return
+	}
+	if schoolterm.Refused(w, err) {
 		return
 	}
 	slog.Error("school report cards", "action", action, "err", err)
@@ -150,7 +164,7 @@ func (h *Handler) staff(r *http.Request) (viewer, error) {
 }
 
 // classRole is what the viewer may do in a class: everything as a leader or its class teacher, or the subjects they
-// teach it.
+// teach it. The teacher of a subject's class is that subject's teacher.
 type classRole struct {
 	all      bool
 	subjects map[int64]bool
@@ -164,10 +178,12 @@ func (v viewer) in(ctx context.Context, tx pgx.Tx, class, term int64) (classRole
 		return classRole{all: true}, nil
 	}
 	var classTeacher bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM classes_class WHERE id = $1 AND teacher_id = $2)`, class, v.id).Scan(&classTeacher); err != nil {
+	var own *int64
+	if err := tx.QueryRow(ctx, `SELECT c.teacher_id = $2, i.subject_id FROM classes_class c
+		LEFT JOIN institutions_institutionsubject i ON i.id = c.institution_subject_id WHERE c.id = $1`, class, v.id).Scan(&classTeacher, &own); err != nil {
 		return classRole{}, fmt.Errorf("the class teacher: %w", err)
 	}
-	if classTeacher {
+	if classTeacher && own == nil {
 		return classRole{all: true}, nil
 	}
 	rows, err := tx.Query(ctx, `SELECT DISTINCT subject_id FROM scheduling_timetableslot
@@ -180,6 +196,9 @@ func (v viewer) in(ctx context.Context, tx pgx.Tx, class, term int64) (classRole
 		return classRole{}, fmt.Errorf("the teacher's subjects: %w", err)
 	}
 	role := classRole{subjects: map[int64]bool{}}
+	if classTeacher {
+		role.subjects[*own] = true
+	}
 	for _, id := range ids {
 		role.subjects[id] = true
 	}
@@ -194,8 +213,8 @@ func (h *Handler) read(ctx context.Context, fn func(tx pgx.Tx) error) error {
 // change runs fn in a transaction holding the class's report lock, so marks, sign-offs and publishing don't race.
 func (h *Handler) change(ctx context.Context, class int64, fn func(tx pgx.Tx) error) error {
 	return pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))`, fmt.Sprintf("report-cards:%d", class)); err != nil {
-			return fmt.Errorf("lock the class's reports: %w", err)
+		if err := reportrights.LockClass(ctx, tx, class); err != nil {
+			return err
 		}
 		return fn(tx)
 	})

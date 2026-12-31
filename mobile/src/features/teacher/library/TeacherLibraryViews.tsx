@@ -8,10 +8,13 @@ import { Sheet } from '@/components/ui/Sheet';
 import { ThumbnailUploadField } from '@/features/learner/library/ThumbnailUploadField';
 import { Choice, Choices, Input } from '@/features/shared/DesignForm';
 import type { TeacherMe } from '@/features/teacher/frame/TeacherFrame';
+import { emptyPaperUpload, type PaperClass, type PaperUpload, uploadProblem } from '@/features/teacher/papers/paper-upload';
+import { PaperFields } from '@/features/teacher/papers/PaperFields';
 import { BLUE, BODY, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
 import { type ChosenThumbnail, validateThumbnail } from '@/lib/library/thumbnail';
 import { toast } from '@/lib/toast';
-import type { LibraryFileCard, LibraryPicture, TeacherLibrary } from './library-data';
+import { DetailsTab, ShareTab, StackFace, VersionsTab } from './InspectorTabs';
+import type { LibraryFileCard, TeacherLibrary } from './library-data';
 import { TEACHER_LIBRARY_REF_WIDTH, s, s as deskS } from './TeacherLibraryViews.styles';
 import { phoneS } from './TeacherLibraryViews.phoneStyles';
 import { Maple, Space } from '@/constants/maple';
@@ -19,18 +22,6 @@ import { PAGE_TITLE } from '@/lib/fonts/type';
 import { useTitleType } from '@/lib/page-scale';
 
 export { TEACHER_LIBRARY_REF_WIDTH };
-
-/** One face in a row of faces: a photo, or the person's initials where they have none. */
-function StackFace({ face, first, s }: { face: LibraryPicture; first: boolean; s: typeof deskS }) {
-  if (face && typeof face === 'object' && 'initials' in face) {
-    return (
-      <View style={[s.stackAvatar, s.stackInitials, !first && s.stackOverlap]}>
-        <Text style={s.stackInitialsText}>{face.initials}</Text>
-      </View>
-    );
-  }
-  return <Image decorative source={face} style={[s.stackAvatar, !first && s.stackOverlap]} contentFit="cover" />;
-}
 
 export type LibraryUploadType = 'textbook' | 'notes' | 'video' | 'worksheet' | 'mock_exam';
 
@@ -45,10 +36,16 @@ export interface TeacherLibraryLive {
   newFolder: () => void;
   newCollection: () => void;
   /** Picks the file and uploads it; resolves to a problem to show, or null when it is done or cancelled. */
-  upload: (u: { title: string; type: LibraryUploadType; thumbnail: ChosenThumbnail | null }) => Promise<string | null>;
+  upload: (u: { title: string; type: LibraryUploadType; thumbnail: ChosenThumbnail | null; paper?: PaperUpload }) => Promise<string | null>;
+  /** The teacher's classes a past paper can be for; one uploaded with none stays in the library. */
+  paperClasses: readonly PaperClass[];
   open: (id: string) => void;
   download: (id: string) => void;
   share: () => void;
+  openVersion: (version: number) => void;
+  addVersion: () => void;
+  /** Where a file is given to the whole school, or to every Maple learner. */
+  libraryReview: () => void;
   more: () => void;
   filter: () => void;
   upgradeStorage: () => void;
@@ -84,6 +81,8 @@ export function TeacherLibraryDesk({
   const [uploading, setUploading] = useState(false);
   const [uploadThumb, setUploadThumb] = useState<ChosenThumbnail | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [paper, setPaper] = useState<PaperUpload>(emptyPaperUpload);
+  const paperClasses = uploadType === 'mock_exam' ? (live?.paperClasses ?? []) : [];
 
   const submitUpload = () => {
     if (!uploadTitle.trim()) {
@@ -101,10 +100,15 @@ export function TeacherLibraryDesk({
         return;
       }
     }
+    const missing = paperClasses.length > 0 ? uploadProblem(paper, new Date()) : null;
+    if (missing) {
+      setUploadError(missing);
+      return;
+    }
     setUploadError(null);
     if (live) {
       setUploading(true);
-      void live.upload({ title: uploadTitle.trim(), type: uploadType, thumbnail: uploadThumb }).then((problem) => {
+      void live.upload({ title: uploadTitle.trim(), type: uploadType, thumbnail: uploadThumb, ...(paperClasses.length > 0 ? { paper } : {}) }).then((problem) => {
         setUploading(false);
         if (problem) {
           setUploadError(problem);
@@ -112,6 +116,7 @@ export function TeacherLibraryDesk({
         }
         setUploadTitle('');
         setUploadThumb(null);
+        setPaper(emptyPaperUpload());
         setUploadOpen(false);
       });
       return;
@@ -151,19 +156,19 @@ export function TeacherLibraryDesk({
             </View>
 
             <View style={s.headerBtns}>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={s.outlineTopBtn}
                 onPress={() => (live ? live.openTrash() : toast('Opened Trash (3 recently deleted items).'))}>
                 <Icon name="trash" size={12} color={INK} />
                 <Text style={s.outlineTopBtnText}>Trash</Text>
               </Pressable>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={s.outlineTopBtn}
                 onPress={() => (live ? live.newFolder() : toast('Created new folder in O-Level Mathematics.'))}>
                 <Icon name="folder" size={12} color={INK} />
                 <Text style={s.outlineTopBtnText}>New Folder</Text>
               </Pressable>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={s.uploadTopBtn}
                 onPress={() => setUploadOpen(true)}>
                 <Icon name="upload" size={12} color={Maple.surface} />
@@ -177,7 +182,7 @@ export function TeacherLibraryDesk({
             {lib.categories.map((cat) => {
               const on = activeCategory === cat.id;
               return (
-                <Pressable
+                <Pressable accessibilityRole="button" accessibilityState={{ selected: on }}
                   key={cat.id}
                   style={[s.categoryTile, on && s.categoryTileOn]}
                   onPress={() => setActiveCategory(cat.id)}>
@@ -199,7 +204,7 @@ export function TeacherLibraryDesk({
             <Panel style={s.foldersPanel}>
               <View style={s.foldersHeaderRow}>
                 <Text style={s.foldersHeading}>Folders</Text>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={s.miniNewFolderBtn}
                   onPress={() => (live ? live.newFolder() : toast('Added new subfolder.'))}>
                   <Icon name="plus" size={9} color={BLUE} />
@@ -211,7 +216,7 @@ export function TeacherLibraryDesk({
                 {lib.leftFolders.map((lf) => {
                   const on = live ? lf.active : activeLeftFolder === lf.id;
                   return (
-                    <Pressable
+                    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }}
                       key={lf.id}
                       style={[s.leftFolderRow, on && s.leftFolderRowOn]}
                       onPress={() => (live ? live.openSection(lf.id) : setActiveLeftFolder(lf.id))}>
@@ -271,7 +276,7 @@ export function TeacherLibraryDesk({
                   />
                 </View>
 
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={s.ctrlBtn}
                   onPress={() => (live ? live.filter() : toast('Filtered files by type & tag.'))}>
                   <Icon name="list" size={11} color={INK} />
@@ -284,7 +289,7 @@ export function TeacherLibraryDesk({
                 </View>
 
                 <View style={s.viewToggleWrap}>
-                  <Pressable
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: viewMode === 'grid' }} accessibilityLabel="Grid view"
                     style={[
                       s.viewIconBtn,
                       viewMode === 'grid' && s.viewIconBtnOn,
@@ -296,7 +301,7 @@ export function TeacherLibraryDesk({
                       color={viewMode === 'grid' ? BLUE : BODY}
                     />
                   </Pressable>
-                  <Pressable
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: viewMode === 'list' }} accessibilityLabel="List view"
                     style={[
                       s.viewIconBtn,
                       viewMode === 'list' && s.viewIconBtnOn,
@@ -314,7 +319,7 @@ export function TeacherLibraryDesk({
               {/* Row 1: 4 Subfolder Cards */}
               <View style={s.fourColRow}>
                 {lib.subFolders.map((sf) => (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={sf.id}
                     style={s.subFolderCard}
                     onPress={() => (live ? live.openFolder(sf.id) : toast(`Opened folder "${sf.title}" (${sf.filesLabel}).`))}>
@@ -358,7 +363,7 @@ export function TeacherLibraryDesk({
               {/* Rows 2 & 3: 8 File Cards */}
               <View style={s.filesGridWrap}>
                 {filteredFiles.map((file) => (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={file.id}
                     style={s.fileCard}
                     onPress={() =>
@@ -398,7 +403,7 @@ export function TeacherLibraryDesk({
                 <Text style={s.viewAllLink} onPress={live ? () => live.openSection('collections') : undefined}>
                   View All
                 </Text>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={s.newCollectionBtn}
                   onPress={() => (live ? live.newCollection() : toast('Created new shared Co-Teaching Collection.'))}>
                   <Icon name="plus" size={11} color={Maple.surface} />
@@ -409,7 +414,7 @@ export function TeacherLibraryDesk({
 
             <View style={s.collectionsRow}>
               {lib.collections.map((col) => (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   key={col.id}
                   style={s.collectionCard}
                   onPress={() => (live ? live.openCollection(col.id) : toast(`Opened ${col.title} (${col.stats})`))}>
@@ -494,7 +499,7 @@ export function TeacherLibraryDesk({
               {(['Details', 'Share', 'Versions'] as const).map((t) => {
                 const on = inspectorTab === t;
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: on }}
                     key={t}
                     style={[s.inspectorTab, on && s.inspectorTabOn]}
                     onPress={() => setInspectorTab(t)}>
@@ -510,75 +515,29 @@ export function TeacherLibraryDesk({
               })}
             </View>
 
-            {/* Metadata Key-Value Rows */}
-            <View style={s.metaTable}>
-              <View style={s.metaRow}>
-                <Text style={s.metaKey}>Type</Text>
-                <Text style={s.metaVal}>{lib.selectedFile.type}</Text>
-              </View>
-              <View style={s.metaRow}>
-                <Text style={s.metaKey}>Subject</Text>
-                <Text style={s.metaVal}>{lib.selectedFile.subject}</Text>
-              </View>
-              <View style={s.metaRow}>
-                <Text style={s.metaKey}>Level</Text>
-                <Text style={s.metaVal}>{lib.selectedFile.level}</Text>
-              </View>
-              <View style={s.metaRow}>
-                <Text style={s.metaKey}>Tags</Text>
-                <View style={s.tagsWrap}>
-                  {lib.selectedFile.tags.map((tg) => (
-                    <View key={tg} style={s.tagPill}>
-                      <Text style={s.tagPillText}>{tg}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-              <View style={[s.metaRow, { alignItems: 'flex-start' }]}>
-                <Text style={s.metaKey}>Description</Text>
-                <Text style={[s.metaVal, { flex: 1, lineHeight: 13 }]}>
-                  {lib.selectedFile.description}
-                </Text>
-              </View>
-              <View style={s.metaRow}>
-                <Text style={s.metaKey}>Shared with</Text>
-                <View style={s.sharedWithRight}>
-                  <View style={s.avatarStackRow}>
-                    {lib.selectedFile.sharedFaces.map((f, i) => (
-                      <StackFace key={i} face={f} first={i === 0} s={s} />
-                    ))}
-                    {lib.selectedFile.sharedExtra ? (
-                      <View style={s.extraCountCircle}>
-                        <Text style={s.extraCountText}>
-                          {lib.selectedFile.sharedExtra}
-                        </Text>
-                      </View>
-                    ) : null}
-                  </View>
-                  <Pressable
-                    style={s.manageSmallBtn}
-                    onPress={() => (live ? live.share() : toast('Managing co-teacher permissions.'))}>
-                    <Text style={s.manageSmallText}>Manage</Text>
-                  </Pressable>
-                </View>
-              </View>
-            </View>
+            {inspectorTab === 'Versions' && lib.selectedFile.versions ? (
+              <VersionsTab s={s} file={lib.selectedFile} live={live} />
+            ) : inspectorTab === 'Share' ? (
+              <ShareTab s={s} file={lib.selectedFile} live={live} />
+            ) : (
+              <DetailsTab s={s} file={lib.selectedFile} live={live} />
+            )}
 
             {/* Open + Share / Download */}
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={s.openFileBtn}
               onPress={() => (live ? live.open(selectedId) : toast(`Opened ${selectedFileTitle}`))}>
               <Text style={s.openFileBtnText}>Open</Text>
             </Pressable>
 
             <View style={s.inspectorBottomBtns}>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={s.secActionBtn}
                 onPress={() => (live ? live.share() : toast(`Shared link to ${selectedFileTitle}`))}>
                 <Icon name="share" size={11} color={INK} />
                 <Text style={s.secActionText}>Share</Text>
               </Pressable>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={s.secActionBtn}
                 onPress={() => (live ? live.download(selectedId) : toast(`Downloaded ${selectedFileTitle}`))}>
                 <Icon name="download" size={11} color={INK} />
@@ -616,7 +575,7 @@ export function TeacherLibraryDesk({
                     </Text>
                     <Text style={s.popularRowMeta}>{pr.meta}</Text>
                   </View>
-                  <Pressable
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Download ${pr.title}`}
                     style={s.popularDownloadBtn}
                     onPress={() => (live ? live.download(pr.id) : toast(`Downloaded ${pr.title}`))}>
                     <Icon name="download" size={11} color={BLUE} />
@@ -636,7 +595,7 @@ export function TeacherLibraryDesk({
                   style={[s.storageFill, { width: `${lib.storagePct}%` }]}
                 />
               </View>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={s.upgradeStorageBtn}
                 onPress={() => (live ? live.upgradeStorage() : toast('Upgrading Educator Cloud Storage to 100 GB.'))}>
                 <Icon name="trophy" size={11} color={BLUE} />
@@ -674,6 +633,7 @@ export function TeacherLibraryDesk({
               />
             ))}
           </Choices>
+          {paperClasses.length > 0 ? <PaperFields value={paper} classes={paperClasses} keeps onChange={setPaper} /> : null}
           <ThumbnailUploadField
             contentType={uploadType}
             value={uploadThumb}
@@ -689,7 +649,7 @@ export function TeacherLibraryDesk({
 
 export function TeacherLibraryPhone({ lib, me, live }: { lib: TeacherLibrary; me: TeacherMe; live?: TeacherLibraryLive }) {
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: Maple.canvas }}>
+    <ScrollView automaticallyAdjustKeyboardInsets style={{ flex: 1, backgroundColor: Maple.canvas }}>
       <TeacherLibraryDesk lib={lib} me={me} phone live={live} />
     </ScrollView>
   );

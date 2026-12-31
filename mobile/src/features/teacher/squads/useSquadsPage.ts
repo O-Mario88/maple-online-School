@@ -11,9 +11,12 @@ import { type CaseFilter, type CaseView, type ChatFilter, type Decision, findCas
 export type OpenDrawer =
   | { readonly kind: 'create' }
   | { readonly kind: 'group' }
+  | { readonly kind: 'invite' }
   | { readonly kind: 'setup' | 'chat'; readonly squad: string }
   | { readonly kind: 'thread' | 'decide'; readonly case: string }
   | { readonly kind: 'submission'; readonly task: string }
+  | { readonly kind: 'planSession'; readonly plan: string | null }
+  | { readonly kind: 'moveSession' | 'cancelSession' | 'closeSession'; readonly session: string }
   | null;
 
 interface DecisionDraft {
@@ -81,6 +84,10 @@ function told(actions: SquadsActions, tell: (why: string | null) => void): Squad
     setChat: wrap(actions.setChat),
     decide: wrap(actions.decide),
     remind: wrap(actions.remind),
+    planSession: wrap(actions.planSession),
+    moveSession: wrap(actions.moveSession),
+    cancelSession: wrap(actions.cancelSession),
+    closeSession: wrap(actions.closeSession),
     startSession: wrap(actions.startSession),
     endSession: wrap(actions.endSession),
     acknowledge: wrap(actions.acknowledge),
@@ -98,6 +105,9 @@ function told(actions: SquadsActions, tell: (why: string | null) => void): Squad
       mute: wrap(actions.room.mute),
       setRole: wrap(actions.room.setRole),
       add: wrap(actions.room.add),
+      invite: wrap(actions.room.invite),
+      letIn: wrap(actions.room.letIn),
+      notNow: wrap(actions.room.notNow),
       drop: wrap(actions.room.drop),
       transfer: wrap(actions.room.transfer),
       giveResource: wrap(actions.room.giveResource),
@@ -109,9 +119,9 @@ function told(actions: SquadsActions, tell: (why: string | null) => void): Squad
   };
 }
 
-export function useSquadsPage(view: SquadsView, given: SquadsActions, startTab: PageTab = 'squads', startRoomTab: RoomTab = 'overview'): SquadsPageState {
+export function useSquadsPage(view: SquadsView, given: SquadsActions, startTab: PageTab = 'squads', startRoomTab: RoomTab = 'overview', plan: string | null = null): SquadsPageState {
   const [tab, setTab] = useState<PageTab>(startTab);
-  const [drawer, openDrawer] = useState<OpenDrawer>(null);
+  const [drawer, openDrawer] = useState<OpenDrawer>(plan === null ? null : { kind: 'planSession', plan });
   const [problem, setProblem] = useState<string | null>(null);
   const [squadWords, setSquadWords] = useState('');
   const [chat, setChat] = useState<ChatFilter>('all');

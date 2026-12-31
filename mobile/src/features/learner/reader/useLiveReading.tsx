@@ -7,7 +7,7 @@
  * Items Maple holds no book for get null and keep the reader's open button.
  */
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui';
 import { Maple } from '@/constants/maple';
@@ -21,10 +21,13 @@ import { clampPage, type ContentsEntry, readingProgress, startPage, ZOOM, zoomBy
 import type { Appearance, GoTo, PdfLoaded, ReaderAction } from './pdf-pages-props';
 import { PDF_IN_APP, PdfPages } from './PdfPages';
 import { MIN_SEARCH, type ReadingSpot, type SearchHit } from './reader-view';
+import { keepPageColour, keptPageColour } from './page-colour';
 import { savedSpot, saveSpot } from './reading-spot';
 
 /** The page is recorded with Maple once the learner has stayed on it this long. */
 const RECORD_AFTER_MS = 1200;
+/** While a page stays open Maple hears so this often: it counts the reading from the time between two reports. */
+const STILL_READING_MS = 20_000;
 
 /** Something the selected words asked of the reader around the page: a note to write, or a word to define. */
 export type ReaderRequest = ({ kind: 'note'; page: number; quote: string } | { kind: 'define'; word: string }) & { seq: number };
@@ -72,7 +75,14 @@ export function useLiveReading(b: LiveBook, openAt?: number): LiveReading | null
   const [spot, setSpot] = useState<ReadingSpot | null>(null);
   const [goTo, setGoTo] = useState<GoTo | null>(null);
   const [zoom, setZoom] = useState<number>(ZOOM.start);
-  const [appearance, setAppearance] = useState<Appearance>('light');
+  const [appearance, setShown] = useState<Appearance>('light');
+  const setAppearance = useCallback((colour: Appearance) => {
+    setShown(colour);
+    void keepPageColour(colour);
+  }, []);
+  useEffect(() => {
+    void keptPageColour().then((colour) => colour && setShown(colour));
+  }, []);
   const [search, setSearch] = useState('');
   const [found, setFound] = useState<{ query: string; hits: SearchHit[] }>({ query: '', hits: [] });
   const [readAloud, setReadAloud] = useState(false);
@@ -142,13 +152,33 @@ export function useLiveReading(b: LiveBook, openAt?: number): LiveReading | null
 
   const page = spot?.page ?? 0;
   useEffect(() => {
-    if (!book || page < 1) return undefined;
+    if (!book || page < 1 || !b.keepsProgress) return undefined;
     const t = setTimeout(() => {
       mutate({ item: b.id, ...readingProgress(page, book.pages), new_visit: !visited.current });
       visited.current = true;
     }, RECORD_AFTER_MS);
     return () => clearTimeout(t);
-  }, [book, page, b.id, mutate]);
+  }, [book, page, b.id, b.keepsProgress, mutate]);
+
+  // The page still open: said now and then while the app is in front, and as the learner puts it away.
+  const pages = book?.pages ?? 0;
+  useEffect(() => {
+    if (pages < 1 || !b.keepsProgress) return undefined;
+    const say = () => {
+      if (here.current && visited.current) mutate({ item: b.id, ...readingProgress(here.current.page, pages), staying: true });
+    };
+    const t = setInterval(() => {
+      if (AppState.currentState === 'active') say();
+    }, STILL_READING_MS);
+    const leaving = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') say();
+    });
+    return () => {
+      clearInterval(t);
+      leaving.remove();
+      say();
+    };
+  }, [pages, b.id, b.keepsProgress, mutate]);
 
   if (!PDF_IN_APP || !url) return null;
 

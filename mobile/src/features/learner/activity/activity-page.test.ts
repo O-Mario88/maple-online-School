@@ -63,6 +63,12 @@ describe('the status in the hero', () => {
     expect(heroStatus({ ...base, status: 'submitted', partOneIn: true, hasPartTwo: false }).label).toBe('Submitted');
   });
 
+  it('has the first part open again, not done, once the work is returned', () => {
+    const returned: Gate = { ...base, status: 'returned', partOneIn: true, partTwo: { handedIn: true } as ActivityView['partTwo'] };
+    expect(stateOf(returned)).toMatchObject({ activity: 'open', part2: 'done' });
+    expect(partTimeline(returned)[0]).toEqual({ label: 'Part 1', text: 'To improve', state: 'current' });
+  });
+
   it('names assessed, returned and unstarted work', () => {
     expect(heroStatus({ ...base, status: 'assessed' })).toEqual({ label: 'Assessed', tone: 'good' });
     expect(heroStatus({ ...base, status: 'returned' })).toEqual({ label: 'Returned for improvement', tone: 'warning' });
@@ -132,6 +138,9 @@ describe('handing in the first part', () => {
     expect(missingForHandIn(draft)).toEqual(['what you are being asked to do', 'your answer to task 1', 'your answer to task 2']);
     const ready = { ...draft, understand: { task: 'Pick the better business', information: '' }, solve: { ...draft.solve, answers: ['a', ' b '] } };
     expect(missingForHandIn(ready)).toEqual([]);
+    // A task shown on an attached page is answered there.
+    const page = { id: 1, where: 'task:2', name: 'page.jpg', path: '' };
+    expect(missingForHandIn(draft, FULL_SUPPORT, [page])).toEqual(['what you are being asked to do', 'your answer to task 1']);
   });
 
   it('asks for the steps the teacher marked, and the reason for a strategy where the teacher wants one', () => {

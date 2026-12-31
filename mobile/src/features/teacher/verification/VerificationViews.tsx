@@ -113,7 +113,7 @@ export function VerificationDesk({
 
             {/* National ID / Passport Tabs */}
             <View style={s.idTabsRow}>
-              <Pressable
+              <Pressable accessibilityRole="button" accessibilityState={{ selected: idDocType === 'nationalId' }}
                 style={[
                   s.idTab,
                   idDocType === 'nationalId' && s.idTabOn,
@@ -133,7 +133,7 @@ export function VerificationDesk({
                 </Text>
               </Pressable>
 
-              <Pressable
+              <Pressable accessibilityRole="button" accessibilityState={{ selected: idDocType === 'passport' }}
                 style={[
                   s.idTab,
                   idDocType === 'passport' && s.idTabOn,
@@ -156,7 +156,7 @@ export function VerificationDesk({
 
             <View style={s.uploadRow}>
               {/* Dashed Dropzone */}
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={s.bigDropzone}
                 onPress={() => {
                   if (live) return live.upload('government_id');
@@ -208,7 +208,7 @@ export function VerificationDesk({
 
             <View style={s.uploadRow}>
               <View style={s.twoUploadBoxes}>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={s.smallDropzone}
                   onPress={() => {
                     if (live) return live.upload('academic');
@@ -220,7 +220,7 @@ export function VerificationDesk({
                   <Text style={s.dropzoneFormats}>JPG, PNG or PDF (max 10 MB)</Text>
                 </Pressable>
 
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={s.smallDropzone}
                   onPress={() => (live ? live.upload('academic') : toast('Uploaded Official_Academic_Transcript.pdf'))}>
                   <Icon name="clipboard" size={20} color={BLUE} />
@@ -257,7 +257,7 @@ export function VerificationDesk({
 
             <View style={s.uploadRow}>
               <View style={s.twoUploadBoxes}>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={s.smallDropzone}
                   onPress={() => {
                     if (live) return live.upload('teaching_license');
@@ -269,7 +269,7 @@ export function VerificationDesk({
                   <Text style={s.dropzoneFormats}>JPG, PNG or PDF (max 10 MB)</Text>
                 </Pressable>
 
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={s.smallDropzone}
                   onPress={() => (live ? live.upload('other') : toast('Added additional teaching credential.'))}>
                   <View style={s.plusCircleBlue}>
@@ -296,7 +296,7 @@ export function VerificationDesk({
 
             {/* Bottom Confirmation & Submit */}
             <View style={s.confirmFooter}>
-              <Pressable
+              <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: confirmed }}
                 style={s.confirmCheckRow}
                 onPress={() => setConfirmed((c) => !c)}>
                 <View style={[s.checkbox, confirmed && s.checkboxOn]}>
@@ -312,7 +312,7 @@ export function VerificationDesk({
                 </View>
               </Pressable>
 
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={s.submitVerifyBtn}
                 onPress={() =>
                   live
@@ -432,12 +432,12 @@ export function VerificationDesk({
             </View>
 
             <View style={s.helpBtnsRow}>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={s.viewGuideBtn}
                 onPress={() => (live ? live.guide() : toast('Opened Verified Educator KYC Guide.'))}>
                 <Text style={s.viewGuideText}>View Guide</Text>
               </Pressable>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={s.contactSupportBtn}
                 onPress={() => (live ? live.support() : toast('Connected with Maple Educator Support.'))}>
                 <Text style={s.contactSupportText}>Contact Support</Text>
@@ -452,7 +452,7 @@ export function VerificationDesk({
 
 export function VerificationPhone({ v, me, live }: { v: VerificationKyc; me: TeacherMe; live?: VerificationLive }) {
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: Maple.canvas }}>
+    <ScrollView automaticallyAdjustKeyboardInsets style={{ flex: 1, backgroundColor: Maple.canvas }}>
       <VerificationDesk v={v} me={me} phone live={live} />
     </ScrollView>
   );

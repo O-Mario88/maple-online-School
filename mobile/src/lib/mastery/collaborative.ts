@@ -8,6 +8,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { API_URL, session } from '@/lib/api/client';
+import { useIntentKey } from '@/lib/api/use-submit';
 import { mockData } from '@/lib/mock';
 
 export interface TeacherSupportCase {
@@ -16,6 +17,8 @@ export interface TeacherSupportCase {
   academic_class: string;
   subject_name: string;
   topic_name: string;
+  /** The curriculum topic's number; missing from the design's sample. */
+  topic_id?: string;
   /** Null until the topic has been assessed. */
   topic_mastery_pct: number | null;
   /** Python's analysis; null while the analytics engine is unavailable. */
@@ -170,7 +173,21 @@ export function useTeacherSupportCase(learnerId?: number) {
   });
 }
 
+/** What publishing an intervention really did for the learner and the parent. */
+export interface PublishedIntervention {
+  readonly study: string;
+  readonly not_set: string;
+  readonly parent_told: boolean;
+}
+
+/** The toast after an intervention is published. */
+export function publishedWords(name: string, done: PublishedIntervention): string {
+  const learner = done.study ? `In ${name}'s My Plan: ${done.study}` : `Kept in your record. Nothing was set for ${name}: ${done.not_set}`;
+  return `${learner} ${done.parent_told ? 'Their parent was sent the summary.' : 'No parent was written to.'}`;
+}
+
 export function useCreateIntervention() {
+  const intent = useIntentKey();
   const isMock = Boolean(mockData());
   const qc = useQueryClient();
   return useMutation({
@@ -182,17 +199,19 @@ export function useCreateIntervention() {
       support_activities: string[];
       baseline_mastery_pct: number;
       parent_summary: string;
-    }) => {
-      if (isMock) return { id: Date.now(), status: 'assigned', ...input };
+      topic_id?: string;
+    }): Promise<PublishedIntervention> => {
+      if (isMock) return { study: 'Set in My Plan.', not_set: '', parent_told: true };
       const res = await session.fetch(
         new Request(`${API_URL}/api/v1/interventions/`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'Idempotency-Key': intent.keyFor(input) },
           body: JSON.stringify(input),
         }),
       );
       if (!res.ok) throw new Error(`Could not create intervention (${res.status}).`);
-      return res.json();
+      intent.sent();
+      return (await res.json()) as PublishedIntervention;
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['teacher-support-case'] });

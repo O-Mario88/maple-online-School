@@ -8,10 +8,12 @@ import { useContentWidth, useShell } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
 
 import { CardHead, GoalCard, Hero, Leaderboard, Members, Resources, Sessions, Settings, StreakCard, Tabs, Tasks } from './SquadCards';
+import { LeaveSquad } from './LeaveSquad';
 import { SquadChat } from './SquadChat';
 import { SquadDiscover } from './SquadDiscover';
+import { SquadInvitations } from './SquadInvitations';
 import { SquadSide } from './SquadSide';
-import { type Room, type Squad, type SquadLive, type SquadState, useSquad } from './useSquad';
+import { type AskToJoin, type Room, type Squad, type SquadLive, type SquadState, useSquad } from './useSquad';
 import { Maple, Space } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
@@ -33,12 +35,12 @@ function ChatCard({ room, s, phone = false }: { room: Room; s: SquadState; phone
           )
         }
       />
-      <SquadChat s={s} phone={phone} onAttach={() => s.setTab('Resources')} />
+      <SquadChat s={s} phone={phone} onAttach={() => void s.attach()} />
     </View>
   );
 }
 
-function DeskContent({ room, s }: { room: Room; s: SquadState }) {
+function DeskContent({ room, s, ask }: { room: Room; s: SquadState; ask?: AskToJoin }) {
   switch (s.tab) {
     case 'Overview':
       return (
@@ -74,11 +76,11 @@ function DeskContent({ room, s }: { room: Room; s: SquadState }) {
     case 'Settings':
       return <Settings s={s} />;
     case 'Discover Squads':
-      return <SquadDiscover squads={room.discover} s={s} />;
+      return <SquadDiscover squads={room.discover} s={s} ask={ask} />;
   }
 }
 
-function PhoneContent({ room, s }: { room: Room; s: SquadState }) {
+function PhoneContent({ room, s, ask }: { room: Room; s: SquadState; ask?: AskToJoin }) {
   switch (s.tab) {
     case 'Chat':
       return <ChatCard room={room} s={s} phone />;
@@ -93,7 +95,7 @@ function PhoneContent({ room, s }: { room: Room; s: SquadState }) {
     case 'Settings':
       return <Settings s={s} />;
     case 'Discover Squads':
-      return <SquadDiscover squads={room.discover} s={s} phone />;
+      return <SquadDiscover squads={room.discover} s={s} ask={ask} phone />;
     default:
       return (
         <>
@@ -120,13 +122,16 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
   const s = useSquad(room, squad, live);
   const { wide } = useShell();
   const width = useContentWidth();
+  const invited = (phone: boolean) => (live && s.tab === 'Overview' ? <SquadInvitations phone={phone} /> : null);
+  const leaving = s.leaving ? <LeaveSquad name={squad.name} until={squad.rejoin_by ?? ''} onLeave={s.leave} onClose={() => s.askToLeave(false)} /> : null;
   if (!wide)
     return (
       <View style={styles.phoneRoot}>
-        <ScrollView contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
+        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
           <Hero room={room} s={s} phone />
           <Tabs s={s} phone />
-          <PhoneContent room={room} s={s} />
+          {invited(true)}
+          <PhoneContent room={room} s={s} ask={live?.ask} />
           {s.tab === 'Discover Squads' ? null : (
             <Pressable style={styles.otherSquads} onPress={() => s.setTab('Discover Squads')} accessibilityRole="button">
               <Text style={styles.otherText}>Other squads</Text>
@@ -135,11 +140,12 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
           )}
         </ScrollView>
         <Toast text={s.toastText} />
+        {leaving}
       </View>
     );
   return (
     <View style={styles.flex}>
-      <ScrollView style={styles.deskBg} contentContainerStyle={styles.deskWrap} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets style={styles.deskBg} contentContainerStyle={styles.deskWrap} keyboardShouldPersistTaps="handled">
         <RefScale width={pageContentWidth(width)} refWidth={SQUAD_REF_WIDTH}>
           <View style={styles.canvas}>
             <View style={styles.left}>
@@ -149,13 +155,15 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
               <Hero room={room} s={s} />
               <Tabs s={s} />
               <View style={styles.content}>
-                <DeskContent room={room} s={s} />
+                {invited(false)}
+                <DeskContent room={room} s={s} ask={live?.ask} />
               </View>
             </View>
           </View>
         </RefScale>
       </ScrollView>
       <Toast text={s.toastText} />
+      {leaving}
     </View>
   );
 }
@@ -179,7 +187,7 @@ const styles = StyleSheet.create({
   canvas: { width: SQUAD_REF_WIDTH, flexDirection: 'row', gap: 10 },
   left: { width: 206 },
   main: { flex: 1, borderRadius: 10, backgroundColor: Maple.canvas, overflow: 'hidden' },
-  content: { padding: 8 },
+  content: { padding: 8, gap: 8 },
   grid: { flexDirection: 'row', gap: 8 },
   colAB: { flex: 1, gap: 10 },
   row: { flexDirection: 'row', gap: 10 },

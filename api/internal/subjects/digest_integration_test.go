@@ -197,6 +197,34 @@ func TestTheDigestCarriesTheTeachersVoiceNoteClassPhotosOutcomesAndMarks(t *test
 		t.Errorf("marks = %v, want the term's mark", week["marks"])
 	}
 
+	// A parent who doesn't allow photos of their child: a photo the child may be in leaves every family's digest, and
+	// another is posted only when the teacher says the child is not in it.
+	classmate := aw.w.Person("student", "student", aw.school)
+	aw.w.Enrol(aw.class, classmate)
+	refusing := aw.w.Person("parent", "parent", aw.school)
+	aw.w.LinkParent(refusing, classmate, "approved")
+	aw.exec(`INSERT INTO parent_portal_preferences (user_id, allow_photos) VALUES ($1, false)`, refusing)
+	inDigest := func() int {
+		t.Helper()
+		_, week := aw.w.Call(0, http.MethodGet, "/api/v1/digests/"+token+"/", nil)
+		return len(list(week["photos"]))
+	}
+	if n := inDigest(); n != 0 {
+		t.Errorf("%d photos that may show a learner whose parent said no are still in the digest", n)
+	}
+	if code, body := aw.w.Call(aw.teacher, http.MethodPost, photos, photo); code != http.StatusConflict {
+		t.Errorf("a photo they may be in = %d %v, want 409", code, body)
+	}
+	if _, listed := aw.w.Call(aw.teacher, http.MethodGet, photos, nil); len(list(listed["not_allowed"])) != 1 || int64(num(list(listed["not_allowed"])[0]["id"])) != classmate {
+		t.Errorf("the teacher isn't told whose parents don't allow photos: %v", listed["not_allowed"])
+	}
+	photo["not_shown"] = []int64{classmate}
+	code, without := aw.w.Call(aw.teacher, http.MethodPost, photos, photo)
+	if code != http.StatusCreated || inDigest() != 1 {
+		t.Errorf("a photo without them = %d %v, with %d in the digest; want 201 and 1", code, without, inDigest())
+	}
+	aw.w.Call(aw.teacher, http.MethodDelete, fmt.Sprintf("%s%d/", photos, int64(num(without["id"]))), nil)
+
 	if code, _ := aw.w.Call(aw.teacher, http.MethodDelete, fmt.Sprintf("%s%d/", photos, int64(num(posted["id"]))), nil); code != http.StatusNoContent {
 		t.Errorf("deleting the photo = %d", code)
 	}

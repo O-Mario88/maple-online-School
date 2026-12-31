@@ -197,7 +197,7 @@ func TestFixingAnEmailMakesARowReadyAndRemovingAProblemRowCountsAnError(t *testi
 	if code, out := w.Call(head, http.MethodPatch, path, map[string]any{"fixes": map[string]string{rosterimport.FieldEmail: "not-an-email"}}); code != http.StatusOK {
 		t.Fatalf("a bad fix: %d %v", code, out)
 	}
-	if got := statuses(openImport(t, w, head, id))["John"]; got != "missing_email" {
+	if got := statuses(openImport(t, w, head, id))["John"]; got != "check" {
 		t.Errorf("a bad email made the row %s", got)
 	}
 	if code, out := w.Call(head, http.MethodPatch, path, map[string]any{"fixes": map[string]string{rosterimport.FieldEmail: "J.Achieng@Gmail.com"}}); code != http.StatusOK {
@@ -291,6 +291,11 @@ func TestImportingLearnersAddsThemToTheSchoolAndTheirClassThenTheImportIsDone(t 
 	if name != "Daniel Okello" || dob != "2015-03-12" || role != "student" || !enrolled {
 		t.Errorf("learner: %s %s %s enrolled=%v", name, dob, role, enrolled)
 	}
+	// The number the row gives is the one the school later asks the parent to pay on (Edwin, 31 December 2026).
+	var phone string
+	if err := w.Pool.QueryRow(t.Context(), `SELECT phone FROM school_parent_phones WHERE school_id = $1 AND learner_id = $2`, id, learner).Scan(&phone); err != nil || phone != "+256772123456" {
+		t.Errorf("the parent's number = %q (%v), want +256772123456", phone, err)
+	}
 	if o := openImport(t, w, head, id); summary(o)["ready"] != 1 || o["imported"].(float64) != 1 {
 		t.Errorf("after one: %v %v", summary(o), o["imported"])
 	}
@@ -315,6 +320,64 @@ func TestImportingLearnersAddsThemToTheSchoolAndTheirClassThenTheImportIsDone(t 
 	done := recent[0].(map[string]any)
 	if done["file_name"] != "Primary 4 Students.csv" || done["imported"].(float64) != 2 || done["errors"].(float64) != 3 {
 		t.Errorf("finished import: %v", done)
+	}
+}
+
+// Audit J01e: a file naming a class the school calls something else, or doesn't have, left its learners in no class and
+// said nothing about it.
+func TestImportedLearnersJoinTheClassesOfTheirStreamAndTheSchoolHearsWhoHasNone(t *testing.T) {
+	w, _ := rosterWorld(t)
+	id, head := school(t, w)
+	class := func(title, level string, stream int64) int64 {
+		var made int64
+		if err := w.Pool.QueryRow(t.Context(), `INSERT INTO classes_class (title, visibility, is_published, created_at, class_level_id, institution_id, teacher_id, description, is_stream, stream_id, institution_subject_id)
+			SELECT $1, 'institution', true, now(), l.id, $2, $3, '', $4::bigint = 0, NULLIF($4::bigint, 0),
+			       CASE WHEN $4::bigint <> 0 THEN (SELECT s.id FROM institutions_institutionsubject s WHERE s.institution_id = $2) END
+			  FROM curriculum_classlevel l WHERE l.name = $5 RETURNING id`, title, id, head, stream, level).Scan(&made); err != nil {
+			t.Fatal(err)
+		}
+		return made
+	}
+	if _, err := w.Pool.Exec(t.Context(), `INSERT INTO institutions_institutionsubject (is_offered, custom_name, institution_id, subject_id)
+		SELECT true, '', $1, s.id FROM curriculum_subject s JOIN curriculum_subjectcombination x ON x.subject_id = s.id
+		  JOIN curriculum_classlevel l ON l.id = x.class_level_id WHERE s.name = 'Mathematics' AND l.name = 'S1'`, id); err != nil {
+		t.Fatal(err)
+	}
+	blue := class("S1 Blue", "S1", 0)
+	maths := class("Mathematics S1 Blue", "S1", blue)
+	t.Cleanup(func() {
+		for _, q := range []string{
+			`DELETE FROM classes_classenrollment WHERE enrolled_class_id IN (SELECT id FROM classes_class WHERE institution_id = $1)`,
+			`DELETE FROM classes_class WHERE institution_id = $1`,
+			`DELETE FROM institutions_institutionsubject WHERE institution_id = $1`,
+		} {
+			if _, err := w.Pool.Exec(context.Background(), q, id); err != nil {
+				t.Errorf("cleanup: %v", err)
+			}
+		}
+	})
+	upload(t, w, head, id, "students", "New learners.csv", header+
+		"Moses,Kato,2013-03-12,Male,Senior 1,,moses.kato@gmail.com\n"+
+		"Ruth,Apio,2012-11-05,Female,S2,,ruth.apio@gmail.com\n"+
+		"Tom,Okot,2012-11-06,Male,,,tom.okot@gmail.com\n")
+	open := openImport(t, w, head, id)
+	rows := []float64{rowNumber(t, open, "Moses"), rowNumber(t, open, "Ruth"), rowNumber(t, open, "Tom")}
+	code, out := w.Call(head, http.MethodPost, fmt.Sprintf("%s%v/import/", base(id), open["id"]), map[string]any{"rows": rows})
+	trackImported(t, w, int64(open["id"].(float64)))
+	if code != http.StatusOK || out["imported"] != 3.0 || out["no_class"] != 2.0 {
+		t.Fatalf("import: %d %v", code, out)
+	}
+	if want := "Imported 3 students. 2 are in no class yet: your school has no class called S2. Put them in one from Learners in your school."; out["detail"] != want {
+		t.Errorf("the school hears who was left out:\n %v\n want %s", out["detail"], want)
+	}
+	var in []int64
+	if err := w.Pool.QueryRow(t.Context(), `SELECT array_agg(e.enrolled_class_id ORDER BY e.enrolled_class_id) FROM classes_classenrollment e
+		JOIN accounts_user u ON u.id = e.student_id JOIN roster_import_rows r ON r.person_id = u.id
+		WHERE r.import_id = $1 AND e.status = 'active'`, int64(open["id"].(float64))).Scan(&in); err != nil {
+		t.Fatal(err)
+	}
+	if len(in) != 2 || in[0] != blue || in[1] != maths {
+		t.Errorf("Senior 1 is the school's only S1 class, with its core subjects: %v, want %v", in, []int64{blue, maths})
 	}
 }
 
@@ -362,6 +425,28 @@ func TestParentClaimCodesForImportedLearnersArePrintedOrTexted(t *testing.T) {
 		t.Errorf("card: %v", card)
 	}
 
+	// Printing the card again ends the lost one (acceptance audit A104), and says so.
+	live := func() (n int) {
+		t.Helper()
+		if err := w.Pool.QueryRow(t.Context(), `SELECT count(*) FROM parent_claim_codes WHERE school_id = $1 AND claimed_at IS NULL AND expires_at > now()`, id).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if out["detail"] != "Parent Claim cards ready for 1 family." || live() != 1 {
+		t.Errorf("the first card: %v, %d live codes", out["detail"], live())
+	}
+	if _, out = w.Call(head, http.MethodPost, codesPath, map[string]any{"send": "print", "rows": []float64{daniel}}); live() != 1 ||
+		out["detail"] != "Parent Claim cards ready for 1 family. The codes they had before no longer work." {
+		t.Errorf("the card printed again: %v, %d live codes", out["detail"], live())
+	}
+
+	// A text beside the card ends nothing: two parents can hold a code each.
+	defer func() {
+		if live() != 3 {
+			t.Errorf("a printed code and two texted ones: %d", live())
+		}
+	}()
 	code, out = w.Call(head, http.MethodPost, codesPath, map[string]any{"send": "sms"})
 	if code != http.StatusOK || out["sent"].(float64) != 2 {
 		t.Fatalf("sms: %d %v", code, out)
@@ -446,5 +531,46 @@ func TestOnlyTheSchoolsAdmissionsStaffUseTheRosterManager(t *testing.T) {
 	registrar := w.Person("teacher", "registrar", id)
 	if code, _ := w.Call(registrar, http.MethodGet, base(id), nil); code != http.StatusOK {
 		t.Errorf("the registrar was refused: %d", code)
+	}
+}
+
+// Every wrong detail of a row is said, and the row isn't imported until it is put right (acceptance audit A14): a birthday
+// that is no date and a class there is none of were dropped without a word.
+func TestARowWithAWrongBirthdayOrClassIsRefusedAndSaysWhy(t *testing.T) {
+	w, _ := rosterWorld(t)
+	id, head := school(t, w)
+	upload(t, w, head, id, "students", "New learners.csv", header+
+		"Moses,Kato,31/02/2007,Male,S9,,\n"+
+		"Ruth,Apio,2012-11-05,Female,S40,,ruth.apio@gmail.com\n"+
+		"Tom,Okot,2912-11-06,Male,P4 Blue,,tom.okot@gmail.com\n")
+	open := openImport(t, w, head, id)
+	if got := statuses(open); !maps(got, map[string]string{"Moses": "check", "Ruth": "check", "Tom": "check"}) {
+		t.Fatalf("statuses: %v", got)
+	}
+	if summary(open)["review"] != 3 {
+		t.Errorf("all three need review: %v", summary(open))
+	}
+	want := map[string]string{
+		"Moses": "Date of Birth: 31/02/2007 is not a date. Write it like 2014-09-14.; Class / Grade: There is no class called S9.; Parent Email: Needs a parent email before it can be imported.; ",
+		"Ruth":  "Class / Grade: There is no class called S40.; ",
+		"Tom":   "Date of Birth: 2912-11-06 can't be a birthday.; ",
+	}
+	for _, r := range open["rows"].([]any) {
+		row, said := r.(map[string]any), ""
+		for _, p := range row["problems"].([]any) {
+			said += fmt.Sprintf("%v: %v; ", p.(map[string]any)["field"], p.(map[string]any)["why"])
+		}
+		if first := row["first"].(string); said != want[first] {
+			t.Errorf("%s:\n got %s\nwant %s", first, said, want[first])
+		}
+	}
+	rows := []float64{rowNumber(t, open, "Moses"), rowNumber(t, open, "Ruth"), rowNumber(t, open, "Tom")}
+	if _, out := w.Call(head, http.MethodPost, fmt.Sprintf("%s%v/import/", base(id), open["id"]), map[string]any{"rows": rows}); out["imported"] != 0.0 {
+		t.Errorf("none is imported: %v", out)
+	}
+	path := fmt.Sprintf("%s%v/rows/%v/", base(id), open["id"], rowNumber(t, open, "Ruth"))
+	w.Call(head, http.MethodPatch, path, map[string]any{"fixes": map[string]string{rosterimport.FieldClass: "Senior 1"}})
+	if got := statuses(openImport(t, w, head, id))["Ruth"]; got != "ready" {
+		t.Errorf("with a class there is: %s", got)
 	}
 }

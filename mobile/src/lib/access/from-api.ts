@@ -1,8 +1,10 @@
 import { Maple } from '@/constants/maple';
 import type { components } from '@/lib/api/schema';
+import { CYCLE_OF } from '@/lib/billing';
 import type { IconName } from '@/lib/icons';
 import type { PayPlan } from '@/mock/access';
 
+import type { FreeUse } from './free';
 import type { Access, Tier } from './trial';
 
 /**
@@ -18,8 +20,13 @@ function tintOf(name: string): string {
   return typeof value === 'string' ? value : Maple.blue;
 }
 
-export function accessFromApi(res: ApiAccess): { access: Access; plans: PayPlan[] } {
-  const access: Access = { phase: res.phase, trialEnds: res.trial_ends, daysLeft: res.days_left, ...(res.tier ? { tier: res.tier as Tier } : {}) };
+/** What a learner has opened on the free plan this month. The server counts live classes itself, as they are joined. */
+export function freeUseFromApi(use: components['schemas']['FreePlanUse']): FreeUse {
+  return { month: use.month, week: '', lesson: use.lesson, live: [], paper: use.paper, setPapers: use.set_papers };
+}
+
+export function accessFromApi(res: ApiAccess): { access: Access; plans: PayPlan[]; freeUse?: FreeUse } {
+  const access: Access = { phase: res.phase, trialEnds: res.trial_ends, daysLeft: res.days_left, ...(res.tier ? { tier: res.tier as Tier } : {}), ...(res.phase === 'paid' && res.billing ? { cycle: CYCLE_OF[res.billing] } : {}) };
   const plans = res.plans.map(
     (p): PayPlan => ({
       id: p.id,
@@ -34,5 +41,5 @@ export function accessFromApi(res: ApiAccess): { access: Access; plans: PayPlan[
       ...(p.popular ? { popular: true } : {}),
     }),
   );
-  return { access, plans };
+  return { access, plans, ...(res.free_use ? { freeUse: freeUseFromApi(res.free_use) } : {}) };
 }

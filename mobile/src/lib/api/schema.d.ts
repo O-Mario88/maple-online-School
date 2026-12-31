@@ -326,6 +326,193 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        /**
+         * Delete a draft
+         * @description Only its author, and only a draft that was never set for anybody.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The draft is gone */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The work was set for learners (still_set), or something else uses it (in_use) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Change an assignment
+         * @description Saves the whole assignment again. Only its author. Publishing a draft, or work that was withdrawn, tells its learners as setting it does. A change to work already set tells those who have not handed it in. Once somebody has, its marks, format, rubric, topic and classes stand, and classes can only be added.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewAssessment"];
+                };
+            };
+            responses: {
+                /** @description The assignment as it is now */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Assessment"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Learners have handed it in (handed_in), or set work was sent as a draft (still_set). A past paper a learner has started keeps its paper and opening time (started), and one that has closed is set again instead (closed) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/assessments/assessment/{id}/withdraw/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw set work
+         * @description Only its author. Learners who have not handed it in are told why, with their parents, and stop seeing it. Those who have keep it and its mark. It can be changed and set again.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Withdrawn */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The work is not set for anybody now (not_set) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessments/attachments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a teacher can attach to an assignment
+         * @description The teacher's own library items first, newest first, then their school's and Maple's published ones for the class level and subject. With neither chosen, the class levels and subjects they teach.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    class_level?: number;
+                    subject?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description At most 60 items */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: {
+                                /** Format: uuid */
+                                item: string;
+                                name: string;
+                                meta: string;
+                                mine: boolean;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -798,7 +985,7 @@ export interface paths {
         };
         /**
          * Subject marks the user can see
-         * @description Staff see their schools'. Students and approved parents see marks only for terms whose report card is published.
+         * @description A school's leaders see all of its marks; a teacher those of the classes and subjects they teach, and all of a learner whose class teacher they are. Students and approved parents see marks only for terms whose report card is published.
          */
         get: {
             parameters: {
@@ -829,7 +1016,7 @@ export interface paths {
         put?: never;
         /**
          * Enter a class's marks for a term (class teacher or school leader)
-         * @description Formative out of 20 plus summative out of 80; the total and grade are worked out. Saving again updates. Marks behind a published report are locked (409).
+         * @description Formative out of 20 plus summative out of 80; the total and grade are worked out. Saving again updates. Marks behind a published report are locked (409). A mark changed after the term was approved takes the approvals back.
          */
         post: {
             parameters: {
@@ -877,7 +1064,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Report cards the user can see (families see published ones only) */
+        /**
+         * Report cards the user can see (families see published ones only)
+         * @description A school's leaders see all of its cards, a teacher those of the learners they teach.
+         */
         get: {
             parameters: {
                 query?: {
@@ -1025,6 +1215,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/grading/sheet/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A class's marks for the term, as its teacher enters them
+         * @description For the class's teacher and school leaders: each learner's mark as classwork out of 20 and the exam out of 80, or whole where it was entered out of 100, with what their marked work this term gives for each part. The work is a start for the teacher to confirm or change; it is never recorded by itself.
+         */
+        get: {
+            parameters: {
+                query: {
+                    class: number;
+                    /** @description Defaults to the current term */
+                    term?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The class's marks sheet */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TermMarksSheet"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description The school has no term under way */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/grading/reports/{id}/": {
         parameters: {
             query?: never;
@@ -1032,7 +1276,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One report card with its subject marks */
+        /**
+         * One report card with its subject marks
+         * @description A teacher who isn't the learner's class teacher has it with their own subjects' marks only. 404 for staff who don't teach the learner.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -1061,7 +1308,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Add remarks, or publish (head's remarks, promotion and publishing are for school leaders) */
+        /**
+         * Add remarks, or publish (head's remarks, promotion and publishing are for school leaders)
+         * @description The class teacher's remark is written by the learner's own class teacher or a school leader. A published card stays as the family has it.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -1093,7 +1343,7 @@ export interface paths {
                 };
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
-                /** @description Publishing needs the card's marks, and the class's moderation and both approvals for the term (marks_missing, not_signed_off). Publishing tells the learner's parents. */
+                /** @description Publishing needs the card's marks, and the class's moderation and both approvals for the term (marks_missing, not_signed_off). Publishing tells the learner's parents. A published card can't be changed (report_published). */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1975,7 +2225,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Decline or revoke a parent's link to a learner */
+        /**
+         * Turn down a parent's link to a learner, or end one the school had confirmed, saying why
+         * @description The parent is told, and at once loses the learner's marks, attendance and messages. The reason stays with the school; ending a confirmed link needs one.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1985,7 +2238,13 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        reason?: string;
+                    };
+                };
+            };
             responses: {
                 /** @description The link */
                 200: {
@@ -1994,6 +2253,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["FamilyLink"];
+                    };
+                };
+                /** @description Ending a confirmed link with no reason */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description Not admissions staff at the learner's school */
@@ -3363,7 +3631,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Record what you did about a learner; a parent message goes to their confirmed parents */
+        /** Record what you did about a learner; a parent message goes to their confirmed parents, and catch-up work to the learner */
         post: {
             parameters: {
                 query?: never;
@@ -3680,6 +3948,72 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/marking-assistant/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How far the marking assistant's suggestions are from the teachers' marks
+         * @description For Maple's admins. One record for each version of the assistant, the one asked most recently first. It counts and names nobody.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Each version's record */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: {
+                                provider: string;
+                                model: string;
+                                prompt_version: string;
+                                asked: number;
+                                failed: number;
+                                accepted: number;
+                                amended: number;
+                                rejected: number;
+                                /** @description Claims left out because nothing in the work bore them out */
+                                unsupported: number;
+                                /** @description Criteria both the assistant and the teacher marked */
+                                criteria: number;
+                                /** @description Of those */
+                                same: number;
+                                over_marked: number;
+                                under_marked: number;
+                                /** @description The marks a criterion's suggestion was out by on average; null with none to compare */
+                                mean_error: number | null;
+                                /** Format: int64 */
+                                input_tokens: number;
+                                /** Format: int64 */
+                                output_tokens: number;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -16269,11 +16603,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A parent's help with one recommendation. It never marks the work done; asking for help or another format tells the teacher. */
+        /** A parent's help with one recommendation. It never marks the work done. The teacher is told of help given, once, and of a request for help or another format; the parent is reminded at a time they schedule, which must be to come. */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description One key per intent (one press of Send, kept for its retries). A repeat with the same key gets the first answer instead of saving again; the same key with a different request is refused (422). */
+                    "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                };
                 path: {
                     id: number;
                     rec: number;
@@ -17007,6 +17344,105 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/schools/{school}/academic-structure/terms/{id}/closing/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** What stands before a term is closed, for the school's leaders. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The term */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TermClosing"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/terms/{id}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a term from its last day, once its classes' marks are approved. Its marks, registers, remarks and co-curricular records then stay as they are, and the next term becomes the running one. A published report card is still corrected with a reason. A closed term can't be opened again. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Closed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description It isn't over, a class's marks still wait for approval, or it is closed already (not_ready) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/academic-structure/streams/": {
         parameters: {
             query?: never;
@@ -17119,6 +17555,116 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/subject-classes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give a stream a subject and its teacher: a class of that subject, made for the stream. The stream's class must take the subject, and the teacher is on the school's staff with a checked profile. The teacher is told. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcademicSubjectClassInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The stream already has a class for that subject (duplicate) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/academic-structure/subject-classes/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Give a subject's class to another teacher, who is told. Its learners and work stay with it. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        teacher_id: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicSaved"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
             };
         };
         trace?: never;
@@ -19709,6 +20255,399 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/teacher-courses/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A course a teacher published, as a learner takes it
+         * @description The course in the shape of a learner's class course: its modules with their lessons, what the learner has done in each and what there is to read, each with a link that opens it. Open once Maple has approved the course, to learners of its curriculum, or only those in its teacher's classes. Its teacher reads it as a preview.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The course */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerCourse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description The course has a price, and Maple can't take payment for a teacher's course yet */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/teacher-courses/lessons/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A lesson of a course a teacher published, as a learner takes it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The lesson */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerTeacherLesson"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description payment_required: the course has a price, which Maple can't take yet. plan_needed: the learner's month of free lessons is used and no plan is paid */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/teacher-courses/lessons/{id}/opened/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say the learner opened the lesson
+         * @description A lesson with nothing to watch or answer is done once it is opened.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Kept */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description The course has a price, and Maple can't take payment for a teacher's course yet */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/teacher-courses/lessons/{id}/video-fault/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell the lesson's teacher that its video won't play for the learner
+         * @description Sent in the learner's conversation with the teacher, which their linked parents read.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description How far into the video the learner was */
+                        seconds: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The teacher is told */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            thread_id: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Too many reports in a minute */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/teacher-courses/lessons/{id}/notes-read/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say the learner opened the lesson's notes
+         * @description Counts in their progress in the lesson.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Kept */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description The course has a price, and Maple can't take payment for a teacher's course yet */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/teacher-courses/lessons/{id}/progress/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep the learner's place in the lesson's video
+         * @description The lesson is done once they reach the share of the video its teacher asks for, and stays done.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        seconds: number;
+                        /** @description Whether they reached the end */
+                        finished: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Kept */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /** @description The course has a price, and Maple can't take payment for a teacher's course yet */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/teacher-courses/lessons/{id}/check/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer one of the lesson's questions
+         * @description Keeps the pick as the learner's last answer and says whether it was right, never what the answer is.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        question: number;
+                        /** @description The option picked, from 0 */
+                        choice: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Marked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            correct: boolean;
+                            note: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /** @description The course has a price, and Maple can't take payment for a teacher's course yet */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/course/squad/": {
         parameters: {
             query?: never;
@@ -19774,12 +20713,15 @@ export interface paths {
         };
         /**
          * The signed-in learner's Assignments list
-         * @description Every published piece of work set for a class the learner is actively in (or a class space they joined): work still open (due or a draft) soonest due first, then handed-in and marked work latest first, with its class level, subject and topic and where the learner stands on it. Learners only.
+         * @description Every published piece of work set for a class the learner is actively in (or a class space they joined), with the activities, practicals and projects set for them or begun, open independent checks, and required reading with a due date: work still open (due or a draft) soonest due first, then handed-in and marked work latest first, with its class level, subject and topic and where the learner stands on it. Learners only.
          */
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Which of the learner's two kinds of work the request is for. "school" is their school's subjects and set work; "personal" is the class and subjects they set up for themselves, with no school's work. Anything else, or no header, covers both. It only narrows what is listed, so a link to any subject of theirs opens either way. */
+                    "X-Maple-School"?: components["parameters"]["LearnerWork"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -19942,12 +20884,15 @@ export interface paths {
         };
         /**
          * Save the learner's work
-         * @description Keeps what they typed and ticked; a field left out stays as it was. The teacher sees nothing until it is handed in. 409 once the work is marked (marked) or its attempts are used up (no_attempts).
+         * @description Keeps what they typed and ticked; a field left out stays as it was. The teacher sees nothing until it is handed in. 409 once the work is marked (marked) or its attempts are used up (no_attempts). If-Match carries the version last read; words sent over newer ones answer 412 (stale_revision) and change nothing. An app that sends none saves over whatever is stored.
          */
         put: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The version of the work this device last read, in quotes */
+                    "If-Match"?: string;
+                };
                 path: {
                     /** @description The work's number */
                     ref: string;
@@ -19982,6 +20927,79 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+                /** @description The work was changed on another device since the version named */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/assignments/{ref}/reflection/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Look back on marked work
+         * @description Keeps the learner's reflection apart from what was handed in and marked. 409 until the work is marked (not_marked); 400 where the work asks for no steps (no_steps).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reflection: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Kept */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            reflection: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The work isn't marked yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         post?: never;
@@ -20004,12 +21022,15 @@ export interface paths {
         put?: never;
         /**
          * Hand in the work
-         * @description Saves the work and hands it in as it is at that moment. 200 with the same receipt when this very work is already in. 409 when something is missing (incomplete, with missing naming work or viva), it is marked, its attempts are used up, or its time has passed and the teacher takes nothing late (closed).
+         * @description Saves the work and hands it in as it is at that moment. 200 with the same receipt when this very work is already in. 409 when something is missing (incomplete, with missing naming work or viva), it is marked, its attempts are used up, or its time has passed and the teacher takes nothing late (closed). If-Match is as for a save.
          */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The version of the work this device last read, in quotes */
+                    "If-Match"?: string;
+                };
                 path: {
                     ref: string;
                 };
@@ -20045,6 +21066,15 @@ export interface paths {
                 404: components["responses"]["NotFound"];
                 /** @description It can't be handed in as it is */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The work was changed on another device since the version named */
+                412: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -20525,6 +21555,155 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/submissions/{id}/attempts/{n}/files/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                /** @description The attempt, 1 for the first */
+                n: number;
+                key: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Open a file of one of a learner's attempts
+         * @description As it was handed in that time. Only for the teacher who set the work.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    /** @description The attempt, 1 for the first */
+                    n: number;
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/assignments/{ref}/attempts/{n}/files/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+                /** @description The attempt, 1 for the first */
+                n: number;
+                key: string;
+            };
+            cookie?: never;
+        };
+        /** Open a file of one of the learner's own attempts */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                    /** @description The attempt, 1 for the first */
+                    n: number;
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/submissions/{id}/returns/{return}/files/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                return: number;
+                key: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Open a file of a hand-in as it was when it was returned
+         * @description Only for the teacher who set the work.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    return: number;
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/subjects/": {
         parameters: {
             query?: never;
@@ -20542,6 +21721,8 @@ export interface paths {
                 header?: {
                     /** @description The curriculum the request is for, by code or an old name (UG_CBC, UG_NCDC, KE_KICD_CBE). It is only a selection request: one the account doesn't study is refused (403). Without it the account's own set-up's curriculum is used, else its only one. The query parameter curriculum does the same where a header can't be sent. */
                     "X-Maple-Curriculum"?: components["parameters"]["CurriculumSelection"];
+                    /** @description Which of the learner's two kinds of work the request is for. "school" is their school's subjects and set work; "personal" is the class and subjects they set up for themselves, with no school's work. Anything else, or no header, covers both. It only narrows what is listed, so a link to any subject of theirs opens either way. */
+                    "X-Maple-School"?: components["parameters"]["LearnerWork"];
                 };
                 path?: never;
                 cookie?: never;
@@ -21057,6 +22238,165 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/subjects/{key}/activities/{activity}/attempt/files/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach a file to a box of the learner's work
+         * @description A photographed page of a notebook or a document, up to 15 MB, told by what the file holds: a JPEG or PNG photo (redrawn upright without what its camera wrote into it, such as where it was taken), a PDF, a Word, Excel, PowerPoint or OpenDocument text document, or a text file. Up to 6 files with a box and 20 with the work. Starts the work if it isn't started, and leaves its revision as it is. 400 when the part the box belongs to is handed in, the activity has no such box or the teacher asked for that step in writing (photos on its guidance step is false). A task shown on an attached page counts as answered at hand-in.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    activity: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        place: string;
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Attached */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityFile"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description The box or the work holds as many files as it can (too_many) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Too large */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not a kind of file Maple keeps with work */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/activities/{activity}/attempt/files/{file}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                activity: number;
+                file: number;
+            };
+            cookie?: never;
+        };
+        /** Open a file of the learner's own work */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    activity: number;
+                    file: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Take a file out of the learner's work
+         * @description While the part it belongs to can be changed. A file that was handed in stays with that hand-in; any other is deleted.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    activity: number;
+                    file: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Taken out */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            removed: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/subjects/{key}/activities/{activity}/discussion/": {
         parameters: {
             query?: never;
@@ -21173,7 +22513,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Which of the learner's two kinds of work the request is for. "school" is their school's subjects and set work; "personal" is the class and subjects they set up for themselves, with no school's work. Anything else, or no header, covers both. It only narrows what is listed, so a link to any subject of theirs opens either way. */
+                    "X-Maple-School"?: components["parameters"]["LearnerWork"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -21216,7 +22559,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Which of the learner's two kinds of work the request is for. "school" is their school's subjects and set work; "personal" is the class and subjects they set up for themselves, with no school's work. Anything else, or no header, covers both. It only narrows what is listed, so a link to any subject of theirs opens either way. */
+                    "X-Maple-School"?: components["parameters"]["LearnerWork"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -21388,7 +22734,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Which of the learner's two kinds of work the request is for. "school" is their school's subjects and set work; "personal" is the class and subjects they set up for themselves, with no school's work. Anything else, or no header, covers both. It only narrows what is listed, so a link to any subject of theirs opens either way. */
+                    "X-Maple-School"?: components["parameters"]["LearnerWork"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -21699,6 +23048,12 @@ export interface paths {
                     content: {
                         "application/json": {
                             photos: components["schemas"]["ClassPhoto"][];
+                            /** @description The class's learners whose parent doesn't allow photos of them */
+                            not_allowed: {
+                                /** Format: int64 */
+                                id: number;
+                                name: string;
+                            }[];
                         };
                     };
                 };
@@ -21731,6 +23086,8 @@ export interface paths {
                         caption: string;
                         /** Format: date */
                         taken_on: string;
+                        /** @description Learners the teacher says are not in the photo. It must name everyone in not_allowed. */
+                        not_shown?: number[];
                     };
                 };
             };
@@ -21747,6 +23104,15 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description A learner whose parent doesn't allow photos may be in it */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -22012,6 +23378,15 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description A teammate changed it since the page read it (stale_revision) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         post?: never;
@@ -22054,6 +23429,15 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description A teammate changed it since the page read it (stale_revision) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -22087,7 +23471,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["ProjectText"];
+                    "application/json": components["schemas"]["ProjectTeamText"];
                 };
             };
             responses: {
@@ -22095,6 +23479,15 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description A teammate changed it since the page read it (stale_revision) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         post?: never;
@@ -22127,7 +23520,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["ProjectText"];
+                    "application/json": components["schemas"]["ProjectTeamText"];
                 };
             };
             responses: {
@@ -22135,6 +23528,15 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description A teammate changed it since the page read it (stale_revision) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -22230,6 +23632,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/subjects/{key}/projects/{activity}/first-answer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a group project's first question alone
+         * @description Until the learner does, their project shows who is in the team and nothing it wrote, and every change to the team's work is refused (409 answer_first). It is kept as first given; sending the same words again changes nothing. Only the learner and the team's teachers read it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["parameters"]["SubjectKey"];
+                    activity: components["parameters"]["ProjectActivity"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectText"];
+                };
+            };
+            responses: {
+                200: components["responses"]["LearnerProject"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/projects/{activity}/contribution/question/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell the teacher in private that the record of who did what is wrong
+         * @description Until the learner is assessed, one question at a time. Only the learner and the team's teachers read it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["parameters"]["SubjectKey"];
+                    activity: components["parameters"]["ProjectActivity"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectText"];
+                };
+            };
+            responses: {
+                200: components["responses"]["LearnerProject"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/subjects/{key}/projects/{activity}/final/": {
         parameters: {
             query?: never;
@@ -22254,7 +23738,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["ProjectText"];
+                    "application/json": components["schemas"]["ProjectTeamText"];
                 };
             };
             responses: {
@@ -22262,6 +23746,15 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                /** @description A teammate changed it since the page read it (stale_revision) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         post?: never;
@@ -22283,6 +23776,56 @@ export interface paths {
         /**
          * Hand in the team's final report
          * @description Every milestone must be handed in first. Each member's work goes to the teacher to assess on its own.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: components["parameters"]["SubjectKey"];
+                    activity: components["parameters"]["ProjectActivity"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectTeamText"];
+                };
+            };
+            responses: {
+                200: components["responses"]["LearnerProject"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description A teammate changed it since the page read it (stale_revision) */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/subjects/{key}/projects/{activity}/defence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand in the learner's own defence of the project
+         * @description For a project that ends in a defence, once the final report is handed in and until the learner is assessed. One for each hand-in of the report, never changed. Other members never read it.
          */
         post: {
             parameters: {
@@ -22505,6 +24048,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/subjects/{key}/exercises/{exercise}/attempts/latest/thought/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Think again about one question of the latest try
+         * @description Now and then a try asks about one question (its ask): what went wrong in a wrong answer, or why a right one is right. The learner may answer or leave it; it never changes the score. 400 when the try asks nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                    exercise: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        thought: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The exercise with the try */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExercisePractice"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/": {
         parameters: {
             query?: never;
@@ -22514,7 +24108,7 @@ export interface paths {
         };
         /**
          * The Activities of Integration and projects the signed-in teacher or platform admin writes
-         * @description A school's teachers and leaders see their schools' activities; a platform admin sees Maple's. Each has how much submitted work waits to be assessed.
+         * @description A school's teachers and leaders see their schools' activities, and only their own projects; a platform admin sees Maple's. Each has how much submitted work waits to be assessed.
          */
         get: {
             parameters: {
@@ -22626,7 +24220,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A learner's work on an Activity of Integration, to assess */
+        /**
+         * A learner's work on an Activity of Integration, to assess
+         * @description Work on a project opens only to the teacher who created the project; to anyone else it is not found.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -22645,6 +24242,50 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["StaffActivityAttempt"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/attempts/{id}/files/{file}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open a file a learner handed in with their work
+         * @description Only for a teacher who may assess the work, and only files that were handed in.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    file: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -22862,7 +24503,7 @@ export interface paths {
         put?: never;
         /**
          * Schedule an independent follow-up for a piece of assessed work
-         * @description Some days after a piece of work is assessed, its learner does a different task on an outcome it was assessed on, on their own, and the result is reported apart from the first work (docs/learning-framework.md). Whoever may assess the work may schedule it. The work must be an assessed Activity of Integration or practical that is not itself a follow-up. The task (activity_id) must be a published follow-up task (follow_up_only) of the same class and subject, Maple's or the learner's school's, that assesses an outcome the work's rubric assesses, that the learner has neither started nor been given, and whose guidance is not guided. The window is counted from the day the work was handed in: it opens on day 14 unless opens_at says otherwise (at once when that day has passed), never before day 7 or after day 60, and is due 7 days after it opens unless due_at says otherwise, between 1 and 14 days. One follow-up of a purpose stands for a piece of work; a cancelled one leaves room for another. The learner is told nothing until it opens.
+         * @description Some days after a piece of work is assessed, its learner does a different task on an outcome it was assessed on, on their own, and the result is reported apart from the first work (docs/learning-framework.md). Whoever may assess the work may schedule it. The work must be an assessed Activity of Integration, practical or project (for a group's member, assessed on their own) that is not itself a follow-up. The task (activity_id) must be a published follow-up task (follow_up_only) of the same class and subject, Maple's or the learner's school's, that assesses an outcome the work's rubric assesses, that the learner has neither started nor been given, and whose guidance is not guided. The window is counted from the day the work was handed in: it opens on day 14 unless opens_at says otherwise (at once when that day has passed), never before day 7 or after day 60, and is due 7 days after it opens unless due_at says otherwise, between 1 and 14 days. One follow-up of a purpose stands for a piece of work; a cancelled one leaves room for another. The learner is told nothing until it opens.
          */
         post: {
             parameters: {
@@ -22981,6 +24622,68 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/attempts/{id}/suggestion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the marking assistant about a piece of work
+         * @description For whoever may assess the work, while it waits to be assessed. The learner's name, their school's and those of the people around them are taken out before the work is sent, and photographs and documents are not sent. It answers at once with where the suggestion stands; read the work again for the answer. One is made for each hand-in, and one that failed may be asked for again. A suggestion is never a mark: only the teacher's assessment is. 400 for a project, a practical or work not waiting; 503 (no_assistant) where none is set up.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Where the suggestion stands */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MarkingSuggestion"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description Asked too often */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description No marking assistant is set up */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -23483,6 +25186,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/{id}/set/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set one of Maple's projects for a class
+         * @description Sets a published project Maple wrote for a class the signed-in teacher teaches its subject. The teacher who set it marks the class's work on it, and nobody else does; where no teacher has set it, the learner's own subject teacher does. Setting it again changes nothing. 409 when another teacher who still works at the school set it for the class. 400 for a teacher's own project, which is given to its class on its form.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        class_id: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The class the project is set for */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            activity_id: number;
+                            /** Format: int64 */
+                            class_id: number;
+                            class_name: string;
+                            /** Format: date-time */
+                            set_at: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description Another teacher set the project for the class */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/{id}/submissions/": {
         parameters: {
             query?: never;
@@ -23492,7 +25263,7 @@ export interface paths {
         };
         /**
          * The class's submissions for an activity, for the teacher's marking workspace
-         * @description Every learner of the signed-in teacher's schools with a place today in a class of the activity's level and subject, each with where their work stands; a learner who has left the class is not listed. The server works the standing out on every read. A draft is the learner's own until it is handed in and is never named: such a learner stands at not_handed_in, or missing once the activity's due date has passed. A school's activity is read by that school's teachers; Maple's by the teachers of any school, each for their own learners. 404 for anyone else.
+         * @description Every learner of the signed-in teacher's schools with a place today in a class of the activity's level and subject, each with where their work stands; a learner who has left the class is not listed. The server works the standing out on every read. A draft is the learner's own until it is handed in and is never named: such a learner stands at not_handed_in, or missing once the activity's due date has passed. The teacher who made the activity and the school's leaders have every class; another teacher the classes they teach the subject. A project's is its creator's alone. 404 for anyone else.
          */
         get: {
             parameters: {
@@ -24014,7 +25785,7 @@ export interface paths {
         };
         /**
          * Project teams waiting for the signed-in teacher
-         * @description Teams of the teacher's schools' learners with a proposal to approve, milestones to review or a final report to assess, on their schools' projects or Maple's, oldest first. A team with no member in a school is never here.
+         * @description Teams on the projects the teacher created, with a proposal to approve, milestones to review or a final report to assess, oldest first. No other teacher or leader sees or reviews them, and a project Maple wrote has no teacher who created it.
          */
         get: {
             parameters: {
@@ -24056,7 +25827,7 @@ export interface paths {
         };
         /**
          * A project team's work, to review
-         * @description The team with every member's own attempt (their view of each criterion, reflection and assessment), beside the project.
+         * @description The team with every member's own attempt (their view of each criterion, reflection and assessment), beside the project. Here and in every change below, a team is not found by anyone but the teacher who created its project.
          */
         get: {
             parameters: {
@@ -24163,6 +25934,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/projects/{team}/members/{learner}/defence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep a teacher's note of a defence a member gave aloud, or why there is none
+         * @description Counts as a written defence does, and a defence that is in never changes. With given false the text is the reason there is none, which gives way to a defence that comes before the member is assessed. A member of a project that ends in a defence is assessed only once they have defended the final report as last handed in. On a project with no closing question, the member is asked what their own part was. A member of a group who has given nothing of their own is not assessed; with the reason recorded, the group is finished without them.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    team: components["parameters"]["ProjectTeam"];
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                        /** @description Defaults to true */
+                        given?: boolean;
+                    };
+                };
+            };
+            responses: {
+                200: components["responses"]["StaffProjectTeam"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/projects/{team}/return/": {
         parameters: {
             query?: never;
@@ -24190,6 +26006,128 @@ export interface paths {
                     "application/json": {
                         feedback: string;
                     };
+                };
+            };
+            responses: {
+                200: components["responses"]["StaffProjectTeam"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/projects/{team}/rotate-roles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move each part of a group's work on to the next member
+         * @description Until the final report is in. Each change is recorded, and each member whose part changed is told.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    team: components["parameters"]["ProjectTeam"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: components["responses"]["StaffProjectTeam"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/projects/{team}/marks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give the marks a team shares, or change them
+         * @description For the criteria of aspect team, once the final report is in. Every member's assessment carries these marks, so changing one, which needs a reason, corrects the assessment of each member already assessed and leaves their own criteria as they are. A member not yet assessed stays so. Until the marks are given here, the first member assessed with them gives them to the team.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    team: components["parameters"]["ProjectTeam"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        criteria: components["schemas"]["ActivityCriterionResult"][];
+                        /** @description What kind of error a change corrects */
+                        kind?: string;
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                200: components["responses"]["StaffProjectTeam"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/projects/{team}/contribution-questions/{question}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a member's question about who did what
+         * @description Nobody in the team is assessed while a question is open. Only the member who asked is told.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    team: components["parameters"]["ProjectTeam"];
+                    question: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectText"];
                 };
             };
             responses: {
@@ -24372,6 +26310,51 @@ export interface paths {
                 403: components["responses"]["Forbidden"];
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/exercises/places/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where an exercise of a class and subject can go
+         * @description The lessons the signed-in teacher teaches in the class level and subject (a school leader, their school's), the newest first, and the end of each of its topics, with how many published exercises each place has, so the teacher sees which still have none.
+         */
+        get: {
+            parameters: {
+                query: {
+                    class_level_id: number;
+                    subject_id: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The places */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExercisePlaces"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -24684,6 +26667,15 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
+                /** @description plan_needed: the free month is over, no plan is paid and the month's free ones are opened */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
             };
@@ -24743,6 +26735,233 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/lesson/{id}/prompts/{prompt}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Answer a question in a lesson's video, or leave it
+         * @description Keeps the learner's answer and gives the question back with the teacher's note. A first answer stands; a question they left may still be answered. It is not marked and says nothing about mastery.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    prompt: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                        skipped: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Kept */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerVideoPrompt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Already answered */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/lesson/{id}/class-questions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** What the teacher has asked the lesson's live class, newest first, as this learner may see it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The questions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            questions: components["schemas"]["LearnerClassQuestion"][];
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/lesson/{id}/class-questions/{question}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Answer a question the class has been asked
+         * @description Keeps the learner's own answer. They may change it until the question closes, because until then nothing of what the class answered is shown. It is not marked and says nothing about mastery.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    question: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The option of a vote, from 0. */
+                        choice?: number;
+                        /** @description What they wrote for a problem or an end task. */
+                        text?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Kept */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerClassQuestion"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The question has closed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/lesson/{id}/video-fault/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell the lesson's teacher that its video won't play for the learner
+         * @description Sent in the learner's conversation with the teacher, which their linked parents read.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description How far into the video the learner was */
+                        seconds: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The teacher is told */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            thread_id: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Too many reports in a minute */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         delete?: never;
@@ -24935,6 +27154,15 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
+                /** @description plan_needed: the free month is over, no plan is paid and the month's free ones are opened */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 404: components["responses"]["NotFound"];
             };
         };
@@ -25045,8 +27273,17 @@ export interface paths {
                         answers: {
                             [key: string]: number;
                         };
+                        /** @description What the learner wrote for each written question. */
+                        written?: {
+                            [key: string]: string;
+                        };
                         /** @description Submitted (true) or left part-way (false). */
                         completed: boolean;
+                        /**
+                         * @description mock on a timed mock's sheet: sent late or twice, it answers with the mock as marked. Practice when left out.
+                         * @enum {string}
+                         */
+                        mode?: "practice" | "mock";
                         /** @description The question the learner had open */
                         current?: number;
                         /** @description The questions the learner flagged. */
@@ -25064,13 +27301,234 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PracticeAttempt"] & {
+                            written: {
+                                [key: string]: string;
+                            };
+                            /** @description How many written answers the teacher marks before the result is known */
+                            to_mark: number;
                             solutions: components["schemas"]["PracticeUnlocked"][];
+                            /** @description The option kept for each question number: what a submitted paper was marked on. Answers sent after a mock's time ran out are not among them. */
+                            answers: {
+                                [key: string]: number;
+                            };
+                            /** @description YYYY-MM-DD, where a teacher set the paper to be timed and it is not yet due: the marks are given and the solutions wait */
+                            solutions_open_on: string | null;
                         };
                     };
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
+                /** @description plan_needed: the free month is over, no plan is paid and the month's free ones are opened */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 404: components["responses"]["NotFound"];
+                /** @description A teacher set the paper to be timed (timed_only) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Too many attempts in the last hour */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/practice-papers/{id}/attempts/{attempt}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                attempt: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * Open a finished sitting again, with its answers, marks and open solutions
+         * @description The learner's own sitting only. One on a paper Maple has withdrawn opens too, finished or not. 409 not_finished while the sitting can still be gone on with.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    attempt: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The sitting */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticeSat"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description The sitting is still under way (not_finished) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/practice-papers/{id}/place/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Keep the open question and the flags of the sitting under way */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The question the learner has open */
+                        current?: number;
+                        /** @description The questions the learner flagged */
+                        flagged?: number[];
+                        /** @description The time left in practice; a mock's clock is the server's */
+                        seconds_left?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Kept */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description The learner has no sitting of the paper under way (no_sitting) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/practice-papers/{id}/mock/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a timed mock of a practice paper, or read the clock of the one under way
+         * @description The paper's own minutes on the server's clock: leaving and coming back gives no time back. Until it is submitted, or its time is up, answers may be changed and no mark or solution is sent; then what was kept in time is marked. 409 practice_open while practice on the paper is left part-way.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The mock under way */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticeClock"];
+                    };
+                };
+                /** @description The mock started */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticeClock"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description plan_needed: the free month is over, no plan is paid and the month's free ones are opened */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description practice_open: practice on the paper is left part-way. already_sat: a teacher's timed sitting is done and its solutions are not yet open. not_open or closed: a teacher set the paper and it is not open now */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description Too many attempts in the last hour */
                 429: {
                     headers: {
@@ -25099,7 +27557,7 @@ export interface paths {
         put?: never;
         /**
          * Answer one question of a practice paper and open its solution
-         * @description Marks the option chosen, keeps it with the learner's unfinished attempt at the paper (starting one where there is none) and returns the question's solution, which the paper keeps back until then. An answer is final: answering a question again returns the first answer.
+         * @description Marks the option chosen, keeps it with the learner's unfinished attempt at the paper (starting one where there is none) and returns the question's solution, which the paper keeps back until then. An answer is final: answering a question again returns the first answer. In a timed mock the answer is only kept and may be changed, with correct and solution null; 409 time_up once its time is up.
          */
         post: {
             parameters: {
@@ -25115,8 +27573,15 @@ export interface paths {
                     "application/json": {
                         /** @description The question's number. */
                         n: number;
+                        /** @description The answer to a written question. In practice it is final, and opens the marking guide. */
+                        text?: string;
                         /** @description The chosen option */
-                        option: number;
+                        option?: number;
+                        /**
+                         * @description What the page is sitting. 409 no_mock or mock_open when the learner's sitting is the other kind.
+                         * @enum {string}
+                         */
+                        mode?: "practice" | "mock";
                     };
                 };
             };
@@ -25130,15 +27595,33 @@ export interface paths {
                         "application/json": {
                             n: number;
                             /** @description The learner's first answer to the question. */
-                            option: number;
-                            correct: boolean;
-                            solution: components["schemas"]["PracticeSolution"];
+                            option: number | null;
+                            /** @description What the learner wrote, for a written question. */
+                            text: string | null;
+                            correct: boolean | null;
+                            solution: components["schemas"]["PracticeSolution"] | null;
                         };
                     };
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
+                /** @description plan_needed: the free month is over, no plan is paid and the month's free ones are opened */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 404: components["responses"]["NotFound"];
+                /** @description The time of the mock is up, the page is sitting the paper another way, or a teacher set the paper to be timed (timed_only) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description Too many attempts in the last hour */
                 429: {
                     headers: {
@@ -25208,7 +27691,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Which of the learner's two kinds of work the request is for. "school" is their school's subjects and set work; "personal" is the class and subjects they set up for themselves, with no school's work. Anything else, or no header, covers both. It only narrows what is listed, so a link to any subject of theirs opens either way. */
+                    "X-Maple-School"?: components["parameters"]["LearnerWork"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -25819,7 +28305,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send a 1-click intervention pack, parent update, small-group assignment, or check-in */
+        /**
+         * Support learners from the heatmap, and record what was done
+         * @description A pack sets each learner the video and the exercise Maple holds on their gap, in their study plan, and tells them once. A parent update is a message to the learner's confirmed parents. A small group is a study squad of the class. A check-in is only a note. Learners it did not reach are in not_sent with why; when it reached nobody the answer is 409 with the reason.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -25844,6 +28333,11 @@ export interface paths {
                     content: {
                         "application/json": {
                             interventions: components["schemas"]["TeacherLearnerIntervention"][];
+                            not_sent: {
+                                /** Format: int64 */
+                                student_id: number;
+                                reason: string;
+                            }[];
                         };
                     };
                 };
@@ -25851,6 +28345,15 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description It reached nobody, and why */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -25900,6 +28403,15 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description The figures come from marked work, so they can't be typed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         post?: never;
@@ -26611,6 +29123,232 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/past-papers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The past papers the signed-in teacher uploaded that are on learners' Past Papers page */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The papers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["SchoolPaper"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/past-papers/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take a past paper the teacher uploaded off the Past Papers page, keeping its file in their library */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Taken off */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/school-papers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The past papers the signed-in learner's teachers uploaded for their class level and subjects
+         * @description Read by the learner, since an upload has no questions Maple could mark. Empty while they are on their own study.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The papers, the newest year first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["SchoolPaper"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/school-papers/{id}/open/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A signed link to an uploaded paper's file */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The link */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            url: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/school-papers/{id}/saved/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Save an uploaded paper */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Saved */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        /** Take an uploaded paper off the saved ones */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Not saved */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/library/files/": {
         parameters: {
             query?: never;
@@ -26648,6 +29386,18 @@ export interface paths {
                         file: string;
                         /** Format: binary */
                         thumbnail?: string;
+                        /**
+                         * Format: int64
+                         * @description With a mock_exam, a class the teacher teaches: the paper goes to the Past Papers page of its level and subject's learners at that school
+                         */
+                        paper_class_id?: number;
+                        /** @enum {string} */
+                        paper_kind?: "national" | "mock" | "school";
+                        paper_year?: number;
+                        /** @description Which paper it is, such as Paper 1 */
+                        paper_name?: string;
+                        paper_minutes?: number;
+                        paper_marks?: number;
                     };
                 };
             };
@@ -26665,6 +29415,15 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description The learners already have that paper */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Too large */
                 413: {
                     headers: {
@@ -26942,6 +29701,141 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/library/files/{id}/versions/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a corrected copy of the teacher's own file as its next version
+         * @description The version before it is kept. Each assignment that uses the file opens the new version only when open_in_work is true, and learners who have handed in keep the version they worked from.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                        what_changed: string;
+                        /** @enum {string} */
+                        open_in_work?: "true" | "false";
+                    };
+                };
+            };
+            responses: {
+                /** @description The file's versions, newest first, and where it is used */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            versions: components["schemas"]["TeacherLibraryVersion"][];
+                            used_in: components["schemas"]["TeacherLibraryUse"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The same file, one already reviewed for the whole library, or another kind of file than learners open */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Too large */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a kind of file the library keeps */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/files/{id}/versions/{version}/open/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A signed link to one version of a file the teacher can see */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: string;
+                    version: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The link */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherLibraryLink"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/library/files/{id}/shares/": {
         parameters: {
             query?: never;
@@ -27053,7 +29947,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Save or update a submission grade, rubric breakdown, and feedback */
+        /**
+         * Give a hand-in its mark, or correct it
+         * @description The mark counts at once, and the learner and their parents are told. A mark it replaces is kept. The same mark given again changes nothing and tells nobody.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -27085,9 +29982,521 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description The work was marked again since the page read it (changed) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/submissions/{id}/return/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Return a hand-in for changes
+         * @description Gives no mark. The learner is told what to change and by when, and can hand the work in again. The work as it was is kept beside the new one. Parents hear that it came back, without the note.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                        /** Format: date-time */
+                        hand_in_by: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The work is back with the learner */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The work has a mark (marked), or is back with the learner already (returned) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/submissions/{id}/draft/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep a mark that is not finished, or not released yet
+         * @description Only the teacher sees it. A finished one (ready) needs a score that fits the rubric, and a reason where it changes a mark already given.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveMarkDraft"];
+                };
+            };
+            responses: {
+                /** @description The draft as kept */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MarkDraft"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        /** Set a draft mark aside */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No draft is kept */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/submissions/{id}/paper/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** A set past paper a learner handed in, with the answers to mark */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The paper */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SetPaperSheet"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/submissions/{id}/paper/{n}/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path: {
+                id: number;
+                /** @description The question's number */
+                n: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark one written answer against its guide
+         * @description Only the teacher sees the marks until the result is sent.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: number;
+                    /** @description The question's number */
+                    n: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The marks for each line of the guide */
+                        awards: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The paper as marked so far */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SetPaperSheet"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/submissions/{id}/paper/send/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the learner the paper's result
+         * @description Once every written answer is marked. A result sent before is corrected only with a reason (400 reason).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                    /** @description One key per intent (one press of Send, kept for its retries). A repeat with the same key gets the first answer instead of saving again; the same key with a different request is refused (422). */
+                    "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        feedback?: string;
+                        /** @description The version of the result the page shows */
+                        version?: number;
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The result as sent */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedTeacherGrade"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Answers are still to be marked (to_mark), or the result was sent again since (changed) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/submissions/{id}/marks/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** Every mark a hand-in was given, the one that counts first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The marks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["GivenMark"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/submissions/{id}/suggestion/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the marking assistant about a hand-in
+         * @description For the teacher who set the work, while it has no mark. It works as an activity's suggestion does, and never becomes a mark or reaches the learner.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Where the suggestion stands */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MarkingSuggestion"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Asked too often */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description No marking assistant is set up */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/assignments/{id}/release/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give every finished draft of an assignment to its learners together */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description How many marks were released */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            released: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -27200,6 +30609,53 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/attendance/{session}/review/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** What a live class leaves besides its register: the questions asked, what was shared and the changes made by hand (its teacher and the school's leaders) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    session: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassReview"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -29080,7 +32536,7 @@ export interface paths {
         };
         /**
          * The user's schemes of work and, where they approve, every scheme of their school
-         * @description Schemes of work plan a term's teaching of one class and subject week by week from the verified curriculum (docs/curriculum-cbc.md, phase 6d). A school's class teachers, subject teachers, headteacher, deputy and director of studies write them; its headteacher, deputy and director of studies approve them and read every one. Lists the user's own schemes and, at schools where they approve, the school's; with each school they write for, its terms and the classes at the levels it teaches with the subjects it teaches in them.
+         * @description Schemes of work plan a term's teaching of one class and subject week by week from the verified curriculum (docs/curriculum-cbc.md, phase 6d). A school's class teachers, subject teachers, headteacher, deputy and director of studies write them; its headteacher, deputy and director of studies approve them and read every one. Lists the user's own schemes and, at schools where they approve, the school's; with each school they write for, its terms and the classes and subjects they may write for: at schools where they approve, all the school teaches; elsewhere, those of the classes they teach.
          */
         get: {
             parameters: {
@@ -29113,7 +32569,7 @@ export interface paths {
         put?: never;
         /**
          * Start a scheme of work
-         * @description For one of the school's terms, a class it teaches and a subject it teaches in that class; one per author, term, class and subject. With from_curriculum, the scheme starts with a week per official topic of the class and subject, in the curriculum's order, with the topic's outcomes; Maple holds no official timings, so the weeks are the school's own plan.
+         * @description For one of the school's terms and a class and subject the user may write for; one per author, term, class and subject. With from_curriculum, the scheme starts with the curriculum's topics for that term, in its order, over the weeks their periods take, each with its periods, competency and outcomes. The term is matched to the ministry's calendar by its dates, else by the number in its name; when neither says, the whole year's topics are laid out. The weeks are where the teacher's own plan starts.
          */
         post: {
             parameters: {
@@ -29137,7 +32593,7 @@ export interface paths {
                         "application/json": components["schemas"]["Scheme"];
                     };
                 };
-                /** @description No such term, or a class or subject the school does not teach */
+                /** @description No such term, or a class or subject the user may not write for */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -31109,6 +34565,244 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/lessons/lesson/{id}/video-prompts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** The questions in a lesson's newest recording, with learners' answers, for the class's teacher and the school's leaders */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The questions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LessonVideoPrompts"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Set the questions in a lesson's newest recording
+         * @description Send every question the recording should have; the others are taken off. One that learners have answered keeps its words and its moment, and their answers are kept when it is taken off.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LessonVideoPromptsInput"];
+                };
+            };
+            responses: {
+                /** @description The questions as they now are */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LessonVideoPrompts"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description No recording yet (no_recording), a newer one than the teacher saw (newer_recording), or a question learners have answered (answered) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lessons/lesson/{id}/quick-check/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** A lesson's quick check with each learner's first answer, for the class's teacher and the school's leaders */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The quick check, null while the lesson has none */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LessonQuickCheckPage"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Write a lesson's quick check
+         * @description Once a learner has answered, only the two notes can change.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LessonQuickCheck"];
+                };
+            };
+            responses: {
+                /** @description The quick check as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LessonQuickCheckPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Learners have answered it (answered) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Take a lesson's quick check off, unless a learner has answered it */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The lesson with no quick check */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LessonQuickCheckPage"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Learners have answered it (answered) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lessons/lesson/{id}/baseline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * Where a lesson's class stands on each outcome of its topic, for the class's teacher and the school's leaders
+         * @description Every learner of the class is listed on every outcome, those with no result included.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The baseline by outcome */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LessonBaseline"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lessons/lesson-note/": {
         parameters: {
             query?: never;
@@ -31265,7 +34959,16 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        lesson: number;
+                        url: string;
+                        duration: number;
+                    };
+                };
+            };
             responses: {
                 /** @description The recording */
                 201: {
@@ -31274,6 +34977,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                400: components["responses"]["BadRequest"];
                 403: components["responses"]["Forbidden"];
             };
         };
@@ -31456,6 +35160,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/live-sessions/live-session/plan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan a live class for a class (its teacher or the school's leaders)
+         * @description Adds the lesson, open to the class, and its live class together, and tells the class's learners. The link is a Google Meet, Zoom or Microsoft Teams meeting; its service is read from it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description One key per intent (one press of Send, kept for its retries). A repeat with the same key gets the first answer instead of saving again; the same key with a different request is refused (422). */
+                    "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        class: number;
+                        title: string;
+                        /**
+                         * Format: date-time
+                         * @description Still to come
+                         */
+                        scheduled_start: string;
+                        duration_minutes: number;
+                        meeting_link: string;
+                        /** @description Plan it though some of the learners have something else then */
+                        anyway?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The session */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LiveSession"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description The teacher or the class has something else then (clash), or some of its learners do (learners_busy) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/live-sessions/live-session/{id}/": {
         parameters: {
             query?: never;
@@ -31494,7 +35268,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change a session; completing one without a replay queues the recording sync */
+        /**
+         * Change a session; completing one without a replay queues the recording sync
+         * @description Moving a class that is still to come tells its learners the new time and moves their reminders. Cancelling one tells the learners and their parents, removes the reminders and frees the time; nobody is marked absent.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -31520,6 +35297,15 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Forbidden"];
+                /** @description It can't change now (not_allowed_now), the teacher or the class has something else then (clash), or some of its learners do (learners_busy) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         trace?: never;
@@ -31678,6 +35464,309 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live-sessions/live-session/{id}/questions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** The questions put to a live class, with what learners answered, for whoever runs the class */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The questions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassQuestions"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /** Write a question for the class; learners see it once it is opened */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClassQuestionInput"];
+                };
+            };
+            responses: {
+                /** @description The class's questions as they now are */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassQuestions"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The class has as many questions as it can hold */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live-sessions/live-session/{id}/questions/{question}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                question: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take off a question no learner has answered */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    question: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The class's questions as they now are */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassQuestions"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Learners have answered it */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live-sessions/live-session/{id}/questions/{question}/open/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                question: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a question to the class
+         * @description The vote or problem before it closes. An end task stays open for a day, beside the others.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    question: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Closes by itself after this; none waits for the teacher. */
+                        seconds?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The class's questions as they now are */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassQuestions"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Already asked, or the class has ended or was cancelled */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live-sessions/live-session/{id}/questions/{question}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                question: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a question, so its votes and shown solutions open to the class */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    question: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The class's questions as they now are */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassQuestions"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The class hasn't had it yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live-sessions/live-session/{id}/questions/{question}/shared/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                question: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose which solutions a closed problem shows the class, without names */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    question: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Whose solutions show; the others don't. */
+                        learners: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The class's questions as they now are */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassQuestions"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description It is still open */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -31972,11 +36061,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Catch-up work for a session; learners see only their own */
+        /** Catch-up work, of one session or of every session the viewer may see; learners see only their own */
         get: {
             parameters: {
-                query: {
-                    session: number;
+                query?: {
+                    session?: number;
                 };
                 header?: never;
                 path?: never;
@@ -32013,6 +36102,13 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 403: components["responses"]["Forbidden"];
+                /** @description The class hasn't been held yet (not_held), or the learner attended it (attended) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         delete?: never;
@@ -32070,8 +36166,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Create a student, teacher or school-admin account
-         * @description Sends an activation link by email. Administrators are never created here; parents are added through onboard-student. A learner under 18 is created with guardian_status "pending": until a parent or guardian agrees through /api/v1/guardian-consent/, every signed-in route except /api/v1/auth/me/ and the consent request answers 403 guardian_consent_required.
+         * Create a student, parent, teacher or school-admin account
+         * @description Sends an activation link by email. Administrators are never created here. A parent needs the claim code from their child's Parent Claim card; the code is not used up, and links the child once they have signed in (/api/v1/family/claim-codes/claim/). A learner under 18 is created with guardian_status "pending": until a parent or guardian agrees through /api/v1/guardian-consent/, every signed-in route except /api/v1/auth/me/ and the consent request answers 403 guardian_consent_required.
          */
         post: {
             parameters: {
@@ -32096,6 +36192,15 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                /** @description A parent's claim code is not one a school has open */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 429: components["responses"]["TooManyRequests"];
             };
         };
@@ -32898,7 +37003,7 @@ export interface paths {
         put?: never;
         /**
          * Import the ticked rows
-         * @description Each ticked row that is ready is imported; the others are skipped. A student becomes the school's learner, with no mailbox (they sign in with the badge and PIN the school prints), placed in the class the file names when the school has it ("P4A" finds "Primary 4A"). A teacher or parent is invited by email, as the school's own invitations are (only a verified school and leader may). Once no row is left that could be imported, the import is finished.
+         * @description Each ticked row that is ready is imported; the others are skipped. A student becomes the school's learner, with no mailbox (they sign in with the badge and PIN the school prints), placed in the class the file names when the school has it ("P4A" finds "Primary 4A") and the subject classes every learner of it takes; the answer counts those left in no class. A teacher or parent is invited by email, as the school's own invitations are (only a verified school and leader may). Once no row is left that could be imported, the import is finished.
          */
         post: {
             parameters: {
@@ -32930,6 +37035,7 @@ export interface paths {
                         "application/json": {
                             imported: number;
                             skipped: number;
+                            no_class: number;
                             detail: string;
                         };
                     };
@@ -34483,7 +38589,7 @@ export interface paths {
         };
         /**
          * School admin Report Cards
-         * @description For the school's leaders and the class's teachers: the school's terms, the classes the viewer keeps, the class's subjects this term, its learners with their mark, grade and status in the subject, the counts, the sign-offs so far and the class's recent activity. A learner's status is pending with no mark, needs_review below the pass mark of 50 until moderated, else submitted.
+         * @description For the school's leaders and the class's teachers: the school's terms, the classes the viewer keeps, the class's subjects this term, its learners with their mark, grade and status in the subject, the counts, the sign-offs so far and the class's recent activity. A stream's subjects include those taught in classes of their own, each with the learners who take it; a subject's class has that subject alone and shows its stream's sign-offs. A learner's status is pending with no mark, needs_review below the pass mark of 50 until moderated, else submitted.
          */
         get: {
             parameters: {
@@ -34533,7 +38639,7 @@ export interface paths {
         get?: never;
         /**
          * Enter a subject's marks
-         * @description Out of 100, by a leader, the class teacher or the subject's teacher; all or none. A published card's marks are locked.
+         * @description Out of 100, by a leader, the class teacher or the subject's teacher; all or none. A published card's marks are locked. A mark changed after the term was approved takes the approvals back. A comment is written by a leader or by a teacher whose own assignment, exercise, activity, project or Study Squad in the subject the learner took this term (403 not_supported). A comment left out keeps the one that is there; an empty one takes it away.
          */
         put: {
             parameters: {
@@ -34571,6 +38677,8 @@ export interface paths {
                     content: {
                         "application/json": {
                             saved: number;
+                            /** @description A changed mark took the class's approvals for the term back */
+                            reopened: boolean;
                         };
                     };
                 };
@@ -34637,6 +38745,8 @@ export interface paths {
                     content: {
                         "application/json": {
                             saved: number;
+                            /** @description A changed mark took the class's approvals for the term back */
+                            reopened: boolean;
                         };
                     };
                 };
@@ -34752,6 +38862,8 @@ export interface paths {
                             /** Format: int64 */
                             student: number;
                             mark: number;
+                            /** @description A changed mark took the class's approvals for the term back */
+                            reopened: boolean;
                         };
                     };
                 };
@@ -34760,6 +38872,76 @@ export interface paths {
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 /** @description Refused for the term's state: a step out of order or already signed, marks still to come, or cards already published */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/report-cards/corrections/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct a published report card
+         * @description The head teacher or deputy corrects a mark on a published card, with the reason kept. The card is signed again as a new edition, the parents are told, and the one it replaces is kept and says so when it is checked. Classmates' cards stay as issued.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        term: number;
+                        /** Format: int64 */
+                        class: number;
+                        /** Format: int64 */
+                        subject: number;
+                        /** Format: int64 */
+                        student: number;
+                        mark: number;
+                        /** @description Needed unless this is a preview */
+                        reason?: string;
+                        /** @description Answers what the correction would do and changes nothing */
+                        preview?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The new edition */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReportCardCorrected"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The card isn't published yet, or already says this */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -34785,7 +38967,7 @@ export interface paths {
         put?: never;
         /**
          * Sign off a step
-         * @description moderation (by a moderator, once every learner has a mark in every subject and the low ones are moderated), then class_teacher (the class teacher or a leader), then head_teacher (the head teacher or deputy), each once.
+         * @description moderation (by a moderator, once every learner has a mark in every subject they take and the low ones are moderated), then class_teacher (the class teacher or a leader), then head_teacher (the head teacher or deputy), each once. A subject's class whose learners have a stream isn't signed off: its marks go on the stream's cards (409 whole_class).
          */
         post: {
             parameters: {
@@ -34823,7 +39005,7 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
-                /** @description Refused for the term's state: a step out of order or already signed, marks still to come, cards already published, or the head teacher's approval from whoever gave the class teacher's (same_approver) */
+                /** @description Refused for the term's state: a step out of order or already signed, marks still to come (marks_missing, naming the subjects), one subject's class where the learners have a stream (whole_class), cards already published, or the head teacher's approval from whoever gave the class teacher's (same_approver) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -34849,7 +39031,7 @@ export interface paths {
         put?: never;
         /**
          * Publish the class's report cards
-         * @description Once all three steps are signed: every learner's card with average, grade and place in class, signed for the Maple Learning Passport with a verification ID, each learner's parents told in their inbox, and the term's marks locked. By the school's leaders.
+         * @description Once all three steps are signed: every learner's card with all their subjects, average, grade and place in class, signed for the Maple Learning Passport with a verification ID, each learner's parents told in their inbox, and the term's marks locked. By the school's leaders, from the learners' own class (409 whole_class for one subject's class).
          */
         post: {
             parameters: {
@@ -34971,7 +39153,7 @@ export interface paths {
         };
         /**
          * A learner's report card
-         * @description Before publishing, the term as it stands; after, the card as issued, with its verification ID.
+         * @description Before publishing, the term as it stands; after, the card as issued, with its verification ID. A teacher who isn't the learner's class teacher reads their own subjects' marks only.
          */
         get: {
             parameters: {
@@ -35089,6 +39271,130 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/timetable/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The learner's lessons at school in a week
+         * @description The lessons on the timetables of the classes the learner is in, on the days of the school's term, with whoever teaches each that day. My Plan's Study Schedule draws them beside the learner's own study sessions.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Any date in the week; this week without one */
+                    week?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The week from its Monday, in order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            week_start: string;
+                            lessons: {
+                                /** Format: int64 */
+                                id: number;
+                                /** Format: date */
+                                date: string;
+                                /** @description 24-hour, such as 08:40 */
+                                start: string;
+                                end: string;
+                                /** @description The period's own name (Guidance), else its subject, else its class */
+                                name: string;
+                                /** @description Empty for a period that is not a subject's */
+                                subject: string;
+                                class: string;
+                                room: string;
+                                teacher: string;
+                            }[];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/follow-up-days/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The days of the learner's follow-up plans in a week
+         * @description Study still to be finished, by its deadline, and the unseen checks on the day they open, from the follow-up plans whose teacher ticked "Add to learner's calendar". My Plan's Study Schedule draws them on their days.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Any date in the week; this week without one */
+                    week?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The week from its Monday, in order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            week_start: string;
+                            days: {
+                                /** Format: date */
+                                date: string;
+                                /**
+                                 * @description task is an unseen check that opens that day; retention is a second check with no task set yet
+                                 * @enum {string}
+                                 */
+                                kind: "video" | "book" | "exercise" | "squad" | "task" | "retention";
+                                /** @description Its name; "" for a check before it opens */
+                                title: string;
+                                subject: string;
+                                /** @description The page of the work the plan follows */
+                                link: string;
+                            }[];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
             };
         };
         put?: never;
@@ -41436,6 +45742,817 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/learners/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * The school's learners, the class each is in, their parents and whether they have a sign-in badge
+         * @description For the school's leaders and registrar. The counts are of every learner at the school now, whatever is searched.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Part of a name or admission number */
+                    q?: string;
+                    /** @description A class's id, or none for learners in no class */
+                    class?: string;
+                    status?: "active" | "left";
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of learners */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLearners"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/learners/{learner}/class/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                learner: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Put a learner in a class and its subject classes, out of the class they were in; the learner is told */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        stream_id: number;
+                        /** @description The class's subject classes they join; they leave its others */
+                        subject_classes: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description In the class */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The class is full */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/learners/{learner}/departure/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                learner: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a learner's place at the school on their last day, for another school or for good
+         * @description A last day of today or before ends it now; a later one waits until it is over. The learner leaves the school's classes, squads and registers; their marks, report cards and work stay, and stay theirs to open. They, their parents and their teachers are told when it ends. The reason stays with the school.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "transfer" | "left";
+                        /** @description Where a learner who is moving goes */
+                        new_school?: string;
+                        /**
+                         * Format: date
+                         * @description Within a year of today
+                         */
+                        last_day: string;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Recorded, and ended when the last day is today or before */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerDeparture"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description A last day is already recorded */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        /** Keep a learner at the school, or take back one who has left; they are in no class until put in one */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description At the school */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/learners/{learner}/transfer-letter.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                learner: number;
+            };
+            cookie?: never;
+        };
+        /** A letter for a learner whose last day is recorded, with every report card the school has published for them */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The PDF */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/learner-invitations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite a learner who already has a Maple account; they join when they agree and, under 18, a parent does too
+         * @description The learner is told in Maple and by email. Under 18, their linked parents are asked in Maple; with none linked, the guardian who approved the account is emailed a private link. It lasts 14 days. The school and the person inviting must be verified.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        email: string;
+                        /**
+                         * Format: int64
+                         * @description The class they would join
+                         */
+                        stream_id: number;
+                        message?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Sent */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description A parent has to agree as well */
+                            needs_parent: boolean;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description They are already at the school (already_here) or invited (already_invited), or are under 18 with no parent to ask (no_parent) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner-invitations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The schools' invitations waiting for the signed-in learner, or for a parent's child */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Newest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invitations: components["schemas"]["LearnerInvitation"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner-invitations/{invitation}/answer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The learner, or an approved parent of one under 18, accepts or declines */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invitation: number;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["InvitationAnswer"];
+            responses: {
+                200: components["responses"]["InvitationAnswered"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description It has been answered or has run out */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner-invitations/link/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The token in the emailed link */
+                token: string;
+            };
+            cookie?: never;
+        };
+        /** What a guardian's link asks (no sign-in) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The token in the emailed link */
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The invitation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The learner's first name */
+                            learner: string;
+                            school: string;
+                            /** @description The class they would join, or empty when it is gone */
+                            class: string;
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                410: components["responses"]["InvitationLinkGone"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        /** The guardian accepts or declines (no sign-in) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The token in the emailed link */
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["InvitationAnswer"];
+            responses: {
+                200: components["responses"]["InvitationAnswered"];
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                410: components["responses"]["InvitationLinkGone"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/learner-plans/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /** The school's learners with the Maple plan each has, and what a plan costs their parent. For the school's leaders and registrar. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only this learner */
+                    learner?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The plans */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLearnerPlans"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/learner-plans/phones/{learner}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                learner: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Keep the phone number the school asks a learner's parent on */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example 0772 410 226 */
+                        phone: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The learner as they now stand */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLearnerPlans"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/learner-plans/requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask parents to pay for their child's plan from their own phone; all of those sent or none
+         * @description The parent's network shows the request, and the parent enters their own PIN. No plan starts until the provider confirms the payment.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description These parents have agreed and have their phone and the money ready */
+                        agreed: boolean;
+                        learners: {
+                            /** Format: int64 */
+                            learner_id: number;
+                            plan: string;
+                            /** @enum {string} */
+                            billing: "Monthly" | "Termly" | "Annual";
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The requests were sent */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLearnerPlans"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description One of them can't be asked now (waiting, no_phone or paid) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The network isn't connected to Maple (no_provider) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/year-move/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /** The learners a school has still to move up, once every term of its year is closed. For the school's leaders. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The year and its learners */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["YearMove"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Move learners up a class, keep them in theirs, or end their place; all of those sent or none
+         * @description Their marks, report cards and work stay theirs. Each learner is decided once a year.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["YearMoveInput"];
+                };
+            };
+            responses: {
+                /** @description Moved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            moved: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The list has changed (list_changed), or a class has no place left (class_full) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/sign-in-badges/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make sign-in badges for learners who have none, some at a time; codes and PINs are answered this once
+         * @description A badge already given out is left alone. Ask again while any are left.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: int64
+                         * @description Only this class's learners
+                         */
+                        class_id?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The badges made and how many learners still have none */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            badges: components["schemas"]["NewLearnerBadge"][];
+                            left: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/learners/{learner}/badge/": {
         parameters: {
             query?: never;
@@ -42116,6 +47233,8 @@ export interface paths {
                 content: {
                     "application/json": {
                         body: string;
+                        /** @description What the note said when it was opened; when it says something else now the change is refused */
+                        was?: string;
                     };
                 };
             };
@@ -42131,6 +47250,21 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 404: components["responses"]["NotFound"];
+                /** @description The note was changed on another device after it was opened */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "changed";
+                            detail: string;
+                            /** @description What the note says now */
+                            current: string;
+                        };
+                    };
+                };
             };
         };
         trace?: never;
@@ -42375,6 +47509,204 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/items/{id}/questions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * What the signed-in learner's classes ask them about a book's pages, with what they answered
+         * @description Only questions written on, or checked against, the file the book opens today. The teacher's note comes with a question once it is answered.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The questions, in the order of the book's pages */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            questions: components["schemas"]["ReaderQuestion"][];
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/items/{id}/questions/{class}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                class: number;
+            };
+            cookie?: never;
+        };
+        /** The questions a class is asked in a book, with learners' answers, for its teacher and the school's leaders */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    class: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The questions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookQuestions"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Maple holds no file for this item (no_file) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Set the questions a class is asked in a book
+         * @description Send every question the class should have in this book; the others are taken off. One that learners have answered keeps its words, and their answers are kept when it is taken off. After the book's file is replaced a question waits, unasked, until it is sent with checked.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    class: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BookQuestionsInput"];
+                };
+            };
+            responses: {
+                /** @description The questions as they now are */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookQuestions"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Maple holds no file for this item (no_file), a newer one than the teacher saw (newer_edition), or a question learners have answered (answered) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/questions/{question}/answer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Answer a question about a book's pages, or leave it for now
+         * @description A first answer stands. A question left may still be answered. Nothing here is marked.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    question: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        answer?: string;
+                        /** @description Go on without answering; sent without an answer. */
+                        skip?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The question with the answer, and the teacher's note once it is answered */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReaderQuestion"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description Already answered */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -43167,7 +48499,7 @@ export interface paths {
         put?: never;
         /**
          * Record a learner's progress on an item (students)
-         * @description Completion never goes backwards; 95% or more counts as finished.
+         * @description A book whose pages Maple can count is read from the time between two reports, by the server's clock, which counts for the page of the earlier one (at most a minute a report). A page is read after ten seconds, and the book is finished at 95% of its pages; completion is ignored. Anything else is finished on the learner's word once they have opened it. Completion never goes backwards. 409 `not_read_yet` or `not_opened` when it can't be finished yet.
          */
         post: {
             parameters: {
@@ -43193,6 +48525,15 @@ export interface paths {
                 };
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description Not opened, or not read yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -44572,6 +49913,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/access/free-opens/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A learner on the Free plan opens a video lesson or a past paper, which counts once towards the month's 5 lessons or 10 papers */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "lesson" | "paper";
+                        /** @description The id of the lesson or paper */
+                        item: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Opened; what has been opened this month */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FreePlanUse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The month's free ones are used (code used_up) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/access/pass/": {
         parameters: {
             query?: never;
@@ -44654,6 +50050,76 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/extension/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Maple for a short extension of a free month or plan (a ticket in Command's Support & Escalations)
+         * @description Asking again while the ticket is open returns that ticket instead of opening another. A school's plan is asked about by its staff.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        payer: "learner" | "teacher" | "school";
+                    };
+                };
+            };
+            responses: {
+                /** @description The account's open ask, already made */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ticket_ref: string;
+                        };
+                    };
+                };
+                /** @description A new ticket in Support & Escalations */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ticket_ref: string;
+                        };
+                    };
+                };
+                /** @description Not a plan Maple sells */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
             };
         };
         delete?: never;
@@ -48686,6 +54152,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher-applications/{user}/documents/{id}/open/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user: number;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open a paper of an application; Maple keeps who opened it first (Maple administrators) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    user: number;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The paper with a fresh signed link */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherApplicationDocument"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher-applications/{user}/approve/": {
         parameters: {
             query?: never;
@@ -48720,7 +54230,7 @@ export interface paths {
                 };
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
-                /** @description The application isn't waiting for a decision */
+                /** @description The application isn't waiting for a decision (not_submitted), or its ID or a certificate hasn't been opened by an administrator (unchecked) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -49540,7 +55050,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description live:<live session>, camp:<bootcamp session>, open:<open class> or tutoring:<booking> */
+                        /** @description live:<live session>, camp:<bootcamp session>, open:<open class>, tutoring:<booking> or squad:<study session> */
                         item: string;
                     };
                 };
@@ -49599,6 +55109,57 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/search/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the School Network
+         * @description Listed schools, teachers with a public page, and the posts and vacancies the viewer may already see, up to five of each. Learners are never found by name.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Two to 80 characters */
+                    q: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What was found, each kind in its own list */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NetworkFound"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /** @description Too many searches in a minute */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -54109,44 +59670,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/family/academics/report-cards/{id}/download/": {
+    "/api/v1/family/week/": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Download one of the child's report cards */
+        /** The chosen child's week, Monday to Sunday, from their own records (parents) */
         get: {
             parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
+                query?: {
+                    child_id?: string;
+                    /** @description The Monday of one of the weeks listed; any other opens this week */
+                    week?: string;
                 };
+                header?: never;
+                path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description The report card as a text file (Content-Disposition attachment, its file name) */
+                /** @description OK */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": string;
+                        "application/json": components["schemas"]["FamilyParentWeek"];
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                /** @description Report card not found. (not_found) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
             };
         };
         put?: never;
@@ -54228,7 +59782,7 @@ export interface paths {
                         "application/json": components["schemas"]["FamilyParentChatMessage"];
                     };
                 };
-                /** @description Please provide a message. (invalid_json); Message text is required. (empty_message); Refused (held_back) */
+                /** @description Please provide a message. (invalid_json); Message text is required. (empty_message); Refused (held_back); The file can't be sent (bad_file) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -54611,7 +60165,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The chosen child's attendance */
+        /** The chosen child's week so far: the school's gate and daily register, their live classes, and absences a guardian explained */
         get: {
             parameters: {
                 query?: {
@@ -54670,7 +60224,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Excuse one of the child's absences */
+        /** Say the child can't come today: the class teacher is told and the day's registers start from it. Said again, it changes what was said */
         post: {
             parameters: {
                 query?: never;
@@ -54693,7 +60247,7 @@ export interface paths {
                         "application/json": components["schemas"]["FamilyAbsenceExcuseRecord"];
                     };
                 };
-                /** @description Send a valid excuse payload. (invalid_json); Select a linked child before excusing an absence. (invalid_child) */
+                /** @description Send a valid excuse payload. (invalid_json); Select a linked child before excusing an absence. (invalid_child); A reason the page doesn't offer, or a note over 300 letters (bad_request) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -54705,6 +60259,15 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 /** @description That child is not linked to your account. (forbidden) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The child isn't in a class with a teacher, so there is nobody to tell (nobody_to_tell) */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -54747,6 +60310,113 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/passport/share/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Makes a private link to the learner's Learning Passport, good for 30 days (learners) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The link; only its hash is kept, so it can't be read again */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The app page it opens, such as /passport/… */
+                            path: string;
+                            /** Format: date-time */
+                            expires_at: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Too many links in a minute */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/passports/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The secret in the link the learner shared */
+                token: string;
+            };
+            cookie?: never;
+        };
+        /** A Learning Passport its learner shared (no sign-in) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The secret in the link the learner shared */
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The passport */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountLearnerPassportResponse"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description The link is more than 30 days old */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Too many tries from one address */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         put?: never;
@@ -55021,7 +60691,7 @@ export interface paths {
         };
         /**
          * The learner's study squads, their messages and tasks
-         * @description A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. Writing in a squad and ticking its tasks ask the same. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it.
+         * @description A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. sessions are the study sessions still to come or to be answered, past_sessions the last ones that are over. Writing in a squad and ticking its tasks ask the same. A squad made by a teacher has its week worked out: goal, streak and activity come from the exercises and past papers its learners did in the class's subject, each question counted once. scores then holds each learner's count of different questions they got right, which the page ranks; time online, messages and marks are never counted. offBoard names the members who are left off it, by their own switch or their guardian's say, and their counts are not sent. tasks also names the group projects the learner has a part in, with the link to their page. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it. can_leave says whether the learner chose to be in the squad and so may leave it, and rejoin_by is the last day they could then come back by themselves, empty when they would have to ask their teacher.
          */
         get: {
             parameters: {
@@ -55088,12 +60758,26 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": {
-                        body?: string;
+                    "application/json": components["schemas"]["SquadMessageInput"];
+                    "multipart/form-data": {
+                        /** @description The SquadMessageInput as JSON */
+                        message: string;
+                        /**
+                         * Format: binary
+                         * @description A JPEG or PNG photograph of the learner's working, or a PDF, up to 10 MB, where the squad takes files. It waits for a moderator before the squad sees it
+                         */
+                        file: string;
                     };
                 };
             };
             responses: {
+                /** @description This client_key was sent before with the same words: the message it made, in the same shape as Created */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description Created */
                 201: {
                     headers: {
@@ -55108,7 +60792,7 @@ export interface paths {
                             /** Format: date-time */
                             sent: string;
                             text: string;
-                            /** @description The message carries a link: nobody in the squad sees it until a moderator keeps it */
+                            /** @description The message carries a link or a file: nobody in the squad sees it until a moderator keeps it */
                             held: boolean;
                         };
                     };
@@ -55125,6 +60809,349 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 /** @description You are not a member of this study squad. (forbidden); the squad's chat is closed, with the reason for the writer (chat_closed) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The message is about a past paper that somebody in the squad still has to sit alone against the clock, or whose solutions have not opened; it says from which day the squad may talk about it. (paper_waits); the time to answer the study session it belongs to has passed. (session_over) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/{slug}/messages/{message}/answered/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say that the learner's own question is answered, or open it again */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                    message: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        answered: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            answered: boolean;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a member (forbidden), or the chat is closed (chat_closed) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description No such question of the learner's. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/{slug}/messages/{message}/file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The working sent with a message the squad may read */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                    message: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a member of the squad. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description No such file, or a moderator has not let it through. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/{slug}/messages/{message}/reactions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * React to a message, or take the reaction back
+         * @description Asking twice changes nothing. Reactions are never evidence of learning.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                    message: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        emoji: "👍" | "❤️";
+                        on: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The message's reactions now */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SquadReactions"];
+                    };
+                };
+                /** @description Not one of the reactions offered. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a member (forbidden), or the chat is closed (chat_closed) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description No such message that the learner may read. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/{slug}/notices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose which of the squad's notices the learner wants
+         * @description A switch that is not sent stays as it is. chat is one notice until it is read, however many messages come; sessions are the reminders the learner asks for; goal is the week's summary on Sunday evening.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        chat?: boolean;
+                        sessions?: boolean;
+                        goal?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The switches now */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SquadNotices"];
+                    };
+                };
+                /** @description Not a choice of notices. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a member of the squad. (forbidden) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/{slug}/sessions/{session}/join/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join the call of a study session
+         * @description Gives the call's link to a learner who is in the squad today, from 10 minutes before it starts until it ends. Being given it is not attendance.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                    session: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The call */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            link: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such session in a squad the learner is in. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The call is not open now, or there is none: the session is answered in writing. (conflict) */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -55718,7 +61745,7 @@ export interface paths {
         };
         /**
          * Each learner's own marked work before the squad and since
-         * @description Marked activity work on the squad's outcomes, or on its topic's where it names none. The squad begins for a learner on the later of its first day and the day they joined. Work done alone is taken over later work done with help. Never a group's mark. Beside it stands how each took part, which is never a mark: the messages that stand, and their own parts of the squad's group work. Time online and reactions are not counted. Learners never read it.
+         * @description Marked activity work on the squad's outcomes, or on its topic's where it names none. The squad begins for a learner on the later of its first day and the day they joined. Work done alone is taken over later work done with help. Never a group's mark. Beside it stands how each took part, which is never a mark: the messages that stand, and their own parts of the squad's group work. Time online and reactions are not counted. reach counts whom the squad got to, and claims nothing about what caused a mark. Learners never read it.
          */
         get: {
             parameters: {
@@ -55739,6 +61766,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             learners: components["schemas"]["ClassSquadProgress"][];
+                            reach: components["schemas"]["ClassSquadReach"];
                         };
                     };
                 };
@@ -56431,7 +62459,20 @@ export interface paths {
                              * @enum {string}
                              */
                             by: "python-rules" | "chance" | "even";
+                            outcomes: {
+                                /** Format: int64 */
+                                id: number;
+                                text: string;
+                            }[];
+                            /** @description A published exercise on the topic for a learner who works alone; null where there is none */
+                            alternative: {
+                                /** Format: int64 */
+                                exercise_id: number;
+                                title: string;
+                            } | null;
                             groups: {
+                                /** @description The required study each learner has under way, in learner_ids' order */
+                                workload_minutes: number[];
                                 name: string;
                                 /** @description For the teacher alone; empty where chance chose. It counts learners and never names them */
                                 why: string;
@@ -56452,6 +62493,561 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 /** @description Not a class the caller teaches. (not_found) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/invitations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The learners a class's teacher has asked into a study squad */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invitations: components["schemas"]["ClassSquadInvitation"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a study squad of a class the caller teaches. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Ask learners of the class into a study squad
+         * @description An invitation puts nobody in the squad: each learner says yes or no, and a no costs nothing. It says what the squad is for and what the learner can do instead. respond_by empty is a week from today. A learner who is in the squad, or has an invitation waiting, is left as they are; each one newly asked is told.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        learner_ids: number[];
+                        purpose: string;
+                        alternative: string;
+                        /** @description YYYY-MM-DD, or empty */
+                        respond_by: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invitations: components["schemas"]["ClassSquadInvitation"][];
+                        };
+                    };
+                };
+                /** @description What is missing or does not fit, with the reason. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a study squad of a class the caller teaches. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/invitations/{invitation}/withdraw/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back an invitation nobody has said yes to */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    invitation: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invitations: components["schemas"]["ClassSquadInvitation"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such invitation of the caller. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The learner has said yes. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The learners asking to join a study squad
+         * @description Only requests nobody has answered, of learners who still have a place in the class, the first to ask first.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            requests: components["schemas"]["ClassSquadRequest"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a study squad of a class the caller teaches. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/requests/{request}/answer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a learner who asked to join, or say not now
+         * @description The learner is told either way. One who asked may leave the squad again. After a not now they may ask again from the next day.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    request: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        answer: "add" | "not_now";
+                        /** @description A word to the learner with a not now, or empty */
+                        word: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Those still waiting */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            requests: components["schemas"]["ClassSquadRequest"][];
+                        };
+                    };
+                };
+                /** @description Not an answer. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such request to a squad of the caller. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The squad is full, or the request was answered or taken back. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/{slug}/ask/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ask to join a study squad of the learner's class, or take it back
+         * @description Asking puts nobody in the squad: the class's teacher answers. Saying the same again changes nothing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        asking: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            asking: components["schemas"]["SquadAsking"];
+                        };
+                    };
+                };
+                /** @description Not an answer. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a squad of a class the learner has a place in. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The learner can't ask to join it now, with the reason. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/invitations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The study squads the learner is asked into
+         * @description Open invitations, and declined ones and squads the learner left that may still become a yes, to squads of a class the learner has a place in today.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invitations: components["schemas"]["SquadInvitation"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/invitations/{invitation}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say yes or no to an invitation
+         * @description The learner's place in the class, the squad and the room in it are checked now, not when they were asked. Saying the same again changes nothing. A learner who said no, or who left the squad, may say yes until the invitation's date.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invitation: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        answer: "accept" | "decline";
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SquadPlace"];
+                    };
+                };
+                /** @description Not an answer. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such invitation of the learner, or they have left the class. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The squad is full, or the invitation no longer stands, with the reason. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/squads/{slug}/leave/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave a study squad the learner chose to be in
+         * @description For one who joined by themselves or said yes to an invitation. Group work they were given stays theirs. The class's teacher is told. They may come back by themselves until their invitation's last day.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SquadPlace"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not a study squad of the learner. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Their teacher placed them in it. (conflict) */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -57090,7 +63686,7 @@ export interface paths {
         put?: never;
         /**
          * Write in a class study squad's own room as staff
-         * @description Only the class's teacher and the squad's co-moderator write here, whether or not the chat is open to learners. The text is held to the squads' safety rule.
+         * @description Only the class's teacher and the squad's co-moderator write here, whether or not the chat is open to learners. The text is held to the squads' safety rule. The same client_key sent again is one message.
          */
         post: {
             parameters: {
@@ -57105,6 +63701,12 @@ export interface paths {
                 content: {
                     "application/json": {
                         text: string;
+                        /**
+                         * Format: int64
+                         * @description The message it answers
+                         */
+                        reply_to?: number | null;
+                        client_key?: string;
                     };
                 };
             };
@@ -57133,6 +63735,15 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 /** @description No such study squad among those the caller guides. (not_found) */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The message is about a past paper that somebody in the squad still has to sit alone against the clock, or whose solutions have not opened; it says from which day the squad may talk about it. (paper_waits); the time to answer the study session it belongs to has passed. (session_over) */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -57496,24 +64107,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/shared/classroom/{slug}/": {
+    "/api/v1/class-squads/{squad}/messages/{message}/answered/": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** A live classroom's page: the class, who is in it and its chat */
-        get: {
+        get?: never;
+        put?: never;
+        /**
+         * Mark a question answered, or open it again
+         * @description Only the class's teacher and the squad's co-moderator. Verifying an answer marks its question answered.
+         */
+        post: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
-                    slug: string;
+                    squad: number;
+                    message: number;
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": {
+                        answered: boolean;
+                    };
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
@@ -57521,11 +64144,60 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["AccountSharedClassroomResponse"];
+                        "application/json": {
+                            ok: boolean;
+                        };
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                /** @description This live classroom is not available. (not_found) */
+                /** @description No such squad among those the caller guides, or no such question in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/messages/{message}/file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The working sent with a message, before and after the squad may see it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    message: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such file in a squad the caller looks after. (not_found) */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -57544,43 +64216,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/shared/classroom/{slug}/chat/": {
+    "/api/v1/class-squads/sessions/": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * The study sessions planned for every squad the caller looks after
+         * @description Those still to be held, and those held that wait to be closed with a summary, the earliest first. A call's link is not in it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The planned sessions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sessions: components["schemas"]["ClassSquadSession"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
         put?: never;
-        /** Write in a live classroom's chat */
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/sessions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The study sessions planned for a squad
+         * @description For everyone who looks after the squad. A call's link is not in it: open the session to be given it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The squad's sessions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sessions: components["schemas"]["ClassSquadSession"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such squad among those the caller looks after. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Plan a study session for a squad
+         * @description The class's teacher or the squad's co-moderator. Its question goes into the squad's own room, pinned, and is answered there until respond_by, by those who can't join a call too; the squad's chat must be open. The squad is told, without the link. With no facilitator named, the learner who has led least is chosen.
+         */
         post: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
-                    slug: string;
+                    squad: number;
                 };
                 cookie?: never;
             };
             requestBody: {
                 content: {
-                    "application/json": {
-                        body?: string;
-                    };
+                    "application/json": components["schemas"]["ClassSquadSessionPlan"];
                 };
             };
             responses: {
-                /** @description Created */
-                201: {
+                /** @description The squad's sessions */
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["AccountClassroomChatRecord"];
+                        "application/json": {
+                            sessions: components["schemas"]["ClassSquadSession"][];
+                        };
                     };
                 };
-                /** @description Message text is required. (invalid_body) */
+                /** @description What is missing or not allowed, in words for the teacher. (invalid) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -57590,6 +64344,383 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
+                /** @description No such squad among those the caller guides. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The squad's chat is not open (chat_closed); learners have a class or another session then, unless anyway is true (session_clash) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/sessions/{session}/move/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a session another time
+         * @description Reminders move with it and the squad is told. The link sent replaces the one before; none puts the session in writing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    session: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClassSquadSessionTimes"];
+                };
+            };
+            responses: {
+                /** @description The squad's sessions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sessions: components["schemas"]["ClassSquadSession"][];
+                        };
+                    };
+                };
+                /** @description What is missing or not allowed. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such squad among those the caller guides, or no such session in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The session is over (conflict), chat_closed or session_clash */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/sessions/{session}/written/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a call in writing
+         * @description The same session, question and project, for a call that can't be held. The squad has at least a day to answer, and no less than it had.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    session: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                        /** Format: date-time */
+                        respond_by?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad's sessions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sessions: components["schemas"]["ClassSquadSession"][];
+                        };
+                    };
+                };
+                /** @description No reason, or too little time to answer. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such squad among those the caller guides, or no such session in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The session is over. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/sessions/{session}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a session
+         * @description The squad is told that nothing is expected of it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    session: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The squad's sessions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sessions: components["schemas"]["ClassSquadSession"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such squad among those the caller guides, or no such session in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The session is over. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/sessions/{session}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a session with what was decided
+         * @description The summary goes into the squad's room, pinned; answers are still taken until respond_by. It marks nobody.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    session: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        summary: string;
+                        unresolved?: string;
+                        next_action?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The squad's sessions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sessions: components["schemas"]["ClassSquadSession"][];
+                        };
+                    };
+                };
+                /** @description No summary, or a text held back. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such squad among those the caller guides, or no such session in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The session has not started or is over. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/class-squads/{squad}/sessions/{session}/join/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open a session's call as its teacher */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    squad: number;
+                    session: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The call */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            link: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No such squad among those the caller guides, or no such session in it. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The session is in writing. (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -57677,6 +64808,15 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
+                /** @description No payment provider is connected, so nothing was charged. (no_provider) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -59114,6 +66254,11 @@ export interface paths {
                             learner_id: number;
                             title: string;
                             status: string;
+                            /** @description The study put in the learner's plan */
+                            study: string;
+                            /** @description Why no study was set */
+                            not_set: string;
+                            parent_told: boolean;
                         };
                     };
                 };
@@ -59926,6 +67071,190 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @enum {string} */
+        SquadSessionWay: "call" | "written";
+        ClassSquadSessionTimes: {
+            /** Format: date-time */
+            starts_at: string;
+            minutes: number;
+            /**
+             * Format: date-time
+             * @description Until when its question can be answered, up to 14 days after it ends; two days after when none is given
+             */
+            respond_by?: string | null;
+            /** @description A Microsoft Teams meeting's link; empty for a session in writing */
+            meeting_link?: string;
+            /** @description The teacher's word that people wait in the Teams lobby until they are let in; needed with a link */
+            lobby_checked?: boolean;
+            /** @description Plan it although some learners have something else then */
+            anyway?: boolean;
+        };
+        ClassSquadSessionPlan: {
+            title: string;
+            question: string;
+            agenda?: string;
+            /** Format: int64 */
+            facilitator_id?: number | null;
+            /**
+             * Format: int64
+             * @description A project the squad was given that the session works on
+             */
+            activity_id?: number | null;
+            /** Format: date-time */
+            starts_at: string;
+            minutes: number;
+            /**
+             * Format: date-time
+             * @description Until when its question can be answered, up to 14 days after it ends; two days after when none is given
+             */
+            respond_by?: string | null;
+            /** @description A Microsoft Teams meeting's link; empty for a session in writing */
+            meeting_link?: string;
+            /** @description The teacher's word that people wait in the Teams lobby until they are let in; needed with a link */
+            lobby_checked?: boolean;
+            /** @description Plan it although some learners have something else then */
+            anyway?: boolean;
+        };
+        ClassSquadSession: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            squad_id: number;
+            title: string;
+            question: string;
+            agenda: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            /** Format: date-time */
+            respond_by: string;
+            way: components["schemas"]["SquadSessionWay"];
+            /** @enum {string} */
+            status: "planned" | "closed" | "cancelled";
+            /** @description Why a call was put in writing */
+            written_because: string;
+            summary: string;
+            unresolved: string;
+            next_action: string;
+            /** Format: int64 */
+            facilitator_id: number | null;
+            /** Format: int64 */
+            activity_id: number | null;
+            activity: string;
+            /**
+             * Format: int64
+             * @description The question in the squad's room
+             */
+            message_id: number | null;
+            /** @description Learners who asked to be reminded or were given the link */
+            going: number[];
+            /** @description Learners who wrote in it */
+            heard_from: number[];
+            /** @description The others in the squad. They may have come to the call: this says nothing about their effort */
+            not_yet: number[];
+            /** @description People who were given today's link and have left the squad since. Maple can't take a Teams link back: send another */
+            link_with_former_members: number;
+        };
+        /**
+         * @description A challenge says why the message it answers may be wrong
+         * @enum {string}
+         */
+        SquadMessageKind: "message" | "question" | "challenge";
+        SquadMessageFile: {
+            name: string;
+            /** @description Where the reader opens it */
+            path: string;
+        };
+        /** @description The place in the squad's study a message is about */
+        SquadMessageSource: {
+            ref: string;
+            /** @description book, video, lesson or paper; empty once the squad can't open it */
+            kind: string;
+            title: string;
+            /** @description A page of a book, a second of a video or a recording, or a question of a paper */
+            at: number | null;
+            /** @description Where any member opens it; empty once the squad can't */
+            link: string;
+            /** @description The day the squad may talk about it, while somebody in it has this paper to sit alone against the clock; empty where the day is not known yet, null when they may talk about it today */
+            opens_on: string | null;
+        };
+        SquadReactions: {
+            /** @description How many gave each one */
+            reactions: {
+                [key: string]: number;
+            };
+            /** @description The learner's own */
+            reacted: string[];
+        };
+        SquadNotices: {
+            chat: boolean;
+            sessions: boolean;
+            goal: boolean;
+        };
+        SquadMessageInput: {
+            body: string;
+            kind?: components["schemas"]["SquadMessageKind"];
+            /** @description The message it answers; a challenge needs one */
+            reply_to?: string;
+            /** @description Something the squad may open, as its shared resources and library name it */
+            source?: {
+                ref: string;
+                at?: number | null;
+            } | null;
+            /** @description The app's own name for the message, so that one sent again after a lost answer is still one message */
+            client_key?: string;
+        };
+        SquadPlace: {
+            in_squad: boolean;
+            /** @description The squad's page, or empty */
+            squad: string;
+        };
+        ClassSquadInvitation: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            learner_id: number;
+            name: string;
+            photo: string;
+            /** @enum {string} */
+            status: "open" | "accepted" | "declined" | "withdrawn" | "expired";
+            purpose: string;
+            alternative: string;
+            /** Format: date */
+            respond_by: string;
+            /** Format: date-time */
+            invited_at: string;
+            /** Format: date-time */
+            answered_at: string | null;
+        };
+        SquadInvitation: {
+            /** Format: int64 */
+            id: number;
+            /**
+             * @description declined and left may still become a yes until respond_by
+             * @enum {string}
+             */
+            status: "open" | "declined" | "left";
+            squad: string;
+            subject: string;
+            class_title: string;
+            /** @description The squad's level, such as S1 */
+            level: string;
+            topic: string;
+            outcomes: string[];
+            purpose: string;
+            /** @description What the learner can do instead */
+            alternative: string;
+            /** Format: date */
+            respond_by: string;
+            starts_on: string;
+            ends_on: string;
+            teacher: string;
+            /** @description How many learners the squad holds today, never who they are */
+            members: number;
+            full: boolean;
+        };
+        /** @enum {string} */
         ClassSquadChat: "open" | "paused" | "closed";
         /** @enum {string} */
         ClassSquadRole: "" | "Coordinator" | "Researcher" | "Analyst" | "Presenter" | "Reviewer";
@@ -59989,6 +67318,26 @@ export interface components {
                 reminded: boolean;
             })[];
         };
+        /** @description Counts of learners. invited is out of eligible, declined and waiting are out of invited, and the rest are out of joined */
+        ClassSquadReach: {
+            /** @description Learners with a place in the class today */
+            eligible: number;
+            invited: number;
+            declined: number;
+            /** @description Asked and still to answer */
+            waiting: number;
+            joined: number;
+            /** @description Wrote a message that stands or their own part of the group work */
+            took_part: number;
+            /** @description In a team that handed in its group work */
+            handed_in: number;
+            /** @description Said that something stands in the way of study given through the squad */
+            blocked: number;
+            /** @description Have marked work of their own since they joined */
+            assessed: number;
+            /** @description Did such work without help */
+            alone: number;
+        };
         ClassSquadProgress: components["schemas"]["ClassSquadFace"] & {
             before: components["schemas"]["ClassSquadWork"];
             after: components["schemas"]["ClassSquadWork"];
@@ -60043,6 +67392,19 @@ export interface components {
             messages: number;
             /** @description Cases of the moderation queue that wait for a decision */
             open_cases: number;
+            /** @description Questions in the squad's room that nobody has answered */
+            open_questions: number;
+            /** @description Messages a learner challenged that the teacher has not verified or corrected since */
+            disputes: number;
+            /** @description The squad's next study session, or the one that is running */
+            next_session: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                /** Format: date-time */
+                starts_at: string;
+                way: components["schemas"]["SquadSessionWay"];
+            } | null;
             chat: components["schemas"]["ClassSquadChat"];
             setup: components["schemas"]["ClassSquadSetup"];
             people: components["schemas"]["ClassSquadFace"][];
@@ -60139,6 +67501,7 @@ export interface components {
             /** @description Whether the caller may decide it now */
             may_decide: boolean;
             thread: {
+                file: components["schemas"]["SquadMessageFile"] | null;
                 /** Format: int64 */
                 id: number;
                 /** Format: int64 */
@@ -60197,6 +67560,21 @@ export interface components {
                 } | null;
             }[];
             messages: {
+                /**
+                 * Format: int64
+                 * @description The study session it belongs to
+                 */
+                session_id: number | null;
+                kind: components["schemas"]["SquadMessageKind"];
+                /** @description The message it answers, or empty */
+                reply_to: string;
+                source: components["schemas"]["SquadMessageSource"] | null;
+                answered: boolean;
+                /** @description A question opened again after it was answered */
+                reopened: boolean;
+                /** @description A learner challenged it and the teacher has not verified or corrected it since */
+                disputed: boolean;
+                file: components["schemas"]["SquadMessageFile"] | null;
                 /** Format: int64 */
                 id: number;
                 /**
@@ -61039,6 +68417,11 @@ export interface components {
             progress: number;
             /** @description The teacher who set it this learner; empty for none */
             assigned_by: string;
+            /**
+             * Format: int64
+             * @description The teacher's course it opens; none for Maple's own items
+             */
+            teacher_course: number | null;
         };
         TutoringLearner: {
             /** Format: int64 */
@@ -61500,11 +68883,10 @@ export interface components {
                 skills: ("critical" | "creativity" | "communication" | "cooperation" | "computation")[];
                 outcomes: string[];
                 resources: {
-                    /**
-                     * Format: uuid
-                     * @description The library item the file opens as.
-                     */
+                    /** @description The library item the file opens as; for one with a url it only tells it from the others. */
                     id: string;
+                    /** @description Where it opens, when it is not a library item: a file or link of a teacher's course. */
+                    url?: string;
                     title: string;
                     /** @description The library's kind of item: notes, textbook, worksheet, document... */
                     kind: string;
@@ -61537,10 +68919,25 @@ export interface components {
             }[];
         };
         LearnerWork: {
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description The past paper the work is, sat on its own page; null for other work
+             */
+            paper_id: number | null;
+            /**
+             * Format: date-time
+             * @description When a past paper opens; null for other work
+             */
+            opens_at: string | null;
+            /**
+             * Format: int64
+             * @description An assignment's number, minus an activity's number, or 0 for reading, which goes by its link.
+             */
             id: number;
             title: string;
-            /** @description assignment */
+            /** @description Where work that is not an assignment opens in the app, or an empty string for an assignment. */
+            link: string;
+            /** @description assignment, quiz, test, exam, exercise, activity, practical, project or reading. */
             kind: string;
             /** @description The class level it is set for */
             level: string;
@@ -61661,10 +69058,20 @@ export interface components {
             };
             /** @description Outcomes by the level a teacher last assessed them at; the rest are not yet assessed. */
             outcomes: {
+                /** @description The whole year's outcomes. */
                 of: number;
                 demonstrating: number;
                 developing: number;
                 further_practice: number;
+                /** @description The outcomes due by now: those of the terms that have begun by the curriculum's calendar, and those it gives no term. An outcome not assessed is never counted as failed. */
+                due?: {
+                    of: number;
+                    assessed: number;
+                    /** @description Of those assessed or of those due; say which is meant. */
+                    demonstrating: number;
+                    /** @description Demonstrated, and also shown alone in an unfamiliar follow-up task. */
+                    transfer_verified: number;
+                };
             };
         };
         ProgressRef: {
@@ -61726,9 +69133,24 @@ export interface components {
                 /** Format: int64 */
                 topic_id: number;
                 topic_name: string;
-                outcome: components["schemas"]["ProgressOutcomeRef"];
+                /** @description Null where only an exercise tied to no outcome shows the gap */
+                outcome: components["schemas"]["ProgressOutcomeRef"] | null;
                 /** @enum {string} */
-                reason: "further_practice" | "developing" | "practice_gap";
+                reason: "study_set" | "further_practice" | "developing" | "practice_gap" | "marked_below" | "go_further";
+                /** @description What a teacher set for the outcome, which stands in place of Maple's own suggestion */
+                study: {
+                    /** Format: int64 */
+                    id: number;
+                    title: string;
+                    /** @description Empty when it no longer opens for the learner */
+                    link: string;
+                    teacher: string;
+                    due_on: string;
+                    required: boolean;
+                    minutes: number;
+                    kind: string;
+                    why: string;
+                } | null;
                 exercise: components["schemas"]["ProgressRef"] | null;
                 activity: components["schemas"]["ProgressRef"] | null;
             }[];
@@ -61910,7 +69332,7 @@ export interface components {
                     level: "" | "demonstrating" | "developing" | "further_practice";
                     evidence: {
                         level: string;
-                        /** @description activity_of_integration, project or practical. */
+                        /** @description activity_of_integration, project, practical or assignment; activity_id is then the assignment's. */
                         kind: string;
                         /** Format: int64 */
                         activity_id: number;
@@ -61988,6 +69410,8 @@ export interface components {
                 /** Format: int64 */
                 id: number;
                 name: string;
+                /** @description The term the syllabus teaches the topic in, or null where it gives none */
+                term: number | null;
                 /**
                  * @description The part of the subject the topic belongs to, such as Christian Religious Education or Physical Education, or empty when the subject has none.
                  * @example Physical Education
@@ -61998,6 +69422,8 @@ export interface components {
                  * @example Two games of the school's choice
                  */
                 school_choice: string;
+                /** @description Given and true once the learner has handed in or tried work on the topic */
+                started?: boolean;
             }[];
             lessons: {
                 /** Format: int64 */
@@ -62088,6 +69514,7 @@ export interface components {
             /** @description Assesses the activity's second part; a learner's page leaves these out until their first answer is handed in */
             second_part: boolean;
             part: components["schemas"]["ActivityCriterionPart"];
+            aspect: components["schemas"]["ActivityCriterionAspect"];
             name: string;
             /** Format: int64 */
             competency_id: number | null;
@@ -62102,6 +69529,10 @@ export interface components {
             /** Format: int64 */
             id: number;
             format: components["schemas"]["ActivityFormat"];
+            /** @description What a book report is on; null for any other activity */
+            reading: components["schemas"]["ActivityReading"] | null;
+            /** @description What a video-based activity is on; null for any other activity */
+            video: components["schemas"]["ActivityVideo"] | null;
             discussion: components["schemas"]["ActivityDiscussionPolicy"];
             /** @description The guidance as the teacher's form last held it, for staff; always null in a learner's page */
             guidance_draft: components["schemas"]["ActivityGuidanceInput"] | null;
@@ -62329,6 +69760,12 @@ export interface components {
                     why: string;
                 }[];
                 checks: ("answered" | "reasoning" | "calculations" | "units" | "sense")[];
+                /** @description A book report's evidence from the book, left out where there is none. A report needs at least one, inside the pages set, but for a young reader */
+                references?: {
+                    page: number;
+                    /** @description What the page shows, in the learner's words or a short quotation */
+                    says: string;
+                }[];
             };
             /** @description The learner's look back before handing in, keyed by sense, assumptions, evidence and prediction */
             reflect: {
@@ -62351,6 +69788,10 @@ export interface components {
             }[];
             /** @description Only for an Activity of Integration. Left out, an edit keeps what is stored */
             format?: components["schemas"]["ActivityFormat"];
+            /** @description Only for a book report. Where the tasks, the situation or the criteria are left empty, Maple's own for this way of reading are written. Left out, an edit keeps what is stored. */
+            reading?: components["schemas"]["ActivityReadingInput"];
+            /** @description Only for a video-based activity. A book report is published only with its reading, and a video-based activity only with its video. Left out, an edit keeps what is stored. */
+            video?: components["schemas"]["ActivityVideoInput"];
             /** @description The teacher's form as it was left */
             form?: {
                 [key: string]: unknown;
@@ -62433,6 +69874,7 @@ export interface components {
                     /** @description Assesses the activity's second part; refused when the activity has none */
                     second_part?: boolean;
                     part?: components["schemas"]["ActivityCriterionPart"];
+                    aspect?: components["schemas"]["ActivityCriterionAspect"];
                 }[];
             };
             publish?: boolean;
@@ -62521,11 +69963,21 @@ export interface components {
             explanation?: string;
             /** @description 1 when left out */
             marks?: number;
+            /**
+             * Format: int64
+             * @description The outcome of the exercise's topic it practises, where that isn't the exercise's own
+             */
+            outcome_id?: number | null;
         };
         /** @description A question with its answer key, as its writers see it */
         ExerciseQuestion: {
             /** Format: int64 */
             id: number;
+            /**
+             * Format: int64
+             * @description The outcome it practises where that isn't the exercise's own
+             */
+            outcome_id: number | null;
             type: components["schemas"]["ExerciseQuestionType"];
             style: components["schemas"]["ExerciseQuestionStyle"];
             prompt: string;
@@ -62560,6 +70012,11 @@ export interface components {
             difficulty: components["schemas"]["ExerciseDifficulty"];
             /** Format: int64 */
             school_id?: number | null;
+            /**
+             * Format: int64
+             * @description The lesson it is placed after, one the teacher teaches in its class and subject; without one it is at the end of its topic
+             */
+            lesson_id?: number | null;
             questions: components["schemas"]["ExerciseQuestionInput"][];
             publish?: boolean;
         };
@@ -62595,7 +70052,37 @@ export interface components {
             updated_at: string;
             /** Format: date-time */
             published_at: string | null;
+            /**
+             * Format: int64
+             * @description The lesson it is placed after; null at the end of its topic
+             */
+            lesson_id: number | null;
+            lesson_title: string;
             questions: components["schemas"]["ExerciseQuestion"][];
+        };
+        ExercisePlaces: {
+            lessons: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                class_title: string;
+                /** Format: int64 */
+                school_id: number;
+                /** Format: int64 */
+                topic_id: number | null;
+                /** Format: date-time */
+                at: string;
+                /** @description Whether the lesson has its video */
+                recorded: boolean;
+                /** Format: int64 */
+                exercises: number;
+            }[];
+            topics: {
+                /** Format: int64 */
+                id: number;
+                /** Format: int64 */
+                exercises: number;
+            }[];
         };
         ExerciseRow: {
             /** Format: int64 */
@@ -62647,6 +70134,11 @@ export interface components {
             attempts: number;
             /** @description The learner's best percentage of a checked try */
             best: number | null;
+            /**
+             * Format: int64
+             * @description The lesson it was placed after; null at the end of its topic
+             */
+            lesson: number | null;
         };
         ExerciseAnswer: {
             /** @description The option chosen */
@@ -62716,6 +70208,15 @@ export interface components {
             status: "check" | "secure" | "developing" | "gap";
             /** Format: date-time */
             submitted_at: string;
+            /** @description The one question to think again about; null on most tries */
+            ask: {
+                /** Format: int64 */
+                question: number;
+                /** @enum {string} */
+                kind: "correct" | "explain";
+            } | null;
+            /** @description What the learner wrote about it */
+            thought: string;
         };
         ExercisePractice: {
             exercise: {
@@ -62753,6 +70254,8 @@ export interface components {
             comment?: string;
         };
         ActivityAttempt: {
+            /** @description The files with the work's boxes. For the learner, as the work stands; for its teacher, those of the latest hand-in and, once the second part is handed in, those of the second part. */
+            files: components["schemas"]["ActivityFile"][];
             /** @description The first answer step by step, for work written on the activity page; null for work written as plain text. understanding, plan and response hold the same work in words */
             work: components["schemas"]["ActivityWork"] | null;
             /** @description The answer to each question of a second part that asks questions, in order; empty otherwise. second_response holds the same in words */
@@ -62826,7 +70329,7 @@ export interface components {
             /** @description What the teacher scheduled to follow the assessed work. Null until they schedule a plan; a draft or a cancelled plan is never told. */
             follow_up_plan: components["schemas"]["LearnerFollowUpPlan"] | null;
         };
-        /** @description A follow-up plan as its learner reads it: what to do and the teacher's words to them, never the teacher's own notes, the parent's guidance or the retention day. */
+        /** @description A follow-up plan as its learner reads it: what to do and the teacher's words to them, never the teacher's own notes or the parent's guidance. */
         LearnerFollowUpPlan: {
             /** @description The teacher's words to the learner */
             message: string;
@@ -62839,9 +70342,12 @@ export interface components {
             items: components["schemas"]["LearnerFollowUpPlanItem"][];
         };
         LearnerFollowUpPlanItem: {
-            /** @enum {string} */
-            kind: "video" | "book" | "exercise" | "squad" | "task";
-            /** @description Its name; "" for the unseen task until the day it opens */
+            /**
+             * @description task is an unseen check, of the reassessment or of the retention day; retention is that day while no task is set for it
+             * @enum {string}
+             */
+            kind: "video" | "book" | "exercise" | "squad" | "task" | "retention";
+            /** @description Its name; "" for the unseen task until the day it opens, and for a retention day */
             title: string;
             /** @description The day it is to be done by, or the day the task opens; "" where it has none */
             on: string;
@@ -62852,7 +70358,7 @@ export interface components {
             target: string;
             /**
              * Format: int64
-             * @description The study recommendation that set it; null for the task
+             * @description The study recommendation that set it; null for a check
              */
             study: number | null;
         };
@@ -62979,6 +70485,69 @@ export interface components {
             after_marking?: string;
         };
         /**
+         * @description What a criterion scores, or "". A published book report scores understanding, evidence, reasoning and application each on its own (a young reader's, understanding); writing only where it is an outcome of the activity. In a group project, team is the group's shared work, marked once for everyone and never tied to a learning outcome, and contribution is what a member gave to it.
+         * @enum {string}
+         */
+        ActivityCriterionAspect: "" | "understanding" | "evidence" | "reasoning" | "application" | "writing" | "team" | "contribution";
+        /**
+         * @description How the book is read; first_reader is a young reader, who tells what they read about
+         * @enum {string}
+         */
+        ActivityReadingApproach: "information" | "story" | "textbook" | "first_reader";
+        /** @description What a book report is on. Give the chapter, the pages or both */
+        ActivityReadingInput: {
+            /**
+             * Format: uuid
+             * @description A book the activity's learners can open in the library
+             */
+            item_id: string;
+            chapter?: string;
+            from_page?: number | null;
+            to_page?: number | null;
+            /** @description What the learner reads it for */
+            purpose: string;
+            approach: components["schemas"]["ActivityReadingApproach"];
+        };
+        /** @description The video a video-based activity is on, and the minutes to watch; without them, all of it */
+        ActivityVideoInput: {
+            /**
+             * Format: uuid
+             * @description A video the activity's learners can open in the library
+             */
+            item_id: string;
+            from_minute?: number | null;
+            to_minute?: number | null;
+        };
+        ActivityVideo: {
+            /** @description Null once the video has left the library */
+            item: {
+                id: string;
+                title: string;
+                kind: string;
+            } | null;
+            /** @description What the video was called when it was chosen */
+            title: string;
+            from_minute: number | null;
+            to_minute: number | null;
+        };
+        ActivityReading: {
+            /** @description Null once the book has left the library */
+            item: {
+                id: string;
+                title: string;
+                kind: string;
+            } | null;
+            /** @description What the book was called when it was chosen */
+            title: string;
+            chapter: string;
+            from_page: number | null;
+            to_page: number | null;
+            purpose: string;
+            approach: components["schemas"]["ActivityReadingApproach"];
+            /** @description The book's file was replaced after the pages were chosen, so the page numbers may no longer fit */
+            edition_changed: boolean;
+        };
+        /**
          * @description The step of the work a criterion marks, or "" for the whole of it
          * @enum {string}
          */
@@ -63024,6 +70593,8 @@ export interface components {
             learners: number;
             /** @description The curriculum assesses the subject by constructs (Advanced Secondary), so its Activities of Integration are scored on bases of assessment */
             by_constructs: boolean;
+            /** @description The national examination the class leads to, such as UCE; empty where it leads to none */
+            exam: string;
         };
         ActivityFormOutcome: {
             /** Format: int64 */
@@ -63056,6 +70627,31 @@ export interface components {
             outcomes: number[];
         };
         ActivityFormChoices: {
+            /** @description The past papers of the class's subject and curriculum that can be set for it, the newest first */
+            papers: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                label: components["schemas"]["PaperLabel"];
+                minutes: number;
+                marks: number;
+                questions: number;
+                /** @description The questions the teacher marks */
+                written: number;
+            }[];
+            /** @description The ways of reading a book report may be on, with the parts and criteria Maple proposes for each */
+            reading_approaches: {
+                key: components["schemas"]["ActivityReadingApproach"];
+                label: string;
+                tasks: string[];
+                criteria: {
+                    name: string;
+                    aspect: components["schemas"]["ActivityCriterionAspect"];
+                    evidence: string;
+                    descriptors: components["schemas"]["ActivityDescriptors"];
+                    max_marks: number;
+                }[];
+            }[];
             class: components["schemas"]["ActivityFormClass"];
             topics: components["schemas"]["ActivityFormTopic"][];
             skills: components["schemas"]["ActivityFormNamed"][];
@@ -63272,8 +70868,24 @@ export interface components {
             current: components["schemas"]["ActivityGuidance"] | null;
             versions: number;
         };
+        /** @description A file a learner put with a box of their work on an activity */
+        ActivityFile: {
+            /** Format: int64 */
+            id: number;
+            /** @description The box: information, task:1 (the first task) or part2:1 (the second part's first question) */
+            place: string;
+            name: string;
+            content_type: string;
+            size_bytes: number;
+            /** Format: date-time */
+            added_at: string;
+            /** @description Where the person reading this opens the file; it answers nobody else */
+            path: string;
+        };
         /** @description One hand-in of an attempt, kept as the learner made it */
         ActivitySubmission: {
+            /** @description The first part's files as they went in with this hand-in */
+            files: components["schemas"]["ActivityFile"][];
             /** @description The steps as they were handed in; null for work written as plain text */
             work: components["schemas"]["ActivityWork"] | null;
             /** @description 1 for the first hand-in, 2 for the next */
@@ -63331,7 +70943,71 @@ export interface components {
             /** @description What it is marked out of; null for work assessed by level alone */
             total_marks: number | null;
         };
+        /** @description What the marking assistant suggests for a piece of work. For its teacher only, and never a mark. */
+        MarkingSuggestion: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            status: "pending" | "ready" | "failed";
+            /** Format: date-time */
+            requested_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+            /**
+             * @description What the teacher did with it once they marked the work
+             * @enum {string}
+             */
+            decision: "" | "accepted" | "amended" | "rejected";
+            /** @description Why there is none, for one that failed; "" otherwise */
+            problem: string;
+            suggestion: components["schemas"]["MarkingSuggestionDetail"] | null;
+        };
+        MarkingSuggestionDetail: {
+            /** @description One for each of the rubric's criteria, in order */
+            criteria: {
+                /** @description c1 for the first criterion; "total" for work with no rubric */
+                key: string;
+                /** @description Null where the teacher must judge it unaided */
+                marks: number | null;
+                /** @enum {string} */
+                level: "further_practice" | "developing" | "demonstrating";
+                /** @description Quotes found word for word in the work, and where the page shows them */
+                evidence: {
+                    place: string;
+                    quote: string;
+                }[];
+                why: string;
+                /** @enum {string} */
+                certainty: "high" | "medium" | "low";
+                /** @description The learner may have used another correct method */
+                other_method: boolean;
+                next_step: string;
+            }[];
+            strengths: components["schemas"]["MarkingObservation"][];
+            difficulties: components["schemas"]["MarkingObservation"][];
+            interventions: string[];
+            /** @description A first draft of the feedback */
+            feedback: string;
+            /** @description What the teacher must look at themselves */
+            checks: string[];
+            /** @description How many claims were left out because nothing in the work bore them out */
+            unsupported: number;
+        };
+        MarkingObservation: {
+            text: string;
+            place: string;
+        };
+        /** @description The suggestion the teacher had before them when they marked the work */
+        MarkingSuggestionUse: {
+            /** Format: int64 */
+            id: number;
+            /** @description They set it aside and marked the work themselves */
+            rejected?: boolean;
+            reason?: string;
+        };
         ActivityClassQueue: {
+            /** @description Whether a marking suggestion can be asked for */
+            assistant: boolean;
             activity: components["schemas"]["Activity"];
             /** @description The learners, by class, then by name */
             results: components["schemas"]["ActivityQueueRow"][];
@@ -63351,6 +71027,23 @@ export interface components {
             max: number;
             /** @description Whether the learner is in this squad */
             mine: boolean;
+            asking: components["schemas"]["SquadAsking"];
+        };
+        /**
+         * @description Whether the learner may ask to join: may; asked while the teacher decides; not_now for the rest of the day the teacher said so; no for a squad that is theirs, full, without a teacher, or that they are invited to
+         * @enum {string}
+         */
+        SquadAsking: "no" | "may" | "asked" | "not_now";
+        /** @description A learner of the class asking to join the squad */
+        ClassSquadRequest: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            learner_id: number;
+            name: string;
+            photo: string;
+            /** Format: date-time */
+            asked_at: string;
         };
         ActivityQueueRow: {
             /** Format: int64 */
@@ -63364,10 +71057,10 @@ export interface components {
             /** @description The learner's stream at the activity's level in that school, such as Senior 1 East, or "" where they are in none */
             stream: string;
             /**
-             * @description Where the work stands: nothing handed in (missing once the due date has passed), handed in and waiting to be marked, handed in again after being returned, returned for improvement, assessed, or assessed with a follow-up that has opened and the learner still owes.
+             * @description Where the work stands: nothing handed in (missing once the due date has passed), handed in and waiting to be marked, handed in again after being returned, waiting with a marking suggestion ready, returned for improvement, assessed, or assessed with a follow-up that has opened and the learner still owes.
              * @enum {string}
              */
-            status: "not_handed_in" | "missing" | "awaiting" | "resubmitted" | "returned" | "assessed" | "follow_up";
+            status: "not_handed_in" | "missing" | "awaiting" | "resubmitted" | "ai_ready" | "returned" | "assessed" | "follow_up";
             /**
              * Format: int64
              * @description The work to open; null until something is handed in
@@ -63416,6 +71109,13 @@ export interface components {
             text: string;
         };
         StaffActivityAttempt: components["schemas"]["ActivityAttempt"] & {
+            /** @description The marking assistant's suggestion for the work as it stands, or null where nobody asked */
+            suggestion: components["schemas"]["MarkingSuggestion"] | null;
+            /** @description How many of the pages a book report was set on Maple saw the learner stay on. For the teacher to know and never a mark, since a learner may have read a printed copy. Null where Maple can't tell. */
+            pages_seen: {
+                pages: number;
+                read: number;
+            } | null;
             /** @description The teacher's follow-up plan for the work, the one that stands, else the last one cancelled; null where it never had one */
             follow_up_plan: components["schemas"]["ActivityFollowUpPlan"] | null;
             /** @description What happened to the work, the first event first, read from the records */
@@ -63439,8 +71139,8 @@ export interface components {
             /** Format: date-time */
             at: string;
             /** @enum {string} */
-            kind: "submitted" | "resubmitted" | "second_part" | "returned" | "assessed" | "corrected" | "plan_scheduled" | "plan_cancelled" | "follow_up_scheduled" | "follow_up_cancelled" | "study_cancelled" | "study_done" | "follow_up_completed" | "follow_up_assessed" | "follow_up_decided";
-            /** @description Who did it */
+            kind: "submitted" | "resubmitted" | "second_part" | "suggested" | "returned" | "assessed" | "corrected" | "plan_scheduled" | "plan_cancelled" | "follow_up_scheduled" | "follow_up_cancelled" | "study_cancelled" | "study_done" | "follow_up_completed" | "follow_up_assessed" | "follow_up_decided";
+            /** @description Who did it, the learner or the teacher; "" for Maple */
             by: string;
             /** @description The task or resource it was about, or the reason a correction or a cancelled plan gave; "" otherwise */
             title: string;
@@ -63476,6 +71176,7 @@ export interface components {
             success_criteria?: string[];
             learner_message?: string;
             parent_guidance?: string;
+            /** @description What scheduling does beyond setting the work. notify_learner tells the learner; learner_calendar puts the plan's days on their Study Schedule; learning_plan lists the study in My Plan (without it, the study is on the activity's Follow-up tab alone); teacher_queue puts each check in the teacher's follow-up queue on its day; notify_parent tells the confirmed parents, with the guidance written for them, which reaches nobody otherwise; squad_session needs a study squad of the learner's in this subject. */
             notices?: ("notify_learner" | "learner_calendar" | "learning_plan" | "teacher_queue" | "notify_parent" | "squad_session")[];
         };
         ActivityFollowUpPlan: components["schemas"]["ActivityFollowUpPlanInput"] & {
@@ -63488,7 +71189,7 @@ export interface components {
             status: "draft" | "scheduled" | "cancelled" | "finished";
             /** @description What the plan set once scheduled, in the plan's order; empty for a draft */
             items: {
-                /** @description The ref of the candidate, or "retention" for the retention review */
+                /** @description The ref of the candidate, or "retention" for the retention review: an unseen task that opens on its day, or the day alone ("upcoming") where Maple has none left. The teacher is told when a day alone comes */
                 ref: string;
                 /** @enum {string} */
                 kind: "video" | "book" | "exercise" | "squad" | "task" | "retention";
@@ -63718,10 +71419,10 @@ export interface components {
             max: number;
             percent: number;
             /**
-             * @description The support the work was done with
+             * @description The support the work was done with; group for the first work of a group project, whose marks here are only what the learner showed alone
              * @enum {string}
              */
-            support: "guided" | "independent" | "exam" | "unknown";
+            support: "guided" | "independent" | "exam" | "unknown" | "group";
         };
         ActivityAssessmentRecord: {
             correction_kind: components["schemas"]["ActivityCorrectionKind"];
@@ -63769,6 +71470,7 @@ export interface components {
             scores?: components["schemas"]["ActivityGridScores"] | null;
             /** @description A score from 1 to 4 for each basis of assessment, in order: needed to mark work on bases assessed, allowed on returned work, refused for an activity without bases. */
             basis_scores?: number[];
+            suggestion?: components["schemas"]["MarkingSuggestionUse"] | null;
         };
         /** @description One basis of assessment, in the teacher's words for this task, and what scores 4, 3, 2 and 1 on it. */
         ActivityBasis: {
@@ -63880,6 +71582,10 @@ export interface components {
             safety: string;
             reflection_prompt: string;
             proposal_required: boolean;
+            /** @description What every member answers for themselves once the final report is in; empty for no defence */
+            defence_question: string;
+            /** @description What every member of a group answers alone before they see the team's work; empty asks nothing */
+            first_question: string;
             milestones: components["schemas"]["ProjectMilestone"][];
         };
         ProjectBriefInput: {
@@ -63895,6 +71601,10 @@ export interface components {
             reflection_prompt?: string;
             /** @description Defaults to true */
             proposal_required?: boolean | null;
+            /** @description Empty asks for no defence */
+            defence_question?: string;
+            /** @description Only for a group project; empty asks nothing */
+            first_question?: string;
             milestones?: {
                 title: string;
                 description?: string;
@@ -63935,6 +71645,8 @@ export interface components {
             level_name: string;
         };
         ProjectTeamMember: {
+            /** @description What the member answered alone before the team worked together. Staff only; null for a learner and for a member who gave none */
+            first_answer: components["schemas"]["ProjectFirstAnswer"] | null;
             /** Format: int64 */
             learner_id: number;
             name: string;
@@ -63944,6 +71656,33 @@ export interface components {
             attempt_status: "in_progress" | "submitted" | "returned" | "assessed";
             /** @description Staff only; null for a learner */
             attempt: components["schemas"]["ActivityAttempt"] | null;
+            /** @description The member's defences, the latest hand-in's first. Staff only; null for a learner */
+            defences: components["schemas"]["ProjectDefence"][] | null;
+            /** @description Whether the member has given something of their own (what they did, a reflection or an answer), without which a member of a group can't be assessed. Staff only; null for a learner */
+            own_part: boolean | null;
+        };
+        /** @description A milestone or final report as the team handed it in */
+        ProjectWorkVersion: {
+            version: number;
+            text: string;
+            /** @description Empty where it was not recorded */
+            handed_in_by: string;
+            /** Format: date-time */
+            handed_in_at: string;
+        };
+        /** @description One member's defence of one hand-in of the final report */
+        ProjectDefence: {
+            /** @description Which hand-in of the final report it defends */
+            submission: number;
+            question: string;
+            /** @enum {string} */
+            mode: "written" | "spoken" | "not_given";
+            /** @description The learner's words, the teacher's note of what they said, or the reason there is none */
+            answer: string;
+            /** @description The teacher who heard it or recorded that there is none; empty for a written one */
+            recorded_by: string;
+            /** Format: date-time */
+            created_at: string;
         };
         ProjectReview: {
             /** @enum {string} */
@@ -63986,6 +71725,8 @@ export interface components {
                 saved_at: string;
                 /** Format: date-time */
                 submitted_at: string | null;
+                /** @description As the team handed it in each time, the first one first */
+                versions: components["schemas"]["ProjectWorkVersion"][];
             }[];
             journal: {
                 /** Format: int64 */
@@ -64002,8 +71743,16 @@ export interface components {
             /** Format: date-time */
             final_submitted_at: string | null;
             final_submissions: number;
+            /** @description The final report as the team handed it in each time, the first one first */
+            final_versions: components["schemas"]["ProjectWorkVersion"][];
         };
         LearnerProjectView: {
+            /** @description The learner's own answer to the project's first question */
+            first_answer: components["schemas"]["ProjectFirstAnswer"] | null;
+            /** @description They still owe it. While they do, the team is given without anything it wrote */
+            first_answer_due: boolean;
+            /** @description The learner's own questions about who did what */
+            contribution_questions: components["schemas"]["ProjectContributionQuestion"][];
             /**
              * Format: int64
              * @description The learner reading it, so they find themselves among the team's members
@@ -64012,9 +71761,57 @@ export interface components {
             activity: components["schemas"]["Activity"];
             team: components["schemas"]["ProjectTeam"] | null;
             attempt: components["schemas"]["ActivityAttempt"] | null;
+            /** @description The learner's own defence of the final report as last handed in */
+            defence: components["schemas"]["ProjectDefence"] | null;
         };
         StaffProjectTeam: components["schemas"]["ProjectTeam"] & {
+            /** @description The changes to who does which part, the first one first */
+            role_changes: {
+                /** Format: int64 */
+                learner_id: number;
+                name: string;
+                was: string;
+                became: string;
+                changed_by: string;
+                /** Format: date-time */
+                changed_at: string;
+            }[];
             activity: components["schemas"]["Activity"];
+            /** @description The marks the team shares, as they stand; empty until one is given */
+            marks: components["schemas"]["ProjectTeamMark"][];
+            contribution_questions: components["schemas"]["ProjectContributionQuestion"][];
+        };
+        ProjectTeamMark: {
+            /** Format: int64 */
+            criterion_id: number;
+            level: components["schemas"]["ActivityLevel"];
+            marks: number | null;
+            comment: string;
+            /** @description Why the mark was changed; "" for a first mark */
+            reason: string;
+            marked_by: string;
+            /** Format: date-time */
+            marked_at: string;
+        };
+        ProjectFirstAnswer: {
+            text: string;
+            /** Format: date-time */
+            given_at: string;
+        };
+        /** @description A member's private word to their teacher that the record of who did what is wrong. No other member is told of it. */
+        ProjectContributionQuestion: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            learner_id: number;
+            name: string;
+            text: string;
+            /** Format: date-time */
+            asked_at: string;
+            answer: string;
+            answered_by: string;
+            /** Format: date-time */
+            answered_at: string | null;
         };
         WaitingProjectTeam: {
             /** Format: int64 */
@@ -64035,11 +71832,23 @@ export interface components {
         ProjectText: {
             text: string;
         };
+        /** @description What a member writes for the team. was is what their page last read there; where a teammate has changed it since, the save is refused with 412 stale_revision and nothing is replaced. Without it the save goes through as it is. */
+        ProjectTeamText: {
+            text: string;
+            was?: string;
+        };
         ProjectProposalInput: {
             title?: string;
             aim?: string;
             method?: string;
             resources?: string;
+            /** @description The proposal as the page last read it. Where a teammate has changed it since, the save is refused with 412 stale_revision. */
+            was?: {
+                title?: string;
+                aim?: string;
+                method?: string;
+                resources?: string;
+            };
         };
         ProjectReviewInput: {
             /** @enum {string} */
@@ -64181,6 +71990,27 @@ export interface components {
                 outcomes: number[];
             }[];
         };
+        /** @description The lesson's place among its class's lessons (or a teacher's course's), in the course page's order. */
+        LessonInCourse: {
+            /**
+             * Format: int64
+             * @description The class, or for a teacher's course the course
+             */
+            class: number;
+            title: string;
+            n: number;
+            of: number;
+            previous: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+            } | null;
+            next: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+            } | null;
+        };
         LearnerLesson: {
             /** Format: int64 */
             id: number;
@@ -64220,6 +72050,8 @@ export interface components {
                 at: number;
                 text: string;
             }[];
+            /** @description The questions the teacher put at moments of this recording, in the video's order. */
+            prompts: components["schemas"]["LearnerVideoPrompt"][];
             notes: string[];
             next: {
                 /** Format: int64 */
@@ -64229,6 +72061,7 @@ export interface components {
                 /** Format: int64 */
                 seconds: number | null;
             } | null;
+            in_course: components["schemas"]["LessonInCourse"];
             check: {
                 question: string;
                 options: string[];
@@ -64238,15 +72071,258 @@ export interface components {
                     note: string;
                 } | null;
             } | null;
+            /** @description Exercises to do after the lesson, those its teacher placed there or, where they placed none, a few from the end of its sub-topic */
+            exercises: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                /** @description The learner's subject it opens in */
+                subject_key: string;
+                difficulty: components["schemas"]["ExerciseDifficulty"];
+                /** Format: int64 */
+                questions: number;
+                /** Format: int64 */
+                attempts: number;
+                /** @description The learner's best checked percentage */
+                best: number | null;
+                /** @description Whether the teacher placed it after this lesson */
+                placed: boolean;
+            }[];
             activities: {
                 /** @enum {string} */
-                key: "watch" | "notes" | "check" | "practice" | "quiz";
+                key: "watch" | "notes" | "check" | "exercise" | "practice" | "quiz";
                 done: boolean;
             }[];
             /** Format: int64 */
             practice_paper: number | null;
             /** Format: int64 */
             quiz: number | null;
+        };
+        /** @description A lesson of a teacher's course in the shape of a class lesson, with every question the learner answers by picking (never its answer), and the video it links to when it has none of its own. */
+        LearnerTeacherLesson: components["schemas"]["LearnerLesson"] & {
+            /**
+             * Format: int64
+             * @description The course it belongs to
+             */
+            course: number;
+            /** @description Whether its own teacher is reading it, so nothing is kept */
+            preview: boolean;
+            link: {
+                url: string;
+                title: string;
+            } | null;
+            checks: {
+                /** Format: int64 */
+                id: number;
+                question: string;
+                options: string[];
+                result: {
+                    choice: number;
+                    correct: boolean;
+                    note: string;
+                } | null;
+            }[];
+        };
+        /**
+         * @description A vote, a problem whose solutions the class compares without names, or a short task at the end.
+         * @enum {string}
+         */
+        ClassQuestionKind: "vote" | "compare" | "exit";
+        LearnerClassQuestion: {
+            /** Format: int64 */
+            id: number;
+            kind: components["schemas"]["ClassQuestionKind"];
+            question: string;
+            options: string[];
+            open: boolean;
+            /** @description Seconds left of an open one that closes by itself. */
+            closes_in: number | null;
+            mine: {
+                choice: number | null;
+                text: string;
+            } | null;
+            /** @description Each option's votes, once the vote has closed with three or more; none before, or with fewer. */
+            totals: number[] | null;
+            /** @description The right option */
+            correct: number | null;
+            /** @description The solutions the teacher chose to show */
+            solutions: string[];
+        };
+        ClassQuestions: {
+            /** @description How many learners the class has. */
+            learners: number;
+            questions: components["schemas"]["ClassQuestion"][];
+        };
+        ClassQuestion: {
+            /** Format: int64 */
+            id: number;
+            kind: components["schemas"]["ClassQuestionKind"];
+            question: string;
+            options: string[];
+            correct: number | null;
+            /** @enum {string} */
+            state: "draft" | "open" | "closed";
+            closes_in: number | null;
+            answered: number;
+            /** @description Each option's votes; empty until the vote closes. */
+            totals: number[];
+            /** @description Who answered what; empty for a vote until it closes. */
+            answers: {
+                /** Format: int64 */
+                learner: number;
+                name: string;
+                choice: number | null;
+                answer: string;
+                shared: boolean;
+            }[];
+        };
+        ClassQuestionInput: {
+            kind: components["schemas"]["ClassQuestionKind"];
+            question: string;
+            options?: string[];
+            /** @description The right option of a vote, from 0. */
+            correct?: number;
+        };
+        LearnerVideoPrompt: {
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: int64
+             * @description Its moment
+             */
+            at: number;
+            kind: components["schemas"]["VideoPromptKind"];
+            prompt: string;
+            /** @description What is being said there, from the transcript; "" when there is none. */
+            caption: string;
+            reply: {
+                text: string;
+                /** @description They went on without answering. */
+                skipped: boolean;
+                /** Format: date-time */
+                at: string;
+            } | null;
+            /** @description The teacher's note, sent only once the learner has answered; "" until then, or when there is none. */
+            note: string;
+        };
+        /**
+         * @description What a question in a video asks for: what comes next, a moment to work something out, their answer beside the teacher's, or what they take away.
+         * @enum {string}
+         */
+        VideoPromptKind: "predict" | "pause" | "compare" | "takeaway";
+        LessonVideoPrompts: {
+            /**
+             * Format: int64
+             * @description The lesson's newest recording; none until it is recorded.
+             */
+            recording: number | null;
+            seconds: number;
+            prompts: components["schemas"]["LessonVideoPrompt"][];
+            /** @description The questions of the recording before this one while this one has none, to be placed again. */
+            earlier: components["schemas"]["LessonVideoPrompt"][];
+        };
+        LessonVideoPrompt: {
+            /** Format: int64 */
+            id: number;
+            at: number;
+            kind: components["schemas"]["VideoPromptKind"];
+            prompt: string;
+            note: string;
+            /** @description What the transcript said there when the question was saved. */
+            caption: string;
+            /** @description The transcript says something else there now. */
+            moved: boolean;
+            /** @description Learners who went on without answering. */
+            left: number;
+            replies: {
+                /** Format: int64 */
+                learner: number;
+                name: string;
+                reply: string;
+                /** Format: date-time */
+                replied_at: string;
+            }[];
+        };
+        LessonQuickCheck: {
+            question: string;
+            options: string[];
+            /** @description The right one of options, counted from 0 */
+            answer: number;
+            right_note: string;
+            wrong_note: string;
+            /**
+             * Format: int64
+             * @description The outcome of the lesson's topic it looks at
+             */
+            outcome_id: number | null;
+        };
+        LessonOutcome: {
+            /** Format: int64 */
+            id: number;
+            text: string;
+        };
+        LessonQuickCheckPage: {
+            check: components["schemas"]["LessonQuickCheck"] | null;
+            /** @description The outcomes the check can look at */
+            outcomes: components["schemas"]["LessonOutcome"][];
+            learners: {
+                /** Format: int64 */
+                learner: number;
+                name: string;
+                /**
+                 * @description Their first answer
+                 * @enum {string}
+                 */
+                first: "right" | "wrong" | "not_answered";
+                /**
+                 * Format: date-time
+                 * @description When they last answered
+                 */
+                answered_at: string | null;
+            }[];
+        };
+        LessonBaseline: {
+            learners: number;
+            outcomes: {
+                /** Format: int64 */
+                id: number;
+                text: string;
+                /** @description Learners a teacher has given a level */
+                assessed: number;
+                /** @description Of those */
+                demonstrated: number;
+                /** @description Learners with no level who have tried nothing on it */
+                no_result: number;
+                learners: {
+                    /** Format: int64 */
+                    learner: number;
+                    name: string;
+                    /** @enum {string|null} */
+                    level: "further_practice" | "developing" | "demonstrating" | null;
+                    /** @description Marks from their first try at each exercise and quick check on the outcome; never a level */
+                    first_marks: number;
+                    first_max: number;
+                }[];
+            }[];
+        };
+        LessonVideoPromptsInput: {
+            /**
+             * Format: int64
+             * @description The recording the teacher was looking at.
+             */
+            recording: number;
+            prompts: {
+                /**
+                 * Format: int64
+                 * @description None writes a new question.
+                 */
+                id?: number;
+                at: number;
+                kind: components["schemas"]["VideoPromptKind"];
+                prompt: string;
+                /** @description What the learner reads after answering; a comparison needs one. */
+                note: string;
+            }[];
         };
         LearnerVideoLessons: {
             hero: string | null;
@@ -64306,6 +72382,36 @@ export interface components {
                 board: string;
             }[];
         };
+        SchoolPaper: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "national" | "mock" | "school";
+            /** @description The national examination, such as UCE, or Mock or School exam */
+            exam: string;
+            /** @description The examination board, or School for the school's own */
+            board: string;
+            subject_name: string;
+            level: string;
+            year: number;
+            paper: string;
+            minutes: number;
+            marks: number;
+            school: string;
+            /** @description The teacher who added it */
+            teacher: string;
+            /** Format: date-time */
+            added_at: string;
+            /** @description PDF, Word or Picture */
+            file: string;
+            /** @description Whether the learner saved it */
+            saved: boolean;
+            /**
+             * Format: uuid
+             * @description Its file in the teacher's library; only the teacher is sent it
+             */
+            item?: string;
+        };
         PracticePaperList: {
             papers: {
                 /** Format: int64 */
@@ -64328,6 +72434,9 @@ export interface components {
                 /** @description Whether the signed-in learner saved the paper. */
                 saved: boolean;
                 label: components["schemas"]["PaperLabel"];
+                /** @description Where the paper came from; empty until it is recorded */
+                source: string;
+                permitted_use: components["schemas"]["PaperPermittedUse"];
             }[];
         };
         PracticeAttempt: {
@@ -64335,25 +72444,60 @@ export interface components {
             id: number;
             /** Format: int64 */
             paper_id: number;
+            /** @enum {string} */
+            mode: "practice" | "mock";
             /** @description e.g. UCE Mathematics 2023 – P1 */
             title: string;
             answered: number;
-            correct: number;
+            /** @description Null while a timed mock is being sat. */
+            correct: number | null;
             /** @description The questions on the paper. */
             total: number;
-            /** @description Correct out of total */
-            percent: number;
+            /** @description Correct out of total, rounded; null while a timed mock is being sat. */
+            percent: number | null;
             /** @description Submitted (true) or left part-way (false). */
             completed: boolean;
             /** Format: date-time */
             at: string;
+        };
+        PracticeRecorded: components["schemas"]["PracticeAttempt"] & {
+            /** @description The teacher's marks once they are sent, otherwise those Maple gave the multiple choice; null while a timed mock is being sat */
+            score: number | null;
+            out_of: number | null;
+            /** @description How many written questions the score leaves out */
+            written: number;
+            /** @description Whether a teacher has still to mark it */
+            to_mark: boolean;
+            /** @description Whether Maple has withdrawn the paper */
+            withdrawn: boolean;
+            /**
+             * Format: date-time
+             * @description When it was withdrawn, where that is known
+             */
+            withdrawn_at: string | null;
+        };
+        PracticeSat: {
+            paper: components["schemas"]["PracticePaper"];
+            attempt: components["schemas"]["PracticeRecorded"];
+            answers: {
+                [key: string]: number;
+            };
+            written: {
+                [key: string]: string;
+            };
+            /** @description The day the solutions open, where a teacher set the paper and it has not come */
+            solutions_open_on: string | null;
+        };
+        PracticeClock: {
+            /** @description The time left on the server's clock. */
+            seconds_left: number;
         };
         PracticeRecord: {
             /** @description The published practice papers the learner saved. */
             saved: number;
             /** @description Every attempt the learner made. */
             sessions: number;
-            attempts: components["schemas"]["PracticeAttempt"][];
+            attempts: components["schemas"]["PracticeRecorded"][];
             progress: {
                 /** @description How many submitted papers the average covers */
                 papers: number;
@@ -64392,15 +72536,48 @@ export interface components {
                 key: string;
                 title: string;
                 questions: number;
-                /** @description The marks each question carries. */
+                /** @description The marks each question carries; 0 where they differ. */
                 marks: number;
             }[];
+            label: components["schemas"]["PaperLabel"];
+            /** @description Where the paper came from; empty until it is recorded */
+            source: string;
+            permitted_use: components["schemas"]["PaperPermittedUse"];
+            /** @description A teacher set the paper to be sat once, timed: practice is closed until it has been sat and its due date is past. Null where the learner may practise it */
+            set: {
+                /** @description The assignment that sets the paper; null for a study recommendation */
+                assignment: {
+                    /** Format: int64 */
+                    id: number;
+                    title: string;
+                    /** Format: date-time */
+                    opens_at: string;
+                    /** Format: date-time */
+                    closes_at: string;
+                    /** @description In the paper's own minutes; otherwise until it closes */
+                    timed: boolean;
+                    open: boolean;
+                    sat: boolean;
+                } | null;
+                /** @description Whether the learner has handed in the timed sitting */
+                sat: boolean;
+                /** @description YYYY-MM-DD; null where they open on handing it in */
+                solutions_open_on: string | null;
+            } | null;
             /** @description Who filmed the walkthroughs. */
             teacher: string | null;
             /** @description The walkthrough video's still. */
             video_url: string | null;
             /** @description The signed-in learner's sitting left part-way, to pick up. */
             resume: {
+                written: {
+                    [key: string]: string;
+                };
+                /**
+                 * @description In a mock no solution is open, and seconds_left is the server's clock.
+                 * @enum {string}
+                 */
+                mode: "practice" | "mock";
                 current: number;
                 answers: {
                     [key: string]: number;
@@ -64410,6 +72587,12 @@ export interface components {
             } | null;
         };
         PracticeQuestion: {
+            /**
+             * @description A written question has no options and a teacher marks it
+             * @enum {string}
+             */
+            kind: "choice" | "written";
+            marks: number;
             /** @description Its number in the paper */
             n: number;
             text: string;
@@ -64427,6 +72610,8 @@ export interface components {
             solution: components["schemas"]["PracticeSolution"] | null;
         };
         PracticeSolution: {
+            /** @description How a written question is marked; empty for multiple choice */
+            guide: components["schemas"]["PaperGuideLine"][];
             /** @description The right option */
             answer: number;
             /** @description The answer in one line. */
@@ -64464,6 +72649,16 @@ export interface components {
                 /** @description Whether today is one of the streak's days. */
                 today: boolean;
             };
+            /** @description How the own subjects of a learner with no school are going, from their marked practice; null for a learner in a school. */
+            practice: {
+                /** @description The mean of the subjects practised; null until something is marked. */
+                average: number | null;
+                subjects: {
+                    subject: string;
+                    /** @description Out of 100; null until something in the subject is marked. */
+                    score: number | null;
+                }[];
+            } | null;
             reading: {
                 /** Format: uuid */
                 item: string;
@@ -64609,6 +72804,7 @@ export interface components {
             id: string;
             /** Format: int64 */
             event_id: number | null;
+            /** @description timetable for a lesson of the school's timetable, which its leaders keep */
             source: string;
             editable: boolean;
             title: string;
@@ -64622,6 +72818,17 @@ export interface components {
             meeting_link: string;
             /** @description The icon the event was saved with; empty for its category's own. */
             icon: string;
+            /** @description The live class this event is, for a class of the teacher's; null for any other event */
+            live: components["schemas"]["TeacherCalendarLiveClass"] | null;
+        };
+        TeacherCalendarLiveClass: {
+            /** Format: int64 */
+            session: number;
+            /** @description The lesson's title */
+            title: string;
+            class_name: string;
+            /** @description Learners in the class, who are told when it is moved or cancelled */
+            learners: number;
         };
         NewTeacherCalendarEvent: {
             title: string;
@@ -64637,6 +72844,13 @@ export interface components {
             icon?: string;
         };
         TeacherCalendar: {
+            /** @description The teacher's own classes, for which a live class can be planned */
+            classes: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                learners: number;
+            }[];
             /** Format: date */
             week_start: string;
             /** Format: date */
@@ -65061,15 +73275,6 @@ export interface components {
                     day: string;
                     items: string[];
                 }[];
-                tips: {
-                    id: string;
-                    title: string;
-                    sub: string;
-                    subject: string;
-                    /** @enum {string} */
-                    action: "lesson" | "practice" | "review";
-                    href: string;
-                }[];
                 /** @description Video lesson ids */
                 recommended: string[];
                 picks: {
@@ -65083,17 +73288,23 @@ export interface components {
             /** @description The subjects the learner set up, then those added to the plan, with progress made before Maple kept their records (0 to 1) and the topic they are on next */
             subjects: {
                 name: string;
+                /** @description The learner's average share of the marks on marked work in the subject; null with none marked */
+                average: number | null;
                 progress_before: number;
                 next: string;
             }[];
         };
         StudyResource: {
-            /** @enum {string} */
-            kind: "library_item" | "past_paper" | "video" | "live_session" | "project" | "practical" | "squad" | "other";
-            /** @description The library item's id (library_item) */
+            /**
+             * @description A new recommendation names something Maple can open for the learner, so other is only read, on those made before
+             * @enum {string}
+             */
+            kind: "library_item" | "past_paper" | "video" | "live_session" | "project" | "practical" | "squad" | "exercise" | "assignment" | "activity" | "lesson" | "recording" | "other";
+            /** @description The library item's id (library_item, or a video in the library) */
             content_item?: string;
+            /** @description What it opens where it is not a library item: exercise:, assignment:, activity:, lesson:, recording:, paper: or squad: and its id */
             ref?: string;
-            /** @description Required unless a library item */
+            /** @description Taken from what it opens */
             title?: string;
             pages?: string;
             question?: string;
@@ -65101,8 +73312,19 @@ export interface components {
             start_seconds?: number;
             end_seconds?: number;
         };
+        /** @description Who it is for is exactly one of learners, class_id and squad_id */
         StudyRecommendationInput: {
-            learners: number[];
+            learners?: number[];
+            /**
+             * Format: int64
+             * @description A class the teacher teaches: everyone in it today
+             */
+            class_id?: number | null;
+            /**
+             * Format: int64
+             * @description A squad in one of the teacher's classes: its members today
+             */
+            squad_id?: number | null;
             /** @description e.g. PLE */
             exam?: string;
             subject: string;
@@ -65111,18 +73333,31 @@ export interface components {
             goal: string;
             /** @description What shows it is done */
             criterion: string;
-            /** @enum {string} */
-            purpose: "support" | "consolidation" | "challenge" | "exam_practice";
+            /**
+             * @description diagnostic is an exercise only, for learners who have not tried it. It shows where they start and is never evidence of what they have learned
+             * @enum {string}
+             */
+            purpose: "support" | "consolidation" | "challenge" | "exam_practice" | "diagnostic";
             required?: boolean;
+            /**
+             * Format: int64
+             * @description The learning outcome it is for
+             */
+            competency_id?: number | null;
+            /** @description The assignment or activity that will show whether it helped: assignment: or activity: and its id. It needs an outcome, and must assess it */
+            check?: string;
             resource: components["schemas"]["StudyResource"];
             steps?: string[];
             effort_minutes: number;
             /** @description YYYY-MM-DD */
             due_on?: string;
+            /** @description A whole past paper only: it is sat once against the clock, practice on it is closed until then, and its solutions open the day after due_on (on handing it in where there is none) */
+            timed?: boolean;
             /** @description YYYY-MM-DD */
             review_on?: string;
             fallback?: string;
             parent_prompt?: string;
+            /** @description The learner reads it */
             teacher_note?: string;
         };
         StudyRecipient: {
@@ -65133,9 +73368,14 @@ export interface components {
             workload_minutes: number;
             /** @description Why they can't receive it */
             reason?: string;
+            /** @description The level their latest marked work gave on the outcome */
+            before?: string;
+            /** @description The title of that work */
+            answers?: string;
         };
         StudyRecommendationPreview: {
             resource_title: string;
+            check_title: string;
             eligible: components["schemas"]["StudyRecipient"][];
             excluded: components["schemas"]["StudyRecipient"][];
         };
@@ -65166,16 +73406,80 @@ export interface components {
             /** Format: int64 */
             id: number;
             skill: string;
+            /** @description For an exercise, how the learners' first tries since it was set went on each outcome it practises, counting learners whose try is fully checked; empty for anything else */
+            exercise_outcomes: {
+                /** Format: int64 */
+                outcome_id: number;
+                outcome: string;
+                tried: number;
+                secure: number;
+                developing: number;
+                gap: number;
+                /** @description At least five have tried and at least half show the gap, so the teaching is looked at first */
+                class_wide: boolean;
+            }[];
             /** @description Learners in each state */
             counts: {
                 [key: string]: number;
             };
+            learners: components["schemas"]["StudyStanding"][];
             barriers: components["schemas"]["StudyNoteRow"][];
             parent_support: components["schemas"]["StudyNoteRow"][];
         };
+        /** @description How one learner stands with a recommendation, from their marked work. Finishing the study alone never closes the need */
+        StudyStanding: {
+            /** @description The learner's sittings of a set past paper since it was set, only timed ones where it was set to be timed; null where something else was set */
+            paper: {
+                sittings: number;
+                first_percent: number | null;
+                best_percent: number | null;
+                /** @description They had opened its answers before it was set, so the first percentage is not of an unseen paper */
+                seen_before: boolean;
+            } | null;
+            /** @description The learner's tries at a set exercise since it was set; null where something else was set */
+            exercise: {
+                tries: number;
+                /** @description Null until they have tried it and checked their written answers */
+                first_percent: number | null;
+                best_percent: number | null;
+            } | null;
+            /** Format: int64 */
+            learner: number;
+            name: string;
+            /** @enum {string} */
+            state: "assigned" | "started" | "attempted" | "blocked" | "awaiting_marking" | "reassessed" | "retained" | "removed";
+            /** @description The level it answers, or empty */
+            before: string;
+            /** @description The title of the work that gave that level */
+            answers: string;
+            /**
+             * @description The next marked work on the outcome against that level; unknown where the help it was done with isn't comparable
+             * @enum {string}
+             */
+            result: "" | "improved" | "unchanged" | "declined" | "unknown";
+            /** @description The title of that next work */
+            checked_by: string;
+            /** @description The title of later work that showed it kept */
+            kept_by: string;
+            /** @description The title of later work that showed it lost again */
+            slipped_in: string;
+            /** @description YYYY-MM-DD, when to look again, or empty */
+            next_check_on: string;
+            /** @description Two rounds of study have not helped, so the teacher meets the learner and changes the plan */
+            conference: boolean;
+            /** @enum {string} */
+            removed_because: "" | "mark_corrected";
+            /** @description Whether the resource opens for the learner today */
+            opens: boolean;
+        };
         StudyPlanItem: {
-            /** @description Stable while the item stands (rec- and its first recommendation) */
+            /** @description Stable while the item stands: rec- and its first recommendation, or need- and the outcome or topic for what Maple suggests */
             id: string;
+            /**
+             * @description maple is what the learner's own marked work and practice suggest where no teacher has set anything. It is never required
+             * @enum {string}
+             */
+            source: "teacher" | "maple";
             recommendations: number[];
             subject: string;
             skill: string;
@@ -65187,8 +73491,10 @@ export interface components {
                 kind: string;
                 title: string;
                 content_item?: string;
-                /** @description The page on Maple that opens it */
+                /** @description The page on Maple that opens it at the place named */
                 link?: string;
+                /** @description False when it no longer opens for the learner, who then follows the fallback */
+                available?: boolean;
                 ref?: string;
                 pages?: string;
                 question?: string;
@@ -65201,8 +73507,17 @@ export interface components {
             due_on: string;
             fallback: string;
             /** @enum {string} */
-            state: "assigned" | "started" | "attempted" | "blocked" | "awaiting_marking" | "reassessed";
+            state: "suggested" | "assigned" | "started" | "attempted" | "blocked" | "awaiting_marking";
             why: string;
+            /** @description The learning outcome it is for, or empty */
+            outcome: string;
+            /** @description The title of the marked work that showed the need, or empty */
+            answers: string;
+            /** @description The work that will show whether it helped */
+            check: {
+                title: string;
+                link: string;
+            } | null;
             teachers: {
                 /** Format: int64 */
                 id: number;
@@ -65232,8 +73547,11 @@ export interface components {
                 id: number;
                 subject: string;
                 skill: string;
+                /** @description The learning outcome it is for, or empty */
+                outcome: string;
                 objective: string;
                 done_when: string;
+                resource_kind: string;
                 resource_title: string;
                 effort_minutes: number;
                 due_on: string;
@@ -65245,6 +73563,8 @@ export interface components {
                 actions: {
                     action: string;
                     at: string;
+                    /** @description The time the parent chose */
+                    scheduled_for: string | null;
                 }[];
                 choices: string[];
             }[];
@@ -65668,6 +73988,79 @@ export interface components {
             /** Format: date */
             end_date: string;
         };
+        TermClosing: {
+            /** Format: int64 */
+            term_id: number;
+            name: string;
+            /** @description Why the term can't be closed yet; empty when it can. */
+            blocked: string;
+            cards: components["schemas"]["TermTally"];
+            /** @description Classes whose marks wait for the head teacher's approval. */
+            not_approved: string[];
+            /** @description Pieces of work handed in and not marked. */
+            unmarked: number;
+            registers: components["schemas"]["TermTally"];
+            /** @description The term that runs once this one is closed. */
+            next: {
+                name: string;
+                /** Format: date */
+                start_date: string;
+            } | null;
+        };
+        YearMove: {
+            /**
+             * Format: int64
+             * @description 0 while no year is over.
+             */
+            year_id: number;
+            year: string;
+            next_year: string;
+            levels: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** @description The level after it; empty for the last the school teaches, whose learners leave. */
+                next: string;
+                /** @description The next level's classes. */
+                streams: {
+                    /** Format: int64 */
+                    id: number;
+                    name: string;
+                }[];
+                learners: {
+                    /** Format: int64 */
+                    id: number;
+                    name: string;
+                    class: string;
+                    /** @description Their average over the year's terms; null when nothing was assessed. */
+                    average: number | null;
+                    /**
+                     * Format: int64
+                     * @description The class they would move to.
+                     */
+                    stream_id: number | null;
+                }[];
+            }[];
+        };
+        YearMoveInput: {
+            /** Format: int64 */
+            year_id: number;
+            learners: {
+                /** Format: int64 */
+                learner_id: number;
+                /** @enum {string} */
+                next: "up" | "stay" | "leave";
+                /**
+                 * Format: int64
+                 * @description The class they move to, for up.
+                 */
+                stream_id?: number;
+            }[];
+        };
+        TermTally: {
+            done: number;
+            of: number;
+        };
         AcademicTermInput: {
             name?: string;
             /** Format: int64 */
@@ -65690,6 +74083,16 @@ export interface components {
             campus_id?: number;
             pathway?: string;
             is_active?: boolean;
+        };
+        AcademicSubjectClassInput: {
+            /** Format: int64 */
+            stream_id: number;
+            /** Format: int64 */
+            subject_id: number;
+            /** Format: int64 */
+            teacher_id: number;
+            /** @description Put every learner of the stream in the class. Without it, the class starts empty. */
+            all_learners?: boolean;
         };
         AcademicSubjectInput: {
             display_name?: string;
@@ -65837,6 +74240,8 @@ export interface components {
                 status: "active" | "completed" | "upcoming";
                 /** @description How far through the term today is */
                 progress: number;
+                /** @description Whether the school has closed it: its marks, registers and remarks then stay as they are. */
+                closed: boolean;
                 breaks: {
                     /** Format: int64 */
                     id: number;
@@ -65881,6 +74286,29 @@ export interface components {
                 campus: string;
                 pathway: string;
                 is_active: boolean;
+            }[];
+            /** @description Who teaches each subject to each stream. Classes that have finished are left out. */
+            subject_classes: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** Format: int64 */
+                level_id: number;
+                /**
+                 * Format: int64
+                 * @description Null when its learners come from several streams, or from none.
+                 */
+                stream_id: number | null;
+                stream: string;
+                /** Format: int64 */
+                subject_id: number;
+                subject: string;
+                /** Format: int64 */
+                teacher_id: number;
+                teacher: string;
+                /** @description The curriculum it follows, such as Uganda CBC. */
+                curriculum: string;
+                learners: number;
             }[];
             subjects: {
                 /** Format: int64 */
@@ -65938,6 +74366,8 @@ export interface components {
                 /** Format: int64 */
                 id: number;
                 name: string;
+                /** @description Whether Maple has checked their profile, which a subject's teacher needs. */
+                checked: boolean;
             }[];
         };
         SchoolLessons: {
@@ -67484,6 +75914,8 @@ export interface components {
         NetworkApplication: {
             /** Format: int64 */
             id: number;
+            /** @description What the learner and the school both call it */
+            reference: string;
             /** Format: int64 */
             school: number;
             school_name: string;
@@ -67561,6 +75993,12 @@ export interface components {
                 body: string;
                 /** Format: date-time */
                 created_at: string;
+                /** @description The PDF or picture sent with the message. Its url is a signed link that stops working after a while. */
+                file?: {
+                    name: string;
+                    size_bytes: number;
+                    url: string;
+                };
             }[];
         };
         NamedRef: {
@@ -67570,12 +76008,17 @@ export interface components {
         };
         LearnerInsight: {
             student: components["schemas"]["NamedRef"];
-            /** @enum {string} */
-            level: "high" | "medium" | "ok";
+            /**
+             * @description Unknown while there is too little recorded to say
+             * @enum {string}
+             */
+            level: "high" | "medium" | "unknown" | "ok";
             reasons: string[];
             days_marked: number;
             days_attended: number;
+            /** @description Work the class teacher set for a class the learner is in that is already due */
             work_set: number;
+            /** @description How much of it was handed in */
             work_done: number;
             average_pct: number | null;
             /** Format: date-time */
@@ -67593,6 +76036,8 @@ export interface components {
             /** @enum {string} */
             kind: "parent_message" | "remedial_work" | "meeting" | "note";
             note: string;
+            /** @description What reached the learner, on the answer to setting catch-up work */
+            delivered?: string;
             /** Format: date-time */
             created_at: string;
         };
@@ -67811,6 +76256,96 @@ export interface components {
             class_level_id: number;
             subject_ids: number[];
         };
+        SchoolLearners: {
+            counts: {
+                learners: number;
+                no_class: number;
+                no_badge: number;
+            };
+            /** @description The classes a learner can be put in */
+            streams: components["schemas"]["SchoolLearnerStream"][];
+            learners: components["schemas"]["SchoolLearner"][];
+            /** @description How many learners the search and filters find */
+            count: number;
+            page: number;
+            page_size: number;
+        };
+        SchoolLearnerStream: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            teacher: string;
+            capacity: number | null;
+            enrolled: number;
+            subject_classes: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                teacher: string;
+                /** @description Every learner of the class takes it */
+                core: boolean;
+            }[];
+        };
+        SchoolLearner: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            admission: string;
+            /** Format: int64 */
+            class_id: number | null;
+            /** @description Empty while they are in no class */
+            class: string;
+            subject_classes: number[];
+            parents: {
+                /** Format: int64 */
+                link_id: number;
+                name: string;
+                relationship: string;
+                /** Format: date-time */
+                linked_at: string;
+            }[];
+            /** @description They have a sign-in badge in use */
+            badge: boolean;
+            /** @description At the school now */
+            active: boolean;
+            /** @description Their last day where one is recorded, still to come or past */
+            departure: components["schemas"]["LearnerDeparture"] | null;
+        };
+        LearnerInvitation: {
+            /** Format: int64 */
+            id: number;
+            school: string;
+            /** @description The class they would join, or empty when it is gone */
+            class: string;
+            message: string;
+            learner: string;
+            /** @description True for the learner invited, false for their parent */
+            yours: boolean;
+            needs_parent: boolean;
+            learner_agreed: boolean;
+            parent_agreed: boolean;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        LearnerDeparture: {
+            /** @enum {string} */
+            kind: "transfer" | "left";
+            new_school: string;
+            /** Format: date */
+            last_day: string;
+            /** @description The class they were in */
+            class: string;
+            /** @description The place has ended; until then they are still in their classes */
+            ended: boolean;
+        };
+        NewLearnerBadge: {
+            /** Format: int64 */
+            learner_id: number;
+            name: string;
+            class: string;
+            badge: string;
+            pin: string;
+        };
         SetupPage: {
             role: string;
             setup: components["schemas"]["Setup"] | null;
@@ -67829,6 +76364,15 @@ export interface components {
                 class_level_id: number;
                 subject_ids: number[];
             }[];
+            /** @description Where a school's learner begins: the class their school put them in, or only its curriculum while they are in none. */
+            school_class: {
+                school: string;
+                /** Format: int64 */
+                track_id: number;
+                /** Format: int64 */
+                class_level_id: number | null;
+                class_name: string;
+            } | null;
             /** @description The codes of the alternatives (such as GSC) the learner's schools have arranged for them; a learner may take one in place of what it replaces. */
             arranged_alternatives: string[];
         };
@@ -68472,10 +77016,15 @@ export interface components {
         /** @enum {string} */
         AlignmentStatus: "aligned" | "partially_aligned" | "supplementary" | "legacy" | "unverified" | "misclassified" | "archived";
         /**
+         * @description By what right Maple holds the paper. Only one held by permission or licence, with its source, is called official
+         * @enum {string}
+         */
+        PaperPermittedUse: "unrecorded" | "maple_original" | "permission" | "licence";
+        /**
          * @description What a past paper is. Unclassified until a reviewer labels it; official_uneb only with a note on how it was authenticated.
          * @enum {string}
          */
-        PaperLabel: "unclassified" | "cbc" | "legacy" | "topic_practice" | "school" | "maple_practice" | "official_uneb";
+        PaperLabel: "unclassified" | "cbc" | "legacy" | "topic_practice" | "school" | "maple_practice" | "official_uneb" | "sample";
         AlignmentLevel: {
             /** Format: int64 */
             id: number;
@@ -68528,7 +77077,7 @@ export interface components {
             classes: components["schemas"]["ClassCoverageTotal"][];
             topics: number;
             outcomes: number;
-            /** @description Outcomes taught, practised or assessed by at least one counted resource */
+            /** @description Outcomes that counted resources teach, practise and assess */
             outcomes_covered: number;
             gaps: components["schemas"]["CoverageGap"][];
         };
@@ -68641,6 +77190,8 @@ export interface components {
             learners_with_evidence: number;
             needs_review: boolean;
             missing: boolean;
+            /** @description Taught, practised and assessed; a purpose none of whose kinds applies isn't asked for */
+            covered: boolean;
         };
         CoverageExemption: {
             /** Format: int64 */
@@ -68695,6 +77246,8 @@ export interface components {
                 /** Format: int64 */
                 id: number;
                 name: string;
+                /** @description The topics the curriculum has for the class; none means there is nothing yet to find gaps in */
+                topics: number;
                 gaps: components["schemas"]["ContentGap"][];
             }[];
         };
@@ -69204,6 +77757,9 @@ export interface components {
             /** Format: int64 */
             assigned_class: number;
             class_title: string;
+            subject_name: string;
+            /** @description The mark was entered whole, out of 100; its two parts are not to be shown */
+            out_of_100: boolean;
             /** Format: int64 */
             term: number;
             term_name: string;
@@ -69220,6 +77776,43 @@ export interface components {
             /** @description On a report card, the learner's construct record in an Advanced Secondary subject (N5d). */
             constructs?: components["schemas"]["ConstructRecord"];
         };
+        TermMarksSheet: {
+            /** Format: int64 */
+            class: number;
+            title: string;
+            /** @description Empty for a class kept without a subject */
+            subject: string;
+            term: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** @description A closed term's marks can no longer change */
+                closed: boolean;
+            };
+            learners: components["schemas"]["TermMarksLearner"][];
+        };
+        TermMarksLearner: {
+            /** Format: int64 */
+            student: number;
+            name: string;
+            /** @description Out of 20; null where no mark stands or it was entered whole */
+            classwork: number | null;
+            /** @description Out of 80 */
+            exam: number | null;
+            /** @description The mark where it was entered whole, out of 100 */
+            whole: number | null;
+            /** @description The learner's card for the term is published, which locks the mark */
+            published: boolean;
+            /** @description What the learner's marked work this term gives; null where they handed in nothing */
+            work: {
+                /** @description Out of 20; null where no coursework is marked */
+                classwork: number | null;
+                /** @description Out of 80; null where no test is marked */
+                exam: number | null;
+                /** @description Work handed in and not yet marked */
+                waiting: number;
+            } | null;
+        };
         MarksRequest: {
             /** Format: int64 */
             class: number;
@@ -69235,6 +77828,7 @@ export interface components {
                 formative_score: string;
                 /** @description 0 to 80 */
                 summative_score: string;
+                /** @description Written by a leader, or a teacher who supported the learner in the class's subject this term (403 not_supported). Left out, the remark that is there stays. */
                 teacher_remarks?: string;
             }[];
         };
@@ -69262,6 +77856,11 @@ export interface components {
             subjects?: components["schemas"]["SubjectMark"][];
             /** @description On a report card, the learner's co-curricular record for the term in the guideline's words */
             co_curricular?: components["schemas"]["CoTermRecord"][];
+            /** @description On one report card, what the viewer may write on it. The class teacher's remark is the learner's own class teacher's or a school leader's; the head's is a leader's. Both are false once the card is published. */
+            may_write?: {
+                class_teacher: boolean;
+                head_teacher: boolean;
+            };
         };
         SubjectMarkPage: components["schemas"]["PageMeta"] & {
             results: components["schemas"]["SubjectMark"][];
@@ -69392,6 +77991,17 @@ export interface components {
              */
             due_at: string | null;
             questions: components["schemas"]["Question"][];
+            /** @description How the work was built, as its author sent it */
+            builder_config?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: date-time
+             * @description When its teacher took set work back; null for a draft and for work that is set
+             */
+            withdrawn_at: string | null;
+            /** @description Null for work that is not a past paper */
+            paper: components["schemas"]["SetPaper"] | null;
             /** @description On creating published work: how many learners it reaches, each counted once */
             learners_reached?: number;
         };
@@ -69427,6 +78037,47 @@ export interface components {
                 class_ids?: number[];
                 /** @description The teacher's school classes the work is set for. */
                 school_class_ids?: number[];
+                /** @description The learning framework's support for the work, by the rules of an activity's guidance. Left out, the work asks for no steps. */
+                guidance?: {
+                    /** @enum {string} */
+                    mode: "guided" | "light" | "structured" | "independent" | "exam";
+                    /** @description A prompt for any of understand, plan, solve and reflect; only for guided, light and structured work */
+                    prompts?: {
+                        [key: string]: string;
+                    };
+                };
+                /** @description What goes with the work, which the learner opens from it. Each is a library item or a web address. */
+                attachments?: {
+                    name: string;
+                    meta?: string;
+                    /**
+                     * Format: uuid
+                     * @description The teacher's own library item, their school's, or one Maple has published
+                     */
+                    item?: string;
+                    /** @description A web address */
+                    url?: string;
+                }[];
+                /** @description What the work is for. Kept as the assignment's topic and learning outcomes; an outcome must belong to the topic. */
+                curriculum?: {
+                    /** Format: int64 */
+                    topic_id?: number | null;
+                    outcome_ids?: number[];
+                };
+                /** @description How the work is marked. The weights add up to 100. */
+                rubric?: {
+                    criteria: string;
+                    description?: string;
+                    /** @description Above 0 */
+                    weight: number;
+                    /** @default 4 */
+                    levels: number;
+                    /**
+                     * Format: int64
+                     * @description One of the outcome_ids chosen
+                     */
+                    outcome_id?: number;
+                }[];
             } & {
                 [key: string]: unknown;
             };
@@ -69443,9 +78094,65 @@ export interface components {
             is_published: boolean;
             /**
              * Format: date-time
-             * @description Optional; refused when it has already passed
+             * @description Optional; refused when it has already passed. When a past paper closes
              */
             due_at?: string;
+            /** @description Sets a past paper. Its marks replace max_score, it counts as a test where it is timed, and its rubric is its marking guide. Published, it needs when it opens and due_at, which are at least its minutes apart where it is timed. */
+            paper?: {
+                /** Format: int64 */
+                id: number;
+                /** @description Taken once in the paper's own minutes; otherwise at any time until it closes */
+                timed: boolean;
+                /** Format: date-time */
+                opens_at?: string | null;
+            } | null;
+        };
+        /** @description The past paper an assignment is. It closes when the assignment is due. */
+        SetPaper: {
+            /** Format: int64 */
+            id: number;
+            timed: boolean;
+            /** Format: date-time */
+            opens_at: string | null;
+            /** @description Such as UCE Mathematics 2025, Paper 1 */
+            name: string;
+            minutes: number;
+            label: components["schemas"]["PaperLabel"];
+        };
+        PaperGuideLine: {
+            says: string;
+            marks: number;
+        };
+        /** @description A learner's set past paper as its teacher marks it. */
+        SetPaperSheet: {
+            name: string;
+            /** @description What Maple gave the multiple choice */
+            maple_marks: number;
+            teacher_marks: number;
+            /** @description The marks of the answers still to be marked */
+            left_marks: number;
+            total_marks: number;
+            /** @description How many answers are still to be marked */
+            to_mark: number;
+            answers: {
+                n: number;
+                question: string;
+                figure_url: string | null;
+                figure_label: string;
+                /** @description Empty where the learner wrote nothing */
+                answer: string;
+                guide: components["schemas"]["PaperGuideLine"][];
+                out_of: number;
+                /** @description The marks given for each line of the guide; null until it is marked */
+                awards: number[] | null;
+            }[];
+            /** @description The result the learner has; null until it is sent */
+            sent_score: number | null;
+            /** @description Whether the marks differ from the result that was sent */
+            changed: boolean;
+            /** @description The version of the result that was sent; 0 before that */
+            version: number;
+            feedback: string;
         };
         Submission: {
             /** Format: int64 */
@@ -69495,6 +78202,8 @@ export interface components {
             /** @description 0 up to the assignment's maximum */
             score: string;
             teacher_feedback?: string;
+            /** @description Why a mark already given changes. A different score without it is refused. */
+            reason?: string;
         };
         AssessmentPage: components["schemas"]["PageMeta"] & {
             results: components["schemas"]["Assessment"][];
@@ -69791,6 +78500,26 @@ export interface components {
             subjects: components["schemas"]["SchoolReportCardsSubject"][];
             subject: components["schemas"]["SchoolReportCardsSubject"] | null;
             learners: {
+                /** @description The mark the learner's own marked work this term gives, for the teacher to confirm or change. It is never recorded by itself; null where they handed in nothing */
+                proposed: {
+                    /** @description Out of 100; null where nothing is marked, or where the level is not graded in marks */
+                    mark: number | null;
+                    /**
+                     * @description both: tests out of 80 and coursework out of 20. tests or coursework: only that part is marked. average: every piece alike
+                     * @enum {string}
+                     */
+                    basis: "both" | "tests" | "coursework" | "average" | "none";
+                    work: {
+                        /** @enum {string} */
+                        kind: "test" | "assignment" | "activity" | "project";
+                        title: string;
+                        percent: number;
+                        /** Format: date */
+                        day: string;
+                    }[];
+                    /** @description Work handed in and not yet marked */
+                    waiting: number;
+                } | null;
                 /** Format: int64 */
                 id: number;
                 name: string;
@@ -69816,6 +78545,8 @@ export interface components {
             };
             /** @description Whether the viewer may enter the subject's marks */
             can_mark: boolean;
+            /** @description Whether the viewer may correct a mark on a published card */
+            can_correct: boolean;
             signoffs: {
                 /** @enum {string} */
                 step: "moderation" | "class_teacher" | "head_teacher";
@@ -69839,6 +78570,8 @@ export interface components {
             start: string;
             /** Format: date */
             end: string;
+            /** @description The academic year the school put the term in */
+            year: number;
             active: boolean;
         };
         SchoolReportCardsClass: {
@@ -69891,6 +78624,12 @@ export interface components {
             head: components["schemas"]["SchoolReportCardSigner"];
             /** @description A link to the school's seal, or empty */
             seal: string;
+            /** @description Whose scale the grades are on, such as Maple's primary scale; empty on a card signed before cards named it */
+            scale: string;
+            /** @description Practicals and projects the school set for the term that have no assessment */
+            not_assessed: string[];
+            /** @description 1 as first issued */
+            edition: number;
             published: boolean;
             /** Format: date-time */
             published_at: string | null;
@@ -69898,6 +78637,18 @@ export interface components {
             verification: string;
             /** @description The app page that checks the card, which its QR code opens */
             verify_path: string;
+        };
+        ReportCardCorrected: {
+            /** Format: int64 */
+            student: number;
+            edition: number;
+            /** @description The new card's ID; empty in a preview. */
+            verification: string;
+            /** @description The learner's place in class before the correction. */
+            position_was: number;
+            position: number;
+            /** @description Classmates whose place would now differ. */
+            places_changed: number[];
         };
         /** @description When valid, the card's Learning Passport as issued. */
         ReportCardCheck: {
@@ -69913,6 +78664,17 @@ export interface components {
             grade?: string;
             position?: number;
             size?: number;
+            /** @description Whose scale the grades are on; absent on a card signed before cards named it */
+            scale?: string;
+            /** @description Practicals and projects the term asked for that were never assessed; absent when none */
+            not_assessed?: string[];
+            /** @description From 2 on a card that corrects an earlier one */
+            edition?: number;
+            /**
+             * Format: date
+             * @description The day a corrected card took this one's place; absent while it is in force
+             */
+            replaced?: string;
             /** Format: date */
             issued?: string;
             subjects?: {
@@ -69962,8 +78724,11 @@ export interface components {
             }[];
             requirements: components["schemas"]["SchoolTimetableRequirement"][];
             conflicts: {
-                /** @enum {string} */
-                kind: "teacher" | "room" | "class";
+                /**
+                 * @description What the two share; learners when some of one class are in the other
+                 * @enum {string}
+                 */
+                kind: "teacher" | "room" | "class" | "learners";
                 lesson: components["schemas"]["SchoolTimetableLesson"];
                 with: components["schemas"]["SchoolTimetableLesson"];
             }[];
@@ -70057,6 +78822,47 @@ export interface components {
                 subjects: components["schemas"]["SchoolLibraryOption"][];
             };
         };
+        SchoolLearnerPlans: {
+            /** @enum {string} */
+            currency: "UGX" | "KES";
+            /** @description Why no parent can be asked now; empty when they can */
+            closed: string;
+            plans: {
+                id: string;
+                name: string;
+                prices: {
+                    /** @enum {string} */
+                    billing: "Monthly" | "Termly" | "Annual";
+                    months: number;
+                    /** @description The percentage taken off */
+                    off: number;
+                    /** Format: int64 */
+                    amount: number;
+                }[];
+            }[];
+            learners: components["schemas"]["SchoolLearnerPlan"][];
+        };
+        SchoolLearnerPlan: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            class: string;
+            /** @description The parent's number, as +256772410226; empty when the school has none */
+            phone: string;
+            /** @description MTN, Airtel or M-Pesa */
+            network: string;
+            /** @enum {string} */
+            status: "paid" | "waiting" | "not_paid" | "not_asked" | "no_phone";
+            /** @description Why the last request wasn't paid */
+            reason: string;
+            /** Format: date */
+            paid_until: string | null;
+            plan: string | null;
+            billing: string | null;
+            /** Format: int64 */
+            amount: number | null;
+            can_ask: boolean;
+        };
         SchoolOnboardingPage: {
             school: {
                 /** Format: int64 */
@@ -70069,6 +78875,8 @@ export interface components {
                 curriculum: boolean;
                 import: boolean;
                 plan: boolean;
+                /** @description A parent has been asked to pay for a learner's own plan */
+                learners: boolean;
             };
             profile: {
                 name: string;
@@ -70263,6 +79071,19 @@ export interface components {
             }[];
             unique_visitors: components["schemas"]["NowBefore"];
             inquiries: components["schemas"]["AdmissionsInquiry"][];
+            /** @description School Network applications sent to the school this term, and any still waiting for its answer */
+            applications: {
+                /** Format: int64 */
+                id: number;
+                reference: string;
+                /** @description The applicant's name as they gave it */
+                name: string;
+                applying_for: string;
+                /** Format: date */
+                date: string;
+                /** @enum {string} */
+                status: "submitted" | "admitted" | "declined" | "enrolled";
+            }[];
             campaigns: components["schemas"]["AdmissionsCampaign"][];
         };
         AttendanceRate: {
@@ -70935,8 +79756,16 @@ export interface components {
                 phone: string;
                 email: string;
                 admission: string;
-                /** @enum {string} */
-                status: "ready" | "missing_email" | "duplicate";
+                /**
+                 * @description check: something other than, or besides, the email is wrong; problems says what
+                 * @enum {string}
+                 */
+                status: "ready" | "missing_email" | "check" | "duplicate";
+                /** @description Everything to put right before the row is imported */
+                problems: {
+                    field: string;
+                    why: string;
+                }[];
             }[];
             /** @description Rows of this import already imported */
             imported: number;
@@ -70996,6 +79825,8 @@ export interface components {
             status: "pending" | "active" | "suspended";
             /** @description Whether the person may read this school's money (its head teacher, director or bursar), by the rule the finance endpoints use. Finance and accounting pages show only when it is true. */
             sees_finances?: boolean;
+            /** @description Whether the person keeps counselling sessions at this school, by the counselor role or because the school named them. */
+            counsels?: boolean;
         };
         Child: {
             /** Format: int64 */
@@ -71191,6 +80022,7 @@ export interface components {
             id: number;
             /** @description Empty unless you run the session (its school leaders or the class teacher); learners get it from join (T-03) */
             meeting_link: string;
+            /** @description The class's own replay link; else, once the class is over, its lesson's newest recording, which may be a path on this API */
             replay_url: string | null;
             /** @enum {string} */
             provider: "google_meet" | "zoom" | "microsoft_teams";
@@ -71248,6 +80080,10 @@ export interface components {
             capacity?: number;
             /** @enum {string} */
             status?: "scheduled" | "completed" | "cancelled";
+            /** @description Why it is moved or cancelled; its learners read it, and their parents when it is cancelled */
+            reason?: string;
+            /** @description Move it though some of the learners have something else then */
+            anyway?: boolean;
         };
         LiveSessionPage: {
             count: number;
@@ -71262,7 +80098,9 @@ export interface components {
             country_code: string;
             password: string;
             /** @enum {string} */
-            role: "student" | "teacher" | "institution";
+            role: "student" | "parent" | "teacher" | "institution";
+            /** @description Required for a parent: the code on their child's Parent Claim card, still open */
+            claim_code?: string;
             /**
              * Format: date
              * @description YYYY-MM-DD. Required for a student. A student under 18 is created with guardian_status pending and waits for a parent or guardian to agree (/api/v1/guardian-consent/). Teachers and schools start unverified until Maple verifies them.
@@ -71611,6 +80449,8 @@ export interface components {
             required: boolean;
             assigned: number;
             completed: number;
+            /** @description How many of the completed ones rest on the learner's own word */
+            said: number;
         };
         AssignedReading: {
             /** Format: uuid */
@@ -71637,9 +80477,11 @@ export interface components {
             /** Format: uuid */
             item: string;
             completion: number;
+            /** @description The page the learner is on, in a book */
             position?: number;
-            active_seconds?: number;
             new_visit?: boolean;
+            /** @description The learner says they are done */
+            finished?: boolean;
         };
         LibraryProgress: {
             view_count: number;
@@ -71655,6 +80497,14 @@ export interface components {
             last_accessed?: string | null;
             /** Format: date-time */
             completed_at?: string | null;
+            /**
+             * @description What finishing it rests on: the pages read, or the learner's word
+             * @enum {string}
+             */
+            completion_basis: "" | "pages" | "said";
+            pages_read: number;
+            /** @description 0 when the item has no pages Maple can count */
+            pages: number;
         };
         /** @description One of a reader's own notes on a page of a book */
         LibraryNote: {
@@ -71672,6 +80522,67 @@ export interface components {
             page: number;
             /** Format: date-time */
             created_at: string;
+        };
+        ReaderQuestion: {
+            /** Format: int64 */
+            id: number;
+            class_title: string;
+            from_page: number;
+            /** @description The question is met when the reader reaches this page. */
+            to_page: number;
+            /** @description Words on the page */
+            quote: string;
+            question: string;
+            answer: string;
+            /** @description The learner went on without answering. */
+            skipped: boolean;
+            /** @description The teacher's note */
+            note?: string;
+        };
+        BookQuestions: {
+            /** @description Which file of the book this is; sent back when the questions are saved. */
+            edition: string;
+            questions: components["schemas"]["BookQuestion"][];
+        };
+        BookQuestion: {
+            /** Format: int64 */
+            id: number;
+            from_page: number;
+            to_page: number;
+            quote: string;
+            question: string;
+            note: string;
+            /** @description The book's file has changed since, so learners aren't asked until its pages are checked. */
+            to_check: boolean;
+            /** @description Learners who went on without answering. */
+            left: number;
+            answers: {
+                /** Format: int64 */
+                learner: number;
+                name: string;
+                answer: string;
+                /** Format: date-time */
+                answered_at: string;
+            }[];
+        };
+        BookQuestionsInput: {
+            /** @description The edition the teacher was looking at. */
+            edition: string;
+            questions: {
+                /**
+                 * Format: int64
+                 * @description None writes a new question.
+                 */
+                id?: number;
+                from_page: number;
+                to_page: number;
+                quote: string;
+                question: string;
+                /** @description What the learner reads after answering. */
+                note: string;
+                /** @description The teacher has looked at its pages in this edition. */
+                checked?: boolean;
+            }[];
         };
         /** @description Words a reader highlighted on a page of a book, with where they sit on the page */
         LibraryHighlight: {
@@ -72443,6 +81354,16 @@ export interface components {
             title: string;
             /** Format: int64 */
             amount_ugx: number;
+            /**
+             * @description The money it was paid in
+             * @enum {string}
+             */
+            currency: "UGX" | "KES";
+            /**
+             * Format: int64
+             * @description What was paid in that money, in whole shillings
+             */
+            amount: number;
             /** Format: date */
             date: string;
             /** @description How it was paid: MTN Mobile Money, Airtel Money, Card, Study Credits or the provider's name */
@@ -72498,6 +81419,7 @@ export interface components {
             trial_start: string;
             /** Format: date */
             trial_ends: string;
+            /** @description Days left of the free month, in which everything is open whether or not a plan is paid */
             days_left: number;
             /** @enum {string} */
             tier?: "basic" | "pro" | "premium";
@@ -72521,6 +81443,16 @@ export interface components {
             /** @enum {string} */
             next_billing?: "Monthly" | "Termly" | "Annual";
             plans: components["schemas"]["AccessPlan"][];
+            free_use?: components["schemas"]["FreePlanUse"];
+        };
+        /** @description What a learner has opened on the Free plan this month (5 lessons and 10 papers; live classes are counted when joined). Only for payer=learner. */
+        FreePlanUse: {
+            /** @description The month in Kampala (YYYY-MM). */
+            month: string;
+            lesson: string[];
+            paper: string[];
+            /** @description Papers a teacher set. They open whatever the plan and are never counted. */
+            set_papers: string[];
         };
         Installment: {
             /** Format: int64 */
@@ -73177,6 +82109,8 @@ export interface components {
                 file: string;
                 /** @description Whether Maple keeps the file */
                 stored: boolean;
+                /** @description Whether a Maple administrator has opened a stored file */
+                opened: boolean;
             }[];
             history: {
                 /** @enum {string} */
@@ -73250,6 +82184,7 @@ export interface components {
                 title: string;
                 file: string;
                 stored: boolean;
+                opened: boolean;
             }[];
             history: components["schemas"]["TrustDecision"][];
             assigned_to: string;
@@ -75578,6 +84513,8 @@ export interface components {
             /** @enum {string} */
             color_key: "blue" | "green" | "amber" | "red";
             student_count: number;
+            /** @description Its figures come from marked work and can't be typed */
+            recorded: boolean;
         };
         TeacherLearnersKPIs: {
             total: number;
@@ -75597,16 +84534,43 @@ export interface components {
             position: number;
         };
         TeacherMasteryStudent: {
+            /** @description What Maple holds on the learner's gap that isn't set for them yet. Null where no gap has shown */
+            pack: {
+                /** Format: int64 */
+                topic_id: number;
+                topic: string;
+                video: string;
+                video_minutes: number;
+                exercise: string;
+                questions: number;
+            } | null;
             /** Format: int64 */
             id: number;
             name: string;
             email: string;
             avatar_url: string;
             scores: (number | null)[];
+            /** @description For each score, whether too little work is marked yet to judge the learner by it. Such a score counts in no average. */
+            so_far: boolean[];
             overall: number | null;
             /** @enum {string} */
             status: "on_track" | "needs_support" | "at_risk" | "no_data";
             weakest_competency: string;
+            /** @description The topics of the class the learner has shown a weakness in, as their own page names them */
+            gaps: {
+                /** Format: int64 */
+                topic_id: number;
+                topic: string;
+                summary: string;
+                /** @description The learning outcomes last assessed below Demonstrating */
+                outcomes: {
+                    outcome: string;
+                    level: string;
+                    work: string;
+                    /** Format: date-time */
+                    at: string;
+                }[];
+            }[];
         };
         TeacherLearnerIntervention: {
             /** Format: int64 */
@@ -75628,6 +84592,11 @@ export interface components {
             created_at: string;
         };
         TeacherInterventionGroup: {
+            /**
+             * Format: int64
+             * @description The study squad it is, 0 for a list the teacher keeps by hand
+             */
+            squad: number;
             name: string;
             competency_label: string;
             student_ids: number[];
@@ -75644,6 +84613,18 @@ export interface components {
             students: components["schemas"]["TeacherMasteryStudent"][];
             interventions: components["schemas"]["TeacherLearnerIntervention"][];
             groups: components["schemas"]["TeacherInterventionGroup"][];
+            /** @description The teacher's subject classes a new cohort may be on */
+            classes: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                grade_level: string;
+                subject: string;
+                school: string;
+                term: string;
+            }[];
+            /** @description The school's current term, or the usual one of the day */
+            term: string;
         };
         NewTeacherCohort: {
             title: string;
@@ -75663,11 +84644,19 @@ export interface components {
             student_ids: number[];
             /** @enum {string} */
             kind: "intervention_pack" | "parent_update" | "small_group" | "check_in";
+            /** @description The message to the parent, for a parent update. For the others the server records what was really done */
             summary: string;
             competency_label?: string;
+            /**
+             * Format: int64
+             * @description The curriculum topic of a small group, or of a pack; a pack without one is on each learner's own gap
+             */
+            topic_id?: number;
+            /** @description The squad to start */
             group_name?: string;
             include_video?: boolean;
             include_questions?: boolean;
+            /** @description Whether the learner has to do the pack */
             auto_assign?: boolean;
         };
         UpsertTeacherMasteryScore: {
@@ -75709,6 +84698,11 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+            /**
+             * Format: int64
+             * @description In the list, the school's class whose term marks the teacher enters; left out for a space of no such class
+             */
+            marks_class?: number;
         };
         TeacherLibraryTally: {
             id: string;
@@ -75748,6 +84742,27 @@ export interface components {
             shared: components["schemas"]["TeacherLibraryPerson"][];
             can_manage: boolean;
             archived: boolean;
+            versions: components["schemas"]["TeacherLibraryVersion"][];
+            used_in: components["schemas"]["TeacherLibraryUse"];
+        };
+        TeacherLibraryVersion: {
+            version: number;
+            file_name: string;
+            /** Format: int64 */
+            size_bytes: number;
+            /** Format: date-time */
+            at: string;
+            what_changed: string;
+            /** @description How many assignments open this version */
+            assignments: number;
+            newest: boolean;
+        };
+        /** @description Work that gives learners the file */
+        TeacherLibraryUse: {
+            assignments: number;
+            activities: number;
+            /** @description Classes it was given to as reading */
+            classes: number;
         };
         TeacherLibraryFolder: {
             /** Format: int64 */
@@ -75865,7 +84880,43 @@ export interface components {
         TeacherClassSpacesPage: {
             counts: components["schemas"]["TeacherClassSpaceCounts"];
             spaces: components["schemas"]["TeacherClassSpace"][];
+            /** @description The classes the teacher's schools gave them, but for those one of their class spaces stands for. They have no join code; the school enrols their learners. */
+            school_classes: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                grade_level: string;
+                /** @description Empty for a home class */
+                subject: string;
+                school: string;
+                students_count: number;
+                /** @description Empty where the school has no term set up */
+                term_title: string;
+                /** Format: date */
+                term_starts: string | null;
+                /** Format: date */
+                term_ends: string | null;
+            }[];
             referral_url: string;
+            /** @description In a school's workspace a new space has to be for one of the classes */
+            needs_class: boolean;
+            /** @description The teacher's school classes a new space may be for. It takes the class's level, subject and term. */
+            classes: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                grade_level: string;
+                subject: string;
+                school: string;
+                term_title: string;
+                term_dates: string;
+            }[];
+            /** @description The levels taught in the teacher's country, for a space of no school class */
+            grade_levels: string[];
+            subjects: string[];
+            /** @description The school's current term, or the usual one of the day */
+            term_title: string;
+            term_dates: string;
         };
         TeacherWorkspaces: {
             schools: {
@@ -75880,10 +84931,14 @@ export interface components {
         };
         LearnerWorkspaces: {
             independent: boolean;
+            /** @description Whether the learner also set up a class of their own, so has own study beside a school's work */
+            own_study: boolean;
             schools: {
                 /** Format: int64 */
                 id: number;
                 name: string;
+                /** @description Their class level at the school, such as S1; empty before they are in a class */
+                level: string;
             }[];
         };
         ParentWorkspaces: {
@@ -75997,7 +85052,38 @@ export interface components {
             status?: "active" | "draft" | "archived";
             regenerate_code?: boolean;
         };
+        /** @description One criterion of the rubric a teacher wrote for an assignment */
+        WorkRubricLine: {
+            /** @description c1 for the first criterion; the marks given are kept by it */
+            key: string;
+            name: string;
+            description: string;
+            /** @description Its share of the assignment's marks by weight */
+            max_marks: number;
+            levels: number;
+            /**
+             * Format: int64
+             * @description The learning outcome a mark on it speaks for
+             */
+            outcome_id: number | null;
+            /** @description What that outcome says, empty where there is none */
+            outcome: string;
+        };
+        /** @description What a percentage at or above min is called, until a higher band begins. */
+        WorkBand: {
+            min: number;
+            /** @description As the teacher reads it, such as B (Very Good) */
+            label: string;
+            /** @description The same without the letter */
+            level: string;
+            /** @description What the learner is told beside it */
+            verdict: string;
+            /** @enum {string} */
+            tone: "good" | "warning" | "danger";
+        };
         TeacherGradingAssignment: {
+            /** @description Null for work that is marked as a whole */
+            paper: components["schemas"]["SetPaper"] | null;
             /** Format: int64 */
             id: number;
             title: string;
@@ -76007,11 +85093,25 @@ export interface components {
             due_at: string | null;
             total_submissions: number;
             graded_count: number;
+            /** @description On the active assignment only; left out where the teacher wrote none */
+            rubric?: components["schemas"]["WorkRubricLine"][];
+            /** @description On the active assignment only: what a mark is called, highest first, in the words its learners read */
+            bands?: components["schemas"]["WorkBand"][];
+            /** @description How many learners the work reaches; on the active assignment only */
+            expected?: number;
+            /** @description On the active assignment only */
+            not_handed_in?: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            }[];
         };
         TeacherGradingCounts: {
             to_grade: number;
             graded: number;
             total: number;
+            /** @description Work to mark in every assignment of the teacher's, not the open one's alone */
+            waiting: number;
         };
         /** @description One of the files that make up a piece of work. */
         AssignmentFile: {
@@ -76051,8 +85151,32 @@ export interface components {
             checklist?: {
                 [key: string]: boolean;
             };
+            /** @description What the learner says the work asks; refused where the work has no steps */
+            understanding?: string;
+            /** @description How they mean to do it; refused where the work has no steps */
+            plan?: string;
+        };
+        /** @description The learner's own thinking around the work. The solution itself is the Solve step. */
+        AssignmentThinking: {
+            /** @enum {string} */
+            mode: "guided" | "light" | "structured" | "independent" | "exam";
+            steps: {
+                /** @enum {string} */
+                key: "understand" | "plan" | "solve" | "reflect";
+                label: string;
+                /** @description The teacher's prompt, "" where there is none */
+                prompt: string;
+                /** @description False for Reflect until the work is marked */
+                open: boolean;
+            }[];
+            understanding: string;
+            plan: string;
+            /** @description Kept apart from what was handed in and marked */
+            reflection: string;
         };
         AssignmentStanding: {
+            /** @description Names the words as they are now; the next save sends it in If-Match */
+            version: string;
             /** @enum {string} */
             status: "due" | "draft" | "submitted" | "graded";
             /** Format: date-time */
@@ -76072,7 +85196,20 @@ export interface components {
             completed_at: string;
         };
         MarkedWork: {
+            /** @description The short remarks the teacher picked */
+            quick_comments: string[];
+            /** @description Why the mark changed, or empty where it never did */
+            change_reason: string;
+            /** @description Every time the learner handed the work in, the marked one last */
+            attempts: components["schemas"]["WorkAttempt"][];
+            /**
+             * Format: int64
+             * @description How long after it was due the marked attempt came in, 0 in time
+             */
+            late_seconds: number;
             ref: string;
+            /** @description Null for work that asks for no steps */
+            thinking: components["schemas"]["AssignmentThinking"] | null;
             /** Format: int64 */
             assessment_id: number;
             title: string;
@@ -76086,7 +85223,10 @@ export interface components {
             percent: number;
             /** @description CBC, CBE or empty */
             framework: string;
+            /** @description What the mark is called on the scale the learner's class is graded on */
             level: string;
+            /** @description Highest first; empty where the curriculum reports no level */
+            bands: components["schemas"]["WorkBand"][];
             verdict: string;
             summary: string;
             comment: string;
@@ -76157,9 +85297,22 @@ export interface components {
             thread_id: number | null;
         };
         AssignmentWork: {
+            /**
+             * Format: int64
+             * @description How long after it was due the work came in, 0 in time or while it is still to do
+             */
+            late_seconds: number;
+            /** @description The past paper the work is, sat on its own page; null for other work */
+            paper: components["schemas"]["SetPaper"] | null;
+            /** @description What the teacher asked to be changed, while the learner has the work back */
+            returned: components["schemas"]["WorkReturned"] | null;
             ref: string;
+            /** @description Names the words as they are here; a save sends it in If-Match */
+            version: string;
             /** Format: int64 */
             assessment_id: number | null;
+            /** @description Null for work that asks for no steps */
+            thinking: components["schemas"]["AssignmentThinking"] | null;
             title: string;
             subject: string;
             subtitle: string;
@@ -76180,8 +85333,11 @@ export interface components {
                 title: string;
                 meta: string;
                 icon: string;
+                /** @description Watch, Download, Read (a book in Maple's library) or Open */
                 action: string;
                 href: string;
+                /** @description What a file is called on the learner's device; empty for a page or a PDF of Maple's */
+                file_name: string;
             }[];
             solution: string;
             final_answer: string;
@@ -76207,6 +85363,8 @@ export interface components {
             attempts_used: number;
             attempts_max: number;
             assessment_label: string;
+            /** @description Empty for work marked by the four RACE criteria */
+            rubric: components["schemas"]["WorkRubricLine"][];
             /** @description Empty when the teacher set none */
             weight: string;
             /** @enum {string} */
@@ -76219,13 +85377,70 @@ export interface components {
             /** Format: date-time */
             saved_at: string | null;
         };
+        WorkReturned: {
+            note: string;
+            /** Format: date-time */
+            hand_in_by: string;
+            /** Format: date-time */
+            returned_at: string;
+        };
+        /** @description One time a hand-in went back for changes, with the work as it was then. */
+        WorkReturn: {
+            /** Format: int64 */
+            id: number;
+            note: string;
+            /** Format: date-time */
+            hand_in_by: string;
+            /** Format: date-time */
+            returned_at: string;
+            /** Format: date-time */
+            handed_in_at: string | null;
+            /**
+             * Format: date-time
+             * @description Null while the learner still has it
+             */
+            came_back_at: string | null;
+            answer_text: string;
+            solution: string;
+            final_answer: string;
+            graph: string;
+            code: string;
+            code_language: string;
+            files: components["schemas"]["AssignmentFile"][];
+        };
         TeacherAnswerStep: {
             question: string;
             working: string;
             answer: string;
             highlight: string;
         };
+        WorkAttempt: {
+            number: number;
+            /** Format: date-time */
+            handed_in_at: string | null;
+            /**
+             * Format: int64
+             * @description How long after it was due it came in, 0 in time
+             */
+            late_seconds: number;
+            /** @description What the learner said the work asks */
+            understanding: string;
+            plan: string;
+            answer_text: string;
+            solution: string;
+            final_answer: string;
+            graph: string;
+            code: string;
+            code_language: string;
+            files: components["schemas"]["AssignmentFile"][];
+        };
         TeacherGradingSubmission: {
+            /** @description Every time the learner handed the work in, the newest last */
+            attempts: components["schemas"]["WorkAttempt"][];
+            /** @description The times the work went back for changes, the first one first */
+            returns: components["schemas"]["WorkReturn"][];
+            /** @description The marking assistant's suggestion for the work as it stands, or null where nobody asked */
+            suggestion: components["schemas"]["MarkingSuggestion"] | null;
             /** Format: int64 */
             id: number;
             /** Format: int64 */
@@ -76236,7 +85451,7 @@ export interface components {
             student_email: string;
             avatar_url: string;
             /** @enum {string} */
-            status: "needs_review" | "ai_scored" | "graded";
+            status: "needs_review" | "ai_scored" | "graded" | "returned";
             /** Format: date-time */
             submitted_at: string | null;
             filename: string;
@@ -76259,7 +85474,14 @@ export interface components {
             rubric_scores: {
                 [key: string]: number;
             };
+            levels: {
+                [key: string]: "further_practice" | "developing" | "demonstrating";
+            };
             quick_comments: string[];
+            /** @description How many marks it was given, 0 before the first */
+            version: number;
+            /** @description A mark only the teacher sees until it is released */
+            draft: components["schemas"]["MarkDraft"] | null;
         };
         /** @enum {string} */
         RegisterStatus: "present_engaged" | "present_passive" | "partial" | "late" | "absent" | "excused";
@@ -76281,6 +85503,11 @@ export interface components {
         ClassRegisterSession: {
             /** Format: int64 */
             id: number;
+            /**
+             * Format: int64
+             * @description The lesson it teaches
+             */
+            lesson: number;
             /** @description The subject at its stage ("O-Level Mathematics"), or the class name */
             course: string;
             topic: string;
@@ -76323,6 +85550,45 @@ export interface components {
             /** Format: date-time */
             set_at: string | null;
         };
+        ClassReview: {
+            questions: {
+                /** Format: int64 */
+                id: number;
+                /** @enum {string} */
+                kind: "vote" | "compare" | "exit";
+                question: string;
+                /** @description Learners can still answer it */
+                open: boolean;
+                answered: number;
+                /** @description How many chose the right answer; null while it is open or when none is marked right */
+                right: number | null;
+                /** @description Who answered what, for the class's teacher; empty for the school's leaders and for a vote still open */
+                answers: {
+                    /** Format: int64 */
+                    learner: number;
+                    name: string;
+                    answer: string;
+                }[];
+            }[];
+            resources: {
+                id: string;
+                title: string;
+                kind: string;
+            }[];
+            /** @description Every status set by hand, newest first */
+            changes: {
+                /** Format: int64 */
+                id: number;
+                learner: string;
+                from: string;
+                to: string;
+                reason: string;
+                notes: string;
+                by: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+        };
         ClassRegisterChanges: {
             changes: {
                 /** Format: int64 */
@@ -76333,6 +85599,8 @@ export interface components {
             }[];
         };
         TeacherGradingPage: {
+            /** @description Whether a marking suggestion can be asked for */
+            assistant: boolean;
             assignments: components["schemas"]["TeacherGradingAssignment"][];
             active_assignment: components["schemas"]["TeacherGradingAssignment"] | null;
             counts: components["schemas"]["TeacherGradingCounts"];
@@ -76341,10 +85609,74 @@ export interface components {
         SaveTeacherGrade: {
             score: number;
             feedback: string;
+            /** @description Marks by criterion. Where the assignment has a rubric they must cover it, stay within each criterion's marks and add up to the score */
             rubric_scores?: {
                 [key: string]: number;
             };
+            /** @description The level the teacher sets on each criterion that assesses a learning outcome. Left out, those already set stay; a score never sets one. */
+            levels?: {
+                [key: string]: "further_practice" | "developing" | "demonstrating";
+            };
             quick_comments?: string[];
+            /** @description The mark the page was showing, 0 for none; refused when a newer one was given */
+            version?: number;
+            /** @description Why a mark already given changes */
+            reason?: string;
+            suggestion?: components["schemas"]["MarkingSuggestionUse"] | null;
+        };
+        SaveMarkDraft: {
+            score?: number | null;
+            feedback?: string;
+            rubric_scores?: {
+                [key: string]: number;
+            };
+            /** @description The level the teacher sets on each criterion that assesses a learning outcome. Left out, those already set stay; a score never sets one. */
+            levels?: {
+                [key: string]: "further_practice" | "developing" | "demonstrating";
+            };
+            quick_comments?: string[];
+            reason?: string;
+            /**
+             * @description The teacher has finished with it
+             * @default false
+             */
+            ready: boolean;
+        };
+        MarkDraft: {
+            score: number | null;
+            feedback: string;
+            rubric_scores: {
+                [key: string]: number;
+            };
+            levels: {
+                [key: string]: "further_practice" | "developing" | "demonstrating";
+            };
+            quick_comments: string[];
+            reason: string;
+            ready: boolean;
+            /** Format: date-time */
+            saved_at: string;
+        };
+        GivenMark: {
+            version: number;
+            score: number;
+            feedback: string;
+            rubric_scores: {
+                [key: string]: number;
+            };
+            levels: {
+                [key: string]: "further_practice" | "developing" | "demonstrating";
+            };
+            reason: string;
+            /** @description Empty for a mark given before Maple kept who gave it */
+            marked_by: string;
+            /** Format: date-time */
+            marked_at: string;
+            /**
+             * Format: date-time
+             * @description Null on the mark that counts
+             */
+            replaced_at: string | null;
         };
         SavedTeacherGrade: {
             /** Format: int64 */
@@ -76354,9 +85686,13 @@ export interface components {
             rubric_scores: {
                 [key: string]: number;
             };
+            levels: {
+                [key: string]: "further_practice" | "developing" | "demonstrating";
+            };
             quick_comments: string[];
             /** Format: date-time */
             graded_at: string;
+            version: number;
         };
         TeacherCourseSummary: {
             /** Format: int64 */
@@ -77219,7 +86555,63 @@ export interface components {
             report_card: components["schemas"]["FamilyAcademicReportCard"];
             past_reports: components["schemas"]["FamilyAcademicPastReport"][];
         };
+        FamilyWeekTally: {
+            done: number;
+            of: number;
+        };
+        FamilyWeekSpan: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        FamilyParentWeek: {
+            me: components["schemas"]["FamilyPortalMe"];
+            children: components["schemas"]["FamilyPortalChild"][];
+            selected_child_id: string;
+            week: components["schemas"]["FamilyWeekSpan"];
+            /** @description Whether it is the week now running */
+            current: boolean;
+            /** @description Live classes with a register in the week */
+            lessons: components["schemas"]["FamilyWeekTally"];
+            /** @description What was due in the week so far, and what of it was handed in */
+            work: components["schemas"]["FamilyWeekTally"];
+            marked: {
+                title: string;
+                /** Format: double */
+                score: number;
+                /** Format: double */
+                max_score: number;
+            }[];
+            /** @description Topics a teacher first found the child demonstrating in the week */
+            new_skills: string[];
+            /** @description The next seven days, soonest first; empty for an earlier week */
+            coming_up: {
+                /** @enum {string} */
+                kind: "work" | "meeting";
+                title: string;
+                /** Format: date-time */
+                at: string;
+                /** @description A meeting the teacher has not answered yet */
+                asked: boolean;
+            }[];
+            /** @description This week and those before it, newest first */
+            weeks: components["schemas"]["FamilyWeekSpan"][];
+        };
+        /** @description Someone the parent can write to about one of their children */
+        FamilyParentContact: {
+            /** @description The conversation it opens, or the key of one that starts when the parent writes in it */
+            thread: string;
+            name: string;
+            /** @description What they teach the child, or their position */
+            detail: string;
+            child: string;
+            school: string;
+            avatar: string;
+            teaches: boolean;
+        };
         FamilyParentMessagesResponse: {
+            contacts: components["schemas"]["FamilyParentContact"][];
             me: components["schemas"]["FamilyPortalMe"];
             children: components["schemas"]["FamilyPortalChild"][];
             threads: components["schemas"]["FamilyParentMessageThread"][];
@@ -77234,8 +86626,12 @@ export interface components {
         };
         FamilySendParentMessageInput: {
             text: string;
+            /**
+             * Format: uuid
+             * @description The parent's upload (POST /api/v1/media/?kind=document) to send with the message: a PDF or a picture.
+             */
+            media?: string;
             file_name?: string;
-            file_size?: string;
         };
         FamilyParentChatMessage: {
             /** Format: int64 */
@@ -77243,6 +86639,8 @@ export interface components {
             from: string;
             text: string;
             time: string;
+            /** @description The conversation a sent message is in */
+            thread?: string;
             voice?: string;
             file?: components["schemas"]["FamilyMessageFile"] | null;
             by?: string;
@@ -77502,6 +86900,8 @@ export interface components {
             name: string;
             avatar?: string;
             subject?: string;
+            /** @description What the writer called the conversation */
+            topic?: string;
             child?: string;
             preview: string;
             preview_long: string;
@@ -77534,6 +86934,8 @@ export interface components {
         FamilyMessageFile: {
             name: string;
             size: string;
+            /** @description A signed link that stops working after a while */
+            url?: string;
         };
         FamilyAttendanceChildOption: {
             /** Format: int64 */
@@ -77563,6 +86965,40 @@ export interface components {
             key: string;
             label: string;
             icon: string;
+        };
+        NetworkFound: {
+            schools: {
+                slug: string;
+                name: string;
+                town: string;
+                levels: string[];
+            }[];
+            teachers: {
+                handle: string;
+                name: string;
+                subject: string;
+                school: string;
+            }[];
+            posts: components["schemas"]["NetworkFoundPost"][];
+            opportunities: {
+                title: string;
+                school: string;
+                /** @description The school's page, or empty when it is a post */
+                slug: string;
+                /**
+                 * Format: int64
+                 * @description The post, or 0 when it is a school's vacancy
+                 */
+                post: number;
+            }[];
+        };
+        NetworkFoundPost: {
+            /** Format: int64 */
+            id: number;
+            kind: string;
+            title: string;
+            by: string;
+            school: string;
         };
         AccountLearnerPassportResponse: {
             learner: string;
@@ -77621,19 +87057,6 @@ export interface components {
             who: string;
             text: string;
             when: string;
-        };
-        AccountSharedClassroomResponse: {
-            slug: string;
-            room: unknown;
-            live_messages: components["schemas"]["AccountClassroomChatRecord"][];
-        };
-        AccountClassroomChatRecord: {
-            /** Format: int64 */
-            id: number;
-            sender_name: string;
-            body: string;
-            /** Format: date-time */
-            created_at: string;
         };
         AccountSharedCheckoutResponse: {
             item: string;
@@ -78133,6 +87556,27 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description What came of it: waiting for the other yes, joined, or declined */
+        InvitationAnswered: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "waiting" | "joined" | "declined";
+                };
+            };
+        };
+        /** @description The link was already used or has expired */
+        InvitationLinkGone: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description Rate limit reached */
         TooManyRequests: {
             headers: {
@@ -78173,6 +87617,8 @@ export interface components {
     parameters: {
         /** @description The curriculum the request is for, by code or an old name (UG_CBC, UG_NCDC, KE_KICD_CBE). It is only a selection request: one the account doesn't study is refused (403). Without it the account's own set-up's curriculum is used, else its only one. The query parameter curriculum does the same where a header can't be sent. */
         CurriculumSelection: string;
+        /** @description Which of the learner's two kinds of work the request is for. "school" is their school's subjects and set work; "personal" is the class and subjects they set up for themselves, with no school's work. Anything else, or no header, covers both. It only narrows what is listed, so a link to any subject of theirs opens either way. */
+        LearnerWork: string;
         /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
         TeacherWorkspace: string;
         /** @description One key per intent (one press of Send, kept for its retries). A repeat with the same key gets the first answer instead of saving again; the same key with a different request is refused (422). */
@@ -78184,7 +87630,15 @@ export interface components {
         ProjectMilestone: number;
         ProjectTeam: number;
     };
-    requestBodies: never;
+    requestBodies: {
+        InvitationAnswer: {
+            content: {
+                "application/json": {
+                    accept: boolean;
+                };
+            };
+        };
+    };
     headers: never;
     pathItems: never;
 }

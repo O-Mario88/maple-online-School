@@ -1,6 +1,7 @@
 // Command practice-import writes Maple's own practice papers (internal/practice/content) into the practice paper
-// tables: multiple-choice questions Maple wrote based on other boards' papers, labelled as Maple practice. Importing
-// again replaces each paper's questions with its file's. Run it against a development database:
+// tables: questions Maple wrote, multiple choice or written with a marking guide, based on other boards' papers and
+// labelled as Maple practice. Importing again replaces each paper's questions with its file's. Run it against a
+// development database:
 //
 //	cd api && set -a && . ../.local/api.env && set +a && go run ./cmd/practice-import
 package main

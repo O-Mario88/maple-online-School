@@ -14,9 +14,11 @@ type Api = components['schemas']['LearnerPlan'];
 type Study = components['schemas']['StudyPlan'];
 type StudyItem = components['schemas']['StudyPlanItem'];
 type Body = components['schemas']['LearnerPlanMine'];
-export type Plan = MockData['learner']['learnerPlan'];
+type Design = MockData['learner']['learnerPlan'];
+/** A subject in the plan. `evidence` is what its level is judged on, null with nothing marked; the sample has none. */
+type SubjectRow = Design['subjects'][number] & { evidence?: number | null };
+export type Plan = Omit<Design, 'subjects'> & { subjects: SubjectRow[] };
 type Focus = Plan['focus'][number];
-type SubjectRow = Plan['subjects'][number];
 type Tip = Plan['tips'][number];
 
 /** What the page knows besides the plan: the API's address, the learner's level and their records. */
@@ -26,6 +28,8 @@ export interface PlanContext {
   look: (subject: string) => { icon: IconName; tint: string };
   /** Topics covered in each subject, from the learner's progress. */
   coverage: Readonly<Record<string, { done: number; of: number }>>;
+  /** The share of a subject's assessed learning outcomes they have shown, for one with outcomes assessed. */
+  shown?: Readonly<Record<string, number>>;
   /** Next steps from the learner's records, shown until they keep their own focus. */
   focus: readonly Focus[];
 }
@@ -50,7 +54,9 @@ function subjectOf(row: Api['subjects'][number], ctx: PlanContext): SubjectRow {
   const covered = ctx.coverage[row.name];
   const recorded = covered && covered.of > 0 ? covered.done / covered.of : 0;
   const next = row.next || (covered && covered.of > 0 ? `${covered.done} of ${covered.of} topics covered` : FIRST_LESSON);
-  return { name: row.name, ...ctx.look(row.name), progress: Math.max(row.progress_before, recorded), next };
+  const progress = Math.max(row.progress_before, recorded);
+  const evidence = row.progress_before > 0 ? progress : (row.average ?? ctx.shown?.[row.name] ?? null);
+  return { name: row.name, ...ctx.look(row.name), progress, evidence, next };
 }
 
 export function planFromApi(api: Api, ctx: PlanContext): Plan {
@@ -75,7 +81,8 @@ export function planFromApi(api: Api, ctx: PlanContext): Plan {
     schedule: plan.schedule,
     milestones: mine.milestones,
     sessions: mine.sessions as Session[],
-    tips: plan.tips.map((t) => ({ ...t, href: t.href as Href })),
+    // What to do next comes only from the learner's own list (withStudy).
+    tips: [],
     picks: plan.picks,
     addable: plan.addable,
   };
@@ -84,21 +91,30 @@ export function planFromApi(api: Api, ctx: PlanContext): Plan {
 const FOCUS_MAX = 20;
 const FOCUS_TEXT_MAX = 200;
 const TEACHER_TASK = 'rec-';
-const LESSON_KINDS: readonly string[] = ['video', 'live_session'];
+const LESSON_KINDS: readonly string[] = ['video', 'live_session', 'lesson', 'recording'];
 
 function studyTitle(it: StudyItem): string {
-  return it.resource.pages ? `${it.resource.title}, pages ${it.resource.pages}` : it.resource.title;
+  const { title, pages } = it.resource;
+  if (!pages) return title;
+  return `${title}, ${/^\d+$/.test(pages) ? 'page' : 'pages'} ${pages}`;
+}
+
+/** Why the study is set; where its resource no longer opens for the learner, what to do instead. */
+function studyWhy(it: StudyItem): string {
+  if (it.resource.available !== false) return it.why;
+  const instead = it.fallback ? `Instead: ${it.fallback}` : `Ask ${it.teachers[0]?.name ?? 'your teacher'} what to use instead.`;
+  return `This isn’t open to you now. ${instead}`;
 }
 
 function studyTip(it: StudyItem): Tip {
   const action: Tip['action'] = LESSON_KINDS.includes(it.resource.kind) ? 'lesson' : it.purpose === 'consolidation' ? 'review' : 'practice';
   const when = `About ${it.effort_minutes} min${it.due_on ? `, due ${it.due_on}` : ''}.`;
-  return { id: it.id, title: studyTitle(it), sub: `${it.why} ${when}`, subject: it.subject, action, href: (it.resource.link || '/learn/plan') as Href };
+  return { id: it.id, title: studyTitle(it), sub: `${studyWhy(it)} ${when}`, subject: it.subject, action, href: (it.resource.link || '/learn/plan') as Href };
 }
 
 /**
- * Teachers' study tasks (/api/v1/learner/study-recommendations/) merged into the plan by their stable ids:
- * the ranked study leads What to Do Next ahead of Maple's own suggestions, and required work always joins the
+ * The learner's one list of next steps (/api/v1/learner/study-recommendations/) in their plan: what teachers set and
+ * what their own marked work suggests, in Maple's order, is What to Do Next, and required work always joins the
  * week's focus, even over a focus the learner saved, keeping their tick. A withdrawn task leaves the focus;
  * the learner's own items stay as they are.
  */
@@ -108,7 +124,6 @@ export function withStudy(plan: Plan, study: Study | undefined): Plan {
   const byId = new Map<string, StudyItem>();
   for (const it of ranked) if (!byId.has(it.id)) byId.set(it.id, it);
   const items = [...byId.values()];
-  const tips = [...items.map(studyTip), ...plan.tips.filter((t) => !byId.has(t.id))];
   const kept = plan.focus.filter((f) => !f.id.startsWith(TEACHER_TASK) || byId.has(f.id));
   const refreshed = kept.map((f) => {
     const it = byId.get(f.id);
@@ -117,7 +132,7 @@ export function withStudy(plan: Plan, study: Study | undefined): Plan {
   const missing = items
     .filter((it) => it.required && !kept.some((f) => f.id === it.id))
     .map((it) => ({ id: it.id, text: `${it.subject} · ${studyTitle(it)}`.slice(0, FOCUS_TEXT_MAX), done: false, href: (it.resource.link || '/learn/plan') as Href }));
-  return { ...plan, tips, focus: [...missing, ...refreshed].slice(0, FOCUS_MAX) };
+  return { ...plan, tips: items.map(studyTip), focus: [...missing, ...refreshed].slice(0, FOCUS_MAX) };
 }
 
 /** What the learner has in their plan, as usePlan keeps it. */

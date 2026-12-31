@@ -222,7 +222,7 @@ func (s *PostgresStore) paid(ctx context.Context, q *dbgen.Queries, p dbgen.Tuto
 			return err
 		}
 		return inbox.Notify(ctx, q, b.TutorID, inbox.Note{Kind: "tutoring", Title: "Homework Rescue now: " + b.Subject,
-			Body: out.LearnerName + " booked " + fmt.Sprint(b.Minutes) + " minutes with you, starting now. Open your room.", Link: "/teach"})
+			Body: out.LearnerName + " booked " + fmt.Sprint(b.Minutes) + " minutes with you, starting now. Open your room.", Link: "/teach-live"})
 	}
 	if err := q.SetBookingStatus(ctx, dbgen.SetBookingStatusParams{ID: b.ID, Status: statusRequested}); err != nil {
 		return fmt.Errorf("request: %w", err)

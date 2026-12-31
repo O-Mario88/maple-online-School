@@ -338,7 +338,7 @@ function makeStyles(t: Theme) {
       marginLeft: 'auto',
     },
     rowTitle: { ...Type.bodyStrong, color: t.text },
-    badge: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 3, alignSelf: 'flex-start' },
+    badge: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 3, alignSelf: 'flex-start', maxWidth: '100%' },
     badgeText: { ...Type.caption },
     button: {
       minHeight: ControlHeight.standard,
@@ -384,7 +384,7 @@ function makeStyles(t: Theme) {
       backgroundColor: Maple.surface,
     },
     inputFocus: { borderColor: Maple.blue, ...Platform.select({ web: { boxShadow: `0 0 0 3px ${Maple.blueSelected}` } as object, default: {} }) },
-    inputDisabled: { backgroundColor: Maple.disabledSurface, color: Maple.disabledText },
+    inputDisabled: { backgroundColor: Maple.disabledSurface, color: Maple.secondary },
     inputMultiline: { minHeight: 140 },
     error: { ...Type.small, color: t.danger },
     loading: { paddingVertical: Spacing.four, alignItems: 'center' },

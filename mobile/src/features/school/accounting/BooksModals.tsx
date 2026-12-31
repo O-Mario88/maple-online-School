@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 
 import { Icon } from '@/components/icon';
 import { Btn } from '@/features/portal/PortalParts';
-import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, WHITE } from '@/features/portal/tokens';
+import { BLUE, BODY, LINE, MUTED, NAVY, RED, WHITE } from '@/features/portal/tokens';
 
 import { type Account, ACCOUNT_TYPES, type AccountType, codeRange, entryTotals, type JournalLine, validateEntry } from './books';
 import { Maple } from '@/constants/maple';
@@ -22,7 +22,7 @@ function Frame({ visible, title, onClose, children, wide = false }: { visible: b
               <Icon name="close" size={22} color={NAVY} />
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
         </View>
@@ -239,7 +239,7 @@ export function EntryModal({
         <Text style={[styles.totalNum, styles.amount]}>{fmt(t.credit)}</Text>
         <View style={styles.removeCol} />
       </View>
-      <Text style={[styles.small, { color: t.balanced ? GREEN : RED }]}>{t.balanced ? 'Balanced. Ready to post.' : `Out of balance by ${fmt(Math.abs(t.debit - t.credit))}.`}</Text>
+      <Text style={[styles.small, { color: t.balanced ? Maple.successText : RED }]}>{t.balanced ? 'Balanced. Ready to post.' : `Out of balance by ${fmt(Math.abs(t.debit - t.credit))}.`}</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Actions onCancel={close} confirm="Post Entry" onConfirm={() => void save(true)} second={{ label: 'Save Draft', onPress: () => void save(false) }} />
     </Frame>

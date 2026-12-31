@@ -12,7 +12,7 @@ import { ui } from '@/features/learner/activity/page-style';
 import { LinkButton, PageButton, TextBox } from '@/features/learner/activity/parts';
 import type { IconName } from '@/lib/icons';
 
-import type { LineTool, SubmissionView, WorkingLine } from './marking-page';
+import { type LineTool, planText, type SubmissionView, type WorkingLine } from './marking-page';
 import { DataTable, Inner } from './marking-parts';
 import type { MarkingPageState } from './useMarkingPage';
 
@@ -109,7 +109,7 @@ export function SubmissionTab({ s, work, stacked }: { s: MarkingPageState; work:
       </Answer>
       <View style={ui.line} />
       <Answer label="Plan" stacked={stacked}>
-        {work.plan.why}
+        {planText(work.plan)}
       </Answer>
       <View style={ui.line} />
       <View style={ui.between}>

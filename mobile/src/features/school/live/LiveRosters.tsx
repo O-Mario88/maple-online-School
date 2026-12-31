@@ -8,6 +8,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button, EmptyState, ErrorText, Loading, Screen, useShell } from '@/components/ui';
 import { RosterDesk, type RosterLive, RosterPhone } from '@/features/school/admin/RosterViews';
+import { SchoolLearnersCard } from '@/features/school/admin/SchoolLearners';
 import { AdminDesk, AdminPhone, PageHead } from '@/features/school/kit/AdminKit';
 import { useMe } from '@/lib/auth/auth-context';
 import { saveCsv } from '@/lib/files/save-csv';
@@ -16,7 +17,9 @@ import { useUnreadCount } from '@/lib/inbox/queries';
 import { pickUpload } from '@/lib/pick-file';
 import { admissionsSchools, type SchoolRef } from '@/lib/roles';
 import { adminMe } from '@/lib/school/admin-me';
+import { badgeSheetHtml } from '@/lib/school/badge-sheet';
 import { claimCardsHtml } from '@/lib/school/claim-cards';
+import { type NewBadge, useSchoolLearners } from '@/lib/school/learners';
 import { audienceKey, errorsCsv, importHistory, rosterDesign, templateCsv } from '@/lib/school/roster-import';
 import { type Outcome, useRosterActions, useRosterPage } from '@/lib/school/roster-import-queries';
 import { toast } from '@/lib/toast';
@@ -35,11 +38,12 @@ const save = (name: string, csv: string, done: string) =>
     .then(() => toast(done))
     .catch(() => toast(SAVE_FAILED));
 const CLAIM_CARDS = 'parent-claim-cards.html';
+const BADGES = 'sign-in-badges.html';
 /** Where Maple is served, so a card's QR code opens its claim page: this site on the web, the configured one on phones. */
 const siteOrigin = () =>
   Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : (process.env.EXPO_PUBLIC_SITE_URL ?? '');
-const saveCards = (html: string, done: string) =>
-  saveFile(CLAIM_CARDS, new TextEncoder().encode(html).buffer as ArrayBuffer, 'text/html')
+const saveSheet = (name: string, html: string, done: string) =>
+  saveFile(name, new TextEncoder().encode(html).buffer as ArrayBuffer, 'text/html')
     .then((problem) => toast(problem ?? done))
     .catch(() => toast(SAVE_FAILED));
 /** A row's details under the names the import's fields go by, for editing it. */
@@ -61,6 +65,7 @@ function SchoolRosters({ school }: { school: SchoolRef }) {
   const unread = useUnreadCount();
   const page = useRosterPage(school.id);
   const act = useRosterActions(school.id);
+  const learners = useSchoolLearners(school.id);
   const [adding, setAdding] = useState<string | null>(null);
   const [editing, setEditing] = useState<RosterRow | null>(null);
   const design = useMemo(() => (page.data ? rosterDesign(page.data, new Date()) : null), [page.data]);
@@ -97,7 +102,7 @@ function SchoolRosters({ school }: { school: SchoolRef }) {
         void act.claimCodes(claimFrom, send, []).then(({ outcome, codes }) => {
           if (!outcome.ok || send === 'sms') return toast(outcome.detail);
           const html = claimCardsHtml(codes, { school: school.name, origin: siteOrigin() });
-          void saveCards(html, `${outcome.detail} Saved as ${CLAIM_CARDS}: open it to print the cards.`);
+          void saveSheet(CLAIM_CARDS, html, `${outcome.detail} Saved as ${CLAIM_CARDS}: open it to print the cards.`);
         });
       },
       downloadTemplate: (name) => {
@@ -134,11 +139,14 @@ function SchoolRosters({ school }: { school: SchoolRef }) {
   );
   if (design && live) {
     const a = { me: person, roster: design.roster };
+    const print = (badges: readonly NewBadge[]) =>
+      void saveSheet(BADGES, badgeSheetHtml(badges, { school: school.name, origin: siteOrigin() }), `Saved as ${BADGES}: open it to print. It holds PINs, so delete it once the badges are given out.`);
+    const card = <SchoolLearnersCard desk={learners} print={print} phone={!wide} />;
     // A new import starts the desk afresh (its audience and what is ticked); the phone keeps showing the file just
     // uploaded.
     return (
       <>
-        {wide ? <RosterDesk key={design.importId ?? 0} a={a} live={live} /> : <RosterPhone a={a} live={live} />}
+        {wide ? <RosterDesk key={design.importId ?? 0} a={a} live={live} learners={card} /> : <RosterPhone a={a} live={live} learners={card} />}
         {sheet}
       </>
     );

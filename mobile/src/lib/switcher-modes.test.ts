@@ -66,3 +66,26 @@ describe('the mode a portal starts in', () => {
     expect(startingMode(designed, 'learner')?.key).toBe('learner');
   });
 });
+
+describe("a learner's two kinds of work in the switcher (audit A77)", () => {
+  const school = { id: 32, name: 'Acceptance High School', level: 'S1' };
+
+  test('a learner with a school and subjects of their own chooses between them', () => {
+    const modes = modesFrom(['learner'], designed, undefined, { independent: true, own_study: true, schools: [school] });
+    expect(modes.map((m) => [m.key, m.title, m.tagline, m.learning])).toEqual([
+      ['learner:school', 'School work', 'Acceptance High School · S1', 'school'],
+      ['learner:personal', 'My own study', 'The subjects you chose and your own practice', 'personal'],
+    ]);
+    expect(startingMode(modes, 'learner')?.key).toBe('learner:school');
+  });
+
+  test('a school whose class is not known yet is only named, and two schools are both named', () => {
+    const [work] = modesFrom(['learner'], designed, undefined, { independent: true, own_study: true, schools: [school, { id: 33, name: 'Hill School', level: '' }] });
+    expect(work.tagline).toBe('Acceptance High School · S1, Hill School');
+  });
+
+  test('a learner with only one of the two keeps the one card', () => {
+    for (const learning of [{ independent: true, own_study: true, schools: [] }, { independent: true, own_study: false, schools: [school] }])
+      expect(modesFrom(['learner'], designed, undefined, learning).map((m) => m.title)).toEqual(['Learner Mode']);
+  });
+});

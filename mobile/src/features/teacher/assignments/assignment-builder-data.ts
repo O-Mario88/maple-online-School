@@ -5,6 +5,8 @@
 import { Maple } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 
+import { type Guidance, guidanceOf, NO_STEPS, type StepsChoice } from './learning-steps';
+
 export type AssessmentFormatKey =
   | 'homework'
   | 'quiz'
@@ -30,13 +32,20 @@ export interface RubricRow {
   readonly description: string;
   readonly weight: number;
   readonly levels: 3 | 4 | 5;
+  /** The learning outcome a mark on this line speaks for; without one the line only gives marks. */
+  readonly outcome_id?: number;
 }
 
 export interface AssignmentAttachment {
   readonly name: string;
   readonly meta: string;
+  /** The library item it is, or the web address of a link. */
+  readonly item?: string;
   readonly url?: string;
 }
+
+/** Two files can share a title, so an attachment is told apart by what it opens. */
+export const attachmentKey = (a: AssignmentAttachment): string => a.item ?? a.url ?? a.name;
 
 /** A class the teacher can set work for. A space and a school class can share an id, so `kind` is part of which it is. */
 export interface AssignableClass {
@@ -70,6 +79,31 @@ export function startingChoice(classes: readonly AssignableClass[]): AssignableC
   return classes.filter((c) => c.learnerIds.length > 0).slice(0, STARTING_CLASSES);
 }
 
+/** The classes work was set for, by the keys the form ticks them with. */
+export const savedClassKeys = (config: Partial<AssignmentBuilderConfig>): Record<string, boolean> =>
+  Object.fromEntries([...(config.class_ids ?? []).map((id) => `space-${id}`), ...(config.school_class_ids ?? []).map((id) => `school_class-${id}`)].map((key) => [key, true]));
+
+/** Work a teacher opened to change, as it was saved. */
+export interface SavedWork {
+  readonly id: number;
+  readonly standing: 'draft' | 'set' | 'withdrawn';
+  readonly type: AssessmentType;
+  readonly dueAt: string | null;
+  readonly config: Partial<AssignmentBuilderConfig>;
+}
+
+/** The curriculum chosen, or the saved one word for word while the choice is still the same. */
+export function curriculumToSend(chosen: CurriculumAlignmentRef | undefined, saved: CurriculumAlignmentRef | undefined, picked: { level: number | null; subject: number | null; topic: number | null; outcomes: readonly number[] }): CurriculumAlignmentRef | undefined {
+  if (!saved) return chosen;
+  const same =
+    picked.level === saved.class_level_id &&
+    picked.subject === saved.subject_id &&
+    picked.topic === (saved.topic_id ?? null) &&
+    picked.outcomes.length === saved.outcome_ids.length &&
+    picked.outcomes.every((id) => saved.outcome_ids.includes(id));
+  return same ? saved : chosen;
+}
+
 export const publishedLine = (title: string, learners: number, classes: number): string =>
   `Published “${title}” to ${studentsLabel(learners)} in ${classesLabel(classes)}.`;
 
@@ -86,6 +120,13 @@ export interface CurriculumAlignmentRef {
 }
 
 export interface RecentAssignmentItem {
+  /** Set work its teacher took back. It can be set again. */
+  readonly isWithdrawn?: boolean;
+  /** A past paper, set on a form of its own. */
+  readonly isPaper?: boolean;
+  /** The kind of work the server has it as, and how it was built. */
+  readonly type?: string;
+  readonly config?: Partial<AssignmentBuilderConfig>;
   readonly id: number;
   readonly title: string;
   readonly instructions: string;
@@ -114,6 +155,8 @@ export interface AssignmentBuilderConfig {
   readonly attachments: readonly AssignmentAttachment[];
   readonly rubric: readonly RubricRow[];
   readonly curriculum?: CurriculumAlignmentRef;
+  /** The learning steps; left out when the work asks for none. */
+  readonly guidance?: Guidance;
 }
 
 export function curriculumAlignmentLabel(c?: CurriculumAlignmentRef | null): string | null {
@@ -124,10 +167,12 @@ export function curriculumAlignmentLabel(c?: CurriculumAlignmentRef | null): str
   return parts.join(' · ');
 }
 
+export type AssessmentType = 'assignment' | 'quiz' | 'test' | 'exam' | 'exercise';
+
 export interface CreateAssignmentPayload {
   readonly title: string;
   readonly instructions: string;
-  readonly type: 'assignment' | 'quiz';
+  readonly type: AssessmentType;
   readonly max_score: string;
   readonly is_published: boolean;
   readonly due_at?: string;
@@ -203,6 +248,15 @@ export const ASSESSMENT_FORMATS: readonly AssessmentFormatOption[] = [
 
 export type DuePreset = 'tomorrow' | 'three_days' | 'one_week' | 'two_weeks' | 'none';
 export type DueTimeChoice = '17:00' | '23:59';
+/** `kept` is the time saved work already has. */
+export type DueChoice = DuePreset | 'kept';
+
+/** The due time saved work opens with: its own, unless it has passed and learners are yet to be given the work. */
+export function dueOf(saved: Pick<SavedWork, 'dueAt' | 'standing'> | undefined, now = new Date()): DueChoice {
+  if (!saved) return 'one_week';
+  if (saved.dueAt === null) return 'none';
+  return saved.standing === 'set' || Date.parse(saved.dueAt) > now.getTime() ? 'kept' : 'one_week';
+}
 
 export const DUE_PRESETS: readonly { key: DuePreset; label: string; days: number | null }[] = [
   { key: 'tomorrow', label: 'Tomorrow', days: 1 },
@@ -300,8 +354,17 @@ export function generateRubricFor(format: AssessmentFormatKey, requireViva: bool
   ];
 }
 
+/** The marks a line carries out of the work's whole, and the weight that gives a line its marks. */
+export const lineMarks = (weight: number, total: number): number => Math.round((total * weight) / 100);
+export const weightOfMarks = (marks: number, total: number): number => Math.round((marks / total) * 10000) / 100;
+
+/** The rubric with no line speaking for an outcome the work is no longer set on. */
+export function withOutcomes(rows: readonly RubricRow[], chosen: readonly number[]): RubricRow[] {
+  return rows.map((r) => (r.outcome_id !== undefined && !chosen.includes(r.outcome_id) ? { ...r, outcome_id: undefined } : r));
+}
+
 export function totalRubricWeight(rows: readonly RubricRow[]): number {
-  return rows.reduce((sum, r) => sum + r.weight, 0);
+  return Math.round(rows.reduce((sum, r) => sum + r.weight, 0) * 100) / 100;
 }
 
 /** Scales criteria proportionally so weights sum cleanly to 100%. */
@@ -367,6 +430,9 @@ export function buildAssignmentPayload(input: {
   attachments: readonly AssignmentAttachment[];
   rubric: readonly RubricRow[];
   curriculum?: CurriculumAlignmentRef;
+  steps?: StepsChoice;
+  /** The kind saved work already is; left out, its format says. */
+  type?: AssessmentType;
 }): { payload?: CreateAssignmentPayload; error?: string } {
   const title = input.title.trim();
   const instructions = input.instructions.trim();
@@ -386,11 +452,12 @@ export function buildAssignmentPayload(input: {
     return { error: 'Nobody has joined these classes yet. Share the join code, choose another class, or save this as a draft.' };
   }
 
+  const guidance = guidanceOf(input.steps ?? NO_STEPS);
   return {
     payload: {
       title,
       instructions,
-      type: apiTypeForFormat(input.format),
+      type: input.type ?? apiTypeForFormat(input.format),
       max_score: String(Math.round(input.maxScore)),
       is_published: input.isPublished,
       ...(input.dueAt ? { due_at: input.dueAt } : {}),
@@ -408,6 +475,7 @@ export function buildAssignmentPayload(input: {
         attachments: [...input.attachments],
         rubric: [...input.rubric],
         ...(input.curriculum ? { curriculum: input.curriculum } : {}),
+        ...(guidance ? { guidance } : {}),
       },
     },
   };

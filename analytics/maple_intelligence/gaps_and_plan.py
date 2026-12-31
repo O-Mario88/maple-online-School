@@ -119,7 +119,8 @@ def detect_learning_gaps(
                 )
             )
 
-        if r.status == MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE:
+        # Without a percentage the platform or the teacher still owes the evidence, which is no gap of the learner's.
+        if r.status == MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE and r.weighted_mastery_score is not None:
             gaps.append(
                 LearningGap(
                     gap_id=f"gap-ev-{r.skill_id}",
@@ -137,7 +138,9 @@ def detect_learning_gaps(
             )
             continue
 
-        if r.status in (MasteryStatus.GETTING_STARTED, MasteryStatus.FOUNDATIONAL, MasteryStatus.DEVELOPING):
+        if r.status in (MasteryStatus.GETTING_STARTED, MasteryStatus.FOUNDATIONAL, MasteryStatus.DEVELOPING) or (
+            r.status == MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE and r.missed_work
+        ):
             if weak_prereqs:
                 cat = GapCategory.FOUNDATIONAL_KNOWLEDGE
                 desc = f"Foundational prerequisite revision recommended ({', '.join(weak_prereqs)}) to strengthen {r.title}."
@@ -161,7 +164,7 @@ def detect_learning_gaps(
                     topic_id=r.topic_id,
                     topic_name=r.topic_name,
                     category=cat,
-                    severity="high" if (r.weighted_mastery_score or 0.0) < 50.0 else "medium",
+                    severity="high" if r.weighted_mastery_score is not None and r.weighted_mastery_score < 50.0 else "medium",
                     summary=desc,
                     supporting_evidence_ids=tuple(r.source_evidence_ids),
                     prerequisite_recommendations=tuple(weak_prereqs),
@@ -478,7 +481,12 @@ def generate_motivational_feedback(
 
     if not messages:
         awaiting = sum(r.assignments.awaiting_marking for r in results)
-        if awaiting > 0:
+        shown = sum(r.outcomes_demonstrated for r in results)
+        if shown > 0:
+            messages.append(f"Your marked work shows {shown} learning outcome{'s' if shown != 1 else ''} so far. Work on more topics builds verified mastery.")
+        elif any(r.score_so_far is not None for r in results):
+            messages.append("Your marked work so far shows on your Skill Tree. More marked work on each topic builds verified mastery.")
+        elif awaiting > 0:
             messages.append(
                 f"You have {awaiting} submitted assignment{'s' if awaiting != 1 else ''} awaiting teacher marking — keep practising independent exercises meanwhile."
             )

@@ -99,23 +99,25 @@ type AssignmentPayload struct {
 	IsRequired    bool     `json:"is_required"`
 	ValidlyMarked bool     `json:"validly_marked"`
 	AssessedAt    string   `json:"assessed_at,omitempty"`
+	OutcomeIDs    []string `json:"outcome_ids,omitempty"` // the outcomes it was on, so a teacher seeing them shown since closes the gap
 }
 
 // ExercisePayload is one normalized exercise attempt sent to Python.
 type ExercisePayload struct {
-	ExerciseID         string `json:"exercise_id"`
-	LearnerID          string `json:"learner_id"`
-	SkillID            string `json:"skill_id"`
-	SubjectKey         string `json:"subject_key"`
-	TopicID            string `json:"topic_id"`
-	QuestionsPresented int    `json:"questions_presented"`
-	QuestionsAnswered  int    `json:"questions_answered"`
-	CorrectResponses   int    `json:"correct_responses"`
-	Revision           int    `json:"revision"`
-	IsRequired         bool   `json:"is_required"`
-	IsIndependent      bool   `json:"is_independent"`
-	Completed          bool   `json:"completed"`
-	CompletedAt        string `json:"completed_at,omitempty"`
+	ExerciseID         string   `json:"exercise_id"`
+	LearnerID          string   `json:"learner_id"`
+	SkillID            string   `json:"skill_id"`
+	SubjectKey         string   `json:"subject_key"`
+	TopicID            string   `json:"topic_id"`
+	QuestionsPresented int      `json:"questions_presented"`
+	QuestionsAnswered  int      `json:"questions_answered"`
+	CorrectResponses   int      `json:"correct_responses"`
+	Revision           int      `json:"revision"`
+	IsRequired         bool     `json:"is_required"`
+	IsIndependent      bool     `json:"is_independent"`
+	Completed          bool     `json:"completed"`
+	CompletedAt        string   `json:"completed_at,omitempty"`
+	OutcomeIDs         []string `json:"outcome_ids,omitempty"`
 }
 
 // PastPaperPayload is one normalized past-paper attempt sent to Python.
@@ -146,6 +148,8 @@ type PracticalPayload struct {
 	SubjectKey      string `json:"subject_key"`
 	TopicID         string `json:"topic_id"`
 	Kind            string `json:"kind"`
+	OutcomeID       string `json:"outcome_id,omitempty"`
+	Level           string `json:"level,omitempty"`
 	TeacherVerified bool   `json:"teacher_verified"`
 	Demonstrated    bool   `json:"demonstrated"`
 	AssessedAt      string `json:"assessed_at,omitempty"`

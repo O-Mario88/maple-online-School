@@ -14,6 +14,7 @@ import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import {
   formatMinutes,
+  publishedWords,
   useCreateIntervention,
   useTeacherSupportCase,
 } from '@/lib/mastery/collaborative';
@@ -50,13 +51,14 @@ export function TeacherSupportCasePanel({ learnerId }: { learnerId?: number }) {
         objective: `Lift independent exercise & past-paper mastery in ${data.topic_name} to ≥75%.`,
         support_activities: actions,
         baseline_mastery_pct: data.topic_mastery_pct ?? 0,
-        parent_summary: `${data.learner_name} is engaging well with ${data.subject_name} lessons; additional guided practice has been assigned.`,
+        parent_summary: `${data.learner_name} has been given extra guided practice in ${data.subject_name}${data.topic_name ? `, on ${data.topic_name}` : ''}. Please ask them to show you what they are working on.`,
+        ...(data.topic_id ? { topic_id: data.topic_id } : {}),
       },
       {
-        onSuccess: () => {
+        onSuccess: (done) => {
           setAssigned(true);
           setSheetOpen(false);
-          toast(`Intervention assigned to ${data.learner_name} and synced to My Plan.`);
+          toast(publishedWords(data.learner_name, done));
         },
         onError: (e) => toast(e.message),
       },
@@ -139,6 +141,7 @@ export function TeacherSupportCasePanel({ learnerId }: { learnerId?: number }) {
             <Button
               label={create.isPending ? 'Assigning…' : 'Publish Intervention'}
               size="compact"
+              disabled={assigned || create.isPending}
               onPress={handleAssign}
             />
           </View>

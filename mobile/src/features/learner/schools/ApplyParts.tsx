@@ -67,7 +67,7 @@ function Options({ title, options, value, onPick, onClose }: { title: string; op
       <Pressable style={s.scrim} onPress={onClose} accessibilityLabel="Close">
         <View style={s.sheet}>
           <Text style={s.sheetTitle}>{title}</Text>
-          <ScrollView style={s.options}>
+          <ScrollView automaticallyAdjustKeyboardInsets style={s.options}>
             {options.map((o) => (
               <Pressable key={o} style={[s.option, o === value && s.optionOn]} onPress={() => onPick(o)} accessibilityRole="radio" accessibilityState={{ selected: o === value }}>
                 <Text style={[s.optionText, o === value && s.optionTextOn]}>{o}</Text>
@@ -131,7 +131,7 @@ export function DateField({ label, value, onChange, years, required, error, flex
   const col = (title: string, items: readonly { v: number; t: string }[], on: number, pick: (v: number) => void) => (
     <View style={s.dateCol}>
       <Text style={s.dateHead}>{title}</Text>
-      <ScrollView style={s.dateList}>
+      <ScrollView automaticallyAdjustKeyboardInsets style={s.dateList}>
         {items.map((i) => (
           <Pressable key={i.v} style={[s.dateItem, i.v === on && s.optionOn]} onPress={() => pick(i.v)} accessibilityRole="radio" accessibilityState={{ selected: i.v === on }}>
             <Text style={[s.optionText, i.v === on && s.optionTextOn]}>{i.t}</Text>

@@ -168,11 +168,13 @@ A reorganization is a visible change, so it needs approval before it is built.
   only in independent tutoring.
 - **The teacher's Study Squads (Edwin, 24 Dec 2026: "yes").** Study Squads sits after Classes and opens
   `/teach/squads`. It needs `classes.read` and is not a phone tab; the top bar and the phone's More show it as Squads
-  where its whole name does not fit. Real builds offer it once the Go API serves the page (`preview` until then).
+  where its whole name does not fit. Real builds offer it since he approved the page's screens on 25 Dec 2026.
 - A learner's school fees show only when they have a school context. Everything else in the learner menu is the
   same in both contexts.
 - **Two parents, two menus (Edwin, 18 Dec 2026).** A school learner's parent pays the school; an independent
-  learner's parent pays Maple. Which one a parent is follows the chosen child, as the API says
+  learner's parent pays Maple. That is about fees and menus: a school learner's own Maple plan is also paid by their
+  parent, from the parent's phone, when the school asks from School Onboarding or Rosters (Edwin, 31 Dec 2026). It adds
+  nothing to either menu. Which one a parent is follows the chosen child, as the API says
   (`parent_context.kind`). Every parent page, the parent home, the phone bar, More and the top bar's search draw
   that parent's menu. Each page keeps its own approved look (the white portal sidebar, or the home's navy one).
   Until the API answers, a page shows the sidebar it was drawn with.
@@ -190,7 +192,7 @@ A reorganization is a visible change, so it needs approval before it is built.
   them on `/teach-live`; learners join and enrol on `/learn/live`. The school menu's Lessons is `/admin/lessons`,
   where the school's leaders follow how lessons are going (Edwin, 21 Dec 2026): held and missed, punctuality,
   attendance and coverage. Nobody schedules or joins a lesson there. A teacher who
-  opens `/learn/live` is taken to `/teach-live`.
+  opens `/learn/live` is taken to Classes (`/teach/class-spaces`) (Edwin, 31 Dec 2026).
 - Lessons (`/learn/live`) is not in the parent menu, as the design has no such item. Parents reach live classes from
   the home page's quick links.
 - In the independent parent's menu, in a real build:

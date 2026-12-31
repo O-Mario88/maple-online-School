@@ -226,12 +226,12 @@ export function strandGroups(topics: readonly Topic[]): StrandGroup[] {
 
 export type TopicStatus = 'done' | 'partial' | 'none';
 
-/** Where the learner is on a topic, from the recorded lessons on it they attended. */
+/** Where the learner is on a topic, from the recorded lessons on it they attended and the work they did on it. */
 export function topicStatus(page: SubjectPage, topic: number): TopicStatus {
   const lessons = page.lessons.filter((l) => l.topic === topic);
   const done = lessons.filter((l) => l.done).length;
   if (lessons.length > 0 && done === lessons.length) return 'done';
-  return done > 0 ? 'partial' : 'none';
+  return done > 0 || page.topics.some((t) => t.id === topic && t.started) ? 'partial' : 'none';
 }
 
 export type ContinueTarget = { kind: 'item'; resource: SubjectResource; percent: number } | { kind: 'lesson'; lesson: SubjectLesson };

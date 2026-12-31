@@ -33,6 +33,9 @@ def classify_effort_vs_mastery(
     exercises_fully_passed: int,
     practical_required: bool = False,
     practical_verified: bool = True,
+    outcomes_to_revisit: int = 0,
+    topics_assessed: int = 0,
+    topics_total: int = 0,
 ) -> SupportProfile:
     """Guide support decisions by comparing effort and mastery without labeling children (§31–32)."""
     patterns: list[str] = []
@@ -40,9 +43,17 @@ def classify_effort_vs_mastery(
         return SupportProfile(
             situation="E",
             label="Insufficient assessment evidence",
-            interpretation="There is not enough reliable assessment evidence yet to place this learner into a support profile.",
+            interpretation=(
+                f"{topics_assessed} of {topics_total} topics {'has' if topics_assessed == 1 else 'have'} marked work so far. That is not enough to place this learner into a support profile."
+                if topics_assessed > 0
+                else "There is not enough reliable assessment evidence yet to place this learner into a support profile."
+            ),
             recommended_actions=(
-                "Complete an initial independent exercise or curriculum assignment to gather baseline evidence.",
+                "Set study for each learning outcome marked and not yet demonstrated, then assess it again."
+                if outcomes_to_revisit > 0
+                else "Set and mark work on more topics, so the profile rests on more than the ones marked so far."
+                if topics_assessed > 0
+                else "Complete an initial independent exercise or curriculum assignment to gather baseline evidence.",
                 "Avoid unsupported conclusions until qualifying assessment results are available.",
             ),
             detected_patterns=(),

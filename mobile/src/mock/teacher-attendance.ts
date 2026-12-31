@@ -246,6 +246,42 @@ export const attendanceRegister = {
       thumb: photos.teacherHome.live,
     },
   ] as RecordingChapter[],
+  review: {
+    questions: [
+      {
+        kind: 'vote' as const,
+        question: 'What are the factors of x² − 5x + 6?',
+        open: false,
+        answered: 3,
+        right: 2,
+        answers: [
+          { learner: 'st-1', name: 'Amina K.', answer: '(x − 2)(x − 3)' },
+          { learner: 'st-2', name: 'Daniel O.', answer: '(x − 1)(x − 6)' },
+          { learner: 'st-3', name: 'Grace A.', answer: '(x − 2)(x − 3)' },
+        ],
+      },
+      {
+        kind: 'exit' as const,
+        question: 'What is still unclear to you?',
+        open: false,
+        answered: 1,
+        right: null,
+        answers: [{ learner: 'st-3', name: 'Grace A.', answer: 'How to choose the two factors when c is negative.' }],
+      },
+    ],
+    resources: [{ title: 'Quadratic Equations worksheet', kind: 'pdf' }],
+    changes: [
+      {
+        learner: 'James T.',
+        from: 'Absent',
+        to: 'Partial',
+        reason: 'Technical Issue',
+        notes: 'Lost internet connection at 10:20 but rejoined at 10:40',
+        by: 'Sarah N.',
+        when: 'Thu, 29 Oct 2026, 11:10 AM',
+      },
+    ],
+  },
   reasonCodes: [
     'Technical Issue',
     'Power Outage',

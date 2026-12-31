@@ -472,7 +472,7 @@ func TestAccountingOverviewFromTheLedger(t *testing.T) {
 			t.Fatalf("post: %d %v", code, res)
 		}
 	}
-	today := time.Now()
+	today := time.Now().In(time.FixedZone("EAT", 3*3600)) // the books keep Uganda's days
 	post(today.Format("2006-01-02"), "1001", "4101", 600_000)
 	post(today.Format("2006-01-02"), "5205", "1001", 200_000)
 	post(today.AddDate(0, 0, -100).Format("2006-01-02"), "1001", "4101", 400_000)

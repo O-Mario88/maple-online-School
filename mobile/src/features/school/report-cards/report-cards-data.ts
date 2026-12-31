@@ -49,7 +49,7 @@ export function activityFromApi(activity: Page['activity'], now: Date = new Date
 }
 
 /** "Term 3 2026" → "Term 3, 2026", as the design names a term. */
-export function termLabel(term: { name: string; start: string } | null | undefined): string {
+export function termLabel(term: { name: string; start: string; year?: number } | null | undefined): string {
   if (!term) return '';
   const { term: name, year } = termParts(term);
   return `${name}, ${year}`;
@@ -76,7 +76,7 @@ export function cardView(card: Card, { absolute, origin }: { absolute: (u: strin
       ['Student Name:', card.learner.name],
       ['Admission No:', card.learner.admission || NONE],
       ['Class:', card.class],
-      ['Term:', termLabel({ name: card.term, start: `${card.year}-01-01` })],
+      ['Term:', termLabel({ name: card.term, start: '', year: card.year })],
     ],
     rows: card.subjects.map((s) => [s.name, String(s.mark), s.grade, s.comment]),
     average: [card.subjects.length ? String(card.average) : NONE, card.grade || NONE],
@@ -99,7 +99,7 @@ export const STEPS = [
 ];
 export const TABS = ['Marks Entry', 'Moderation', 'Approval', 'Publish', 'Learning Passport'];
 export const MODERATION: { title: string; body: string; status: string; tone: Tone; icon: IconName; iconTone: Tone }[] = [
-  { title: STEP_TITLE.moderation, body: 'Adjust marks and add remarks', status: 'In Progress', tone: 'blue', icon: 'check', iconTone: 'green' },
+  { title: STEP_TITLE.moderation, body: 'Adjust marks and add remarks', status: 'In Progress', tone: 'blue', icon: 'alert', iconTone: 'orange' },
   { title: STEP_TITLE.class_teacher, body: 'Confirm all marks', status: 'Pending', tone: 'orange', icon: 'alert', iconTone: 'orange' },
   { title: STEP_TITLE.head_teacher, body: 'Final review and sign-off', status: 'Pending', tone: 'orange', icon: 'alert', iconTone: 'orange' },
 ];

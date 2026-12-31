@@ -11,6 +11,8 @@ export interface WorkItem {
   feedback?: string | null;
   /** When it is due (ISO time), or null for open-ended work. */
   dueAt: string | null;
+  /** Where it opens when it isn't an assignment, which has its own page. */
+  link?: string;
 }
 
 const ORDER: Record<WorkState, number> = { todo: 0, submitted: 1, graded: 2 };

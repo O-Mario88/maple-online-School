@@ -153,6 +153,15 @@ class TestEffortInterventionParentInstitution(unittest.TestCase):
     def test_s31_effort_vs_mastery_situations(self) -> None:
         # Situation E: Insufficient evidence never placed in A..D
         self.assertEqual(classify_effort_vs_mastery(None, 0.0, 400, 5, 0, 0).situation, "E")
+        # Work already marked is not asked for again as a first exercise: the outcomes it missed come first.
+        marked = classify_effort_vs_mastery(None, 7.1, 0, 0, 0, 0, outcomes_to_revisit=1)
+        self.assertEqual(marked.situation, "E")
+        self.assertIn("marked and not yet demonstrated", marked.recommended_actions[0])
+        # Nor is a learner with good marks on two topics told that nothing has been assessed (audit A09).
+        good = classify_effort_vs_mastery(75.0, 14.3, 0, 0, 1, 0, topics_assessed=2, topics_total=14)
+        self.assertEqual(good.situation, "E")
+        self.assertIn("2 of 14 topics have marked work", good.interpretation)
+        self.assertNotIn("initial", good.recommended_actions[0])
         # Situation B: Physics case — 6h20m (380m), 5/5 videos, 48% mastery -> targeted teacher support!
         b = classify_effort_vs_mastery(48.0, 80.0, 380.0, 5, 5, 2)
         self.assertEqual(b.situation, "B")

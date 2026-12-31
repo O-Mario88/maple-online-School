@@ -31,6 +31,20 @@ type retryOutcome struct {
 	amount  int64  // UGX asked for
 }
 
+// schoolAsks is why Maple doesn't charge a parent again itself: their child's school does.
+const schoolAsks = "school_asks"
+
+// paidAbroad is whether a learner's plan was last paid for in money other than Uganda shillings.
+func paidAbroad(ctx context.Context, tx pgx.Tx, subscription int64) (bool, error) {
+	var abroad bool
+	err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT o.currency <> $2 FROM access_pass_orders o JOIN access_subscriptions s ON s.user_id = o.learner_id AND s.payer = 'learner'
+		WHERE s.id = $1 AND o.status = 'paid' ORDER BY o.id DESC LIMIT 1), false)`, subscription, ugx).Scan(&abroad)
+	if err != nil {
+		return false, fmt.Errorf("the money a plan was paid in: %w", err)
+	}
+	return abroad, nil
+}
+
 // retryPayment suspends the subscription after three failed retries, or asks its provider to collect the cycle again.
 func (h *Handler) retryPayment(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, x dbgen.LockCommandSubscriptionRow, s Subscription, today time.Time) (retryOutcome, error) {
 	if s.Status != statusPastDue {
@@ -49,6 +63,14 @@ func (h *Handler) retryPayment(ctx context.Context, tx pgx.Tx, q *dbgen.Queries,
 	}
 	if waiting {
 		return retryOutcome{}, refused{http.StatusConflict, "retry_pending", fmt.Sprintf("A retry for %s is already waiting for the provider.", s.Name)}
+	}
+	// A parent who paid in their own country's money is asked again by their child's school, at that country's price.
+	abroad, err := paidAbroad(ctx, tx, x.ID)
+	if err != nil {
+		return retryOutcome{}, err
+	}
+	if abroad {
+		return retryOutcome{}, refused{http.StatusConflict, schoolAsks, fmt.Sprintf("%s's school asks the parent to pay again, from Rosters.", s.Name)}
 	}
 	if s, err = takeScheduledChange(ctx, tx, q, x, s, today); err != nil {
 		return retryOutcome{}, err
@@ -195,6 +217,9 @@ func (h *Handler) retrySubscriptions(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 			done, err := h.retryPayment(r.Context(), tx, q, x, s, today)
+			if no := (refused{}); errors.As(err, &no) && no.code == schoolAsks {
+				continue
+			}
 			if err != nil {
 				return err
 			}

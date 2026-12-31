@@ -182,6 +182,10 @@ func TestTheLearnersActivitiesInALessonAreKept(t *testing.T) {
 	if code, b := v.w.Call(v.learner, http.MethodPost, path+"check/", map[string]any{"choice": 2}); code != http.StatusOK || b["correct"] != true || b["note"] != "Half of 10 is 5, and 5² = 25." {
 		t.Errorf("the right answer = %d %v", code, b)
 	}
+	var first bool
+	if err := v.w.Pool.QueryRow(t.Context(), `SELECT first_correct FROM lesson_quick_check_answers WHERE user_id = $1`, v.learner).Scan(&first); err != nil || first {
+		t.Errorf("the first answer is kept as it was, wrong: %t %v", first, err)
+	}
 	if code, _ := v.w.Call(v.learner, http.MethodPost, path+"check/", map[string]any{"choice": 4}); code != http.StatusBadRequest {
 		t.Errorf("an option there isn't = %d", code)
 	}
@@ -281,5 +285,134 @@ func TestALearnerSavesALessonForLaterFromItsPage(t *testing.T) {
 	}
 	if _, body := v.page(v.learner, q); body["saved"] != false {
 		t.Errorf("unsaved: %v", body["saved"])
+	}
+}
+
+// exercise stores a published exercise on the lesson's topic with one question: the school's, or Maple's with school 0.
+func (v lessonWorld) exercise(title string, school int64, lesson any) int64 {
+	v.w.T.Helper()
+	origin, owner := "maple", any(nil)
+	if school != 0 {
+		origin, owner = "school", school
+	}
+	id := v.scalar(`INSERT INTO exercises (title, curriculum_version_id, class_level_id, subject_id, topic_id, difficulty, origin, institution_id, status, published_at, lesson_id)
+		SELECT $1::text, (SELECT id FROM curriculum_curriculumversion ORDER BY id LIMIT 1), t.class_level_id, t.subject_id, t.id, 'standard', $3::text, $4::bigint, 'published', now(), $5::bigint
+		FROM curriculum_topic t WHERE t.id = $2 RETURNING id`, title, v.topic, origin, owner, lesson)
+	v.exec(`INSERT INTO exercise_questions (exercise_id, position, type, prompt, options, answer, marks) VALUES ($1, 1, 'multiple_choice', 'Half of 10?', ARRAY['5', '2'], 0, 1)`, id)
+	v.w.T.Cleanup(func() {
+		_, _ = v.w.Pool.Exec(context.Background(), `DELETE FROM exercises WHERE id = $1`, id)
+	})
+	return id
+}
+
+func (v lessonWorld) tried(exercise int64) {
+	v.exec(`INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, score, max_score, checked) VALUES ($1, $2, '{}', '[]', 1, 1, true)`, exercise, v.learner)
+}
+
+func exercisesOf(body map[string]any) []map[string]any {
+	out := []map[string]any{}
+	for _, e := range body["exercises"].([]any) {
+		out = append(out, e.(map[string]any))
+	}
+	return out
+}
+
+func TestALessonIsFollowedByTheExerciseItsTeacherPlacedThere(t *testing.T) {
+	v := newLessonWorld(t)
+	school := v.scalar(`SELECT institution_id FROM classes_class WHERE id = $1`, v.class)
+	query := fmt.Sprintf("?id=%d", v.lesson)
+	if _, body := v.page(v.learner, query); len(exercisesOf(body)) != 0 {
+		t.Fatalf("a lesson with no exercise shows %v", body["exercises"])
+	} else if _, asked := activities(body)["exercise"]; asked {
+		t.Error("the progress asks for an exercise there isn't")
+	}
+
+	onTopic := v.exercise("On the sub-topic", 0, nil)
+	_, body := v.page(v.learner, query)
+	if got := exercisesOf(body); len(got) != 1 || testkit.ID(got[0]) != onTopic {
+		t.Fatalf("without one of its own the lesson shows %v, not its sub-topic's", got)
+	}
+
+	first := v.exercise("After the lesson", school, v.lesson)
+	second := v.exercise("After the lesson, harder", school, v.lesson)
+	v.exercise("After the next lesson", school, v.next)
+	_, body = v.page(v.learner, query)
+	got := exercisesOf(body)
+	if len(got) != 2 || testkit.ID(got[0]) != first || testkit.ID(got[1]) != second {
+		t.Fatalf("the lesson shows %v, not the two placed after it", got)
+	}
+	if got[0]["subject_key"] != fmt.Sprintf("class-%d", v.class) || got[0]["questions"] != float64(1) || got[0]["best"] != nil || got[0]["attempts"] != float64(0) {
+		t.Errorf("the exercise reads %v", got[0])
+	}
+	if done := activities(body)["exercise"]; done {
+		t.Error("the exercise reads as done before it is tried")
+	}
+
+	v.tried(first)
+	if _, body = v.page(v.learner, query); activities(body)["exercise"] {
+		t.Error("one of two exercises finishes them")
+	}
+	v.tried(second)
+	_, body = v.page(v.learner, query)
+	if got := exercisesOf(body); !activities(body)["exercise"] || got[0]["best"] != float64(100) {
+		t.Errorf("both tried reads %v with activities %v", got, activities(body))
+	}
+}
+
+// Acceptance audit A52: a lesson had no way to the lessons before and after it, and the one it offered was the class's
+// next by date, not the course's next.
+func TestALessonKnowsItsPlaceInTheCourse(t *testing.T) {
+	v := newLessonWorld(t)
+	early := v.scalar(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) SELECT 'Numbers', 0, class_level_id, subject_id FROM curriculum_topic WHERE id = $1 RETURNING id`, v.topic)
+	first := v.scalar(`INSERT INTO lessons_lesson (title, access_mode, scheduled_at, created_at, parent_class_id, topic_id) VALUES ('Whole numbers', 'published', now() + interval '9 days', now(), $1, $2) RETURNING id`, v.class, early)
+	last := v.scalar(`INSERT INTO lessons_lesson (title, access_mode, scheduled_at, created_at, parent_class_id) VALUES ('Revision', 'published', now() - interval '30 days', now(), $1) RETURNING id`, v.class)
+	v.exec(`INSERT INTO lessons_lesson (title, access_mode, scheduled_at, created_at, parent_class_id) VALUES ('A draft', 'draft', now(), now(), $1)`, v.class)
+	t.Cleanup(func() {
+		_, _ = v.w.Pool.Exec(context.Background(), `UPDATE lessons_lesson SET topic_id = NULL WHERE topic_id = $1`, early)
+		_, _ = v.w.Pool.Exec(context.Background(), `DELETE FROM curriculum_topic WHERE id = $1`, early)
+	})
+	order := []int64{first, v.lesson, v.next, last}
+	for i, id := range order {
+		_, body := v.page(v.learner, fmt.Sprintf("?id=%d", id))
+		in := body["in_course"].(map[string]any)
+		if in["n"] != float64(i+1) || in["of"] != float64(len(order)) || in["class"] != float64(v.class) || in["title"] == "" {
+			t.Errorf("lesson %d of the course: %v", i+1, in)
+		}
+		if i > 0 && testkit.ID(in["previous"].(map[string]any)) != order[i-1] || i == 0 && in["previous"] != nil {
+			t.Errorf("before lesson %d: %v", i+1, in["previous"])
+		}
+		if i+1 < len(order) && (testkit.ID(in["next"].(map[string]any)) != order[i+1] || testkit.ID(body["next"].(map[string]any)) != order[i+1]) {
+			t.Errorf("after lesson %d: %v %v", i+1, in["next"], body["next"])
+		}
+		if i+1 == len(order) && (in["next"] != nil || body["next"] != nil) {
+			t.Errorf("nothing follows the last: %v %v", in["next"], body["next"])
+		}
+	}
+}
+
+// Acceptance audit A51: a video that could not load said nothing.
+func TestALearnerTellsTheirTeacherAVideoWontPlay(t *testing.T) {
+	v := newLessonWorld(t)
+	path := fmt.Sprintf("/api/v1/learner/lesson/%d/video-fault/", v.lesson)
+	outsider := v.w.Person("student", "", 0)
+	if code, _ := v.w.Call(outsider, http.MethodPost, path, map[string]any{"seconds": 100}); code != http.StatusNotFound {
+		t.Errorf("a learner outside the class = %d", code)
+	}
+	if code, _ := v.w.Call(v.learner, http.MethodPost, path, map[string]any{"seconds": -1}); code != http.StatusBadRequest {
+		t.Errorf("a place before the start = %d", code)
+	}
+	code, body := v.w.Call(v.learner, http.MethodPost, path, map[string]any{"seconds": 100})
+	if code != http.StatusCreated {
+		t.Fatalf("tell the teacher = %d %v", code, body)
+	}
+	t.Cleanup(func() {
+		_, _ = v.w.Pool.Exec(context.Background(), `DELETE FROM msg_threads WHERE staff_id = $1`, v.teacher)
+	})
+	if n := v.scalar(`SELECT count(*) FROM msg_threads t JOIN msg_messages m ON m.thread_id = t.id
+		WHERE t.staff_id = $1 AND t.student_id = $2 AND m.body = 'The video in “Completing the square” won’t play for me. I was at 1:40.'`, v.teacher, v.learner); n != 1 {
+		t.Errorf("the teacher's message: %d", n)
+	}
+	if v.w.Notes(v.teacher, "message") != 1 {
+		t.Error("the teacher is told once")
 	}
 }

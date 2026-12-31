@@ -134,9 +134,9 @@ func readCurrentPass(ctx context.Context, tx pgx.Tx, learner int64) (currentPass
 	return c, nil
 }
 
-// paidAfter is whether the pass is paid beyond today.
-func (c currentPass) paidAfter(today time.Time) bool {
-	return c.hasPass && c.paidUntil.Valid && c.paidUntil.Time.After(today)
+// stillPaid is whether the pass is paid for today: its last paid day counts, as it does everywhere the plan is read.
+func (c currentPass) stillPaid(today time.Time) bool {
+	return c.hasPass && c.paidUntil.Valid && !c.paidUntil.Time.Before(today)
 }
 
 // orderPass records a pass to collect, or schedules a cheaper one for the renewal date.
@@ -161,7 +161,7 @@ func (h *Handler) orderPass(ctx context.Context, tx pgx.Tx, learner int64, in pa
 	if err != nil {
 		return passOrder{}, err
 	}
-	if current.paidAfter(h.today()) && plan.MonthlyMinor < current.monthly {
+	if current.stillPaid(h.today()) && plan.MonthlyMinor < current.monthly {
 		if _, err := tx.Exec(ctx, `UPDATE access_subscriptions SET next_plan_id = $2, next_billing = $3, updated_at = now() WHERE id = $1`,
 			current.id, in.Plan, in.Billing); err != nil {
 			return passOrder{}, fmt.Errorf("schedule the cheaper pass: %w", err)
@@ -187,16 +187,19 @@ func (h *Handler) failOrder(ctx context.Context, id int64, reason string) {
 type storedOrder struct {
 	id, learner, amount          int64
 	plan, billing, method, phone string
-	status                       string
+	status, currency             string
+	minor                        int64
+	school                       pgtype.Int8
 }
 
 // confirmPass settles a provider's signed confirmation of a learner's pass. It answers false for a reference that
 // isn't a pass order, and changes nothing for one already settled.
 func (h *Handler) confirmPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, provider, ref string, ok bool, amount int64, currency, reason string) (bool, error) {
 	var o storedOrder
-	err := tx.QueryRow(ctx, `SELECT id, learner_id, amount_ugx, plan_id, billing, method, phone, status FROM access_pass_orders
-		WHERE provider = $1 AND provider_reference = $2 FOR UPDATE`, provider, ref).
-		Scan(&o.id, &o.learner, &o.amount, &o.plan, &o.billing, &o.method, &o.phone, &o.status)
+	err := tx.QueryRow(ctx, `SELECT id, learner_id, amount_ugx, plan_id, billing, method, phone, status,
+		currency, COALESCE(amount_minor, amount_ugx * $3), school_id FROM access_pass_orders
+		WHERE provider = $1 AND provider_reference = $2 FOR UPDATE`, provider, ref, accessMinorPerUGX).
+		Scan(&o.id, &o.learner, &o.amount, &o.plan, &o.billing, &o.method, &o.phone, &o.status, &o.currency, &o.minor, &o.school)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -209,16 +212,30 @@ func (h *Handler) confirmPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, 
 	if !ok {
 		_, err := tx.Exec(ctx, `UPDATE access_pass_orders SET status = 'failed', reason = $2, settled_at = now() WHERE id = $1`,
 			o.id, nonEmpty(reason, "The payment didn't go through."))
-		return true, err
+		if err != nil {
+			return true, fmt.Errorf("fail the pass order: %w", err)
+		}
+		return true, tellPlanNotPaid(ctx, tx, q, o)
 	}
-	if amount != o.amount*accessMinorPerUGX || !strings.EqualFold(currency, accessCurrency) {
+	if amount != o.minor || !strings.EqualFold(currency, o.currency) {
 		return true, finance.ErrMismatch
 	}
 	return true, h.grantPass(ctx, tx, q, o, provider, ref)
 }
 
-// grantPass makes a paid order the learner's pass, from today or from the end of the days already paid for, and
-// records the payment in Maple's payments and books.
+// trialStart is the day a learner's free month started: the day they joined, unless their subscription says otherwise.
+func trialStart(ctx context.Context, tx pgx.Tx, learner int64) (time.Time, error) {
+	var day time.Time
+	err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT trial_start FROM access_subscriptions WHERE payer = 'learner' AND user_id = u.id),
+		(u.date_joined AT TIME ZONE 'Africa/Kampala')::date) FROM accounts_user u WHERE u.id = $1`, learner).Scan(&day)
+	if err != nil {
+		return day, fmt.Errorf("the learner's free month: %w", err)
+	}
+	return day, nil
+}
+
+// grantPass makes a paid order the learner's pass, from the end of the free month, from the end of the days already
+// paid for, or from today, and records the payment in Maple's payments and books.
 func (h *Handler) grantPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, o storedOrder, provider, ref string) error {
 	plan, err := q.CommandPlanPrice(ctx, o.plan)
 	if err != nil {
@@ -229,8 +246,15 @@ func (h *Handler) grantPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, o 
 		return err
 	}
 	today := h.today()
+	trial, err := trialStart(ctx, tx, o.learner)
+	if err != nil {
+		return err
+	}
 	start := today
-	if current.paidAfter(today) {
+	if ends := access.TrialEnd(trial); ends.After(start) {
+		start = ends
+	}
+	if current.stillPaid(today) {
 		start = current.paidUntil.Time
 	}
 	paid := start.AddDate(0, access.CycleMonths(o.billing), 0)
@@ -240,7 +264,7 @@ func (h *Handler) grantPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, o 
 		return fmt.Errorf("give the learner the pass: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `UPDATE access_subscriptions SET reference = COALESCE(NULLIF(reference, ''), $2), pay_method = $3,
-		pay_phone = $4, next_plan_id = NULL, next_billing = NULL WHERE id = $1`, id, fmt.Sprintf(learnerReference, id), o.method, o.phone); err != nil {
+		pay_phone = $4, trial_start = $5, next_plan_id = NULL, next_billing = NULL WHERE id = $1`, id, fmt.Sprintf(learnerReference, id), o.method, o.phone, pgDate(trial)); err != nil {
 		return fmt.Errorf("keep how the pass is paid: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `UPDATE access_pass_orders SET status = 'paid', settled_at = now() WHERE id = $1`, o.id); err != nil {
@@ -254,7 +278,7 @@ func (h *Handler) grantPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, o 
 	if err != nil {
 		return err
 	}
-	if err := h.recordPassPayment(ctx, q, x, s, provider, ref, o.amount); err != nil {
+	if err := h.recordPassPayment(ctx, q, x, s, provider, ref, o); err != nil {
 		return err
 	}
 	if err := postSubscriptionPayment(ctx, tx, x, s, provider, ref, o.amount, h.now()); err != nil {
@@ -264,11 +288,14 @@ func (h *Handler) grantPass(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, o 
 	if !current.hasPass || current.monthly != plan.MonthlyMinor {
 		kind = "upgrade"
 	}
+	if err := tellPlanPaid(ctx, tx, q, o.learner, plan.Name, paid); err != nil {
+		return err
+	}
 	return subscriptionEvent(ctx, q, id, kind, o.amount, fmt.Sprintf("%s paid for a %s %s pass", s.Name, strings.ToLower(o.billing), plan.Name))
 }
 
 // recordPassPayment adds a learner's pass to Maple's payments.
-func (h *Handler) recordPassPayment(ctx context.Context, q *dbgen.Queries, x dbgen.LockCommandSubscriptionRow, s Subscription, gateway, gatewayRef string, amount int64) error {
+func (h *Handler) recordPassPayment(ctx context.Context, q *dbgen.Queries, x dbgen.LockCommandSubscriptionRow, s Subscription, gateway, gatewayRef string, o storedOrder) error {
 	email, err := billingEmail(ctx, q, x)
 	if err != nil {
 		return err
@@ -281,7 +308,8 @@ func (h *Handler) recordPassPayment(ctx context.Context, q *dbgen.Queries, x dbg
 		Reference: ref, At: pgtype.Timestamptz{Time: h.now(), Valid: true}, Customer: x.Name, CustomerKind: "Learner", CustomerRef: s.Reference,
 		Email: email, Type: "Subscription", Provider: nonEmpty(methodProvider[x.PayMethod], "Card"), Gateway: gateway,
 		GatewayRef: pgtype.Text{String: gatewayRef, Valid: true}, Method: x.PayMethod, Phone: x.PayPhone,
-		AmountUgx: amount, Status: txnSuccessful, SubscriptionID: pgtype.Int8{Int64: x.ID, Valid: true},
+		AmountUgx: o.amount, Status: txnSuccessful, SubscriptionID: pgtype.Int8{Int64: x.ID, Valid: true},
+		ChargedCurrency: pgtype.Text{String: o.currency, Valid: true}, ChargedMinor: pgtype.Int8{Int64: o.minor, Valid: true},
 	})
 	if err != nil {
 		return fmt.Errorf("add the pass to Maple's payments: %w", err)

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { Maple, MarkTile, Radii, Space, TypeScale } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 
 import { RubricSheet } from './RubricSheet';
@@ -11,11 +11,11 @@ import { SendWork } from './SendWork';
 import type { Workspace } from './useWorkspace';
 import { card } from './work-style';
 import { WorkButton } from './WorkButton';
-import { clockText, type PageTab, sizeText, tabFor, type WorkFile, type WorkTab } from './workspace';
+import { clockText, type PageTab, sizeText, tabFor, takesViva, type WorkFile, type WorkTab } from './workspace';
 
 const STATES = {
   due: { label: 'Not started', color: Maple.navy, background: Maple.blueSelected },
-  draft: { label: 'Draft', color: Maple.warningText, background: Maple.goldSoft },
+  draft: { label: 'Draft', color: MarkTile.gold.fg, background: Maple.goldSoft },
   submitted: { label: 'Submitted', color: Maple.successText, background: Maple.successSoft },
   graded: { label: 'Marked', color: Maple.successText, background: Maple.successSoft },
 } as const;
@@ -57,7 +57,7 @@ export function ChecklistCard({ s, tab, onTab, onWork }: SideProps & { tab: Page
       </View>
       {work.editable ? (
         <View style={[card.line, styles.buttons]}>
-          <WorkButton label={recorded ? 'Record viva again' : 'Record viva'} icon="mic" onPress={() => onWork('viva')} />
+          {takesViva(work) ? <WorkButton label={recorded ? 'Record viva again' : 'Record viva'} icon="mic" onPress={() => onWork('viva')} /> : null}
           {tab === 'submit' ? <SendWork s={s} /> : <WorkButton label="Submit assignment" icon="uploadTray" disabled={!s.canSubmit} onPress={() => onTab('submit')} />}
         </View>
       ) : null}
@@ -128,7 +128,7 @@ export function DetailsCard({ s }: { s: Workspace }) {
         <Detail icon="book" label={work.assessment_label} value={<Icon name="arrowRight" size={20} color={Maple.navy} />} />
       </Pressable>
       {work.weight ? <Detail icon="balance" label="Weight" value={work.weight} /> : null}
-      <RubricSheet visible={rubric} title={work.assessment_label} onClose={() => setRubric(false)} />
+      <RubricSheet visible={rubric} title={work.assessment_label} rubric={work.rubric} onClose={() => setRubric(false)} />
     </View>
   );
 }

@@ -92,7 +92,7 @@ SELECT l.id::bigint AS learner_id,
                            AND (EXISTS (SELECT 1 FROM classes_classenrollment e
                                         WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active' AND e.student_id = l.id)
                                 OR EXISTS (SELECT 1 FROM teacher_class_space_members m WHERE m.space_id = t.space_id AND m.student_id = l.id)))
-             AND NOT EXISTS (SELECT 1 FROM assessments_submission b WHERE b.assessment_id = a.id AND b.student_id = l.id AND b.submitted_at IS NOT NULL))
+             AND NOT EXISTS (SELECT 1 FROM assessments_submission b WHERE b.assessment_id = a.id AND b.student_id = l.id AND b.submitted_at IS NOT NULL AND b.status <> 'returned'))
         + (SELECT count(*) FROM study_recommendation_recipients rr JOIN study_recommendations r ON r.id = rr.recommendation_id
            WHERE rr.learner_id = l.id AND r.status = 'active' AND rr.state IN ('assigned', 'started', 'blocked')))::int AS pieces
 FROM unnest(sqlc.arg(learner_ids)::bigint[]) AS l(id);

@@ -1,4 +1,5 @@
 /** Academic Structure › the leadership parts in real builds: each read from the Go API, with the sheets they open. */
+import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 
 import { ArrangementsSheet } from '@/features/school/live/ArrangementsSheet';
@@ -42,7 +43,13 @@ export function useLiveLeadership(school: number): LiveLeadership {
   const arranges = accommodationSchools(me.data?.memberships ?? []).some((s) => s.id === school);
   const accommodations = useSchoolAccommodations(school, arranges);
   const [sheet, setSheet] = useState<Sheet>(null);
-  const close = () => setSheet(null);
+  // The school home's Learner arrangements row opens them straight away (?open=arrangements, audit A97).
+  const { open } = useLocalSearchParams<{ open?: string }>();
+  const asked = open === 'arrangements';
+  const close = () => {
+    setSheet(null);
+    if (asked) router.setParams({ open: undefined });
+  };
   const parts = [
     { name: 'curriculum delivery', query: delivery },
     { name: 'the Academic Intelligence Centre', query: intelligence },
@@ -67,7 +74,7 @@ export function useLiveLeadership(school: number): LiveLeadership {
     sheets: (
       <>
         <DeliverySheet visible={classId > 0} onClose={close} school={school} classId={classId} />
-        {arranges ? <ArrangementsSheet key={arranging ?? 0} visible={arranging !== undefined} onClose={close} school={school} subject={arranging} /> : null}
+        {arranges ? <ArrangementsSheet key={arranging ?? 0} visible={arranging !== undefined || asked} onClose={close} school={school} subject={arranging} /> : null}
         {runsProgramme ? <ProgrammeSheet visible={sheet === 'programme'} onClose={close} school={school} /> : null}
         {runsProgramme ? <CounsellingSheet visible={sheet === 'counselling'} onClose={close} school={school} /> : null}
       </>

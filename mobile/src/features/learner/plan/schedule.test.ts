@@ -1,5 +1,6 @@
 import {
   calendarFileName,
+  dayLabel,
   dayTotal,
   focusLabel,
   formatMinutes,
@@ -50,6 +51,17 @@ describe('My Plan goals and schedule', () => {
     expect(formatMinutes(75)).toBe('1h 15m');
     expect(formatMinutes(45)).toBe('45m');
     expect(formatMinutes(120)).toBe('2h 00m');
+  });
+
+  test('a day at school is not a rest day, and its lessons are not study time', () => {
+    const lesson = { day: 'Wed', start: '08:00', end: '08:40', subject: 'Mathematics', topic: 'S1', kind: 'lesson' as const };
+    const week = [...S, lesson, { ...lesson, day: 'Mon' }];
+    expect(dayTotal(week, 'Wed')).toBe(0);
+    expect(dayLabel(week, 'Wed')).toBe('1 lesson');
+    expect(dayLabel([...week, { ...lesson, start: '09:00', end: '09:40' }], 'Wed')).toBe('2 lessons');
+    expect(dayLabel(week, 'Mon')).toBe('1h 15m');
+    expect(dayLabel(week, 'Sun')).toBeNull();
+    expect(scheduleIcs(week, '2026-11-09')).toContain('SUMMARY:Mathematics: S1');
   });
 
   test('the weekly breakdown totals each subject, biggest first, with its share', () => {

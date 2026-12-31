@@ -18,6 +18,13 @@ describe('the free month', () => {
     expect(accessOn({ trialStart: '2026-09-01', paidUntil: '2026-11-01' }, '2026-11-20').phase).toBe('locked');
   });
 
+  test('a plan paid in the free month leaves everything open until the month ends', () => {
+    const early = accessOn({ trialStart: '2026-10-15', paidUntil: '2026-12-15', tier: 'basic' }, '2026-11-03');
+    expect(early).toEqual({ phase: 'paid', trialEnds: '2026-11-15', daysLeft: 12, tier: 'basic' });
+    expect(featureOpen('privateTutor', early)).toBe(true);
+    expect(featureOpen('privateTutor', accessOn({ trialStart: '2026-10-15', paidUntil: '2026-12-15', tier: 'basic' }, '2026-11-15'))).toBe(false);
+  });
+
   test('a learner covered by a paying school gets the better of the two', () => {
     const own = accessOn({ trialStart: '2026-01-01' }, '2026-11-03');
     const school = accessOn({ trialStart: '2026-01-01', paidUntil: '2027-01-01' }, '2026-11-03');

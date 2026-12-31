@@ -6,7 +6,7 @@ import type { Draft } from './form-page';
 
 export const EAST: ApiClass = {
   id: 49, title: 'Mathematics', stream: 'Senior 1 East', class_level_id: 8, level: 'S1', education_level: 'Lower Secondary', country: 'Uganda',
-  institution_id: 5, institution: 'Maple Practice School', subject_id: 3, subject: 'Mathematics', learners: 2, by_constructs: false,
+  institution_id: 5, institution: 'Maple Practice School', subject_id: 3, subject: 'Mathematics', learners: 2, by_constructs: false, exam: 'UCE',
 };
 export const WEST: ApiClass = { ...EAST, id: 50, stream: 'Senior 1 West' };
 export const PHYSICS: ApiClass = { ...EAST, id: 51, title: 'Physics', subject_id: 4, subject: 'Physics' };
@@ -15,6 +15,7 @@ export const ECONOMICS: ApiClass = { ...EAST, id: 53, title: 'Economics', stream
 export const MIXED: ApiClass = { ...EAST, id: 52, title: 'Remedial maths', stream: '' };
 
 export const CHOICES: ApiChoices = {
+  papers: [{ id: 61, name: 'UCE Mathematics 2025, Paper 1', label: 'maple_practice', minutes: 150, marks: 100, questions: 15, written: 5 }],
   class: EAST,
   topics: [
     {
@@ -36,6 +37,7 @@ export const CHOICES: ApiChoices = {
   squads: [{ id: 61, name: 'Profit Pals' }],
   learners: [{ id: 76, name: 'Ronald Ochieng', photo: '/media/r.jpg' }, { id: 77, name: 'Amina Nabirye', photo: '' }],
   resources: [{ id: '0b8f', title: 'Business arithmetic notes', kind: 'notes' }, { id: '1c9a', title: 'Profit and loss revision', kind: 'video' }],
+  reading_approaches: [],
   follow_up_tasks: [
     { id: 91, title: 'Comparing printing suppliers', minutes: 15, marks: 10, outcomes: [31] },
     { id: 92, title: 'Sorting sets', minutes: null, marks: null, outcomes: [41] },

@@ -4,6 +4,7 @@ describe('levelBadge', () => {
   it.each([
     ['high', 'Needs you now', 'danger'],
     ['medium', 'Keep an eye', 'warning'],
+    ['unknown', 'Too little recorded', 'neutral'],
     ['ok', 'On track', 'good'],
   ] as const)('%s reads as "%s"', (level, label, tone) => {
     expect(levelBadge(level)).toEqual({ label, tone });
@@ -12,7 +13,7 @@ describe('levelBadge', () => {
 
 describe('counts', () => {
   it('counts learners at each level', () => {
-    expect(counts([{ level: 'high' }, { level: 'ok' }, { level: 'high' }, { level: 'medium' }])).toEqual({ high: 2, medium: 1, ok: 1 });
+    expect(counts([{ level: 'high' }, { level: 'ok' }, { level: 'high' }, { level: 'medium' }, { level: 'unknown' }])).toEqual({ high: 2, medium: 1, unknown: 1, ok: 1 });
   });
 });
 

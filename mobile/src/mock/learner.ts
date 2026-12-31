@@ -29,6 +29,7 @@ export interface MockQuestion {
   answer: number;
   marks: number;
   walkthrough: string;
+  steps?: { label: string; math: string }[];
 }
 
 export const courses: MockCourse[] = [
@@ -145,8 +146,8 @@ export const pastPapers = [
     subject: 'Mathematics',
     year: 2025,
     paper: 'Paper 1',
-    minutes: 150,
-    marks: 100,
+    minutes: 20,
+    marks: 4,
     attempts: 3412,
     uploader: 'Mr. Daniel Ssempala',
     views: 18_420,
@@ -154,10 +155,10 @@ export const pastPapers = [
     likes: 2_310,
     comments: 186,
     questions: [
-      { n: 1, text: 'Factorise completely: 6x² − 13x + 6', options: ['(2x − 3)(3x − 2)', '(6x − 1)(x − 6)', '(3x + 2)(2x + 3)', '(2x + 3)(3x − 2)'], answer: 0, marks: 3, walkthrough: '2 min · Mr. Ssempala' },
-      { n: 2, text: 'Solve 2x + 3y = 12 and x − y = 1', options: ['x = 3, y = 2', 'x = 2, y = 3', 'x = 4, y = 3', 'x = 3, y = 1'], answer: 0, marks: 4, walkthrough: '2 min · Mr. Ssempala' },
-      { n: 3, text: 'A boda-boda fare rises from UGX 2,000 to UGX 2,500. Find the percentage increase.', options: ['20%', '25%', '50%', '12.5%'], answer: 1, marks: 2, walkthrough: '1 min · Mr. Ssempala' },
-      { n: 4, text: 'Find the gradient of the line through (1, 2) and (4, 11)', options: ['2', '3', '9', '1/3'], answer: 1, marks: 2, walkthrough: '1 min · Mr. Ssempala' },
+      { n: 1, text: 'Factorise completely: 6x² − 13x + 6', options: ['(2x − 3)(3x − 2)', '(6x − 1)(x − 6)', '(3x + 2)(2x + 3)', '(2x + 3)(3x − 2)'], answer: 0, marks: 3, walkthrough: '2 min · Mr. Ssempala', steps: [{ label: 'Find two numbers that multiply to 36 and add to −13', math: '−9 and −4' }, { label: 'Split the middle term', math: '6x² − 9x − 4x + 6' }, { label: 'Factorise in pairs', math: '3x(2x − 3) − 2(2x − 3) = (2x − 3)(3x − 2)' }] },
+      { n: 2, text: 'Solve 2x + 3y = 12 and x − y = 1', options: ['x = 3, y = 2', 'x = 2, y = 3', 'x = 4, y = 3', 'x = 3, y = 1'], answer: 0, marks: 4, walkthrough: '2 min · Mr. Ssempala', steps: [{ label: 'Make x the subject of the second equation', math: 'x = y + 1' }, { label: 'Put it into the first equation', math: '2(y + 1) + 3y = 12' }, { label: 'Solve for y', math: '5y = 10, so y = 2' }, { label: 'Find x', math: 'x = 2 + 1 = 3' }] },
+      { n: 3, text: 'A boda-boda fare rises from UGX 2,000 to UGX 2,500. Find the percentage increase.', options: ['20%', '25%', '50%', '12.5%'], answer: 1, marks: 2, walkthrough: '1 min · Mr. Ssempala', steps: [{ label: 'Find the increase', math: '2,500 − 2,000 = 500' }, { label: 'Divide by the old fare', math: '500 ÷ 2,000 × 100% = 25%' }] },
+      { n: 4, text: 'Find the gradient of the line through (1, 2) and (4, 11)', options: ['2', '3', '9', '1/3'], answer: 1, marks: 2, walkthrough: '1 min · Mr. Ssempala', steps: [{ label: 'Change in y over change in x', math: '(11 − 2) ÷ (4 − 1)' }, { label: 'Work it out', math: '9 ÷ 3 = 3' }] },
     ] as MockQuestion[],
   },
   { id: 'pp-uce-bio-2025', board: 'UNEB', exam: 'UCE', subject: 'Biology', year: 2025, paper: 'Paper 1', minutes: 150, marks: 100, attempts: 2210, uploader: 'Ms. Grace Atim', views: 9_860, rating: 4.7, likes: 1_140, comments: 92, questions: [] as MockQuestion[] },
@@ -175,8 +176,8 @@ export const pastPaperRecord = {
   saved: 3,
   sessions: 8,
   attempts: [
-    { id: 2, paper_id: 1, title: 'UCE Mathematics 2023 – P1', answered: 100, correct: 76, total: 100, percent: 76, completed: true, at: '2026-03-24T10:24:00' },
-    { id: 1, paper_id: 2, title: 'UCE Physics 2022 – P1', answered: 42, correct: 42, total: 100, percent: 42, completed: false, at: '2026-03-23T16:15:00' },
+    { id: 2, paper_id: 1, mode: 'practice' as const, title: 'UCE Mathematics 2023 – P1', answered: 100, correct: 76, total: 100, percent: 76, completed: true, at: '2026-03-24T10:24:00', score: 76, out_of: 100, written: 0, to_mark: false, withdrawn: false, withdrawn_at: null },
+    { id: 1, paper_id: 2, mode: 'practice' as const, title: 'UCE Physics 2022 – P1', answered: 42, correct: 42, total: 100, percent: 42, completed: false, at: '2026-03-23T16:15:00', score: 42, out_of: 100, written: 0, to_mark: false, withdrawn: true, withdrawn_at: '2026-03-25T09:00:00' },
   ],
   progress: { papers: 5, percent: 68 },
 };
@@ -260,8 +261,8 @@ export const topicChecks = [
 
 /** The activities and exercises in Daniel's subjects, on the topic each class is on now. */
 export const subjectPractice = [
-  { key: 'mathematics', name: 'Mathematics', level: 'S3', topics: 14, topic: 'Quadratic equations', activities: 42, exercises: 18 },
-  { key: 'biology', name: 'Biology', level: 'S3', topics: 13, topic: 'Cell division', activities: 36, exercises: 20 },
+  { key: 'mathematics', name: 'Mathematics', level: 'S3', topics: 13, topic: 'Quadratic Equations', activities: 42, exercises: 18 },
+  { key: 'biology', name: 'Biology', level: 'S3', topics: 9, topic: 'Growth in Plants and Animals', activities: 36, exercises: 20 },
   { key: 'english', name: 'English', level: 'S3', topics: 12, topic: 'Argument and persuasion', activities: 28, exercises: 14 },
   { key: 'geography', name: 'Geography', level: 'S3', topics: 11, topic: 'Weather and climate', activities: 30, exercises: 16 },
 ];
@@ -351,6 +352,7 @@ export const courseOverview = {
   title: 'Fractions and Decimals',
   sub: 'Build a strong understanding of fractions and decimals and learn how to use them in real life.',
   progress: 0.6,
+  byTime: true,
   hero: co('hero'),
   heroPhone: co('hero-phone'),
   stats: [
@@ -408,6 +410,7 @@ export { communityFeed, learnerFeed } from './network-feeds';
 export { schoolFeed, teacherFeed } from './network-feeds-staff';
 export { schoolSpace, teacherSpace } from './network-spaces';
 export { riversideProfile } from './network-profile';
+export { assignmentThinking } from './assignment-thinking';
 export { assignmentWork } from './assignment-work';
 export { activityPage } from './learner-activity';
 export { assignmentFeedback };

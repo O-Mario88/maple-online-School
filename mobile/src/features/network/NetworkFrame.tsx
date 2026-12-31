@@ -11,12 +11,14 @@ import { MapleLogo } from '@/components/brand/MapleLogo';
 import { Icon } from '@/components/icon';
 import { Image, type Picture } from '@/components/picture';
 import { PageScroll } from '@/components/shell/PageScroll';
-import { Button, IconButton, SearchField, Tap } from '@/components/ui';
+import { Button, IconButton, Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { useCanOpen, useOptionalCanOpen } from '@/lib/access/use-role';
 import type { IconName } from '@/lib/icons';
 import type { NavItem, NavSection } from '@/lib/network/feed';
 import { useSwitcher } from '@/lib/switcher-context';
+
+import { NetworkSearch } from './NetworkSearch';
 
 const useSafeCanOpen = typeof useOptionalCanOpen === 'function' ? useOptionalCanOpen : useCanOpen;
 
@@ -189,7 +191,7 @@ export function NetworkFrame({ person, account, sections, active, search, roles,
       <View style={s.main}>
         <View style={s.top}>
           <View style={s.search}>
-            <SearchField label={search} placeholder={search} />
+            <NetworkSearch label={search} />
           </View>
           <View style={s.flex} />
           <IconButton icon="bell" label="Notifications" onPress={() => router.push('/inbox')} />
@@ -251,7 +253,9 @@ const s = StyleSheet.create({
   promoCheck: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
   promoAction: { marginTop: Space.xs, alignSelf: 'flex-start' },
   main: { flex: 1 },
+  // Above the page, so what the search box finds lies over it.
   top: {
+    zIndex: 2,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Space.sm,

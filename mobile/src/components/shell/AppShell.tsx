@@ -10,7 +10,7 @@ import { Breakpoints, SidebarWidth, Spacing, type Theme } from '@/constants/them
 import { useStyles } from '@/hooks/use-styles';
 import { useAccess } from '@/lib/access/access-context';
 import { useCanOpen } from '@/lib/access/use-role';
-import { accessRedirect, PRICING } from '@/lib/access/route';
+import { accessRedirect, pageAddress, PRICING } from '@/lib/access/route';
 import { pageWidth } from '@/lib/layout';
 import { isLiveDesign } from '@/lib/live-designs';
 import { mockData } from '@/lib/mock';
@@ -50,19 +50,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   const may = useCanOpen();
   const forbidden = !may(path);
   const focusOn = useReaderFocus();
-  const { id: courseId } = useGlobalSearchParams<{ id?: string }>();
+  const asked = useGlobalSearchParams<{ id?: string }>();
+  const courseId = asked.id;
   // A page the free month no longer covers sends the person to Pricing (or sign-up, browsing free);
   // once the month has ended, the first page of a visit does too. The page stays hidden while it moves.
   const access = useAccess();
   const lock = access.lockFor(path, typeof courseId === 'string' ? courseId : undefined);
-  // Opening a page the free allowance opened uses some of this month's allowance.
+  // Opening a page the free allowance opened uses some of this month's allowance. A real lesson or paper is counted by
+  // its own page once it has loaded (useCountOpened), so one that isn't there uses nothing.
   const openId = typeof courseId === 'string' ? courseId : undefined;
   const { usesFree, recordFreeOpen } = access;
-  const counts = !lock && usesFree(path, openId);
+  const counts = mockData() != null && !lock && usesFree(path, openId);
   useEffect(() => {
     if (counts) recordFreeOpen(path, openId);
   }, [counts, path, openId, recordFreeOpen]);
-  const target = accessRedirect({ path, phase: access.access?.phase ?? null, lock, pricingSeen: access.pricingSeen });
+  const target = accessRedirect({ path, page: pageAddress(path, asked), phase: access.access?.phase ?? null, lock, pricingSeen: access.pricingSeen });
   const locked = target !== null;
   const pricingPage = path === PRICING;
   // School Network draws its own navy frame (rail and top bar) for every role on wide screens.

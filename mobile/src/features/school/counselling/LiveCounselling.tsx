@@ -10,11 +10,14 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { PageScroll } from '@/components/shell/PageScroll';
 import { Button, EmptyState, ErrorText, Loading, Screen, useShell } from '@/components/ui';
 import { AdminDesk, type AdminMe, AdminPhone, PageHead } from '@/features/school/kit/AdminKit';
 import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, SOFT, WHITE } from '@/features/portal/tokens';
 import { useMe } from '@/lib/auth/auth-context';
 import { useUnreadCount } from '@/lib/inbox/queries';
+import { PAGE_GUTTER, PAGE_TOP } from '@/lib/layout';
+import { usePortal } from '@/lib/portal-context';
 import { adminMe } from '@/lib/school/admin-me';
 import { toast } from '@/lib/toast';
 import { Maple } from '@/constants/maple';
@@ -43,7 +46,7 @@ function todayIso(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function CounsellingWorkspace({ schoolId, person }: { schoolId: number | null; person: AdminMe }) {
+function CounsellingWorkspace({ schoolId, person, teaching }: { schoolId: number | null; person: AdminMe; teaching: boolean }) {
   const { wide } = useShell();
   const guide = useCounsellingGuide();
   const mine = useMyCounselling();
@@ -207,7 +210,7 @@ function CounsellingWorkspace({ schoolId, person }: { schoolId: number | null; p
                   <Text style={styles.label}>School</Text>
                   <View style={styles.chipWrap}>
                     {counselSchools.map((s) => (
-                      <Pressable
+                      <Pressable accessibilityRole="button" accessibilityState={{ selected: activeSchool.id === s.id }}
                         key={s.id}
                         style={[styles.chip, activeSchool.id === s.id && styles.chipOn]}
                         onPress={() => {
@@ -236,7 +239,7 @@ function CounsellingWorkspace({ schoolId, person }: { schoolId: number | null; p
                 <Text style={styles.label}>Session Style</Text>
                 <View style={styles.chipWrap}>
                   {(['individual', 'group'] as const).map((st) => (
-                    <Pressable
+                    <Pressable accessibilityRole="button" accessibilityState={{ selected: style === st }}
                       key={st}
                       style={[styles.chip, style === st && styles.chipOn]}
                       onPress={() => {
@@ -255,7 +258,7 @@ function CounsellingWorkspace({ schoolId, person }: { schoolId: number | null; p
                 <Text style={styles.label}>Guidance Area</Text>
                 <View style={styles.chipWrap}>
                   {AREAS.map((a) => (
-                    <Pressable key={a.key} style={[styles.chip, area === a.key && styles.chipOn]} onPress={() => setArea(a.key)}>
+                    <Pressable accessibilityRole="button" accessibilityState={{ selected: area === a.key }} key={a.key} style={[styles.chip, area === a.key && styles.chipOn]} onPress={() => setArea(a.key)}>
                       <Text style={[styles.chipText, area === a.key && styles.chipTextOn]}>{a.label}</Text>
                     </Pressable>
                   ))}
@@ -271,7 +274,7 @@ function CounsellingWorkspace({ schoolId, person }: { schoolId: number | null; p
                     {activeSchool.learners.slice(0, 20).map((l) => {
                       const on = learnerIds.includes(l.id);
                       return (
-                        <Pressable key={l.id} style={[styles.chip, on && styles.chipOn]} onPress={() => toggleLearner(l.id)}>
+                        <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} key={l.id} style={[styles.chip, on && styles.chipOn]} onPress={() => toggleLearner(l.id)}>
                           <Text style={[styles.chipText, on && styles.chipTextOn]}>{l.name}</Text>
                         </Pressable>
                       );
@@ -280,7 +283,7 @@ function CounsellingWorkspace({ schoolId, person }: { schoolId: number | null; p
                 )}
               </View>
 
-              <Pressable
+              <Pressable accessibilityRole="button" accessibilityState={{ selected: notesAgreed }}
                 style={[styles.chip, notesAgreed && styles.chipOn, { alignSelf: 'flex-start' }]}
                 onPress={() => setNotesAgreed((v) => !v)}>
                 <Text style={[styles.chipText, notesAgreed && styles.chipTextOn]}>
@@ -362,7 +365,7 @@ function CounsellingWorkspace({ schoolId, person }: { schoolId: number | null; p
                             styles.badge,
                             { backgroundColor: s.closed_at ? Maple.successSoft : Maple.warningSoft },
                           ]}>
-                          <Text style={[styles.badgeText, { color: s.closed_at ? GREEN : Maple.warningText }]}>
+                          <Text style={[styles.badgeText, { color: s.closed_at ? Maple.successText : Maple.warningText }]}>
                             {s.closed_at ? 'Closed' : 'Open'}
                           </Text>
                         </View>
@@ -483,7 +486,7 @@ function CounsellingWorkspace({ schoolId, person }: { schoolId: number | null; p
                   <Text style={styles.label}>Designate a Teacher to Counsel</Text>
                   <View style={styles.chipWrap}>
                     {summary.data.nameable.map((t) => (
-                      <Pressable
+                      <Pressable accessibilityRole="button"
                         key={t.id}
                         style={styles.chip}
                         onPress={() =>
@@ -534,23 +537,32 @@ function CounsellingWorkspace({ schoolId, person }: { schoolId: number | null; p
     </View>
   );
 
+  const record = activeSchool ? (
+    <Button
+      label={showForm ? 'Hide Form' : 'Record Session'}
+      icon="plus"
+      onPress={() => {
+        setTab('My Sessions');
+        setShowForm((v) => !v);
+      }}
+    />
+  ) : undefined;
+
+  // A teacher who counsels works under their own header and menu; the school's is for its leaders.
+  if (teaching) {
+    return (
+      <PageScroll style={styles.ground} contentContainerStyle={[styles.page, !wide && styles.pagePhone]}>
+        <PageHead title={TITLE} subtitle={wide ? SUBTITLE : 'Confidential sessions and guide.'} right={record} phone={!wide} />
+        {body}
+      </PageScroll>
+    );
+  }
   return wide ? (
     <AdminDesk me={person} search="Search students, rosters, counselling, or school pages..." active="Counselling">
       <PageHead
         title={TITLE}
         subtitle={SUBTITLE}
-        right={
-          activeSchool ? (
-            <Button
-              label={showForm ? 'Hide Form' : 'Record Session'}
-              icon="plus"
-              onPress={() => {
-                setTab('My Sessions');
-                setShowForm((v) => !v);
-              }}
-            />
-          ) : undefined
-        }
+        right={record}
       />
       {body}
     </AdminDesk>
@@ -564,6 +576,7 @@ function CounsellingWorkspace({ schoolId, person }: { schoolId: number | null; p
 
 export function LiveCounselling() {
   const me = useMe();
+  const { portal } = usePortal();
   const unread = useUnreadCount();
   const membership = me.data?.memberships.find((m) => m.status === 'active');
   const schoolId = membership?.institution_id ?? null;
@@ -584,10 +597,14 @@ export function LiveCounselling() {
     ...adminMe(me.data, schoolId ?? 0, unread.data ?? 0),
     avatar: undefined,
   };
-  return <CounsellingWorkspace schoolId={schoolId} person={person} />;
+  return <CounsellingWorkspace schoolId={schoolId} person={person} teaching={portal === 'teacher'} />;
 }
 
+const PHONE_GUTTER = 18;
 const styles = StyleSheet.create({
+  ground: { backgroundColor: Maple.canvas },
+  page: { paddingHorizontal: PAGE_GUTTER, paddingTop: PAGE_TOP, paddingBottom: 30, gap: 16 },
+  pagePhone: { paddingHorizontal: PHONE_GUTTER },
   state: { alignItems: 'flex-start', gap: 12, paddingVertical: 20 },
   stack: { gap: 16 },
   privacyBanner: {

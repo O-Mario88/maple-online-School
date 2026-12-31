@@ -19,6 +19,8 @@ const paper = (over: Partial<ApiSummary>): ApiSummary => ({
   marks: 40,
   saved: false,
   label: 'unclassified',
+  source: '',
+  permitted_use: 'unrecorded',
   ...over,
 });
 
@@ -42,7 +44,8 @@ describe('the past papers list from the practice papers the API serves', () => {
   });
 
   it('names what kind of paper it is once the curriculum review labelled its sitting', () => {
-    expect(pastPaperRows([paper({ label: 'official_uneb' })])[0].kind).toBe('Official UNEB');
+    expect(pastPaperRows([paper({ label: 'official_uneb' })])[0]).toMatchObject({ kind: 'Official UNEB', board: 'UNEB' });
+    for (const own of [paper({ label: 'sample' }), paper({ label: 'maple_practice' }), paper({ permitted_use: 'maple_original' })]) expect(pastPaperRows([own])[0]).toMatchObject({ kind: 'Maple practice', board: 'Maple' });
     expect(pastPaperRows([paper({ label: 'cbc' })])[0].kind).toBe('CBC paper');
     expect(pastPaperRows([paper({ label: 'unclassified' })])[0].kind).toBeNull();
   });

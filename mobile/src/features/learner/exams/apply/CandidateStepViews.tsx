@@ -126,7 +126,7 @@ function Column({ title, options, value, onPick }: { title: string; options: Opt
   return (
     <View style={s.pickCol}>
       <Text style={s.pickTitle}>{title}</Text>
-      <ScrollView style={s.pickList} nestedScrollEnabled>
+      <ScrollView automaticallyAdjustKeyboardInsets style={s.pickList} nestedScrollEnabled>
         {options.map((o) => (
           <Tap key={o.value} role="radio" checked={o.value === value} label={`${title} ${o.label}`} onPress={() => onPick(o.value)} style={[s.pickItem, o.value === value && s.pickOn]} hoverStyle={s.hover}>
             <Text style={[s.pickText, o.value === value && s.pickTextOn]}>{o.label}</Text>

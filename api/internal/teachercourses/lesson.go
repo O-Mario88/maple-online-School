@@ -172,6 +172,9 @@ func (h *Handler) putBlocks(w http.ResponseWriter, r *http.Request) {
 	}
 	var out lessonDetailJSON
 	err := h.edit(r, &in, "lesson", func(tx pgx.Tx, course int64) error {
+		if in.Blocks == nil {
+			return invalid("Send the content blocks, or an empty list to take them all out.")
+		}
 		if len(in.Blocks) > maxBlocks {
 			return invalid(fmt.Sprintf("A lesson holds up to %d blocks.", maxBlocks))
 		}
@@ -304,6 +307,9 @@ func (h *Handler) putQuestions(w http.ResponseWriter, r *http.Request) {
 	}
 	var out lessonDetailJSON
 	err := h.edit(r, &in, "lesson", func(tx pgx.Tx, _ int64) error {
+		if in.Questions == nil {
+			return invalid("Send the questions, or an empty list to take them all out.")
+		}
 		if len(in.Questions) > maxQuestions {
 			return invalid(fmt.Sprintf("A lesson holds up to %d questions.", maxQuestions))
 		}
@@ -363,6 +369,9 @@ func (h *Handler) putObjectives(w http.ResponseWriter, r *http.Request) {
 	}
 	var out courseJSON
 	err := h.edit(r, &in, "course", func(tx pgx.Tx, course int64) error {
+		if in.Objectives == nil {
+			return invalid("Send the objectives, or an empty list to take them all out.")
+		}
 		if len(in.Objectives) > maxQuestions {
 			return invalid(fmt.Sprintf("A course has up to %d objectives.", maxQuestions))
 		}

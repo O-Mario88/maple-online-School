@@ -12,9 +12,12 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/activities"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerwork"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
+	"github.com/O-Mario88/maple-online-School/api/internal/workattach"
 )
 
 // Paging is one page of a list.
@@ -24,6 +27,7 @@ const (
 	maxTitle        = 255
 	maxInstructions = 20_000
 	maxFeedback     = 5_000
+	maxReason       = 500
 )
 
 // Store is what the handler needs from the database.
@@ -32,12 +36,16 @@ type Store interface {
 	ListAssessments(ctx context.Context, sc Scope, publishedOnly, withAnswers, mineOnly bool, page Paging) ([]Assessment, int64, error)
 	GetAssessment(ctx context.Context, sc Scope, id int64, publishedOnly, withAnswers bool) (Assessment, error)
 	CreateAssessment(ctx context.Context, in NewAssessment) (Assessment, error)
+	UpdateAssessment(ctx context.Context, id int64, in NewAssessment) (Assessment, error)
+	Withdraw(ctx context.Context, author, id int64, reason string) error
+	DeleteDraft(ctx context.Context, author, id int64) error
 	ListStudentSubmissions(ctx context.Context, studentID int64, page Paging) ([]Submission, int64, error)
-	ListStaffSubmissions(ctx context.Context, schools []int64, page Paging) ([]Submission, int64, error)
+	ListStaffSubmissions(ctx context.Context, sc Scope, page Paging) ([]Submission, int64, error)
 	Submit(ctx context.Context, a Assessment, studentID int64, answers map[string]json.RawMessage) (Submission, error)
 	ListStudentGrades(ctx context.Context, students []int64, page Paging) ([]Grade, int64, error)
-	ListStaffGrades(ctx context.Context, schools []int64, page Paging) ([]Grade, int64, error)
-	Grade(ctx context.Context, staffSchools []int64, submissionID int64, score float64, feedback *string) (Grade, bool, error)
+	ListStaffGrades(ctx context.Context, sc Scope, page Paging) ([]Grade, int64, error)
+	Attachable(ctx context.Context, teacher int64, at workattach.Place) ([]workattach.Choice, error)
+	Grade(ctx context.Context, sc Scope, submissionID int64, score float64, feedback *string, reason string) (Grade, bool, error)
 }
 
 // Handler serves /api/v1/assessments/{assessment,submission}/ and /api/v1/grading/records/.
@@ -59,6 +67,10 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get("/api/v1/assessments/assessment/", h.listAssessments)
 		r.Post("/api/v1/assessments/assessment/", h.createAssessment)
 		r.Get("/api/v1/assessments/assessment/{id}/", h.getAssessment)
+		r.Patch("/api/v1/assessments/assessment/{id}/", h.updateAssessment)
+		r.Delete("/api/v1/assessments/assessment/{id}/", h.deleteDraft)
+		r.Post("/api/v1/assessments/assessment/{id}/withdraw/", h.withdraw)
+		r.Get("/api/v1/assessments/attachments/", h.attachable)
 		r.Get("/api/v1/assessments/submission/", h.listSubmissions)
 		r.Post("/api/v1/assessments/submission/", h.submit)
 		r.Get("/api/v1/grading/records/", h.listGrades)
@@ -145,6 +157,12 @@ type createAssessmentRequest struct {
 	DueAt *string `json:"due_at"`
 	// BuilderConfig holds optional format, rubric criteria, target classes, and delivery settings.
 	BuilderConfig json.RawMessage `json:"builder_config"`
+	// Paper sets a past paper: which one, whether it is taken in its own minutes, and when it opens. It closes at due_at.
+	Paper *struct {
+		ID      int64      `json:"id"`
+		Timed   bool       `json:"timed"`
+		OpensAt *time.Time `json:"opens_at"`
+	} `json:"paper"`
 	// Accepted for compatibility with the Django API and ignored.
 	Source json.RawMessage `json:"source"`
 }
@@ -165,29 +183,49 @@ func (h *Handler) createAssessment(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
 		return
 	}
-	in, problem := validateAssessment(req, user.ID)
+	in, problem := validateAssessment(req, user.ID, time.Now())
 	if problem != "" {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", problem)
 		return
 	}
 	a, err := h.store.CreateAssessment(r.Context(), in)
-	if errors.Is(err, ErrNotYourClass) {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose classes you teach.")
-		return
-	}
-	if errors.Is(err, ErrNobodyReached) {
-		httpx.WriteError(w, http.StatusBadRequest, "no_learners",
-			"Nobody would receive this yet. Choose a class with learners in it, or save it as a draft.")
-		return
-	}
 	if err != nil {
-		serverError(w, "create assignment", err)
+		writeWorkError(w, "create assignment", err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusCreated, a)
 }
 
-func validateAssessment(req createAssessmentRequest, author int64) (NewAssessment, string) {
+// attachable lists what the teacher can attach to work, for ?class_level= and ?subject= when they are chosen.
+func (h *Handler) attachable(w http.ResponseWriter, r *http.Request) {
+	user, sc, ok := h.scope(w, r)
+	if !ok {
+		return
+	}
+	if !sc.IsStaff() {
+		httpx.WriteError(w, http.StatusForbidden, "permission_denied", "Only teachers can create assignments.")
+		return
+	}
+	at := workattach.Place{Level: queryID(r, "class_level"), Subject: queryID(r, "subject")}
+	list, err := h.store.Attachable(r.Context(), user.ID, at)
+	if err != nil {
+		serverError(w, "list attachments", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"results": list})
+}
+
+// queryID is a number in the address, or zero when there isn't one.
+func queryID(r *http.Request, name string) int64 {
+	id, err := strconv.ParseInt(r.URL.Query().Get(name), 10, 64)
+	if err != nil || id < 0 {
+		return 0
+	}
+	return id
+}
+
+// validateAssessment reads the work as sent. A due time before now is refused.
+func validateAssessment(req createAssessmentRequest, author int64, now time.Time) (NewAssessment, string) {
 	title := strings.TrimSpace(req.Title)
 	instructions := strings.TrimSpace(req.Instructions)
 	kind := strings.TrimSpace(req.Type)
@@ -197,7 +235,7 @@ func validateAssessment(req createAssessmentRequest, author int64) (NewAssessmen
 	switch {
 	case title == "" || len(title) > maxTitle:
 		return NewAssessment{}, "A title of up to 255 characters is required."
-	case instructions == "" || len(instructions) > maxInstructions:
+	case instructions == "" && req.Paper == nil || len(instructions) > maxInstructions:
 		return NewAssessment{}, "Instructions are required (up to 20,000 characters)."
 	case !assessmentTypes[kind]:
 		return NewAssessment{}, "Type must be assignment, quiz, test, exam or exercise."
@@ -210,12 +248,14 @@ func validateAssessment(req createAssessmentRequest, author int64) (NewAssessmen
 		}
 		maxScore = v
 	}
-	due, problem := parseDue(req.DueAt, time.Now())
+	due, problem := parseDue(req.DueAt, now)
 	if problem != "" {
 		return NewAssessment{}, problem
 	}
 	var cfg json.RawMessage
 	var spaces, schoolClasses []int64
+	var aligned Alignment
+	var attached []string
 	if len(req.BuilderConfig) > 0 && string(req.BuilderConfig) != "null" {
 		var obj map[string]any
 		if err := json.Unmarshal(req.BuilderConfig, &obj); err != nil {
@@ -226,9 +266,22 @@ func validateAssessment(req createAssessmentRequest, author int64) (NewAssessmen
 		if spaces, schoolClasses, problem = chosenClasses(req.BuilderConfig); problem != "" {
 			return NewAssessment{}, problem
 		}
+		if problem := chosenSupport(req.BuilderConfig); problem != "" {
+			return NewAssessment{}, problem
+		}
+		if attached, problem = workattach.Read(req.BuilderConfig); problem != "" {
+			return NewAssessment{}, problem
+		}
+		if aligned, problem = chosenAlignment(req.BuilderConfig); problem != "" {
+			return NewAssessment{}, problem
+		}
 	}
-	return NewAssessment{Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished,
-		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces, SchoolClasses: schoolClasses}, ""
+	var paper *setpapers.Paper
+	if req.Paper != nil {
+		paper, aligned = &setpapers.Paper{ID: req.Paper.ID, Timed: req.Paper.Timed, OpensAt: req.Paper.OpensAt}, Alignment{}
+	}
+	return NewAssessment{Paper: paper, Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished,
+		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces, SchoolClasses: schoolClasses, Alignment: aligned, Attached: attached}, ""
 }
 
 // maxClasses bounds how many classes one piece of work can be set for.
@@ -254,6 +307,27 @@ func chosenClasses(cfg json.RawMessage) (spaces, schoolClasses []int64, problem 
 		return nil, nil, "Set work for at most 50 classes at a time."
 	}
 	return spaces, schoolClasses, ""
+}
+
+// chosenSupport checks the learning framework's support for the work (builder_config.guidance), by the same rules as an
+// activity's. Work without it asks for no steps.
+func chosenSupport(cfg json.RawMessage) string {
+	var body struct {
+		Guidance *struct {
+			Mode    string            `json:"mode"`
+			Prompts map[string]string `json:"prompts"`
+		} `json:"guidance"`
+	}
+	if err := json.Unmarshal(cfg, &body); err != nil {
+		return "Guidance is a level of support with a prompt for any of the steps."
+	}
+	if body.Guidance == nil {
+		return ""
+	}
+	if _, err := activities.CheckGuidance(activities.GuidanceInput{Mode: body.Guidance.Mode, Prompts: body.Guidance.Prompts}); err != nil {
+		return err.Error()
+	}
+	return ""
 }
 
 // distinctIDs keeps each id once, in order; false when one can't be an id.
@@ -305,7 +379,7 @@ func (h *Handler) listSubmissions(w http.ResponseWriter, r *http.Request) {
 	)
 	switch {
 	case sc.IsStaff():
-		list, count, err = h.store.ListStaffSubmissions(r.Context(), sc.StaffSchool, page)
+		list, count, err = h.store.ListStaffSubmissions(r.Context(), sc, page)
 	default:
 		list, count, err = h.store.ListStudentSubmissions(r.Context(), user.ID, page)
 	}
@@ -350,6 +424,8 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, ErrAlreadySubmitted):
 		httpx.WriteError(w, http.StatusConflict, "already_submitted", "You have already submitted this assignment.")
+	case errors.Is(err, setpapers.ErrPaper):
+		httpx.WriteError(w, http.StatusConflict, "paper", "This is a past paper. Open it to sit it and hand it in.")
 	case err != nil:
 		serverError(w, "submit", err)
 	default:
@@ -372,7 +448,7 @@ func (h *Handler) listGrades(w http.ResponseWriter, r *http.Request) {
 	)
 	switch {
 	case sc.IsStaff():
-		list, count, err = h.store.ListStaffGrades(r.Context(), sc.StaffSchool, page)
+		list, count, err = h.store.ListStaffGrades(r.Context(), sc, page)
 	case user.Role == "parent":
 		students, allowed := h.childrenFor(w, r, user.ID)
 		if !allowed {
@@ -421,6 +497,7 @@ type gradeRequest struct {
 	Submission      int64           `json:"submission"`
 	Score           json.RawMessage `json:"score"`
 	TeacherFeedback *string         `json:"teacher_feedback"`
+	Reason          string          `json:"reason"` // why a mark already given changes
 }
 
 func (h *Handler) grade(w http.ResponseWriter, r *http.Request) {
@@ -446,14 +523,21 @@ func (h *Handler) grade(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Feedback can be up to 5,000 characters.")
 		return
 	}
-	g, created, err := h.store.Grade(r.Context(), sc.StaffSchool, req.Submission, score, req.TeacherFeedback)
+	reason := strings.TrimSpace(req.Reason)
+	if len([]rune(reason)) > maxReason {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Say why the mark changes in up to 500 characters.")
+		return
+	}
+	g, created, err := h.store.Grade(r.Context(), sc, req.Submission, score, req.TeacherFeedback, reason)
 	switch {
 	case errors.Is(err, ErrNotFound):
 		writeNotFound(w)
 	case errors.Is(err, ErrScoreTooHigh):
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Score is above the assignment's maximum.")
+	case errors.Is(err, ErrNeedReason):
+		httpx.WriteError(w, http.StatusBadRequest, "reason", "Say why the mark changes. The learner has the one you gave.")
 	case err != nil:
-		serverError(w, "grade", err)
+		writeWorkError(w, "grade", err)
 	case created:
 		httpx.WriteJSON(w, http.StatusCreated, g)
 	default:

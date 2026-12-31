@@ -524,7 +524,7 @@ func (q *Queries) MyCounselSessions(ctx context.Context, authorID int64) ([]MyCo
 	return items, nil
 }
 
-const nameCounsellor = `-- name: NameCounsellor :exec
+const nameCounsellor = `-- name: NameCounsellor :execrows
 INSERT INTO counselling_counsellors (institution_id, user_id, named_by) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING
 `
 
@@ -534,9 +534,12 @@ type NameCounsellorParams struct {
 	NamedBy       pgtype.Int8
 }
 
-func (q *Queries) NameCounsellor(ctx context.Context, arg NameCounsellorParams) error {
-	_, err := q.db.Exec(ctx, nameCounsellor, arg.InstitutionID, arg.UserID, arg.NamedBy)
-	return err
+func (q *Queries) NameCounsellor(ctx context.Context, arg NameCounsellorParams) (int64, error) {
+	result, err := q.db.Exec(ctx, nameCounsellor, arg.InstitutionID, arg.UserID, arg.NamedBy)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const unnameCounsellor = `-- name: UnnameCounsellor :execrows

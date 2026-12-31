@@ -24,7 +24,8 @@ WHERE user_id = $1 AND status = 'active'
 // they hold an ACTIVE membership. An assignment belongs to its author's
 // schools; a submission or grade is visible to staff only when both the
 // assignment's author and the student are active in one of the staff
-// member's schools.
+// member's schools, and the work is theirs to open: they set it, teach its
+// subject to the learner's class, or lead the school (staff_opens_assessment).
 func (q *Queries) ActiveSchoolIDs(ctx context.Context, userID int64) ([]int64, error) {
 	rows, err := q.db.Query(ctx, activeSchoolIDs, userID)
 	if err != nil {
@@ -43,6 +44,56 @@ func (q *Queries) ActiveSchoolIDs(ctx context.Context, userID int64) ([]int64, e
 		return nil, err
 	}
 	return items, nil
+}
+
+const addAssessmentOutcomes = `-- name: AddAssessmentOutcomes :execrows
+INSERT INTO assessment_outcomes (assessment_id, competency_id)
+SELECT a.id, c.id
+FROM assessments_assessment a
+JOIN curriculum_topiccompetency c ON c.topic_id = a.topic_id
+WHERE a.id = $1 AND c.id = ANY($2::bigint[]) AND curriculum_outcome_in_use(c.id)
+`
+
+type AddAssessmentOutcomesParams struct {
+	AssessmentID int64
+	Outcomes     []int64
+}
+
+// Only outcomes of the work's own topic; the caller compares how many went in.
+func (q *Queries) AddAssessmentOutcomes(ctx context.Context, arg AddAssessmentOutcomesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addAssessmentOutcomes, arg.AssessmentID, arg.Outcomes)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const addAssessmentRubricLine = `-- name: AddAssessmentRubricLine :exec
+INSERT INTO assessment_rubric_lines (assessment_id, position, name, description, weight, levels, competency_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+`
+
+type AddAssessmentRubricLineParams struct {
+	AssessmentID int64
+	Position     int16
+	Name         string
+	Description  string
+	Weight       pgtype.Numeric
+	Levels       int16
+	CompetencyID pgtype.Int8
+}
+
+func (q *Queries) AddAssessmentRubricLine(ctx context.Context, arg AddAssessmentRubricLineParams) error {
+	_, err := q.db.Exec(ctx, addAssessmentRubricLine,
+		arg.AssessmentID,
+		arg.Position,
+		arg.Name,
+		arg.Description,
+		arg.Weight,
+		arg.Levels,
+		arg.CompetencyID,
+	)
+	return err
 }
 
 const countAssessmentLearners = `-- name: CountAssessmentLearners :one
@@ -112,10 +163,17 @@ WHERE EXISTS (SELECT 1 FROM institutions_institutionmembership ma
   AND EXISTS (SELECT 1 FROM institutions_institutionmembership ms
               WHERE ms.user_id = s.student_id AND ms.status = 'active'
                 AND ms.institution_id = ANY($1::bigint[]))
+  AND staff_opens_assessment($2::bigint, a.id, s.student_id, $3::text[])
 `
 
-func (q *Queries) CountStaffGrades(ctx context.Context, schoolIds []int64) (int64, error) {
-	row := q.db.QueryRow(ctx, countStaffGrades, schoolIds)
+type CountStaffGradesParams struct {
+	SchoolIds   []int64
+	ViewerID    int64
+	LeaderRoles []string
+}
+
+func (q *Queries) CountStaffGrades(ctx context.Context, arg CountStaffGradesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countStaffGrades, arg.SchoolIds, arg.ViewerID, arg.LeaderRoles)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -131,10 +189,17 @@ WHERE EXISTS (SELECT 1 FROM institutions_institutionmembership ma
   AND EXISTS (SELECT 1 FROM institutions_institutionmembership ms
               WHERE ms.user_id = s.student_id AND ms.status = 'active'
                 AND ms.institution_id = ANY($1::bigint[]))
+  AND staff_opens_assessment($2::bigint, a.id, s.student_id, $3::text[])
 `
 
-func (q *Queries) CountStaffSubmissions(ctx context.Context, schoolIds []int64) (int64, error) {
-	row := q.db.QueryRow(ctx, countStaffSubmissions, schoolIds)
+type CountStaffSubmissionsParams struct {
+	SchoolIds   []int64
+	ViewerID    int64
+	LeaderRoles []string
+}
+
+func (q *Queries) CountStaffSubmissions(ctx context.Context, arg CountStaffSubmissionsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countStaffSubmissions, arg.SchoolIds, arg.ViewerID, arg.LeaderRoles)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -169,39 +234,30 @@ const countVisibleAssessments = `-- name: CountVisibleAssessments :one
 SELECT count(*)
 FROM assessments_assessment a
 WHERE ((NOT $1::boolean
-         AND (a.created_by_id = $2
-              OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
-                         WHERE m.user_id = a.created_by_id AND m.status = 'active'
-                           AND m.institution_id = ANY($3::bigint[]))))
+         AND (a.created_by_id = $2::bigint
+              OR (a.is_published AND staff_opens_assessment($2::bigint, a.id, NULL, $3::text[]))))
        OR ($1::boolean
-         AND EXISTS (SELECT 1 FROM assessment_classes t
-                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
-                     WHERE t.assessment_id = a.id
-                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
-                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
-                                      AND e.student_id = ANY($4::bigint[]))
-                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
-                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY($4::bigint[]))))))
-  AND (NOT $5::boolean OR a.is_published)
-  AND (NOT $6::boolean OR a.created_by_id = $2)
+         AND a.id IN (SELECT w.assessment_id FROM learner_work($4::bigint[]) w)))
+  AND (NOT $5::boolean OR a.is_published OR $1::boolean AND learner_work_shown(a.id, $4::bigint[]))
+  AND (NOT $6::boolean OR a.created_by_id = $2::bigint)
 `
 
 type CountVisibleAssessmentsParams struct {
 	AsLearner     bool
-	ViewerID      pgtype.Int8
-	SchoolIds     []int64
+	ViewerID      int64
+	LeaderRoles   []string
 	LearnerIds    []int64
 	PublishedOnly bool
 	MineOnly      bool
 }
 
-// Staff see their own work and their schools' work; a learner (or a parent, for their children) sees
-// only work set for a class they are enrolled in, or a class space they joined (assessment_classes).
+// Staff see their own work, and what others published for the classes they teach or the school they lead; a learner (or a parent, for their children) sees
+// only work set for a class they are enrolled in or a class space they joined, and what they handed in (learner_work).
 func (q *Queries) CountVisibleAssessments(ctx context.Context, arg CountVisibleAssessmentsParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countVisibleAssessments,
 		arg.AsLearner,
 		arg.ViewerID,
-		arg.SchoolIds,
+		arg.LeaderRoles,
 		arg.LearnerIds,
 		arg.PublishedOnly,
 		arg.MineOnly,
@@ -216,7 +272,7 @@ INSERT INTO assessments_assessment (title, instructions, type, source, max_score
 VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8, $9)
 RETURNING id, title, instructions, type, source, max_score, is_published,
           created_at, created_by_id, target_group_id, term_id, topic_id, window_id, due_at,
-          builder_config
+          builder_config, withdrawn_at
 `
 
 type CreateAssessmentParams struct {
@@ -247,6 +303,7 @@ type CreateAssessmentRow struct {
 	WindowID      pgtype.Int8
 	DueAt         pgtype.Timestamptz
 	BuilderConfig []byte
+	WithdrawnAt   pgtype.Timestamptz
 }
 
 func (q *Queries) CreateAssessment(ctx context.Context, arg CreateAssessmentParams) (CreateAssessmentRow, error) {
@@ -278,6 +335,7 @@ func (q *Queries) CreateAssessment(ctx context.Context, arg CreateAssessmentPara
 		&i.WindowID,
 		&i.DueAt,
 		&i.BuilderConfig,
+		&i.WithdrawnAt,
 	)
 	return i, err
 }
@@ -327,6 +385,62 @@ func (q *Queries) CreateSubmission(ctx context.Context, arg CreateSubmissionPara
 	return i, err
 }
 
+const getOwnAssessment = `-- name: GetOwnAssessment :one
+SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_published,
+       a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at,
+       a.builder_config, a.withdrawn_at
+FROM assessments_assessment a
+WHERE a.id = $1 AND a.created_by_id = $2
+`
+
+type GetOwnAssessmentParams struct {
+	ID     int64
+	Author pgtype.Int8
+}
+
+type GetOwnAssessmentRow struct {
+	ID            int64
+	Title         string
+	Instructions  string
+	Type          string
+	Source        string
+	MaxScore      pgtype.Numeric
+	IsPublished   bool
+	CreatedAt     pgtype.Timestamptz
+	CreatedByID   pgtype.Int8
+	TargetGroupID pgtype.Int8
+	TermID        pgtype.Int8
+	TopicID       pgtype.Int8
+	WindowID      pgtype.Int8
+	DueAt         pgtype.Timestamptz
+	BuilderConfig []byte
+	WithdrawnAt   pgtype.Timestamptz
+}
+
+func (q *Queries) GetOwnAssessment(ctx context.Context, arg GetOwnAssessmentParams) (GetOwnAssessmentRow, error) {
+	row := q.db.QueryRow(ctx, getOwnAssessment, arg.ID, arg.Author)
+	var i GetOwnAssessmentRow
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Instructions,
+		&i.Type,
+		&i.Source,
+		&i.MaxScore,
+		&i.IsPublished,
+		&i.CreatedAt,
+		&i.CreatedByID,
+		&i.TargetGroupID,
+		&i.TermID,
+		&i.TopicID,
+		&i.WindowID,
+		&i.DueAt,
+		&i.BuilderConfig,
+		&i.WithdrawnAt,
+	)
+	return i, err
+}
+
 const getSubmissionForGrading = `-- name: GetSubmissionForGrading :one
 SELECT s.id, s.student_id, a.max_score
 FROM assessments_submission s
@@ -338,11 +452,14 @@ WHERE s.id = $1
   AND EXISTS (SELECT 1 FROM institutions_institutionmembership ms
               WHERE ms.user_id = s.student_id AND ms.status = 'active'
                 AND ms.institution_id = ANY($2::bigint[]))
+  AND staff_opens_assessment($3::bigint, a.id, s.student_id, $4::text[])
 `
 
 type GetSubmissionForGradingParams struct {
 	SubmissionID int64
 	SchoolIds    []int64
+	ViewerID     int64
+	LeaderRoles  []string
 }
 
 type GetSubmissionForGradingRow struct {
@@ -354,7 +471,12 @@ type GetSubmissionForGradingRow struct {
 // A staff member may grade a submission only when the author and the
 // student are both active in one of the staff member's schools.
 func (q *Queries) GetSubmissionForGrading(ctx context.Context, arg GetSubmissionForGradingParams) (GetSubmissionForGradingRow, error) {
-	row := q.db.QueryRow(ctx, getSubmissionForGrading, arg.SubmissionID, arg.SchoolIds)
+	row := q.db.QueryRow(ctx, getSubmissionForGrading,
+		arg.SubmissionID,
+		arg.SchoolIds,
+		arg.ViewerID,
+		arg.LeaderRoles,
+	)
 	var i GetSubmissionForGradingRow
 	err := row.Scan(&i.ID, &i.StudentID, &i.MaxScore)
 	return i, err
@@ -363,31 +485,22 @@ func (q *Queries) GetSubmissionForGrading(ctx context.Context, arg GetSubmission
 const getVisibleAssessment = `-- name: GetVisibleAssessment :one
 SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_published,
        a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at,
-       a.builder_config
+       a.builder_config, a.withdrawn_at
 FROM assessments_assessment a
 WHERE a.id = $1
   AND ((NOT $2::boolean
-         AND (a.created_by_id = $3
-              OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
-                         WHERE m.user_id = a.created_by_id AND m.status = 'active'
-                           AND m.institution_id = ANY($4::bigint[]))))
+         AND (a.created_by_id = $3::bigint
+              OR (a.is_published AND staff_opens_assessment($3::bigint, a.id, NULL, $4::text[]))))
        OR ($2::boolean
-         AND EXISTS (SELECT 1 FROM assessment_classes t
-                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
-                     WHERE t.assessment_id = a.id
-                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
-                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
-                                      AND e.student_id = ANY($5::bigint[]))
-                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
-                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY($5::bigint[]))))))
-  AND (NOT $6::boolean OR a.is_published)
+         AND a.id IN (SELECT w.assessment_id FROM learner_work($5::bigint[]) w)))
+  AND (NOT $6::boolean OR a.is_published OR $2::boolean AND learner_work_shown(a.id, $5::bigint[]))
 `
 
 type GetVisibleAssessmentParams struct {
 	ID            int64
 	AsLearner     bool
-	ViewerID      pgtype.Int8
-	SchoolIds     []int64
+	ViewerID      int64
+	LeaderRoles   []string
 	LearnerIds    []int64
 	PublishedOnly bool
 }
@@ -408,6 +521,7 @@ type GetVisibleAssessmentRow struct {
 	WindowID      pgtype.Int8
 	DueAt         pgtype.Timestamptz
 	BuilderConfig []byte
+	WithdrawnAt   pgtype.Timestamptz
 }
 
 func (q *Queries) GetVisibleAssessment(ctx context.Context, arg GetVisibleAssessmentParams) (GetVisibleAssessmentRow, error) {
@@ -415,7 +529,7 @@ func (q *Queries) GetVisibleAssessment(ctx context.Context, arg GetVisibleAssess
 		arg.ID,
 		arg.AsLearner,
 		arg.ViewerID,
-		arg.SchoolIds,
+		arg.LeaderRoles,
 		arg.LearnerIds,
 		arg.PublishedOnly,
 	)
@@ -436,6 +550,7 @@ func (q *Queries) GetVisibleAssessment(ctx context.Context, arg GetVisibleAssess
 		&i.WindowID,
 		&i.DueAt,
 		&i.BuilderConfig,
+		&i.WithdrawnAt,
 	)
 	return i, err
 }
@@ -500,14 +615,17 @@ WHERE EXISTS (SELECT 1 FROM institutions_institutionmembership ma
   AND EXISTS (SELECT 1 FROM institutions_institutionmembership ms
               WHERE ms.user_id = s.student_id AND ms.status = 'active'
                 AND ms.institution_id = ANY($1::bigint[]))
+  AND staff_opens_assessment($2::bigint, a.id, s.student_id, $3::text[])
 ORDER BY g.graded_at DESC, g.id DESC
-LIMIT $3 OFFSET $2
+LIMIT $5 OFFSET $4
 `
 
 type ListStaffGradesParams struct {
-	SchoolIds  []int64
-	PageOffset int32
-	PageLimit  int32
+	SchoolIds   []int64
+	ViewerID    int64
+	LeaderRoles []string
+	PageOffset  int32
+	PageLimit   int32
 }
 
 type ListStaffGradesRow struct {
@@ -524,7 +642,13 @@ type ListStaffGradesRow struct {
 }
 
 func (q *Queries) ListStaffGrades(ctx context.Context, arg ListStaffGradesParams) ([]ListStaffGradesRow, error) {
-	rows, err := q.db.Query(ctx, listStaffGrades, arg.SchoolIds, arg.PageOffset, arg.PageLimit)
+	rows, err := q.db.Query(ctx, listStaffGrades,
+		arg.SchoolIds,
+		arg.ViewerID,
+		arg.LeaderRoles,
+		arg.PageOffset,
+		arg.PageLimit,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -566,14 +690,17 @@ WHERE EXISTS (SELECT 1 FROM institutions_institutionmembership ma
   AND EXISTS (SELECT 1 FROM institutions_institutionmembership ms
               WHERE ms.user_id = s.student_id AND ms.status = 'active'
                 AND ms.institution_id = ANY($1::bigint[]))
+  AND staff_opens_assessment($2::bigint, a.id, s.student_id, $3::text[])
 ORDER BY s.submitted_at DESC NULLS LAST, s.id DESC
-LIMIT $3 OFFSET $2
+LIMIT $5 OFFSET $4
 `
 
 type ListStaffSubmissionsParams struct {
-	SchoolIds  []int64
-	PageOffset int32
-	PageLimit  int32
+	SchoolIds   []int64
+	ViewerID    int64
+	LeaderRoles []string
+	PageOffset  int32
+	PageLimit   int32
 }
 
 type ListStaffSubmissionsRow struct {
@@ -589,7 +716,13 @@ type ListStaffSubmissionsRow struct {
 }
 
 func (q *Queries) ListStaffSubmissions(ctx context.Context, arg ListStaffSubmissionsParams) ([]ListStaffSubmissionsRow, error) {
-	rows, err := q.db.Query(ctx, listStaffSubmissions, arg.SchoolIds, arg.PageOffset, arg.PageLimit)
+	rows, err := q.db.Query(ctx, listStaffSubmissions,
+		arg.SchoolIds,
+		arg.ViewerID,
+		arg.LeaderRoles,
+		arg.PageOffset,
+		arg.PageLimit,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -742,32 +875,23 @@ func (q *Queries) ListStudentSubmissions(ctx context.Context, arg ListStudentSub
 const listVisibleAssessments = `-- name: ListVisibleAssessments :many
 SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_published,
        a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at,
-       a.builder_config
+       a.builder_config, a.withdrawn_at
 FROM assessments_assessment a
 WHERE ((NOT $1::boolean
-         AND (a.created_by_id = $2
-              OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
-                         WHERE m.user_id = a.created_by_id AND m.status = 'active'
-                           AND m.institution_id = ANY($3::bigint[]))))
+         AND (a.created_by_id = $2::bigint
+              OR (a.is_published AND staff_opens_assessment($2::bigint, a.id, NULL, $3::text[]))))
        OR ($1::boolean
-         AND EXISTS (SELECT 1 FROM assessment_classes t
-                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
-                     WHERE t.assessment_id = a.id
-                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
-                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
-                                      AND e.student_id = ANY($4::bigint[]))
-                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
-                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY($4::bigint[]))))))
-  AND (NOT $5::boolean OR a.is_published)
-  AND (NOT $6::boolean OR a.created_by_id = $2)
+         AND a.id IN (SELECT w.assessment_id FROM learner_work($4::bigint[]) w)))
+  AND (NOT $5::boolean OR a.is_published OR $1::boolean AND learner_work_shown(a.id, $4::bigint[]))
+  AND (NOT $6::boolean OR a.created_by_id = $2::bigint)
 ORDER BY a.created_at DESC, a.id DESC
 LIMIT $8 OFFSET $7
 `
 
 type ListVisibleAssessmentsParams struct {
 	AsLearner     bool
-	ViewerID      pgtype.Int8
-	SchoolIds     []int64
+	ViewerID      int64
+	LeaderRoles   []string
 	LearnerIds    []int64
 	PublishedOnly bool
 	MineOnly      bool
@@ -791,13 +915,14 @@ type ListVisibleAssessmentsRow struct {
 	WindowID      pgtype.Int8
 	DueAt         pgtype.Timestamptz
 	BuilderConfig []byte
+	WithdrawnAt   pgtype.Timestamptz
 }
 
 func (q *Queries) ListVisibleAssessments(ctx context.Context, arg ListVisibleAssessmentsParams) ([]ListVisibleAssessmentsRow, error) {
 	rows, err := q.db.Query(ctx, listVisibleAssessments,
 		arg.AsLearner,
 		arg.ViewerID,
-		arg.SchoolIds,
+		arg.LeaderRoles,
 		arg.LearnerIds,
 		arg.PublishedOnly,
 		arg.MineOnly,
@@ -827,6 +952,7 @@ func (q *Queries) ListVisibleAssessments(ctx context.Context, arg ListVisibleAss
 			&i.WindowID,
 			&i.DueAt,
 			&i.BuilderConfig,
+			&i.WithdrawnAt,
 		); err != nil {
 			return nil, err
 		}
@@ -846,6 +972,16 @@ SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))
 // or a retry after a dropped connection can't create two submissions.
 func (q *Queries) LockStudentAssessment(ctx context.Context, lockKey string) error {
 	_, err := q.db.Exec(ctx, lockStudentAssessment, lockKey)
+	return err
+}
+
+const lockSubmission = `-- name: LockSubmission :exec
+SELECT 1 FROM assessments_submission WHERE id = $1 FOR UPDATE
+`
+
+// Marks for one hand-in are saved one at a time, so each reads the mark before it.
+func (q *Queries) LockSubmission(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, lockSubmission, id)
 	return err
 }
 
@@ -886,6 +1022,37 @@ type SetAssessmentSpacesParams struct {
 func (q *Queries) SetAssessmentSpaces(ctx context.Context, arg SetAssessmentSpacesParams) error {
 	_, err := q.db.Exec(ctx, setAssessmentSpaces, arg.AssessmentID, arg.SpaceIds)
 	return err
+}
+
+const setAssessmentTerm = `-- name: SetAssessmentTerm :one
+UPDATE assessments_assessment SET term_id = assessment_term(id) WHERE id = $1 RETURNING term_id
+`
+
+func (q *Queries) SetAssessmentTerm(ctx context.Context, id int64) (pgtype.Int8, error) {
+	row := q.db.QueryRow(ctx, setAssessmentTerm, id)
+	var term_id pgtype.Int8
+	err := row.Scan(&term_id)
+	return term_id, err
+}
+
+const setAssessmentTopic = `-- name: SetAssessmentTopic :execrows
+UPDATE assessments_assessment SET topic_id = t.id
+FROM curriculum_topic t
+WHERE assessments_assessment.id = $1 AND t.id = $2 AND curriculum_topic_in_use(t.id)
+`
+
+type SetAssessmentTopicParams struct {
+	AssessmentID int64
+	Topic        int64
+}
+
+// The topic of the curriculum the work is for.
+func (q *Queries) SetAssessmentTopic(ctx context.Context, arg SetAssessmentTopicParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setAssessmentTopic, arg.AssessmentID, arg.Topic)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const staffSchoolIDs = `-- name: StaffSchoolIDs :many
@@ -938,10 +1105,13 @@ func (q *Queries) SubmissionExists(ctx context.Context, arg SubmissionExistsPara
 }
 
 const upsertGrade = `-- name: UpsertGrade :one
-INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at)
-VALUES ($1, $2, $3, now())
+INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at, marked_by_id, change_reason)
+VALUES ($1, $2, $3, now(), $4, $5)
 ON CONFLICT (submission_id) DO UPDATE
-  SET score = EXCLUDED.score, teacher_feedback = EXCLUDED.teacher_feedback, graded_at = now()
+  SET score = EXCLUDED.score, teacher_feedback = EXCLUDED.teacher_feedback, graded_at = now(), marked_by_id = EXCLUDED.marked_by_id,
+      change_reason = EXCLUDED.change_reason,
+      rubric_scores = CASE WHEN grading_graderecord.score = EXCLUDED.score THEN grading_graderecord.rubric_scores ELSE '{}' END,
+      rubric_levels = CASE WHEN grading_graderecord.score = EXCLUDED.score THEN grading_graderecord.rubric_levels ELSE '{}' END
 RETURNING id, submission_id, score, teacher_feedback, graded_at, (xmax = 0) AS created
 `
 
@@ -949,6 +1119,8 @@ type UpsertGradeParams struct {
 	SubmissionID    int64
 	Score           pgtype.Numeric
 	TeacherFeedback pgtype.Text
+	MarkedByID      pgtype.Int8
+	ChangeReason    string
 }
 
 type UpsertGradeRow struct {
@@ -960,8 +1132,15 @@ type UpsertGradeRow struct {
 	Created         bool
 }
 
+// A new score given here has no rubric behind it, so the marks and levels by criterion of the old one go with it to mark_history.
 func (q *Queries) UpsertGrade(ctx context.Context, arg UpsertGradeParams) (UpsertGradeRow, error) {
-	row := q.db.QueryRow(ctx, upsertGrade, arg.SubmissionID, arg.Score, arg.TeacherFeedback)
+	row := q.db.QueryRow(ctx, upsertGrade,
+		arg.SubmissionID,
+		arg.Score,
+		arg.TeacherFeedback,
+		arg.MarkedByID,
+		arg.ChangeReason,
+	)
 	var i UpsertGradeRow
 	err := row.Scan(
 		&i.ID,

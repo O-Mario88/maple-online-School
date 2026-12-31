@@ -55,7 +55,7 @@ export function PlanProgressTab({ phone }: { phone: boolean }) {
   return (
     <View style={st.wrap}>
       {/* Compact inline segmented sub-navigation (no redundant outer box or duplicate CTA) */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.segmentRow}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel="Views of my progress" contentContainerStyle={st.segmentRow}>
         {SUB_VIEWS.map((v) => {
           const active = sub === v.key;
           return (

@@ -53,9 +53,10 @@ const task = (over: Partial<ContentTask> = {}): ContentTask => ({
 describe('the content development queue', () => {
   it('sums a subject up by its gaps and the ones a teacher is working on', () => {
     const working = gap({ task: { id: 3, stage: 'in_review', assignee: { id: 5, name: 'Sarah N.' }, due_on: null } });
-    expect(subjectGapLine([gap(), working, gap({ assignable: false })])).toBe('3 gaps · 1 with a teacher · 1 Maple writes');
-    expect(subjectGapLine([gap()])).toBe('1 gap');
-    expect(subjectGapLine([])).toBe('No gaps');
+    expect(subjectGapLine({ topics: 2, gaps: [gap(), working, gap({ assignable: false })] })).toBe('3 gaps · 1 with a teacher · 1 Maple writes');
+    expect(subjectGapLine({ topics: 1, gaps: [gap()] })).toBe('1 gap');
+    expect(subjectGapLine({ topics: 1, gaps: [] })).toBe('No gaps');
+    expect(subjectGapLine({ topics: 0, gaps: [] })).toBe('No topics recorded yet');
   });
 
   it('says which outcomes a gap leaves and who is working on it', () => {

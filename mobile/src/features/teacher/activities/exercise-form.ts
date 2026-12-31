@@ -14,6 +14,7 @@ export type ExerciseRow = components['schemas']['ExerciseRow'];
 export type QuestionType = components['schemas']['ExerciseQuestionType'];
 export type Difficulty = components['schemas']['ExerciseDifficulty'];
 export type QuestionStyle = components['schemas']['ExerciseQuestionStyle'];
+export type ExercisePlaces = components['schemas']['ExercisePlaces'];
 type QuestionInput = components['schemas']['ExerciseQuestionInput'];
 
 export const MAX_QUESTIONS = 20;
@@ -73,9 +74,17 @@ export interface QuestionForm {
   modelAnswer: string;
   explanation: string;
   marks: string;
+  /** The outcome it practises where that isn't the exercise's own; kept as saved until the form offers it. */
+  outcomeId: number | null;
 }
 
+/** Whether an exercise follows a lesson or is at the end of its sub-topic. */
+export type ExerciseSpot = 'lesson' | 'topic';
+
 export interface ExerciseForm {
+  spot: ExerciseSpot;
+  /** The lesson it follows, when that is its spot. */
+  lesson: number | null;
   title: string;
   instructions: string;
   classLevel: number | null;
@@ -102,22 +111,30 @@ export function emptyQuestion(type: QuestionType): QuestionForm {
     modelAnswer: '',
     explanation: '',
     marks: '',
+    outcomeId: null,
   };
 }
 
 /** A question changed to another type keeps its wording, marks and explanation. */
 export function retyped(q: QuestionForm, type: QuestionType): QuestionForm {
-  return { ...emptyQuestion(type), style: q.style, prompt: q.prompt, stimulus: q.stimulus, marks: q.marks, explanation: q.explanation, modelAnswer: isAutoMarked(type) ? '' : q.modelAnswer };
+  return { ...emptyQuestion(type), style: q.style, prompt: q.prompt, stimulus: q.stimulus, marks: q.marks, explanation: q.explanation, outcomeId: q.outcomeId, modelAnswer: isAutoMarked(type) ? '' : q.modelAnswer };
+}
+
+/** Questions whose own outcomes went with the topic they belonged to. */
+export function untied(questions: QuestionForm[]): QuestionForm[] {
+  return questions.map((q) => ({ ...q, outcomeId: null }));
 }
 
 export function emptyExerciseForm(): ExerciseForm {
-  return { title: '', instructions: '', classLevel: null, subject: null, topic: null, outcome: null, difficulty: 'standard', questions: [emptyQuestion('multiple_choice')] };
+  return { spot: 'topic', lesson: null, title: '', instructions: '', classLevel: null, subject: null, topic: null, outcome: null, difficulty: 'standard', questions: [emptyQuestion('multiple_choice')] };
 }
 
 const shown = (n: number | null | undefined): string => (n === null || n === undefined ? '' : String(n));
 
 export function exerciseFromSaved(e: StaffExercise): ExerciseForm {
   return {
+    spot: e.lesson_id === null ? 'topic' : 'lesson',
+    lesson: e.lesson_id,
     title: e.title,
     instructions: e.instructions,
     classLevel: e.class_level_id,
@@ -135,6 +152,7 @@ export function exerciseFromSaved(e: StaffExercise): ExerciseForm {
       ...(q.type === 'short_answer' ? { accepted: [...q.accepted] } : {}),
       ...(q.type === 'calculation' ? { number: shown(q.number), tolerance: q.tolerance ? String(q.tolerance) : '', unit: q.unit } : {}),
       modelAnswer: q.model_answer,
+      outcomeId: q.outcome_id,
       explanation: q.explanation,
       marks: String(q.marks),
     })),
@@ -199,7 +217,10 @@ export function exerciseProblems(f: ExerciseForm, publish: boolean): string[] {
   const out: string[] = [];
   if (!f.title.trim()) out.push('Give the exercise a title of up to 200 characters.');
   if (f.classLevel === null || f.subject === null) out.push('Choose the class and subject the exercise is for.');
-  else if (f.topic === null) out.push('Choose the topic the exercise practises.');
+  else {
+    if (f.spot === 'lesson' && f.lesson === null) out.push('Choose the lesson the exercise follows.');
+    if (f.topic === null) out.push('Choose the topic the exercise practises.');
+  }
   if (publish && f.outcome === null) out.push('Choose the learning outcome the exercise practises before you publish it.');
   if (publish && f.questions.length === 0) out.push('Add a question before you publish the exercise.');
   f.questions.forEach((q, i) => {
@@ -225,6 +246,7 @@ function toQuestionInput(q: QuestionForm): QuestionInput {
     number: q.type === 'calculation' ? decimal(q.number) : null,
     tolerance: q.type === 'calculation' ? (decimal(q.tolerance) ?? 0) : 0,
     unit: q.type === 'calculation' ? q.unit.trim() : '',
+    outcome_id: q.outcomeId,
     model_answer: isAutoMarked(q.type) ? '' : q.modelAnswer.trim(),
     explanation: q.explanation.trim(),
     marks: wholeNumber(q.marks, 1, MAX_MARKS) ?? 1,
@@ -241,9 +263,42 @@ export function toExerciseInput(f: ExerciseForm, publish: boolean, school: numbe
     outcome_id: f.outcome,
     difficulty: f.difficulty,
     school_id: school,
+    lesson_id: f.spot === 'lesson' ? f.lesson : null,
     questions: f.questions.map(toQuestionInput),
     publish,
   };
+}
+
+/** The lessons of the chosen school, or all of the teacher's while they have only one. */
+const lessonsFor = (places: ExercisePlaces, school: number | null) => places.lessons.filter((l) => school === null || l.school_id === school);
+
+/** "3 of 5 lessons and 10 of 14 sub-topics have an exercise." */
+export function placesLine(places: ExercisePlaces, school: number | null): string {
+  const lessons = lessonsFor(places, school);
+  const have = (list: readonly { exercises: number }[]) => list.filter((p) => p.exercises > 0).length;
+  const share = (list: readonly { exercises: number }[], one: string) => `${have(list)} of ${list.length} ${one}${list.length === 1 ? '' : 's'}`;
+  return `${lessons.length > 0 ? `${share(lessons, 'lesson')} and ` : ''}${share(places.topics, 'sub-topic')} have an exercise.`;
+}
+
+const NONE_YET = 'no exercise yet';
+
+/** The lessons to choose from, each saying whether it has its video and whether it has an exercise. */
+export function lessonChoices(places: ExercisePlaces, school: number | null, saved: { id: number; title: string } | null): { key: string; label: string }[] {
+  const lessons = lessonsFor(places, school);
+  const rows = lessons.map((l) => ({ key: String(l.id), label: [l.title, l.class_title, ...(l.recorded ? [] : ['no video yet']), ...(l.exercises > 0 ? [] : [NONE_YET])].join(' · ') }));
+  return saved && !lessons.some((l) => l.id === saved.id) ? [{ key: String(saved.id), label: saved.title }, ...rows] : rows;
+}
+
+/** The exercise after the lesson chosen; it practises the lesson's sub-topic, where the lesson names one. */
+export function placedLesson(f: ExerciseForm, places: ExercisePlaces, id: number): Partial<ExerciseForm> {
+  const topic = places.lessons.find((l) => l.id === id)?.topic_id ?? f.topic;
+  return { lesson: id, ...(topic === f.topic ? {} : { topic, outcome: null, questions: untied(f.questions) }) };
+}
+
+/** A sub-topic as its button names it, saying when it has no exercise at its end. */
+export function topicChoice(topic: { id: number; name: string }, places: ExercisePlaces | undefined, spot: ExerciseSpot): string {
+  const at = spot === 'topic' ? places?.topics.find((t) => t.id === topic.id) : undefined;
+  return at?.exercises === 0 ? `${topic.name} · ${NONE_YET}` : topic.name;
 }
 
 const counted = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;

@@ -26,7 +26,22 @@ export function useClassRegister(session: number | null) {
   });
 }
 
+/** What the class left besides its register, read once one of the panels that shows it is open. */
+export function useClassReview(session: number | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: [...KEY, 'review', session],
+    enabled: enabled && session !== undefined,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/teacher/attendance/{session}/review/', { params: { path: { session: session ?? 0 } } });
+      if (error || !data) throw new Error('Could not load this part of the class.');
+      return data;
+    },
+  });
+}
+
 export interface RegisterActions {
+  /** Puts a recording with the lesson by its web address; answers why not, or nothing when it did. */
+  addRecording: (lesson: number, url: string, seconds: number) => Promise<string | undefined>;
   /** Saves the changes; answers the API's refusal in its own words, or nothing when they were kept. */
   save: (session: number, changes: RegisterChange[]) => Promise<string | undefined>;
   report: (session: number) => Promise<{ error?: string; data?: ArrayBuffer }>;
@@ -40,6 +55,16 @@ export function useRegisterActions(): RegisterActions {
         try {
           const { data, error } = await api.PUT('/api/v1/teacher/attendance/{session}/', { params: { path: { session } }, body: { changes } });
           if (error || !data) return problem(error);
+          await client.invalidateQueries({ queryKey: KEY });
+          return undefined;
+        } catch {
+          return SEND_FAILED;
+        }
+      },
+      addRecording: async (lesson, url, seconds) => {
+        try {
+          const { error } = await api.POST('/api/v1/lessons/lesson-recording/', { body: { lesson, url, duration: seconds } });
+          if (error) return problem(error);
           await client.invalidateQueries({ queryKey: KEY });
           return undefined;
         } catch {

@@ -81,11 +81,12 @@ func (s *PostgresStore) HostConsole(ctx context.Context, sess Session) (HostCons
 func (s *PostgresStore) hostLearners(ctx context.Context, sess Session) ([]HostLearner, error) {
 	rows, err := s.pool.Query(ctx, `SELECT u.id, u.full_name,
 		  (SELECT cs.avatar_key FROM teacher_cohort_students cs WHERE cs.student_id = u.id AND cs.avatar_key <> '' LIMIT 1),
-		  EXISTS (SELECT 1 FROM lessons_lessonattendance a WHERE a.lesson_id = $2 AND a.student_id = u.id AND a.status <> 'absent'),
+		  EXISTS (SELECT 1 FROM live_class_register r WHERE r.session_id = $3 AND r.student_id = u.id AND r.joined_at IS NOT NULL)
+		    OR EXISTS (SELECT 1 FROM lessons_lessonattendance a WHERE a.lesson_id = $2 AND a.student_id = u.id AND a.status IN ('present', 'late')),
 		  COALESCE((SELECT gp.video_off FROM guardian_permissions gp WHERE gp.learner_id = u.id), false)
 		FROM classes_classenrollment e JOIN accounts_user u ON u.id = e.student_id
 		WHERE e.enrolled_class_id = $1 AND e.status = 'active'
-		ORDER BY u.full_name, u.id`, sess.class, sess.Lesson)
+		ORDER BY u.full_name, u.id`, sess.class, sess.Lesson, sess.ID)
 	if err != nil {
 		return nil, fmt.Errorf("learners: %w", err)
 	}

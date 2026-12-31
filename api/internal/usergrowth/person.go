@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -98,7 +99,7 @@ func (h *Handler) person(w http.ResponseWriter, r *http.Request) {
 		fail(w, "person", err)
 		return
 	}
-	out, err := h.load(r.Context(), id, identity.UserFrom(r.Context()).ID)
+	out, err := h.load(r.Context(), h.pool, id, identity.UserFrom(r.Context()).ID)
 	if err != nil {
 		fail(w, "person", err)
 		return
@@ -116,7 +117,7 @@ func (h *Handler) events(w http.ResponseWriter, r *http.Request) {
 		fail(w, "events", err)
 		return
 	}
-	list, err := h.eventsOf(r.Context(), id, allEvents)
+	list, err := h.eventsOf(r.Context(), h.pool, id, allEvents)
 	if err != nil {
 		fail(w, "events", err)
 		return
@@ -135,10 +136,11 @@ func (h *Handler) exists(ctx context.Context, id int64) error {
 	return nil
 }
 
-// load reads one account for the admin looking at it.
-func (h *Handler) load(ctx context.Context, id, viewer int64) (Person, error) {
+// load reads one account for the admin looking at it, on the connection it is given: an action reads it inside its own
+// transaction.
+func (h *Handler) load(ctx context.Context, db dbgen.DBTX, id, viewer int64) (Person, error) {
 	var p Person
-	rows, err := h.pool.Query(ctx, userRowSQL+"d.id = $1"+userRowEnd, id)
+	rows, err := db.Query(ctx, userRowSQL+"d.id = $1"+userRowEnd, id)
 	if err != nil {
 		return p, fmt.Errorf("account %d: %w", id, err)
 	}
@@ -150,7 +152,7 @@ func (h *Handler) load(ctx context.Context, id, viewer int64) (Person, error) {
 		return p, fmt.Errorf("account %d: %w", id, err)
 	}
 	var email, photo string
-	if err := h.pool.QueryRow(ctx, `SELECT u.email, COALESCE(u.phone, ''), COALESCE(u.photo_key, ''), u.email_verified, u.guardian_status,
+	if err := db.QueryRow(ctx, `SELECT u.email, COALESCE(u.phone, ''), COALESCE(u.photo_key, ''), u.email_verified, u.guardian_status,
 			u.role = 'teacher' AND u.verified_at IS NOT NULL, u.mfa_enabled_at IS NOT NULL,
 			EXISTS (SELECT 1 FROM learner_badges b WHERE b.learner_id = u.id AND b.revoked_at IS NULL), u.last_login, u.suspend_reason,
 			COALESCE((SELECT f.reason FROM account_flags f WHERE f.user_id = u.id AND f.resolved_at IS NULL), ''),
@@ -167,13 +169,13 @@ func (h *Handler) load(ctx context.Context, id, viewer int64) (Person, error) {
 		p.PhotoURL = &url
 	}
 	for _, step := range []func() error{
-		func() (err error) { p.Devices, err = h.devices(ctx, id); return },
-		func() (err error) { p.Schools, err = h.schools(ctx, id); return },
-		func() (err error) { p.Family, err = h.family(ctx, id); return },
-		func() (err error) { p.Billing, err = h.billing(ctx, p.UserRow); return },
-		func() (err error) { p.Events, err = h.eventsOf(ctx, id, recentEvents); return },
-		func() (err error) { p.DataRequests, err = h.dataRequests(ctx, email); return },
-		func() (err error) { p.AdminRequest, err = h.roleRequest(ctx, id, viewer); return },
+		func() (err error) { p.Devices, err = h.devices(ctx, db, id); return },
+		func() (err error) { p.Schools, err = h.schools(ctx, db, id); return },
+		func() (err error) { p.Family, err = h.family(ctx, db, id); return },
+		func() (err error) { p.Billing, err = h.billing(ctx, db, p.UserRow); return },
+		func() (err error) { p.Events, err = h.eventsOf(ctx, db, id, recentEvents); return },
+		func() (err error) { p.DataRequests, err = h.dataRequests(ctx, db, email); return },
+		func() (err error) { p.AdminRequest, err = h.roleRequest(ctx, db, id, viewer); return },
 	} {
 		if err := step(); err != nil {
 			return p, err
@@ -183,8 +185,8 @@ func (h *Handler) load(ctx context.Context, id, viewer int64) (Person, error) {
 	return p, nil
 }
 
-func (h *Handler) devices(ctx context.Context, id int64) ([]string, error) {
-	rows, err := h.pool.Query(ctx, `SELECT COALESCE(NULLIF(device, ''), 'Unknown device') FROM identity_sessions
+func (h *Handler) devices(ctx context.Context, db dbgen.DBTX, id int64) ([]string, error) {
+	rows, err := db.Query(ctx, `SELECT COALESCE(NULLIF(device, ''), 'Unknown device') FROM identity_sessions
 		WHERE user_id = $1 AND ended_at IS NULL AND expires_at > now() ORDER BY seen_at DESC, id DESC`, id)
 	if err != nil {
 		return nil, fmt.Errorf("devices of %d: %w", id, err)
@@ -192,8 +194,8 @@ func (h *Handler) devices(ctx context.Context, id int64) ([]string, error) {
 	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
-func (h *Handler) schools(ctx context.Context, id int64) ([]Membership, error) {
-	rows, err := h.pool.Query(ctx, `SELECT i.id, i.name, m.role, COALESCE(NULLIF(n.town, ''), split_part(p.city, ',', 1), ''), i.country_code, m.status
+func (h *Handler) schools(ctx context.Context, db dbgen.DBTX, id int64) ([]Membership, error) {
+	rows, err := db.Query(ctx, `SELECT i.id, i.name, m.role, COALESCE(NULLIF(n.town, ''), split_part(p.city, ',', 1), ''), i.country_code, m.status
 		FROM institutions_institutionmembership m JOIN institutions_institution i ON i.id = m.institution_id
 		LEFT JOIN network_profiles n ON n.school_id = i.id
 		LEFT JOIN LATERAL (SELECT city FROM command_school_pipeline p WHERE p.institution_id = i.id LIMIT 1) p ON true
@@ -214,8 +216,8 @@ func (h *Handler) schools(ctx context.Context, id int64) ([]Membership, error) {
 	return list, nil
 }
 
-func (h *Handler) family(ctx context.Context, id int64) ([]Relative, error) {
-	rows, err := h.pool.Query(ctx, `SELECT u.id, u.full_name, CASE WHEN pp.user_id = $1 THEN 'child' ELSE 'guardian' END, l.consent_status
+func (h *Handler) family(ctx context.Context, db dbgen.DBTX, id int64) ([]Relative, error) {
+	rows, err := db.Query(ctx, `SELECT u.id, u.full_name, CASE WHEN pp.user_id = $1 THEN 'child' ELSE 'guardian' END, l.consent_status
 		FROM parent_portal_parentstudentlink l JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
 		JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
 		JOIN accounts_user u ON u.id = CASE WHEN pp.user_id = $1 THEN sp.user_id ELSE pp.user_id END
@@ -230,10 +232,10 @@ func (h *Handler) family(ctx context.Context, id int64) ([]Relative, error) {
 }
 
 // billing is the plan that covers the person: their own, else their school's, else the free month.
-func (h *Handler) billing(ctx context.Context, u UserRow) (Billing, error) {
+func (h *Handler) billing(ctx context.Context, db dbgen.DBTX, u UserRow) (Billing, error) {
 	b := Billing{Plan: u.Plan, Name: u.PlanName}
 	var until, trial pgtype.Date
-	err := h.pool.QueryRow(ctx, `SELECT s.billing, s.paid_until, s.trial_start FROM access_subscriptions s
+	err := db.QueryRow(ctx, `SELECT s.billing, s.paid_until, s.trial_start FROM access_subscriptions s
 		WHERE CASE WHEN $2 = 'school' THEN s.school_id IN (SELECT institution_id FROM institutions_institutionmembership
 				WHERE user_id = $1 AND status = 'active') ELSE s.user_id = $1 END
 		ORDER BY s.paid_until DESC NULLS LAST, s.id LIMIT 1`, u.ID, u.Plan).Scan(&b.Billing, &until, &trial)
@@ -260,8 +262,8 @@ func day(t time.Time) *string {
 	return &s
 }
 
-func (h *Handler) eventsOf(ctx context.Context, id int64, limit int) ([]Event, error) {
-	rows, err := h.pool.Query(ctx, `SELECT at, action, detail FROM account_events WHERE user_id = $1 ORDER BY at DESC, id DESC LIMIT $2`, id, limit)
+func (h *Handler) eventsOf(ctx context.Context, db dbgen.DBTX, id int64, limit int) ([]Event, error) {
+	rows, err := db.Query(ctx, `SELECT at, action, detail FROM account_events WHERE user_id = $1 ORDER BY at DESC, id DESC LIMIT $2`, id, limit)
 	if err != nil {
 		return nil, fmt.Errorf("events of %d: %w", id, err)
 	}
@@ -272,8 +274,8 @@ func (h *Handler) eventsOf(ctx context.Context, id int64, limit int) ([]Event, e
 }
 
 // dataRequests are the refs of the person's data requests nobody has decided yet.
-func (h *Handler) dataRequests(ctx context.Context, email string) ([]string, error) {
-	rows, err := h.pool.Query(ctx, `SELECT ref FROM command_privacy_requests
+func (h *Handler) dataRequests(ctx context.Context, db dbgen.DBTX, email string) ([]string, error) {
+	rows, err := db.Query(ctx, `SELECT ref FROM command_privacy_requests
 		WHERE lower(email) = lower($1) AND status NOT IN ('Completed', 'Rejected') ORDER BY submitted_at DESC, id DESC`, email)
 	if err != nil {
 		return nil, fmt.Errorf("data requests: %w", err)
@@ -281,10 +283,10 @@ func (h *Handler) dataRequests(ctx context.Context, email string) ([]string, err
 	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
-func (h *Handler) roleRequest(ctx context.Context, id, viewer int64) (*RoleRequest, error) {
+func (h *Handler) roleRequest(ctx context.Context, db dbgen.DBTX, id, viewer int64) (*RoleRequest, error) {
 	var q RoleRequest
 	var by int64
-	err := h.pool.QueryRow(ctx, `SELECT a.id, a.make_admin, a.reason, COALESCE(NULLIF(u.full_name, ''), u.email), a.requested_at, a.requested_by
+	err := db.QueryRow(ctx, `SELECT a.id, a.make_admin, a.reason, COALESCE(NULLIF(u.full_name, ''), u.email), a.requested_at, a.requested_by
 		FROM admin_role_requests a JOIN accounts_user u ON u.id = a.requested_by WHERE a.user_id = $1 AND a.decided_at IS NULL`, id).
 		Scan(&q.ID, &q.MakeAdmin, &q.Reason, &q.By, &q.At, &by)
 	if errors.Is(err, pgx.ErrNoRows) {

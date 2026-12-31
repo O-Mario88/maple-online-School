@@ -40,11 +40,20 @@ type LearnerSchool struct {
 	Name string `json:"name"`
 }
 
+// LearnerPlace is a school a learner learns at with their class level there, "" before they are in a class.
+type LearnerPlace struct {
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	Level string `json:"level"`
+}
+
 // LearnerWorkspaces is GET /api/v1/learner/workspaces/: independent learning is always there; schools come from the
-// learner's own active enrolments and learner places.
+// learner's own active enrolments and learner places. OwnStudy is whether they also set up a class for themselves, so
+// that they have own study to switch to.
 type LearnerWorkspaces struct {
-	Independent bool            `json:"independent"`
-	Schools     []LearnerSchool `json:"schools"`
+	Independent bool           `json:"independent"`
+	OwnStudy    bool           `json:"own_study"`
+	Schools     []LearnerPlace `json:"schools"`
 }
 
 // SidebarLearnerContext is the context a learner menu answers for: their independent learning, or one school.
@@ -66,6 +75,14 @@ const learnerSchoolsSQL = `
 	       OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
 	                  WHERE m.institution_id = i.id AND m.user_id = $1 AND m.status = 'active' AND m.role = 'student'))
 	ORDER BY i.name, i.id`
+
+// learnerLevelSQL names the class level $1 learns at in school $2: their stream's, else any class of theirs there.
+const learnerLevelSQL = `
+	SELECT COALESCE((SELECT l.name FROM classes_classenrollment e
+	                 JOIN classes_class c ON c.id = e.enrolled_class_id
+	                 JOIN curriculum_classlevel l ON l.id = c.class_level_id
+	                 WHERE e.student_id = $1 AND c.institution_id = $2 AND e.status = 'active'
+	                 ORDER BY c.is_stream DESC, c.id LIMIT 1), '')`
 
 func learnerSchools(ctx context.Context, q rowQuerier, userID, only int64) ([]LearnerSchool, error) {
 	rows, err := q.Query(ctx, learnerSchoolsSQL, userID, only)
@@ -118,10 +135,20 @@ func (h *Handler) getLearnerWorkspaces(w http.ResponseWriter, r *http.Request) {
 		writeLearnerMenuError(w, user, err)
 		return
 	}
-	if schools == nil {
-		schools = []LearnerSchool{}
+	out := LearnerWorkspaces{Independent: true, Schools: make([]LearnerPlace, 0, len(schools))}
+	for _, s := range schools {
+		place := LearnerPlace{ID: s.ID, Name: s.Name}
+		if err := h.pool.QueryRow(r.Context(), learnerLevelSQL, user.ID, s.ID).Scan(&place.Level); err != nil {
+			writeLearnerMenuError(w, user, fmt.Errorf("read the learner's class: %w", err))
+			return
+		}
+		out.Schools = append(out.Schools, place)
 	}
-	httpx.WriteJSON(w, http.StatusOK, LearnerWorkspaces{Independent: true, Schools: schools})
+	if err := h.pool.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM account_setups WHERE account_id = $1)`, user.ID).Scan(&out.OwnStudy); err != nil {
+		writeLearnerMenuError(w, user, fmt.Errorf("read the learner's own set-up: %w", err))
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
 // writeLearnerContextError answers a context that could not be resolved.

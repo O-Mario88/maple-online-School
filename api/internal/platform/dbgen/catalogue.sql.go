@@ -349,13 +349,17 @@ SELECT i.id, i.slug, i.kind, i.title, i.board, i.country, i.level, i.subject, i.
        (i.learners_before + (SELECT count(*) FROM catalogue_progress g WHERE g.item_id = i.id))::bigint AS learners,
        i.added_on,
        COALESCE((SELECT g.progress FROM catalogue_progress g WHERE g.item_id = i.id AND g.learner_id = $1), 0)::float8 AS progress,
-       COALESCE((SELECT a.assigned_by FROM catalogue_assignments a WHERE a.item_id = i.id AND a.learner_id = $1), '')::text AS assigned_by
+       COALESCE((SELECT a.assigned_by FROM catalogue_assignments a WHERE a.item_id = i.id AND a.learner_id = $1), '')::text AS assigned_by,
+       COALESCE((SELECT c.id FROM teacher_courses c WHERE c.item_id = i.id AND (c.status = 'published' OR c.status = 'review' AND c.approved IS NOT NULL)), 0)::bigint AS teacher_course
 FROM catalogue_items i
 LEFT JOIN catalogue_reviews r ON r.item_id = i.id
 LEFT JOIN curriculum_curriculumtrack t ON t.id = i.curriculum_id
 LEFT JOIN curriculum_educationlevel l ON l.id = i.education_level_id
-WHERE i.published AND i.listing <> 'public'
-  AND (i.curriculum_id = $2::bigint OR i.curriculum_neutral)
+WHERE i.listing <> 'public'
+  AND ((i.published AND (i.curriculum_id = $2::bigint OR i.curriculum_neutral))
+    OR EXISTS (SELECT 1 FROM teacher_courses c JOIN classes_class k ON k.teacher_id = c.teacher_id
+               JOIN classes_classenrollment e ON e.enrolled_class_id = k.id AND e.status = 'active'
+               WHERE c.item_id = i.id AND (c.status = 'published' OR c.status = 'review' AND c.approved IS NOT NULL) AND c.enrol = 'my_classes' AND e.student_id = $1))
 GROUP BY i.id, t.id, l.id
 ORDER BY i.popularity DESC, i.id
 LIMIT 500
@@ -394,12 +398,15 @@ type LearnerCatalogueItemsRow struct {
 	AddedOn           pgtype.Date
 	Progress          float64
 	AssignedBy        string
+	TeacherCourse     int64
 }
 
 // The items a signed-in learner's Explore lists: the curriculum's and those for any curriculum (0 leaves only the
-// latter), never those listed only publicly. Each carries what CatalogueItems does, its class and stage, its size,
+// latter), with the courses their own teachers keep for their classes, never those listed only publicly. Each
+// carries what CatalogueItems does, its class and stage, its size,
 // its learners (those from before Maple's records and those with progress in it), the day it was added, how far
-// this learner is through it and the teacher who set it them (migration 00297).
+// this learner is through it, the teacher who set it them (migration 00297) and the teacher's course it opens (0 for
+// none).
 func (q *Queries) LearnerCatalogueItems(ctx context.Context, arg LearnerCatalogueItemsParams) ([]LearnerCatalogueItemsRow, error) {
 	rows, err := q.db.Query(ctx, learnerCatalogueItems, arg.Learner, arg.CurriculumID)
 	if err != nil {
@@ -437,6 +444,7 @@ func (q *Queries) LearnerCatalogueItems(ctx context.Context, arg LearnerCatalogu
 			&i.AddedOn,
 			&i.Progress,
 			&i.AssignedBy,
+			&i.TeacherCourse,
 		); err != nil {
 			return nil, err
 		}

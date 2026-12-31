@@ -79,7 +79,12 @@ func TestAnUploadedImageIsServedOnlyByItsSignedLink(t *testing.T) {
 	if code, _ := w.Raw(0, httptest.NewRequest(http.MethodGet, "/api/v1/media/"+field(body, "id")+"/", nil)); code != http.StatusForbidden {
 		t.Errorf("without its signature the image isn't served: %d", code)
 	}
-	if code, _ := w.Raw(0, httptest.NewRequest(http.MethodGet, link[:len(link)-2]+"00", nil)); code != http.StatusForbidden {
+	// The last character is always changed to another: a signature may itself end in any one of them.
+	last := "0"
+	if strings.HasSuffix(link, last) {
+		last = "1"
+	}
+	if code, _ := w.Raw(0, httptest.NewRequest(http.MethodGet, link[:len(link)-1]+last, nil)); code != http.StatusForbidden {
 		t.Errorf("an altered signature isn't served: %d", code)
 	}
 }

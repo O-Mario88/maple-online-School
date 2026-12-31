@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { useBringIntoView } from '@/components/shell/bring-into-view';
 import { L } from '@/features/learner/frame/LightFrame';
 import { Picker } from '@/features/learner/lessons/LessonParts';
 import type { IconName } from '@/lib/icons';
@@ -15,7 +16,7 @@ import { CareerRequestForm } from './CareerRequests';
 import { Pager, PhotoPill, PurpleHero, SideCard } from './CompassCards';
 import { paginate } from './directory';
 import { EVENT_KINDS, type EventFilters, filterEvents, kindCounts, monthGrid, NO_EVENT_FILTERS, shiftMonth, sortEvents } from './events';
-import { setEventStatus } from './saved';
+import { changeEvent, setEventStatus } from './saved';
 import type { Compass } from './useCompass';
 import { Maple, Radii } from '@/constants/maple';
 
@@ -47,8 +48,7 @@ function useEventsPage(x: Compass) {
   const register = (e: CareerEvent) => {
     if (status[e.id] === 'registered') return toast('You’re already registered');
     if (e.hostKind === 'institution') return setConsent(e.id);
-    setEventStatus(e.id, 'registered');
-    toast(`Registered. Joining details will appear in your events${reminders ? ', with a reminder the day before' : ''}.`);
+    changeEvent(e.id, 'registered', `Registered. Joining details will appear in your events${reminders ? ', with a reminder the day before' : ''}.`);
   };
   return { f, set, mine, setMine, sort, setSort, pageInfo: paginate(shown, page), setPage, counts: kindCounts(x.cc.events, f, x.today), month, setMonth, open, setOpen, consent, setConsent, suggest, setSuggest, reminders, setReminders, status, register };
 }
@@ -150,12 +150,12 @@ function EventCard({ e, p, phone }: { e: CareerEvent; p: EP; phone: boolean }) {
               <Text style={s.doneText}>Registered</Text>
             </View>
           ) : (
-            <Pressable style={s.solid} onPress={() => p.register(e)} accessibilityRole="button" accessibilityLabel={`${join ? 'Join session' : 'Register'}: ${e.title}`}>
+            <Pressable style={s.solid} onPress={() => p.register(e)} accessibilityRole="button" accessibilityLabel={`${join ? 'Join Session' : 'Register Now'}: ${e.title}`}>
               <Text style={s.solidText}>{join ? 'Join Session' : 'Register Now'}</Text>
               <Icon name="arrowRight" size={13} color={L.white} />
             </Pressable>
           )}
-          <Pressable style={s.outline} onPress={() => p.setOpen(e.id)} accessibilityRole="button" accessibilityLabel={`View details: ${e.title}`}>
+          <Pressable style={s.outline} onPress={() => p.setOpen(e.id)} accessibilityRole="button" accessibilityLabel={`View Details: ${e.title}`}>
             <Text style={s.outlineText}>View Details</Text>
           </Pressable>
         </View>
@@ -336,9 +336,8 @@ function Sheets({ x, p }: { x: Compass; p: EP }) {
             <Pressable
               style={s.solid}
               onPress={() => {
-                setEventStatus(c.id, 'registered');
+                changeEvent(c.id, 'registered', `Registered. ${c.host} will email your joining details.`);
                 p.setConsent(null);
-                toast(`Registered. ${c.host} will email your joining details.`);
               }}
               accessibilityRole="button">
               <Text style={s.solidText}>Agree and register</Text>
@@ -361,6 +360,8 @@ function Sheets({ x, p }: { x: Compass; p: EP }) {
 /** Career Events (its reference): open days, career talks, fairs and group guidance, with a calendar and the learner's own events. */
 export function EventsSection({ x, phone }: { x: Compass; phone: boolean }) {
   const p = useEventsPage(x);
+  // The list may already show every event, so the button goes to it (audit A88).
+  const [listRef, toList] = useBringIntoView();
   const hero = (
     <PurpleHero
       phone={phone}
@@ -370,13 +371,16 @@ export function EventsSection({ x, phone }: { x: Compass; phone: boolean }) {
       sub="Join open days, career talks, university fairs and group guidance sessions to explore opportunities and make informed decisions."
       photo={x.cc.photos.heroes.events}
       buttons={[
-        { label: 'Browse Events', icon: 'calendar', onPress: () => p.setMine('all') },
+        { label: 'Browse Events', icon: 'calendar', onPress: () => {
+          p.setMine('all');
+          toList();
+        } },
         { label: 'My Registered Events', icon: 'calendar', onPress: () => p.setMine('registered') },
       ]}
     />
   );
   const list = (
-    <>
+    <View ref={listRef} style={s.stack}>
       <Tabs p={p} phone={phone} />
       <Filters x={x} p={p} phone={phone} />
       {p.mine !== 'all' ? (
@@ -400,7 +404,7 @@ export function EventsSection({ x, phone }: { x: Compass; phone: boolean }) {
         </View>
       )}
       <Pager info={p.pageInfo} noun="events" onPage={p.setPage} />
-    </>
+    </View>
   );
   const side = (
     <>

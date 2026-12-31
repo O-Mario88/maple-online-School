@@ -129,7 +129,7 @@ func working(ctx context.Context, q *dbgen.Queries, a Attempt) ([]WorkingLine, e
 // onLine runs change on a line of handed-in work the person may assess, and answers with the work as it then reads.
 func (s *store) onLine(ctx context.Context, user identity.User, id int64, part string, line int16,
 	change func(q *dbgen.Queries, submission int32) error) (StaffAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return StaffAttempt{}, err
 	}

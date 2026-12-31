@@ -17,8 +17,11 @@ type Planned struct {
 	TeacherName string
 	// Plan is the follow-up plan the study belongs to.
 	Plan int64
-	// Notify is whether the learner is told; the study is in their plan either way.
+	// Notify is whether the learner is told.
 	Notify bool
+	// InPlan is whether the study is in the learner's My Plan; off it, the study is on Page, the page of the work it follows.
+	InPlan bool
+	Page   string
 }
 
 // Refusal is a request the teacher can put right, in the words to show them.
@@ -38,10 +41,19 @@ func refused(err error) error {
 // PublishPlanned sets one recommendation of a follow-up plan and answers its id. The rules are the same as for any
 // recommendation: only a learner in a class of this teacher's is given study, and not the same study twice.
 func PublishPlanned(ctx context.Context, p Planned, key string, in Input) (int64, error) {
+	return within(ctx, p.Tx, p.Teacher, p.TeacherName, key, setting{plan: p.Plan, notify: p.Notify, hidden: !p.InPlan, page: p.Page}, in)
+}
+
+// SetWithin sets one recommendation of no plan in the caller's transaction, tells its learners, and answers its id.
+func SetWithin(ctx context.Context, tx pgx.Tx, teacher int64, teacherName, key string, in Input) (int64, error) {
+	return within(ctx, tx, teacher, teacherName, key, setting{notify: true}, in)
+}
+
+func within(ctx context.Context, tx pgx.Tx, teacher int64, teacherName, key string, how setting, in Input) (int64, error) {
 	if err := in.validate(); err != nil {
 		return 0, refused(err)
 	}
-	out, err := publishIn(ctx, p.Tx, p.Teacher, p.TeacherName, key, p.Plan, p.Notify, in)
+	out, err := publishIn(ctx, tx, teacher, teacherName, key, how, in)
 	switch {
 	case errors.Is(err, errNobody):
 		if len(out.Excluded) > 0 {
@@ -64,6 +76,9 @@ func WithdrawPlanned(ctx context.Context, tx pgx.Tx, id, by int64, reason string
 	}
 	if tag.RowsAffected() == 0 {
 		return nil
+	}
+	if err := takeBack(ctx, tx, id); err != nil {
+		return err
 	}
 	return snapshot(ctx, tx, id, by)
 }

@@ -49,6 +49,37 @@ func ugandaClass(t *testing.T, w *testkit.World, class string) (track, level int
 	return track, level, subjects
 }
 
+// Audit J01g: a learner a school had put in S1 was offered Kenya's Grade 4 to begin with.
+func TestALearnersSetUpBeginsAtTheirSchoolsClass(t *testing.T) {
+	w := setupWorld(t)
+	school := w.School("Set-up School")
+	learner := w.Person("student", "student", school)
+	track, s1, _ := ugandaClass(t, w, "S1")
+	begins := func() map[string]any {
+		code, b := w.Call(learner, http.MethodGet, "/api/v1/curriculum/setup/", nil)
+		if code != http.StatusOK {
+			t.Fatalf("set-up: %d %v", code, b)
+		}
+		at, _ := b["school_class"].(map[string]any)
+		return at
+	}
+	if at := begins(); at == nil || at["track_id"] != float64(track) || at["class_level_id"] != nil {
+		t.Errorf("in no class yet, it begins on the school's curriculum: %v", at)
+	}
+	class := w.Class(school, w.Person("teacher", "class_teacher", school))
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE classes_class SET class_level_id = $2 WHERE id = $1`, class, s1); err != nil {
+		t.Fatal(err)
+	}
+	w.Enrol(class, learner)
+	if at := begins(); at == nil || at["track_id"] != float64(track) || at["class_level_id"] != float64(s1) {
+		t.Errorf("then on their class: %v", at)
+	}
+	independent := w.Person("student", "", 0)
+	if _, b := w.Call(independent, http.MethodGet, "/api/v1/curriculum/setup/", nil); b["school_class"] != nil {
+		t.Errorf("an independent learner has no school: %v", b["school_class"])
+	}
+}
+
 func TestAnAccountSetsUpItsCurriculumClassAndSubjects(t *testing.T) {
 	w := setupWorld(t)
 	learner := w.Person("student", "", 0)
@@ -394,6 +425,9 @@ func TestACurriculumIsKnownByItsCodeAndOldNames(t *testing.T) {
 	if err := w.Pool.QueryRow(ctx, `SELECT array_agg(country_code) FROM curriculum_jurisdictions WHERE track_id = $1`, byCode).Scan(&places); err != nil || !slices.Equal(places, []string{"UG"}) {
 		t.Errorf("Uganda is its jurisdiction, recorded apart from any learner's residence: %v %v", places, err)
 	}
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO curriculum_curriculumtrack (name, code, status, country_id) VALUES ('x', 'UG_CBC', 'draft', NULL)`); err == nil {
+		t.Errorf("two curricula can't share a code")
+	}
 	tx, err := w.Pool.Begin(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -401,9 +435,6 @@ func TestACurriculumIsKnownByItsCodeAndOldNames(t *testing.T) {
 	defer func() { _ = tx.Rollback(ctx) }()
 	if _, err := tx.Exec(ctx, `INSERT INTO curriculum_curriculumtrack (name, display_name, code, status) VALUES ('IB', 'International Baccalaureate', 'IB', 'draft')`); err != nil {
 		t.Errorf("a curriculum may belong to no single country: %v", err)
-	}
-	if _, err := w.Pool.Exec(ctx, `INSERT INTO curriculum_curriculumtrack (name, code, status, country_id) VALUES ('x', 'UG_CBC', 'draft', NULL)`); err == nil {
-		t.Errorf("two curricula can't share a code")
 	}
 }
 

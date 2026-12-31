@@ -55,6 +55,20 @@ func looksLikePhone(run string) bool {
 // ContactHidden is the reason given for a phone number or an email address.
 const ContactHidden = "Phone numbers and email addresses are hidden to keep everyone safe."
 
+// HideContacts is text with every phone number, email address and link taken out, for text that leaves Maple. A sum
+// is not a phone number.
+func HideContacts(text string) string {
+	const hidden = "[contact]"
+	text = emailPattern.ReplaceAllString(text, hidden)
+	text = linkPattern.ReplaceAllString(text, hidden)
+	return phonePattern.ReplaceAllStringFunc(text, func(run string) string {
+		if looksLikePhone(run) {
+			return hidden
+		}
+		return run
+	})
+}
+
 const linkRefused = "Share links through Shared Resources so a teacher can check them first."
 
 // CheckSquad is Check for a room with moderators: a message whose only fault is a link is not refused (reason is

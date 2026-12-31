@@ -247,8 +247,8 @@ func (h *EngagementHandler) Mount(r chi.Router, requireUser func(http.Handler) h
 	r.Group(func(r chi.Router) {
 		r.Use(requireUser)
 		r.Get("/api/v1/shorts/reactions/", h.reactions)
-		r.With(httpx.RateLimit(writeLimit, time.Minute)).Put("/api/v1/shorts/{id}/reaction/", h.react)
-		r.With(httpx.RateLimit(writeLimit, time.Minute)).Post("/api/v1/shorts/{id}/comments/", h.comment)
+		r.With(identity.RateLimit(writeLimit, time.Minute)).Put("/api/v1/shorts/{id}/reaction/", h.react)
+		r.With(identity.RateLimit(writeLimit, time.Minute)).Post("/api/v1/shorts/{id}/comments/", h.comment)
 	})
 }
 

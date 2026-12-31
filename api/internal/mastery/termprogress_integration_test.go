@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -44,6 +45,22 @@ func TestTheParentsTermProgressComesFromTheChildsTerm(t *testing.T) {
 	t.Cleanup(func() {
 		_, _ = iw.w.Pool.Exec(context.Background(), `DELETE FROM grading_subjectgrade WHERE id = $1`, grade)
 		_, _ = iw.w.Pool.Exec(context.Background(), `DELETE FROM scheduling_academicterm WHERE id = ANY($1)`, []int64{term, earlier})
+	})
+
+	// A live class the learner was excused from isn't one they missed.
+	var excused int64
+	if err := iw.w.Pool.QueryRow(ctx, `WITH l AS (INSERT INTO lessons_lesson (title, access_mode, scheduled_at, created_at, parent_class_id)
+		  VALUES ('Excused', 'draft', now() - interval '2 days', now(), $1) RETURNING id),
+		s AS (INSERT INTO live_sessions_livesession (meeting_link, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, lesson_id)
+		  SELECT 'https://example.test/x', 'google_meet', now() - interval '2 days', 40, 30, 1, 'completed', 'synced', id FROM l),
+		a AS (INSERT INTO lessons_lessonattendance (status, duration_minutes, recorded_at, lesson_id, student_id) SELECT 'excused', 0, now(), id, $2 FROM l)
+		SELECT id FROM l`, iw.class, iw.learner).Scan(&excused); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		for _, q := range []string{`DELETE FROM lessons_lessonattendance WHERE lesson_id = $1`, `DELETE FROM live_sessions_livesession WHERE lesson_id = $1`, `DELETE FROM lessons_lesson WHERE id = $1`} {
+			_, _ = iw.w.Pool.Exec(context.Background(), q, excused)
+		}
 	})
 
 	path := fmt.Sprintf("/api/v1/parent/children/%d/term-progress/", iw.learner)
@@ -128,6 +145,25 @@ func TestTheParentsTermProgressComesFromTheChildsTerm(t *testing.T) {
 	_, before := iw.w.Call(iw.parent, http.MethodGet, fmt.Sprintf("%s?term=%d", path, earlier), nil)
 	if number(t, before, "live_held") != 0 || number(t, before, "assignments_marked") != 0 || before["highlight"] != nil {
 		t.Errorf("an earlier term = %v", before)
+	}
+
+	// An earlier term counts the same key skills: the outcome first demonstrated in it, and Measurement's skill mastered
+	// in it. Motion's skill does not count beside its outcome, when the engine comes to read it as mastered too.
+	for _, q := range []string{
+		`UPDATE competency_evidence SET recorded_at = now() - interval '90 days' WHERE learner_id = $1`,
+		`UPDATE learner_mastery_history SET recorded_at = now() - interval '90 days' WHERE learner_id = $1`,
+		`UPDATE learner_mastery_history SET updated_status = 'mastered' WHERE learner_id = $1`,
+	} {
+		if _, err := iw.w.Pool.Exec(ctx, q, iw.learner); err != nil {
+			t.Fatal(err)
+		}
+		if strings.HasPrefix(q, "UPDATE competency_evidence") {
+			continue
+		}
+		_, before = iw.w.Call(iw.parent, http.MethodGet, fmt.Sprintf("%s?term=%d", path, earlier), nil)
+		if number(t, before, "skills_mastered") != 2 {
+			t.Errorf("skills mastered in the earlier term = %v, want 2 (after %s)", before["skills_mastered"], q)
+		}
 	}
 
 	// Another parent gets nothing; nor does a term of another school.

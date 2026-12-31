@@ -136,11 +136,6 @@
   "role": "NONE"
  },
  {
-  "route": "/classroom/[slug]",
-  "url": "/classroom/p7-maths-revision-bootcamp",
-  "role": "STUDENT"
- },
- {
   "route": "/command/communications",
   "url": "/command/communications",
   "role": "ADMIN"
@@ -304,6 +299,11 @@
   "role": "PARENT"
  },
  {
+  "route": "/family/academics/week",
+  "url": "/family/academics/week",
+  "role": "PARENT"
+ },
+ {
   "route": "/get-started",
   "url": "/get-started",
   "role": "NONE"
@@ -429,15 +429,10 @@
   "role": "ADMIN"
  },
  {
-  "route": "/learn/live-room",
-  "url": "/learn/live-room?session=p7-maths-revision-bootcamp",
-  "role": "STUDENT"
- },
- {
   "route": "/learn/paper",
   "url": "/learn/paper",
   "role": "STUDENT",
-  "live": "/learn/paper?id=1"
+  "live": "/learn/paper?id=2"
  },
  {
   "route": "/learn/passport",

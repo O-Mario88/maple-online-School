@@ -3,6 +3,8 @@ package assignmentwork
 import (
 	"bytes"
 	"fmt"
+	"image"
+	"image/png"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -196,6 +198,13 @@ func TestWhatIsHandedInReachesTheTeacherAsItWas(t *testing.T) {
 	if code, body := r.send(r.learner, "scan", "page.jpg", "", jpegOf(t, picture(60, 90))); code != http.StatusCreated {
 		t.Fatalf("scan = %d %s", code, body)
 	}
+	// The answer to the first was lost on the way, so the page is sent again: it is still one page.
+	if code, body := r.send(r.learner, "scan", "page.jpg", "", jpegOf(t, picture(60, 90))); code != http.StatusCreated {
+		t.Fatalf("send the page again = %d %s", code, body)
+	}
+	if n := len(files(r.work())); n != 1 {
+		t.Fatalf("the same page sent twice is %d files", n)
+	}
 	if code, body := r.send(r.learner, "file", "data.csv", "", []byte("x,y\n1,2")); code != http.StatusCreated {
 		t.Fatalf("file = %d %s", code, body)
 	}
@@ -364,5 +373,58 @@ func TestUploadsAreCheckedAndPrivate(t *testing.T) {
 	}
 	if voices != 1 {
 		t.Errorf("%d vivas, want 1", voices)
+	}
+}
+
+func TestTheLearnerSeesTheRubricTheirTeacherWrote(t *testing.T) {
+	r := newRoom(t, `{"format":"homework"}`)
+	if w := r.work(); w["assessment_label"] != "RACE rubric" || len(w["rubric"].([]any)) != 0 {
+		t.Errorf("work with no rubric of its own: %v %v", w["assessment_label"], w["rubric"])
+	}
+	r.run(`INSERT INTO assessment_rubric_lines (assessment_id, position, name, description, weight, levels)
+		VALUES ($1, 1, 'Method', 'Shows the steps.', 60, 4), ($1, 2, 'Answer', '', 40, 4)`, r.assessment)
+	w := r.work()
+	lines, _ := w["rubric"].([]any)
+	if w["assessment_label"] != "Assignment rubric" || len(lines) != 2 {
+		t.Fatalf("the rubric = %v %v", w["assessment_label"], lines)
+	}
+	if l := lines[0].(map[string]any); l["name"] != "Method" || l["description"] != "Shows the steps." || l["max_marks"] != 12.0 {
+		t.Errorf("first criterion = %v", l)
+	}
+}
+
+// A photographed answer is six pages at most; the seventh is refused with what to do instead.
+func TestASeventhPageIsRefused(t *testing.T) {
+	r := newRoom(t, `{}`)
+	for n := range 6 {
+		if code, body := r.send(r.learner, "scan", fmt.Sprintf("page-%d.png", n+1), "", page(t, uint8(n+1))); code != http.StatusCreated {
+			t.Fatalf("page %d = %d %s", n+1, code, body)
+		}
+	}
+	code, body := r.send(r.learner, "scan", "page-7.png", "", page(t, 99))
+	if code != http.StatusConflict || !strings.Contains(body, "up to 6 pages") {
+		t.Errorf("a seventh page = %d %s, want 409 naming the limit", code, body)
+	}
+}
+
+// page is a small photograph; each shade is a different one.
+func page(t *testing.T, shade uint8) []byte {
+	t.Helper()
+	img := image.NewGray(image.Rect(0, 0, 40, 40))
+	for i := range img.Pix {
+		img.Pix[i] = shade * 2
+	}
+	var b bytes.Buffer
+	if err := png.Encode(&b, img); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
+}
+
+// The viva is as long as the teacher's form says: 60 seconds.
+func TestAVivaIsSixtySecondsLong(t *testing.T) {
+	viva := newRoom(t, `{"require_viva": true}`).work()["viva"].(map[string]any)
+	if viva["max_seconds"] != float64(60) || viva["required"] != true {
+		t.Errorf("the viva = %v, want a required one of 60 seconds", viva)
 	}
 }

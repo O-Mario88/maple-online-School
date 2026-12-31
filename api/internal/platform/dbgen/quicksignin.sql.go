@@ -119,8 +119,11 @@ func (q *Queries) ConsumeQRSignIn(ctx context.Context, id int64) error {
 const learnerBadgeByCode = `-- name: LearnerBadgeByCode :one
 SELECT b.id, b.learner_id, b.pin_hash, b.failed_pins, b.locked_until,
        (u.is_active AND EXISTS (SELECT 1 FROM institutions_institutionmembership m
-                                WHERE m.user_id = b.learner_id AND m.institution_id = b.institution_id
-                                  AND m.status = 'active' AND m.role = 'student'))::boolean AS may_sign_in
+                                WHERE m.user_id = b.learner_id AND m.institution_id = b.institution_id AND m.role = 'student'
+                                  AND (m.status = 'active' OR EXISTS (
+                                        SELECT 1 FROM learner_departures d
+                                         WHERE d.learner_id = m.user_id AND d.school_id = m.institution_id
+                                           AND d.ended_at IS NOT NULL AND d.cancelled_at IS NULL))))::boolean AS may_sign_in
 FROM learner_badges b
 JOIN accounts_user u ON u.id = b.learner_id
 WHERE b.code_hash = $1 AND b.revoked_at IS NULL
@@ -136,7 +139,9 @@ type LearnerBadgeByCodeRow struct {
 	MaySignIn   bool
 }
 
-// The badge in use with this code, and whether its learner may still sign in, locked while a PIN is checked.
+// The badge in use with this code, and whether its learner may still sign in, locked while a PIN is checked. A learner
+// whose place the school ended may: the badge can be their only way to the work that stays theirs. One the school
+// suspended may not.
 func (q *Queries) LearnerBadgeByCode(ctx context.Context, codeHash []byte) (LearnerBadgeByCodeRow, error) {
 	row := q.db.QueryRow(ctx, learnerBadgeByCode, codeHash)
 	var i LearnerBadgeByCodeRow

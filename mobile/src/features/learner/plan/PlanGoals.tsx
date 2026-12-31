@@ -51,7 +51,7 @@ function GoalProgress({ p, phone }: { p: PlanState; phone: boolean }) {
           <ProgressRing value={p.overall / 100} size={130} stroke={12} color={Maple.successText} track={Maple.successSoft} label={false} />
           <View style={s.ringCenter}>
             <Text style={s.ringPct}>{`${p.overall}%`}</Text>
-            <Pill text={p.status} tone={p.status === 'On track' ? 'green' : 'orange'} />
+            <Pill text={p.status} tone={p.status === 'On track' ? 'green' : p.status === 'Behind' ? 'orange' : 'grey'} />
           </View>
         </View>
         <View style={k.flex}>
@@ -183,18 +183,20 @@ export function SubjectBars({ p, title = 'Progress by Subject' }: { p: PlanState
   );
 }
 
+const KEEP = {
+  'On track': { title: 'Keep Going!', body: 'You’re on track to reach your goal. Maintain your study routine and complete the next milestone.' },
+  Behind: { title: 'You can catch up', body: 'You’re a little behind the plan. A few extra sessions this week will bring you back on track.' },
+  'Not started': { title: 'Your Next Step Counts', body: 'Your plan is in its first week. Start with This Week’s Focus.' },
+} as const;
+
 function KeepGoing({ p }: { p: PlanState }) {
   return (
     <View style={s.keep}>
       <View style={s.keepHead}>
         <Icon name="target" size={26} color={BRAND_BLUE} />
-        <Text style={k.title}>{p.status === 'On track' ? 'Keep Going!' : 'You can catch up'}</Text>
+        <Text style={k.title}>{KEEP[p.status].title}</Text>
       </View>
-      <Text style={k.body}>
-        {p.status === 'On track'
-          ? 'You’re on track to reach your goal. Maintain your study routine and complete the next milestone.'
-          : 'You’re a little behind the plan. A few extra sessions this week will bring you back on track.'}
-      </Text>
+      <Text style={k.body}>{KEEP[p.status].body}</Text>
     </View>
   );
 }

@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
 import { Tap, usePageTitle } from '@/components/ui';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { ControlHeight, Maple, Radii, Space, TabIndicator, TypeScale } from '@/constants/maple';
 import { Crumbs } from '@/features/learner/work/Crumbs';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -54,18 +55,21 @@ function Hero({ view, phone, drawn }: { view: ActivityView; phone: boolean; draw
 const MARK_SAYS: Readonly<Record<TabInfo['state'], string>> = { open: '', locked: 'locked', done: 'done' };
 
 function TabRow({ tabs, tab, onTab }: { tabs: readonly TabInfo[]; tab: PageTab; onTab: (tab: PageTab) => void }) {
+  const [strip, placed] = useOpenTabInView(tab);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabRow} accessibilityRole="tablist" accessibilityLabel="Parts of this activity">
+    <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabRow} accessibilityRole="tablist" accessibilityLabel="Parts of this activity">
       {tabs.map((t) => {
         const on = t.key === tab;
         const says = MARK_SAYS[t.state];
         return (
-          <Tap key={t.key} role="tab" selected={on} onPress={() => onTab(t.key)} label={says ? `${t.label}, ${says}` : t.label} style={styles.tab}>
-            <Text style={[styles.tabText, on && styles.tabTextOn]}>{t.label}</Text>
-            {t.state === 'locked' ? <Icon name="lock" size={18} color={on ? Maple.navy : Maple.secondary} /> : null}
-            {t.state === 'done' ? <Done size={20} /> : null}
-            {on ? <View style={styles.tabUnder} /> : null}
-          </Tap>
+          <View key={t.key} onLayout={placed(t.key)}>
+            <Tap role="tab" selected={on} onPress={() => onTab(t.key)} label={says ? `${t.label}, ${says}` : t.label} style={styles.tab}>
+              <Text style={[styles.tabText, on && styles.tabTextOn]}>{t.label}</Text>
+              {t.state === 'locked' ? <Icon name="lock" size={18} color={on ? Maple.navy : Maple.secondary} /> : null}
+              {t.state === 'done' ? <Done size={20} /> : null}
+              {on ? <View style={styles.tabUnder} /> : null}
+            </Tap>
+          </View>
         );
       })}
     </ScrollView>

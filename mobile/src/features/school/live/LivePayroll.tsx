@@ -365,7 +365,7 @@ function SchoolPayrollView({ school, person }: { school: SchoolChoice; person: B
                     const selected = selectedRunId === r.id;
                     const approved = r.status === 'APPROVED';
                     return (
-                      <Pressable
+                      <Pressable accessibilityRole="button" accessibilityState={{ selected }}
                         key={r.id}
                         style={[styles.rowCard, selected && styles.rowCardSelected]}
                         onPress={() => setSelectedRunId(r.id)}>
@@ -377,7 +377,7 @@ function SchoolPayrollView({ school, person }: { school: SchoolChoice; person: B
                                 styles.badge,
                                 { backgroundColor: approved ? Maple.successSoft : Maple.warningSoft },
                               ]}>
-                              <Text style={[styles.badgeText, { color: approved ? GREEN : Maple.warningText }]}>
+                              <Text style={[styles.badgeText, { color: approved ? Maple.successText : Maple.warningText }]}>
                                 {r.status}
                               </Text>
                             </View>
@@ -418,7 +418,7 @@ function SchoolPayrollView({ school, person }: { school: SchoolChoice; person: B
                       </View>
                       <View style={styles.miniStat}>
                         <Text style={styles.meta}>Net Staff Pay</Text>
-                        <Text style={[styles.bold, { color: GREEN }]}>{ugx(runDetail.data.net_ugx)}</Text>
+                        <Text style={[styles.bold, { color: Maple.successText }]}>{ugx(runDetail.data.net_ugx)}</Text>
                       </View>
                       <View style={styles.miniStat}>
                         <Text style={styles.meta}>PAYE + NSSF + LST</Text>
@@ -568,22 +568,22 @@ function SchoolPayrollView({ school, person }: { school: SchoolChoice; person: B
                 </View>
               </View>
               <View style={styles.inlineRow}>
-                <Pressable
+                <Pressable accessibilityRole="button" accessibilityState={{ selected: empResidency === 'RESIDENT' }}
                   style={[styles.chip, empResidency === 'RESIDENT' && styles.chipOn]}
                   onPress={() => setEmpResidency('RESIDENT')}>
                   <Text style={[styles.chipText, empResidency === 'RESIDENT' && styles.chipTextOn]}>Resident</Text>
                 </Pressable>
-                <Pressable
+                <Pressable accessibilityRole="button" accessibilityState={{ selected: empResidency === 'NON_RESIDENT' }}
                   style={[styles.chip, empResidency === 'NON_RESIDENT' && styles.chipOn]}
                   onPress={() => setEmpResidency('NON_RESIDENT')}>
                   <Text style={[styles.chipText, empResidency === 'NON_RESIDENT' && styles.chipTextOn]}>Non-Resident</Text>
                 </Pressable>
-                <Pressable
+                <Pressable accessibilityRole="button" accessibilityState={{ selected: empChannel === 'BANK' }}
                   style={[styles.chip, empChannel === 'BANK' && styles.chipOn]}
                   onPress={() => setEmpChannel('BANK')}>
                   <Text style={[styles.chipText, empChannel === 'BANK' && styles.chipTextOn]}>Bank Transfer</Text>
                 </Pressable>
-                <Pressable
+                <Pressable accessibilityRole="button" accessibilityState={{ selected: empChannel === 'MOBILE_MONEY' }}
                   style={[styles.chip, empChannel === 'MOBILE_MONEY' && styles.chipOn]}
                   onPress={() => setEmpChannel('MOBILE_MONEY')}>
                   <Text style={[styles.chipText, empChannel === 'MOBILE_MONEY' && styles.chipTextOn]}>Mobile Money</Text>
@@ -624,7 +624,7 @@ function SchoolPayrollView({ school, person }: { school: SchoolChoice; person: B
                             styles.badge,
                             { backgroundColor: e.active ? Maple.successSoft : SOFT },
                           ]}>
-                          <Text style={[styles.badgeText, { color: e.active ? GREEN : MUTED }]}>
+                          <Text style={[styles.badgeText, { color: e.active ? Maple.successText : MUTED }]}>
                             {e.active ? 'Active' : 'Inactive'}
                           </Text>
                         </View>
@@ -676,7 +676,7 @@ function SchoolPayrollView({ school, person }: { school: SchoolChoice; person: B
             {LEGAL_FORMS.map((f) => {
               const on = legalForm === f.key;
               return (
-                <Pressable key={f.key} style={[styles.chip, on && styles.chipOn]} onPress={() => setLegalForm(f.key)}>
+                <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} key={f.key} style={[styles.chip, on && styles.chipOn]} onPress={() => setLegalForm(f.key)}>
                   <Text style={[styles.chipText, on && styles.chipTextOn]}>{f.label}</Text>
                 </Pressable>
               );
@@ -711,7 +711,7 @@ function SchoolPayrollView({ school, person }: { school: SchoolChoice; person: B
             </View>
           ) : null}
 
-          <Pressable style={[styles.chip, vatRegistered && styles.chipOn, { alignSelf: 'flex-start' }]} onPress={() => setVatRegistered(!vatRegistered)}>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: vatRegistered }} style={[styles.chip, vatRegistered && styles.chipOn, { alignSelf: 'flex-start' }]} onPress={() => setVatRegistered(!vatRegistered)}>
             <Text style={[styles.chipText, vatRegistered && styles.chipTextOn]}>
               {vatRegistered ? '✓ VAT Registered' : 'Not VAT Registered (tap to toggle)'}
             </Text>
@@ -858,7 +858,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: Maple.successSoft,
   },
-  remittedText: { fontSize: 13, fontWeight: '600', color: GREEN, flex: 1 },
+  remittedText: { fontSize: 13, fontWeight: '600', color: Maple.successText, flex: 1 },
   remitForm: { gap: 10, padding: 12, borderRadius: 10, backgroundColor: SOFT, borderWidth: 1, borderColor: LINE },
   linesBox: { borderTopWidth: 1, borderTopColor: LINE, paddingTop: 10, gap: 8 },
   lineRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: LINE },

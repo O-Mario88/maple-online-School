@@ -4,14 +4,15 @@
  */
 import { hashKey, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { Linking } from 'react-native';
 
 import { API_URL } from '@/lib/api/client';
 import { csv } from '@/lib/files/csv';
 import { saveCsv } from '@/lib/files/save-csv';
 
 import type { RoleTo } from './squads-api';
-import { roomQuery, rosterQuery, SQUADS_KEY, squadWrites, useSquadCases, useSquadList, useSquadLog, useSquadRoom, useSquadRoster, useSquadTasks } from './squads-api';
-import { type ApiRoster, type Choice, choiceFor, groupsBody, newSquadBody, roomOf, settingsBody, suggestBody, squadsViewOf } from './squads-live';
+import { roomQuery, rosterQuery, SQUADS_KEY, squadWrites, useSquadCases, useSquadList, useSquadLog, useSquadRoom, useSquadRoster, useSquadSessions, useSquadTasks } from './squads-api';
+import { type ApiRoster, type Choice, choiceFor, groupsBody, newSquadBody, nextOf, roomOf, sessionBody, settingsBody, suggestBody, squadsViewOf, timesBody } from './squads-live';
 import { MUTE_DAYS, ROLES, type RoomActions } from './squad-room';
 import { logRows, type SquadsActions, type SquadsView } from './squads-page';
 
@@ -22,7 +23,8 @@ export type LiveSquads =
 
 /** What the log keeps when a learner is taken out on the Members tab, which asks for no reason. */
 const TAKEN_OUT = 'Removed on the squad’s Members tab.';
-const NO_SESSION = 'Live sessions need Microsoft Teams, which is not connected to Maple yet.';
+const NO_SESSION = 'The session runs in Microsoft Teams, so this is done there.';
+const NONE_PLANNED = 'No study session is planned for this class.';
 const noSession = async (): Promise<never> => {
   throw new Error(NO_SESSION);
 };
@@ -30,18 +32,20 @@ const noSession = async (): Promise<never> => {
 const roleOf = (role: string): RoleTo => ROLES.find((r) => r === role) ?? '';
 const daysOf = (days: number) => MUTE_DAYS.find((d) => d === days) ?? 0;
 
-export function useLiveSquads(startSquad: number | null = null): LiveSquads {
+/** `plan` is a squad a session is about to be planned for: the page shows its class. */
+export function useLiveSquads(startSquad: number | null = null, plan: number | null = null): LiveSquads {
   const client = useQueryClient();
   const list = useSquadList();
   const cases = useSquadCases();
   const tasks = useSquadTasks();
   const log = useSquadLog();
+  const sessions = useSquadSessions();
   const [picked, setPicked] = useState<{ readonly name: string; readonly subject: string } | null>(null);
   const [open, setOpen] = useState<number | null>(startSquad);
 
   const choices = useMemo<readonly Choice[]>(() => list.data?.classes ?? [], [list.data]);
   const squads = useMemo(() => list.data?.squads ?? [], [list.data]);
-  const openClass = squads.find((q) => q.id === open)?.class_id;
+  const openClass = squads.find((q) => q.id === (open ?? plan))?.class_id;
   const choice = (picked && choiceFor(choices, picked.name, picked.subject)) ?? choices.find((c) => c.id === openClass) ?? choices[0] ?? null;
   const roster = useSquadRoster(choice?.own ? choice.id : null);
   const room = useSquadRoom(open);
@@ -87,6 +91,9 @@ export function useLiveSquads(startSquad: number | null = null): LiveSquads {
       mute: async (learner, days) => stored(squadWrites.mute(here(), Number(learner), daysOf(days))),
       setRole: async (learner, role) => stored(squadWrites.setRole(here(), Number(learner), roleOf(role))),
       add: async (learners) => stored(squadWrites.add(here(), learners.map(Number))),
+      invite: async ({ learners, purpose, instead, by }) => stored(squadWrites.invite(here(), { learner_ids: learners.map(Number), purpose, alternative: instead, respond_by: by })),
+      letIn: async (request) => stored(squadWrites.answer(here(), request, 'add', '')),
+      notNow: async (request, word) => stored(squadWrites.answer(here(), request, 'not_now', word)),
       drop: async (learner) => stored(squadWrites.drop(here(), Number(learner), TAKEN_OUT)),
       transfer: async (learner, to) => stored(squadWrites.move(here(), Number(learner), Number(to))),
       giveResource: async (ref) => stored(squadWrites.give(here(), ref)),
@@ -118,7 +125,21 @@ export function useLiveSquads(startSquad: number | null = null): LiveSquads {
         const [squad, activity] = task.split(':').map(Number);
         await stored(squadWrites.remind(squad, activity, Number(learner)));
       },
-      startSession: noSession,
+      planSession: async (session, anyway) => stored(squadWrites.planSession(Number(session.squad), sessionBody(session, anyway))),
+      moveSession: async (session, to, anyway) => {
+        const [squad, id] = [Number(session.squad), Number(session.id)];
+        // The list never carries a call's link, and a move without one would put the session in writing.
+        const call = session.call ? { meeting_link: (await squadWrites.openCall(squad, id)).link, lobby_checked: true } : {};
+        await stored(squadWrites.moveSession(squad, id, { ...timesBody(to, anyway), ...call }));
+      },
+      cancelSession: async (session) => stored(squadWrites.cancelSession(Number(session.squad), Number(session.id))),
+      closeSession: async (session, words) => stored(squadWrites.closeSession(Number(session.squad), Number(session.id), { summary: words.summary.trim(), unresolved: words.unresolved.trim(), next_action: words.next.trim() })),
+      startSession: async () => {
+        const first = nextOf(squads.filter((q) => q.class_id === choice?.id));
+        if (!first) throw new Error(NONE_PLANNED);
+        const { link } = await squadWrites.openCall(first.squad, first.next.id);
+        await Linking.openURL(link);
+      },
       endSession: noSession,
       acknowledge: noSession,
       say: noSession,
@@ -131,15 +152,15 @@ export function useLiveSquads(startSquad: number | null = null): LiveSquads {
       // Every event carries its squad's name, one that has ended too.
       exportLog: async (events) => saveCsv('study-squads-activity.csv', csv(logRows(events, []))),
     };
-  }, [client, choices, choice, open, rosterNow]);
+  }, [client, choices, choice, open, rosterNow, squads]);
 
   const view = useMemo(() => {
-    if (!list.data || !cases.data || !tasks.data || !log.data) return null;
-    const opened = open !== null && room.data?.detail.id === open ? roomOf(room.data.detail, room.data.study, room.data.progress, API_URL) : null;
-    return squadsViewOf({ choices, choice, squads, cases: cases.data, tasks: tasks.data, events: log.data, roster: rosterNow, room: opened, base: API_URL, now: new Date() });
-  }, [list.data, cases.data, tasks.data, log.data, choices, choice, squads, rosterNow, open, room.data]);
+    if (!list.data || !cases.data || !tasks.data || !log.data || !sessions.data) return null;
+    const opened = open !== null && room.data?.detail.id === open ? roomOf(room.data.detail, room.data.study, room.data.progress, room.data.invited, room.data.asking, API_URL) : null;
+    return squadsViewOf({ choices, choice, squads, cases: cases.data, tasks: tasks.data, events: log.data, sessions: sessions.data, roster: rosterNow, room: opened, base: API_URL, now: new Date() });
+  }, [list.data, cases.data, tasks.data, log.data, sessions.data, choices, choice, squads, rosterNow, open, room.data]);
 
-  const reads = [list, cases, tasks, log, ...(choice?.own ? [roster] : [])];
+  const reads = [list, cases, tasks, log, sessions, ...(choice?.own ? [roster] : [])];
   // A page that has been read keeps standing when a later read fails; the next one brings it up to date.
   const failed = reads.find((r) => r.error && !r.data);
   if (failed) return { state: 'failed', message: failed.error?.message ?? 'Could not load your study squads.', retry: () => reads.forEach((r) => void r.refetch()) };

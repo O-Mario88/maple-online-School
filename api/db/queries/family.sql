@@ -57,4 +57,4 @@ ORDER BY institution_id;
 UPDATE parent_portal_parentstudentlink SET consent_status = $2 WHERE id = $1;
 
 -- name: RecordFamilyLinkDecision :exec
-INSERT INTO family_link_decisions (link_id, school_id, decided_by, decision) VALUES ($1, $2, $3, $4);
+INSERT INTO family_link_decisions (link_id, school_id, decided_by, decision, reason) VALUES ($1, $2, $3, $4, $5);

@@ -39,13 +39,14 @@ import {
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import type { Submitted } from '@/lib/api/use-submit';
 import { useMyAssignments } from '@/lib/learning/queries';
-import { useLibrary } from '@/lib/library/queries';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { AssignmentBuilder } from '@/mock/teacher-assignment-new';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
 
-import { type AssessmentWithConfig, type SavedAssignment, useAssignmentClasses, usePublishTeacherAssignment } from './assignment-builder-api';
+import { type AssessmentWithConfig, type SavedAssignment, useAssignmentClasses, useEndAssignment, useSaveTeacherAssignment } from './assignment-builder-api';
 import {
+  apiTypeForFormat,
+  type AssessmentType,
   type AssignableClass,
   type AssignmentAttachment,
   dueInDays,
@@ -53,13 +54,25 @@ import {
   curriculumAlignmentLabel,
   formatDueSummary,
   formatOptionByKey,
+  generateRubricFor,
   learnersReached,
   parseBuilderConfig,
   type RecentAssignmentItem,
 } from './assignment-builder-data';
 import { type CreateAssignmentDraftSeed, CreateAssignmentModal } from './CreateAssignmentModal';
+import { type EndAssignment, EndWork } from './EndWork';
 
 export type AssignmentsHubTab = 'assignments' | 'marking' | 'activities' | 'projects' | 'exercises';
+/** A past paper is set, changed and copied on the activity form. */
+const paperForm = (as: 'assignment' | 'copy', id: number) => ({ pathname: '/teach/assignments/new', params: { type: 'past_paper', [as]: String(id) } }) as Href;
+
+const standingOf = (a: RecentAssignmentItem) => (a.isPublished ? 'set' : a.isWithdrawn ? 'withdrawn' : 'draft');
+const STANDINGS = {
+  set: { label: 'Published', tone: 'good' },
+  withdrawn: { label: 'Withdrawn', tone: 'neutral' },
+  draft: { label: 'Draft', tone: 'warning' },
+} as const;
+
 type StatusFilter = 'all' | 'published' | 'draft';
 
 const NO_CLASSES: readonly AssignableClass[] = [];
@@ -91,11 +104,15 @@ function toAssignmentItem(a: AssessmentWithConfig): RecentAssignmentItem {
     instructions: a.instructions,
     maxScore: Math.round(Number(a.max_score) || 100),
     isPublished: a.is_published,
+    isWithdrawn: a.withdrawn_at !== null,
+    type: a.type,
+    config: cfg,
     dueAt: a.due_at ?? null,
     format: cfg.format ?? (a.type === 'quiz' ? 'quiz' : 'homework'),
     requireViva: Boolean(cfg.require_viva),
     rubricCount: Array.isArray(cfg.rubric) ? cfg.rubric.length : 0,
     curriculum: cfg.curriculum,
+    isPaper: a.paper !== null,
   };
 }
 
@@ -128,25 +145,15 @@ export function LiveTeacherAssignmentsHubScreen({
   const assignmentsQuery = useMyAssignments();
   const gradingQuery = useTeacherGradingApi(resolvedAssignmentId);
   const classesQuery = useAssignmentClasses();
-  const libraryQuery = useLibrary('');
   const activityWork = useWaitingActivityWork();
   const teams = useWaitingTeams();
   const exercises = useStaffExercises();
-  const publish = usePublishTeacherAssignment();
+  const save = useSaveTeacherAssignment();
+  const end = useEndAssignment();
 
   const items = useMemo<RecentAssignmentItem[]>(
     () => ((assignmentsQuery.data ?? []) as AssessmentWithConfig[]).map(toAssignmentItem),
     [assignmentsQuery.data],
-  );
-
-  const libraryItems = useMemo<AssignmentAttachment[]>(
-    () =>
-      (libraryQuery.data ?? []).slice(0, 12).map((item) => ({
-        name: item.title,
-        meta: `${item.subject_name || 'Library'} · ${item.content_type}`,
-        url: item.external_url || item.file_url || undefined,
-      })),
-    [libraryQuery.data],
   );
 
   return (
@@ -159,16 +166,17 @@ export function LiveTeacherAssignmentsHubScreen({
       assignmentsLoading={assignmentsQuery.isPending && !assignmentsQuery.data}
       assignmentsError={assignmentsQuery.isError && !assignmentsQuery.data ? assignmentsQuery.error.message : null}
       onRetryAssignments={() => void assignmentsQuery.refetch()}
-      toGradeCount={gradingQuery.data?.counts.to_grade ?? 0}
+      toGradeCount={gradingQuery.data?.counts.waiting ?? 0}
       activitiesWaiting={activityWork.data?.length ?? 0}
       projectsWaiting={teams.data?.length ?? 0}
       exercisesCount={exercises.data?.length ?? 0}
       classes={classesQuery.data ?? NO_CLASSES}
       classesLoading={classesQuery.isPending && !classesQuery.data}
       classesError={classesQuery.isError && !classesQuery.data ? classesQuery.error.message : null}
-      libraryItems={libraryItems}
-      createBusy={publish.busy}
-      onCreateAssignment={publish.submit}
+      libraryItems={null}
+      createBusy={save.busy}
+      onSaveAssignment={(work, id) => save.submit({ work, id })}
+      end={end}
       renderMarking={(assignmentId, onOpenCreate) => (
         <LiveTeacherGradingScreen
           embedded
@@ -208,6 +216,7 @@ export function SampleTeacherAssignmentsHubScreen({
       format: a.format,
       requireViva: a.requireViva,
       rubricCount: a.rubricCount,
+      config: { rubric: generateRubricFor(a.format, a.requireViva), class_ids: classes.slice(0, 2).map((c) => c.id) },
     })),
   );
 
@@ -249,10 +258,14 @@ export function SampleTeacherAssignmentsHubScreen({
       classesError={null}
       libraryItems={libraryItems}
       createBusy={false}
-      onCreateAssignment={async (payload) => {
-        const id = Date.now();
-        setItems((prev) => [
-          {
+      end={{
+        withdraw: async (id) => setItems((prev) => prev.map((a) => (a.id === id ? { ...a, isPublished: false, isWithdrawn: true } : a))),
+        remove: async (id) => setItems((prev) => prev.filter((a) => a.id !== id)),
+      }}
+      onSaveAssignment={async (payload, saved) => {
+        const id = saved ?? Date.now();
+        setItems((prev) => {
+          const now: RecentAssignmentItem = {
             id,
             title: payload.title,
             instructions: payload.instructions,
@@ -262,9 +275,10 @@ export function SampleTeacherAssignmentsHubScreen({
             format: payload.builder_config.format,
             requireViva: payload.builder_config.require_viva,
             rubricCount: payload.builder_config.rubric.length,
-          },
-          ...prev,
-        ]);
+            config: payload.builder_config,
+          };
+          return saved ? prev.map((a) => (a.id === saved ? now : a)) : [now, ...prev];
+        });
         return { status: 'done', value: { id, learnersReached: payload.is_published ? learnersReached(classesFor(classes, payload)) : null } };
       }}
       renderMarking={(_assignmentId, onOpenCreate) => (
@@ -290,9 +304,10 @@ interface HubProps {
   classes: readonly AssignableClass[];
   classesLoading: boolean;
   classesError: string | null;
-  libraryItems: readonly AssignmentAttachment[];
+  libraryItems: readonly AssignmentAttachment[] | null;
   createBusy: boolean;
-  onCreateAssignment: (payload: CreateAssignmentPayload) => Promise<Submitted<SavedAssignment>>;
+  onSaveAssignment: (payload: CreateAssignmentPayload, id?: number) => Promise<Submitted<SavedAssignment>>;
+  end: EndAssignment;
   renderMarking: (assignmentId: number | undefined, onOpenCreate: () => void) => React.ReactNode;
 }
 
@@ -314,7 +329,8 @@ function AssignmentsHubBoard({
   classesError,
   libraryItems,
   createBusy,
-  onCreateAssignment,
+  onSaveAssignment,
+  end,
   renderMarking,
 }: HubProps) {
   const page = useStandardPage();
@@ -329,13 +345,14 @@ function AssignmentsHubBoard({
   const [createSeed, setCreateSeed] = useState<CreateAssignmentDraftSeed | undefined>(undefined);
 
   const publishedCount = useMemo(() => assignments.filter((a) => a.isPublished).length, [assignments]);
-  const draftCount = assignments.length - publishedCount;
+  const draftCount = useMemo(() => assignments.filter((a) => standingOf(a) === 'draft').length, [assignments]);
+  const [ending, setEnding] = useState<RecentAssignmentItem | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return assignments.filter((a) => {
       if (statusFilter === 'published' && !a.isPublished) return false;
-      if (statusFilter === 'draft' && a.isPublished) return false;
+      if (statusFilter === 'draft' && standingOf(a) !== 'draft') return false;
       const currText = curriculumAlignmentLabel(a.curriculum) ?? '';
       if (q && !`${a.title} ${a.instructions} ${a.format} ${currText}`.toLowerCase().includes(q)) return false;
       return true;
@@ -355,6 +372,7 @@ function AssignmentsHubBoard({
   };
 
   const openDuplicateCreate = (item: RecentAssignmentItem) => {
+    if (item.isPaper) return router.push(paperForm('copy', item.id));
     setCreateSeed({
       title: `${item.title} (Copy)`,
       instructions: item.instructions,
@@ -365,10 +383,28 @@ function AssignmentsHubBoard({
     setCreateOpen(true);
   };
 
+  const openEdit = (item: RecentAssignmentItem) => {
+    if (item.isPaper) return router.push(paperForm('assignment', item.id));
+    const config = item.config ?? {};
+    setCreateSeed({
+      title: item.title,
+      instructions: item.instructions,
+      format: item.format,
+      maxScore: item.maxScore,
+      requireViva: item.requireViva,
+      attachments: config.attachments,
+      saved: { id: item.id, standing: standingOf(item), type: (item.type as AssessmentType | undefined) ?? apiTypeForFormat(item.format), dueAt: item.dueAt, config },
+    });
+    setCreateOpen(true);
+  };
+
   const openInMarking = (assignmentId?: number) => {
     setMarkingAssignmentId(assignmentId);
     setActiveTab('marking');
   };
+
+  // Assignments, activities and projects alike: the tabs below say how many of each.
+  const allWaiting = toGradeCount + activitiesWaiting + projectsWaiting;
 
   const tabs: {
     id: AssignmentsHubTab;
@@ -433,7 +469,7 @@ function AssignmentsHubBoard({
     },
     {
       label: 'Waiting to Mark',
-      value: String(toGradeCount),
+      value: String(allWaiting),
       icon: 'sparkle' as const,
       fg: Maple.error,
       bg: Maple.errorSoft,
@@ -450,7 +486,7 @@ function AssignmentsHubBoard({
             Assignments
           </Text>
           <Text style={[TypeScale.bodySecondary, styles.pageSub]}>
-            {publishedCount} published · {draftCount} {draftCount === 1 ? 'draft' : 'drafts'} · {toGradeCount} submissions waiting to mark
+            {publishedCount} published · {draftCount} {draftCount === 1 ? 'draft' : 'drafts'} · {allWaiting} submissions waiting to mark
           </Text>
         </View>
         <View style={styles.headerActions}>
@@ -590,11 +626,8 @@ function AssignmentsHubBoard({
                         <View key={item.id} style={styles.assignCard}>
                           <View style={styles.cardTop}>
                             <View style={styles.badgeRow}>
-                              <Badge
-                                label={item.isPublished ? 'Published' : 'Draft'}
-                                tone={item.isPublished ? 'good' : 'warning'}
-                              />
-                              <Badge label={fmt.title} tone="info" />
+                              <Badge {...STANDINGS[standingOf(item)]} />
+                              <Badge label={item.isPaper ? 'Past paper' : fmt.title} tone="info" />
                               {item.requireViva ? <Badge label="60s Viva" tone="neutral" /> : null}
                             </View>
                             {curriculumAlignmentLabel(item.curriculum) ? (
@@ -615,6 +648,11 @@ function AssignmentsHubBoard({
                               <Type role="meta" lines={1} style={styles.flexOne}>
                                 {formatDueSummary(item.dueAt)}
                               </Type>
+                              {standingOf(item) === 'withdrawn' ? null : (
+                                <Tap label={`${item.isPublished ? 'Withdraw' : 'Delete'} ${item.title}`} onPress={() => setEnding(item)} style={styles.endLink}>
+                                  <Text style={[TypeScale.meta, styles.endText]}>{item.isPublished ? 'Withdraw' : 'Delete'}</Text>
+                                </Tap>
+                              )}
                             </View>
                             <View style={styles.cardActions}>
                               <Button
@@ -624,11 +662,20 @@ function AssignmentsHubBoard({
                                 onPress={() => openDuplicateCreate(item)}
                               />
                               <Button
-                                label="Mark Submissions"
-                                icon="check"
+                                label="Edit"
+                                icon="edit"
+                                variant={standingOf(item) === 'draft' ? 'primary' : 'secondary'}
                                 compact
-                                onPress={() => openInMarking(item.id)}
+                                onPress={() => openEdit(item)}
                               />
+                              {standingOf(item) === 'draft' ? null : (
+                                <Button
+                                  label="Mark Submissions"
+                                  icon="check"
+                                  compact
+                                  onPress={() => openInMarking(item.id)}
+                                />
+                              )}
                             </View>
                           </View>
                         </View>
@@ -708,6 +755,8 @@ function AssignmentsHubBoard({
       {/* TAB 5: FOUNDATION & APPLIED EXERCISES */}
       {activeTab === 'exercises' && showActivityTabs ? <ExerciseOverview /> : null}
 
+      {ending ? <EndWork id={ending.id} title={ending.title} isSet={ending.isPublished} end={end} onClose={() => setEnding(null)} /> : null}
+
       {/* FLOATING CREATE ASSIGNMENT FORM */}
       <CreateAssignmentModal
         visible={createOpen}
@@ -718,7 +767,7 @@ function AssignmentsHubBoard({
         libraryItems={libraryItems}
         busy={createBusy}
         onClose={() => setCreateOpen(false)}
-        onSubmit={onCreateAssignment}
+        onSubmit={onSaveAssignment}
       />
     </PageScroll>
   );
@@ -744,7 +793,7 @@ const styles = StyleSheet.create({
     gap: Space.sm,
   },
   headerLeft: { flex: 1, minWidth: 220, gap: 2 },
-  headerActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
+  headerActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs, maxWidth: '100%' },
 
   tabPanel: { paddingVertical: 0, paddingHorizontal: Space.sm },
   tabList: { gap: Space.md },
@@ -844,8 +893,10 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: Maple.canvas,
   },
+  endLink: { paddingVertical: Space.xxs, paddingHorizontal: Space.xs },
+  endText: { color: Maple.errorText, fontWeight: '600' },
   metaLine: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
-  cardActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Space.xs },
+  cardActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Space.xs },
 
   /* /teach/earnings typography standard */
   pageTitleBold: { color: Maple.navy, fontWeight: '800' },

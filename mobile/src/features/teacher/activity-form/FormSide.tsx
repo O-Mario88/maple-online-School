@@ -7,11 +7,13 @@ import { Tap } from '@/components/ui';
 import { ControlHeight, Maple, MarkTile, Radii, Space } from '@/constants/maple';
 import { ui } from '@/features/learner/activity/page-style';
 import { LinkButton } from '@/features/learner/activity/parts';
+import { duration } from '@/features/learner/exam/past-papers';
 import { Bar, CheckRow, Pill, SelectBox } from '@/features/teacher/marking/marking-parts';
 import type { IconName } from '@/lib/icons';
 
 import { changeWords, DIFFICULTIES, FOLLOW_UP_PURPOSES, labelOf, partMarks, type Suggesting, thinkingOf, totalMarks, weights } from './form-page';
 import { FormCard, Toggle } from './form-parts';
+import { paperOf, type PaperPart, questionsSay } from './paper-page';
 import type { FormState } from './useActivityForm';
 
 function SideCard({ title, icon, aside, children }: { title: string; icon: IconName; aside?: ReactNode; children: ReactNode }) {
@@ -103,11 +105,13 @@ function AssistantCard({ s }: { s: FormState }) {
   );
 }
 
+type Facts = readonly (readonly [IconName, string])[];
+
 function SummaryCard({ s }: { s: FormState }) {
   const { draft, source } = s;
   const { lists } = source;
   const marks = totalMarks(draft);
-  const facts: readonly (readonly [IconName, string])[] = [
+  const facts: Facts = [
     ['clipboard', labelOf(lists.types, draft.type)],
     ['clock', draft.minutes ? `${draft.minutes} minutes` : ''],
     ['award', marks > 0 ? `${marks} marks` : ''],
@@ -115,6 +119,22 @@ function SummaryCard({ s }: { s: FormState }) {
     ['target', draft.outcomes.length > 0 ? `${draft.outcomes.length} of ${lists.outcomes.length} outcomes of this topic` : ''],
     ['calendar', draft.settings.due ? `Due ${draft.settings.due}` : ''],
   ];
+  return <GlanceCard facts={facts} />;
+}
+
+/** The same card for a past paper, whose length and marks are its own. */
+function PaperCard({ s, part }: { s: FormState; part: PaperPart }) {
+  const paper = paperOf(part);
+  const facts: Facts = [
+    ['clipboard', labelOf(s.source.lists.types, s.draft.type)],
+    ['clock', paper ? duration(paper.minutes) : ''],
+    ['award', paper ? `${paper.marks} marks` : ''],
+    ['doc', paper ? questionsSay(paper) : ''],
+  ];
+  return <GlanceCard facts={facts} />;
+}
+
+function GlanceCard({ facts }: { facts: Facts }) {
   return (
     <SideCard title="At a glance" icon="info">
       {facts
@@ -188,6 +208,13 @@ function WeightCard({ s }: { s: FormState }) {
 
 export function FormSide({ s }: { s: FormState }) {
   const assistant = <AssistantCard s={s} />;
+  if (s.source.paper)
+    return (
+      <>
+        <PaperCard s={s} part={s.source.paper} />
+        {assistant}
+      </>
+    );
   if (s.tab === 'details')
     return (
       <>

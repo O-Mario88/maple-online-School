@@ -192,7 +192,7 @@ const s = StyleSheet.create({
   keyDaily: { backgroundColor: Growth.amberTint },
   keyText: { fontSize: 12.5, lineHeight: 17, fontWeight: '700' },
   monthly: { color: Growth.mintText },
-  weekly: { fontSize: 13.5, color: Growth.weekly },
+  weekly: { fontSize: 13.5, color: Maple.blue },
   daily: { color: Growth.amberText },
   band: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, paddingVertical: 11 },
   bandValue: { minWidth: 34, textAlign: 'right' },

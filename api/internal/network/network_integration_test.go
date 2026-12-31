@@ -333,6 +333,8 @@ func TestApplicationsShareOnlyWhatTheUserSubmitsWithConsent(t *testing.T) {
 	learner := w.Person("student", "", 0)
 	someone := w.Person("student", "", 0)
 	school := listed(w, "Apply School", profile{district: "Apply " + token()})
+	head, registrar := w.Person("teacher", "headteacher", school), w.Person("teacher", "registrar", school)
+	teacher := w.Person("teacher", "subject_teacher", school)
 
 	code, app := w.Call(learner, http.MethodPost, schoolPath(school, "applications/"), nil)
 	if code != http.StatusCreated || app["status"] != "started" || app["shared"] != nil {
@@ -403,6 +405,18 @@ func TestApplicationsShareOnlyWhatTheUserSubmitsWithConsent(t *testing.T) {
 		"documents": []map[string]any{{"id": "report", "file": "typed-name.pdf"}, {"id": "birth", "file": "birth-certificate.pdf"}}}))
 	if code != http.StatusOK || done["status"] != "submitted" {
 		t.Fatalf("submit: %d %v", code, done)
+	}
+	// The people who run the school's admissions are told, once, where to read it and what it is called.
+	if done["reference"] != fmt.Sprintf("AD-%05d", id) {
+		t.Errorf("reference = %v", done["reference"])
+	}
+	if w.Notes(head, "school_application") != 1 || w.Notes(registrar, "school_application") != 1 || w.Notes(teacher, "school_application") != 0 {
+		t.Error("the school's leaders and registrar alone are told of the application")
+	}
+	var link string
+	if err := w.Pool.QueryRow(context.Background(), `SELECT link FROM inbox_notifications WHERE user_id = $1 AND kind = 'school_application' AND body LIKE '%' || $2 || '%'`,
+		head, done["reference"]).Scan(&link); err != nil || link != fmt.Sprintf("/admin/recruitment?application=%d", id) {
+		t.Errorf("the notice opens %q, %v", link, err)
 	}
 	shared, _ := done["shared"].(map[string]any)
 	applicant, _ := shared["applicant"].(map[string]any)

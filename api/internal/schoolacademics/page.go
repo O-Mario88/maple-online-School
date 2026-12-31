@@ -10,23 +10,25 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/curriculum"
 	"github.com/O-Mario88/maple-online-School/api/internal/mastery"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
 // Page is everything the Academic Structure page draws.
 type Page struct {
-	School           School      `json:"school"`
-	Year             int64       `json:"year"`
-	Years            []Year      `json:"years"`
-	Campuses         []Campus    `json:"campuses"`
-	Terms            []Term      `json:"terms"`
-	Levels           []Level     `json:"levels"`
-	Streams          []Stream    `json:"streams"`
-	Subjects         []Subject   `json:"subjects"`
-	Scales           []Scale     `json:"scales"`
-	MasteryThreshold int         `json:"mastery_threshold"`
-	Frameworks       []Framework `json:"frameworks"`
-	Teachers         []Person    `json:"teachers"`
+	School           School         `json:"school"`
+	Year             int64          `json:"year"`
+	Years            []Year         `json:"years"`
+	Campuses         []Campus       `json:"campuses"`
+	Terms            []Term         `json:"terms"`
+	Levels           []Level        `json:"levels"`
+	Streams          []Stream       `json:"streams"`
+	SubjectClasses   []SubjectClass `json:"subject_classes"`
+	Subjects         []Subject      `json:"subjects"`
+	Scales           []Scale        `json:"scales"`
+	MasteryThreshold int            `json:"mastery_threshold"`
+	Frameworks       []Framework    `json:"frameworks"`
+	Teachers         []Person       `json:"teachers"`
 }
 
 // School names the school and its curriculum's publisher (NCDC, KICD).
@@ -69,6 +71,7 @@ type Term struct {
 	EndDate   string  `json:"end_date"`
 	Status    string  `json:"status"`
 	Progress  int     `json:"progress"`
+	Closed    bool    `json:"closed"`
 	Breaks    []Break `json:"breaks"`
 }
 
@@ -175,10 +178,12 @@ type Area struct {
 	Description string `json:"description"`
 }
 
-// Person is a member of staff who can be a class teacher.
+// Person is a member of staff who can be a class teacher. Checked says Maple has checked their profile, which a
+// subject's teacher needs.
 type Person struct {
-	ID   int64  `json:"id"`
-	Name string `json:"name"`
+	ID      int64  `json:"id"`
+	Name    string `json:"name"`
+	Checked bool   `json:"checked"`
 }
 
 const (
@@ -198,9 +203,9 @@ func levelLabel(name string) string {
 	return name
 }
 
-// dayOf is the calendar day of a moment, at midnight UTC, as the dates the database keeps.
+// dayOf is the calendar day it is in Kampala at a moment, at midnight UTC, as the dates the database keeps.
 func dayOf(t time.Time) time.Time {
-	y, m, d := t.UTC().Date()
+	y, m, d := t.In(schoolday.Zone).Date()
 	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
 }
 
@@ -227,6 +232,7 @@ func (h *Handler) load(ctx context.Context, db dbgen.DBTX, school, year int64) (
 			return
 		},
 		func() (err error) { p.Streams, err = streams(ctx, db, school); return },
+		func() (err error) { p.SubjectClasses, err = subjectClasses(ctx, db, school); return },
 		func() (err error) { p.Campuses, err = campuses(ctx, db, school); return },
 		func() (err error) { p.Subjects, err = subjects(ctx, db, school, grid); return },
 		func() (err error) { p.Scales, err = scales(ctx, db, school); return },
@@ -315,7 +321,7 @@ func termProgress(start, end, today time.Time) int {
 }
 
 func terms(ctx context.Context, db dbgen.DBTX, school, year int64, today time.Time) ([]Term, error) {
-	rows, err := db.Query(ctx, `SELECT id, COALESCE(academic_year_id, 0), name, start_date, end_date, is_active
+	rows, err := db.Query(ctx, `SELECT id, COALESCE(academic_year_id, 0), name, start_date, end_date, is_active, closed_at IS NOT NULL
 		FROM scheduling_academicterm
 		WHERE institution_id = $1 AND COALESCE(academic_year_id, 0) = $2 ORDER BY start_date, id`, school, year)
 	if err != nil {
@@ -328,15 +334,18 @@ func terms(ctx context.Context, db dbgen.DBTX, school, year int64, today time.Ti
 		t := Term{Breaks: []Break{}}
 		var start, end time.Time
 		var active bool
-		if err := rows.Scan(&t.ID, &t.YearID, &t.Name, &start, &end, &active); err != nil {
+		if err := rows.Scan(&t.ID, &t.YearID, &t.Name, &start, &end, &active, &t.Closed); err != nil {
 			return nil, fmt.Errorf("term: %w", err)
 		}
 		t.StartDate, t.EndDate = start.Format(time.DateOnly), end.Format(time.DateOnly)
 		switch {
-		case active:
+		case active && !t.Closed:
 			t.Status, t.Progress = termActive, termProgress(start, end, today)
-		case end.Before(today):
+		case t.Closed || end.Before(today):
 			t.Status, t.Progress = termCompleted, 100
+		case !start.After(today):
+			// It began, and the school moved on to another term.
+			t.Status, t.Progress = termCompleted, termProgress(start, end, today)
 		default:
 			t.Status = termUpcoming
 		}
@@ -415,7 +424,7 @@ func campuses(ctx context.Context, db dbgen.DBTX, school int64) ([]Campus, error
 
 // staff are the school's leaders and teachers, who can be class teachers.
 func staff(ctx context.Context, db dbgen.DBTX, school int64) ([]Person, error) {
-	rows, err := db.Query(ctx, `SELECT DISTINCT u.id, u.full_name FROM institutions_institutionmembership m
+	rows, err := db.Query(ctx, `SELECT DISTINCT u.id, u.full_name, u.verified_at IS NOT NULL FROM institutions_institutionmembership m
 		JOIN accounts_user u ON u.id = m.user_id
 		WHERE m.institution_id = $1 AND m.status = 'active' AND m.role = ANY($2) ORDER BY u.full_name, u.id`,
 		school, classTeacherRoles)
@@ -426,7 +435,7 @@ func staff(ctx context.Context, db dbgen.DBTX, school int64) ([]Person, error) {
 	out := []Person{}
 	for rows.Next() {
 		var p Person
-		if err := rows.Scan(&p.ID, &p.Name); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.Checked); err != nil {
 			return nil, fmt.Errorf("staff member: %w", err)
 		}
 		out = append(out, p)

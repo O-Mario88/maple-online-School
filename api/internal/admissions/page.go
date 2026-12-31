@@ -10,6 +10,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/network"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
@@ -56,6 +57,25 @@ func inquiry(i dbgen.SchoolInquiry) inquiryOut {
 	if i.ConsentStatus.Valid {
 		out.Consent = &consentOut{Purpose: i.ConsentPurpose.String, Channels: i.ConsentChannels, Status: i.ConsentStatus.String,
 			At: i.ConsentAt.Time.UTC().Format("2006-01-02T15:04:05Z")}
+	}
+	return out
+}
+
+// applicationOut is an application a learner sent the school through the School Network. The recruitment page opens it.
+type applicationOut struct {
+	ID          int64  `json:"id"`
+	Reference   string `json:"reference"`
+	Name        string `json:"name"`
+	ApplyingFor string `json:"applying_for"`
+	Date        string `json:"date"`
+	Status      string `json:"status"`
+}
+
+func applications(rows []dbgen.TermApplicationsRow) []applicationOut {
+	out := make([]applicationOut, len(rows))
+	for i, a := range rows {
+		out[i] = applicationOut{ID: a.ID, Reference: network.Reference(a.ID), Name: a.Name, ApplyingFor: a.ApplyingFor,
+			Date: a.SubmittedAt.Time.Format("2006-01-02"), Status: a.Status}
 	}
 	return out
 }
@@ -153,7 +173,14 @@ func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "viewer", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, pageOut(school, viewer, terms, cur.ID, now, before, list, camps))
+	apps, err := h.q.TermApplications(ctx, dbgen.TermApplicationsParams{SchoolID: school, Starts: cur.StartDate, Ends: cur.EndDate})
+	if err != nil {
+		serverError(w, "applications", err)
+		return
+	}
+	out := pageOut(school, viewer, terms, cur.ID, now, before, list, camps)
+	out["applications"] = applications(apps)
+	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
 func pageOut(school int64, viewer string, terms []dbgen.AdmissionsTermsRow, chosen int64, now, before figures,

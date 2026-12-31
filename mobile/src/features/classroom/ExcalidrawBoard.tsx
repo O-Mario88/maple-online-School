@@ -135,7 +135,7 @@ export function ExcalidrawBoard({
         <View style={{ flex: 1 }} />
 
         {/* Format cycle + One-Click Save Board to Notes */}
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={s.formatBtn}
           onPress={() =>
             setExportFormat((f) => (f === 'png' ? 'svg' : f === 'svg' ? 'pdf' : 'png'))
@@ -154,7 +154,7 @@ export function ExcalidrawBoard({
       </View>
 
       {/* Excalidraw Interactive Canvas */}
-      <Pressable style={s.canvas} onPress={handleAddWorkedStep}>
+      <Pressable accessible={false} focusable={false} style={s.canvas} onPress={handleAddWorkedStep}>
         {/* Left: Worked Math Derivation on Board */}
         <View style={s.boardContent}>
           <View style={s.boardHeaderBanner}>
@@ -210,7 +210,7 @@ export function ExcalidrawBoard({
           {(['pen', 'equation', 'rect', 'pdf'] as const).map((k) => {
             const active = tool === k;
             return (
-              <Pressable
+              <Pressable accessibilityRole="button" accessibilityState={{ selected: active }}
                 key={k}
                 style={[s.toolChip, active && s.toolChipOn]}
                 onPress={() => {
@@ -230,7 +230,7 @@ export function ExcalidrawBoard({
             );
           })}
           {[Maple.blue, Maple.error, Maple.successText].map((c) => (
-            <Pressable
+            <Pressable accessibilityRole="button" accessibilityState={{ selected: strokeColor === c }} accessibilityLabel={`Pen colour ${c}`}
               key={c}
               style={[
                 s.colorSwatch,
@@ -261,7 +261,7 @@ export function ExcalidrawBoard({
             </View>
           </View>
         ) : (
-          <Pressable style={s.restorePipBadge} onPress={onTogglePipLocation}>
+          <Pressable accessibilityRole="button" style={s.restorePipBadge} onPress={onTogglePipLocation}>
             <Icon name="video" size={11} color={Maple.surface} />
             <Text style={s.restorePipText}>Pin Teacher PiP to Corner ↗</Text>
           </Pressable>

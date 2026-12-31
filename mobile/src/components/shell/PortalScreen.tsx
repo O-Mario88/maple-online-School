@@ -107,6 +107,7 @@ function ScaledSide({ scale, width, children }: { scale: number; width: number; 
   return (
     <View style={[styles.clip, { width: width * scale }]}>
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         ref={scaled}
         style={[styles.scaled, styles.sideScroll, { width, height: `${100 / scale}%`, transform: [{ scale }] }]}
         contentContainerStyle={styles.sideContent}

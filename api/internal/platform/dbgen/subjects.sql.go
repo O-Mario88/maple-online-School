@@ -111,6 +111,8 @@ LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subjec
 LEFT JOIN curriculum_subject cs ON cs.id = isub.subject_id
 LEFT JOIN institutions_institution i ON i.id = c.institution_id
 WHERE e.student_id = $1 AND e.status = 'active'
+  AND (NOT c.is_stream OR c.institution_subject_id IS NOT NULL
+       OR EXISTS (SELECT 1 FROM lessons_lesson l WHERE l.parent_class_id = c.id AND l.access_mode <> 'draft'))
 ORDER BY subject_name, c.id
 `
 
@@ -136,7 +138,8 @@ type LearnerSubjectClassesRow struct {
 // The classes a learner is actively enrolled in, each as a subject: its curriculum subject (when the school's
 // subject maps to one), class level, curriculum and country, school, the curriculum's topics for that subject
 // and class, the lessons a learner can see (not drafts) and how many of them the learner attended. The level's
-// exam board and the curriculum subject's own name match the class to its past papers.
+// exam board and the curriculum subject's own name match the class to its past papers. A stream such as Senior 1 East
+// is where a learner is registered, not a subject, unless lessons are taught in it.
 func (q *Queries) LearnerSubjectClasses(ctx context.Context, learnerID int64) ([]LearnerSubjectClassesRow, error) {
 	rows, err := q.db.Query(ctx, learnerSubjectClasses, learnerID)
 	if err != nil {

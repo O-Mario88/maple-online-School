@@ -1,6 +1,6 @@
 import { Platform, StyleSheet } from 'react-native';
 
-import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { ControlHeight, Maple, MarkTile, Radii, Space, TypeScale } from '@/constants/maple';
 
 /** The web draws its own focus ring (global.css); a text box needs no second outline. */
 const noOutline = Platform.select({ web: { outlineStyle: 'none' } as object, default: {} });
@@ -35,7 +35,7 @@ export const ui = StyleSheet.create({
 
 export const TONES = {
   good: { fg: Maple.successText, bg: Maple.successSoft },
-  warning: { fg: Maple.warningText, bg: Maple.goldSoft },
+  warning: { fg: MarkTile.gold.fg, bg: Maple.goldSoft },
   neutral: { fg: Maple.secondary, bg: Maple.blueSelected },
   info: { fg: Maple.white, bg: Maple.blue },
 } as const;

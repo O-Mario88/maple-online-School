@@ -9,7 +9,7 @@ import { starterType, taskPlacement, taskTitle, type ContentTask } from '@/lib/c
 import { useAnswerTask } from '@/lib/curriculum/content-queries';
 import { parseLessonTime } from '@/lib/lessons/lessons';
 import { type BookPart, needsParts, partsInput, partsProblem } from '@/lib/library/book-parts';
-import { checkNewLink, type LibraryChoice, type LibraryItem } from '@/lib/library/library';
+import { checkNewLink, type LibraryChoice, type LibraryItem, toldApart } from '@/lib/library/library';
 import { useAddItem, useLibrary, useReviewQueue, useReviseItem, useShareWithClass, useUploadThumbnail } from '@/lib/library/queries';
 import { currentReview, type Destination, emptyPlacement, mySubmissions, needsPlacement, type Placement, placementInput, placementLine, placementOf, placementProblem, reviewBadge, reviewLine, saveAction, savedMessage, waitsForReview } from '@/lib/library/review';
 import { type ChosenThumbnail, validateThumbnail } from '@/lib/library/thumbnail';
@@ -236,7 +236,7 @@ function ShareWithClass() {
       <FormLabel>Item</FormLabel>
       <Choices>
         {mine.data.slice(0, MAX_SHARE_CHOICES).map((i) => (
-          <Choice key={i.id} label={i.title} on={i.id === item} onPress={() => setItemId(i.id)} />
+          <Choice key={i.id} label={toldApart(i, mine.data ?? [])} on={i.id === item} onPress={() => setItemId(i.id)} />
         ))}
       </Choices>
       <FormLabel>Class</FormLabel>

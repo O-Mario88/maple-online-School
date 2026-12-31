@@ -22,6 +22,8 @@ export interface FreeUse {
   lesson: readonly string[];
   live: readonly string[];
   paper: readonly string[];
+  /** Papers a teacher set: school work, open whatever the plan and never counted. */
+  setPapers?: readonly string[];
 }
 
 const BOOK = '/learn/library/';
@@ -45,8 +47,14 @@ export const noFreeUse = (day: string): FreeUse => ({ month: monthOf(day), week:
 function current(use: FreeUse, day: string): FreeUse {
   const now = noFreeUse(day);
   const keep = (kind: FreeKind) => (WEEKLY.has(kind) ? use.week === now.week : use.month === now.month);
-  return { ...now, lesson: keep('lesson') ? use.lesson : [], live: keep('live') ? use.live : [], paper: keep('paper') ? use.paper : [] };
+  return { ...now, setPapers: use.setPapers, lesson: keep('lesson') ? use.lesson : [], live: keep('live') ? use.live : [], paper: keep('paper') ? use.paper : [] };
 }
+
+/** Whether this is a paper a teacher set the learner. */
+export const isSetPaper = (kind: FreeKind, id: string | undefined, use: FreeUse) => kind === 'paper' && id !== undefined && (use.setPapers?.includes(id) ?? false);
+
+/** The kind of thing a page opens on the free plan, or null. */
+export const freeKindOf = (path: string): FreeKind | null => KINDS[path] ?? null;
 
 /** A page that names nothing counts as one item of its kind. */
 const keyOf = (kind: FreeKind, id: string | undefined) => id ?? `${kind}:default`;
@@ -60,6 +68,7 @@ export function freeAllows(path: string, id: string | undefined, use: FreeUse, d
   if (path.startsWith(BOOK)) return true;
   const kind = KINDS[path];
   if (!kind) return false;
+  if (isSetPaper(kind, id, use)) return true;
   const now = current(use, day);
   return now[kind].includes(keyOf(kind, id)) || now[kind].length < FREE_LIMITS[kind];
 }
@@ -68,7 +77,7 @@ export function freeAllows(path: string, id: string | undefined, use: FreeUse, d
 export function recordFree(path: string, id: string | undefined, use: FreeUse, day: string): FreeUse {
   const kind = KINDS[path];
   const now = current(use, day);
-  if (!kind) return now;
+  if (!kind || isSetPaper(kind, id, use)) return now;
   const key = keyOf(kind, id);
   if (now[kind].includes(key) || now[kind].length >= FREE_LIMITS[kind]) return now;
   return { ...now, [kind]: [...now[kind], key] };

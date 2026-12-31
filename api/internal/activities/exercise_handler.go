@@ -3,6 +3,7 @@ package activities
 import (
 	"context"
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 
@@ -36,6 +37,16 @@ func (s *Service) mountExerciseStaff(r chi.Router) {
 		out, err := s.store.createExercise(r.Context(), identity.UserFrom(r.Context()), in)
 		write(w, http.StatusCreated, out, err)
 	})
+	r.Get(base+"places/", func(w http.ResponseWriter, r *http.Request) {
+		level, okLevel := queryID(r, "class_level_id")
+		subject, okSubject := queryID(r, "subject_id")
+		if !okLevel || !okSubject {
+			write(w, http.StatusBadRequest, nil, bad("Choose the class and subject."))
+			return
+		}
+		out, err := s.store.exercisePlaces(r.Context(), identity.UserFrom(r.Context()), level, subject)
+		write(w, http.StatusOK, out, err)
+	})
 	r.Get(base+"{id}/", s.staffExercise(func(r *http.Request, user identity.User, id int64) (any, error) {
 		return s.store.getExercise(r.Context(), user, id)
 	}))
@@ -49,6 +60,12 @@ func (s *Service) mountExerciseStaff(r chi.Router) {
 	r.Post(base+"{id}/archive/", s.staffExercise(func(r *http.Request, user identity.User, id int64) (any, error) {
 		return s.store.archiveExercise(r.Context(), user, id)
 	}))
+}
+
+// queryID is an id the address names after "?".
+func queryID(r *http.Request, name string) (int64, bool) {
+	id, err := strconv.ParseInt(r.URL.Query().Get(name), 10, 64)
+	return id, err == nil && id > 0
 }
 
 // mountExerciseLearner registers the learner's exercise routes under prefix, a subject's address ending in "/".
@@ -72,6 +89,15 @@ func (s *Service) mountExerciseLearner(r chi.Router, prefix string, resolve Reso
 			return nil, bad("Say how close each written answer came to the model answer.")
 		}
 		return s.store.selfCheck(r.Context(), p, id, in.Checks)
+	}))
+	r.Put(base+"attempts/latest/thought/", s.learnerExercise(resolve, func(r *http.Request, p Place, id int64) (any, error) {
+		var in struct {
+			Thought string `json:"thought"`
+		}
+		if err := httpx.DecodeJSON(r, &in); err != nil {
+			return nil, bad("Send what you think about the question.")
+		}
+		return s.store.saveThought(r.Context(), p, id, in.Thought)
 	}))
 }
 

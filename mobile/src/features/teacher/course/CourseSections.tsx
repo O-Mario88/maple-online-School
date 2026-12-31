@@ -6,6 +6,7 @@ import { Icon } from '@/components/icon';
 import { useTeacherGo } from '@/features/teacher/frame/TeacherFrame';
 import { TField } from '@/features/teacher/frame/TeacherInputs';
 import { BLUE, BODY, GREEN, INK, IconTile, LINE, MUTED, TButton } from '@/features/teacher/frame/TeacherParts';
+import { toast } from '@/lib/toast';
 import type { CourseBuilder } from '@/mock/teacher-course';
 
 import type { Builder } from './useCourseBuilder';
@@ -60,7 +61,7 @@ function Objectives({ b }: { b: Builder }) {
   const items = b.objectives;
   const [draft, setDraft] = useState('');
   const add = () => {
-    if (!draft.trim()) return;
+    if (!draft.trim()) return toast('Write the objective first, then add it.');
     b.addObjective(draft.trim());
     setDraft('');
   };

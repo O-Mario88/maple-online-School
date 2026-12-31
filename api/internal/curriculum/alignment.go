@@ -25,7 +25,7 @@ import (
 var alignmentStatuses = []string{"aligned", "partially_aligned", "supplementary", "legacy", "unverified", "misclassified", "archived"}
 
 // Paper labels (§24). "official_uneb" needs a note saying how the paper was authenticated.
-var paperLabels = []string{"unclassified", "cbc", "legacy", "topic_practice", "school", "maple_practice", "official_uneb"}
+var paperLabels = []string{"unclassified", "cbc", "legacy", "topic_practice", "school", "maple_practice", "official_uneb", "sample"}
 
 var partKinds = []string{"whole", "chapter", "section", "question"}
 

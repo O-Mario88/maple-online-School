@@ -11,6 +11,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
 // PostgresStore implements UserReader, ProfileReader and Revoker on Postgres.
@@ -36,7 +37,7 @@ func (s *PostgresStore) UserByID(ctx context.Context, id int64) (User, error) {
 }
 
 func (s *PostgresStore) Memberships(ctx context.Context, userID int64) ([]Membership, error) {
-	rows, err := s.q.Memberships(ctx, userID)
+	rows, err := s.q.Memberships(ctx, dbgen.MembershipsParams{UserID: userID, StaffRoles: roles.Staff})
 	if err != nil {
 		return nil, fmt.Errorf("query memberships: %w", err)
 	}
@@ -44,7 +45,7 @@ func (s *PostgresStore) Memberships(ctx context.Context, userID int64) ([]Member
 	out := make([]Membership, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, Membership{InstitutionID: r.InstitutionID, InstitutionName: r.InstitutionName, Role: r.Role, Status: r.Status,
-			SeesFinances: r.Status == "active" && sees[r.InstitutionID]})
+			SeesFinances: r.Status == "active" && sees[r.InstitutionID], Counsels: r.Counsels})
 	}
 	return out, nil
 }

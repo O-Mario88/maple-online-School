@@ -5,6 +5,10 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/activities"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 )
 
 // activityWorld is the library world with a curriculum to write an Activity of Integration against: an active
@@ -226,6 +230,16 @@ func TestALearnerDoesAnActivityAndATeacherAssessesItAgainstTheRubric(t *testing.
 	}
 	if n := aw.scalar(`SELECT count(*) FROM activity_attempts WHERE learner_id = $1`, aw.learner); n != 1 {
 		t.Errorf("the learner has %d attempts, want 1", n)
+	}
+	// The teacher who set it is told once, and it counts among their work to mark (audit A24).
+	if n := aw.w.Notes(aw.teacher2, "submission"); n != 1 {
+		t.Errorf("the teacher was told %d times, want 1", n)
+	}
+	if n, _, err := activities.ToMark(t.Context(), dbgen.New(aw.w.Pool), aw.teacher2, 0); err != nil || n != 1 {
+		t.Errorf("work to mark = %d %v, want 1", n, err)
+	}
+	if n, _, err := activities.ToMark(t.Context(), dbgen.New(aw.w.Pool), aw.teacher2, teacherscope.Personal); err != nil || n != 0 {
+		t.Errorf("work to mark outside school = %d %v, want 0", n, err)
 	}
 
 	_, waiting := aw.staff(aw.teacher2, http.MethodGet, "attempts/", nil)

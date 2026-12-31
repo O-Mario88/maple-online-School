@@ -214,3 +214,16 @@ func TestTheScannerShowsItsDayAndFindsPeopleAndBadges(t *testing.T) {
 		t.Errorf("a subject teacher printed badges: %d", code)
 	}
 }
+
+// Audit A70: a scan after the term is closed is kept and told, and leaves the closed term's register alone.
+func TestAScanLeavesAClosedTermsRegisterAlone(t *testing.T) {
+	g := gateSetup(t)
+	exec(t, g.World, `UPDATE scheduling_academicterm SET closed_at = now() WHERE institution_id = $1`, g.id)
+	code, r := g.scan(t, g.head, map[string]any{"code": g.badge(g.ann, 1), "mode": "entry", "client_key": "ann-closed", "scanned_at": g.at("07:10")})
+	if code != http.StatusOK || r["result"] != "ok" {
+		t.Fatalf("scan: %d %v", code, r)
+	}
+	if n := g.count(t, `SELECT count(*) FROM attendance_dailyregister WHERE student_id = $1`, g.ann); n != 0 {
+		t.Errorf("%d register marks", n)
+	}
+}

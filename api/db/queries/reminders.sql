@@ -24,6 +24,12 @@ SELECT title, starts_at FROM open_classes WHERE id = $1 AND published;
 SELECT ('Tutoring: ' || subject)::text AS title, starts_at::timestamptz AS starts_at FROM tutor_bookings
 WHERE id = $1 AND learner_id = $2 AND status = 'booked' AND starts_at IS NOT NULL;
 
+-- name: SquadSessionForReminder :one
+-- A study session planned for a squad the learner is in.
+SELECT e.title, e.starts_at::timestamptz AS starts_at FROM study_squad_sessions e
+JOIN study_squad_standing_members m ON m.squad_id = e.squad_id AND m.user_id = $2
+WHERE e.id = $1 AND e.status = 'planned' AND e.starts_at IS NOT NULL;
+
 -- name: AddReminder :exec
 -- One per person and item, so a second tap changes nothing.
 INSERT INTO learner_reminders (user_id, item, title, starts_at, send_at)

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Button, EmptyState, Loading } from '@/components/ui';
 import { L } from '@/features/learner/frame/LightFrame';
 import { useAccess } from '@/lib/access/access-context';
 import { mockData } from '@/lib/mock';
@@ -10,8 +11,10 @@ import { toast } from '@/lib/toast';
 
 import { careerStages, matchCareers, subjectFit } from './careers';
 import { Btn, cs, FitPill, BRAND_SOFT, Panel, BRAND_BLUE, shortDate } from './CareerParts';
+import { useLiveCompass } from './live-compass';
 import { withPreferences } from './profile';
 import { addAction, seedSaves, toggleAction, useCareerSaves } from './saved';
+import { type CC, type CompassKeeper, useKeep } from './useCompass';
 import { Maple } from '@/constants/maple';
 
 /** Adds a step to the learner's career path (shared by My Plan, Career Compass, events and counseling). */
@@ -24,11 +27,27 @@ export function addCareerStep(existing: readonly { text: string }[], text: strin
 /** My Plan's Career Path tab: the career goal built into the learning plan, its four stages, and the career steps. */
 export function CareerPathPanel({ phone }: { phone: boolean }) {
   const cc = useMemo(() => mockData()?.learner.careerCompass ?? null, []);
+  return cc ? <CareerPath cc={cc} phone={phone} /> : <LiveCareerPath phone={phone} />;
+}
+
+/** A real build: the careers Maple writes, and the learner's own saved careers and steps, each change saved. */
+function LiveCareerPath({ phone }: { phone: boolean }) {
+  const live = useLiveCompass();
+  if (live.state === 'loading') return <Loading label="Loading your career path" />;
+  if (live.state === 'failed') {
+    return <EmptyState icon="alert" title="Your career path didn’t load" body="Check your connection and try again." action={<Button label="Try again" variant="secondary" onPress={live.retry} />} />;
+  }
+  if (!live.cc.careers.length) return <EmptyState icon="map" title="No careers yet" body="Maple hasn’t added careers to explore yet." />;
+  return <CareerPath cc={live.cc} phone={phone} keeper={live.keeper} />;
+}
+
+export function CareerPath({ cc, phone, keeper }: { cc: CC; phone: boolean; keeper?: CompassKeeper }) {
   const { hasFeature } = useAccess();
   const [goalId, setGoalId] = useState<string | null>(null);
-  if (cc) seedSaves({ ...cc.saved, actions: cc.actions, events: cc.registrations });
+  seedSaves({ ...cc.saved, actions: cc.actions, events: cc.registrations }, keeper?.owner);
   const saves = useCareerSaves();
-  if (!cc) return null;
+  useKeep(keeper, { answers: cc.answers, preferences: cc.preferences, viewed: cc.viewed, saves });
+  const answered = Object.values(cc.answers).some((picks) => picks.length > 0);
   const goals = cc.careers.filter((c) => saves.careers.includes(c.id));
   const goal = goals.find((g) => g.id === goalId) ?? goals[0] ?? matchCareers(cc.careers, withPreferences(cc.answers, cc.preferences))[0].career;
   const programs = cc.programs.filter((p) => goal.programIds.includes(p.id));
@@ -47,7 +66,7 @@ export function CareerPathPanel({ phone }: { phone: boolean }) {
             ))}
           </View>
         ) : (
-          <Text style={cs.small}>{`Save a career to set it as your goal. Showing ${goal.title}, your closest match.`}</Text>
+          <Text style={cs.small}>{`Save a career to set it as your goal. Showing ${goal.title}${answered ? ', your closest match' : ' until then'}.`}</Text>
         )}
         <View style={[s.road, phone && s.roadP]}>
           {stages.map((st, i) => (

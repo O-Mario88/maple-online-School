@@ -6,6 +6,7 @@
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
 import { type Portal, PORTAL_LABELS } from '@/lib/navigation';
+import type { LearnerContext } from '@/lib/learner-context';
 import { Maple } from '@/constants/maple';
 
 export interface Mode {
@@ -21,9 +22,12 @@ export interface Mode {
   photo?: number;
   /** For a teacher card: the workspace it opens, a school id or "personal". */
   workspace?: string;
+  /** For a learner card: whether it opens their school work or their own study. */
+  learning?: LearnerContext;
 }
 
 export type TeacherWorkspaces = components['schemas']['TeacherWorkspaces'];
+export type LearnerWorkspaces = components['schemas']['LearnerWorkspaces'];
 
 const BLUE = Maple.blue;
 const PORTAL_ICONS: Readonly<Record<Portal, IconName>> = { learner: 'cap', teacher: 'school', parent: 'people', school: 'grid', command: 'settings' };
@@ -31,10 +35,24 @@ const PORTAL_ICONS: Readonly<Record<Portal, IconName>> = { learner: 'cap', teach
 /**
  * The switcher's cards. A teacher whose workspaces are known gets the design's School Teacher card
  * for each school they work at, named after it, and its Independent Tutor card for their personal
- * teaching; until then, one Teacher card.
+ * teaching; until then, one Teacher card. A learner who has a school and subjects of their own gets a card for each.
  */
-export function modesFrom(portals: readonly Portal[], designed: readonly Mode[] | undefined, workspaces?: TeacherWorkspaces): Mode[] {
-  return portals.flatMap((portal) => (portal === 'teacher' && workspaces ? teacherModes(designed, workspaces) : [portalMode(portal, designed)]));
+export function modesFrom(portals: readonly Portal[], designed: readonly Mode[] | undefined, workspaces?: TeacherWorkspaces, learning?: LearnerWorkspaces): Mode[] {
+  return portals.flatMap((portal) => {
+    if (portal === 'teacher' && workspaces) return teacherModes(designed, workspaces);
+    if (portal === 'learner' && learning?.own_study && learning.schools.length > 0) return learnerModes(learning);
+    return [portalMode(portal, designed)];
+  });
+}
+
+const placeOf = (s: LearnerWorkspaces['schools'][number]): string => (s.level ? `${s.name} · ${s.level}` : s.name);
+
+function learnerModes(learning: LearnerWorkspaces): Mode[] {
+  const card = { portal: 'learner' as const, detail: '', short: '', icon: PORTAL_ICONS.learner, tint: BLUE };
+  return [
+    { ...card, key: 'learner:school', title: 'School work', tagline: learning.schools.map(placeOf).join(', '), learning: 'school' },
+    { ...card, key: 'learner:personal', title: 'My own study', tagline: 'The subjects you chose and your own practice', learning: 'personal' },
+  ];
 }
 
 function teacherModes(designed: readonly Mode[] | undefined, workspaces: TeacherWorkspaces): Mode[] {

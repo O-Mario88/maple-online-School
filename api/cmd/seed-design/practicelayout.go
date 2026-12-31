@@ -136,7 +136,7 @@ func storeSitting(ctx context.Context, tx pgx.Tx, paper int64, l practiceLayout,
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed, current, flagged, seconds_left)
 		VALUES ($1, $2, $3, $4, $5, $6, false, $7, $8, $9)
-		ON CONFLICT (user_id, paper_id) WHERE NOT completed DO UPDATE SET answers = $3, answered = $4, correct = $5, total = $6,
+		ON CONFLICT (user_id, paper_id) WHERE NOT completed AND NOT set_aside DO UPDATE SET answers = $3, answered = $4, correct = $5, total = $6,
 		  current = $7, flagged = $8, seconds_left = $9, created_at = now()`,
 		learner, paper, answers, len(l.start.Answers), correct, total, l.start.Current, flagged, l.secondsLeft)
 	if err != nil {

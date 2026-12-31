@@ -169,7 +169,7 @@ export default function ShortsScreen() {
       <HomeNav />
       <View style={[styles.body, wide && styles.bodyWide]}>
         {wide ? (
-          <ScrollView style={styles.sidebar} contentContainerStyle={styles.sidebarInner}>
+          <ScrollView automaticallyAdjustKeyboardInsets style={styles.sidebar} contentContainerStyle={styles.sidebarInner}>
             {shelves.map((s) => {
               const on = s.label === shelf;
               return (

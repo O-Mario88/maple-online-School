@@ -7,12 +7,12 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolterm"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
-
-	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
-	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
 var (
@@ -118,10 +118,24 @@ func (s *PostgresStore) Terms(ctx context.Context, schools []int64) ([]Term, err
 	return out, nil
 }
 
+// Overlaps refuses a term that shares a day with another of the school's.
+type Overlaps struct{ Other string }
+
+func (o Overlaps) Error() string {
+	return o.Other + " already covers some of those days. A school runs one term at a time."
+}
+
 // CreateTerm adds a term; making it active turns the school's other terms off.
 func (s *PostgresStore) CreateTerm(ctx context.Context, school int64, name string, start, end time.Time, active bool) (Term, error) {
 	var out Term
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		other, err := schoolterm.Overlap(ctx, tx, school, 0, start, end)
+		if err != nil {
+			return err
+		}
+		if other != "" {
+			return Overlaps{Other: other}
+		}
 		q := s.q.WithTx(tx)
 		row, err := q.CreateTerm(ctx, dbgen.CreateTermParams{
 			InstitutionID: school, Name: name, StartDate: pgtype.Date{Time: start, Valid: true},
@@ -220,8 +234,10 @@ func (s *PostgresStore) AddSlot(ctx context.Context, in NewSlot) (int64, []Clash
 			return fmt.Errorf("check clashes: %w", err)
 		}
 		for _, r := range rows {
-			reason := "the class already has a lesson then"
+			reason := "some of the class's learners already have a lesson then"
 			switch {
+			case r.SameClass:
+				reason = "the class already has a lesson then"
 			case r.SameTeacher:
 				reason = "the teacher is already teaching then"
 			case r.SameRoom:

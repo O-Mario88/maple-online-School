@@ -179,6 +179,18 @@ describe('the marking workspace', () => {
     expect(screen.getByLabelText('Marks for Calculations')).toBeTruthy();
   });
 
+  it('takes back the marks a suggestion put in once it is set aside, and keeps those the teacher changed', async () => {
+    await draw();
+    await press('Page 3');
+    await press('Joshua Kato, AI review ready, no score yet');
+    await press('Accept suggested marks');
+    await fireEvent.changeText(screen.getByLabelText('Marks for Calculations'), '1');
+    await press('Reject suggestion');
+
+    expect(screen.getByLabelText('Marks for Calculations').props.value).toBe('1');
+    expect(screen.getByLabelText('Marks for Understanding').props.value).toBe('');
+  });
+
   it('turns the queue to the page of the learner the teacher moves on to', async () => {
     await draw();
     await press('Esther Achieng, Awaiting marking, no score yet');

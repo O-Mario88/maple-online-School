@@ -16,6 +16,9 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
+// AssignmentEvidence is the source of a level a teacher set while marking an assignment; its id is the submission's.
+const AssignmentEvidence = "assignment"
+
 const (
 	markKind     = "grade"
 	handedInKind = "submission"
@@ -35,19 +38,19 @@ func workLink(assessment int64) string {
 
 // Set tells every learner the published work reaches, and their approved parents, that it is there to do.
 func Set(ctx context.Context, q *dbgen.Queries, assessment int64) error {
+	return SetFor(ctx, q, assessment, nil)
+}
+
+// SetFor is Set for all but the learners in except, who already have the work.
+func SetFor(ctx context.Context, q *dbgen.Queries, assessment int64, except []int64) error {
 	d, err := q.WorkSetDetails(ctx, assessment)
 	if err != nil {
 		return fmt.Errorf("worknotes: read the work: %w", err)
 	}
-	body := "Your teacher set this work."
-	if d.Teacher != "" {
-		body = d.Teacher + " set this work."
-	}
-	if d.DueAt.Valid {
-		body += " Hand it in by " + d.DueAt.Time.In(eastAfrica).Format("Mon 2 Jan, 3:04 PM") + "."
-	}
+	body := byline(d.Teacher) + " set this work." + when(d.OpensAt, d.DueAt)
 	if err := q.AddWorkSetNotifications(ctx, dbgen.AddWorkSetNotificationsParams{
 		AssessmentID: assessment, Work: d.Title, Body: body, LearnerLink: workLink(assessment), ParentLink: parentWorkLink,
+		ExceptLearners: listed(except),
 	}); err != nil {
 		return fmt.Errorf("worknotes: tell the learners: %w", err)
 	}
@@ -59,16 +62,22 @@ func Set(ctx context.Context, q *dbgen.Queries, assessment int64) error {
 func HandedIn(ctx context.Context, tx pgx.Tx, assessment, learner int64) error {
 	var teacher *int64
 	var work, name string
-	err := tx.QueryRow(ctx, `SELECT a.created_by_id, a.title, u.full_name FROM assessments_assessment a, accounts_user u
-		WHERE a.id = $1 AND u.id = $2`, assessment, learner).Scan(&teacher, &work, &name)
+	var again bool
+	err := tx.QueryRow(ctx, `SELECT a.created_by_id, a.title, u.full_name,
+		       EXISTS (SELECT 1 FROM work_returns t JOIN assessments_submission s ON s.id = t.submission_id WHERE s.assessment_id = a.id AND s.student_id = u.id)
+		FROM assessments_assessment a, accounts_user u WHERE a.id = $1 AND u.id = $2`, assessment, learner).Scan(&teacher, &work, &name, &again)
 	if err != nil {
 		return fmt.Errorf("worknotes: read the handed-in work: %w", err)
 	}
 	if teacher == nil {
 		return nil
 	}
+	title, body := "Handed in: "+work, name+" handed in this work."
+	if again {
+		title, body = "Handed in again: "+work, name+" handed this work in again after you returned it."
+	}
 	return inbox.Notify(ctx, dbgen.New(tx), *teacher, inbox.Note{
-		Kind: handedInKind, Title: "Handed in: " + work, Body: name + " handed in this work.",
+		Kind: handedInKind, Title: title, Body: body,
 		Link: markingLink + strconv.FormatInt(assessment, 10),
 	})
 }
@@ -85,8 +94,9 @@ func MarkBefore(ctx context.Context, q *dbgen.Queries, submission int64) (*float
 	return &score, nil
 }
 
-// Marked tells the learner and their approved parents the mark. Saving the same mark again tells nobody.
-func Marked(ctx context.Context, q *dbgen.Queries, submission int64, before *float64, score float64) error {
+// Marked tells the learner and their approved parents the mark, with why it changed where it did. Saving the same mark
+// again tells nobody.
+func Marked(ctx context.Context, q *dbgen.Queries, submission int64, before *float64, score float64, reason string) error {
 	if before != nil && *before == score {
 		return nil
 	}
@@ -98,6 +108,9 @@ func Marked(ctx context.Context, q *dbgen.Queries, submission int64, before *flo
 	learner, parent := "Marked: "+d.Title, d.Learner+"'s work is marked: "+d.Title
 	if before != nil {
 		learner, parent = "Mark changed: "+d.Title, d.Learner+"'s mark changed: "+d.Title
+		if reason != "" {
+			got += " Why it changed: " + reason
+		}
 	}
 	if err := inbox.Notify(ctx, q, d.StudentID, inbox.Note{
 		Kind: markKind, Title: learner, Body: "You" + got, Link: workLink(d.AssessmentID) + "/feedback",

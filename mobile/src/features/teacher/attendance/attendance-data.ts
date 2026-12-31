@@ -59,6 +59,21 @@ export interface RegisterNavItem {
   go: TeacherDest;
 }
 
+/** What a class left besides its register: its questions with their answers, what was shared, and changes made by hand. */
+export interface ReviewView {
+  questions: readonly {
+    kind: 'vote' | 'compare' | 'exit';
+    question: string;
+    open: boolean;
+    answered: number;
+    /** How many were right; null while it is open, or when no option was marked right. */
+    right: number | null;
+    answers: readonly { learner: string; name: string; answer: string }[];
+  }[];
+  resources: readonly { title: string; kind: string }[];
+  changes: readonly { learner: string; from: string; to: string; reason: string; notes: string; by: string; when: string }[];
+}
+
 /** The register the design draws, from its sample or from the API. */
 export interface RegisterView {
   course: string;
@@ -75,6 +90,10 @@ export interface RegisterView {
   /** Learners in the class; the sample lists fewer than it counts. */
   total?: number;
   completed?: boolean;
+  /** The class is over; it is completed only once its recording is posted. */
+  ended?: boolean;
+  /** The sample's own; a real page reads it from the API as it opens a panel. */
+  review?: ReviewView;
   recordingUrl?: string;
   recordingLength?: string;
 }
@@ -193,8 +212,20 @@ function rowOf(r: ApiRow, i: number, base: string): RegisterRowView {
   };
 }
 
+/** Where the class stands, as the page's pill says it. */
+export function sessionLabel(r: Pick<RegisterView, 'completed' | 'ended'>): string {
+  if (r.completed) return 'Session Completed';
+  return r.ended ? 'Session Ended' : 'Session In Progress';
+}
+
+/** When the class ran: one time where it was ended in the minute it started. */
+function timesOf(startsAt: string, endsAt: string): string {
+  const [from, to] = [clock12(startsAt), clock12(endsAt)];
+  return from === to ? from : `${from} – ${to}`;
+}
+
 /** The register for the design; base is the API's address, which its pictures' paths are on. */
-export function registerFromApi(api: ClassRegister, base: string): RegisterView {
+export function registerFromApi(api: ClassRegister, base: string, now = new Date()): RegisterView {
   const s = api.session;
   const picture = (path: string | undefined) => (path ? { uri: base + path } : undefined);
   const poster = picture(s?.recording?.poster_url);
@@ -204,7 +235,7 @@ export function registerFromApi(api: ClassRegister, base: string): RegisterView 
     courseThumb: picture(s?.cover_url),
     videoThumb: poster,
     dateLabel: s ? dayLabel(s.starts_at) : '',
-    timeLabel: s ? `${clock12(s.starts_at)} – ${clock12(s.ends_at)}` : '',
+    timeLabel: s ? timesOf(s.starts_at, s.ends_at) : '',
     sideNav: REGISTER_SIDE_NAV,
     kpis: kpisOf(api.counts),
     students: api.students.map((r, i) => rowOf(r, i, base)),
@@ -219,8 +250,19 @@ export function registerFromApi(api: ClassRegister, base: string): RegisterView 
     reasonCodes: api.reason_codes,
     total: api.students.length,
     completed: s?.status === 'completed',
+    ended: s != null && new Date(s.ends_at) <= now,
     recordingUrl: s?.recording?.url,
     recordingLength: s?.recording ? stamp(s.recording.seconds, false) : undefined,
+  };
+}
+
+const statusWord = (key: string): string => STATUS_LABELS[key as RegisterStatus] ?? '';
+
+export function reviewFromApi(api: components['schemas']['ClassReview']): ReviewView {
+  return {
+    questions: api.questions.map((q) => ({ ...q, answers: q.answers.map((a) => ({ ...a, learner: String(a.learner) })) })),
+    resources: api.resources,
+    changes: api.changes.map((c) => ({ ...c, from: statusWord(c.from), to: statusWord(c.to), when: `${dayLabel(c.at)}, ${clock12(c.at)}` })),
   };
 }
 

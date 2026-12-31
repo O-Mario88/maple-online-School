@@ -19,15 +19,6 @@ func TestParentPortalFromExport(t *testing.T) {
 				{ "id": "grace", "name": "Grace", "level": "Primary 6", "school": "Green Valley School", "avatar": { "$asset": "assets/images/mock/pp-grace.png" } }
 			],
 			"term": "Term 2, 2026",
-			"academics": {
-				"subjects": [{ "subject": "Mathematics", "score": 86, "delta": 12, "tone": "blue", "icon": "calculator" }],
-				"homework": [{ "title": "Maths Worksheet", "topic": "Algebra", "subject": "Mathematics", "due": "Today", "date": "Today", "status": "Due Today", "tone": "blue", "icon": "doc" }],
-				"grades": [{ "assessment": "Mathematics Test 1", "title": "Mathematics Test", "topic": "Algebra", "subject": "Mathematics", "score": 92, "grade": "A", "date": "24 Oct", "tone": "blue", "icon": "doc" }],
-				"teacherNotes": [{ "teacher": "Ms. Sarah N.", "role": "Mathematics Teacher", "avatar": { "$asset": "assets/images/mock/pp-sarah.png" }, "duration": "0:20", "text": "Great work!", "date": "24 Oct" }],
-				"feedback": { "title": "Mathematics Test 1", "topic": "Algebra", "status": "Graded", "score": "92%", "date": "24 Oct", "duration": "0:20", "text": "Good work.", "paper": { "$asset": "assets/images/mock/pp-paper.png" } },
-				"reportCard": { "title": "Term 1 Report Card", "year": "Academic Year 2026", "status": "Published", "date": "15 Sept 2026" },
-				"pastReports": [{ "term": "Term 3, 2025", "size": "2.1 MB" }]
-			},
 			"settings": {
 				"qrPhone": { "$asset": "assets/images/mock/pp-qr-phone.png" },
 				"guardians": [
@@ -55,8 +46,8 @@ func TestParentPortalFromExport(t *testing.T) {
 		t.Errorf("avatar key: want parent/pp-mary.png, got %q", parentAssetKey(got.Me.Avatar))
 	}
 	assets := collectParentAssets(got)
-	if len(assets) < 7 {
-		t.Errorf("want at least 7 distinct assets, got %d (%v)", len(assets), assets)
+	if len(assets) < 6 {
+		t.Errorf("want at least 6 distinct assets, got %d (%v)", len(assets), assets)
 	}
 }
 

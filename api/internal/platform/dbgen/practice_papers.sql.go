@@ -21,7 +21,7 @@ func (q *Queries) ClearPracticeQuestions(ctx context.Context, paperID int64) err
 }
 
 const dropUnfinishedPracticeAttempt = `-- name: DropUnfinishedPracticeAttempt :exec
-DELETE FROM practice_attempts WHERE user_id = $1 AND paper_id = $2 AND NOT completed
+DELETE FROM practice_attempts WHERE user_id = $1 AND paper_id = $2 AND NOT completed AND NOT set_aside
 `
 
 type DropUnfinishedPracticeAttemptParams struct {
@@ -71,8 +71,8 @@ func (q *Queries) InsertPracticeAttempt(ctx context.Context, arg InsertPracticeA
 }
 
 const insertPracticeQuestion = `-- name: InsertPracticeQuestion :exec
-INSERT INTO practice_questions (paper_id, n, text, figure_asset, figure_label, options, answer, domain, summary, steps, scheme, topic)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+INSERT INTO practice_questions (paper_id, n, text, figure_asset, figure_label, options, answer, domain, summary, steps, scheme, topic, kind, marks, guide)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 `
 
 type InsertPracticeQuestionParams struct {
@@ -88,6 +88,9 @@ type InsertPracticeQuestionParams struct {
 	Steps       []byte
 	Scheme      []byte
 	Topic       []byte
+	Kind        string
+	Marks       int32
+	Guide       []byte
 }
 
 func (q *Queries) InsertPracticeQuestion(ctx context.Context, arg InsertPracticeQuestionParams) error {
@@ -104,26 +107,36 @@ func (q *Queries) InsertPracticeQuestion(ctx context.Context, arg InsertPractice
 		arg.Steps,
 		arg.Scheme,
 		arg.Topic,
+		arg.Kind,
+		arg.Marks,
+		arg.Guide,
 	)
 	return err
 }
 
 const practiceAttempts = `-- name: PracticeAttempts :many
-SELECT a.id, a.paper_id, a.answered, a.correct, a.total, a.completed, a.created_at, p.exam, p.subject_name, p.year, p.paper
+SELECT a.id, a.paper_id, a.mode, a.answered, a.correct, a.total, a.completed, a.created_at, p.exam, p.subject_name, p.year, p.paper,
+       p.published, p.withdrawn_at, (a.assessment_id IS NOT NULL)::boolean AS is_set, (g.id IS NOT NULL)::boolean AS graded,
+       COALESCE(g.total_score, a.correct)::float8 AS score,
+       (CASE WHEN g.id IS NULL THEN a.total ELSE (SELECT COALESCE(sum(q.marks), 0) FROM practice_questions q WHERE q.paper_id = p.id) END)::int AS out_of,
+       (CASE WHEN g.id IS NULL THEN (SELECT count(*) FROM practice_questions q WHERE q.paper_id = p.id AND q.kind = 'written') ELSE 0 END)::int AS written
 FROM practice_attempts a JOIN practice_papers p ON p.id = a.paper_id
-WHERE a.user_id = $1
+LEFT JOIN assessments_submission g ON g.assessment_id = a.assessment_id AND g.student_id = a.user_id AND g.status = 'graded' AND a.completed
+WHERE a.user_id = $1 AND ($2::bigint = 0 OR a.id = $2::bigint)
 ORDER BY a.created_at DESC, a.id DESC
-LIMIT $2
+LIMIT $3
 `
 
 type PracticeAttemptsParams struct {
-	UserID  int64
-	MaxRows int32
+	UserID    int64
+	AttemptID int64
+	MaxRows   int32
 }
 
 type PracticeAttemptsRow struct {
 	ID          int64
 	PaperID     int64
+	Mode        string
 	Answered    int32
 	Correct     int32
 	Total       int32
@@ -133,11 +146,19 @@ type PracticeAttemptsRow struct {
 	SubjectName string
 	Year        int32
 	Paper       string
+	Published   bool
+	WithdrawnAt pgtype.Timestamptz
+	IsSet       bool
+	Graded      bool
+	Score       float64
+	OutOf       int32
+	Written     int32
 }
 
-// This learner's attempts, newest first, with the paper each was on.
+// This learner's attempts, newest first, or only the one named, with the paper each was on. A teacher's marks count once
+// they are sent; until then written says how many questions the marks leave out.
 func (q *Queries) PracticeAttempts(ctx context.Context, arg PracticeAttemptsParams) ([]PracticeAttemptsRow, error) {
-	rows, err := q.db.Query(ctx, practiceAttempts, arg.UserID, arg.MaxRows)
+	rows, err := q.db.Query(ctx, practiceAttempts, arg.UserID, arg.AttemptID, arg.MaxRows)
 	if err != nil {
 		return nil, err
 	}
@@ -148,6 +169,7 @@ func (q *Queries) PracticeAttempts(ctx context.Context, arg PracticeAttemptsPara
 		if err := rows.Scan(
 			&i.ID,
 			&i.PaperID,
+			&i.Mode,
 			&i.Answered,
 			&i.Correct,
 			&i.Total,
@@ -157,6 +179,13 @@ func (q *Queries) PracticeAttempts(ctx context.Context, arg PracticeAttemptsPara
 			&i.SubjectName,
 			&i.Year,
 			&i.Paper,
+			&i.Published,
+			&i.WithdrawnAt,
+			&i.IsSet,
+			&i.Graded,
+			&i.Score,
+			&i.OutOf,
+			&i.Written,
 		); err != nil {
 			return nil, err
 		}
@@ -169,7 +198,7 @@ func (q *Queries) PracticeAttempts(ctx context.Context, arg PracticeAttemptsPara
 }
 
 const practiceQuestions = `-- name: PracticeQuestions :many
-SELECT n, text, figure_asset, figure_label, options, answer, domain, summary, steps, scheme, topic
+SELECT n, text, figure_asset, figure_label, options, answer, domain, summary, steps, scheme, topic, kind, marks, guide
 FROM practice_questions WHERE paper_id = $1 ORDER BY n
 `
 
@@ -185,6 +214,9 @@ type PracticeQuestionsRow struct {
 	Steps       []byte
 	Scheme      []byte
 	Topic       []byte
+	Kind        string
+	Marks       int32
+	Guide       []byte
 }
 
 func (q *Queries) PracticeQuestions(ctx context.Context, paperID int64) ([]PracticeQuestionsRow, error) {
@@ -208,6 +240,9 @@ func (q *Queries) PracticeQuestions(ctx context.Context, paperID int64) ([]Pract
 			&i.Steps,
 			&i.Scheme,
 			&i.Topic,
+			&i.Kind,
+			&i.Marks,
+			&i.Guide,
 		); err != nil {
 			return nil, err
 		}
@@ -239,13 +274,17 @@ func (q *Queries) PracticeRecordCounts(ctx context.Context, userID int64) (Pract
 }
 
 const publishedPracticePaper = `-- name: PublishedPracticePaper :one
-SELECT id, board, subject, year, paper, exam, subject_name, subject_short, section, sub, minutes
-FROM practice_papers WHERE id = $1 AND published
-  AND (curriculum_neutral OR curriculum_id = $2::bigint)
+SELECT p.id, p.board, p.subject, p.year, p.paper, p.exam, p.subject_name, p.subject_short, p.section, p.sub, p.minutes,
+       p.source, p.permitted_use,
+       practice_paper_label(p.id)::text AS label
+FROM practice_papers p WHERE p.id = $1
+  -- A paper a teacher set for the learner opens for them whatever else is offered to them.
+  AND ($2::boolean OR p.published AND (p.curriculum_neutral OR p.curriculum_id = $3::bigint))
 `
 
 type PublishedPracticePaperParams struct {
 	ID           int64
+	SetForThem   bool
 	CurriculumID int64
 }
 
@@ -261,10 +300,13 @@ type PublishedPracticePaperRow struct {
 	Section      string
 	Sub          string
 	Minutes      int32
+	Source       string
+	PermittedUse string
+	Label        string
 }
 
 func (q *Queries) PublishedPracticePaper(ctx context.Context, arg PublishedPracticePaperParams) (PublishedPracticePaperRow, error) {
-	row := q.db.QueryRow(ctx, publishedPracticePaper, arg.ID, arg.CurriculumID)
+	row := q.db.QueryRow(ctx, publishedPracticePaper, arg.ID, arg.SetForThem, arg.CurriculumID)
 	var i PublishedPracticePaperRow
 	err := row.Scan(
 		&i.ID,
@@ -278,6 +320,9 @@ func (q *Queries) PublishedPracticePaper(ctx context.Context, arg PublishedPract
 		&i.Section,
 		&i.Sub,
 		&i.Minutes,
+		&i.Source,
+		&i.PermittedUse,
+		&i.Label,
 	)
 	return i, err
 }
@@ -286,44 +331,54 @@ const publishedPracticePapers = `-- name: PublishedPracticePapers :many
 
 SELECT p.id, p.board, p.subject, p.year, p.paper, p.exam, p.subject_name, p.section, p.minutes,
        (SELECT count(*) FROM practice_questions q WHERE q.paper_id = p.id)::bigint AS questions,
-       p.total_marks,
+       -- The marks of the questions it has here, whatever the board's whole paper carries.
+       COALESCE((SELECT sum(q.marks) FROM practice_questions q WHERE q.paper_id = p.id), 0)::int AS marks,
        EXISTS (SELECT 1 FROM practice_paper_saves s WHERE s.paper_id = p.id AND s.user_id = $1) AS saved,
-       COALESCE(p.label, (SELECT pp.paper_label FROM past_papers pp WHERE pp.board = p.board AND pp.subject = p.subject AND pp.year = p.year),
-                'unclassified')::text AS label
+       practice_paper_label(p.id)::text AS label,
+       p.source, p.permitted_use
 FROM practice_papers p
 WHERE p.published AND EXISTS (SELECT 1 FROM practice_questions q WHERE q.paper_id = p.id)
   AND (p.curriculum_neutral OR p.curriculum_id = $2::bigint)
-ORDER BY p.year DESC, p.exam, p.subject_name, p.paper
+ORDER BY EXISTS (SELECT 1 FROM education_level_exams e WHERE e.education_level_id = $3::bigint
+                   AND upper(split_part(e.board, '-', 2)) = p.exam
+                 UNION ALL
+                 SELECT 1 FROM national_exam_classes n JOIN curriculum_classlevel cl ON cl.id = n.class_level_id
+                 WHERE n.exam_code = p.exam AND cl.level_id = $3::bigint) DESC,
+         p.year DESC, p.exam, p.subject_name, p.paper
 `
 
 type PublishedPracticePapersParams struct {
-	UserID       int64
-	CurriculumID int64
+	UserID           int64
+	CurriculumID     int64
+	EducationLevelID int64
 }
 
 type PublishedPracticePapersRow struct {
-	ID          int64
-	Board       string
-	Subject     string
-	Year        int32
-	Paper       string
-	Exam        string
-	SubjectName string
-	Section     string
-	Minutes     int32
-	Questions   int64
-	TotalMarks  pgtype.Int4
-	Saved       bool
-	Label       string
+	ID           int64
+	Board        string
+	Subject      string
+	Year         int32
+	Paper        string
+	Exam         string
+	SubjectName  string
+	Section      string
+	Minutes      int32
+	Questions    int64
+	Marks        int32
+	Saved        bool
+	Label        string
+	Source       string
+	PermittedUse string
 }
 
 // Practice papers for the learner's exam simulator (migration 00044). Only published papers that have
 // questions are offered.
 // Each with whether this learner saved it, and its label: its own (migration 00301), else the one the curriculum
 // review gave its sitting's past paper (migration 00052), else unclassified. Only the curriculum's papers and those for any curriculum
-// (migration 00288); a curriculum of 0 leaves only the latter.
+// (migration 00288); a curriculum of 0 leaves only the latter. The papers for the exam at the end of the learner's own
+// level come first.
 func (q *Queries) PublishedPracticePapers(ctx context.Context, arg PublishedPracticePapersParams) ([]PublishedPracticePapersRow, error) {
-	rows, err := q.db.Query(ctx, publishedPracticePapers, arg.UserID, arg.CurriculumID)
+	rows, err := q.db.Query(ctx, publishedPracticePapers, arg.UserID, arg.CurriculumID, arg.EducationLevelID)
 	if err != nil {
 		return nil, err
 	}
@@ -342,9 +397,11 @@ func (q *Queries) PublishedPracticePapers(ctx context.Context, arg PublishedPrac
 			&i.Section,
 			&i.Minutes,
 			&i.Questions,
-			&i.TotalMarks,
+			&i.Marks,
 			&i.Saved,
 			&i.Label,
+			&i.Source,
+			&i.PermittedUse,
 		); err != nil {
 			return nil, err
 		}
@@ -422,6 +479,39 @@ type SavePracticePaperParams struct {
 func (q *Queries) SavePracticePaper(ctx context.Context, arg SavePracticePaperParams) error {
 	_, err := q.db.Exec(ctx, savePracticePaper, arg.UserID, arg.PaperID)
 	return err
+}
+
+const tiePracticeQuestion = `-- name: TiePracticeQuestion :execrows
+UPDATE practice_questions q SET topic_id = t.id
+FROM practice_papers p, curriculum_topic t
+JOIN curriculum_subject s ON s.id = t.subject_id
+JOIN curriculum_classlevel cl ON cl.id = t.class_level_id
+JOIN curriculum_educationlevel el ON el.id = cl.level_id
+WHERE q.paper_id = $1 AND q.n = $2 AND p.id = q.paper_id
+  AND lower(s.name) = lower(p.subject_name) AND el.track_id = p.curriculum_id
+  AND cl.name = $3 AND lower(t.name) = lower($4)
+`
+
+type TiePracticeQuestionParams struct {
+	PaperID   int64
+	N         int32
+	ClassName string
+	TopicName string
+}
+
+// The curriculum topic the question tests: its class and name in the paper's subject and curriculum. A topic Maple does
+// not hold leaves the question untied.
+func (q *Queries) TiePracticeQuestion(ctx context.Context, arg TiePracticeQuestionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, tiePracticeQuestion,
+		arg.PaperID,
+		arg.N,
+		arg.ClassName,
+		arg.TopicName,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const unsavePracticePaper = `-- name: UnsavePracticePaper :exec

@@ -14,51 +14,32 @@ type Result struct {
 	Descriptor string
 }
 
-// band is a grade for totals at or above Min.
-type band struct {
-	Min        float64
-	Grade      string
-	Descriptor string
-}
-
-// ncdc is Uganda's NCDC lower-secondary scale: formative (out of 20) plus
-// summative (out of 80) gives a total out of 100. Other countries' scales
-// will sit beside this one as the curriculum module moves to Go.
-var ncdc = []band{
-	{90, "A*", "Outstanding"},
-	{80, "A", "Excellent"},
-	{70, "B", "Very Good"},
-	{60, "C", "Good"},
-	{50, "D", "Moderate"},
-	{40, "E", "Basic"},
-	{30, "F", "Below Average"},
-	{0, "G", "Ungraded"},
-}
+// PassMark is the pass mark of Maple's own scales: a mark below it needs review before the term is signed off. A
+// school's own scale carries its own pass mark.
+const PassMark = 50
 
 // Band rounds total to one decimal, as Django did, and grades it on the NCDC scale.
-func Band(total float64) Result {
-	rounded := gradescale.Round(total)
-	for _, b := range ncdc {
-		if rounded >= b.Min {
-			return Result{Total: rounded, Grade: b.Grade, Descriptor: b.Descriptor}
-		}
-	}
-	last := ncdc[len(ncdc)-1]
-	return Result{Total: rounded, Grade: last.Grade, Descriptor: last.Descriptor}
+func Band(total float64) Result { return on(gradescale.NCDC, total) }
+
+// PrimaryBand grades a total on Maple's primary scale.
+func PrimaryBand(total float64) Result { return on(gradescale.MaplePrimary, total) }
+
+func on(scale gradescale.Scale, total float64) Result {
+	g := scale.Of(total)
+	return Result{Total: gradescale.Round(total), Grade: g.Letter, Descriptor: g.Descriptor}
 }
 
-// grader grades a total for one class: on the scale its school has in use for the class's level, or on the NCDC
-// scale where the school has none.
+// grader grades a total for one class: on the scale its school has in use for the class's level, or, where the
+// school has none, on Maple's primary scale for a primary class and the NCDC scale for any other.
 func grader(ctx context.Context, db gradescale.Querier, class int64) (func(total float64) Result, error) {
-	own, ok, err := gradescale.ForClass(ctx, db, class)
+	scale, ok, err := gradescale.ForClass(ctx, db, class)
 	if err != nil {
 		return nil, err
 	}
 	if !ok {
-		return Band, nil
+		if scale, err = gradescale.Usual(ctx, db, class); err != nil {
+			return nil, err
+		}
 	}
-	return func(total float64) Result {
-		g := own.Of(total)
-		return Result{Total: gradescale.Round(total), Grade: g.Letter, Descriptor: g.Descriptor}
-	}, nil
+	return func(total float64) Result { return on(scale, total) }, nil
 }

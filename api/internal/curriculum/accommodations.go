@@ -19,6 +19,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
@@ -293,7 +294,14 @@ func arrangeAccommodation(ctx context.Context, q *dbgen.Queries, user int64, pag
 	if err != nil {
 		return fmt.Errorf("arrange: %w", err)
 	}
-	return nil
+	return tellArranged(ctx, q, in.LearnerID, alt)
+}
+
+// tellArranged tells the learner, and nobody else, that a subject is arranged for them, and opens the page where they
+// take it. It never says why: the note stays with the school's leaders.
+func tellArranged(ctx context.Context, q *dbgen.Queries, learner int64, alt AccommodationAlternative) error {
+	return inbox.Notify(ctx, q, learner, inbox.Note{Kind: "school", Title: "Your school arranged " + alt.Name + " for you",
+		Body: "Open your subjects to choose it. They stay as they are until you save.", Link: "/get-started"})
 }
 
 func withdrawAccommodation(ctx context.Context, q *dbgen.Queries, user, school, id int64) error {

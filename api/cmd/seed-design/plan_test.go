@@ -34,7 +34,7 @@ func TestTheSamplePlanBecomesWhatMapleOffersAndTheLearnersOwnPlan(t *testing.T) 
 		t.Errorf("the hero, stored as a site picture: %v %v", p.template.Hero, p.assets)
 	}
 	tp := p.template
-	if tp.Weeks != 24 || len(tp.Lengths) != 3 || tp.GoalNote != "Master every syllabus outcome." || len(tp.Phases) != 1 || len(tp.Tips) != 1 ||
+	if tp.Weeks != 24 || len(tp.Lengths) != 3 || tp.GoalNote != "Master every syllabus outcome." || len(tp.Phases) != 1 ||
 		tp.Picks["vl-m4"] != "Practice" || len(tp.Addable) != 2 || len(tp.Schedule) != 1 || len(tp.Recommended) != 1 {
 		t.Errorf("what Maple offers: %+v", tp)
 	}

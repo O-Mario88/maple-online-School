@@ -4,10 +4,12 @@ package livesessions
 
 import (
 	"errors"
+	"fmt"
 	"net/url"
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 var (
@@ -65,6 +67,8 @@ type Session struct {
 	EnrolledAlt       int32      `json:"enrolledCount"`
 
 	school, teacher, class int64 // who runs it, and the class it is for
+	// ownReplay is the link kept on the class itself; ReplayURL is otherwise its lesson's recording.
+	ownReplay *string
 }
 
 type Reminder struct {
@@ -161,6 +165,10 @@ type SessionInput struct {
 	DurationMinutes *int32  `json:"duration_minutes"`
 	Capacity        *int32  `json:"capacity"`
 	Status          *string `json:"status"`
+	// Reason is why the class is moved or cancelled, in words its learners see.
+	Reason string `json:"reason"`
+	// Anyway keeps a time at which some of the class have something else.
+	Anyway bool `json:"anyway"`
 }
 
 // Draft is the full set of session fields Go writes.
@@ -169,6 +177,10 @@ type Draft struct {
 	ReplayURL                                 *string
 	ScheduledStart                            *time.Time
 	DurationMinutes, Capacity                 int32
+
+	// By is who makes the change and Reason why, for those who are told; Anyway keeps a time some learners don't have free.
+	By, Reason string
+	Anyway     bool
 }
 
 func newDraft(lessonStart time.Time) Draft {
@@ -179,11 +191,15 @@ func newDraft(lessonStart time.Time) Draft {
 
 func draftOf(s Session) Draft {
 	return Draft{MeetingLink: s.MeetingLink, Provider: s.Provider, Status: s.Status, SyncStatus: s.ArtifactSyncStatus,
-		ReplayURL: s.ReplayURL, ScheduledStart: s.ScheduledStart, DurationMinutes: s.DurationMinutes, Capacity: s.Capacity}
+		ReplayURL: s.ownReplay, ScheduledStart: s.ScheduledStart, DurationMinutes: s.DurationMinutes, Capacity: s.Capacity}
 }
 
 // merge applies the body to d and checks it. It returns a message for a 400.
 func (in SessionInput) merge(d Draft) (Draft, string) {
+	d.Reason, d.Anyway = strings.TrimSpace(in.Reason), in.Anyway
+	if utf8.RuneCountInString(d.Reason) > maxReason {
+		return d, fmt.Sprintf("Give the reason in up to %d characters.", maxReason)
+	}
 	if in.MeetingLink != nil {
 		d.MeetingLink = strings.TrimSpace(*in.MeetingLink)
 	}
@@ -245,6 +261,9 @@ func (d Draft) check(linkChanged bool) (Draft, string) {
 
 // teamsHosts are where Microsoft Teams meeting links live: work and school, personal, and the newer cloud domain.
 var teamsHosts = []string{"teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft"}
+
+// TeamsLink says whether link opens a Microsoft Teams meeting.
+func TeamsLink(link string) bool { return meetingLinkFor(microsoftTeams, link) }
 
 // meetingLinkFor keeps students on the real meeting service for the provider.
 func meetingLinkFor(provider, link string) bool {

@@ -7,9 +7,10 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Button, Tap } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
-import { CYCLES, type Cycle, planPrice } from '@/lib/billing';
+import { LengthToggle } from '@/features/access/LengthToggle';
+import { CYCLE_LENGTHS, CYCLES, type Cycle, planPrice } from '@/lib/billing';
 import { formatMoney } from '@/lib/finance/fees';
 
 import { CARD_SHADOW } from '../palette';
@@ -20,24 +21,6 @@ const SIGN_UP: Href = '/sign-up';
 
 /** Below the desktop layout, passes sit two to a row once each can be this wide. */
 const PAIR_MIN = 300;
-
-const CYCLE_ORDER: readonly Cycle[] = ['monthly', 'term', 'annual'];
-
-const cycleLabel = (c: Cycle) => (CYCLES[c].saving ? `${CYCLES[c].label} · Save ${CYCLES[c].saving}%` : CYCLES[c].label);
-
-function CycleToggle({ cycle, onChange }: { cycle: Cycle; onChange: (c: Cycle) => void }) {
-  return (
-    <View style={s.toggle} accessibilityRole="tablist">
-      {CYCLE_ORDER.map((c) => (
-        <Tap key={c} role="tab" selected={c === cycle} label={cycleLabel(c)} onPress={() => onChange(c)} style={[s.toggleItem, c === cycle && s.toggleOn]}>
-          <Text style={[s.toggleText, c === cycle && s.toggleTextOn]} numberOfLines={1}>
-            {cycleLabel(c)}
-          </Text>
-        </Tap>
-      ))}
-    </View>
-  );
-}
 
 function Feature({ label, on }: { label: string; on: boolean }) {
   return (
@@ -93,7 +76,7 @@ export function Passes({ page, wide }: { page: PricingPage; wide: boolean }) {
           </Text>
           <Text style={s.sub}>{page.passes.sub}</Text>
         </View>
-        <CycleToggle cycle={cycle} onChange={setCycle} />
+        <LengthToggle lengths={CYCLE_LENGTHS} value={cycle} onChange={setCycle} />
       </View>
       <View style={[s.cards, wide && s.cardsWide]}>
         {page.plans.map((p) => (
@@ -111,11 +94,6 @@ const s = StyleSheet.create({
   headCopy: { flexShrink: 1, gap: Space.xxs },
   title: { ...TypeScale.pageTitle, color: Maple.navy },
   sub: { ...TypeScale.body, color: Maple.body },
-  toggle: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xxs, padding: Space.xxs, borderRadius: Radii.card, backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.border, alignSelf: 'flex-start' },
-  toggleItem: { paddingHorizontal: Space.md, paddingVertical: Space.xs, borderRadius: Radii.control },
-  toggleOn: { backgroundColor: Maple.blueSoft },
-  toggleText: { ...TypeScale.label, color: Maple.body },
-  toggleTextOn: { fontWeight: '700', color: Maple.blueText },
   cards: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: Space.md },
   cardsWide: { flexWrap: 'nowrap' },
   card: { gap: Space.sm, padding: Space.xl, borderRadius: Radii.panel, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface, ...CARD_SHADOW },

@@ -12,7 +12,8 @@ const boiling = (over: Partial<ActivityForm> = {}): ActivityForm => ({
   materials: 'Two pans, a stove',
   evidence: ['observations', 'conclusion'],
   topics: [61],
-  criteria: [{ name: 'Records the readings', outcome: null, evidence: '', furtherPractice: 'a', developing: 'b', demonstrating: 'c', maxMarks: '' }],
+  outcomes: [5],
+  criteria: [{ name: 'Records the readings', outcome: 5, evidence: '', furtherPractice: 'a', developing: 'b', demonstrating: 'c', maxMarks: '' }],
   ...over,
 });
 
@@ -86,7 +87,7 @@ describe('a practical in Create Assignment', () => {
 });
 
 const criteria: RubricCriterion[] = [
-  { id: 11, position: 1, name: 'Records the readings', competency_id: null, competency: '', evidence: '', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: null, second_part: false, part: '' as const },
+  { id: 11, position: 1, name: 'Records the readings', competency_id: null, competency: '', evidence: '', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: null, second_part: false, part: '', aspect: '' as const },
 ];
 
 describe('verifying a practical in Marking', () => {

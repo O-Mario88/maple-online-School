@@ -3,7 +3,7 @@
  * from the book's id (so a cover never changes between visits), and a line drawing of the subject. A title's own words
  * pick a closer picture where they name one (quadratics draw a parabola, map reading a compass).
  */
-import { CoverPalette } from '@/constants/palette';
+import { CoverPalette } from '@/constants/cover-palette';
 
 export const MOTIFS = ['parabola', 'line', 'sine', 'atom', 'flask', 'lattice', 'leaf', 'cells', 'compass', 'mountains', 'arches', 'nib', 'book', 'circuit', 'rays', 'bars', 'check', 'rings'] as const;
 export type Motif = (typeof MOTIFS)[number];

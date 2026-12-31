@@ -543,9 +543,16 @@ func TestTheCoverageCentreSumsEveryClassMapleTeaches(t *testing.T) {
 		t.Errorf("the three fixture topics have no books yet: %v", gaps)
 	}
 
-	// An aligned book on one outcome of Cells covers that outcome and fills that topic's book gap.
+	// An aligned book, a mock exam and an exercise on one outcome of Cells cover it; the book alone fills
+	// that topic's book gap and covers nothing.
 	book := f.item("Centre Book", "textbook", "global", "published", 0)
 	f.align(book, "aligned", f.cells, f.a1)
+	if _, c, _ := coverageCentre(t, f); c["S1"]["outcomes_covered"] != s1["outcomes_covered"] {
+		t.Errorf("a book alone covers nothing: %v", c["S1"])
+	}
+	f.align(f.item("Centre mock", "mock_exam", "global", "published", 0), "aligned", f.cells, f.a1)
+	f.exec(`INSERT INTO exercises (title, curriculum_version_id, class_level_id, subject_id, topic_id, outcome_id, difficulty, origin, status, published_at, created_by)
+		VALUES ('Centre practice (coverage test)', $1, $2, $3, $4, $5, 'standard', 'maple', 'published', now(), $6)`, f.version, f.s1, f.biology, f.cells, f.a1, f.admin)
 	after, classesAfter, gapsAfter := coverageCentre(t, f)
 	if got := classesAfter["S1"]["outcomes_covered"].(float64) - s1["outcomes_covered"].(float64); got != 1 {
 		t.Errorf("one more S1 outcome is covered, got %v more", got)

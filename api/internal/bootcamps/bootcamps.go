@@ -188,7 +188,7 @@ func (s *PostgresStore) Enrol(ctx context.Context, payer, learner, bootcamp int6
 		}
 		created = true
 		return inbox.Notify(ctx, q, b.HostID, inbox.Note{Kind: "bootcamp", Title: "New learner in " + b.Title,
-			Body: "A learner enrolled in your bootcamp.", Link: "/teach"})
+			Body: "A learner enrolled in your bootcamp.", Link: "/teach/calendar"})
 	})
 	return created, err
 }

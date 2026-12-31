@@ -1,15 +1,18 @@
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, SOFT, type Tone, WHITE } from '@/features/portal/tokens';
-import type { RosterDesign } from '@/lib/school/roster-import';
+import type { LearnerPlans } from '@/lib/school/learner-plans';
+import { type SchoolLearners, useSampleLearners } from '@/lib/school/learners';
+import { needsReview, type RosterDesign, statusLabel } from '@/lib/school/roster-import';
 import { toast } from '@/lib/toast';
 import type { RosterRow, RosterStatus } from '@/mock/school-admin';
 
 import { AdminDesk, type AdminMe, AdminPhone, Cell, type Column, DataTable, ListCard, ListRow, MiniBtn, PageHead, Search, Segments, StatusCell, Steps, useSelection } from '../kit/AdminKit';
 import { Donut, DonutLabel } from '../kit/Charts';
+import { SchoolLearnersCard } from './SchoolLearners';
 import { filtered, filterLabel, NO_FILTER, type RosterFilter, RosterFilters, RowMenu } from './RosterMenus';
 import { Maple, Radii } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
@@ -20,6 +23,14 @@ type Roster = RosterDesign;
 export interface RosterData {
   me: AdminMe;
   roster: Roster;
+  /** Learners in your school, in design builds; the real page passes the card on the API instead. */
+  schoolLearners?: SchoolLearners & Pick<LearnerPlans, 'plans'>;
+}
+
+/** Design builds: the learners card on the sample. */
+function SampleLearners({ sample, phone = false }: { sample: SchoolLearners & Pick<LearnerPlans, 'plans'>; phone?: boolean }) {
+  const desk = useSampleLearners(sample, sample.plans);
+  return <SchoolLearnersCard desk={desk} phone={phone} print={(badges) => toast(`A sheet of ${badges.length === 1 ? '1 badge' : `${badges.length} badges`} to print is saved.`)} />;
 }
 
 /**
@@ -48,7 +59,7 @@ export interface RosterLive {
 }
 
 const AUDIENCES = ['Students', 'Teachers', 'Parents'] as const;
-const STATUS_TONE: Readonly<Record<RosterStatus, Tone>> = { Ready: 'green', 'Missing email': 'red', Duplicate: 'orange' };
+const STATUS_TONE: Readonly<Record<RosterStatus, Tone>> = { Ready: 'green', 'Missing email': 'red', 'Needs fixing': 'red', Duplicate: 'orange' };
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
 /** The import's working state: edited rows, the review tab and what's ticked. */
@@ -63,7 +74,7 @@ function useImport(r: Roster, live?: RosterLive) {
   const remove = (keys: ReadonlySet<string>) => (live ? live.remove([...keys].map(Number)) : setRows((prev) => prev.filter((x) => !keys.has(String(x.n)))));
   const fixed = live ? 0 : r.rows.filter((x) => x.status === 'Missing email').length - rows.filter((x) => x.status === 'Missing email').length;
   const counts = { ready: r.summary.ready + fixed, review: r.summary.review - fixed, duplicates: r.summary.duplicates };
-  const shown = rows.filter((x) => (tab === 'All' ? true : tab === 'Ready' ? x.status === 'Ready' : tab === 'Needs Review' ? x.status === 'Missing email' : x.status === 'Duplicate'));
+  const shown = rows.filter((x) => (tab === 'All' ? true : tab === 'Ready' ? x.status === 'Ready' : tab === 'Needs Review' ? needsReview(x) : x.status === 'Duplicate'));
   return { rows, shown, tab, setTab, selected, toggle, clear, fixEmail, remove, counts };
 }
 
@@ -212,7 +223,7 @@ function EmailField({ value, onChange, label = 'Parent email' }: { value: string
 }
 
 /** Roster Manager on the desktop reference. */
-export function RosterDesk({ a, live }: { a: RosterData; live?: RosterLive }) {
+export function RosterDesk({ a, live, learners }: { a: RosterData; live?: RosterLive; learners?: ReactNode }) {
   const r = a.roster;
   const imp = useImport(r, live);
   const [audience, setAudience] = useState<string>(live?.audience ?? 'Students');
@@ -227,7 +238,7 @@ export function RosterDesk({ a, live }: { a: RosterData; live?: RosterLive }) {
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const kept = filtered(imp.shown, filter);
-    return q ? kept.filter((x) => `${x.first} ${x.last} ${x.status} ${x.email}`.toLowerCase().includes(q)) : kept;
+    return q ? kept.filter((x) => `${x.first} ${x.last} ${statusLabel(x)} ${x.email}`.toLowerCase().includes(q)) : kept;
   }, [imp.shown, query, filter]);
   const rowActions = {
     edit: (x: RosterRow) => (live ? live.editRow(x) : toast(`Edit ${x.first} ${x.last}.`)),
@@ -247,7 +258,7 @@ export function RosterDesk({ a, live }: { a: RosterData; live?: RosterLive }) {
       flex: 1.9,
       render: (x) => <EmailField key={`${x.n}-${x.status}`} value={x.email} onChange={(v) => imp.fixEmail(x.n, v)} label={imported === 'Teachers' ? 'Email' : undefined} />,
     },
-    { label: 'Status', flex: 1.3, render: (x) => <StatusCell label={x.status} tone={STATUS_TONE[x.status]} icon={x.status === 'Ready' ? 'check' : 'alert'} /> },
+    { label: 'Status', flex: 1.3, render: (x) => <StatusCell label={statusLabel(x)} tone={STATUS_TONE[x.status]} icon={x.status === 'Ready' ? 'check' : 'alert'} /> },
   ];
   const n = imp.selected.size;
   const tabs = [`All (${r.summary.total})`, `Ready to Import (${imp.counts.ready})`, `Needs Review (${imp.counts.review})`, `Duplicates (${imp.counts.duplicates})`];
@@ -262,6 +273,7 @@ export function RosterDesk({ a, live }: { a: RosterData; live?: RosterLive }) {
         <MiniBtn label="View Import History" icon="doc" onPress={() => (live ? live.history() : toast('3 imports this term: 165 records added, 3 errors fixed.'))} />
         <Btn label="Add Individual" icon="plus" onPress={() => (live ? live.addIndividual(audience) : toast(`Add one ${audience.slice(0, -1).toLowerCase()} by hand.`))} height={44} />
       </View>
+      {audience === 'Students' ? (learners ?? (a.schoolLearners ? <SampleLearners sample={a.schoolLearners} /> : null)) : null}
       <Steps steps={r.steps} current={0} />
       <Card style={styles.importCard}>
         <View style={styles.dropCol}>
@@ -370,7 +382,7 @@ function RecordCard({ x, onFix }: { x: RosterRow; onFix: (email: string) => void
     <View style={styles.record}>
       <View style={styles.recordHead}>
         <Text style={styles.recordName}>{`${x.first} ${x.last}`}</Text>
-        <StatusCell label={x.status} tone={STATUS_TONE[x.status]} icon={x.status === 'Ready' ? 'check' : 'alert'} />
+        <StatusCell label={statusLabel(x)} tone={STATUS_TONE[x.status]} icon={x.status === 'Ready' ? 'check' : 'alert'} />
       </View>
       <Text style={styles.recordMeta}>{`${x.cls}  •  ${x.gender}  •  ${x.dob}`}</Text>
       <Text style={styles.recordMeta}>{x.phone}</Text>
@@ -380,7 +392,7 @@ function RecordCard({ x, onFix }: { x: RosterRow; onFix: (email: string) => void
 }
 
 /** The phone reference: audience tabs, the drop zone, templates, recent imports and quick actions. */
-export function RosterPhone({ a, live }: { a: RosterData; live?: RosterLive }) {
+export function RosterPhone({ a, live, learners }: { a: RosterData; live?: RosterLive; learners?: ReactNode }) {
   const r = a.roster;
   const imp = useImport(r, live);
   const [audience, setAudience] = useState<string>(live?.audience ?? 'Students');
@@ -394,6 +406,7 @@ export function RosterPhone({ a, live }: { a: RosterData; live?: RosterLive }) {
     <AdminPhone me={a.me}>
       <PageHead title="Roster Manager" subtitle="Import and manage students, teachers and parents." phone />
       <Segments items={AUDIENCES} active={audience} onChange={setAudience} stretch />
+      {audience === 'Students' ? (learners ?? (a.schoolLearners ? <SampleLearners sample={a.schoolLearners} phone /> : null)) : null}
       {loaded ? (
         <>
           <Card style={styles.phoneCard}>

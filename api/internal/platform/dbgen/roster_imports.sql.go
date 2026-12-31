@@ -83,6 +83,31 @@ func (q *Queries) CancelOpenRosterImport(ctx context.Context, schoolID int64) er
 	return err
 }
 
+const classLevelNames = `-- name: ClassLevelNames :many
+SELECT name FROM curriculum_classlevel ORDER BY id
+`
+
+// Every class level's name, to tell a class a roster names from one that is no class anywhere.
+func (q *Queries) ClassLevelNames(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, classLevelNames)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const completeRosterImport = `-- name: CompleteRosterImport :exec
 UPDATE roster_imports SET status = 'completed', completed_at = now() WHERE id = $1
 `
@@ -183,6 +208,29 @@ type EnrolImportedLearnerParams struct {
 
 func (q *Queries) EnrolImportedLearner(ctx context.Context, arg EnrolImportedLearnerParams) error {
 	_, err := q.db.Exec(ctx, enrolImportedLearner, arg.ClassID, arg.StudentID)
+	return err
+}
+
+const keepParentPhone = `-- name: KeepParentPhone :exec
+INSERT INTO school_parent_phones (school_id, learner_id, phone, set_by) VALUES ($1, $2, $3, $4)
+ON CONFLICT (school_id, learner_id) DO UPDATE SET phone = EXCLUDED.phone, set_by = EXCLUDED.set_by, set_at = now()
+`
+
+type KeepParentPhoneParams struct {
+	SchoolID  int64
+	LearnerID int64
+	Phone     string
+	SetBy     pgtype.Int8
+}
+
+// The parent's number an imported row gave, for asking them to pay their child's plan.
+func (q *Queries) KeepParentPhone(ctx context.Context, arg KeepParentPhoneParams) error {
+	_, err := q.db.Exec(ctx, keepParentPhone,
+		arg.SchoolID,
+		arg.LearnerID,
+		arg.Phone,
+		arg.SetBy,
+	)
 	return err
 }
 

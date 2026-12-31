@@ -94,7 +94,7 @@ export function VideoPlayer({ video, playNow, wide }: { video: Video; playNow: b
             <Text style={card.title} accessibilityRole="header">
               Transcript
             </Text>
-            <ScrollView style={styles.transcript} nestedScrollEnabled>
+            <ScrollView automaticallyAdjustKeyboardInsets style={styles.transcript} nestedScrollEnabled>
               {video.transcript.map((t, i) => (
                 <Pressable key={t.at} style={[styles.chapter, i === line && styles.chapterOn]} onPress={() => go(t.at)} accessibilityRole="button" accessibilityLabel={`From ${clockText(t.at)}: ${t.text}`}>
                   <Text style={styles.at}>{clockText(t.at)}</Text>

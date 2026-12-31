@@ -3,14 +3,26 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { PageButton } from '@/features/learner/activity/parts';
 import { Bar } from '@/features/portal/PortalParts';
 
-import { calendarPanel, capacityBars, gradingPanel, type LevelChoice, type Structure } from './structure';
+import { calendarPanel, capacityBars, gradingPanel, shortTerm, shownYear, type LevelChoice, type Structure } from './structure';
 import { BandBadge, Panel } from './StructureParts';
+import { undecided, type YearMove } from './year-move';
 
-export function CalendarCard({ s, today }: { s: Structure; today: Date }) {
+interface CalendarProps {
+  s: Structure;
+  today: Date;
+  onCloseTerm?: () => void;
+  /** The year whose learners are still to move up. */
+  moving?: YearMove | null;
+  onMoveUp?: () => void;
+}
+
+export function CalendarCard({ s, today, onCloseTerm, moving, onMoveUp }: CalendarProps) {
   const c = useMemo(() => calendarPanel(s, today), [s, today]);
   const seats = useMemo(() => capacityBars(s), [s]);
+  const running = s.terms.find((t) => t.status === 'active');
   return (
     <Panel title="Academic Calendar & Term Health">
       <Text style={st.strong}>{c.title}</Text>
@@ -43,6 +55,8 @@ export function CalendarCard({ s, today }: { s: Structure; today: Date }) {
         </View>
       ))}
       {seats.length === 0 ? <Text style={st.small}>Set a stream’s seats to see how full it is.</Text> : null}
+      {moving && onMoveUp && undecided(moving) > 0 ? <PageButton label={`Move learners up to ${moving.next_year}`} icon="arrowUp" look="quiet" block onPress={onMoveUp} /> : null}
+      {running && onCloseTerm ? <PageButton label={`Close ${shortTerm(running.name, shownYear(s)?.name ?? '')}`} icon="lock" look="quiet" block onPress={onCloseTerm} /> : null}
     </Panel>
   );
 }

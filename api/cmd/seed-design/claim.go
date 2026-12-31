@@ -39,8 +39,8 @@ type claimSeed struct {
 	assets                              map[string]string // site key → image path in the app
 }
 
-// claimArt are the pictures the real page draws; the scanner picture stood in for a camera.
-var claimArt = []string{"panel", "card"}
+// claimArt are the pictures the real page draws; the scanner's is its scan frame until the camera opens.
+var claimArt = []string{"panel", "scanner", "card"}
 
 func claimFromExport(raw json.RawMessage) (claimSeed, error) {
 	var e claimExport

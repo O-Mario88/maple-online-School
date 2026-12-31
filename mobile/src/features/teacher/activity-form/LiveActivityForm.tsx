@@ -10,6 +10,7 @@ import { ActivityFormPage } from './ActivityFormPage';
 import { useFormClasses } from './form-api';
 import { draftOf } from './form-live';
 import type { FormTab } from './form-page';
+import { NoClassYet } from './NoClassYet';
 import { type LiveFormOptions, useLiveForm } from './useLiveForm';
 
 function Form({ startTab, ...options }: LiveFormOptions & { readonly startTab: FormTab }) {
@@ -20,8 +21,11 @@ export function LiveActivityForm({ editing, startTab }: { readonly editing: numb
   const classes = useFormClasses();
   const activity = useStaffActivity(editing);
   const me = useMe();
-  // This form writes for a class of the teacher's own. Maple's admins, and a teacher with no class yet, write for a level.
-  if (me.data?.role === 'admin' || classes.data?.length === 0) return <ActivityBuilder editing={editing} kind="integration" />;
+  // This form writes for a class of the teacher's own. Maple's admins write for a level.
+  if (me.data?.role === 'admin') return <ActivityBuilder editing={editing} kind="integration" />;
+  if (classes.data?.length === 0 && editing === null) {
+    return <NoClassYet />;
+  }
   const failed = classes.error ?? activity.error;
   if (failed && !(classes.data && (editing === null || activity.data))) {
     return (

@@ -32,6 +32,16 @@ describe('what an institution account may open', () => {
     expect(opens(staff('librarian'), '/admin/rosters')).toBe(true);
   });
 
+  it('opens Counselling to a teacher who counsels at a school, by role or because the school named them (audit A68)', () => {
+    const teacher = (role: string, counsels: boolean, status = 'active'): Person => ({ role: 'teacher', children: [], memberships: [{ role, status, counsels }] });
+    expect(opens(teacher('counselor', true), '/admin/counselling')).toBe(true);
+    expect(opens(teacher('subject_teacher', true), '/admin/counselling')).toBe(true);
+    expect(opens(teacher('subject_teacher', false), '/admin/counselling')).toBe(false);
+    expect(opens(teacher('subject_teacher', true, 'suspended'), '/admin/counselling')).toBe(false);
+    expect(opens(teacher('subject_teacher', true), '/admin/rosters')).toBe(false);
+    expect(opens(staff('headteacher'), '/admin/counselling')).toBe(true);
+  });
+
   it('opens the set-up pages to an account that has no school yet', () => {
     const newcomer: Person = { role: 'institution', children: [], memberships: [] };
     expect(opens(newcomer, '/admin/onboarding')).toBe(true);

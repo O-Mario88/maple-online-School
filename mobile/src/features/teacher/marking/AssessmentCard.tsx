@@ -9,14 +9,18 @@ import { Icon } from '@/components/icon';
 import { Maple, Space, TypeScale } from '@/constants/maple';
 import { ui } from '@/features/learner/activity/page-style';
 import { Done, PageButton, PageCard, Ring, TextBox } from '@/features/learner/activity/parts';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { type AssessmentView, canAssess, type LearnerWork, type Level, percentOf, totalOf } from './marking-page';
-import { DataTable, Inner, LevelChoice, MarkBox, MarkPill, marksTyped, Pill } from './marking-parts';
+import { DataTable, DRAWER_WIDTH, Inner, LevelChoice, MarkBox, MarkPill, marksTyped, Pill } from './marking-parts';
 import type { MarkingPageState } from './useMarkingPage';
 
 const RING = 104;
 const RING_LINE = 10;
 const FEEDBACK_LIMIT = 1200;
+/** The marks table's columns beside a suggestion. On a phone each is as wide as its longest word, so none is split. */
+const COLUMNS = [5, 3, 4, 4];
+const PHONE_COLUMNS = [108, 36, 76, 72];
 
 function Released({ a, s }: { a: AssessmentView; s: MarkingPageState }) {
   const max = a.criteria.reduce((sum, c) => sum + c.max, 0);
@@ -72,6 +76,7 @@ function Seen({ title, items }: { title: string; items: readonly string[] }) {
 }
 
 function Marking({ work, s }: { work: LearnerWork; s: MarkingPageState }) {
+  const { width } = useWindowDimensions();
   const a = work.assessment;
   const criteria = a?.criteria ?? s.view.guide.map((g) => ({ name: g.name, max: g.marks, marks: null, suggested: null, level: null, outcome: g.outcome }));
   const { draft } = s;
@@ -81,14 +86,18 @@ function Marking({ work, s }: { work: LearnerWork; s: MarkingPageState }) {
   const typed = criteria.map((c, i) => marksTyped(draft.marks[i] ?? '', c.max));
   const total = totalOf(typed);
   const setMark = (i: number, text: string) => s.setDraft({ ...draft, marks: criteria.map((_, at) => (at === i ? text : (draft.marks[at] ?? ''))) });
-  const accept = () => s.setDraft({ ...draft, marks: criteria.map((c) => (c.suggested === null ? '' : String(c.suggested))) });
+  const accept = () => s.setDraft({ ...draft, accepted: true, marks: criteria.map((c) => (c.suggested === null ? '' : String(c.suggested))) });
+  // Setting the suggestion aside takes back the marks it put in, and leaves those the teacher changed.
+  const reject = () =>
+    s.setDraft({ ...draft, rejected: true, accepted: false, marks: criteria.map((c, i) => (draft.accepted && draft.marks[i] === String(c.suggested) ? '' : (draft.marks[i] ?? ''))) });
   const levels = criteria.map((_, i) => draft.levels[i] ?? null);
   const setLevel = (i: number, level: Level) => s.setDraft({ ...draft, levels: levels.map((l, at) => (at === i ? level : l)) });
   const ready = canAssess({ marks: typed, levels });
   const returnable = draft.feedback.trim() !== '' && levels.every((l) => l !== null);
-  const send = (outcome: 'assessed' | 'returned') => s.actions.assess({ marks: typed.map((m) => m ?? 0), levels: levels.map((l) => l ?? 'further_practice'), feedback: draft.feedback.trim(), outcome });
+  const send = (outcome: 'assessed' | 'returned') => s.actions.assess({ marks: typed.map((m) => m ?? 0), levels: levels.map((l) => l ?? 'further_practice'), feedback: draft.feedback.trim(), outcome, rejected: draft.rejected });
   const draftFeedback = s.actions.draftFeedback;
-  const columns = suggested ? ['Criterion', 'Maximum', 'AI suggestion', 'Teacher mark'] : ['Criterion', 'Maximum', 'Teacher mark'];
+  const phone = width <= DRAWER_WIDTH;
+  const columns = suggested ? ['Criterion', phone ? 'Max' : 'Maximum', 'AI suggestion', 'Teacher mark'] : ['Criterion', 'Maximum', 'Teacher mark'];
   const rows = criteria.map((c, i) => {
     const box = <MarkBox key="box" label={`Marks for ${c.name}`} value={draft.marks[i] ?? ''} max={c.max} onChange={(text) => setMark(i, text)} />;
     return suggested ? [c.name, String(c.max), c.suggested === null ? '–' : String(c.suggested), box] : [c.name, String(c.max), box];
@@ -105,11 +114,11 @@ function Marking({ work, s }: { work: LearnerWork; s: MarkingPageState }) {
           <Pill label="Awaiting teacher verification" tone="warning" />
           <View style={ui.wrap}>
             <PageButton look="quiet" label="Accept suggested marks" onPress={accept} />
-            <PageButton look="quiet" label="Reject suggestion" onPress={() => s.setDraft({ ...draft, rejected: true })} />
+            <PageButton look="quiet" label="Reject suggestion" onPress={reject} />
           </View>
         </Inner>
       ) : null}
-      <DataTable says="Marks for each criterion" columns={columns} rows={rows} total={totals} flex={suggested ? [5, 3, 4, 4] : [3, 2, 3]} />
+      <DataTable says="Marks for each criterion" columns={columns} rows={rows} total={totals} flex={suggested ? (phone ? PHONE_COLUMNS : COLUMNS) : [3, 2, 3]} tight="closest" />
       <View style={ui.stackTight}>
         <Text style={ui.title}>Competency assessment</Text>
         <Text style={ui.quiet}>Give the level the work shows on each criterion. The level is yours to judge and is not worked out from the marks.</Text>
@@ -127,6 +136,7 @@ function Marking({ work, s }: { work: LearnerWork; s: MarkingPageState }) {
           <Seen title="Strengths" items={a.observations.strengths} />
           <Seen title="Identified difficulties" items={a.observations.difficulties} />
           <Seen title="Suggested intervention" items={a.observations.interventions} />
+          {a.observations.checks?.length ? <Seen title="Check these yourself" items={a.observations.checks} /> : null}
           <Text style={ui.quiet}>Suggestions are for you to check against the work. Nothing is recorded until you mark it.</Text>
         </Inner>
       ) : null}

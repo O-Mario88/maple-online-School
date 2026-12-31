@@ -21,6 +21,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/reports"
 )
 
 var (
@@ -73,6 +74,9 @@ func (h *Handler) publish(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) publishIn(ctx context.Context, tx pgx.Tx, v viewer, in publishIn) (int, error) {
+	if err := wholeClass(ctx, tx, in.Class); err != nil {
+		return 0, err
+	}
 	done, err := signedSteps(ctx, tx, in.Class, in.Term)
 	if err != nil {
 		return 0, err
@@ -116,8 +120,18 @@ func (h *Handler) publishIn(ctx context.Context, tx pgx.Tx, v viewer, in publish
 		if err := inbox.NotifyParents(ctx, q, c.Student, note); err != nil {
 			return 0, err
 		}
+		if err := inbox.Notify(ctx, q, c.Student, learnerNote(c, id)); err != nil {
+			return 0, err
+		}
 	}
 	return published, nil
+}
+
+// learnerNote tells the learner their own card is out, whether or not a parent is on Maple.
+func learnerNote(c card, id int64) inbox.Note {
+	return inbox.Note{Kind: "report_card", Title: fmt.Sprintf("Your %s report card", c.Term),
+		Body: fmt.Sprintf("Your report card from %s is ready: average %s (%s), position %d of %d.", c.School, formatMark(c.Average), c.Grade, c.Position, c.Size),
+		Link: fmt.Sprintf("/report/%d", id)}
 }
 
 // alreadyOut are the learners whose card for the term is published already.
@@ -153,6 +167,9 @@ type card struct {
 	Grade                     string
 	Position, Size            int
 	Verification              string
+	Scale                     string   // whose scale the grades are on
+	NotAssessed               []string // practicals and projects the term asked for, with no assessment
+	Edition                   int      // 0 for a first edition; from 2 for a card that corrects one
 	termNumber                string
 }
 
@@ -161,14 +178,28 @@ type cardSubject struct {
 	Mark                 float64
 }
 
-// buildCards makes every learner's card from their marks, ranking the class by average.
 // cardClass is the class a card names (audit D-30): a homeroom by its title, such as Primary 4A, and a secondary
 // subject class, titled after its subject, by its level, such as S3. It reads classes_class c and curriculum_classlevel cl.
 const cardClass = `CASE WHEN c.institution_subject_id IS NULL THEN c.title ELSE COALESCE(cl.name, c.title) END`
 
+// TermYear is the academic year of the term t as its school named it, else the year the term began in. A name such as
+// 2026/2027 is its first year.
+const TermYear = `COALESCE((SELECT substring(y.name from '\d{4}')::int FROM school_academic_years y WHERE y.id = t.academic_year_id),
+	extract(year FROM t.start_date)::int)`
+
+// buildCards makes every learner's card from their marks in all their subjects, on the scale in use, ranking those who have any by average.
 func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]card, error) {
+	graded, err := scaleFor(ctx, tx, class)
+	if err != nil {
+		return nil, err
+	}
+	return cardsOn(ctx, tx, school, class, term, graded)
+}
+
+// cardsOn is buildCards on a scale already chosen.
+func cardsOn(ctx context.Context, tx pgx.Tx, school, class, term int64, graded scale) ([]card, error) {
 	var base card
-	if err := tx.QueryRow(ctx, `SELECT i.name, `+cardClass+`, t.name, extract(year FROM t.start_date)::int
+	if err := tx.QueryRow(ctx, `SELECT i.name, `+cardClass+`, t.name, `+TermYear+`
 		FROM classes_class c JOIN institutions_institution i ON i.id = c.institution_id
 		LEFT JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
 		JOIN scheduling_academicterm t ON t.id = $2 WHERE c.id = $1`, class, term).Scan(&base.School, &base.Class, &base.Term, &base.Year); err != nil {
@@ -176,30 +207,32 @@ func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]ca
 	}
 	base.ClassID, base.TermID, base.SchoolID = class, term, school
 	base.termNumber = termNumber(base.Term, term)
-	graded, err := scaleFor(ctx, tx, class)
+	base.Scale = graded.name
+	missing, err := notAssessed(ctx, tx, class, term)
 	if err != nil {
 		return nil, err
 	}
-	taught, err := subjects(ctx, tx, class, term)
+	cards, err := blankCards(ctx, tx, base, missing)
 	if err != nil {
 		return nil, err
 	}
-	var cards []card
+	at := make(map[int64]int, len(cards))
+	for i, c := range cards {
+		at[c.Student] = i
+	}
+	taught, err := cardSubjects(ctx, tx, class, term)
+	if err != nil {
+		return nil, err
+	}
 	for _, s := range taught {
 		roster, err := learners(ctx, tx, class, term, s.ID, graded)
 		if err != nil {
 			return nil, err
 		}
-		if cards == nil {
-			for _, l := range roster {
-				c := base
-				c.Student, c.Learner, c.Admission = l.ID, l.Name, l.Admission
-				cards = append(cards, c)
-			}
-		}
-		for i, l := range roster {
+		for _, l := range roster {
 			if l.Mark != nil {
-				cards[i].Subjects = append(cards[i].Subjects, cardSubject{Name: s.Name, Mark: *l.Mark, Grade: l.Grade, Comment: l.Comment})
+				c := &cards[at[l.ID]]
+				c.Subjects = append(c.Subjects, cardSubject{Name: s.Name, Mark: *l.Mark, Grade: l.Grade, Comment: l.Comment})
 			}
 		}
 	}
@@ -207,7 +240,7 @@ func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]ca
 		c := &cards[i]
 		c.Size = len(cards)
 		if len(c.Subjects) == 0 {
-			continue // no marks yet: last in class, with no average
+			continue // no marks yet: no average and no place in class
 		}
 		total := 0.0
 		for _, s := range c.Subjects {
@@ -220,11 +253,30 @@ func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]ca
 	return cards, nil
 }
 
-// rank places the class by average, equal averages sharing a place (1, 2, 2, 4).
+// blankCards are the class's learners, by admission number, each with a card still to fill.
+func blankCards(ctx context.Context, tx pgx.Tx, base card, missing map[int64][]string) ([]card, error) {
+	rows, err := tx.Query(ctx, `SELECT u.id, u.full_name, coalesce(sp.student_id_number, '') FROM `+members+` e
+		JOIN accounts_user u ON u.id = e.student_id
+		LEFT JOIN accounts_studentprofile sp ON sp.user_id = u.id
+		ORDER BY nullif(sp.student_id_number, '') NULLS LAST, u.full_name, u.id`, base.ClassID, base.TermID)
+	if err != nil {
+		return nil, fmt.Errorf("the class's learners: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (card, error) {
+		c := base
+		err := row.Scan(&c.Student, &c.Learner, &c.Admission)
+		c.NotAssessed = missing[c.Student]
+		return c, err
+	})
+}
+
+// rank places the learners who have marks by average, equal averages sharing a place (1, 2, 2, 4).
 func rank(cards []card) {
-	order := make([]int, len(cards))
-	for i := range order {
-		order[i] = i
+	order := make([]int, 0, len(cards))
+	for i, c := range cards {
+		if len(c.Subjects) > 0 {
+			order = append(order, i)
+		}
 	}
 	slices.SortStableFunc(order, func(a, b int) int {
 		switch {
@@ -288,7 +340,13 @@ type passport struct {
 	Position     int               `json:"position"`
 	Size         int               `json:"size"`
 	Subjects     []passportSubject `json:"subjects"`
-	Issued       string            `json:"issued"`
+	// Scale is whose scale the grades are on; cards signed before 25 December 2026 have none.
+	Scale string `json:"scale,omitempty"`
+	// NotAssessed is the practicals and projects the term asked for that were never assessed.
+	NotAssessed []string `json:"not_assessed,omitempty"`
+	// Edition is from 2 on a card that corrects an earlier one.
+	Edition int    `json:"edition,omitempty"`
+	Issued  string `json:"issued"`
 }
 
 type passportSubject struct {
@@ -300,7 +358,7 @@ type passportSubject struct {
 func (c card) passport(issued time.Time) passport {
 	p := passport{Version: 1, Verification: c.Verification, Learner: c.Learner, Admission: c.Admission, School: c.School,
 		Class: c.Class, Term: c.Term, Year: c.Year, Average: c.Average, Grade: c.Grade, Position: c.Position, Size: c.Size,
-		Subjects: make([]passportSubject, 0, len(c.Subjects)), Issued: issued.Format(time.DateOnly)}
+		Subjects: make([]passportSubject, 0, len(c.Subjects)), Scale: c.Scale, NotAssessed: c.NotAssessed, Edition: c.Edition, Issued: issued.Format(time.DateOnly)}
 	for _, s := range c.Subjects {
 		p.Subjects = append(p.Subjects, passportSubject{s.Name, s.Mark, s.Grade})
 	}
@@ -332,7 +390,8 @@ func (h *Handler) save(ctx context.Context, tx pgx.Tx, c card) (int64, error) {
 			return 0, err
 		}
 		var taken bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM grading_reportcard WHERE verification_id = $1)`, id).Scan(&taken); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM grading_reportcard WHERE verification_id = $1)
+			OR EXISTS (SELECT 1 FROM school_report_card_editions WHERE verification_id = $1)`, id).Scan(&taken); err != nil {
 			return 0, fmt.Errorf("the verification ID: %w", err)
 		}
 		if !taken {
@@ -347,18 +406,18 @@ func (h *Handler) save(ctx context.Context, tx pgx.Tx, c card) (int64, error) {
 	signature := base64.StdEncoding.EncodeToString(ed25519.Sign(h.passport, body))
 	var id int64
 	err = tx.QueryRow(ctx, `INSERT INTO grading_reportcard (institution_id, student_id, term_id, class_id, overall_score,
-		  overall_grade_letter, position, class_size, verification_id, passport, signature, is_published, published_at, generated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, true, now(), now())
+		  overall_grade_letter, position, class_size, verification_id, passport, signature, edition, is_published, published_at, generated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, true, now(), now())
 		ON CONFLICT (student_id, term_id) DO UPDATE SET institution_id = EXCLUDED.institution_id, class_id = EXCLUDED.class_id,
 		  overall_score = EXCLUDED.overall_score, overall_grade_letter = EXCLUDED.overall_grade_letter, position = EXCLUDED.position,
 		  class_size = EXCLUDED.class_size, verification_id = EXCLUDED.verification_id, passport = EXCLUDED.passport,
-		  signature = EXCLUDED.signature, is_published = true, published_at = now(), generated_at = now()
+		  signature = EXCLUDED.signature, edition = EXCLUDED.edition, is_published = true, published_at = now(), generated_at = now()
 		RETURNING id`, c.SchoolID, c.Student, c.TermID, c.ClassID, c.Average, c.Grade, c.Position, c.Size, c.Verification,
-		string(body), signature).Scan(&id)
+		string(body), signature, max(c.Edition, 1)).Scan(&id)
 	if err != nil {
 		return 0, fmt.Errorf("publish the card: %w", err)
 	}
-	return id, nil
+	return id, reports.Keep(ctx, tx, id)
 }
 
 func firstName(full string) string {

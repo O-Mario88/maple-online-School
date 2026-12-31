@@ -115,7 +115,7 @@ describe('the teacher’s home', () => {
 
   it.each([
     ['Need support', busy],
-    ['All on track', fresh],
+    ['Nothing to mark', fresh],
   ] as const)('draws the orange tile note “%s” at 4.5:1 on its tint', async (note, api) => {
     await draw(true, api);
     const color = StyleSheet.flatten(screen.getByText(note).props.style).color as string;

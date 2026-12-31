@@ -57,6 +57,7 @@ SELECT e.id, e.title, e.instructions, e.class_level_id, cl.name::text AS class_n
        e.topic_id, t.name::text AS topic_name, e.outcome_id, coalesce(tc.description, '')::text AS outcome,
        e.difficulty, e.origin, e.institution_id, coalesce(i.name, '')::text AS school_name, e.status,
        coalesce(u.full_name, '')::text AS author_name, e.updated_at, e.published_at,
+       e.lesson_id, coalesce(l.title, '')::text AS lesson_title,
        EXISTS (SELECT 1 FROM exercise_attempts a WHERE a.exercise_id = e.id)::bool AS tried
 FROM exercises e
 JOIN curriculum_classlevel cl ON cl.id = e.class_level_id
@@ -65,6 +66,7 @@ JOIN curriculum_topic t ON t.id = e.topic_id
 LEFT JOIN curriculum_topiccompetency tc ON tc.id = e.outcome_id
 LEFT JOIN institutions_institution i ON i.id = e.institution_id
 LEFT JOIN accounts_user u ON u.id = e.created_by
+LEFT JOIN lessons_lesson l ON l.id = e.lesson_id
 WHERE e.id = $1
 `
 
@@ -88,6 +90,8 @@ type ExerciseByIDRow struct {
 	AuthorName    string
 	UpdatedAt     pgtype.Timestamptz
 	PublishedAt   pgtype.Timestamptz
+	LessonID      pgtype.Int8
+	LessonTitle   string
 	Tried         bool
 }
 
@@ -114,13 +118,82 @@ func (q *Queries) ExerciseByID(ctx context.Context, id int64) (ExerciseByIDRow, 
 		&i.AuthorName,
 		&i.UpdatedAt,
 		&i.PublishedAt,
+		&i.LessonID,
+		&i.LessonTitle,
 		&i.Tried,
 	)
 	return i, err
 }
 
+const exerciseLessonPlaces = `-- name: ExerciseLessonPlaces :many
+SELECT l.id, l.title::text AS title, c.title::text AS class_title, l.topic_id, c.institution_id, l.scheduled_at,
+       EXISTS (SELECT 1 FROM lessons_lessonrecording r WHERE r.lesson_id = l.id)::bool AS recorded,
+       (SELECT count(*) FROM exercises e WHERE e.lesson_id = l.id AND e.status = 'published')::bigint AS exercises
+FROM lessons_lesson l
+JOIN classes_class c ON c.id = l.parent_class_id
+JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
+WHERE c.class_level_id = $1 AND o.subject_id = $2
+  AND (c.institution_id = ANY($3::bigint[]) OR teaches_class_subject($4::bigint, c.id, o.subject_id))
+ORDER BY l.scheduled_at DESC, l.id DESC
+LIMIT 200
+`
+
+type ExerciseLessonPlacesParams struct {
+	ClassLevelID int64
+	SubjectID    int64
+	Leads        []int64
+	Person       int64
+}
+
+type ExerciseLessonPlacesRow struct {
+	ID            int64
+	Title         string
+	ClassTitle    string
+	TopicID       pgtype.Int8
+	InstitutionID int64
+	ScheduledAt   pgtype.Timestamptz
+	Recorded      bool
+	Exercises     int64
+}
+
+// The lessons an exercise of the level and subject may follow (MayPlaceExerciseAfter), the newest first, with how many
+// published exercises each has.
+func (q *Queries) ExerciseLessonPlaces(ctx context.Context, arg ExerciseLessonPlacesParams) ([]ExerciseLessonPlacesRow, error) {
+	rows, err := q.db.Query(ctx, exerciseLessonPlaces,
+		arg.ClassLevelID,
+		arg.SubjectID,
+		arg.Leads,
+		arg.Person,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExerciseLessonPlacesRow{}
+	for rows.Next() {
+		var i ExerciseLessonPlacesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.ClassTitle,
+			&i.TopicID,
+			&i.InstitutionID,
+			&i.ScheduledAt,
+			&i.Recorded,
+			&i.Exercises,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const exerciseQuestions = `-- name: ExerciseQuestions :many
-SELECT id, exercise_id, position, type, prompt, stimulus, options, answer, pairs, accepted, number, tolerance, unit, model_answer, explanation, marks, style FROM exercise_questions WHERE exercise_id = $1 ORDER BY position
+SELECT id, exercise_id, position, type, prompt, stimulus, options, answer, pairs, accepted, number, tolerance, unit, model_answer, explanation, marks, style, outcome_id FROM exercise_questions WHERE exercise_id = $1 ORDER BY position
 `
 
 func (q *Queries) ExerciseQuestions(ctx context.Context, exerciseID int64) ([]ExerciseQuestion, error) {
@@ -150,7 +223,50 @@ func (q *Queries) ExerciseQuestions(ctx context.Context, exerciseID int64) ([]Ex
 			&i.Explanation,
 			&i.Marks,
 			&i.Style,
+			&i.OutcomeID,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const exerciseTopicPlaces = `-- name: ExerciseTopicPlaces :many
+SELECT t.id, count(e.id)::bigint AS exercises
+FROM curriculum_topic t
+LEFT JOIN exercises e ON e.topic_id = t.id AND e.lesson_id IS NULL AND e.status = 'published'
+     AND (e.origin = 'maple' OR e.institution_id = ANY($1::bigint[]))
+WHERE t.class_level_id = $2 AND t.subject_id = $3
+GROUP BY t.id
+ORDER BY t."order", t.id
+`
+
+type ExerciseTopicPlacesParams struct {
+	Schools      []int64
+	ClassLevelID int64
+	SubjectID    int64
+}
+
+type ExerciseTopicPlacesRow struct {
+	ID        int64
+	Exercises int64
+}
+
+// How many published exercises, Maple's or the schools', are at the end of each of the level and subject's sub-topics.
+func (q *Queries) ExerciseTopicPlaces(ctx context.Context, arg ExerciseTopicPlacesParams) ([]ExerciseTopicPlacesRow, error) {
+	rows, err := q.db.Query(ctx, exerciseTopicPlaces, arg.Schools, arg.ClassLevelID, arg.SubjectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExerciseTopicPlacesRow{}
+	for rows.Next() {
+		var i ExerciseTopicPlacesRow
+		if err := rows.Scan(&i.ID, &i.Exercises); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -164,10 +280,10 @@ func (q *Queries) ExerciseQuestions(ctx context.Context, exerciseID int64) ([]Ex
 const insertExercise = `-- name: InsertExercise :one
 
 INSERT INTO exercises (title, instructions, curriculum_version_id, class_level_id, subject_id, topic_id, outcome_id, difficulty,
-    origin, institution_id, status, created_by, published_at)
+    origin, institution_id, status, created_by, lesson_id, published_at)
 VALUES ($1, $2, $3, $4, $5,
     $6, $7, $8, $9, $10, $11,
-    $12, CASE WHEN $11::text = 'published' THEN now() END)
+    $12, $13, CASE WHEN $11::text = 'published' THEN now() END)
 RETURNING id
 `
 
@@ -184,6 +300,7 @@ type InsertExerciseParams struct {
 	InstitutionID       pgtype.Int8
 	Status              string
 	CreatedBy           pgtype.Int8
+	LessonID            pgtype.Int8
 }
 
 // Exercises (migration 00061, docs/curriculum-cbc.md phase 5d). Go owns every write and every mark.
@@ -205,29 +322,35 @@ func (q *Queries) InsertExercise(ctx context.Context, arg InsertExerciseParams) 
 		arg.InstitutionID,
 		arg.Status,
 		arg.CreatedBy,
+		arg.LessonID,
 	)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
 }
 
-const insertExerciseAttempt = `-- name: InsertExerciseAttempt :exec
-INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, score, max_score, checked)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+const insertExerciseAttempt = `-- name: InsertExerciseAttempt :one
+INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, score, max_score, checked, ask_question, ask_kind, diagnostic)
+VALUES ($1, $2, $3, $4, $5, $6, $7,
+    $8, $9, $10)
+RETURNING id
 `
 
 type InsertExerciseAttemptParams struct {
-	ExerciseID int64
-	LearnerID  int64
-	Answers    []byte
-	Results    []byte
-	Score      int16
-	MaxScore   int16
-	Checked    bool
+	ExerciseID  int64
+	LearnerID   int64
+	Answers     []byte
+	Results     []byte
+	Score       int16
+	MaxScore    int16
+	Checked     bool
+	AskQuestion pgtype.Int8
+	AskKind     string
+	Diagnostic  bool
 }
 
-func (q *Queries) InsertExerciseAttempt(ctx context.Context, arg InsertExerciseAttemptParams) error {
-	_, err := q.db.Exec(ctx, insertExerciseAttempt,
+func (q *Queries) InsertExerciseAttempt(ctx context.Context, arg InsertExerciseAttemptParams) (int64, error) {
+	row := q.db.QueryRow(ctx, insertExerciseAttempt,
 		arg.ExerciseID,
 		arg.LearnerID,
 		arg.Answers,
@@ -235,16 +358,22 @@ func (q *Queries) InsertExerciseAttempt(ctx context.Context, arg InsertExerciseA
 		arg.Score,
 		arg.MaxScore,
 		arg.Checked,
+		arg.AskQuestion,
+		arg.AskKind,
+		arg.Diagnostic,
 	)
-	return err
+	var id int64
+	err := row.Scan(&id)
+	return id, err
 }
 
 const insertExerciseQuestion = `-- name: InsertExerciseQuestion :exec
 INSERT INTO exercise_questions (exercise_id, position, type, prompt, stimulus, options, answer, pairs, accepted, number, tolerance,
-    unit, model_answer, explanation, marks, style)
+    unit, model_answer, explanation, marks, style, outcome_id)
 VALUES ($1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10, $11, $12,
-    $13, $14, $15, $16)
+    $13, $14, $15, $16,
+    $17)
 `
 
 type InsertExerciseQuestionParams struct {
@@ -264,6 +393,7 @@ type InsertExerciseQuestionParams struct {
 	Explanation string
 	Marks       int16
 	Style       string
+	OutcomeID   pgtype.Int8
 }
 
 func (q *Queries) InsertExerciseQuestion(ctx context.Context, arg InsertExerciseQuestionParams) error {
@@ -284,12 +414,13 @@ func (q *Queries) InsertExerciseQuestion(ctx context.Context, arg InsertExercise
 		arg.Explanation,
 		arg.Marks,
 		arg.Style,
+		arg.OutcomeID,
 	)
 	return err
 }
 
 const latestExerciseAttempt = `-- name: LatestExerciseAttempt :one
-SELECT id, exercise_id, learner_id, answers, results, self_checks, score, max_score, checked, submitted_at FROM exercise_attempts WHERE exercise_id = $1 AND learner_id = $2
+SELECT id, exercise_id, learner_id, answers, results, self_checks, score, max_score, checked, submitted_at, ask_question, ask_kind, thought, diagnostic FROM exercise_attempts WHERE exercise_id = $1 AND learner_id = $2
 ORDER BY id DESC LIMIT 1
 `
 
@@ -312,13 +443,17 @@ func (q *Queries) LatestExerciseAttempt(ctx context.Context, arg LatestExerciseA
 		&i.MaxScore,
 		&i.Checked,
 		&i.SubmittedAt,
+		&i.AskQuestion,
+		&i.AskKind,
+		&i.Thought,
+		&i.Diagnostic,
 	)
 	return i, err
 }
 
 const learnerExercises = `-- name: LearnerExercises :many
 SELECT e.id, e.title, e.topic_id, t.name::text AS topic_name, coalesce(tc.description, '')::text AS outcome, e.difficulty,
-       e.origin, e.status,
+       e.origin, e.status, e.lesson_id,
        (SELECT count(*) FROM exercise_questions q WHERE q.exercise_id = e.id)::bigint AS questions,
        (SELECT count(*) FROM exercise_attempts a WHERE a.exercise_id = e.id AND a.learner_id = $1)::bigint AS attempts,
        coalesce((SELECT max(round(a.score * 100.0 / a.max_score)) FROM exercise_attempts a
@@ -327,7 +462,7 @@ FROM exercises e
 JOIN curriculum_topic t ON t.id = e.topic_id
 LEFT JOIN curriculum_topiccompetency tc ON tc.id = e.outcome_id
 WHERE e.class_level_id = $2 AND e.subject_id = $3
-  AND ($4::bigint IS NULL OR e.topic_id = $4)
+  AND ($4::bigint IS NULL OR (e.topic_id = $4 AND e.lesson_id IS NULL))
   AND (e.status = 'published' OR (e.status = 'archived' AND EXISTS (
       SELECT 1 FROM exercise_attempts a WHERE a.exercise_id = e.id AND a.learner_id = $1)))
   AND (e.origin = 'maple' OR e.institution_id = ANY($5::bigint[]))
@@ -351,12 +486,14 @@ type LearnerExercisesRow struct {
 	Difficulty string
 	Origin     string
 	Status     string
+	LessonID   pgtype.Int8
 	Questions  int64
 	Attempts   int64
 	Best       int32
 }
 
-// A class and subject's exercises the learner may see (on one topic when topic is set), easiest first, with how
+// A class and subject's exercises the learner may see (at the end of one topic when topic is set, so without those
+// placed after a lesson), easiest first, with how
 // many times they tried each and their best checked score as a percentage (-1 until a try is checked).
 func (q *Queries) LearnerExercises(ctx context.Context, arg LearnerExercisesParams) ([]LearnerExercisesRow, error) {
 	rows, err := q.db.Query(ctx, learnerExercises,
@@ -382,6 +519,7 @@ func (q *Queries) LearnerExercises(ctx context.Context, arg LearnerExercisesPara
 			&i.Difficulty,
 			&i.Origin,
 			&i.Status,
+			&i.LessonID,
 			&i.Questions,
 			&i.Attempts,
 			&i.Best,
@@ -456,7 +594,7 @@ func (q *Queries) LockExercise(ctx context.Context, id int64) (LockExerciseRow, 
 }
 
 const lockLatestExerciseAttempt = `-- name: LockLatestExerciseAttempt :one
-SELECT id, exercise_id, learner_id, answers, results, self_checks, score, max_score, checked, submitted_at FROM exercise_attempts WHERE exercise_id = $1 AND learner_id = $2
+SELECT id, exercise_id, learner_id, answers, results, self_checks, score, max_score, checked, submitted_at, ask_question, ask_kind, thought, diagnostic FROM exercise_attempts WHERE exercise_id = $1 AND learner_id = $2
 ORDER BY id DESC LIMIT 1 FOR UPDATE
 `
 
@@ -479,8 +617,100 @@ func (q *Queries) LockLatestExerciseAttempt(ctx context.Context, arg LockLatestE
 		&i.MaxScore,
 		&i.Checked,
 		&i.SubmittedAt,
+		&i.AskQuestion,
+		&i.AskKind,
+		&i.Thought,
+		&i.Diagnostic,
 	)
 	return i, err
+}
+
+const mayManageSchoolExercise = `-- name: MayManageSchoolExercise :one
+SELECT EXISTS (
+    SELECT 1 FROM exercises e
+    WHERE e.id = $1 AND e.origin = 'school' AND e.institution_id = ANY($2::bigint[])
+      AND (e.created_by = $3::bigint OR e.institution_id = ANY($4::bigint[])
+           OR teaches_level_subject($3::bigint, e.institution_id, e.class_level_id, e.subject_id, NULL)))::bool
+`
+
+type MayManageSchoolExerciseParams struct {
+	ID      int64
+	Schools []int64
+	Person  int64
+	Leads   []int64
+}
+
+// Whether a school's exercise is this person's to open and change: they wrote it, teach its class, or lead the school.
+func (q *Queries) MayManageSchoolExercise(ctx context.Context, arg MayManageSchoolExerciseParams) (bool, error) {
+	row := q.db.QueryRow(ctx, mayManageSchoolExercise,
+		arg.ID,
+		arg.Schools,
+		arg.Person,
+		arg.Leads,
+	)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const mayPlaceExerciseAfter = `-- name: MayPlaceExerciseAfter :one
+SELECT EXISTS (
+    SELECT 1 FROM lessons_lesson l
+    JOIN classes_class c ON c.id = l.parent_class_id
+    JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
+    WHERE l.id = $1 AND c.institution_id = $2 AND c.class_level_id = $3
+      AND o.subject_id = $4
+      AND ($5::bool OR teaches_class_subject($6::bigint, c.id, o.subject_id))
+)::bool
+`
+
+type MayPlaceExerciseAfterParams struct {
+	LessonID     int64
+	School       int64
+	ClassLevelID int64
+	SubjectID    int64
+	LeadsIt      bool
+	Person       int64
+}
+
+// Whether a school's exercise may follow the lesson: one of a class of that school, level and subject that the person
+// teaches the subject to, or whose school they lead.
+func (q *Queries) MayPlaceExerciseAfter(ctx context.Context, arg MayPlaceExerciseAfterParams) (bool, error) {
+	row := q.db.QueryRow(ctx, mayPlaceExerciseAfter,
+		arg.LessonID,
+		arg.School,
+		arg.ClassLevelID,
+		arg.SubjectID,
+		arg.LeadsIt,
+		arg.Person,
+	)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const saveExerciseAttemptOutcome = `-- name: SaveExerciseAttemptOutcome :exec
+INSERT INTO exercise_attempt_outcomes (attempt_id, outcome_id, marks, max_marks)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (attempt_id, outcome_id) DO UPDATE SET marks = excluded.marks, max_marks = excluded.max_marks
+`
+
+type SaveExerciseAttemptOutcomeParams struct {
+	AttemptID int64
+	OutcomeID int64
+	Marks     int16
+	MaxMarks  int16
+}
+
+// The try's marks on one outcome, worked out again when the learner checks their written answers.
+func (q *Queries) SaveExerciseAttemptOutcome(ctx context.Context, arg SaveExerciseAttemptOutcomeParams) error {
+	_, err := q.db.Exec(ctx, saveExerciseAttemptOutcome,
+		arg.AttemptID,
+		arg.OutcomeID,
+		arg.Marks,
+		arg.MaxMarks,
+	)
+	return err
 }
 
 const saveExerciseSelfChecks = `-- name: SaveExerciseSelfChecks :exec
@@ -505,6 +735,20 @@ func (q *Queries) SaveExerciseSelfChecks(ctx context.Context, arg SaveExerciseSe
 	return err
 }
 
+const saveExerciseThought = `-- name: SaveExerciseThought :exec
+UPDATE exercise_attempts SET thought = $1 WHERE id = $2
+`
+
+type SaveExerciseThoughtParams struct {
+	Thought string
+	ID      int64
+}
+
+func (q *Queries) SaveExerciseThought(ctx context.Context, arg SaveExerciseThoughtParams) error {
+	_, err := q.db.Exec(ctx, saveExerciseThought, arg.Thought, arg.ID)
+	return err
+}
+
 const staffExercises = `-- name: StaffExercises :many
 WITH latest AS (
     SELECT DISTINCT ON (a.exercise_id, a.learner_id) a.exercise_id, a.score, a.max_score
@@ -523,14 +767,18 @@ JOIN curriculum_classlevel cl ON cl.id = e.class_level_id
 JOIN curriculum_subject s ON s.id = e.subject_id
 JOIN curriculum_topic t ON t.id = e.topic_id
 LEFT JOIN institutions_institution i ON i.id = e.institution_id
-WHERE (e.origin = 'school' AND e.institution_id = ANY($1::bigint[]))
-   OR (e.origin = 'maple' AND $2::bool)
+WHERE (e.origin = 'school' AND e.institution_id = ANY($1::bigint[])
+       AND (e.created_by = $2::bigint OR e.institution_id = ANY($3::bigint[])
+            OR teaches_level_subject($2::bigint, e.institution_id, e.class_level_id, e.subject_id, NULL)))
+   OR (e.origin = 'maple' AND $4::bool)
 ORDER BY e.updated_at DESC, e.id DESC
 LIMIT 200
 `
 
 type StaffExercisesParams struct {
 	Schools       []int64
+	Person        int64
+	Leads         []int64
 	PlatformAdmin bool
 }
 
@@ -556,7 +804,12 @@ type StaffExercisesRow struct {
 // tries, learners, the average of each learner's latest checked try, and how many learners' latest checked try
 // shows a gap (under half the marks).
 func (q *Queries) StaffExercises(ctx context.Context, arg StaffExercisesParams) ([]StaffExercisesRow, error) {
-	rows, err := q.db.Query(ctx, staffExercises, arg.Schools, arg.PlatformAdmin)
+	rows, err := q.db.Query(ctx, staffExercises,
+		arg.Schools,
+		arg.Person,
+		arg.Leads,
+		arg.PlatformAdmin,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -594,9 +847,9 @@ func (q *Queries) StaffExercises(ctx context.Context, arg StaffExercisesParams) 
 const updateExercise = `-- name: UpdateExercise :exec
 UPDATE exercises SET title = $1, instructions = $2, curriculum_version_id = $3,
     class_level_id = $4, subject_id = $5, topic_id = $6,
-    outcome_id = $7, difficulty = $8, status = $9, updated_at = now(),
-    published_at = coalesce(published_at, CASE WHEN $9::text = 'published' THEN now() END)
-WHERE id = $10
+    outcome_id = $7, difficulty = $8, lesson_id = $9, status = $10, updated_at = now(),
+    published_at = coalesce(published_at, CASE WHEN $10::text = 'published' THEN now() END)
+WHERE id = $11
 `
 
 type UpdateExerciseParams struct {
@@ -608,6 +861,7 @@ type UpdateExerciseParams struct {
 	TopicID             int64
 	OutcomeID           pgtype.Int8
 	Difficulty          string
+	LessonID            pgtype.Int8
 	Status              string
 	ID                  int64
 }
@@ -622,6 +876,7 @@ func (q *Queries) UpdateExercise(ctx context.Context, arg UpdateExerciseParams) 
 		arg.TopicID,
 		arg.OutcomeID,
 		arg.Difficulty,
+		arg.LessonID,
 		arg.Status,
 		arg.ID,
 	)

@@ -5,14 +5,14 @@
  * 15 Dec 2026); everything else keeps the design.
  */
 import { iconArt, type Picture } from '@/components/picture';
-import { fileSize } from '@/features/teacher/library/library-data';
+import { fileSize } from '@/lib/format/file-size';
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
 import type { TeacherDest } from '@/lib/teacher-home';
 import { clockOf } from '@/lib/classroom';
 import type { LevelTone, StudioLevel, StudioNew, StudioQuiz } from '@/mock/teacher-studio';
 
-import { type ApiChange, statusLabel } from '../course/course-data';
+import { type ApiChange, lessonPreview, statusLabel } from '../course/course-data';
 import { STUDIO_FRAME, STUDIO_PROMO } from './studio-frame';
 
 type ApiCourse = components['schemas']['TeacherCourse'];
@@ -140,6 +140,7 @@ export function studioFromApi({ course, files, choices, link = (path) => path }:
     levels: course ? levelsFromApi(course) : [],
     lesson: {
       title: first?.title ?? 'No lessons yet',
+      preview: course && first ? lessonPreview(`/learn/course?course=${course.id}`, first.id) : undefined,
       length: course?.preview.seconds ? clockOf(course.preview.seconds) : `${first?.minutes ?? 0} min`,
       video: course?.preview.poster_url ? { uri: link(course.preview.poster_url) } : cover,
     },

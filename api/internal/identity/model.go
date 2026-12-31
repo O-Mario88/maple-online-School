@@ -41,6 +41,8 @@ type Membership struct {
 	Status          string `json:"status"`
 	// SeesFinances says the person may read this school's money (internal/finaccess): the menus follow it.
 	SeesFinances bool `json:"sees_finances"`
+	// Counsels says the person keeps counselling sessions at this school, by role or because the school named them.
+	Counsels bool `json:"counsels"`
 }
 
 // Child is a student a parent may see, through an approved guardian link.

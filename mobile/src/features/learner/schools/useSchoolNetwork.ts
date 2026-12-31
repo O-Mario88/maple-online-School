@@ -58,6 +58,7 @@ export function useSchoolNetwork(net: Net, startProfile?: string, actions?: NetA
   const pick = (v: string) => (v === ANY ? undefined : v);
   const found = searchSchools(net.schools, { query, district: pick(district), curriculum: pick(curriculum), level: pick(level) }).filter((c) => inCategory(c, category));
   const byId = (id: string): SchoolCard | undefined => net.schools.find((c) => c.id === id);
+  const statusOf = (id: string) => net.applications.find((a) => a.schoolId === id)?.status;
   const sent = (id: string) => net.applications.some((a) => a.schoolId === id && a.submitted);
 
   // The draft on this device comes first; otherwise the latest application on Maple.
@@ -66,10 +67,10 @@ export function useSchoolNetwork(net: Net, startProfile?: string, actions?: NetA
       const school = byId(local.schoolId);
       const docs = school ? formFor(net.apply, school).documents.map((d) => d.id) : [];
       const submitted = local.submitted || sent(local.schoolId);
-      return { schoolId: local.schoolId, submitted, pct: submitted ? DONE_PCT : progressOf(local.form, docs, todayISO(), false).pct };
+      return { schoolId: local.schoolId, submitted, status: statusOf(local.schoolId), pct: submitted ? DONE_PCT : progressOf(local.form, docs, todayISO(), false).pct };
     }
     const latest = net.applications[0];
-    return latest ? { schoolId: latest.schoolId, submitted: latest.submitted, pct: latest.submitted ? DONE_PCT : 0 } : null;
+    return latest ? { schoolId: latest.schoolId, submitted: latest.submitted, status: latest.status, pct: latest.submitted ? DONE_PCT : 0 } : null;
   })();
 
   return {

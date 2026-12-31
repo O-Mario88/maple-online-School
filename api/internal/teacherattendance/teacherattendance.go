@@ -35,11 +35,14 @@ const (
 )
 
 // ReasonCodes are the reasons a teacher may give for setting a learner's status by hand.
-var ReasonCodes = []string{"Technical Issue", "Power Outage", "Medical Excuse", "School Event", "Guardian Note"}
+var ReasonCodes = []string{"Technical Issue", "Power Outage", "Medical Excuse", "School Event", guardianNote}
 
-// Photos signs links to people's profile photos (media.PhotoLinks).
+// guardianNote is the reason of an absence a parent explained on their Attendance page.
+const guardianNote = "Guardian Note"
+
+// Photos signs links to people's profile photos (media.PhotoLinks), read on the connection of q.
 type Photos interface {
-	Links(ctx context.Context, users []int64) (map[int64]string, error)
+	LinksOn(ctx context.Context, q *dbgen.Queries, users []int64) (map[int64]string, error)
 }
 
 // Handler serves the post-class register.
@@ -61,6 +64,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathRegister, h.get)
 		r.Put(pathSession, h.save)
 		r.Get(pathReport, h.report)
+		r.Get(pathReview, h.review)
 	})
 }
 

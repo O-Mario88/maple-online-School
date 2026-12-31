@@ -10,6 +10,8 @@ type activityIdea struct {
 	title, scenario string
 	tasks           []string
 	output          string
+	// assesses opens the learning outcome of the topic that the work is marked on.
+	assesses string
 }
 
 // choiceQuestion is a multiple-choice question: the first option is the answer, and is moved when it is stored.
@@ -24,39 +26,49 @@ type practiceBank struct {
 	questions []choiceQuestion
 }
 
+// The outcomes the ideas are marked on. Mathematics and Biology follow a syllabus Maple holds, and name one of the topic's
+// outcomes by how it opens. English and Geography are on topics of the sample's own, whose outcome is added with them.
+const (
+	quadraticRoots  = "Determine the roots of quadratic equations"
+	quadraticGraph  = "Make a table of values for a quadratic function"
+	cellGrowth      = "Appreciate that mitosis leads to increase in size"
+	persuadeReaders = "Write to persuade a chosen reader, with reasons and evidence."
+	explainWeather  = "Use weather records to describe a place's climate and its effect on people."
+)
+
 // practicePlaces are where the activities are set.
 var practicePlaces = []string{"Mbale", "Gulu", "Mbarara", "Jinja", "Fort Portal", "Arua"}
 
 var practiceBanks = map[string]practiceBank{
 	"Mathematics": {ideas: []activityIdea{
 		{"Fencing a vegetable plot in %s", "A family in %s has 60 m of fencing for a rectangular vegetable plot beside their home. They want the plot to hold as many plants as possible.",
-			[]string{"Write the area of the plot as a quadratic expression in its width.", "Find the width that gives the largest area.", "Draw the plot and explain your answer to the family."}, "A labelled drawing with your working"},
+			[]string{"Write the area of the plot as a quadratic expression in its width.", "Find the width that gives the largest area.", "Draw the plot and explain your answer to the family."}, "A labelled drawing with your working", quadraticGraph},
 		{"A path around the school lawn in %s", "A school in %s wants a path of the same width all round a lawn 12 m long and 8 m wide. It has enough paving for 44 square metres.",
-			[]string{"Form an equation for the width of the path.", "Solve it and say which answer makes sense.", "Check that the paving is enough."}, "Your working and a sketch of the path"},
+			[]string{"Form an equation for the width of the path.", "Solve it and say which answer makes sense.", "Check that the paving is enough."}, "Your working and a sketch of the path", quadraticRoots},
 		{"The best price for chapatis in %s", "A stall near the market in %s sells 80 chapatis a day at 500 shillings. For every 50 shillings added to the price it sells 5 fewer.",
-			[]string{"Write the day's sales as a quadratic expression.", "Find the price that brings in the most money.", "Advise the stall owner in two sentences."}, "A short note to the stall owner"},
+			[]string{"Write the day's sales as a quadratic expression.", "Find the price that brings in the most money.", "Advise the stall owner in two sentences."}, "A short note to the stall owner", quadraticGraph},
 		{"A throw at the sports day in %s", "At a sports day in %s a ball leaves a learner's hand 2 m above the ground. Its height after t seconds is 2 + 9t − 5t² metres.",
-			[]string{"Draw a table and a graph of the height.", "Find when the ball reaches the ground.", "Find its greatest height from your graph."}, "A graph with your answers marked on it"},
+			[]string{"Draw a table and a graph of the height.", "Find when the ball reaches the ground.", "Find its greatest height from your graph."}, "A graph with your answers marked on it", quadraticGraph},
 		{"A rainwater channel in %s", "A sheet of metal 80 cm wide is folded to make an open rectangular channel for rainwater at a health centre in %s.",
-			[]string{"Write the area of the opening in terms of the height of the sides.", "Find the height that carries the most water.", "Say one other thing the health centre should think about."}, "Your working and a drawing of the channel"},
+			[]string{"Write the area of the opening in terms of the height of the sides.", "Find the height that carries the most water.", "Say one other thing the health centre should think about."}, "Your working and a drawing of the channel", quadraticGraph},
 		{"Seating for a school concert in %s", "A hall in %s seats 180 people in equal rows. With 3 more seats in each row there would be 3 fewer rows.",
-			[]string{"Form a quadratic equation for the number of seats in a row.", "Solve it by factorising.", "Check your answer against the hall."}, "Your equation, its solution and the check"},
+			[]string{"Form a quadratic equation for the number of seats in a row.", "Solve it by factorising.", "Check your answer against the hall."}, "Your equation, its solution and the check", quadraticRoots},
 		{"An arch for the school gate in %s", "The arch over a school gate in %s follows the curve y = 4 − x², where x and y are in metres.",
-			[]string{"Draw the arch for x from −2 to 2.", "Find how wide it is at a height of 3 m.", "Say whether a van 1.8 m wide and 3 m high can pass."}, "A scale drawing and your decision"},
+			[]string{"Draw the arch for x from −2 to 2.", "Find how wide it is at a height of 3 m.", "Say whether a van 1.8 m wide and 3 m high can pass."}, "A scale drawing and your decision", quadraticGraph},
 	}},
 	"Biology": {ideas: []activityIdea{
 		{"How a cut heals: a health talk in %s", "A nurse at a health centre in %s asks your class to explain to younger learners how the skin closes after a small cut.",
-			[]string{"Say why new cells are needed.", "Draw the stages by which one cell becomes two.", "Write a talk of one minute."}, "A labelled drawing and a one-minute talk"},
+			[]string{"Say why new cells are needed.", "Draw the stages by which one cell becomes two.", "Write a talk of one minute."}, "A labelled drawing and a one-minute talk", cellGrowth},
 		{"Growing root tips for a slide in %s", "A school laboratory in %s wants to show dividing cells to the whole class using onion roots grown in water.",
-			[]string{"Explain why the root tip is used.", "List the steps for making the slide safely.", "Draw what you expect to see."}, "A plan with a labelled drawing"},
+			[]string{"Explain why the root tip is used.", "List the steps for making the slide safely.", "Draw what you expect to see."}, "A plan with a labelled drawing", cellGrowth},
 		{"Banana suckers on a farm in %s", "A farmer in %s plants suckers from her best banana plant and finds that the new plants are just like it.",
-			[]string{"Explain the likeness using what you know of cell division.", "Give one benefit and one risk of planting this way.", "Advise the farmer."}, "A page of advice for the farmer"},
+			[]string{"Explain the likeness using what you know of cell division.", "Give one benefit and one risk of planting this way.", "Advise the farmer."}, "A page of advice for the farmer", cellGrowth},
 		{"A model of the cell cycle for %s", "A science fair in %s has a table for models made from things found at home.",
-			[]string{"Choose materials for the cell and its chromosomes.", "Show each stage in order.", "Write a card that explains the model."}, "A model or its photographs, with a card"},
+			[]string{"Choose materials for the cell and its chromosomes.", "Show each stage in order.", "Write a card that explains the model."}, "A model or its photographs, with a card", cellGrowth},
 		{"When cells divide without control: a poster for %s", "A community group in %s wants a clear and kind poster about what cancer is.",
-			[]string{"Explain how the control of cell division is lost.", "Correct one common mistake people make about cancer.", "Say where a person can get help."}, "A poster"},
+			[]string{"Explain how the control of cell division is lost.", "Correct one common mistake people make about cancer.", "Say where a person can get help."}, "A poster", cellGrowth},
 		{"Counting dividing cells in %s", "A learner in %s counts 200 cells in a root tip and finds 24 of them dividing.",
-			[]string{"Work out the percentage of cells dividing.", "Predict how it would change further from the tip.", "Plan a fair test of your prediction."}, "Your calculation and a plan"},
+			[]string{"Work out the percentage of cells dividing.", "Predict how it would change further from the tip.", "Plan a fair test of your prediction."}, "Your calculation and a plan", cellGrowth},
 	}, questions: []choiceQuestion{
 		{"What does mitosis produce?", [4]string{"Two cells with the same chromosomes as the parent", "Four cells with half the chromosomes", "One larger cell", "Two cells with different chromosomes"}, "Mitosis makes two genetically identical cells."},
 		{"In which stage do the chromosomes line up across the middle of the cell?", [4]string{"Metaphase", "Prophase", "Anaphase", "Telophase"}, "At metaphase the chromosomes lie along the equator of the cell."},
@@ -73,15 +85,15 @@ var practiceBanks = map[string]practiceBank{
 	}},
 	"English": {ideas: []activityIdea{
 		{"A letter to the town council in %s", "Rubbish is left beside the road to a school in %s. Learners want the council to put bins there.",
-			[]string{"List three reasons the council will care about.", "Write the letter with one reason in each paragraph.", "End with exactly what you want done."}, "A letter of about 250 words"},
+			[]string{"List three reasons the council will care about.", "Write the letter with one reason in each paragraph.", "End with exactly what you want done."}, "A letter of about 250 words", persuadeReaders},
 		{"A speech on starting school later in %s", "A school in %s is thinking about starting lessons one hour later.",
-			[]string{"Choose a side and say it in one sentence.", "Answer the strongest point against you.", "Write and practise a speech of two minutes."}, "Your speech, written or recorded"},
+			[]string{"Choose a side and say it in one sentence.", "Answer the strongest point against you.", "Write and practise a speech of two minutes."}, "Your speech, written or recorded", persuadeReaders},
 		{"An advert for a reading club in %s", "The library in %s wants more young people in its Saturday reading club.",
-			[]string{"Decide who you are writing for.", "Use a question, a fact and a call to act.", "Lay out the advert on one page."}, "A one-page advert"},
+			[]string{"Decide who you are writing for.", "Use a question, a fact and a call to act.", "Lay out the advert on one page."}, "A one-page advert", persuadeReaders},
 		{"Two opinions on phones in class in %s", "A newspaper in %s prints two short letters on phones in class, one for and one against.",
-			[]string{"Write both letters fairly.", "Underline the evidence in each.", "Say which is stronger and why."}, "Two letters and a short judgement"},
+			[]string{"Write both letters fairly.", "Underline the evidence in each.", "Say which is stronger and why."}, "Two letters and a short judgement", persuadeReaders},
 		{"A review that persuades readers in %s", "A radio station in %s will read out reviews of books that young people should try.",
-			[]string{"Choose a book you know well.", "Give two reasons with examples from it.", "End with a line listeners will remember."}, "A review of about 200 words"},
+			[]string{"Choose a book you know well.", "Give two reasons with examples from it.", "End with a line listeners will remember."}, "A review of about 200 words", persuadeReaders},
 	}, questions: []choiceQuestion{
 		{"What is the main purpose of persuasive writing?", [4]string{"To convince the reader", "To list instructions", "To describe a place", "To tell a joke"}, "Persuasive writing tries to change what the reader thinks or does."},
 		{"Which sentence states a claim?", [4]string{"Our school should plant more trees.", "Trees have leaves.", "How many trees are there?", "The tree fell on Monday."}, "A claim is an opinion the writer will defend."},
@@ -98,15 +110,15 @@ var practiceBanks = map[string]practiceBank{
 	}},
 	"Geography": {ideas: []activityIdea{
 		{"A week of weather records in %s", "A school in %s is setting up a simple weather station with a thermometer and a rain gauge.",
-			[]string{"Choose a good place for each instrument and say why.", "Record the weather twice a day for a week.", "Draw a graph and describe the pattern."}, "A table, a graph and a paragraph"},
+			[]string{"Choose a good place for each instrument and say why.", "Record the weather twice a day for a week.", "Draw a graph and describe the pattern."}, "A table, a graph and a paragraph", explainWeather},
 		{"When to plant beans in %s", "A farmer in %s asks when to plant so that the beans get enough rain.",
-			[]string{"Find the wet months from a climate graph.", "Choose a planting time and give your reason.", "Say what the farmer can do if the rain comes late."}, "Advice with a labelled climate graph"},
+			[]string{"Find the wet months from a climate graph.", "Choose a planting time and give your reason.", "Say what the farmer can do if the rain comes late."}, "Advice with a labelled climate graph", explainWeather},
 		{"Keeping safe from floods in %s", "Heavy rain has flooded homes near a river in %s for two years in a row.",
-			[]string{"Explain why the river floods.", "Draw a map that shows the places most at risk.", "Suggest two things the community can do."}, "A sketch map and a plan"},
+			[]string{"Explain why the river floods.", "Draw a map that shows the places most at risk.", "Suggest two things the community can do."}, "A sketch map and a plan", explainWeather},
 		{"Comparing the climate of %s and Kaabong", "Two schools, one in %s and one in Kaabong, exchange letters about their weather.",
-			[]string{"Compare the rainfall and temperature of the two places.", "Explain one reason for the difference.", "Describe how people live with each climate."}, "A letter with a comparison table"},
+			[]string{"Compare the rainfall and temperature of the two places.", "Explain one reason for the difference.", "Describe how people live with each climate."}, "A letter with a comparison table", explainWeather},
 		{"A weather forecast for radio in %s", "A radio station in %s wants learners to read the forecast for a day.",
-			[]string{"Look at the clouds, wind and temperature.", "Write a forecast for the next day.", "Compare it with what happened."}, "A script and a short comparison"},
+			[]string{"Look at the clouds, wind and temperature.", "Write a forecast for the next day.", "Compare it with what happened."}, "A script and a short comparison", explainWeather},
 	}, questions: []choiceQuestion{
 		{"What is the difference between weather and climate?", [4]string{"Weather is day to day; climate is the pattern over many years", "They are the same", "Climate changes every hour", "Weather is only rain"}, "Climate is the average weather over a long time."},
 		{"Which instrument measures rainfall?", [4]string{"Rain gauge", "Thermometer", "Wind vane", "Barometer"}, "A rain gauge collects rain so its depth can be read."},

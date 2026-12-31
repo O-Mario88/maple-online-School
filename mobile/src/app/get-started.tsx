@@ -1,6 +1,6 @@
 import { Image } from '@/components/picture';
 import { router } from 'expo-router';
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,6 +25,11 @@ const DESKTOP_MIN = 900;
 // The reference's desktop frame is 1178 × 1024 (the white bar at (18, 10), the page under it).
 const REF_W = 1178;
 const REF_H = 1024;
+const PAGE_H = 940;
+const GRADE_H = 179;
+const GRADE_PAD = 12;
+const GRADE_ROOM = GRADE_H - GRADE_PAD;
+const ACTIONS_TOP = 881;
 
 // For useSyncExternalStore: false while the static page renders and hydrates, true once the browser draws.
 const NEVER_CHANGES = () => () => undefined;
@@ -62,12 +67,15 @@ function Curriculum({ o }: { o: Onboarding }) {
 }
 
 function Desktop({ w, o, onContinue, busy }: ScreenProps) {
+  // A class with a rule about its electives can have more to say than the design's card holds: the card grows.
+  const [gradeHeight, setGradeHeight] = useState(0);
+  const extra = Math.max(0, Math.ceil(gradeHeight) - GRADE_ROOM);
   return (
-    <FitScale refWidth={REF_W} refHeight={REF_H}>
+    <FitScale refWidth={REF_W} refHeight={REF_H} extra={extra}>
       <View style={styles.bar}>
         <AuthTopBar width={1142} />
       </View>
-      <View style={styles.page}>
+      <View style={[styles.page, { height: PAGE_H + extra }]}>
         {w.note ? <Image source={w.note} style={styles.note} contentFit="contain" accessibilityLabel="Quality education for a brighter future" /> : null}
         <Text style={styles.eyebrow}>GET STARTED</Text>
         <PageTitle style={styles.title}>
@@ -105,29 +113,31 @@ function Desktop({ w, o, onContinue, busy }: ScreenProps) {
           </View>
         </View>
 
-        <View style={[styles.box, styles.gradeBox]}>
-          <Text style={styles.h2}>3. Grade & Target Subjects</Text>
-          <Text style={styles.hSub}>Choose your current grade and the subjects you want to focus on.</Text>
-          <View style={styles.twoCols}>
-            <View style={styles.colGrade}>
-              <Text style={styles.label}>Grade / Class</Text>
-              <View style={styles.gradeSelect}>
-                <Select label={`Grade: ${o.grade}`} onPress={o.nextGrade} chevron="chevronRight">
-                  <Text style={styles.gradeText}>{o.grade}</Text>
-                </Select>
+        <View style={[styles.box, styles.gradeBox, { height: GRADE_H + extra }]}>
+          <View onLayout={(e) => setGradeHeight(e.nativeEvent.layout.height)}>
+            <Text style={styles.h2}>3. Grade & Target Subjects</Text>
+            <Text style={styles.hSub}>Choose your current grade and the subjects you want to focus on.</Text>
+            <View style={styles.twoCols}>
+              <View style={styles.colGrade}>
+                <Text style={styles.label}>Grade / Class</Text>
+                <View style={styles.gradeSelect}>
+                  <Select label={`Grade: ${o.grade}`} onPress={o.nextGrade} chevron="chevronRight">
+                    <Text style={styles.gradeText}>{o.grade}</Text>
+                  </Select>
+                </View>
               </View>
-            </View>
-            <View style={styles.flex}>
-              <Text style={styles.label}>
-                {o.note ? (
-                  'Electives'
-                ) : (
-                  <>
-                    Target Subjects <Text style={styles.muted}>(Select all that apply)</Text>
-                  </>
-                )}
-              </Text>
-              <SubjectChips o={o} />
+              <View style={styles.flex}>
+                <Text style={styles.label}>
+                  {o.note ? (
+                    'Electives'
+                  ) : (
+                    <>
+                      Target Subjects <Text style={styles.muted}>(Select all that apply)</Text>
+                    </>
+                  )}
+                </Text>
+                <SubjectChips o={o} />
+              </View>
             </View>
           </View>
         </View>
@@ -136,10 +146,10 @@ function Desktop({ w, o, onContinue, busy }: ScreenProps) {
           <Summary o={o} tip={o.roleFixed ? 'You can change these settings any time on this page.' : undefined} />
         </View>
 
-        <Pressable style={styles.back} onPress={() => (router.canGoBack() ? router.back() : router.push('/welcome'))} accessibilityRole="button">
+        <Pressable style={[styles.back, { top: ACTIONS_TOP + extra }]} onPress={() => (router.canGoBack() ? router.back() : router.push('/welcome'))} accessibilityRole="button">
           <Text style={styles.backText}>Back</Text>
         </Pressable>
-        <ContinueButton style={styles.continue} onContinue={onContinue} busy={busy} />
+        <ContinueButton style={[styles.continue, { top: ACTIONS_TOP + extra }]} onContinue={onContinue} busy={busy} />
       </View>
     </FitScale>
   );
@@ -268,7 +278,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   sky: { flex: 1, backgroundColor: AUTH_SKY },
   bar: { position: 'absolute', left: 18, top: 10 },
-  page: { position: 'absolute', left: 18, top: 77, width: 1142, height: 940, backgroundColor: Maple.canvas, borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
+  page: { position: 'absolute', left: 18, top: 77, width: 1142, backgroundColor: Maple.canvas, borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
   note: { position: 'absolute', left: 917, top: 5, width: 180, height: 130 },
   eyebrow: { position: 'absolute', left: 52, top: 25, fontSize: 13, fontWeight: '600', letterSpacing: 0.4, color: Brand.blue },
   title: { position: 'absolute', left: 52, top: 44, fontSize: 40, fontWeight: '700', color: Brand.ink, letterSpacing: -1 },
@@ -277,7 +287,7 @@ const styles = StyleSheet.create({
   box: { position: 'absolute', left: 28, width: 825, paddingHorizontal: 25, borderRadius: 18, backgroundColor: Brand.surface },
   roleBox: { top: 185, height: 346, paddingTop: 12 },
   countryBox: { top: 545, height: 134, paddingTop: 12 },
-  gradeBox: { top: 692, height: 179, paddingTop: 12 },
+  gradeBox: { top: 692, paddingTop: GRADE_PAD },
   h: { fontSize: 23, fontWeight: '700', color: Brand.ink },
   h2: { fontSize: 21, fontWeight: '700', color: Brand.ink },
   hSub: { marginTop: 7, fontSize: 13.5, color: Maple.body },
@@ -293,9 +303,9 @@ const styles = StyleSheet.create({
   gradeSelect: { height: 40 },
   gradeText: { fontSize: 14, fontWeight: '500', color: Brand.ink },
   summaryBox: { position: 'absolute', left: 867, top: 185, width: 251 },
-  back: { position: 'absolute', left: 29, top: 881, width: 117, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 7, borderWidth: 1, borderColor: Maple.borderStrong, backgroundColor: Maple.blueSoft },
+  back: { position: 'absolute', left: 29, width: 117, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 7, borderWidth: 1, borderColor: Maple.borderStrong, backgroundColor: Maple.blueSoft },
   backText: { fontSize: 14.5, color: Brand.ink },
-  continue: { position: 'absolute', left: 800, top: 881, width: 302, height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 7, backgroundColor: Maple.blue },
+  continue: { position: 'absolute', left: 800, width: 302, height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 7, backgroundColor: Maple.blue },
   busy: { opacity: 0.7 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 16 },
   continueText: { fontSize: 14.5, fontWeight: '500', color: Brand.surface },

@@ -18,8 +18,9 @@ export const assignmentFeedback = {
   max_score: 20,
   percent: 90,
   framework: 'CBC',
-  level: 'Exceeding Expectations',
-  verdict: 'Excellent work',
+  // The words of the school's own O-Level scale (school-academics.ts): 80 to 90 is Exceeding, one step under the top.
+  level: 'Exceeding',
+  verdict: 'Well done',
   summary: 'A strong and well-structured response. Your reasoning is clear and your calculations are mostly correct.',
   comment:
     'Well done! Your application of F = ma is mostly correct and your working is clear. The only improvement needed is the units of acceleration: use m/s² (metres per second squared) instead of m/s. Always include the correct SI units in your final answer.',

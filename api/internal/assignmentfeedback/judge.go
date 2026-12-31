@@ -5,7 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/O-Mario88/maple-online-School/api/internal/knec"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
+	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
 )
 
 // Criterion is one line of the rubric the teacher marked with.
@@ -33,11 +34,19 @@ var (
 const (
 	rubricRACE    = "RACE"
 	rubricGeneral = "Rubric"
+	rubricPaper   = "Past paper"
 )
 
 // criteriaOf is the rubric the scores were given under, and each criterion with its share of the marks. Marks given
-// without a rubric, or under one Maple doesn't know, have none.
-func criteriaOf(scores map[string]float64, notes map[string]string, maxScore float64) (string, []Criterion) {
+// without a rubric, or under one Maple doesn't know, have none. own is the rubric the teacher wrote for the work.
+func criteriaOf(scores map[string]float64, notes map[string]string, maxScore float64, own []workrubric.Line) (string, []Criterion) {
+	if workrubric.Given(scores) && len(own) > 0 {
+		out := make([]Criterion, len(own))
+		for i, l := range own {
+			out[i] = Criterion{Key: l.Key, Label: l.Name, Score: scores[l.Key], Max: float64(l.MaxMarks), Note: notes[l.Key]}
+		}
+		return rubricGeneral, out
+	}
 	total := math.Max(1, math.Round(maxScore))
 	name, lines, shares := "", []rubricLine(nil), []float64(nil)
 	switch {
@@ -51,6 +60,18 @@ func criteriaOf(scores map[string]float64, notes map[string]string, maxScore flo
 		out[i] = Criterion{Key: l.key, Label: l.label, Score: scores[l.key], Max: shares[i], Note: notes[l.key]}
 	}
 	return name, out
+}
+
+// questionsOf is a past paper's result line by line.
+func questionsOf(lines []setpapers.Line, scores map[string]float64) []Criterion {
+	out := make([]Criterion, len(lines))
+	for i, l := range lines {
+		out[i] = Criterion{Key: l.Keys[0], Label: l.Label, Max: float64(l.Max)}
+		for _, key := range l.Keys {
+			out[i].Score += scores[key]
+		}
+	}
+	return out
 }
 
 func has(scores map[string]float64, key string) bool {
@@ -81,19 +102,6 @@ func weightedShares(total float64, lines []rubricLine) []float64 {
 	}
 	out[len(out)-1] = math.Max(0, left)
 	return out
-}
-
-// verdictOf is the CBC level a percentage reaches, by the bands KNEC sets for KJSEA, and how the page says it.
-func verdictOf(percent int) (level, verdict string) {
-	band, err := knec.KJSEABand(min(100, max(0, percent)))
-	if err != nil {
-		return "", ""
-	}
-	words := map[string][2]string{
-		"EE": {"Exceeding Expectations", "Excellent work"}, "ME": {"Meeting Expectations", "Good work"},
-		"AE": {"Approaching Expectations", "Keep going"}, "BE": {"Below Expectations", "Let's work on this"},
-	}[band.Level]
-	return words[0], words[1]
 }
 
 // summaryOf says where the marks went, when the teacher wrote no line of their own. A criterion is only named best, or

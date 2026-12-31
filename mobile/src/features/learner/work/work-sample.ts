@@ -9,7 +9,7 @@ import { Linking } from 'react-native';
 import type { Picture } from '@/components/picture';
 import type { MockData } from '@/mock';
 
-import type { UploadKind, WorkActions, WorkFile, WorkPage, WorkUpload } from './workspace';
+import type { Thinking, UploadKind, WorkActions, WorkFile, WorkPage, WorkUpload } from './workspace';
 
 type Sample = MockData['learner']['assignmentWork'];
 
@@ -30,11 +30,14 @@ function hrefOf(opens: Sample['resources'][number]['opens']): string {
   return '/learn/lesson';
 }
 
-function pageFrom(w: Sample): WorkPage {
+function pageFrom(w: Sample, thinking: Thinking | null): WorkPage {
   const scans = w.pages.map((page, i): WorkUpload => ({ id: i + 1, kind: 'scan', filename: `Page ${i + 1}.jpg`, content_type: 'image/jpeg', size_bytes: 0, duration_secs: 0, created_at: '', path: addressOf(page) }));
   return {
     ref: w.id,
+    version: '',
     assessment_id: null,
+    paper: null,
+    thinking,
     title: w.title,
     subject: w.subject,
     subtitle: w.subtitle,
@@ -46,7 +49,7 @@ function pageFrom(w: Sample): WorkPage {
     steps: [...w.steps],
     diagram: w.diagram,
     graph: addressOf(w.graph),
-    resources: w.resources.map((r) => ({ title: r.title, meta: r.meta, icon: '', action: r.action, href: hrefOf(r.opens) })),
+    resources: w.resources.map((r) => ({ title: r.title, meta: r.meta, icon: '', action: r.action, href: hrefOf(r.opens), file_name: '' })),
     solution: w.solution,
     final_answer: w.finalAnswer,
     code: w.code,
@@ -61,12 +64,15 @@ function pageFrom(w: Sample): WorkPage {
     attempts_used: w.attempts.used,
     attempts_max: w.attempts.max,
     assessment_label: w.assessment,
+    rubric: [],
     weight: w.weight,
     status: 'draft',
+    returned: null,
     editable: true,
     closed: false,
     receipt_code: '',
     submitted_at: null,
+    late_seconds: 0,
     saved_at: new Date().toISOString(),
   };
 }
@@ -87,11 +93,15 @@ function withUploads(page: WorkPage, uploads: readonly WorkUpload[]): WorkPage {
   };
 }
 
-export function useSampleWork(sample: Sample): { work: WorkPage; actions: WorkActions } {
-  const [work, setWork] = useState(() => pageFrom(sample));
+export function useSampleWork(sample: Sample, thinking: Thinking | null = null): { work: WorkPage; actions: WorkActions } {
+  const [work, setWork] = useState(() => pageFrom(sample, thinking));
   const actions = useMemo<WorkActions>(
     () => ({
-      save: async () => setWork((w) => ({ ...w, saved_at: new Date().toISOString() })),
+      save: async () => {
+        setWork((w) => ({ ...w, saved_at: new Date().toISOString() }));
+        return '';
+      },
+      readAgain: async () => pageFrom(sample, thinking),
       submit: async () => setWork((w) => ({ ...w, status: 'submitted', editable: w.attempts_used + 1 < w.attempts_max, attempts_used: w.attempts_used + 1, submitted_at: new Date().toISOString() })),
       upload: async (kind: UploadKind, file, seconds) =>
         setWork((w) => {
@@ -104,7 +114,7 @@ export function useSampleWork(sample: Sample): { work: WorkPage; actions: WorkAc
       },
       address: async (upload) => upload.path,
     }),
-    [],
+    [sample, thinking],
   );
   return { work, actions };
 }

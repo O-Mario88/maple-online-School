@@ -33,7 +33,7 @@ export const ROSTER_STEPS = [
   { title: 'Import', body: 'Add to your school' },
 ];
 
-const STATUS: Readonly<Record<ApiStatus, RosterStatus>> = { ready: 'Ready', missing_email: 'Missing email', duplicate: 'Duplicate' };
+const STATUS: Readonly<Record<ApiStatus, RosterStatus>> = { ready: 'Ready', missing_email: 'Missing email', check: 'Needs fixing', duplicate: 'Duplicate' };
 const AUDIENCE: Readonly<Record<Page['templates'][number]['audience'], Audience>> = { students: 'Students', teachers: 'Teachers', parents: 'Parents' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const EMPTY_SUMMARY = { total: 0, ready: 0, review: 0, duplicates: 0, missing: 0 };
@@ -66,7 +66,7 @@ export function rosterDesign(page: Page, now: Date): { roster: RosterDesign; imp
     mapping: open ? open.mapping.map((m) => [m.column, m.field]) : [],
     summary: open ? open.summary : EMPTY_SUMMARY,
     templates: page.templates.map((t) => t.name),
-    rows: (open?.rows ?? []).map((r) => ({ n: r.n, first: r.first, last: r.last, cls: r.class, dob: r.birth, gender: r.gender, phone: r.phone, email: r.email, status: STATUS[r.status] })),
+    rows: (open?.rows ?? []).map((r) => ({ n: r.n, first: r.first, last: r.last, cls: r.class, dob: r.birth, gender: r.gender, phone: r.phone, email: r.email, status: STATUS[r.status], problems: r.problems })),
     recent: page.recent.map((r) => ({
       name: r.file_name,
       when: when(r.completed_at, now),
@@ -77,6 +77,17 @@ export function rosterDesign(page: Page, now: Date): { roster: RosterDesign; imp
   return { roster, importId: open?.id ?? null, audience: AUDIENCE[open?.audience ?? 'students'] };
 }
 
+const SHORT: Readonly<Record<string, string>> = { 'Date of Birth': 'birth date', 'Class / Grade': 'class', 'Parent Email': 'email' };
+
+/** A row's status as its cell shows it: what to check when more than the email is wrong ("Check birth date, class"). */
+export function statusLabel(r: Pick<RosterRow, 'status' | 'problems'>): string {
+  if (r.status !== 'Needs fixing' || !r.problems?.length) return r.status;
+  return `Check ${r.problems.map((p) => SHORT[p.field] ?? p.field.toLowerCase()).join(', ')}`;
+}
+
+/** Whether a row waits for the school to put something right. */
+export const needsReview = (r: Pick<RosterRow, 'status'>): boolean => r.status === 'Missing email' || r.status === 'Needs fixing';
+
 /** "Students" as the API's "students". */
 export const audienceKey = (a: string) => a.toLowerCase() as Template['audience'];
 
@@ -85,11 +96,11 @@ export function templateCsv(t: Template): string {
   return csv([t.columns]);
 }
 
-/** The rows that still need fixing (no email, or already at the school), with why. */
+/** The rows that still need fixing (something wrong, or already at the school), with why. */
 export function errorsCsv(rows: readonly RosterRow[]): string {
   const head = ['Row', 'First Name', 'Last Name', 'Class', 'Date of Birth', 'Gender', 'Parent Phone', 'Parent Email', 'Status'];
   const bad = rows.filter((r) => r.status !== 'Ready');
-  return csv([head, ...bad.map((r) => [r.n, r.first, r.last, r.cls, r.dob, r.gender, r.phone, r.email, r.status])]);
+  return csv([head, ...bad.map((r) => [r.n, r.first, r.last, r.cls, r.dob, r.gender, r.phone, r.email, r.problems?.length && r.status !== 'Duplicate' ? r.problems.map((p) => p.why).join(' ') : r.status])]);
 }
 
 /** The school's finished imports in a line. */

@@ -62,6 +62,10 @@ RETURNING id;
 -- name: ApproveItemPlacement :exec
 UPDATE library_item_placements SET approved_review_id = sqlc.arg(review_id) WHERE item_id = sqlc.arg(item_id);
 
+-- name: CarryLibraryApproval :exec
+-- The approved class, topic and outcomes become the item's curriculum review, unless a person has made one.
+SELECT carry_library_approval(sqlc.arg(item_id)::uuid);
+
 -- name: SchoolReviewsLibrary :one
 SELECT EXISTS (SELECT 1 FROM school_library_review WHERE institution_id = sqlc.arg(school_id) AND required)::bool;
 

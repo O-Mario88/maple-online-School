@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -27,7 +28,16 @@ func savedNumber(t *testing.T, w *testkit.World, learner int64) int64 {
 		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM access_subscriptions WHERE user_id = $1`, learner)
 		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM payment_methods WHERE holder_id = $1`, learner)
 	})
+	joined(t, w, learner, -60)
 	return id
+}
+
+// joined moves the day a learner joined, which is when their free month started.
+func joined(t *testing.T, w *testkit.World, learner int64, days int) {
+	t.Helper()
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE accounts_user SET date_joined = now() + make_interval(days => $2) WHERE id = $1`, learner, days); err != nil {
+		t.Fatal(err)
+	}
 }
 
 type learnerPass struct {
@@ -96,6 +106,21 @@ func TestALearnerBuysTheirOwnPassThroughTheirSavedNumber(t *testing.T) {
 		t.Errorf("a repeated confirmation changes nothing: %v", err)
 	}
 
+	// The learner is told once that it went through, and told when a payment doesn't (audit A61).
+	if n := w.Notes(learner, "plan_paid"); n != 1 {
+		t.Errorf("told %d times that the plan is paid, want once", n)
+	}
+	if code, out := w.Call(learner, http.MethodPost, passPath, map[string]any{"plan": plan, "billing": "Monthly", "method_id": method}); code != http.StatusAccepted {
+		t.Fatalf("pay again: %d %v", code, out)
+	}
+	ref, _ = orderRef(t, w, learner)
+	if err := h.Confirm(t.Context(), "sandbox", ref, false, 0, "UGX", "INSUFFICIENT_FUNDS 256772"); err != nil {
+		t.Fatal(err)
+	}
+	if n := w.Notes(learner, "plan_not_paid"); n != 1 {
+		t.Errorf("told %d times that the payment failed, want once", n)
+	}
+
 	// Another learner's number can't pay; a school's plan isn't a learner's to buy.
 	other := w.Person("student", "", 0)
 	if code, out := w.Call(other, http.MethodPost, passPath, map[string]any{"plan": plan, "billing": "Monthly", "method_id": method}); code != http.StatusNotFound {
@@ -104,6 +129,46 @@ func TestALearnerBuysTheirOwnPassThroughTheirSavedNumber(t *testing.T) {
 	school := testPlan(t, w, "school", 400_000)
 	if code, out := w.Call(learner, http.MethodPost, passPath, map[string]any{"plan": school, "billing": "Monthly", "method_id": method}); code != http.StatusBadRequest {
 		t.Errorf("a school's plan: %d %v", code, out)
+	}
+}
+
+// Paying before the free month is over costs nobody the free days left: the paid days start when it ends, and until then
+// everything stays open.
+func TestAPassPaidInTheFreeMonthStartsWhenItEnds(t *testing.T) {
+	w, h, _ := payWorld(t)
+	plan := testPlan(t, w, "learner", 60_000)
+	for billing, c := range map[string]struct {
+		months int
+		price  int64
+	}{"Monthly": {1, 60_000}, "Termly": {4, 216_000}, "Annual": {12, 576_000}} {
+		learner := w.Person("student", "", 0)
+		method := savedNumber(t, w, learner)
+		joined(t, w, learner, -5)
+		sub, err := access.NewPostgresStore(w.Pool).PersonSubscription(t.Context(), "learner", learner)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if code, out := w.Call(learner, http.MethodPost, passPath, map[string]any{"plan": plan, "billing": billing, "method_id": method}); code != http.StatusAccepted {
+			t.Fatalf("%s: buy in the free month: %d %v", billing, code, out)
+		}
+		ref, amount := orderRef(t, w, learner)
+		if amount != c.price {
+			t.Errorf("%s: asked for %d, want %d", billing, amount, c.price)
+		}
+		if err := h.Confirm(t.Context(), "sandbox", ref, true, amount, "UGX", ""); err != nil {
+			t.Fatal(err)
+		}
+		want := access.TrialEnd(sub.TrialStart).AddDate(0, c.months, 0).Format(time.DateOnly)
+		if got := passOf(t, w, learner).renews; got != want {
+			t.Errorf("%s: paid until %s, want %s: the free days, then the time paid for", billing, got, want)
+		}
+		var trial time.Time
+		if err := w.Pool.QueryRow(t.Context(), `SELECT trial_start FROM access_subscriptions WHERE user_id = $1`, learner).Scan(&trial); err != nil {
+			t.Fatal(err)
+		}
+		if !trial.Equal(sub.TrialStart) {
+			t.Errorf("%s: the free month now starts %s, want the day they joined, %s", billing, trial.Format(time.DateOnly), sub.TrialStart.Format(time.DateOnly))
+		}
 	}
 }
 

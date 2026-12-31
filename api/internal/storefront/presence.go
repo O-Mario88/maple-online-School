@@ -74,7 +74,7 @@ func (s *PostgresStore) TeacherOnline(ctx context.Context, handle string) (Prese
 func (h *Handler) MountPresence(r chi.Router, requireUser func(http.Handler) http.Handler) {
 	r.Get("/api/v1/storefronts/{handle}/presence/", h.presence)
 	r.Group(func(r chi.Router) {
-		r.Use(requireUser, httpx.RateLimit(presenceLimit, presenceWindow))
+		r.Use(requireUser, identity.RateLimit(presenceLimit, presenceWindow))
 		r.Put("/api/v1/presence/", h.report)
 		r.Delete("/api/v1/presence/", h.leave)
 	})

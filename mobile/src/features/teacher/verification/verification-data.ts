@@ -170,6 +170,13 @@ export function verificationFromApi(app: ApiApplication, profile: VerificationPr
   };
 }
 
+/** Why no document can be added now, or null while the teacher may still change their application. */
+export function uploadsClosed(status: VerificationView['status']): string | null {
+  if (status === 'approved') return 'Maple has approved your documents. Contact support if one needs replacing.';
+  if (status === 'submitted') return 'Your documents are with our team, so they can’t be changed until the review is done.';
+  return null;
+}
+
 const NAMED_MISSING = 3;
 
 /**

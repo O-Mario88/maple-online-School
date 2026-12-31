@@ -176,6 +176,8 @@ func TestMarksAreEnteredBySubjectAndGradedOnThePrimaryScale(t *testing.T) {
 		{"student": s.amy, "mark": 92, "comment": "Consistent and strong"},
 		{"student": s.ben, "mark": 48},
 	}}
+	s.call(t, s.mathsTeacher, http.MethodPut, "marks/", body, http.StatusForbidden) // Amy has done none of their work yet
+	s.handedIn(t, s.mathsTeacher, s.maths, s.amy)
 	s.call(t, s.mathsTeacher, http.MethodPut, "marks/", body, http.StatusOK)
 
 	page := s.call(t, s.head, http.MethodGet, fmt.Sprintf("?term=%d&class=%d&subject=%d", s.term, s.class, s.maths), nil, http.StatusOK)
@@ -240,4 +242,55 @@ func TestMarksComeInAndGoOutAsCSV(t *testing.T) {
 	}
 	bad := fmt.Sprintf("Admission No,Mark\n%s,86\nP9Z-999,70\n", s.admAmy)
 	s.call(t, s.head, http.MethodPost, "marks/import/", map[string]any{"term": s.term, "class": s.class, "subject": s.maths, "csv": bad}, http.StatusBadRequest)
+}
+
+// handedIn is an assignment in the subject that the teacher set and the learner handed in today.
+func (s world) handedIn(t *testing.T, teacher, subject, learner int64) {
+	t.Helper()
+	topic := scalar[int64](t, s.World, `INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id)
+		SELECT 'Fractions', 1, class_level_id, $2 FROM classes_class WHERE id = $1 RETURNING id`, s.class, subject)
+	work := scalar[int64](t, s.World, `INSERT INTO assessments_assessment (type, source, max_score, created_at, created_by_id, instructions, is_published, title, topic_id, builder_config)
+		VALUES ('assignment', 'teacher', 20, now(), $1, 'Do it.', true, 'Sharing bread', $2, '{}') RETURNING id`, teacher, topic)
+	scalar[int64](t, s.World, `INSERT INTO assessments_submission (status, submitted_at, answers_data, assessment_id, student_id)
+		VALUES ('submitted', now(), '{}', $1, $2) RETURNING id`, work, learner)
+	t.Cleanup(func() {
+		for _, q := range []string{`DELETE FROM assessments_submission WHERE assessment_id = $1`, `DELETE FROM assessments_assessment WHERE id = $1`} {
+			if _, err := s.Pool.Exec(context.Background(), q, work); err != nil {
+				t.Errorf("cleanup: %v", err)
+			}
+		}
+		if _, err := s.Pool.Exec(context.Background(), `DELETE FROM curriculum_topic WHERE id = $1`, topic); err != nil {
+			t.Errorf("cleanup: %v", err)
+		}
+	})
+}
+
+// Edwin, 30 Dec 2026: a teacher comments only in the subject they supported the learner in. The class teacher still
+// enters any subject's mark, and a mark saved again keeps the comment its own teacher wrote.
+func TestACommentIsTheSubjectTeachersOwn(t *testing.T) {
+	s := setup(t)
+	s.handedIn(t, s.mathsTeacher, s.maths, s.amy)
+	put := func(who int64, mark map[string]any, want int) {
+		t.Helper()
+		mark["student"] = s.amy
+		s.call(t, who, http.MethodPut, "marks/", map[string]any{"term": s.term, "class": s.class, "subject": s.maths, "marks": []map[string]any{mark}}, want)
+	}
+	comment := func() any {
+		t.Helper()
+		page := s.call(t, s.head, http.MethodGet, fmt.Sprintf("?term=%d&class=%d&subject=%d", s.term, s.class, s.maths), nil, http.StatusOK)
+		return learnerRow(t, page, s.amy)["comment"]
+	}
+	put(s.classTeacher, map[string]any{"mark": 80, "comment": "Not my subject"}, http.StatusForbidden)
+	put(s.mathsTeacher, map[string]any{"mark": 80, "comment": "Shares fairly"}, http.StatusOK)
+	put(s.classTeacher, map[string]any{"mark": 82}, http.StatusOK)
+	if c := comment(); c != "Shares fairly" {
+		t.Fatalf("a mark saved alone keeps the comment: %v", c)
+	}
+	put(s.classTeacher, map[string]any{"mark": 83, "comment": "Shares fairly"}, http.StatusOK) // sent back unchanged
+	put(s.classTeacher, map[string]any{"mark": 83, "comment": ""}, http.StatusForbidden)       // nor may they wipe it
+	put(s.mathsTeacher, map[string]any{"mark": 83, "comment": ""}, http.StatusOK)
+	if c := comment(); c != "" {
+		t.Fatalf("its own teacher may take it back: %v", c)
+	}
+	put(s.head, map[string]any{"mark": 83, "comment": "Entered for the teacher"}, http.StatusOK)
 }

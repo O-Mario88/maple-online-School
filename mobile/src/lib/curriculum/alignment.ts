@@ -42,7 +42,7 @@ export const STATUS_HINTS: Readonly<Record<AlignmentStatus, string>> = {
   archived: 'Kept for the record; no longer recommended.',
 };
 
-export const PAPER_LABELS: readonly PaperLabel[] = ['unclassified', 'cbc', 'legacy', 'topic_practice', 'school', 'maple_practice', 'official_uneb'];
+export const PAPER_LABELS: readonly PaperLabel[] = ['unclassified', 'cbc', 'legacy', 'topic_practice', 'school', 'maple_practice', 'official_uneb', 'sample'];
 
 export const PAPER_LABEL_NAMES: Readonly<Record<PaperLabel, string>> = {
   unclassified: 'Not yet labelled',
@@ -52,6 +52,7 @@ export const PAPER_LABEL_NAMES: Readonly<Record<PaperLabel, string>> = {
   school: 'School paper',
   maple_practice: 'Maple practice',
   official_uneb: 'Official UNEB',
+  sample: 'Sample paper',
 };
 
 export const PART_KINDS: readonly PartKind[] = ['whole', 'chapter', 'section', 'question'];

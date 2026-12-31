@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import type { GradeRow, Homework, ParentAcademicsPortalData, SubjectTone, VoiceFeedback } from '@/features/portal/portalTypes';
 import type { IconName } from '@/lib/icons';
 
@@ -108,6 +110,8 @@ export interface ParentAcademicsLive {
   onOpenGrade: (g: GradeRow) => void;
   /** The selected child's learner account, whose Skill Tree the Skill Tree tab reads; absent with none linked. */
   skillTree?: { learnerId: number; name: string };
+  /** What the child's teachers set and how to help with it, at the top of the Overview. */
+  help?: ReactNode;
 }
 
 const VALID_TONES: ReadonlySet<string> = new Set(['blue', 'red', 'orange', 'purple', 'green']);

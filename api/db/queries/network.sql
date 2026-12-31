@@ -104,6 +104,13 @@ UPDATE network_applications
 SET status = 'submitted', shared = $3, consent_text = $4, consented_at = now(), submitted_at = now(), draft = NULL, draft_step = NULL
 WHERE id = $1 AND user_id = $2 AND status = 'started';
 
+-- name: TellSchoolOfApplication :exec
+-- The school's leaders and registrar are told an application reached them.
+INSERT INTO inbox_notifications (user_id, kind, title, body, link)
+SELECT DISTINCT m.user_id, 'school_application', sqlc.arg(title)::text, sqlc.arg(body)::text, sqlc.arg(link)::text
+FROM institutions_institutionmembership m
+WHERE m.institution_id = sqlc.arg(school) AND m.status = 'active' AND m.role = ANY(sqlc.arg(staff_roles)::text[]);
+
 -- name: SaveApplicationDraft :execrows
 -- Keeps the learner's half-filled form while the application is still theirs to send.
 UPDATE network_applications SET draft = $3, draft_step = $4

@@ -106,7 +106,8 @@ export function CorrectDrawer({ s, work, assessment }: CorrectDrawerProps) {
             <DataTable
               says="Each criterion’s original and corrected marks"
               columns={['Criterion', 'Original', 'Corrected', 'Difference']}
-              flex={[3, 2, 3, 2]}
+              flex={[13, 6.8, 8.4, 8.6]}
+              tight
               rows={preview.rows.map((r, i) => [
                 r.name,
                 out(r.original, r.max),

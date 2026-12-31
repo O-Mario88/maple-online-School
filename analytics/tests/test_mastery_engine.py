@@ -31,7 +31,9 @@ from maple_intelligence.contracts import (
     SkillNode,
 )
 from maple_intelligence.events import MasteryEventProcessor
+from maple_intelligence.gaps_and_plan import GapCategory, detect_learning_gaps, generate_motivational_feedback
 from maple_intelligence.mastery_engine import (
+    aggregate_topic_mastery,
     calculate_skill_mastery,
     evaluate_learner_intelligence,
 )
@@ -99,6 +101,133 @@ class TestMasteryCalculationSuite(unittest.TestCase):
         res = calculate_skill_mastery("learner-1", sk, [], [], [], engagement=eng)
         self.assertIsNone(res.weighted_mastery_score)
         self.assertEqual(res.status, MasteryStatus.NOT_YET_ASSESSED)
+
+    def test_a_teachers_levels_on_outcomes_are_evidence_and_never_a_percentage(self) -> None:
+        sk = make_skill()
+
+        def level(outcome: str, value: str, evidence_id: str) -> PracticalCompetencyEvidence:
+            return PracticalCompetencyEvidence(
+                evidence_id=evidence_id, learner_id="l1", skill_id=sk.skill_id, subject_key=sk.subject_key, topic_id=sk.topic_id,
+                kind="activity_of_integration", teacher_verified=True, demonstrated=value == "demonstrating", outcome_id=outcome,
+                level=value, assessed_at="2026-12-01T09:00:00Z",
+            )
+
+        levels = [level("LO-M-S3-1", "demonstrating", "1"), level("LO-M-S3-2", "developing", "2")]
+        res = calculate_skill_mastery("l1", sk, [], [], [], levels)
+        self.assertEqual((res.outcomes_total, res.outcomes_assessed, res.outcomes_demonstrated), (2, 2, 1))
+        self.assertIsNone(res.weighted_mastery_score)
+        self.assertEqual(res.status, MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE)
+        self.assertIn("1 of 2 learning outcomes", res.calculation_explanation)
+        self.assertEqual(res.latest_evidence_date, "2026-12-01T09:00:00Z")
+        topic = aggregate_topic_mastery([res])[0]
+        self.assertIsNone(topic.weighted_mastery_score)
+        self.assertEqual(topic.status, MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE)
+        self.assertEqual(detect_learning_gaps([res], [sk]), [])
+
+        # Beside marked work the percentage is the marked work's alone.
+        work = AssignmentEvidence(
+            assignment_id="a1", learner_id="l1", skill_id=sk.skill_id, subject_key=sk.subject_key, topic_id=sk.topic_id,
+            status="marked", marks_obtained=18, max_marks=20, validly_marked=True,
+        )
+        both = calculate_skill_mastery("l1", sk, [work], [], [], levels)
+        self.assertEqual(both.weighted_mastery_score, calculate_skill_mastery("l1", sk, [work], [], []).weighted_mastery_score)
+        self.assertEqual(both.outcomes_demonstrated, 1)
+
+    def test_marked_work_where_little_is_published_has_a_percentage_so_far_and_no_score(self) -> None:
+        sk = make_skill(pub_ex=1, pub_asg=1, pub_pp=0)
+        work = AssignmentEvidence(
+            assignment_id="a1", learner_id="l1", skill_id=sk.skill_id, subject_key=sk.subject_key, topic_id=sk.topic_id,
+            status="marked", marks_obtained=18, max_marks=20, validly_marked=True,
+        )
+        res = calculate_skill_mastery("l1", sk, [work], [], [])
+        self.assertIsNone(res.weighted_mastery_score)
+        self.assertEqual(res.status, MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE)
+        # It is what the marked work was given.
+        self.assertEqual(res.score_so_far, 90.0)
+        topic = aggregate_topic_mastery([res])[0]
+        self.assertIsNone(topic.weighted_mastery_score)
+        self.assertEqual(topic.score_so_far, res.score_so_far)
+        # With no marked work there is nothing to show, and with enough published the score stands by itself.
+        self.assertIsNone(calculate_skill_mastery("l1", sk, [], [], []).score_so_far)
+        self.assertIsNone(calculate_skill_mastery("l1", make_skill(), [work], [], []).score_so_far)
+
+    def test_marked_work_below_the_standard_never_reads_as_nothing(self) -> None:
+        """Audit A09: 15 out of 20 read as 0% on the Skill Tree, and work waiting to be marked did too."""
+        few, enough = make_skill(pub_ex=0, pub_asg=1, pub_pp=0), make_skill()
+
+        def work(marks: float | None) -> AssignmentEvidence:
+            return AssignmentEvidence(
+                assignment_id="a1", learner_id="l1", skill_id=few.skill_id, subject_key=few.subject_key, topic_id=few.topic_id,
+                status="marked" if marks is not None else "awaiting_marking", marks_obtained=marks, max_marks=20,
+                validly_marked=marks is not None,
+            )
+
+        self.assertEqual(calculate_skill_mastery("l1", few, [work(15)], [], []).score_so_far, 75.0)
+        # Where enough is published the score counts only work at the standard; what was marked still shows beside it.
+        res = calculate_skill_mastery("l1", enough, [work(15)], [], [])
+        self.assertEqual((res.weighted_mastery_score, res.score_so_far), (0.0, 75.0))
+        self.assertEqual(aggregate_topic_mastery([res])[0].score_so_far, 75.0)
+        # Nothing of a zero for work nobody has marked; a zero a teacher gave is a zero.
+        self.assertIsNone(calculate_skill_mastery("l1", few, [work(None)], [], []).score_so_far)
+        self.assertEqual(calculate_skill_mastery("l1", few, [work(0)], [], []).score_so_far, 0.0)
+
+    def test_the_percentage_so_far_weighs_each_kind_of_marked_work(self) -> None:
+        sk = make_skill(pub_ex=1, pub_asg=1, pub_pp=0)
+        work = AssignmentEvidence(
+            assignment_id="a1", learner_id="l1", skill_id=sk.skill_id, subject_key=sk.subject_key, topic_id=sk.topic_id,
+            status="marked", marks_obtained=15, max_marks=20, validly_marked=True,
+        )
+        tried = ExerciseEvidence(
+            exercise_id="e1", learner_id="l1", skill_id=sk.skill_id, subject_key=sk.subject_key, topic_id=sk.topic_id,
+            questions_presented=4, questions_answered=4, correct_responses=2,
+        )
+        pol = MasteryPolicy()
+        want = (75.0 * pol.assignment_weight + 50.0 * pol.exercise_weight) / (pol.assignment_weight + pol.exercise_weight)
+        self.assertAlmostEqual(calculate_skill_mastery("l1", sk, [work], [tried], []).score_so_far, want)
+
+    def test_a_marked_activity_shows_in_the_percentage_so_far_and_never_in_the_score(self) -> None:
+        sk = make_skill(pub_ex=1, pub_asg=0, pub_pp=0)
+        activity = AssignmentEvidence(
+            assignment_id="activity-229", learner_id="l1", skill_id=sk.skill_id, subject_key=sk.subject_key, topic_id=sk.topic_id,
+            status="marked", marks_obtained=9, max_marks=10, validly_marked=True, is_required=False, is_activity_of_integration=True,
+        )
+        res = calculate_skill_mastery("l1", sk, [activity], [], [])
+        self.assertAlmostEqual(res.score_so_far, 90.0)
+        self.assertIsNone(res.weighted_mastery_score)
+        self.assertEqual(res.status, MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE)
+        self.assertEqual(res.assignments.completed, 0)
+        self.assertIn("shows on your Skill Tree", generate_motivational_feedback([res], {})[0])
+
+    def test_a_gap_closes_once_a_teacher_sees_the_outcome_shown(self) -> None:
+        sk = make_skill(pub_ex=1, pub_asg=0, pub_pp=0)
+        tried = ExerciseEvidence(
+            exercise_id="e1", learner_id="l1", skill_id=sk.skill_id, subject_key=sk.subject_key, topic_id=sk.topic_id,
+            questions_presented=3, questions_answered=3, correct_responses=1, completed_at="2026-12-25T22:33:39Z", outcome_ids=("LO-M-S3-1",),
+        )
+
+        def gaps(level: str, at: str, outcome: str = "LO-M-S3-1") -> int:
+            shown = PracticalCompetencyEvidence(
+                evidence_id="1", learner_id="l1", skill_id=sk.skill_id, subject_key=sk.subject_key, topic_id=sk.topic_id,
+                kind="activity_of_integration", teacher_verified=True, demonstrated=level == "demonstrating", outcome_id=outcome,
+                level=level, assessed_at=at,
+            )
+            return len(detect_learning_gaps([calculate_skill_mastery("l1", sk, [], [tried], [], [shown])], [sk]))
+
+        self.assertEqual(gaps("demonstrating", "2026-12-25T23:26:48Z"), 0)
+        self.assertEqual(gaps("developing", "2026-12-25T23:26:48Z"), 1)
+        self.assertEqual(gaps("demonstrating", "2026-12-24T09:00:00Z"), 1)
+        self.assertEqual(gaps("demonstrating", "2026-12-25T23:26:48Z", "LO-M-S3-2"), 1)
+
+    def test_work_missed_where_little_is_published_is_still_a_gap(self) -> None:
+        sk = make_skill(pub_ex=1, pub_asg=0, pub_pp=0)
+        tried = ExerciseEvidence(
+            exercise_id="e1", learner_id="l1", skill_id=sk.skill_id, subject_key=sk.subject_key, topic_id=sk.topic_id,
+            questions_presented=5, questions_answered=5, correct_responses=2,
+        )
+        res = calculate_skill_mastery("l1", sk, [], [tried], [])
+        self.assertIsNone(res.weighted_mastery_score)
+        gaps = detect_learning_gaps([res], [sk])
+        self.assertEqual([(g.category, g.severity) for g in gaps], [(GapCategory.CONCEPTUAL_UNDERSTANDING, "medium")])
 
     def test_mst_03_04_05_17_assignment_submission_pass_and_mastery(self) -> None:
         sk = make_skill(req_asg=3, req_ex=1, req_pp=1)

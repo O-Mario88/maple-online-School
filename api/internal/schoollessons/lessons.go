@@ -70,8 +70,9 @@ func (l Lesson) counted() bool {
 
 // peopleOf is everyone a lesson expected or saw: the class's learners when it began, and whoever was marked or came.
 // The mark is the teacher's when they set one; a learner nobody marked came if they opened the room.
+// What Maple worked out from the room after the class is no mark: the register still waits for its teacher.
 const peopleOf = `(
-	SELECT x.student_id, r.joined_at, a.status IS NOT NULL AS marked,
+	SELECT x.student_id, r.joined_at, a.status IS NOT NULL AND NOT a.worked_out AS marked,
 	       CASE
 	         WHEN a.status IN ('absent', 'excused') THEN a.status
 	         WHEN a.status = 'late' THEN 'late'
@@ -85,7 +86,7 @@ const peopleOf = `(
 	  UNION SELECT m.student_id FROM lessons_lessonattendance m WHERE m.lesson_id = l.id
 	  UNION SELECT j.student_id FROM live_class_register j WHERE j.session_id = s.id AND j.joined_at IS NOT NULL
 	) x
-	LEFT JOIN LATERAL (SELECT m.status FROM lessons_lessonattendance m
+	LEFT JOIN LATERAL (SELECT m.status, m.worked_out FROM lessons_lessonattendance m
 	  WHERE m.lesson_id = l.id AND m.student_id = x.student_id ORDER BY m.id DESC LIMIT 1) a ON true
 	LEFT JOIN live_class_register r ON r.session_id = s.id AND r.student_id = x.student_id
 )`

@@ -12,8 +12,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
+	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
 
 const platformAdminRole = "admin"
@@ -25,6 +28,8 @@ var (
 	errForbidden = errors.New("forbidden")
 	// errStale is a save that names a revision of the learner's work older than the one stored.
 	errStale = errors.New("stale revision")
+	// errTeammateWrote is a save over a teammate's words the learner has not seen.
+	errTeammateWrote = errors.New("a teammate wrote here since")
 	// errBadRevision is an If-Match that is not a revision number.
 	errBadRevision = errors.New("unreadable revision")
 )
@@ -33,17 +38,30 @@ var (
 var assessorRoles = append(append([]string{}, roles.Leaders...), roles.Teachers...)
 
 type store struct {
-	pool *pgxpool.Pool
+	// assistant suggests marks to teachers; nil where none is set up.
+	assistant *markassist.Assistant
+	pool      *pgxpool.Pool
 	// photos links people to their pictures; nil where the service signs none.
 	photos PhotoLinks
 	// squadChat is whether learners may write in a squad's discussion; it starts closed (see WithSquadChat).
 	squadChat bool
 }
 
-func (s *store) teachingSchools(ctx context.Context, user int64) ([]int64, error) {
-	ids, err := dbgen.New(s.pool).TeachingSchoolIDs(ctx, dbgen.TeachingSchoolIDsParams{UserID: user, Roles: assessorRoles})
+// teachingSchools is the schools where the person writes and assesses activities. It reads on the connection it is given:
+// a transaction that asked the pool for a second one would wait for others doing the same (internal/platform/txcheck).
+func teachingSchools(ctx context.Context, q *dbgen.Queries, user int64) ([]int64, error) {
+	ids, err := q.TeachingSchoolIDs(ctx, dbgen.TeachingSchoolIDsParams{UserID: user, Roles: assessorRoles})
 	if err != nil {
 		return nil, fmt.Errorf("teaching schools: %w", err)
+	}
+	return ids, nil
+}
+
+// ledSchools is the schools the person leads, where they read and assess any class's activity work.
+func ledSchools(ctx context.Context, q *dbgen.Queries, user int64) ([]int64, error) {
+	ids, err := q.TeachingSchoolIDs(ctx, dbgen.TeachingSchoolIDsParams{UserID: user, Roles: roles.Leaders})
+	if err != nil {
+		return nil, fmt.Errorf("led schools: %w", err)
 	}
 	return ids, nil
 }
@@ -57,7 +75,7 @@ type owner struct {
 // ownerFor decides whose a new activity is: the school asked for, Maple for a platform admin, else the teacher's
 // one school.
 func (s *store) ownerFor(ctx context.Context, user identity.User, asked *int64) (owner, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return owner{}, err
 	}
@@ -76,13 +94,47 @@ func (s *store) ownerFor(ctx context.Context, user identity.User, asked *int64) 
 	return owner{}, bad("Choose the school the activity is for.")
 }
 
-// mayManage says whether the person writes for an activity's owner.
-func (s *store) mayManage(ctx context.Context, user identity.User, origin string, school pgtype.Int8) (bool, error) {
+// mayManageActivity says whether the person opens and changes an activity: Maple's are its admins'; a school's are the
+// teacher's who made it, a teacher's of its class and the school's leaders'. A school's project is its creator's alone
+// (Edwin, 30 Dec 2026).
+func mayManageActivity(ctx context.Context, q *dbgen.Queries, user identity.User, id int64, origin string) (bool, error) {
 	if origin == "maple" {
 		return user.Role == platformAdminRole, nil
 	}
-	schools, err := s.teachingSchools(ctx, user.ID)
-	return err == nil && school.Valid && slices.Contains(schools, school.Int64), err
+	schools, leads, err := teachesAndLeads(ctx, q, user.ID)
+	if err != nil {
+		return false, err
+	}
+	ok, err := q.MayManageSchoolActivity(ctx, dbgen.MayManageSchoolActivityParams{ID: id, Schools: schools, Leads: leads, Person: user.ID})
+	if err != nil {
+		return false, fmt.Errorf("whose activity: %w", err)
+	}
+	return ok, nil
+}
+
+// mayManageExercise is mayManageActivity for an exercise.
+func mayManageExercise(ctx context.Context, q *dbgen.Queries, user identity.User, id int64, origin string) (bool, error) {
+	if origin == "maple" {
+		return user.Role == platformAdminRole, nil
+	}
+	schools, leads, err := teachesAndLeads(ctx, q, user.ID)
+	if err != nil {
+		return false, err
+	}
+	ok, err := q.MayManageSchoolExercise(ctx, dbgen.MayManageSchoolExerciseParams{ID: id, Schools: schools, Leads: leads, Person: user.ID})
+	if err != nil {
+		return false, fmt.Errorf("whose exercise: %w", err)
+	}
+	return ok, nil
+}
+
+// teachesAndLeads is the schools where the person writes activities, and those of them they lead.
+func teachesAndLeads(ctx context.Context, q *dbgen.Queries, user int64) (schools, leads []int64, err error) {
+	if schools, err = teachingSchools(ctx, q, user); err != nil {
+		return nil, nil, err
+	}
+	leads, err = ledSchools(ctx, q, user)
+	return schools, leads, err
 }
 
 // checkCurriculum checks the activity's class, subject, topics, outcomes, skills and term against the curriculum
@@ -183,6 +235,9 @@ func (s *store) create(ctx context.Context, user identity.User, in ActivityInput
 		if err != nil {
 			return err
 		}
+		if err := worknotes.ActivitySet(ctx, q, id); err != nil {
+			return err
+		}
 		out, err = loadActivity(ctx, q, id)
 		return err
 	})
@@ -245,6 +300,9 @@ func insertActivity(ctx context.Context, q *dbgen.Queries, in ActivityInput, who
 	if err := saveForm(ctx, q, id, in, who, author); err != nil {
 		return 0, err
 	}
+	if err := saveSource(ctx, q, id, in, who); err != nil {
+		return 0, err
+	}
 	return id, writeBrief(ctx, q, id, in)
 }
 
@@ -253,7 +311,7 @@ func (s *store) replace(ctx context.Context, user identity.User, id int64, in Ac
 	var out Activity
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		cur, err := s.lockManaged(ctx, q, user, id)
+		cur, err := lockManaged(ctx, q, user, id)
 		if err != nil {
 			return err
 		}
@@ -274,6 +332,9 @@ func (s *store) replace(ctx context.Context, user identity.User, id int64, in Ac
 			return err
 		}
 		if err := formSquadTeams(ctx, q, id); err != nil {
+			return err
+		}
+		if err := worknotes.ActivitySet(ctx, q, id); err != nil {
 			return err
 		}
 		out, err = loadActivity(ctx, q, id)
@@ -347,6 +408,9 @@ func rewriteActivity(ctx context.Context, q *dbgen.Queries, id int64, cur dbgen.
 	if err := saveForm(ctx, q, id, in, who, by); err != nil {
 		return err
 	}
+	if err := saveSource(ctx, q, id, in, who); err != nil {
+		return err
+	}
 	return writeBrief(ctx, q, id, in)
 }
 
@@ -355,7 +419,7 @@ func (s *store) archive(ctx context.Context, user identity.User, id int64) (Acti
 	var out Activity
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if _, err := s.lockManaged(ctx, q, user, id); err != nil {
+		if _, err := lockManaged(ctx, q, user, id); err != nil {
 			return err
 		}
 		// A learner who has the task still to do as a follow-up could no longer open it.
@@ -375,7 +439,7 @@ func (s *store) archive(ctx context.Context, user identity.User, id int64) (Acti
 }
 
 // lockManaged locks an activity the person manages; anything else is not found.
-func (s *store) lockManaged(ctx context.Context, q *dbgen.Queries, user identity.User, id int64) (dbgen.LockActivityRow, error) {
+func lockManaged(ctx context.Context, q *dbgen.Queries, user identity.User, id int64) (dbgen.LockActivityRow, error) {
 	cur, err := q.LockActivity(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return cur, errNotFound
@@ -383,7 +447,7 @@ func (s *store) lockManaged(ctx context.Context, q *dbgen.Queries, user identity
 	if err != nil {
 		return cur, fmt.Errorf("lock activity: %w", err)
 	}
-	ok, err := s.mayManage(ctx, user, cur.Origin, cur.InstitutionID)
+	ok, err := mayManageActivity(ctx, q, user, id, cur.Origin)
 	if err != nil {
 		return cur, err
 	}
@@ -398,7 +462,7 @@ func addCriteria(ctx context.Context, q *dbgen.Queries, rubric int64, criteria [
 		if err := q.AddRubricCriterion(ctx, dbgen.AddRubricCriterionParams{RubricID: rubric, Position: int16(i + 1), Name: c.Name,
 			CompetencyID: pgInt8(c.CompetencyID), Evidence: c.Evidence, FurtherPractice: c.Descriptors.FurtherPractice,
 			Developing: c.Descriptors.Developing, Demonstrating: c.Descriptors.Demonstrating, MaxMarks: pgInt2(c.MaxMarks),
-			SecondPart: c.SecondPart, Part: c.Part}); err != nil {
+			SecondPart: c.SecondPart, Part: c.Part, Aspect: c.Aspect}); err != nil {
 			return fmt.Errorf("add criterion: %w", err)
 		}
 	}
@@ -441,7 +505,7 @@ func (s *store) get(ctx context.Context, user identity.User, id int64) (Activity
 	if err != nil {
 		return Activity{}, err
 	}
-	ok, err := s.mayManage(ctx, user, a.Origin, pgInt8(a.SchoolID))
+	ok, err := mayManageActivity(ctx, q, user, id, a.Origin)
 	if err != nil {
 		return Activity{}, err
 	}
@@ -453,11 +517,11 @@ func (s *store) get(ctx context.Context, user identity.User, id int64) (Activity
 
 // list is the activities the person manages, newest first.
 func (s *store) list(ctx context.Context, user identity.User) ([]StaffSummary, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, leads, err := teachesAndLeads(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := dbgen.New(s.pool).StaffActivities(ctx, dbgen.StaffActivitiesParams{Schools: schools, PlatformAdmin: user.Role == platformAdminRole})
+	rows, err := dbgen.New(s.pool).StaffActivities(ctx, dbgen.StaffActivitiesParams{Schools: schools, Leads: leads, Person: user.ID, PlatformAdmin: user.Role == platformAdminRole})
 	if err != nil {
 		return nil, fmt.Errorf("staff activities: %w", err)
 	}
@@ -471,11 +535,11 @@ func (s *store) list(ctx context.Context, user identity.User) ([]StaffSummary, e
 
 // waiting is the submitted work the teacher may assess, oldest first.
 func (s *store) waiting(ctx context.Context, user identity.User) ([]WaitingAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, leads, err := teachesAndLeads(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := dbgen.New(s.pool).WaitingAttempts(ctx, dbgen.WaitingAttemptsParams{Schools: schools, Assessor: user.ID})
+	rows, err := dbgen.New(s.pool).WaitingAttempts(ctx, dbgen.WaitingAttemptsParams{Schools: schools, Leads: leads, Assessor: user.ID})
 	if err != nil {
 		return nil, fmt.Errorf("waiting attempts: %w", err)
 	}
@@ -489,7 +553,7 @@ func (s *store) waiting(ctx context.Context, user identity.User) ([]WaitingAttem
 
 // attempt is one learner's work the teacher may assess.
 func (s *store) attempt(ctx context.Context, user identity.User, id int64) (StaffAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return StaffAttempt{}, err
 	}
@@ -497,7 +561,11 @@ func (s *store) attempt(ctx context.Context, user identity.User, id int64) (Staf
 }
 
 func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int64, assessor int64) (StaffAttempt, error) {
-	r, err := q.AssessableAttempt(ctx, dbgen.AssessableAttemptParams{ID: id, Schools: schools, Assessor: assessor})
+	leads, err := ledSchools(ctx, q, assessor)
+	if err != nil {
+		return StaffAttempt{}, err
+	}
+	r, err := q.AssessableAttempt(ctx, dbgen.AssessableAttemptParams{ID: id, Schools: schools, Leads: leads, Assessor: assessor})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return StaffAttempt{}, errNotFound
 	}
@@ -512,6 +580,8 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	if err != nil {
 		return StaffAttempt{}, err
 	}
+	work.Files = work.asMarked()
+	work = work.openedAt(func(file int64) string { return fmt.Sprintf("%sattempts/%d/files/%d/", staffPrefix, r.ID, file) })
 	activity, err := loadActivity(ctx, q, r.ActivityID)
 	if err != nil {
 		return StaffAttempt{}, err
@@ -538,7 +608,13 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 	}
 	out := StaffAttempt{Attempt: work, Learner: r.LearnerID, LearnerName: r.LearnerName, Activity: activity, Guidance: guidance,
 		Assessments: record, FollowUps: followUps, Working: lines, FollowUpPlan: plan}
-	if out.History, err = workHistory(ctx, q, work, r.LearnerName, record); err != nil {
+	if out.Suggestion, err = markassist.Of(ctx, q, assistRef(work)); err != nil {
+		return StaffAttempt{}, err
+	}
+	if out.History, err = workHistory(ctx, q, work, r.LearnerName, record, out.Suggestion); err != nil {
+		return StaffAttempt{}, err
+	}
+	if out.PagesSeen, err = pagesSeen(ctx, q, activity.Reading, r.LearnerID); err != nil {
 		return StaffAttempt{}, err
 	}
 	if activity.FollowUpOnly {
@@ -556,7 +632,7 @@ func staffAttempt(ctx context.Context, q *dbgen.Queries, id int64, schools []int
 // assess records a teacher's assessment of submitted work. Assessed work records competency evidence for each
 // criterion that assesses an outcome; work returned for improvement records none.
 func (s *store) assess(ctx context.Context, user identity.User, id int64, in AssessmentInput) (StaffAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return StaffAttempt{}, err
 	}
@@ -564,6 +640,10 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 		work, err := staffAttempt(ctx, q, id, schools, user.ID)
+		if err != nil {
+			return err
+		}
+		team, err := lockGroup(ctx, q, work)
 		if err != nil {
 			return err
 		}
@@ -577,6 +657,18 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 		project := work.Activity.Kind == KindProject
 		if project && in.Outcome != "assessed" {
 			return bad("Return a project's final report to its team from the team's page.")
+		}
+		if err := defended(ctx, q, work); err != nil {
+			return err
+		}
+		if err := showsOwnPart(ctx, q, work); err != nil {
+			return err
+		}
+		if err := contributionsSettled(ctx, q, team); err != nil {
+			return err
+		}
+		if in.Criteria, err = withTeamMarks(ctx, q, team, work.Activity.Rubric.Criteria, in.Criteria, user.ID); err != nil {
+			return err
 		}
 		grid := work.Activity.Rubric.ScoreGrid != nil
 		in, err := CheckAssessment(in, stored(work.Activity.Rubric.Criteria), work.Activity.AllowRevision, grid)
@@ -600,6 +692,12 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 		if err := recordResults(ctx, q, x, work, in, assessor, pgtype.Timestamptz{}); err != nil {
 			return err
 		}
+		if err := studyrecs.SettleWork(ctx, tx, evidenceSource[work.Activity.Kind], x); err != nil {
+			return err
+		}
+		if err := decideSuggestion(ctx, q, work, user.ID, in); err != nil {
+			return err
+		}
 		if err := q.SetAttemptStatus(ctx, dbgen.SetAttemptStatusParams{ID: id, Status: in.Outcome}); err != nil {
 			return fmt.Errorf("attempt status: %w", err)
 		}
@@ -607,6 +705,9 @@ func (s *store) assess(ctx context.Context, user identity.User, id int64, in Ass
 			if err := completeIfAssessed(ctx, q, id); err != nil {
 				return err
 			}
+		}
+		if err := tellAssessed(ctx, q, id, user.ID, in.Outcome); err != nil {
+			return err
 		}
 		out, err = staffAttempt(ctx, q, id, schools, user.ID)
 		return err

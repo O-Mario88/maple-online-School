@@ -1,5 +1,6 @@
 /** Builds the classes hub from the API's live classes, bootcamps, tutors, rescues and Study Credits. */
 import type { Picture } from '@/components/picture';
+import { apiLink } from '@/lib/api/api-url';
 import { type ApiBootcamp, type ApiBootcampSession, campSession, hubCamp } from '@/lib/bootcamps/from-api';
 import { schoolDay, timeOfDay } from '@/lib/format/dates';
 import type { components } from '@/lib/api/schema';
@@ -84,12 +85,16 @@ function classContext(s: Scheduled, curriculum: HubInput['curriculum']): string 
 type Scheduled = LiveSession & { scheduled_start: string };
 
 const isScheduled = (s: LiveSession): s is Scheduled => s.scheduled_start != null && s.status !== 'cancelled';
-const endOf = (s: Scheduled) => new Date(new Date(s.scheduled_start).getTime() + s.duration_minutes * 60_000);
+/** When a class is over: as planned, or sooner where its teacher ended it. */
+const endOf = (s: Scheduled) => {
+  const planned = new Date(s.scheduled_start).getTime() + s.duration_minutes * 60_000;
+  return new Date(s.ended_at ? Math.min(planned, new Date(s.ended_at).getTime()) : planned);
+};
 /** The class's level and subject, as the designs name a lesson: "S3 Mathematics". */
 const classOf = (s: LiveSession) => [s.level, s.subject].filter(Boolean).join(' ');
 const fullTitle = (s: LiveSession) => (s.subject ? `${classOf(s)} · ${s.title}` : s.title);
 
-function schoolSession(s: Scheduled, curriculum: HubInput['curriculum']): HubSession {
+function schoolSession(s: Scheduled, { curriculum, apiBase }: Pick<HubInput, 'curriculum' | 'apiBase'>): HubSession {
   return {
     id: `live-${s.id}`,
     day: schoolDay(s.scheduled_start),
@@ -102,7 +107,7 @@ function schoolSession(s: Scheduled, curriculum: HubInput['curriculum']): HubSes
     context: classContext(s, curriculum),
     icon: subjectIcon(s.subject),
     recording: s.replay_url != null,
-    replayUrl: s.replay_url,
+    replayUrl: s.replay_url && apiLink(s.replay_url, apiBase),
     liveId: s.id,
     remindItem: `live:${s.id}`,
   };
@@ -241,7 +246,7 @@ export function hubFromApi(input: HubInput): ClassesHub {
   const tutoringThisWeek = [...offers.filter((x) => x.offer?.recommended), ...offers.filter((x) => !x.offer?.recommended)].filter((x) => x.day <= weekAhead).slice(0, WEEK_OFFERS);
   const thisWeek = tutoringThisWeek.length > 0 ? [...openThisWeek, ...tutoringThisWeek].sort(byStart) : openThisWeek;
   const sessions: HubSession[] = [
-    ...scheduled.map((s) => schoolSession(s, input.curriculum)),
+    ...scheduled.map((s) => schoolSession(s, input)),
     ...input.campSessions.map(campSession).map((x) => ({ ...x, remindItem: `camp:${x.sessionId}` })),
     ...onSchedule(input.bookings, input.now).map(bookingSession),
     ...input.openClasses.filter((c) => c.saved).map(openSession).filter((x) => !offered.has(x.id)),

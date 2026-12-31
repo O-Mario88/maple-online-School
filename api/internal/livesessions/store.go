@@ -186,24 +186,29 @@ func (s *PostgresStore) Lesson(ctx context.Context, v Viewer, lessonID int64) (L
 func (s *PostgresStore) CreateSession(ctx context.Context, lesson LessonRef, d Draft) (int64, error) {
 	var newID int64
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		q := s.q.WithTx(tx)
 		var err error
-		newID, err = q.CreateLiveSession(ctx, dbgen.CreateLiveSessionParams{
-			MeetingLink: d.MeetingLink, Provider: d.Provider, ScheduledStart: stamp(d.ScheduledStart),
-			DurationMinutes: d.DurationMinutes, Capacity: d.Capacity, LessonID: lesson.ID,
-		})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrDuplicate
-		}
-		if err != nil {
-			return fmt.Errorf("create session: %w", err)
-		}
-		if err := reserve(ctx, q, newID, lesson.Teacher, lesson.Class, d); err != nil {
-			return err
-		}
-		return tellLearners(ctx, tx, lesson.ID, d.ScheduledStart)
+		newID, err = s.addSession(ctx, tx, lesson, d)
+		return err
 	})
 	return newID, err
+}
+
+func (s *PostgresStore) addSession(ctx context.Context, tx pgx.Tx, lesson LessonRef, d Draft) (int64, error) {
+	q := s.q.WithTx(tx)
+	id, err := q.CreateLiveSession(ctx, dbgen.CreateLiveSessionParams{
+		MeetingLink: d.MeetingLink, Provider: d.Provider, ScheduledStart: stamp(d.ScheduledStart),
+		DurationMinutes: d.DurationMinutes, Capacity: d.Capacity, LessonID: lesson.ID,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, ErrDuplicate
+	}
+	if err != nil {
+		return 0, fmt.Errorf("create session: %w", err)
+	}
+	if err := reserve(ctx, q, id, lesson.Teacher, lesson.Class, d); err != nil {
+		return 0, err
+	}
+	return id, tellLearners(ctx, tx, lesson.ID, d.ScheduledStart)
 }
 
 // eastAfrica is the clock the app's teachers set class times by.
@@ -229,8 +234,14 @@ func tellLearners(ctx context.Context, tx pgx.Tx, lesson int64, start *time.Time
 	return nil
 }
 
-// UpdateSession saves the change and moves or frees the reserved time.
+// UpdateSession saves the change, moves or frees the reserved time and tells the class of a new time or a cancellation.
 func (s *PostgresStore) UpdateSession(ctx context.Context, sess Session, d Draft) error {
+	moved := !sameTime(d.ScheduledStart, sess.ScheduledStart)
+	if d.Status == "scheduled" && d.ScheduledStart != nil && time.Now().Before(*d.ScheduledStart) && (moved || d.DurationMinutes != sess.DurationMinutes) {
+		if err := s.freeTime(ctx, LessonRef{ID: sess.Lesson, School: sess.school, Teacher: sess.teacher, Class: sess.class}, sess.ID, d); err != nil {
+			return err
+		}
+	}
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		err := q.UpdateLiveSession(ctx, dbgen.UpdateLiveSessionParams{
@@ -243,6 +254,24 @@ func (s *PostgresStore) UpdateSession(ctx context.Context, sess Session, d Draft
 		}
 		if err := forgetArrival(ctx, tx, sess.ID); err != nil {
 			return err
+		}
+		if moved && d.ScheduledStart != nil {
+			if _, err := tx.Exec(ctx, `UPDATE lessons_lesson SET scheduled_at = $2 WHERE id = $1`, sess.Lesson, *d.ScheduledStart); err != nil {
+				return fmt.Errorf("move the lesson: %w", err)
+			}
+		}
+		if d.Status == "scheduled" && sess.Status == "cancelled" {
+			if err := showLesson(ctx, tx, sess.Lesson); err != nil {
+				return err
+			}
+		}
+		if err := tellChange(ctx, tx, sess, d); err != nil {
+			return err
+		}
+		if d.Status == "cancelled" && sess.Status != "cancelled" {
+			if err := hideEmptyLesson(ctx, tx, sess.Lesson); err != nil {
+				return err
+			}
 		}
 		if sess.EndedAt != nil && sameTime(d.ScheduledStart, sess.ScheduledStart) {
 			return nil // The class is over: its time was freed when it ended.
@@ -332,6 +361,70 @@ func (s *PostgresStore) Recoveries(ctx context.Context, sess Session, everyone b
 	return s.withTasks(ctx, out)
 }
 
+// maxRecoveries caps how much catch-up work one answer carries, the newest classes first.
+const maxRecoveries = 200
+
+// AllRecoveries is the catch-up work of every session the viewer may see: that of the classes they run, and that of the
+// learners they are or are linked to, while the learner is still in the class.
+func (s *PostgresStore) AllRecoveries(ctx context.Context, v Viewer) ([]Recovery, error) {
+	rows, err := s.pool.Query(ctx, `SELECT r.id, r.session_id, r.student_id, p.full_name,
+		  COALESCE(NULLIF(isub.custom_name, ''), cs.name, 'General')::text, l.title, u.full_name, s.scheduled_start,
+		  r.summary, COALESCE(r.recording_url, s.replay_url), r.recovery_status, r.submitted_at, r.created_at
+		FROM live_sessions_missedsessionrecovery r
+		JOIN accounts_user p ON p.id = r.student_id
+		JOIN live_sessions_livesession s ON s.id = r.session_id
+		JOIN lessons_lesson l ON l.id = s.lesson_id
+		JOIN classes_class c ON c.id = l.parent_class_id
+		JOIN accounts_user u ON u.id = c.teacher_id
+		LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
+		LEFT JOIN curriculum_subject cs ON cs.id = isub.subject_id
+		WHERE c.institution_id = ANY($1::bigint[])
+		   OR (c.teacher_id = $2 AND c.institution_id = ANY($3::bigint[]))
+		   OR (r.student_id = ANY($4::bigint[]) AND l.access_mode <> 'draft' AND EXISTS (SELECT 1 FROM classes_classenrollment e
+		         WHERE e.enrolled_class_id = c.id AND e.status = 'active' AND e.student_id = r.student_id))
+		ORDER BY s.scheduled_start DESC NULLS LAST, p.full_name, r.id LIMIT $5`, v.Leaders, v.UserID, v.Teachers, v.Learners, maxRecoveries)
+	if err != nil {
+		return nil, fmt.Errorf("list every recovery: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Recovery, error) {
+		var r Recovery
+		err := row.Scan(&r.ID, &r.Session, &r.Student, &r.StudentName, &r.Subject, &r.Topic, &r.HostName, &r.SessionDate,
+			&r.Summary, &r.RecordingURL, &r.RecoveryStatus, &r.SubmittedAt, &r.CreatedAt)
+		return r, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read every recovery: %w", err)
+	}
+	return s.withTasks(ctx, out)
+}
+
+// Attended says whether a session has been held, and whether the learner came to at least three quarters of it, as the
+// teacher's register counts a full class. The latest mark decides; with none, the room they opened does. A mark that
+// kept no minutes is taken at its word.
+func (s *PostgresStore) Attended(ctx context.Context, sessionID, studentID int64, now time.Time) (held, came bool, err error) {
+	err = s.pool.QueryRow(ctx, `
+		WITH s AS (
+		  SELECT x.id, x.lesson_id, x.scheduled_start AS starts,
+		         COALESCE(x.ended_at, x.scheduled_start + make_interval(mins => x.duration_minutes)) AS ends
+		  FROM live_sessions_livesession x WHERE x.id = $1 AND x.status <> 'cancelled'
+		)
+		SELECT s.ends <= $3, COALESCE(
+		  (SELECT a.status IN ('present', 'late') AND r.status IS DISTINCT FROM 'partial'
+		            AND (a.duration_minutes = 0 OR a.duration_minutes * 60 >= 0.75 * extract(epoch FROM s.ends - s.starts))
+		   FROM lessons_lessonattendance a WHERE a.lesson_id = s.lesson_id AND a.student_id = $2 ORDER BY a.id DESC LIMIT 1),
+		  r.joined_at IS NOT NULL AND extract(epoch FROM LEAST(COALESCE(r.left_at, s.ends), s.ends) - GREATEST(r.joined_at, s.starts)) >= 0.75 * extract(epoch FROM s.ends - s.starts),
+		  false)
+		FROM s LEFT JOIN live_class_register r ON r.session_id = s.id AND r.student_id = $2
+		WHERE s.starts IS NOT NULL`, sessionID, studentID, now).Scan(&held, &came)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, false, nil
+	}
+	if err != nil {
+		return false, false, fmt.Errorf("learner %d's attendance of live class %d: %w", studentID, sessionID, err)
+	}
+	return held, came, nil
+}
+
 // Recovery returns a recovery and the id of its session.
 func (s *PostgresStore) Recovery(ctx context.Context, recoveryID int64) (Recovery, error) {
 	r, err := s.q.GetRecovery(ctx, recoveryID)
@@ -419,8 +512,15 @@ func toSession(r dbgen.GetVisibleLiveSessionRow) Session {
 		subject = "General"
 	}
 	start := optTime(r.ScheduledStart)
+	own := str(r.ReplayUrl)
+	replay := own
+	over := r.Status == "completed" || r.EndedAt.Valid ||
+		(r.Status != "cancelled" && start != nil && time.Now().After(start.Add(time.Duration(r.DurationMinutes)*time.Minute)))
+	if replay == nil && over && r.RecordingUrl != "" {
+		replay = &r.RecordingUrl
+	}
 	return Session{
-		ID: r.ID, MeetingLink: r.MeetingLink, ReplayURL: str(r.ReplayUrl), Provider: r.Provider,
+		ID: r.ID, MeetingLink: r.MeetingLink, ReplayURL: replay, ownReplay: own, Provider: r.Provider,
 		ProviderEventID: str(r.ProviderEventID), ScheduledStart: start, DurationMinutes: r.DurationMinutes,
 		Capacity: r.Capacity, EnrolledCount: r.EnrolledCount, Status: r.Status, ArtifactSyncStatus: r.ArtifactSyncStatus,
 		EndedAt: optTime(r.EndedAt), Lesson: r.LessonID, Title: r.Title, ShortTitle: r.ShortTitle, HostName: r.HostName, Subject: subject,

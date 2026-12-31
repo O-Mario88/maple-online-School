@@ -80,7 +80,7 @@ func (q *Queries) LockScreening(ctx context.Context, ref string) (LockScreeningR
 }
 
 const mapleApplicationDocuments = `-- name: MapleApplicationDocuments :many
-SELECT user_id, kind, file_name
+SELECT user_id, kind, file_name, (opened_at IS NOT NULL)::boolean AS opened
 FROM teacher_application_documents
 WHERE user_id = ANY($1::bigint[])
 ORDER BY user_id, created_at, id
@@ -90,6 +90,7 @@ type MapleApplicationDocumentsRow struct {
 	UserID   int64
 	Kind     string
 	FileName string
+	Opened   bool
 }
 
 func (q *Queries) MapleApplicationDocuments(ctx context.Context, users []int64) ([]MapleApplicationDocumentsRow, error) {
@@ -101,7 +102,12 @@ func (q *Queries) MapleApplicationDocuments(ctx context.Context, users []int64) 
 	items := []MapleApplicationDocumentsRow{}
 	for rows.Next() {
 		var i MapleApplicationDocumentsRow
-		if err := rows.Scan(&i.UserID, &i.Kind, &i.FileName); err != nil {
+		if err := rows.Scan(
+			&i.UserID,
+			&i.Kind,
+			&i.FileName,
+			&i.Opened,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -230,6 +230,8 @@ type OutcomeCoverage struct {
 	LearnersWithEvidence int64  `json:"learners_with_evidence"`
 	NeedsReview          bool   `json:"needs_review"`
 	Missing              bool   `json:"missing"`
+	// Covered is an outcome something teaches, something practises and something assesses.
+	Covered bool `json:"covered"`
 }
 
 // CoverageExemption is a kind marked not applicable, with who marked it and why.

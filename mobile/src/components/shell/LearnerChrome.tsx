@@ -1,12 +1,13 @@
 import { Image } from '@/components/picture';
 import { type Href, router, useGlobalSearchParams, usePathname } from 'expo-router';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { ShellContext, useShell } from '@/components/ui';
+import { PageEdges } from '@/components/ui/PageEdges';
+import { WindowArea } from '@/components/ui/WindowArea';
 import { Breakpoints } from '@/constants/theme';
 import { useOptionalAccess } from '@/lib/access/access-context';
 import { API_URL } from '@/lib/api/client';
@@ -437,20 +438,30 @@ function TopTabs({ portal }: { portal: Portal }) {
 /** The phone menu's More: the whole menu as a drawer from the left. */
 export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { portal } = usePortal();
+  const path = usePathname();
+  const openedOn = useRef(path);
+  // A link from outside the menu, such as a tapped notification, opens its page under it.
+  useEffect(() => {
+    if (openedOn.current === path) return;
+    openedOn.current = path;
+    if (open) onClose();
+  }, [path, open, onClose]);
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={s.drawerRoot}>
-        <SafeAreaView style={s.drawer} edges={['top', 'bottom', 'left']}>
-          <View style={s.drawerHead}>
-            <MapleLogo markStyle={s.leaf} />
-            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close menu">
-              <Icon name="close" size={22} color={C.ink} />
-            </Pressable>
-          </View>
-          <PortalNav portal={portal} rail={false} onNavigate={onClose} />
-        </SafeAreaView>
-        <Pressable style={s.flex} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close menu" />
-      </View>
+      <WindowArea>
+        <View style={s.drawerRoot}>
+          <PageEdges style={s.drawer} edges={['top', 'bottom', 'left']}>
+            <View style={s.drawerHead}>
+              <MapleLogo markStyle={s.leaf} />
+              <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close menu">
+                <Icon name="close" size={22} color={C.ink} />
+              </Pressable>
+            </View>
+            <PortalNav portal={portal} rail={false} onNavigate={onClose} />
+          </PageEdges>
+          <Pressable style={s.flex} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close menu" />
+        </View>
+      </WindowArea>
     </Modal>
   );
 }

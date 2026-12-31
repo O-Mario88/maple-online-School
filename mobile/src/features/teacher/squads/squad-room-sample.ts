@@ -2,7 +2,7 @@
 import type { mock } from '@/mock';
 
 import { type NewSquad, type RosterLearner, USUAL_SIZE } from './squad-forms';
-import type { Resource, RoomMember, RoomMessage, SquadRoom, TookPart } from './squad-room';
+import { daysOn, type Resource, type RoomMember, type RoomMessage, type SquadRoom, type TookPart } from './squad-room';
 import type { Squad } from './squads-page';
 
 type Sample = typeof mock.teacher.studySquads;
@@ -38,8 +38,14 @@ function drawnRoom(sample: Sample, squad: Sample['squads'][number], r: RoomSampl
     const own = parts.filter((x) => x.by.name === p.name);
     return { messages: r.said.filter((m) => m.by === p.key && !m.held).length, partsDone: own.filter((x) => x.evidence !== '').length, partsGiven: own.length };
   };
+  const asks = (r.asking ?? []).flatMap((x, i) => {
+    const who = sample.members.find((p) => p.key === x.by);
+    return who ? [{ id: i + 1, learner: who.id, name: who.name, face: who.face, asked: `today, ${x.time}` }] : [];
+  });
   return {
     squad: squad.id,
+    invited: [],
+    asking: asks,
     settings: { name: squad.name, description: r.description, objective: r.objective, max: USUAL_SIZE, start: r.start, end: r.end, coModerator: r.coModerator, rules: sample.roster.rules, attachments: true, video: true, groupWork: true },
     outcomes: r.outcomes,
     members: people.map((p) => ({ id: p.id, name: p.name, face: p.face, role: r.roles[p.key] ?? '', mutedUntil: '' })),
@@ -58,10 +64,15 @@ export const sampleRooms = (sample: Sample): Rooms => Object.fromEntries(sample.
 
 const joined = (l: RosterLearner): RoomMember => ({ id: l.id, name: l.name, face: l.face, role: '', mutedUntil: '' });
 
+/** The room once a request to join is answered. */
+export const withoutAsk = (r: SquadRoom, id: number): SquadRoom => ({ ...r, asking: r.asking.filter((a) => a.id !== id) });
+
 /** The room of a squad made on the page: nothing said, given or assessed yet. */
 export function newRoom(sample: Sample, squad: Squad, learners: readonly RosterLearner[], made?: NewSquad): SquadRoom {
   return {
     squad: squad.id,
+    invited: [],
+    asking: [],
     settings: {
       name: squad.name,
       description: made?.description ?? '',
@@ -100,7 +111,5 @@ export const withResource = (r: SquadRoom, given: Resource): SquadRoom => (r.res
 
 /** The day so many days on, YYYY-MM-DD: a mute lasts its whole days after today, as the Go API counts them. */
 export function lastDay(today: string, days: number): string {
-  if (days <= 0) return '';
-  const [y, m, d] = today.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+  return days <= 0 ? '' : daysOn(today, days);
 }

@@ -6,6 +6,7 @@ package studyrecs
 
 import (
 	"errors"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -17,6 +18,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/idempotency"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerview"
+	"github.com/O-Mario88/maple-online-School/api/internal/nextsteps"
 )
 
 const (
@@ -36,11 +38,18 @@ type Handler struct {
 	pool        *pgxpool.Pool
 	ranker      *Ranker
 	requireUser func(http.Handler) http.Handler
+	suggest     nextsteps.Reader
 }
 
 // NewHandler serves study recommendations from pool, ranking plans with ranker.
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler, ranker *Ranker) *Handler {
 	return &Handler{store: &Store{pool: pool}, pool: pool, ranker: ranker, requireUser: requireUser}
+}
+
+// WithSuggestions adds what the learner's own marked work and practice suggest to the study teachers set.
+func (h *Handler) WithSuggestions(read nextsteps.Reader) *Handler {
+	h.suggest = read
+	return h
 }
 
 // Mount adds the routes.
@@ -195,7 +204,15 @@ func (h *Handler) plan(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	out, err := h.store.Plan(r.Context(), h.ranker, u.ID)
+	var suggested []nextsteps.Step
+	if h.suggest != nil {
+		var err error
+		if suggested, err = h.suggest(r.Context(), learnerview.View{Learner: u}); err != nil {
+			// What a teacher set still stands without them.
+			slog.ErrorContext(r.Context(), "study plan: suggestions", "learner", u.ID, "err", err)
+		}
+	}
+	out, err := h.store.Plan(r.Context(), h.ranker, u.ID, suggested)
 	if err != nil {
 		fail(w, err)
 		return

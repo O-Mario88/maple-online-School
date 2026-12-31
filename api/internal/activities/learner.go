@@ -17,10 +17,14 @@ type Place struct {
 	Subject    int64
 	// Class is the learner's class the subject is read through; 0 for a subject no class of theirs covers.
 	Class int64
+	// Address is the subject's address in the API, ending in "/", which its files open under.
+	Address string
+	// Reading is a request that changes nothing, which opens a learner's own work after they have left where it was set.
+	Reading bool
 }
 
-func (s *store) learnerSchools(ctx context.Context, learner int64) ([]int64, error) {
-	ids, err := dbgen.New(s.pool).LearnerSchoolIDs(ctx, learner)
+func learnerSchools(ctx context.Context, q *dbgen.Queries, learner int64) ([]int64, error) {
+	ids, err := q.LearnerSchoolIDs(ctx, learner)
 	if err != nil {
 		return nil, fmt.Errorf("learner schools: %w", err)
 	}
@@ -30,9 +34,13 @@ func (s *store) learnerSchools(ctx context.Context, learner int64) ([]int64, err
 // workKinds are the kinds a learner works on alone through the activity endpoints; a project has its own.
 var workKinds = []string{KindIntegration, KindPractical}
 
+// followedKinds are the kinds of work a learner may be checked on afterwards, alone: a project too, where a strong group
+// answer says little of what one member can do.
+var followedKinds = []string{KindIntegration, KindPractical, KindProject}
+
 // forSubject is the subject's activities of a kind the learner may see, with their status in each.
 func (s *store) forSubject(ctx context.Context, p Place, kind string) ([]Summary, error) {
-	schools, err := s.learnerSchools(ctx, p.Learner)
+	schools, err := learnerSchools(ctx, dbgen.New(s.pool), p.Learner)
 	if err != nil {
 		return nil, err
 	}
@@ -50,13 +58,13 @@ func (s *store) forSubject(ctx context.Context, p Place, kind string) ([]Summary
 }
 
 // mayOpen says whether the learner may open the activity, of one of these kinds, in this subject.
-func (s *store) mayOpen(ctx context.Context, q *dbgen.Queries, p Place, id int64, kinds ...string) error {
-	schools, err := s.learnerSchools(ctx, p.Learner)
+func mayOpen(ctx context.Context, q *dbgen.Queries, p Place, id int64, kinds ...string) error {
+	schools, err := learnerSchools(ctx, q, p.Learner)
 	if err != nil {
 		return err
 	}
 	ok, err := q.LearnerMayOpen(ctx, dbgen.LearnerMayOpenParams{ID: id, Kinds: kinds, ClassLevelID: p.ClassLevel, SubjectID: p.Subject,
-		LearnerID: p.Learner, Schools: schools})
+		LearnerID: p.Learner, Schools: schools, Reading: p.Reading})
 	if err != nil {
 		return fmt.Errorf("learner may open: %w", err)
 	}
@@ -105,6 +113,7 @@ func (s *store) view(ctx context.Context, q *dbgen.Queries, p Place, id int64) (
 	if err != nil {
 		return LearnerView{}, err
 	}
+	work = work.openedAt(func(file int64) string { return p.filePath(id, file) })
 	out.Attempt = &work
 	if row.Status == followUpAssessed {
 		if out.FollowUpPlan, err = learnerPlan(ctx, q, row.ID); err != nil {
@@ -116,7 +125,7 @@ func (s *store) view(ctx context.Context, q *dbgen.Queries, p Place, id int64) (
 
 func (s *store) open(ctx context.Context, p Place, id int64) (LearnerView, error) {
 	q := dbgen.New(s.pool)
-	if err := s.mayOpen(ctx, q, p, id, workKinds...); err != nil {
+	if err := mayOpen(ctx, q, p, id, workKinds...); err != nil {
 		return LearnerView{}, err
 	}
 	return s.view(ctx, q, p, id)
@@ -127,7 +136,7 @@ func (s *store) change(ctx context.Context, p Place, id int64, fn func(q *dbgen.
 	var out LearnerView
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if err := s.mayOpen(ctx, q, p, id, workKinds...); err != nil {
+		if err := mayOpen(ctx, q, p, id, workKinds...); err != nil {
 			return err
 		}
 		a, err := loadActivity(ctx, q, id)
@@ -218,6 +227,9 @@ func stepsOf(in *AttemptInput, a Activity, stored dbgen.ActivityAttempt) ([]byte
 	if err != nil {
 		return nil, err
 	}
+	if w.Solve.References, err = checkReferences(in.Work.Solve.References, a.Reading); err != nil {
+		return nil, err
+	}
 	understanding, plan, response := workText(w, a.Tasks)
 	in.Understanding, in.Plan, in.Response = &understanding, plan, response
 	return marshal(w)
@@ -238,10 +250,13 @@ func (s *store) submit(ctx context.Context, p Place, id int64) (LearnerView, err
 		if saved.Work != nil {
 			var g *Guidance
 			if g, err = loadGuidance(ctx, q, work.GuidanceID); err == nil {
-				err = workReady(*saved.Work, g)
+				err = workReady(*saved.Work, g, saved.Files)
 			}
 		} else {
 			err = ReadyToSubmit(AttemptInput{Evidence: saved.Evidence}, a.EvidenceKinds)
+		}
+		if err == nil {
+			err = reportReady(saved.Work, a.Reading)
 		}
 		if err != nil {
 			return err
@@ -252,11 +267,14 @@ func (s *store) submit(ctx context.Context, p Place, id int64) (LearnerView, err
 		if err := q.KeepSubmission(ctx, work.ID); err != nil {
 			return fmt.Errorf("keep the hand-in: %w", err)
 		}
+		if err := q.KeepSubmissionFiles(ctx, work.ID); err != nil {
+			return fmt.Errorf("keep the hand-in's files: %w", err)
+		}
 		// A follow-up's task handed in completes the follow-up, late if its window has passed.
 		if err := q.CompleteFollowUp(ctx, dbgen.CompleteFollowUpParams{AttemptID: int8Of(work.ID), LearnerID: p.Learner, ActivityID: id}); err != nil {
 			return fmt.Errorf("complete follow-up: %w", err)
 		}
-		return nil
+		return tellHandedIn(ctx, q, work.ID, "Handed in: ", " handed in this work.")
 	})
 }
 
@@ -265,7 +283,7 @@ func (s *store) reflect(ctx context.Context, p Place, id int64, text string) (Le
 	var out LearnerView
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if err := s.mayOpen(ctx, q, p, id, workKinds...); err != nil {
+		if err := mayOpen(ctx, q, p, id, workKinds...); err != nil {
 			return err
 		}
 		if err := saveReflection(ctx, q, id, p.Learner, text); err != nil {

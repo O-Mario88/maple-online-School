@@ -7,10 +7,13 @@ import {
   dueInDays,
   generateRubricFor,
   learnersReached,
+  lineMarks,
   publishedLine,
   startingChoice,
   normalizeRubricWeights,
   totalRubricWeight,
+  weightOfMarks,
+  withOutcomes,
 } from './assignment-builder-data';
 
 const cls = (kind: AssignableClass['kind'], id: number, learnerIds: number[]): AssignableClass => ({ kind, id, title: `${kind} ${id}`, detail: 'Term 3 (2026)', learnerIds });
@@ -146,4 +149,12 @@ describe('assignment-builder-data', () => {
     expect(dueInDays(7, '23:59', now)).toBe(computeDueDate('one_week', '23:59', now));
     expect(dueInDays(3, '17:00', now)).toBe(computeDueDate('three_days', '17:00', now));
   });
+});
+
+it('gives a line its marks and drops an outcome the work is no longer set on', () => {
+  expect(weightOfMarks(8, 20)).toBe(40);
+  expect(lineMarks(weightOfMarks(7, 30), 30)).toBe(7);
+  const rows = [{ id: 'a', criteria: 'A', description: '', weight: 100, levels: 4 as const, outcome_id: 5 }];
+  expect(withOutcomes(rows, [5])[0].outcome_id).toBe(5);
+  expect(withOutcomes(rows, [6])[0].outcome_id).toBeUndefined();
 });

@@ -27,6 +27,8 @@ export interface MarkedActions {
   /** Writes to the teacher and gives the conversation, when there is one to open. */
   readonly message: (body: string) => Promise<number | null>;
   readonly download: () => Promise<void>;
+  /** Keeps the learner's look back, apart from the marked work. */
+  readonly reflect: (reflection: string) => Promise<void>;
 }
 
 export type MarkedTab = 'overview' | 'detail' | 'pages' | 'media' | 'practice';

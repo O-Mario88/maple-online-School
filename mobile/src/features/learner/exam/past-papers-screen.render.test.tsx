@@ -7,6 +7,7 @@
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ShellContext } from '@/components/ui/screen';
@@ -31,9 +32,11 @@ const mockPaper = (id: number, exam: string, subject: string, year: number, pape
   marks: 40,
   saved,
   label: 'unclassified',
+  source: '',
+  permitted_use: 'unrecorded',
 });
 
-const attempt = (id: number, paperId: number, title: string, percent: number, completed: boolean, at: string) => ({ id, paper_id: paperId, title, answered: 40, correct: 30, total: 40, percent, completed, at });
+const attempt = (id: number, paperId: number, title: string, percent: number, completed: boolean, at: string) => ({ id, paper_id: paperId, mode: 'practice' as const, title, answered: 40, correct: 30, total: 40, percent, completed, at, score: 30, out_of: 40, written: 0, to_mark: false, withdrawn: false, withdrawn_at: null });
 const RECORD: ApiRecord = {
   saved: 1,
   sessions: 3,
@@ -52,13 +55,21 @@ const mockPush = jest.fn();
 const mockSave = jest.fn();
 
 jest.mock('@/lib/mock', () => ({ mockData: () => null }));
+let mockUploaded: components['schemas']['SchoolPaper'][] = [];
+const mockSaveUploaded = jest.fn();
+const mockLink = jest.fn();
 jest.mock('@/lib/learning/queries', () => ({
+  useSchoolPapers: () => ({ data: mockUploaded, error: null }),
+  useSaveSchoolPaper: () => ({ mutate: mockSaveUploaded }),
+  schoolPaperLink: (id: number) => mockLink(id),
   usePracticePapers: () => mockPapers,
   usePracticeRecord: () => mockRecord,
   useSavePracticePaper: () => ({ mutate: mockSave, isPending: false, error: null }),
 }));
+let mockQuery: { subject?: string } = {};
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
+  useLocalSearchParams: () => mockQuery,
   router: { push: (...args: unknown[]) => mockPush(...args), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
 }));
 
@@ -68,6 +79,57 @@ import PastPapersScreen from '@/app/(app)/learn/past-papers';
 const frame = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 const draw = (wrap: (page: ReactNode) => ReactNode = (page) => page) => render(<SafeAreaProvider initialMetrics={frame}>{wrap(<PastPapersScreen />)}</SafeAreaProvider>);
 const desktop = (page: ReactNode) => <ShellContext.Provider value={{ inShell: true, wide: true, contentWidth: 1400 }}>{page}</ShellContext.Provider>;
+
+describe('a paper the learner’s teacher uploaded', () => {
+  beforeEach(() => {
+    mockPush.mockClear();
+    mockPapers = { data: [mockPaper(7, 'UCE', 'Mathematics', 2023)], isPending: false, error: null };
+    mockUploaded = [{ id: 7, kind: 'mock', exam: 'Mock', board: 'School', subject_name: 'Physics', level: 'S4', year: 2025, paper: 'Paper 2', minutes: 90, marks: 80, school: 'Maple Practice School', teacher: 'Tessa Auma', added_at: '2026-12-31T08:00:00Z', file: 'PDF', saved: false }];
+  });
+  afterEach(() => {
+    mockUploaded = [];
+  });
+
+  it('is listed with the rest as its teacher’s, and opens its file instead of the exam simulator', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    mockLink.mockResolvedValue('http://api.test/file?sig=1');
+    await draw();
+    expect(screen.getByText('Mock Physics 2025')).toBeTruthy();
+    expect(screen.getByText('From Tessa Auma')).toBeTruthy();
+    expect(screen.getAllByText('Start Practice')).toHaveLength(1);
+    await fireEvent.press(screen.getByText('Open Paper'));
+    expect(mockLink).toHaveBeenCalledWith(7);
+    expect(open).toHaveBeenCalledWith('http://api.test/file?sig=1');
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('is saved on its own, never as Maple’s paper of the same number', async () => {
+    mockSave.mockClear();
+    await draw();
+    await fireEvent.press(screen.getByLabelText('Save Mock Physics 2025'));
+    expect(mockSaveUploaded.mock.calls[0][0]).toEqual({ id: 7, on: true });
+    expect(mockSave).not.toHaveBeenCalled();
+  });
+});
+
+describe('past papers asked for by subject', () => {
+  beforeEach(() => {
+    mockPapers = { data: [mockPaper(7, 'UCE', 'Mathematics', 2023), mockPaper(8, 'UCE', 'Physics', 2022)], isPending: false, error: null };
+  });
+  afterEach(() => {
+    mockQuery = {};
+  });
+
+  it('lists that subject’s papers, and every paper when it has none', async () => {
+    mockQuery = { subject: 'Physics' };
+    const { unmount } = await draw();
+    expect(screen.getAllByText('Start Practice')).toHaveLength(1);
+    await unmount();
+    mockQuery = { subject: 'Agriculture' };
+    await draw();
+    expect(screen.getAllByText('Start Practice')).toHaveLength(2);
+  });
+});
 
 describe('past papers on a phone', () => {
   beforeEach(() => {
@@ -86,6 +148,15 @@ describe('past papers on a phone', () => {
     expect(screen.getByText('Past Papers')).toBeTruthy();
     expect(screen.getByText('Real exam papers, marked as you go.')).toBeTruthy();
     expect(screen.getByText('Mark schemes')).toBeTruthy();
+  });
+
+  it("does not call the papers real where some are samples or Maple's own", async () => {
+    mockPapers = { ...mockPapers, data: [{ ...mockPaper(7, 'UCE', 'Mathematics', 2023), label: 'sample' }] };
+    await draw();
+    expect(screen.getByText('Exam-style papers, marked as you go.')).toBeTruthy();
+    expect(screen.queryByText('Real exam papers, marked as you go.')).toBeNull();
+    expect(screen.getAllByText('Maple practice').length).toBeGreaterThan(0);
+    expect(screen.queryByText('UNEB')).toBeNull();
   });
 
   it('shows each paper with its subject, board, year, and labelled paper, time and marks, and no downloads', async () => {
@@ -134,10 +205,8 @@ describe('past papers on a phone', () => {
     expect(screen.getByRole('button', { name: 'Practice History 3 sessions' })).toBeTruthy();
     expect(screen.getByText('Recent Practice')).toBeTruthy();
     expect(screen.getByText('UCE Mathematics 2023 – P1')).toBeTruthy();
-    expect(screen.getByText('76%')).toBeTruthy();
-    expect(screen.getByText('42%')).toBeTruthy();
-    expect(screen.getByText(/^Completed/)).toBeTruthy();
-    expect(screen.getByText(/^In progress/)).toBeTruthy();
+    expect(screen.getByText(/^Finished 24 Mar, .* · 30 of 40$/)).toBeTruthy();
+    expect(screen.getByText(/^In progress · 23 Mar, /)).toBeTruthy();
     expect(screen.getByText('68%')).toBeTruthy();
     expect(screen.getByText('Past paper performance (last 2)')).toBeTruthy();
   });
@@ -145,10 +214,22 @@ describe('past papers on a phone', () => {
   it('lists every attempt in Practice History, and opens a paper again from Recent Practice', async () => {
     await draw();
     await fireEvent.press(screen.getByRole('button', { name: /Practice History/ }));
-    expect(screen.getByText('60%')).toBeTruthy();
+    expect(screen.getByText(/^Finished 20 Mar, /)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
-    await fireEvent.press(screen.getByRole('link', { name: /UCE Physics 2022 – P1, In progress/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue: UCE Physics 2022 – P1' }));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/paper', params: { id: '8' } });
+  });
+
+  // Acceptance audit A45: a finished paper only offered a new sitting, and a withdrawn one said there was no such paper.
+  it('opens the answers of a finished paper, and of one Maple has withdrawn', async () => {
+    const [done, left] = RECORD.attempts;
+    mockRecord = { data: { ...RECORD, attempts: [done, { ...left, withdrawn: true, withdrawn_at: '2026-03-29T09:00:00Z' }] }, isPending: false, error: null };
+    await draw();
+    expect(screen.getByText('Withdrawn by Maple on 29 Mar. Your answers are kept.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'See Answers: UCE Mathematics 2023 – P1' }));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/learn/paper', params: { id: '7', attempt: '3' } });
+    await fireEvent.press(screen.getByRole('button', { name: 'See Answers: UCE Physics 2022 – P1' }));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/learn/paper', params: { id: '8', attempt: '2' } });
   });
 
   it('leaves out recent practice and progress before the first attempt', async () => {

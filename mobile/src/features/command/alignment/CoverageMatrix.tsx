@@ -89,7 +89,7 @@ function TopicCard({ topic, onOpen }: { topic: TopicCoverage; onOpen: (c: Covera
       {topic.constructs ? <Row icon="target" title="End-of-cycle assessment" detail={constructsLine(topic.constructs)} /> : null}
       <Grid min={150}>
         {topic.cells.map((c) => (
-          <CellTile key={c.kind} cell={c} onPress={() => onOpen(c)} />
+          <CellTile key={c.kind} cell={c} topic={topic.name} onPress={() => onOpen(c)} />
         ))}
       </Grid>
       <View style={styles.outcomes}>
@@ -112,13 +112,13 @@ function TopicCard({ topic, onOpen }: { topic: TopicCoverage; onOpen: (c: Covera
   );
 }
 
-function CellTile({ cell, onPress }: { cell: CoverageCell; onPress: () => void }) {
+function CellTile({ cell, topic, onPress }: { cell: CoverageCell; topic: string; onPress: () => void }) {
   const { styles: s } = useStyles(makeStyles);
   const detail = cellDetail(cell);
   return (
     <Tap
       onPress={onPress}
-      label={`${KIND_LABELS[cell.kind]}: ${STATUS_LABELS[cell.status]}${detail ? `, ${detail}` : ''}`}
+      label={`${KIND_LABELS[cell.kind]} ${STATUS_LABELS[cell.status]}${detail ? ` ${detail}` : ''}, ${topic}`}
       hint="Explains the status and can mark it not applicable"
       style={s.tile}
       hoverStyle={s.tileHover}>

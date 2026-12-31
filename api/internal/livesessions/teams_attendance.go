@@ -63,8 +63,9 @@ func (h *Handler) SyncTeamsAttendance(ctx context.Context, now time.Time) (int, 
 	return done, nil
 }
 
-// RunTeamsSync fills Teams classes' registers and saves their recordings every so often until ctx ends.
-func (h *Handler) RunTeamsSync(ctx context.Context, every time.Duration) {
+// RunAfterClass does what is due once live classes have ended, every so often until ctx ends: it fills Teams classes'
+// registers, keeps who came to each class and saves Teams' recordings.
+func (h *Handler) RunAfterClass(ctx context.Context, every time.Duration) {
 	tick := time.NewTicker(every)
 	defer tick.Stop()
 	for {
@@ -77,6 +78,7 @@ func (h *Handler) RunTeamsSync(ctx context.Context, every time.Duration) {
 			} else if n > 0 {
 				slog.InfoContext(ctx, "teams registers filled", "classes", n)
 			}
+			h.keepAttendance(ctx, time.Now())
 			if n, err := h.SyncTeamsRecordings(ctx, time.Now()); err != nil {
 				slog.ErrorContext(ctx, "teams recordings sync", "err", err)
 			} else if n > 0 {

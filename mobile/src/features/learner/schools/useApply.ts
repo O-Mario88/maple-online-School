@@ -55,13 +55,14 @@ export function useApply(network: Net, school: SchoolCard, actions?: ApplyAction
   const net: Net = { ...network, apply: formFor(network.apply, school) };
   if (net.apply.draft) seedApplication(net.apply.draft.schoolId, net.apply.draft.form, net.apply.draft.step);
   const saved = useApplications()[school.id];
-  const sentOnMaple = net.applications.some((x) => x.schoolId === school.id && x.submitted);
+  const onMaple = net.applications.find((x) => x.schoolId === school.id);
+  const sentOnMaple = !!onMaple?.submitted;
   const [form, setForm] = useState<ApplicationForm>(saved?.form ?? blankForm(net.apply.programs[0] ?? ''));
   const [step, setStep] = useState<StepKey>(saved?.step ?? 'applicant');
   const [submitted, setSubmitted] = useState(saved?.submitted || sentOnMaple);
   const [sending, setSending] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
-  const started = useRef(net.applications.some((x) => x.schoolId === school.id));
+  const started = useRef(!!onMaple);
   const today = todayISO();
   const docs = net.apply.documents.map((d) => d.id);
   const progress = progressOf(form, docs, today, submitted);
@@ -164,8 +165,9 @@ export function useApply(network: Net, school: SchoolCard, actions?: ApplyAction
       persist();
       router.push(`/learn/schools?profile=${school.id}` as Href);
     },
-    /** A reference the learner can quote to the school. */
-    reference: `MAPLE-${school.id.slice(0, 3).toUpperCase()}-${today.replace(/-/g, '')}`,
+    /** What the school calls it too, and its decision so far. A design build has no Maple to number it. */
+    reference: actions ? onMaple?.reference : `MAPLE-${school.id.slice(0, 3).toUpperCase()}-${today.replace(/-/g, '')}`,
+    status: onMaple?.status,
   };
 }
 

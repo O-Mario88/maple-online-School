@@ -775,6 +775,19 @@ export const s = StyleSheet.create({
     fontWeight: '600',
     color: INK,
   },
+  tabNote: {
+    fontSize: 9,
+    lineHeight: 13,
+    color: BODY,
+  },
+  versionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: LINE,
+  },
   tagsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',

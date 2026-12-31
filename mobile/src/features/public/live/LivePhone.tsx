@@ -62,7 +62,7 @@ export function LivePhone({ s, onRegister = register }: { s: Session; onRegister
   return (
     <View style={styles.flex}>
       <TopBar canSave={s.canSave !== false} />
-      <ScrollView contentContainerStyle={{ paddingBottom: REGISTER_BAR + insets.bottom + 16 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingBottom: REGISTER_BAR + insets.bottom + 16 }}>
         <View style={styles.hero}>
           <Image source={s.photo} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="right" accessibilityLabel="The teacher at a whiteboard of key exam strategies" />
           <View style={styles.badge}>

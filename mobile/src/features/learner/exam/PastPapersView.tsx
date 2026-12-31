@@ -15,6 +15,7 @@ import { PageScroll } from '@/components/shell/PageScroll';
 import { Chip, ChipRow, EmptyState, ErrorText, IconButton, ModeButton, Screen, SearchField, Tap, useShell } from '@/components/ui';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { PAPER_LABEL_NAMES } from '@/lib/curriculum/alignment';
 import type { IconName } from '@/lib/icons';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 
@@ -35,7 +36,7 @@ const SEARCH = 'Search by subject, year or paper';
 const RAIL_WIDTH = 340;
 const MENU_HEIGHT = 44;
 
-const openPaper = (r: PastPaperRow) => router.push({ pathname: '/learn/paper', params: { id: r.id } });
+const startPaper = (r: PastPaperRow) => router.push({ pathname: '/learn/paper', params: { id: r.id } });
 
 /** The page's frame: on a desktop the Library side menu runs down the left beside the page's scroll. */
 export function PastPapersFrame({ children }: { children: ReactNode }) {
@@ -58,14 +59,19 @@ interface ViewProps {
   /** The learner's own record; absent while it loads or when it could not. */
   record?: PracticeRecord;
   onSave: (row: PastPaperRow) => void;
-  /** Why the last save did not go through. */
+  /** Opens the file of a paper a teacher uploaded. */
+  onRead?: (row: PastPaperRow) => void;
+  /** Why the last save, or opening a paper, did not go through. */
   saveError?: string | null;
+  /** The subject whose papers were asked for; one with no papers leaves every paper listed. */
+  subject?: string;
 }
 
-export function PastPapersView({ rows, status, record, onSave, saveError }: ViewProps) {
+export function PastPapersView({ rows, status, record, onSave, onRead, saveError, subject }: ViewProps) {
   const { wide } = useShell();
   const [tip, setTip] = useState(true);
-  const [f, setF] = useState<PaperFilters>(ALL_FILTERS);
+  const [picked, setF] = useState<PaperFilters>({ ...ALL_FILTERS, subject: subject ?? null });
+  const f = picked.subject === null || rows.some((r) => r.subject === picked.subject) ? picked : { ...picked, subject: null };
   const toggleSaved = () => setF((was) => ({ ...was, saved: !was.saved }));
   const saved = rows.filter((r) => r.saved).length;
   const listed = status === undefined;
@@ -75,7 +81,7 @@ export function PastPapersView({ rows, status, record, onSave, saveError }: View
       {wide ? <Crumbs /> : null}
       <View style={styles.columns}>
         <View style={styles.main}>
-          <PastPapersHero wide={wide} />
+          <PastPapersHero wide={wide} ownToo={rows.some((r) => r.kind === PAPER_LABEL_NAMES.sample || r.kind === PAPER_LABEL_NAMES.maple_practice)} />
           <View style={styles.mode}>
             <ModeButton />
             {listed ? (
@@ -86,7 +92,7 @@ export function PastPapersView({ rows, status, record, onSave, saveError }: View
             ) : null}
           </View>
           {saveError ? <ErrorText message={saveError} /> : null}
-          {status ?? <Papers rows={rows} wide={wide} f={f} setF={setF} onSave={onSave} />}
+          {status ?? <Papers rows={rows} wide={wide} f={f} setF={setF} onSave={onSave} onRead={onRead} />}
           {wide ? null : recordCards}
         </View>
         {wide ? (
@@ -121,15 +127,17 @@ interface PapersProps {
   f: PaperFilters;
   setF: (update: (was: PaperFilters) => PaperFilters) => void;
   onSave: (row: PastPaperRow) => void;
+  onRead?: (row: PastPaperRow) => void;
 }
 
-function Papers({ rows, wide, f, setF, onSave }: PapersProps) {
+function Papers({ rows, wide, f, setF, onSave, onRead }: PapersProps) {
   const [menu, setMenu] = useState<FilterKey | 'all' | null>(null);
   const options = useMemo(() => filterOptions(rows), [rows]);
   const shown = useMemo(() => filterRows(rows, f), [rows, f]);
   const choices: Record<FilterKey, string[]> = { subject: options.subjects, year: options.years.map(String), paper: options.papers, board: options.boards };
   const choose = (key: FilterKey, value: string | null) => setF((was) => ({ ...was, [key]: key === 'year' && value !== null ? Number(value) : value }));
   const reset = () => setF((was) => ({ ...ALL_FILTERS, exam: was.exam }));
+  const openPaper = (r: PastPaperRow) => (r.uploaded !== undefined && onRead ? onRead(r) : startPaper(r));
   const narrowed = MENUS.some((m) => f[m.key] !== null);
   const open = MENUS.find((m) => m.key === menu);
 

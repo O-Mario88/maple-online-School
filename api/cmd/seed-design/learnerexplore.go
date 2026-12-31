@@ -25,6 +25,15 @@ const reviewsPerCourse = 10
 // exploreKinds maps the design's kinds to the catalogue's.
 var exploreKinds = map[string]string{"Subjects": "course", "Past Papers": "paper", "Live Classes": "live", "Practice": "practice"}
 
+// renamedExploreItems are the sample papers that once carried the examination board's name, old address to new: they are
+// Maple's own practice, so a database that holds one renames it and keeps its learners' progress and reviews.
+var renamedExploreItems = map[string]string{
+	"uneb-uce-chemistry-past-papers-cbc-constructs": "uce-chemistry-practice-papers-cbc-constructs",
+	"uneb-uce-physics-past-papers-2015-2025":        "uce-physics-practice-papers-by-maple",
+	"uneb-uce-biology-past-papers-2015-2025":        "uce-biology-practice-papers-by-maple",
+	"uneb-ple-mathematics-past-papers-2018-2025":    "ple-mathematics-practice-papers-by-maple",
+}
+
 type sampleExploreCourse struct {
 	Title      string   `json:"title"`
 	Kind       string   `json:"kind"`
@@ -202,7 +211,24 @@ func seedLearnerExplore(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 	return len(e.items), nil
 }
 
+// renameExploreItems moves each renamed paper to its new address, or takes the old one off Explore where both are stored.
+func renameExploreItems(ctx context.Context, tx pgx.Tx) error {
+	for before, after := range renamedExploreItems {
+		if _, err := tx.Exec(ctx, `UPDATE catalogue_items SET slug = $2
+			WHERE slug = $1 AND NOT EXISTS (SELECT 1 FROM catalogue_items n WHERE n.slug = $2)`, before, after); err != nil {
+			return fmt.Errorf("rename the Explore item %s: %w", before, err)
+		}
+		if _, err := tx.Exec(ctx, `UPDATE catalogue_items SET published = false WHERE slug = $1`, before); err != nil {
+			return fmt.Errorf("take the Explore item %s off: %w", before, err)
+		}
+	}
+	return nil
+}
+
 func storeExploreItems(ctx context.Context, tx pgx.Tx, items []exploreItem, learner int64) error {
+	if err := renameExploreItems(ctx, tx); err != nil {
+		return err
+	}
 	reviewers, err := exploreReviewers(ctx, tx, learner)
 	if err != nil {
 		return err

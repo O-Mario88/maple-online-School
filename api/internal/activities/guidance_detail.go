@@ -141,12 +141,14 @@ func checkFormGuidance(in ActivityInput) (*GuidanceInput, error) {
 // fill puts a version's detail on the guidance a learner reads. Guidance written without one offers every strategy
 // and check and needs what work always needed: what is asked, and an answer to each task.
 func (g *Guidance) fill(d *GuidanceDetail) {
+	defer g.clearForExam()
 	g.Strategies, g.Checks, g.TaskPrompts = keysOf(workStrategies), keysOf(workChecks), []string{}
 	if d == nil {
 		for i := range g.Steps {
 			s := &g.Steps[i]
 			s.Prompts = nonBlank([]string{s.Prompt})
 			s.Required = s.Key == "understand" || s.Key == "solve"
+			s.Photos = s.Required
 		}
 		return
 	}
@@ -156,6 +158,17 @@ func (g *Guidance) fill(d *GuidanceDetail) {
 		s, written := &g.Steps[i], d.Steps[g.Steps[i].Key]
 		s.Prompts, s.Required, s.Photos = written.Prompts, written.Required, written.Photos
 		s.Prompt, s.Availability = strings.Join(written.Prompts, " "), availableAlways
+	}
+}
+
+// clearForExam takes every hint off work done under exam conditions: no prompts, no strategies to pick from, no checklist.
+func (g *Guidance) clearForExam() {
+	if g.Mode != ModeExam {
+		return
+	}
+	g.Strategies, g.Checks, g.TaskPrompts, g.ExplainStrategy = []string{}, []string{}, []string{}, false
+	for i := range g.Steps {
+		g.Steps[i].Prompt, g.Steps[i].Prompts = "", []string{}
 	}
 }
 
@@ -169,8 +182,8 @@ func planned(w Work) bool {
 
 // workReady says what step-by-step work still needs before it is handed in: an answer to each task, and a response
 // to each step the teacher marked. Work with no guidance needs what is asked and the answers. The answers are the
-// evidence, so no other is asked for.
-func workReady(w Work, g *Guidance) error {
+// evidence, so no other is asked for; a task shown on an attached page is answered there.
+func workReady(w Work, g *Guidance, files []WorkFile) error {
 	if w.Understand.Task == "" && (g == nil || g.needs("understand")) {
 		return bad("Say what you are being asked to do before you hand in.")
 	}
@@ -183,7 +196,8 @@ func workReady(w Work, g *Guidance) error {
 		}
 	}
 	for i, a := range w.Solve.Answers {
-		if a == "" {
+		place := fmt.Sprintf("%s:%d", placeTask, i+1)
+		if a == "" && !slices.ContainsFunc(files, func(f WorkFile) bool { return f.Place == place }) {
 			return bad("Add your answer to task %d before you hand in.", i+1)
 		}
 	}

@@ -5,6 +5,8 @@
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
 
+import type { YearMove, YearMoveInput } from './year-move';
+
 export type Structure = components['schemas']['AcademicStructure'];
 export type StructureSubject = Structure['subjects'][number];
 export type StructureStream = Structure['streams'][number];
@@ -79,11 +81,11 @@ export function termProgress(start: string, end: string, today: Date): number {
 }
 
 /** A term's name without its year ("Term 3 2026" in 2026 is "Term 3"). */
-function shortTerm(name: string, year: string): string {
+export function shortTerm(name: string, year: string): string {
   return year && name.endsWith(` ${year}`) ? name.slice(0, -year.length - 1) : name;
 }
 
-function shownYear(s: Structure): Structure['years'][number] | undefined {
+export function shownYear(s: Structure): Structure['years'][number] | undefined {
   return s.years.find((y) => y.id === s.year);
 }
 
@@ -94,6 +96,21 @@ function isOffered(status: string): boolean {
 /** The subjects the school teaches in some class. */
 export function offeredSubjects(s: Structure): StructureSubject[] {
   return s.subjects.filter((sub) => sub.cells.some((c) => isOffered(c.status)));
+}
+
+/** The subjects a stream can be given a class for: those its class takes that have none for it yet. */
+export function subjectsFor(s: Structure, stream: number): StructureSubject[] {
+  const level = s.streams.find((x) => x.id === stream)?.class_level_id;
+  const given = new Set(s.subject_classes.filter((c) => c.stream_id === stream).map((c) => c.subject_id));
+  return s.subjects.filter((sub) => !given.has(sub.id) && sub.cells.some((c) => c.class_level_id === level && isOffered(c.status)));
+}
+
+/** "Core in S1. The approved Uganda CBC syllabus is attached.", or what stands behind the subject instead. */
+export function subjectNote(s: Structure, stream: Structure['streams'][number], sub: StructureSubject): string {
+  const core = sub.cells.some((c) => c.class_level_id === stream.class_level_id && c.status === 'core');
+  const standing = sub.verification[String(stream.level_id)];
+  const syllabus = standing === 'verified' ? `The approved ${s.school.authority} syllabus is attached.` : standing === 'adapted' ? 'Maple’s own topics are attached.' : 'Its syllabus isn’t on Maple yet.';
+  return `${core ? 'Core' : 'Elective'} in ${stream.class_level}. ${syllabus}`;
 }
 
 function campusCaption(s: Structure): string {
@@ -375,6 +392,7 @@ export interface Writes {
   year: components['schemas']['AcademicYearInput'];
   term: components['schemas']['AcademicTermInput'];
   stream: components['schemas']['AcademicStreamInput'];
+  subjectClass: components['schemas']['AcademicSubjectClassInput'];
   scale: components['schemas']['AcademicScaleInput'];
   framework: components['schemas']['AcademicFrameworkInput'];
   subject: components['schemas']['AcademicSubjectInput'];
@@ -397,8 +415,41 @@ export function importedLine(n: Imported): string {
 
 export const TEMPLATE_ROW = { label: 'Import from Template', body: 'Give each level without a grading scale or a rubric Maple’s starting one. Your own are left alone.' } as const;
 
+export type TermClosing = components['schemas']['TermClosing'];
+
+/** What stands before a term is closed, a line each, with whether it is finished. */
+export function closingRows(c: TermClosing): { label: string; value: string; done: boolean }[] {
+  const all = (t: { done: number; of: number }) => t.of > 0 && t.done >= t.of;
+  return [
+    { label: 'Report cards published', value: c.cards.of ? `${c.cards.done} of ${c.cards.of}` : 'No marks entered', done: all(c.cards) },
+    { label: 'Marks approved', value: c.not_approved.length ? `Not ${c.not_approved.join(', ')}` : c.cards.of ? 'All subjects' : 'No marks entered', done: c.cards.of > 0 && c.not_approved.length === 0 },
+    { label: 'Work handed in and not marked', value: c.unmarked ? String(c.unmarked) : 'None', done: c.unmarked === 0 },
+    { label: 'Registers taken', value: `${c.registers.done} of ${counted(c.registers.of, 'day')}`, done: all(c.registers) },
+  ];
+}
+
+/** What closing the term does, and what follows it. */
+export function afterClosing(c: TermClosing): string {
+  const next = c.next ? `${c.next.name} starts on ${longDate(c.next.start_date)}.` : 'The school has no term after it yet: add the next one, and it becomes the current term.';
+  return `Once closed, the term’s marks, registers and remarks can’t be changed, and it can’t be opened again. A published card can still be corrected with a reason. ${next}`;
+}
+
+export function unmarkedNote(n: number): string {
+  if (n === 0) return '';
+  if (n === 1) return '1 piece of work is not marked yet. Its teacher can still mark it, but the mark won’t be on this term’s cards.';
+  return `${n} pieces of work are not marked yet. Their teachers can still mark them, but the marks won’t be on this term’s cards.`;
+}
+
 export interface StructureLive {
   chooseYear: (id: number) => void;
+  /** What stands before the term is closed, or why it could not be read. */
+  closing: (term: number) => Promise<TermClosing | string>;
+  /** Closes the term; answers why it was refused, or null once it is closed. */
+  closeTerm: (term: number) => Promise<string | null>;
+  /** The learners still to move up from a year that is over; null while there is none, or none was read. */
+  yearMove: YearMove | null;
+  /** Moves a class's learners as the school chose; answers why it was refused, or null once they have moved. */
+  moveUp: (body: YearMoveInput) => Promise<string | null>;
   /** Adds (id 0) or changes one; answers why it was refused, or null once it is saved. */
   save: <K extends keyof Writes>(kind: K, id: number, body: Writes[K]) => Promise<string | null>;
   /** Saves the structure as a sheet that names no learner. */

@@ -100,7 +100,7 @@ export const studioNew = {
     },
   ] as StudioLevel[],
   // Its first video, by its poster, and its first question (a short answer, shown with its answer).
-  lesson: { title: 'Place Value and Rounding', length: '12:35', video: photos.courseBuilder.video as Picture },
+  lesson: { title: 'Place Value and Rounding', length: '12:35', video: photos.courseBuilder.video as Picture, preview: undefined as TeacherDest | undefined },
   quiz: { kind: 'Short Answer', marks: '1 mark', question: 'What is the value of 7 in 347,892?', options: ['7,000'], answer: 0 } as StudioQuiz | null,
   competencies: [
     { code: 'MA.N1', name: 'Number sense and place value', level: 1 },

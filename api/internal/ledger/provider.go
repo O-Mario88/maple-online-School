@@ -8,7 +8,7 @@ package ledger
 const MetaProvider = "provider"
 
 // methodProvider is the provider each gateway payment method is taken through.
-var methodProvider = map[string]string{"mtn_momo": "MTN MoMo", "airtel_money": "Airtel Money", "card": "Flutterwave"}
+var methodProvider = map[string]string{"mtn_momo": "MTN MoMo", "airtel_money": "Airtel Money", "mpesa": "M-Pesa", "card": "Flutterwave"}
 
 // ProviderFor names the provider a payment method is taken through, or "" for money outside the gateways.
 func ProviderFor(method string) string { return methodProvider[method] }

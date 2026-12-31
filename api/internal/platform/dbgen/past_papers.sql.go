@@ -14,7 +14,7 @@ import (
 const publishedPastPaper = `-- name: PublishedPastPaper :one
 
 SELECT board, subject, year, title, board_name, exam, subject_name, level, crest_asset, flag,
-       total_marks, duration, questions, files, formulae, free_question
+       total_marks, duration, questions, files, formulae, free_question, paper_label
 FROM past_papers WHERE board = $1 AND subject = $2 AND year = $3 AND published
 `
 
@@ -41,6 +41,7 @@ type PublishedPastPaperRow struct {
 	Files        string
 	Formulae     []string
 	FreeQuestion []byte
+	PaperLabel   string
 }
 
 // Past papers for the public past paper page (migration 00041). Only published papers are shown.
@@ -64,6 +65,7 @@ func (q *Queries) PublishedPastPaper(ctx context.Context, arg PublishedPastPaper
 		&i.Files,
 		&i.Formulae,
 		&i.FreeQuestion,
+		&i.PaperLabel,
 	)
 	return i, err
 }

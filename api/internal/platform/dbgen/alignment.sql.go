@@ -604,7 +604,7 @@ const upsertItemAlignment = `-- name: UpsertItemAlignment :exec
 INSERT INTO resource_alignments (content_item_id, curriculum_version_id, status, note, reviewed_by, reviewed_at)
 VALUES ($1::text::uuid, $2, $3, $4, $5, now())
 ON CONFLICT (content_item_id) DO UPDATE SET curriculum_version_id = EXCLUDED.curriculum_version_id, status = EXCLUDED.status,
-    note = EXCLUDED.note, reviewed_by = EXCLUDED.reviewed_by, reviewed_at = EXCLUDED.reviewed_at
+    note = EXCLUDED.note, reviewed_by = EXCLUDED.reviewed_by, reviewed_at = EXCLUDED.reviewed_at, library_review_id = NULL
 `
 
 type UpsertItemAlignmentParams struct {

@@ -1,0 +1,1120 @@
+# S3 Mathematics: the NCDC Lower Secondary Curriculum Mathematics Syllabus (2019, ISBN 978-9970-00-111-8), Senior Three
+# (pp. 42–55), imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each
+# topic keeps the syllabus's term, periods, theme (as its strand), competency and learning outcomes with their kinds and
+# printed pages; the suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and
+# each Activity of Integration and project is Maple's. What the book prints unevenly is kept as follows:
+#   - The detailed pages restart topic numbers within a theme; topics are numbered 1–13 as the programme planner (pp. 14–15) does.
+#   - Topic 1's page names no term, and its outcomes are numbered i–v; it is in Term 1 as the planner has it, lettered a–e.
+#   - Ratio and Proportion's page prints the theme Patterns and Algebra; the planner's Data and Probability is kept.
+#   - The planner calls topic 5 "Ratios and proportions"; its own page's name is kept.
+#   - Values and attitudes are printed as "v/a", read as v.
+# Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S3
+subject: Mathematics
+source: ncdc-lsc-mathematics-2019
+
+topics:
+  - code: s3-math-01
+    name: Equation of a Straight Line
+    term: 1
+    periods: 15
+    strand: Patterns and Algebra
+    pages: "42"
+    competency: The learner understands and uses linear equations and their graphs.
+    outcomes:
+      - {code: s3-math-01-a, kinds: [k, u], text: "Understand the relationship between a linear equation y = mx + c and its graph."}
+      - {code: s3-math-01-b, kinds: [u, s], text: "Determine the x and y intercepts of a given linear graph."}
+      - {code: s3-math-01-c, kinds: [u, s], text: "Determine the gradient of a straight line."}
+      - {code: s3-math-01-d, kinds: [k, u], text: "State the gradient of a straight line when given the equation."}
+      - {code: s3-math-01-e, kinds: [k, u, s], text: "Apply the relationship of gradients of parallel and perpendicular lines to determine the equation of a straight line."}
+    activities:
+      - Lean a ladder against a wall at different distances and link its steepness to where its foot stands.
+      - Draw pairs of perpendicular lines on a grid, find their equations and compare their gradients.
+      - Find the fewest points needed to draw a straight line.
+    assessment:
+      - Give a set of equations and ask, without plotting, which line is steepest and which are parallel or perpendicular.
+      - Ask where two drawn lines meet.
+      - Watch how groups explain steepness to one another.
+    skills: [critical-thinking, communication, cooperation]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: Two new paths for the village
+      situation: A village is drawn on a grid with 1 unit for 100 metres. The main road is a straight line through (0, 1) and (3, 7). The council will build a new road through the school at (4, 3), running in the same direction as the main road so that the two never meet. It will also build the shortest possible path from the health centre at (0, 6) to the main road. A stream runs along the x-axis.
+      support: The points on the grid and the scale.
+      tasks:
+        - Find the gradient and the equation of the main road.
+        - Find the equation of the new road and the point where it needs a bridge over the stream.
+        - Find the equation of the path from the health centre and the point where it reaches the main road.
+      output: A labelled plan on squared paper with the three equations and the two points marked.
+      materials: Squared paper, a ruler and a pencil.
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s3-math-01-b, s3-math-01-c, s3-math-01-e]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [socio-economic]
+      objective: Finds the equations of parallel and perpendicular lines on a plan.
+      teacher_notes: "Main road: gradient (7 − 1) ÷ 3 = 2, y = 2x + 1. New road: gradient 2 through (4, 3), y = 2x − 5; it crosses y = 0 at (2.5, 0). The shortest path is perpendicular, gradient −½ through (0, 6): y = −½x + 6. It meets the road where 2x + 1 = −½x + 6, at (2, 5)."
+      grid:
+        relevance:
+          three: "Gives the three equations and both points the council needs."
+          two: "Leaves out one road or one point."
+          one: "Draws the lines without equations."
+        accuracy:
+          three: "All gradients, equations and points are correct."
+          two: "One equation or point is wrong."
+          one: "Most gradients are wrong."
+        coherence:
+          three: "Each line on the plan carries its equation and the working says why its gradient was chosen."
+          two: "Some lines or reasons are missing."
+          one: "The plan and the equations do not match."
+        excellence: "Checks both points by putting them into the equations, or gives a real distance in metres."
+      criteria:
+        - name: Finds the gradient of a line
+          outcome: s3-math-01-c
+          evidence: The gradient and equation of the main road
+          further_practice: The change in x is divided by the change in y.
+          developing: The gradient is right but the equation is not.
+          demonstrating: The gradient and the equation are right.
+        - name: Uses parallel and perpendicular gradients
+          outcome: s3-math-01-e
+          evidence: The equations of the new road and the path
+          further_practice: The gradients are guessed from the drawing.
+          developing: One of the two equations is right.
+          demonstrating: Both equations are right and the choice of each gradient is explained.
+        - name: Finds an intercept
+          outcome: s3-math-01-b
+          evidence: The point where the bridge goes
+          further_practice: The other axis is used.
+          developing: The point is read roughly from the drawing.
+          demonstrating: The point is worked out from the equation.
+
+  - code: s3-math-02
+    name: Trigonometry 1
+    term: 1
+    periods: 15
+    strand: Geometry and Measures
+    pages: "43"
+    competency: The learner understands and uses the three basic trigonometric functions.
+    outcomes:
+      - {code: s3-math-02-a, kinds: [k, u, s], text: "Derive sine, cosine and tangent functions from the unit circle."}
+      - {code: s3-math-02-b, kinds: [u, s], text: "Read and uses calculators to find values of trigonometric functions."}
+      - {code: s3-math-02-c, kinds: [u], text: "Use sine, cosine and tangent in calculating lengths of sides and angles of right-angled triangles."}
+      - {code: s3-math-02-d, kinds: [k, s], text: "Find angles of elevation and depression."}
+    activities:
+      - Draw a circle of radius 1 unit on graph paper, measure x and y for different angles and complete a table.
+      - Plot x, y and y ÷ x against the angle and describe the three graphs.
+    assessment:
+      - Ask for the angle of elevation of the top of a tall building from a sketch.
+      - Ask for the height of a balloon from its distance away and its angle of elevation.
+      - Watch whether learners check their calculator is working in degrees.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: Is the radio mast in a safe place?
+      situation: A community radio station has a new mast on level ground. A learner stands 40 metres from its foot and measures the angle of elevation of the top as 35°. Her eyes are 1.5 metres above the ground. A cable runs from a platform 20 metres up the mast to a peg 15 metres from the foot. From the platform an engineer sees the wall of the nearest house at an angle of depression of 12°. The rules used here say that a house must be at least twice as far away as the mast is tall.
+      support: The measurements and the rule in the story.
+      tasks:
+        - Sketch the mast and show each angle and length in its right-angled triangle.
+        - Find the height of the mast.
+        - Find the length of the cable and the angle it makes with the ground.
+        - Find how far the house is from the mast, at ground level, and say whether the rule is kept.
+      output: A labelled sketch and a short safety report to the station with the working.
+      materials: Paper, a ruler, a pencil and a calculator or tables.
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s3-math-02-b, s3-math-02-c, s3-math-02-d]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [life-skills]
+      objective: Uses trigonometry with angles of elevation and depression to check a real distance.
+      teacher_notes: "Height: 40 tan 35° + 1.5 = 28.0 + 1.5 ≈ 29.5 m. Cable: √(20² + 15²) = 25 m; tan of its angle is 20/15, so about 53.1°. House: 20 ÷ tan 12° ≈ 94.1 m. Twice the height is about 59 m, so the rule is kept. Common errors: leaving out the eye height, and drawing the angle of depression from the mast instead of from the horizontal. The rule is made up for this task."
+      grid:
+        relevance:
+          three: "Gives the height, the cable, the house's distance and an answer about the rule."
+          two: "Leaves out one part."
+          one: "Works out one length that does not answer the station."
+        accuracy:
+          three: "The height, both cable figures and the distance are correct to a sensible accuracy."
+          two: "One of them is wrong."
+          one: "The ratios are mixed up."
+        coherence:
+          three: "Each triangle is sketched, the ratio is named and units are given."
+          two: "A sketch or some units are missing."
+          one: "The working cannot be followed."
+        excellence: "Says how a small error in measuring an angle would change the answer, and how to check it."
+      criteria:
+        - name: Uses angles of elevation and depression
+          outcome: s3-math-02-d
+          evidence: The sketch, the height and the distance of the house
+          further_practice: An angle is measured from the upright.
+          developing: One of the two angles is used correctly.
+          demonstrating: Both angles are placed and used correctly, and the eye height is allowed for.
+        - name: Finds sides and angles of right-angled triangles
+          outcome: s3-math-02-c
+          evidence: The length and the angle of the cable
+          further_practice: The sides are matched to the wrong ratio.
+          developing: The length or the angle is right.
+          demonstrating: Both are right and the ratio used is named.
+        - name: Uses a calculator or tables
+          outcome: s3-math-02-b
+          evidence: The values of the ratios in the working
+          further_practice: The values are not for angles in degrees.
+          developing: Most values are right; some are rounded too soon.
+          demonstrating: The values are right and rounded only at the end.
+
+  - code: s3-math-03
+    name: Data Collection and Display
+    term: 1
+    periods: 15
+    strand: Data and Probability
+    pages: "44"
+    competency: The learner collects and represents different sorts of data.
+    outcomes:
+      - {code: s3-math-03-a, kinds: [k, u, s], text: "Understand mode, mean and median, as measures of location/central tendency and knows how to find them and when to use them."}
+      - {code: s3-math-03-b, kinds: [k, u, s], text: "Understand range as a measure of dispersion/spread and how to find it."}
+      - {code: s3-math-03-c, kinds: [u, s], text: "Draw and use frequency tables for ungrouped data."}
+      - {code: s3-math-03-d, kinds: [u, s], text: "Draw and use frequency tables for grouped data."}
+      - {code: s3-math-03-e, kinds: [u, s], text: "Estimate measures of location and dispersion for grouped data."}
+      - {code: s3-math-03-f, kinds: [u, s], text: "Calculate the mean using an assumed mean."}
+      - {code: s3-math-03-g, kinds: [u, s], text: "Draw a histogram with equal class intervals and uses it to estimate the mode."}
+      - {code: s3-math-03-h, kinds: [u, s, v], text: "Draw a cumulative frequency curve (ogive) and uses it to estimate the median."}
+    activities:
+      - Stand in height order to see the range, the middle height and the most common height, and talk about the mean.
+      - Compare what the mean, the median and the mode are good for in different settings.
+      - Group a large set of values and compare the estimates with the exact figures.
+      - Collect data for a purpose, draw a histogram and a cumulative frequency curve and reach a conclusion.
+    assessment:
+      - Ask which average best represents wages, crop yields, grades and measurements, with reasons.
+      - Ask for the median from a cumulative frequency curve and why it is only an estimate.
+      - Watch how groups agree on class intervals.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [respect, honesty]
+    issues: [life-skills, health]
+    integration:
+      title: How long do patients wait?
+      situation: A health centre recorded how long 40 patients waited one morning. 4 waited less than 10 minutes, 9 waited from 10 up to 20 minutes, 14 from 20 up to 30, 8 from 30 up to 40 and 5 from 40 up to 50. The person in charge wants to put up a notice that says, "Most patients wait less than half an hour." A nurse thinks the notice should give an average instead.
+      support: The five groups of waiting times.
+      tasks:
+        - Put the data in a frequency table and estimate the mean waiting time.
+        - Draw a histogram and use it to estimate the mode.
+        - Draw a cumulative frequency curve and use it to estimate the median.
+        - Say whether the notice is true, and suggest the most helpful notice for patients, with a reason.
+      output: The table, the two graphs, the three estimates and the wording of the notice.
+      materials: Graph paper, a ruler and a pencil.
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s3-math-03-e, s3-math-03-g, s3-math-03-h]
+      skills: [critical-thinking, mathematics-ict, communication]
+      issues: [health]
+      objective: Estimates averages from grouped data and uses them to judge a statement.
+      teacher_notes: "Middle values 5, 15, 25, 35, 45: total 1,010, mean about 25.3 minutes. Mode about 24 to 25 minutes, in the group 20 to 30. Cumulative totals 4, 13, 27, 35, 40; median, at 20, about 25 minutes. Accept readings within 2 minutes. 27 of 40, about 68%, waited less than 30 minutes, so the notice is true, but 5 waited 40 minutes or more. Accept any notice backed by the figures."
+      grid:
+        relevance:
+          three: "Gives the three estimates, both graphs and a judgement on the notice."
+          two: "Leaves out one graph or the judgement."
+          one: "Describes the data without estimates."
+        accuracy:
+          three: "The table, the graphs and the three estimates are correct within a small margin."
+          two: "One graph or estimate is wrong."
+          one: "The groups are used as single values without care."
+        coherence:
+          three: "The graphs are labelled and show how each estimate was read."
+          two: "Labels or reading lines are missing."
+          one: "The graphs cannot be read."
+        excellence: "Explains why grouped data gives estimates only, or what one busy morning cannot tell."
+      criteria:
+        - name: Estimates the mean of grouped data
+          outcome: s3-math-03-e
+          evidence: The table and the mean
+          further_practice: The frequencies alone are averaged.
+          developing: Middle values are used with an error in the total.
+          demonstrating: Middle values are used and the mean is right.
+        - name: Estimates the mode from a histogram
+          outcome: s3-math-03-g
+          evidence: The histogram and the mode
+          further_practice: The bars do not match the groups.
+          developing: The histogram is right but only the group is named.
+          demonstrating: The histogram is right and the mode is read from it.
+        - name: Estimates the median from an ogive
+          outcome: s3-math-03-h
+          evidence: The cumulative frequency curve, the median and the notice
+          further_practice: The frequencies are not added up, or are plotted at the wrong ends of the groups.
+          developing: The curve is right but the median or the judgement is not.
+          demonstrating: The curve and the median are right and the figures are used to judge the notice.
+
+  - code: s3-math-04
+    name: Vectors
+    term: 1
+    periods: 15
+    strand: Geometry and Measures
+    pages: "45"
+    competency: The learner understands the nature of vector quantities, manipulate and represent them in order to solve problems.
+    outcomes:
+      - {code: s3-math-04-a, kinds: [k, u], text: "Describe position vectors geometrically and as column vectors."}
+      - {code: s3-math-04-b, kinds: [u], text: "Find the vector of a directed line segment when position vectors of the end points are known."}
+      - {code: s3-math-04-c, kinds: [u], text: "Find the position vector of the mid-point of a line segment."}
+      - {code: s3-math-04-d, kinds: [u, s], text: "Use vector method to divide a line proportionately internally and externally."}
+      - {code: s3-math-04-e, kinds: [u, s], text: "Use vectors to show parallelism."}
+      - {code: s3-math-04-f, kinds: [u, s], text: "Use vector methods to show co-linearity."}
+    activities:
+      - Recall the difference between a scalar and a vector and find parallel and equal vectors on a grid.
+      - Use position vectors for places on a grid, for midpoints and for points that divide a line in a ratio.
+      - Work out how vectors can test whether three points are on one line.
+    assessment:
+      - Give several vectors and ask which are parallel and how learners know.
+      - Ask for a midpoint and for an end point when a line is divided in a given ratio.
+      - Ask whether three points are on one line, using vectors.
+    skills: [critical-thinking, communication, cooperation]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: Laying a water pipe
+      situation: Engineers plan a water pipe on a grid with 1 unit for 1 kilometre. It runs straight from the pump at A(1, 2) to the village at B(9, 6). There will be a valve halfway, and a tap for herders at the point T that divides AB in the ratio 1 to 3, starting from A. The engineers hope the same straight pipe can carry on to the school at C(13, 8). A power line runs from D(2, 7) to E(8, 10).
+      support: The positions of the five places.
+      tasks:
+        - Find the vector AB and the position vectors of the valve and of the tap.
+        - Use vectors to decide whether the pipe can carry on in a straight line to the school.
+        - Use vectors to decide whether the power line runs parallel to the pipe.
+      output: A labelled plan and a note to the engineers with each answer and its vector working.
+      materials: Squared paper, a ruler and a pencil.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s3-math-04-c, s3-math-04-d, s3-math-04-e, s3-math-04-f]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic, environment]
+      objective: Uses vectors to find points on a line and to test for parallel lines and points in line.
+      teacher_notes: "AB = (8, 4) as a column. Valve: (5, 4). Tap: A + ¼AB = (3, 3). BC = (4, 2) = ½AB and B is on both, so A, B and C are in line. DE = (6, 3) = ¾AB, so the power line is parallel; it is not the same line, since D is not on it. The common error is to take T one third of the way."
+      grid:
+        relevance:
+          three: "Gives both points and answers both of the engineers' questions."
+          two: "Leaves out one of the four answers."
+          one: "Answers from the look of the drawing."
+        accuracy:
+          three: "All vectors, points and decisions are correct."
+          two: "One is wrong."
+          one: "Most vectors are wrong, for example taken backwards."
+        coherence:
+          three: "Each decision is argued from one vector being a multiple of another."
+          two: "The right multiples are found but not explained."
+          one: "The reasons cannot be followed."
+        excellence: "Uses a shared point to explain the difference between lines that are parallel and points that are in line."
+      criteria:
+        - name: Finds a midpoint
+          outcome: s3-math-04-c
+          evidence: The position of the valve
+          further_practice: Half of the vector is given as the position.
+          developing: One coordinate is right.
+          demonstrating: The position vector is right.
+        - name: Divides a line in a ratio
+          outcome: s3-math-04-d
+          evidence: The position of the tap
+          further_practice: The ratio is not used.
+          developing: The ratio is used with the wrong number of parts or from the wrong end.
+          demonstrating: The position vector is right.
+        - name: Tests for parallel lines
+          outcome: s3-math-04-e
+          evidence: The answer about the power line
+          further_practice: The answer rests on the drawing.
+          developing: The vectors are found but not compared.
+          demonstrating: One vector is shown to be a multiple of the other.
+        - name: Tests for points in line
+          outcome: s3-math-04-f
+          evidence: The answer about the school
+          further_practice: The answer rests on the drawing.
+          developing: A multiple is found but the shared point is not mentioned.
+          demonstrating: A multiple and the shared point are both used.
+
+  - code: s3-math-05
+    name: Ratio and Proportion
+    term: 2
+    periods: 12
+    strand: Data and Probability
+    pages: "46"
+    competency: The learner understands ratio and proportion, and use them in a range of contexts.
+    outcomes:
+      - {code: s3-math-05-a, kinds: [u, s], text: "Understand and apply equivalent ratios."}
+      - {code: s3-math-05-b, kinds: [u, s], text: "Understand and apply direct and inverse proportional reasoning."}
+      - {code: s3-math-05-c, kinds: [k, u, s], text: "Understand and apply ratio, proportion and scale."}
+      - {code: s3-math-05-d, kinds: [u, s], text: "Draw and interpret the line of best fit when looking for a relationship in bivariate data on a scatter graph."}
+    activities:
+      - Use drawings to show and complete equivalent ratios.
+      - Change a recipe for more or fewer people.
+      - Plot the possible sides of a rectangle with a fixed area and describe the curve.
+      - Measure handspans and heights, draw a line of best fit and use it to estimate.
+    assessment:
+      - Ask for the cost of feeding a larger flock from the cost for a small one.
+      - Ask how many chicks a farmer can afford to buy and feed.
+      - Give a scatter graph and ask for the line of best fit and an estimate from it.
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    values: [respect]
+    issues: [socio-economic, life-skills]
+    integration:
+      title: More learners for porridge
+      situation: A school cook makes porridge for 300 learners from a mixture of maize flour, soya flour and sugar in the ratio 6 to 2 to 1. The mixture for one day weighs 45 kg. The store has enough for 20 days. From Monday there will be 480 learners. The cook also needs a new store with a floor 4 metres by 3 metres and wants a plan drawn to a scale of 1 to 50.
+      support: The recipe, the numbers of learners, the days of stock and the size of the store.
+      tasks:
+        - Find how much of each ingredient the cook uses in a day for 300 learners.
+        - Find how much of each she needs in a day for 480 learners if every learner still gets the same amount.
+        - Find for how many full days the stock will last with 480 learners, and explain why this answer goes down while the last one went up.
+        - Draw the floor of the store to scale.
+      output: A table for the cook with the daily amounts and the days of stock, and the plan with its scale.
+      materials: Paper, a ruler and a pencil.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s3-math-05-a, s3-math-05-b, s3-math-05-c]
+      skills: [critical-thinking, communication]
+      issues: [health, socio-economic]
+      objective: Uses ratio, direct and inverse proportion and scale to plan for more people.
+      teacher_notes: "Nine parts make 45 kg, 5 kg a part: 30, 10 and 5 kg. For 480 learners the mixture is 45 × 480/300 = 72 kg: 48, 16 and 8 kg. The stock lasts 20 × 300/480 = 12.5 days, 12 full days. The amounts are in direct proportion to the learners and the days in inverse proportion. The plan is 8 cm by 6 cm."
+      grid:
+        relevance:
+          three: "Gives both sets of amounts, the days of stock with a reason and the plan."
+          two: "Leaves out one part."
+          one: "Shares out the mixture without using the ratio."
+        accuracy:
+          three: "All amounts, the days and the plan are correct."
+          two: "One of them is wrong."
+          one: "Direct proportion is used for everything."
+        coherence:
+          three: "The table is clear and the working shows the parts and the multiplier."
+          two: "Units or steps are missing."
+          one: "The table cannot be used by the cook."
+        excellence: "Suggests what the cook should do before the stock runs out and works out one figure to support it."
+      criteria:
+        - name: Uses ratios
+          outcome: s3-math-05-a
+          evidence: The daily amounts for 300 learners
+          further_practice: The mixture is shared equally.
+          developing: The number of parts is right but an amount is wrong.
+          demonstrating: The three amounts are right and add up to the mixture.
+        - name: Reasons with direct and inverse proportion
+          outcome: s3-math-05-b
+          evidence: The amounts for 480 learners and the days of stock
+          further_practice: The same number is added to each amount.
+          developing: One of the two kinds of proportion is used correctly.
+          demonstrating: Both are used correctly and the difference between them is explained.
+        - name: Uses a scale
+          outcome: s3-math-05-c
+          evidence: The plan of the store
+          further_practice: The drawing has no scale.
+          developing: One side is right, or the units are mixed up.
+          demonstrating: Both sides are right and the scale is written on the plan.
+
+  - code: s3-math-06
+    name: Business Mathematics
+    term: 2
+    periods: 12
+    strand: Geometry and Measures
+    pages: "47"
+    competency: The learner understands and applies business mathematics when solving problems.
+    outcomes:
+      - {code: s3-math-06-a, kinds: [u, s], text: "Use a multiplier when calculating percentage change."}
+      - {code: s3-math-06-b, kinds: [u, s], text: "Calculate compound interest."}
+      - {code: s3-math-06-c, kinds: [u, s], text: "Understand and calculate depreciation and appreciation."}
+      - {code: s3-math-06-d, kinds: [u, s], text: "Understand and convert local or foreign currencies."}
+      - {code: s3-math-06-e, kinds: [u], text: "Understand and calculate hire purchase."}
+      - {code: s3-math-06-f, kinds: [u, s], text: "Describe and determines Mortgage of assets."}
+      - {code: s3-math-06-g, kinds: [u, v], text: "Calculate income tax given income tax bands."}
+    activities:
+      - Write definitions of buying, selling, interest, mortgage, income tax, appreciation and depreciation in your own words.
+      - Use one multiplier for a percentage increase or decrease.
+      - Compare savings accounts that pay interest monthly, quarterly, half-yearly and yearly.
+      - Make a poster that explains mortgages or hire purchase and what borrowing costs.
+      - Draw a graph of income tax against yearly pay from published tax bands.
+    assessment:
+      - Ask for a cash price after a discount and for amounts changed from one currency to another.
+      - Ask how many years compound interest takes to double a sum of money.
+      - Watch whether learners ask what a loan costs in all, not only each month.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [honesty]
+    issues: [socio-economic, life-skills]
+    integration:
+      title: Buy the motorcycle now or save for it?
+      situation: Okot wants a motorcycle to start a delivery business. The cash price is UGX 6,000,000. The shop also offers hire purchase, with a deposit of UGX 1,500,000 and then UGX 350,000 a month for 18 months. Okot has UGX 4,000,000 in a savings account that pays 10% compound interest a year. A mechanic tells him that a motorcycle loses 20% of its value every year.
+      support: The cash price, the hire purchase terms, Okot's savings and what the mechanic says.
+      tasks:
+        - Find the total cost by hire purchase and how much more it is than the cash price.
+        - Find what Okot's savings would be worth after 2 years if he left them in the account.
+        - Find what the motorcycle would be worth after 2 years, using one multiplier.
+        - Advise Okot. Say what else he should find out before he decides.
+      output: A page of working and a letter of advice to Okot.
+      materials: Paper, a pencil and a calculator.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s3-math-06-b, s3-math-06-c, s3-math-06-e]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Compares hire purchase, savings and loss of value to advise on a purchase.
+      teacher_notes: "Hire purchase: 1,500,000 + 18 × 350,000 = 7,800,000, UGX 1,800,000 more than cash. Savings: 4,000,000 × 1.1² = 4,840,000, still short of the cash price by 1,160,000. Value: 6,000,000 × 0.8² = 3,840,000. There is no single right advice: accept any that uses the figures, for example that the business must earn more than UGX 350,000 a month after fuel. Do not let the class discuss any learner's own family debts."
+      grid:
+        relevance:
+          three: "Finds all three figures and gives advice that uses them."
+          two: "Leaves out one figure or the advice does not use them."
+          one: "Gives advice without working."
+        accuracy:
+          three: "The three figures are correct."
+          two: "One of them is wrong."
+          one: "Simple interest or a single year is used throughout."
+        coherence:
+          three: "The letter is clear and each point in it is backed by a figure."
+          two: "Some points have no figure."
+          one: "The advice contradicts the working."
+        excellence: "Works out what the business must earn each month for the hire purchase to be worth it."
+      criteria:
+        - name: Calculates hire purchase
+          outcome: s3-math-06-e
+          evidence: The total cost and the extra paid
+          further_practice: Only the monthly payments, or only the deposit, are counted.
+          developing: The total is right but is not compared with the cash price.
+          demonstrating: The total and the extra are right.
+        - name: Calculates compound interest
+          outcome: s3-math-06-b
+          evidence: The value of the savings
+          further_practice: Interest is found for one year only.
+          developing: The interest of the first year is not added before the second.
+          demonstrating: The value after two years is right.
+        - name: Calculates depreciation
+          outcome: s3-math-06-c
+          evidence: The value of the motorcycle and the advice
+          further_practice: The loss is added, or taken once.
+          developing: The loss is taken twice from the first price.
+          demonstrating: The value is right, found with a multiplier, and used in the advice.
+
+  - code: s3-math-07
+    name: Trigonometry 2
+    term: 2
+    periods: 12
+    strand: Geometry and Measures
+    pages: "48"
+    competency: The learner understands and applies the three basic trigonometric functions.
+    outcomes:
+      - {code: s3-math-07-a, kinds: [u, s], text: "Determine trigonometric ratios of angles greater than 90°."}
+      - {code: s3-math-07-b, kinds: [u, s], text: "Use the graphs of trigonometric functions to determine values of sine, cosine and tangent for any angle."}
+      - {code: s3-math-07-c, kinds: [k, u, s], text: "Apply sine and cosine rules to solve real life problems."}
+    activities:
+      - Link the graphs of sine, cosine and tangent to the unit circle.
+      - Use the graphs to find angles beyond 90° that share a value, and solve simple trigonometric equations.
+      - Use the sine and cosine rules in triangles without a right angle.
+    assessment:
+      - Ask for the distance between the ends of a clock's hands at a given angle, and the angle for a given distance.
+      - Give three lengths that make a triangle and ask for an angle.
+      - Watch pairs decide which rule to use and why.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: Fencing a three-cornered field
+      situation: A women's group has been given a three-cornered field. From the corner at A one side runs 80 metres to B and another runs 60 metres to C, and the angle between them is 120°. A swamp lies along BC, so nobody can measure that side. The group must buy wire to go once round the field, and it wants to know the angle at B so that the gate post there can be cut to fit.
+      support: The two sides and the angle between them.
+      tasks:
+        - Sketch the sine and cosine graphs from 0° to 180° and use them to give the sine and the cosine of 120° in terms of an angle less than 90°.
+        - Find the length of BC and the length of wire needed.
+        - Find the angle at B.
+      output: A labelled sketch of the field and a list for the group with the wire and the angle.
+      materials: Graph paper, a ruler, a pencil and a calculator or tables.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s3-math-07-a, s3-math-07-b, s3-math-07-c]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [socio-economic, environment]
+      objective: Uses the sine and cosine rules in a triangle with an obtuse angle.
+      teacher_notes: "sin 120° = sin 60° ≈ 0.866 and cos 120° = −cos 60° = −0.5. BC² = 80² + 60² − 2 × 80 × 60 × (−0.5) = 14,800, so BC ≈ 121.7 m and the wire is about 261.7 m; buying 262 m or more is sensible. sin B = 60 sin 120° ÷ 121.7 ≈ 0.427, so B ≈ 25.3°. The common error is to lose the minus sign of cos 120°, which gives BC ≈ 72.1 m; the longest side must be opposite 120°."
+      grid:
+        relevance:
+          three: "Uses the graphs, finds the wire and gives the angle at B."
+          two: "Leaves out one part."
+          one: "Treats the field as a right-angled triangle."
+        accuracy:
+          three: "Both values, BC, the wire and the angle are correct."
+          two: "One of them is wrong."
+          one: "The rules are used with the wrong sides."
+        coherence:
+          three: "The sketch is labelled and each rule is written before it is used."
+          two: "A label or a rule is missing."
+          one: "The working cannot be followed."
+        excellence: "Checks that the longest side is opposite the largest angle, or that the three angles add to 180°."
+      criteria:
+        - name: Finds ratios of an obtuse angle
+          outcome: s3-math-07-a
+          evidence: The sine and cosine of 120°
+          further_practice: The ratios of the smaller angle are used without thought for signs.
+          developing: One of the two is right.
+          demonstrating: Both are right in size and sign.
+        - name: Uses the graphs of the ratios
+          outcome: s3-math-07-b
+          evidence: The two sketched graphs
+          further_practice: The graphs have the wrong shape.
+          developing: The graphs are right but not used.
+          demonstrating: The graphs are right and show how the values are linked.
+        - name: Applies the sine and cosine rules
+          outcome: s3-math-07-c
+          evidence: The side BC, the wire and the angle at B
+          further_practice: Neither rule is used correctly.
+          developing: One rule is used correctly.
+          demonstrating: Both rules are used correctly and answer the group.
+
+  - code: s3-math-08
+    name: Matrices
+    term: 2
+    periods: 12
+    strand: Data and Probability
+    pages: "49"
+    competency: The learner understands and uses matrices.
+    outcomes:
+      - {code: s3-math-08-a, kinds: [k], text: "Define a matrix and states its order."}
+      - {code: s3-math-08-b, kinds: [u, s], text: "Know when matrices can be added or multiplied."}
+      - {code: s3-math-08-c, kinds: [u, s], text: "Find the determinant of a 2 × 2 matrix."}
+      - {code: s3-math-08-d, kinds: [k, u, s], text: "Find the inverse of a 2 × 2 matrix and understands why it may not be possible to do so."}
+      - {code: s3-math-08-e, kinds: [u, s, v], text: "Apply knowledge of matrices in solving problems from real life situation."}
+    activities:
+      - Find out when two matrices can be added and when they can be multiplied, and whether the order matters.
+      - Work out how to undo a 2 by 2 matrix and what happens when its determinant is zero.
+      - Use matrices for pairs of equations, including pairs with no single solution.
+    assessment:
+      - Ask for the solution of a pair of equations by matrices.
+      - Give a pair with no single solution and ask what the matrix shows.
+      - Watch how learners check a product together.
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    values: [respect]
+    issues: [socio-economic, life-skills]
+    integration:
+      title: Which tailor should each class choose?
+      situation: Two classes are ordering uniforms. S3 East needs 30 shirts and 20 pairs of shorts. S3 West needs 25 shirts and 40 pairs of shorts. Tailor P charges UGX 15,000 for a shirt and UGX 12,000 for shorts. Tailor Q charges UGX 14,000 for a shirt and UGX 13,000 for shorts. Tailor R will not give his prices. He says only that the bill would be UGX 730,000 for S3 East and UGX 900,000 for S3 West.
+      support: The two orders, the prices of tailors P and Q and the two bills from tailor R.
+      tasks:
+        - Write the orders as one matrix and the prices of P and Q as another. State the order of each and say why they can be multiplied.
+        - Multiply them to find each class's bill from P and from Q, and say which is cheaper for each class.
+        - Use the inverse of the orders matrix to find tailor R's price for a shirt and for shorts.
+      output: The matrices with their working and advice for each class.
+      materials: Paper, a pencil and a calculator.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s3-math-08-b, s3-math-08-d, s3-math-08-e]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [socio-economic]
+      objective: Uses a matrix product and an inverse matrix to compare prices.
+      teacher_notes: "Orders (30 20; 25 40), prices (15,000 14,000; 12,000 13,000), both 2 × 2. Bills: East 690,000 from P and 680,000 from Q; West 855,000 from P and 870,000 from Q. East should choose Q and West P. The determinant is 30 × 40 − 20 × 25 = 700 and the inverse is 1/700 (40 −20; −25 30), which gives R's prices: shirt 16,000, shorts 12,500. R is dearer for both classes. Accept rows and columns the other way round if used consistently."
+      grid:
+        relevance:
+          three: "Finds all the bills, R's prices and advice for each class."
+          two: "Leaves out one part."
+          one: "Works out bills one by one without matrices."
+        accuracy:
+          three: "The product, the inverse and R's prices are correct."
+          two: "One entry or one price is wrong."
+          one: "Entries are multiplied in the wrong pairs."
+        coherence:
+          three: "Rows and columns are labelled and the advice points to the entries."
+          two: "Labels are missing."
+          one: "The matrices cannot be linked to the story."
+        excellence: "Says what the zero determinant of another pair of orders would mean for finding R's prices."
+      criteria:
+        - name: Multiplies matrices
+          outcome: s3-math-08-b
+          evidence: The orders, the reason and the product
+          further_practice: Matching entries are multiplied.
+          developing: The product is set up correctly with an error, or the reason is missing.
+          demonstrating: The product is right and the reason it is possible is given.
+        - name: Finds and uses an inverse
+          outcome: s3-math-08-d
+          evidence: The inverse of the orders matrix
+          further_practice: No determinant is found.
+          developing: The determinant is right but the inverse is not.
+          demonstrating: The inverse is right and is checked or used.
+        - name: Applies matrices to a real problem
+          outcome: s3-math-08-e
+          evidence: Tailor R's prices and the advice
+          further_practice: The matrices are not linked to the classes or the prices.
+          developing: The advice is right for one class, or R's prices are not found.
+          demonstrating: R's prices are right and each class has advice that fits its bill.
+
+  - code: s3-math-09
+    name: Matrix Transformations
+    term: 2
+    periods: 12
+    strand: Geometry and Measures
+    pages: "50"
+    competency: The learner understands and uses matrices to transform shapes on a coordinate grid.
+    outcomes:
+      - {code: s3-math-09-a, kinds: [k, u, s], text: "Identify transformation matrices for reflection, rotation and enlargement."}
+      - {code: s3-math-09-b, kinds: [u, s], text: "Determine the image given the object and transformation matrix, on a coordinate grid."}
+      - {code: s3-math-09-c, kinds: [u, s], text: "Identify the matrix of transformation when the object and its image are given."}
+      - {code: s3-math-09-d, kinds: [u], text: "Determine the inverse of a transformation matrix."}
+      - {code: s3-math-09-e, kinds: [u, s], text: "Use the inverse matrix to find the object when the image is given."}
+      - {code: s3-math-09-f, kinds: [u], text: "Identify the relationship between area scale factor and determinant of the transformation matrix."}
+      - {code: s3-math-09-g, kinds: [u, v], text: "Determines a single matrix for successive transformations."}
+    activities:
+      - Find the matrix of a reflection, a rotation or an enlargement from what it does to two unit points.
+      - Plot several triangles, describe what maps one to another and find the matrix that undoes it.
+      - Combine two transformations and compare the result with the product of their matrices.
+    assessment:
+      - Give a square and its image and ask for the matrix and the area of the image.
+      - Ask for the effect of two transformations in each order.
+      - Watch how groups test a matrix with a point.
+    skills: [critical-thinking, creativity, mathematics-ict]
+    values: [creativity]
+    issues: [life-skills]
+    integration:
+      title: A badge drawn by a computer
+      situation: A learner is programming a computer to draw a club badge. She starts with the triangle A(1, 1), B(3, 1) and C(1, 2). The program first uses the matrix (0 −1; 1 0), written here row by row, and then the matrix (2 0; 0 2) on the result. She wants to use one matrix instead of two so that the program runs faster. A friend sends her a finished point at (−6, 8) and asks where it was at the start.
+      support: The triangle, the two matrices and the friend's point.
+      tasks:
+        - Describe what each matrix does, and draw the triangle after the first matrix and after the second.
+        - Find the single matrix that does both, and check it with one corner.
+        - Find the area of the first triangle and of the finished one, and link them to the determinant of your matrix.
+        - Use an inverse matrix to find where the friend's point started.
+      output: A labelled drawing with the matrices and the answers written beside it.
+      materials: Squared paper, a ruler and a pencil.
+      minutes: 80
+      evidence: [data_calculations, written_report]
+      outcomes: [s3-math-09-b, s3-math-09-e, s3-math-09-f, s3-math-09-g]
+      skills: [critical-thinking, creativity, mathematics-ict]
+      issues: [life-skills]
+      objective: Combines, applies and undoes transformation matrices.
+      teacher_notes: "The first turns the shape 90° anticlockwise about the origin: (−1, 1), (−1, 3), (−2, 1). The second enlarges from the origin with scale factor 2: (−2, 2), (−2, 6), (−4, 2). Together they are (0 −2; 2 0), determinant 4. The areas are 1 and 4 square units. The inverse is (0 ½; −½ 0), so the friend's point started at (4, 3). The order of these two does not matter, but it does for most pairs."
+      grid:
+        relevance:
+          three: "Draws both images, finds the single matrix, links the areas and finds the starting point."
+          two: "Leaves out one part."
+          one: "Draws images without using the matrices."
+        accuracy:
+          three: "All images, the matrix, the areas and the starting point are correct."
+          two: "One of them is wrong."
+          one: "Most products are wrong."
+        coherence:
+          three: "The images are labelled and each matrix is written beside what it does."
+          two: "Labels are missing."
+          one: "The drawing and the matrices do not match."
+        excellence: "Finds a pair of matrices for which the order does matter and shows it."
+      criteria:
+        - name: Finds images with a matrix
+          outcome: s3-math-09-b
+          evidence: The two images
+          further_practice: The corners are multiplied by the matrix the wrong way round.
+          developing: One image is right.
+          demonstrating: Both images are right and each matrix is described.
+        - name: Combines two transformations
+          outcome: s3-math-09-g
+          evidence: The single matrix and its check
+          further_practice: The matrices are added.
+          developing: The product is found with an error or is not checked.
+          demonstrating: The product is right and checked with a corner.
+        - name: Links area and determinant
+          outcome: s3-math-09-f
+          evidence: The two areas and the determinant
+          further_practice: The areas are not found.
+          developing: The areas and the determinant are found but not linked.
+          demonstrating: The areas and the determinant are right and the link is stated.
+        - name: Uses an inverse matrix
+          outcome: s3-math-09-e
+          evidence: The start of the friend's point
+          further_practice: The matrix is applied again.
+          developing: The inverse is found but the point is wrong.
+          demonstrating: The starting point is right and found with the inverse.
+
+  - code: s3-math-10
+    name: Simultaneous Equations
+    term: 3
+    periods: 15
+    strand: Patterns and Algebra
+    pages: "51"
+    competency: The learner understands, forms and solves simultaneous equations.
+    outcomes:
+      - {code: s3-math-10-a, kinds: [u, s], text: "Solves simultaneous equations using substitution."}
+      - {code: s3-math-10-b, kinds: [u, s], text: "Solves simultaneous equations using elimination."}
+      - {code: s3-math-10-c, kinds: [u, s], text: "Draws graphs of simultaneous equations and estimates the solution."}
+      - {code: s3-math-10-d, kinds: [u, s, v], text: "Uses matrices to solve simultaneous equations."}
+    activities:
+      - Turn two shoppers' bills into a pair of equations and use them to find a third shopper's bill.
+      - Solve the same pair by substitution, elimination and matrices and compare the methods.
+      - Draw two lines and explain what the point where they cross means.
+    assessment:
+      - Give pairs of equations to solve by a named method.
+      - Give pairs that have no single solution and ask what their graphs show.
+      - Watch how learners check a solution in both equations.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [honesty]
+    issues: [socio-economic, life-skills]
+    integration:
+      title: The missing ticket records
+      situation: The drama club sold tickets for two evenings, but the ticket book is lost. A learner's ticket cost UGX 2,000 and an adult's UGX 5,000. On Friday 200 people came and the club took UGX 640,000. For Saturday the treasurer has two notes. One says that 150 people came. The other says that twice the number of learners added to twice the number of adults was 300. The treasurer believes the two notes are enough to find how many adults came on Saturday.
+      support: The two prices, the two facts for Friday and the two notes for Saturday.
+      tasks:
+        - Write two equations for Friday and solve them by elimination.
+        - Draw the graphs of Friday's two equations and compare the point where they cross with your answer.
+        - Write two equations for Saturday, show them on a graph and explain to the treasurer what can and cannot be found.
+        - Say what one more fact the treasurer should look for.
+      output: Friday's numbers with a check, two graphs and a note to the treasurer.
+      materials: Graph paper, a ruler and a pencil.
+      minutes: 80
+      evidence: [data_calculations, written_report]
+      outcomes: [s3-math-10-b, s3-math-10-c]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Solves simultaneous equations and explains a pair with no single solution.
+      teacher_notes: "Friday: l + a = 200 and 2,000l + 5,000a = 640,000 give a = 80 and l = 120; 240,000 + 400,000 = 640,000. Saturday: l + a = 150 and 2l + 2a = 300 are the same line, so any pair that adds to 150 fits. The treasurer needs a different kind of fact, such as Saturday's takings. Scales of 1 cm to 20 people work well."
+      grid:
+        relevance:
+          three: "Finds Friday's numbers, draws both graphs and tells the treasurer what is missing."
+          two: "Leaves out one part."
+          one: "Tries numbers without equations."
+        accuracy:
+          three: "Both pairs of equations, the solution and the graphs are correct."
+          two: "One equation or graph is wrong."
+          one: "The equations do not match the story."
+        coherence:
+          three: "The letters are defined, the solution is checked and the graphs are labelled."
+          two: "The letters or the check are missing."
+          one: "The working cannot be followed."
+        excellence: "Makes up a Saturday fact and uses it to finish the treasurer's record."
+      criteria:
+        - name: Solves by elimination
+          outcome: s3-math-10-b
+          evidence: Friday's equations and their solution
+          further_practice: The equations are not formed.
+          developing: The equations are right but the solution is wrong or not checked.
+          demonstrating: The solution is right and checked in both equations.
+        - name: Uses graphs of a pair of equations
+          outcome: s3-math-10-c
+          evidence: The two graphs and the note to the treasurer
+          further_practice: The lines are not drawn from the equations.
+          developing: Friday's graph is right but Saturday's is not explained.
+          demonstrating: Both graphs are right and what they say about each evening is explained.
+
+  - code: s3-math-11
+    name: Probability
+    term: 3
+    periods: 15
+    strand: Data and Probability
+    pages: "52-53"
+    competency: The learner applies their understanding of probability to solve a wide range of problems.
+    outcomes:
+      - {code: s3-math-11-a, kinds: [k, u], text: "Understand the terms random, experiment, outcome, sample space, event and probability."}
+      - {code: s3-math-11-b, kinds: [u, s], text: "Construct the probability space."}
+      - {code: s3-math-11-c, kinds: [u, s], text: "Determine probabilities from experiments and real-life data."}
+      - {code: s3-math-11-d, kinds: [k, u, s], text: "Differentiate between theoretical and experimental probabilities."}
+      - {code: s3-math-11-e, kinds: [k, u], text: "Identify and understand mutually exclusive and independent events."}
+      - {code: s3-math-11-f, kinds: [u, s], text: "Use probability trees to determine the probabilities of mutually exclusive and independent events."}
+      - {code: s3-math-11-g, kinds: [u, s, v], text: "Use Venn diagrams to determine probabilities."}
+    activities:
+      - Order events from impossible to certain on a scale from 0 to 1.
+      - Toss a coin many times and graph how the share of heads settles.
+      - Move numbered counters in a race by the sum of two dice, and use a table of outcomes to explain the winner.
+      - Compare the results of tossing two coins with a table of outcomes and with a tree diagram.
+    assessment:
+      - Ask for the chance that a coin drawn from a bag is worth more than a given amount.
+      - Use the numbers of girls and boys in a class to find the chance of choosing one with a given item.
+      - Use the members of three clubs to find a probability from a Venn diagram.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [honesty, respect]
+    issues: [life-skills]
+    integration:
+      title: Will there be water tomorrow?
+      situation: A school's water comes from an electric pump. Water flows only on a day when the pump works and there is power. For 50 days the caretaker kept a record. The pump was broken on 5 days and the power was off on 10. The headteacher wants water on at least 8 days out of every 10. A supplier offers a solar panel that would cut the days without power to 1 day in 20.
+      support: The caretaker's record, the headteacher's aim and the supplier's offer. Take a broken pump and a power cut to be independent.
+      tasks:
+        - Use the record to estimate the probability that the pump is broken on a day and that the power is off.
+        - Draw a probability tree for one day and find the probability of water.
+        - Explain what it means here that the two events are independent, and whether they are mutually exclusive.
+        - Draw the tree again with the solar panel and advise the headteacher.
+      output: The two trees with their probabilities and advice to the headteacher.
+      materials: Paper, a ruler and a pencil.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s3-math-11-c, s3-math-11-e, s3-math-11-f]
+      skills: [critical-thinking, communication]
+      issues: [life-skills, socio-economic]
+      objective: Estimates probabilities from a record and uses a tree to support a decision.
+      teacher_notes: "Pump broken 5/50 = 0.1; power off 10/50 = 0.2. Water: 0.9 × 0.8 = 0.72, below 0.8. With the panel: 0.9 × 0.95 = 0.855, which meets the aim. Independent: a broken pump makes a power cut neither more nor less likely. They are not mutually exclusive, since both can happen on one day (0.02, about 1 day in 50). The four ends of each tree add to 1. The probabilities are estimates from 50 days only."
+      grid:
+        relevance:
+          three: "Estimates both probabilities, draws both trees and advises the headteacher."
+          two: "Leaves out one tree or the advice."
+          one: "Counts days without finding probabilities."
+        accuracy:
+          three: "All branches and both probabilities of water are correct."
+          two: "One probability is wrong."
+          one: "Probabilities along a branch are added."
+        coherence:
+          three: "The branches are labelled and the advice compares the results with the aim."
+          two: "Labels are missing or the aim is not used."
+          one: "The trees cannot be followed."
+        excellence: "Says how far a record of 50 days can be trusted, or whether the two events are likely to be independent in a storm."
+      criteria:
+        - name: Estimates probability from data
+          outcome: s3-math-11-c
+          evidence: The two probabilities from the record
+          further_practice: Numbers of days are given as probabilities.
+          developing: One of the two is right.
+          demonstrating: Both are right and are called estimates.
+        - name: Understands kinds of events
+          outcome: s3-math-11-e
+          evidence: The explanation of independent and mutually exclusive
+          further_practice: The two ideas are mixed up.
+          developing: One of the two is explained for this story.
+          demonstrating: Both are explained for this story.
+        - name: Uses probability trees
+          outcome: s3-math-11-f
+          evidence: The two trees and the advice
+          further_practice: The branches do not add up to 1.
+          developing: The first tree is right but the second or the advice is not.
+          demonstrating: Both trees are right and support the advice.
+
+  - code: s3-math-12
+    name: Quadratic Equations
+    term: 3
+    periods: 15
+    strand: Patterns and Algebra
+    pages: "54"
+    competency: The learner understands and solves quadratic equations and relate them to the graphs.
+    outcomes:
+      - {code: s3-math-12-a, kinds: [k, u, s], text: "Determine the roots of quadratic equations using factorisation, completing the square and the formula."}
+      - {code: s3-math-12-b, kinds: [u, s], text: "Form a quadratic equation given its roots."}
+      - {code: s3-math-12-c, kinds: [k, u, s], text: "Make a table of values for a quadratic function and draws the graph."}
+      - {code: s3-math-12-d, kinds: [k, u, s], text: "Link the solutions of a quadratic equation with its graphical representation."}
+      - {code: s3-math-12-e, kinds: [u, s], text: "Solve simultaneous equations involving one quadratic equation and a linear equation."}
+    activities:
+      - Make tables for simple quadratics, draw them and link where they cross the axis to their equations.
+      - Find the size of a garden from its area and how its sides differ.
+      - Complete the square, use it to reach the quadratic formula and link it to the graph.
+      - Find when a quadratic has two, one or no real solutions and match each to a graph.
+    assessment:
+      - Ask for the size of a room from its area and a quadratic equation.
+      - Give two roots and ask for different equations that have them.
+      - Give an equation with no real roots and ask what each method and the graph show.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: The best use of 40 metres of fence
+      situation: A school has 40 metres of fence for a rectangular vegetable garden. One long side will be against the wall of the hall, so the fence is needed on the other three sides only. The two sides that touch the wall are each x metres long. The cook asks for a garden of 150 square metres. The environment club asks for 250 square metres. The headteacher wants to know what is possible.
+      support: The length of the fence and the two areas asked for.
+      tasks:
+        - Show that the area is given by y = 40x − 2x², make a table of values from x = 0 to x = 20 and draw the graph.
+        - Write an equation for the cook's garden and solve it by factorising, by completing the square or by the formula. Give the sizes of every garden that would do.
+        - Use an equation and the graph to answer the environment club.
+        - Give the largest area possible and the size of that garden.
+      output: The graph with the answers marked on it and a note to the headteacher.
+      materials: Graph paper, a ruler, a pencil and a calculator.
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s3-math-12-a, s3-math-12-c, s3-math-12-d]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [environment, health]
+      objective: Solves a quadratic from a real problem and links the solutions to its graph.
+      teacher_notes: "The side along the wall is 40 − 2x, so y = x(40 − 2x). At x = 0, 5, 10, 15, 20 the areas are 0, 150, 200, 150, 0. The cook: x² − 20x + 75 = 0, (x − 5)(x − 15) = 0: 5 m by 30 m or 15 m by 10 m. The club: x² − 20x + 125 = 0 has 400 − 500 < 0, so no garden; the line y = 250 is above the graph. The largest area is 200 m², 10 m by 20 m."
+      grid:
+        relevance:
+          three: "Answers the cook, the club and the headteacher with sizes."
+          two: "Leaves out one of them."
+          one: "Tries sizes without the equation or the graph."
+        accuracy:
+          three: "The graph, all the sizes and the largest area are correct."
+          two: "One of them is wrong."
+          one: "The graph is not the graph of the given area."
+        coherence:
+          three: "The answers are marked on a labelled graph and the note refers to them."
+          two: "Marks or labels are missing."
+          one: "The graph and the note do not agree."
+        excellence: "Shows how completing the square gives the largest area without the graph."
+      criteria:
+        - name: Solves a quadratic equation
+          outcome: s3-math-12-a
+          evidence: The cook's equation and the sizes of the gardens
+          further_practice: No equation is solved.
+          developing: One solution is found, or the sizes are not given.
+          demonstrating: Every solution is found and each is given as a garden's size.
+        - name: Draws the graph of a quadratic
+          outcome: s3-math-12-c
+          evidence: The table and the graph
+          further_practice: The points are joined with straight lines or are wrong.
+          developing: The table is right but the curve is not smooth or complete.
+          demonstrating: The table is right and the curve is smooth and complete.
+        - name: Links solutions to the graph
+          outcome: s3-math-12-d
+          evidence: The answers to the club and the headteacher
+          further_practice: The graph is not used.
+          developing: The graph is used for one of the answers.
+          demonstrating: The graph and the equations are used together for both answers.
+
+  - code: s3-math-13
+    name: Circle Properties
+    term: 3
+    periods: 15
+    strand: Geometry and Measures
+    pages: "55"
+    competency: Learners should be able to understand and use circle properties to solve problems.
+    outcomes:
+      - {code: s3-math-13-a, kinds: [k], text: "Identify arc, chord, sector and segment."}
+      - {code: s3-math-13-b, kinds: [u], text: "Relate angles made by an arc at the circumference and centre."}
+      - {code: s3-math-13-c, kinds: [u], text: "Determine the tangent, chord and angle properties of the circle."}
+      - {code: s3-math-13-d, kinds: [u, s], text: "Determine and uses the properties of a cyclic quadrilateral."}
+      - {code: s3-math-13-e, kinds: [u, s], text: "Find the length of the common chord for two intersecting circles."}
+      - {code: s3-math-13-f, kinds: [u, s, v], text: "Calculate the area of sectors and segments."}
+    activities:
+      - Find lengths of arcs and areas of sectors and segments from the formulas for a circle.
+      - Slide the corner of a paper triangle through a slit and see the path it traces.
+      - Measure angles from one chord at the centre and at the edge, say what you notice and prove it.
+      - Use the results for quadrilaterals drawn in a circle and for tangents.
+      - Find the length of the chord two crossing circles share.
+    assessment:
+      - Give circle diagrams with some angles and lengths and ask for the rest with reasons.
+      - Watch whether learners name the property they use.
+    skills: [critical-thinking, creativity, communication]
+    values: [creativity]
+    issues: [life-skills]
+    integration:
+      title: Lights for a round garden
+      situation: A hotel has a round garden with centre O and radius 14 metres. Two gates, A and B, are on its edge, and the angle AOB is 90°. The owner will plant flowers between the straight path from A to B and the edge of the garden nearest to it. A lamp must light everything from A to B and nothing more. The electrician can fix it at the centre O, at a point P on the longer part of the edge, or at a point D on the shorter part of the edge.
+      support: The radius, the angle at the centre and 22/7 for π.
+      tasks:
+        - Draw the garden and label the chord, the shorter arc, the sector and the segment with the flowers.
+        - Find through what angle the lamp must shine if it is fixed at P, and if it is fixed at D. Name the property you use each time.
+        - Find the area of the flower bed.
+        - Find the length of edging needed to go all the way round the flower bed.
+      output: A labelled drawing and a list for the owner with the angles, the area and the length.
+      materials: Paper, a pair of compasses, a protractor, a ruler and a calculator.
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s3-math-13-a, s3-math-13-b, s3-math-13-d, s3-math-13-f]
+      skills: [critical-thinking, creativity]
+      issues: [socio-economic]
+      objective: Uses angle properties of a circle and the areas of sectors and segments.
+      teacher_notes: "At P: half the angle at the centre, 45°. At D: APBD is a cyclic quadrilateral, so 180° − 45° = 135°. Sector: ¼ × 22/7 × 14² = 154 m²; triangle AOB: ½ × 14 × 14 = 98 m²; segment 56 m². Edging: arc ¼ × 2 × 22/7 × 14 = 22 m and chord 14√2 ≈ 19.8 m, about 41.8 m in all."
+      grid:
+        relevance:
+          three: "Gives the drawing, both angles, the area and the edging."
+          two: "Leaves out one part."
+          one: "Measures the drawing only."
+        accuracy:
+          three: "Both angles, the area and the length are correct."
+          two: "One of them is wrong."
+          one: "The sector is taken for the segment and the angles are guessed."
+        coherence:
+          three: "Each answer names the property or the formula used."
+          two: "Some reasons are missing."
+          one: "The answers have no reasons."
+        excellence: "Explains why moving P along the longer part of the edge does not change the lamp's angle."
+      criteria:
+        - name: Names the parts of a circle
+          outcome: s3-math-13-a
+          evidence: The labelled drawing
+          further_practice: The sector and the segment are mixed up.
+          developing: Two or three parts are right.
+          demonstrating: All four parts are right.
+        - name: Relates angles at the centre and the edge
+          outcome: s3-math-13-b
+          evidence: The angle for a lamp at P
+          further_practice: The angle is taken to be the same as at the centre.
+          developing: The angle is right without the property.
+          demonstrating: The angle is right and the property is named.
+        - name: Uses a cyclic quadrilateral
+          outcome: s3-math-13-d
+          evidence: The angle for a lamp at D
+          further_practice: The angle is measured or guessed.
+          developing: The quadrilateral is seen but the angle is wrong.
+          demonstrating: The angle is right and the property is named.
+        - name: Finds the area of a segment
+          outcome: s3-math-13-f
+          evidence: The flower bed and its edging
+          further_practice: The whole circle or only the sector is found.
+          developing: The sector and the triangle are right but not put together.
+          demonstrating: The area of the segment and the edging are right.
+
+projects:
+  - code: s3-math-project-1
+    title: How tall is it?
+    driving_question: "How tall is the tallest thing near our school, and how sure can we be?"
+    type: scientific_investigation
+    problem: Many tall things cannot be measured with a tape. Make a simple tool for measuring angles, use it to find a height, and find out how much the class's results differ and why.
+    background: An angle of elevation and a distance along level ground give a height. Different people measuring the same thing get slightly different results, and the spread of the results shows how far they can be trusted.
+    delivers: The tool, a table of at least ten results, a graph of them, a report with the height and how sure you are, and a reflection.
+    materials: Card, string, a small weight, a drinking straw, a protractor, a tape and a calculator or tables.
+    weeks: 4
+    objectives:
+      - Make and test a tool that measures an angle of elevation.
+      - Measure one height at least ten times, by different people or from different distances.
+      - Work out each height, then the mean, the median and the range.
+      - Explain what made the results differ and how to measure better.
+    safety: Never look at the sun through the straw. Stand on level ground away from roads, power lines and falling branches, and do not climb.
+    reflection: What made the biggest difference to your results, and what would you change next time?
+    topics: [s3-math-02, s3-math-03]
+    outcomes: [s3-math-02-d, s3-math-03-a, s3-math-03-b]
+    skills: [critical-thinking, creativity, cooperation, mathematics-ict]
+    issues: [life-skills, environment]
+    objective: Measures a height with trigonometry and judges how reliable the result is.
+    teacher_notes: Groups may share one tool; each learner takes at least two measurements and does their own working. A wide range honestly explained meets the criteria.
+    milestones:
+      - {title: "Make the tool", description: "Make the angle tool and test it on something you can also measure with a tape.", evidence: design_description}
+      - {title: "Measure", description: "Record every distance, angle and eye height.", evidence: observation_records}
+      - {title: "Work out", description: "Find each height, the averages and the range, and draw a graph.", evidence: data_calculations}
+      - {title: "Present", description: "Give the height, how sure you are and why.", evidence: presentation_notes}
+    criteria:
+      - name: Uses angles of elevation
+        outcome: s3-math-02-d
+        evidence: The records and the heights
+        further_practice: Heights are guessed or the eye height is forgotten throughout.
+        developing: Most heights are worked out correctly.
+        demonstrating: Every height is worked out correctly from its own distance and angle.
+      - name: Chooses and finds averages
+        outcome: s3-math-03-a
+        evidence: The averages and the height reported
+        further_practice: No average is used.
+        developing: Averages are right but the choice of one is not explained.
+        demonstrating: Averages are right and the one reported is chosen with a reason.
+      - name: Uses the range to judge results
+        outcome: s3-math-03-b
+        evidence: The report on how sure the group is
+        further_practice: The spread is not mentioned.
+        developing: The range is given but not explained.
+        demonstrating: The range is right and used to say how sure the group is.
+
+  - code: s3-math-project-2
+    title: The real price of paying later
+    driving_question: "What does it really cost to buy something in instalments?"
+    type: research
+    problem: Shops and lenders advertise a small monthly payment more loudly than the full price. Find out what some items cost each way and make a guide that helps families compare.
+    background: Hire purchase spreads a price over months and usually costs more in all. Money saved in an account can earn compound interest while a person waits.
+    delivers: A table comparing at least three items, a one-page guide for families, a short talk and a reflection.
+    materials: Advertisements or price lists, exercise books and a calculator.
+    weeks: 3
+    objectives:
+      - Collect the cash price and the instalment terms of at least three items.
+      - Work out the full cost of each and the extra as a percentage of the cash price.
+      - Work out how long saving the same amount each month would take.
+      - Write a guide in plain words, in English or a local language.
+    safety: Use advertised prices or ask shopkeepers politely with an adult's permission. Do not ask any family about its own debts.
+    reflection: Which offer looked best at first, and what changed when you worked it out?
+    topics: [s3-math-05, s3-math-06]
+    outcomes: [s3-math-06-a, s3-math-06-b, s3-math-06-e]
+    skills: [critical-thinking, communication, mathematics-ict]
+    issues: [socio-economic, life-skills]
+    objective: Compares the cost of buying in instalments with paying cash or saving.
+    teacher_notes: Each learner works out at least one item fully. Instalments are not always a bad choice; look for reasons on both sides.
+    milestones:
+      - {title: "Collect", description: "Record prices and terms with where they came from.", evidence: research_notes}
+      - {title: "Work out", description: "Find the full costs, the percentages and the time to save.", evidence: data_calculations}
+      - {title: "Write the guide", description: "Draft the guide and try it on someone who has not seen it.", evidence: progress_report}
+      - {title: "Present", description: "Explain one comparison to the class.", evidence: presentation_notes}
+    criteria:
+      - name: Calculates the cost of instalments
+        outcome: s3-math-06-e
+        evidence: The comparison table
+        further_practice: Only the monthly payment is compared.
+        developing: The full cost is right for some items.
+        demonstrating: The full cost and the extra are right for every item.
+      - name: Uses percentages to compare
+        outcome: s3-math-06-a
+        evidence: The percentages in the table and the guide
+        further_practice: No percentage is used.
+        developing: Percentages are found of the wrong amount.
+        demonstrating: Percentages are right and make items of different prices easy to compare.
+      - name: Works with interest on savings
+        outcome: s3-math-06-b
+        evidence: The comparison with saving
+        further_practice: Interest is left out.
+        developing: Interest is found for one year or as simple interest.
+        demonstrating: Compound interest is right and used in the guide.

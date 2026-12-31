@@ -33,6 +33,14 @@ describe('which pages a role may open', () => {
     }
   });
 
+  test('a teacher previews their own course and lesson as a learner sees them, and nothing else of a learner’s', () => {
+    for (const path of ['/learn/course', '/learn/lesson?id=3&course=2']) {
+      expect(canOpen(path, teacher)).toBe(true);
+      expect(canOpen(path, who(['parent']))).toBe(false);
+    }
+    expect(canOpen('/learn/lessons', teacher)).toBe(false);
+  });
+
   test('school pages follow the API’s role groups', () => {
     expect(canOpen('/admin/finance/fees', bursar)).toBe(true);
     expect(canOpen('/admin/finance/accounting?tab=Accounts%20Payable', bursar)).toBe(true);

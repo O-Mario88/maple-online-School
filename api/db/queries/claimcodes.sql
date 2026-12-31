@@ -1,9 +1,19 @@
 -- Parent claim codes (internal/family, migration 00030).
 
 -- name: IssueClaimCode :one
-INSERT INTO parent_claim_codes (code_hash, student_id, school_id, issued_by, expires_at)
-VALUES ($1, $2, $3, $4, $5)
-RETURNING id, expires_at;
+-- Makes a code. When it replaces the learner's others at the school (a card printed again), their unused ones end now,
+-- and ended says how many did.
+WITH ended AS (
+  UPDATE parent_claim_codes o SET expires_at = now()
+  WHERE sqlc.arg(replaces)::boolean AND o.student_id = sqlc.arg(student_id) AND o.school_id = sqlc.arg(school_id)
+    AND o.claimed_at IS NULL AND o.expires_at > now()
+  RETURNING o.id
+), made AS (
+  INSERT INTO parent_claim_codes (code_hash, student_id, school_id, issued_by, expires_at)
+  VALUES (sqlc.arg(code_hash), sqlc.arg(student_id), sqlc.arg(school_id), sqlc.arg(issued_by), sqlc.arg(expires_at))
+  RETURNING id, expires_at
+)
+SELECT made.id, made.expires_at, (SELECT count(*) FROM ended)::bigint AS ended FROM made;
 
 -- name: OpenClaimCode :one
 -- An unused, unexpired code for a learner still active at the school that issued it, with what a parent

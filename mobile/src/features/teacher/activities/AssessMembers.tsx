@@ -2,7 +2,7 @@
  * Assessing a project team once its final report is in (docs/curriculum-cbc.md §9, part 5b, spec §29). Each member is
  * assessed on their own against the rubric, beside their contribution and their own view, so a group's success never
  * gives every member the same achievement. Before anyone is assessed, the teacher may instead return the report to
- * the whole team for improvement.
+ * the whole team for improvement. A project that ends in a defence has each member assessed only once theirs is in.
  */
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -12,7 +12,8 @@ import { Maple, Space } from '@/constants/maple';
 import { toast } from '@/lib/toast';
 
 import { CriterionAssess } from './AssessWork';
-import { assessmentProblems, emptyAssessment, toAssessmentInput, type AssessmentDraft } from './assessment';
+import { assessmentProblems, emptyAssessment, toAssessmentInput, withTeamMarks, type AssessmentDraft } from './assessment';
+import { Defences, HearDefence, toHear } from './MemberDefence';
 import { useAssessMember, useTeamReview, type StaffTeam } from './projects-api';
 
 type Member = StaffTeam['members'][number];
@@ -32,16 +33,34 @@ export function AssessMembers({ team, onDone }: { team: StaffTeam; onDone: () =>
       {waiting.length > 1 ? (
         <Segmented<string> label="Member" options={waiting.map((m) => ({ value: String(m.learner_id), label: m.name }))} value={String(member?.learner_id ?? '')} onChange={(v) => setCurrent(Number(v))} />
       ) : null}
-      {member ? <AssessOne key={member.learner_id} team={team} member={member} last={waiting.length === 1} onDone={onDone} /> : null}
+      {member ? (
+        <View key={member.learner_id} style={st.one}>
+          <MemberWork team={team} member={member} />
+          {toHear(team, member) ? <HearDefence team={team} member={member} /> : <AssessOne team={team} member={member} last={waiting.length === 1} onDone={onDone} />}
+        </View>
+      ) : null}
       {anyAssessed ? null : <ReturnToTeam team={team} onDone={onDone} />}
     </Card>
+  );
+}
+
+/** What the member did, thought and defended on their own. */
+function MemberWork({ team, member }: { team: StaffTeam; member: Member }) {
+  return (
+    <>
+      <Type role="cardTitle">{member.name}</Type>
+      {member.responsibility ? <Type role="meta">Responsible for: {member.responsibility}</Type> : null}
+      {member.contribution ? <Body>{member.contribution}</Body> : <Body muted>Hasn’t described their contribution.</Body>}
+      {member.attempt?.reflection ? <Body>Reflection: {member.attempt.reflection}</Body> : null}
+      <Defences team={team} member={member} />
+    </>
   );
 }
 
 function AssessOne({ team, member, last, onDone }: { team: StaffTeam; member: Member; last: boolean; onDone: () => void }) {
   const criteria = team.activity.rubric.criteria;
   const assess = useAssessMember(team.id);
-  const [draft, setDraft] = useState<AssessmentDraft>(() => emptyAssessment(criteria));
+  const [draft, setDraft] = useState<AssessmentDraft>(() => withTeamMarks(emptyAssessment(criteria), team.marks));
   const [problems, setProblems] = useState<string[]>([]);
   const edit = (next: AssessmentDraft) => {
     setDraft(next);
@@ -61,10 +80,6 @@ function AssessOne({ team, member, last, onDone }: { team: StaffTeam; member: Me
   };
   return (
     <View style={st.one}>
-      <Type role="cardTitle">{member.name}</Type>
-      {member.responsibility ? <Type role="meta">Responsible for: {member.responsibility}</Type> : null}
-      {member.contribution ? <Body>{member.contribution}</Body> : <Body muted>Hasn’t described their contribution.</Body>}
-      {member.attempt?.reflection ? <Body>Reflection: {member.attempt.reflection}</Body> : null}
       {criteria.map((c) => (
         <CriterionAssess key={c.id} c={c} own={member.attempt?.self_assessment[String(c.id)]} draft={draft} onChange={edit} />
       ))}

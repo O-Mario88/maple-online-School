@@ -9,7 +9,7 @@
  * - Skill Evidence & "How Your Mastery Is Calculated" Drawer + Direct Academic Actions
  * - Explainable Learning Gaps, Recommendations & Non-UNEB Verified Maple Achievements
  */
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -328,6 +328,7 @@ export function MasteryIntelligenceSection() {
           <Grid min={340}>
             {data.recommendations.map((rec) => {
               const gap = data.learning_gaps.find((g) => g.skill_id === rec.skill_id);
+              const opens = rec.primary_action === 'notes' || rec.primary_action === 'video' || rec.primary_action === 'practical';
               const skillNode = data.skills.find((sk) => sk.skill_id === rec.skill_id) ?? null;
               return (
                 <View key={rec.rec_id} style={st.recCard}>
@@ -366,12 +367,15 @@ export function MasteryIntelligenceSection() {
                             ? 'Open Assignment'
                             : rec.primary_action === 'past_paper'
                               ? 'Attempt Past Paper'
-                              : 'Open Subject Hub'
+                              : rec.link && opens
+                                ? 'Open'
+                                : 'Open Subject Hub'
                       }
                       size="compact"
                       icon="arrowRight"
                       onPress={() => {
-                        if (rec.primary_action === 'assignment') router.push('/learn/assignments');
+                        if (rec.link) router.push(rec.link as Href);
+                        else if (rec.primary_action === 'assignment') router.push('/learn/assignments');
                         else if (rec.primary_action === 'past_paper') router.push('/learn/past-papers');
                         else router.push(subjectHrefFor(rec.subject_name));
                       }}

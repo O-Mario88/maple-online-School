@@ -12,7 +12,7 @@ const O_LEVEL = 2;
 const maths = sample.subjects.find((s) => s.code === 'MTC-101');
 
 function liveWith(arrange?: StructureLive['arrange']): StructureLive {
-  return { chooseYear: jest.fn(), save: jest.fn(async () => null), exportSheet: jest.fn(), exporting: false, importTemplate: jest.fn(async () => ''), roster: jest.fn(async () => []), arrange };
+  return { chooseYear: jest.fn(), save: jest.fn(async () => null), closing: jest.fn(), closeTerm: jest.fn(), yearMove: null, moveUp: jest.fn(), exportSheet: jest.fn(), exporting: false, importTemplate: jest.fn(async () => ''), roster: jest.fn(async () => []), arrange };
 }
 
 describe('a subject’s form on Academic Structure', () => {

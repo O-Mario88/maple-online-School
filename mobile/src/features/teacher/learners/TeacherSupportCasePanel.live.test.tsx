@@ -113,7 +113,7 @@ test('the parent’s weekly report is the child’s week from the API', async ()
       academic_improvement: { previous_mastery_pct: 50, current_mastery_pct: 55, delta_pts: 5 },
       parent_message: '',
       suggested_encouragement: '',
-      study_squad_summary: '0 Study Squad messages this week.',
+      study_squad_summary: 'Nothing confirmed by a teacher yet this week.',
       privacy_notice: 'This summary reflects Maple activity only.',
       analytics_pending: true,
     },

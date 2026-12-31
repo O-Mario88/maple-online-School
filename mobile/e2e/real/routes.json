@@ -410,6 +410,11 @@
   "role": "PARENT"
  },
  {
+  "route": "/family/academics/week",
+  "url": "/family/academics/week",
+  "role": "PARENT"
+ },
+ {
   "route": "/fees",
   "url": "/fees",
   "role": "STUDENT"

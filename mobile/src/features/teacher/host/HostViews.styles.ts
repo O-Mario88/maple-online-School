@@ -61,7 +61,7 @@ export const d = StyleSheet.create({
   brandSub: {
     fontWeight: '400',
     fontSize: 8.5,
-    color: Maple.muted,
+    color: Maple.blueLine,
     lineHeight: 10,
   },
   topSep: {

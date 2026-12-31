@@ -28,9 +28,11 @@ const day = 24 * time.Hour
 // teacher says otherwise, never before day 7 (sooner it measures memory of the first task) or after day 60, and stays
 // open for a week unless the teacher says otherwise, between a day and two weeks.
 const (
-	followUpGap       = 14 * day
-	followUpMinGap    = 7 * day
-	followUpMaxGap    = 60 * day
+	followUpGap    = 14 * day
+	followUpMinGap = 7 * day
+	followUpMaxGap = 60 * day
+	// A retention check asks whether the skill has lasted, so it may come later.
+	retentionMaxGap   = 180 * day
 	followUpWindow    = 7 * day
 	followUpMinWindow = day
 	followUpMaxWindow = 14 * day
@@ -128,7 +130,8 @@ type FollowUpComparison struct {
 	Criteria []ComparedCriterion `json:"criteria"`
 }
 
-// ComparedWork is one side of a comparison. Support is guided, independent, exam or unknown.
+// ComparedWork is one side of a comparison: for group work, only what the learner showed alone. Support is guided,
+// independent, exam or unknown, or group for the first work of a group project.
 type ComparedWork struct {
 	Marks   int32  `json:"marks"`
 	Max     int32  `json:"max"`
@@ -223,8 +226,8 @@ func checkFollowUp(in FollowUpInput, handedIn, now time.Time, minGap time.Durati
 		return in, bad("The reassessment comes at least a day after the work was handed in.")
 	case gap < minGap:
 		return in, bad("A follow-up opens at least %d days after the work was handed in.", int(minGap/day))
-	case gap > followUpMaxGap:
-		return in, bad("A follow-up opens within %d days of the work being handed in.", int(followUpMaxGap/day))
+	case gap > longestGap(in.Purpose):
+		return in, bad("A follow-up opens within %d days of the work being handed in.", int(longestGap(in.Purpose)/day))
 	case window < followUpMinWindow || window > followUpMaxWindow:
 		return in, bad("A follow-up stays open for between 1 and %d days.", int(followUpMaxWindow/day))
 	case !due.After(now):
@@ -232,6 +235,14 @@ func checkFollowUp(in FollowUpInput, handedIn, now time.Time, minGap time.Durati
 	}
 	in.OpensAt, in.DueAt = &opens, &due
 	return in, nil
+}
+
+// longestGap is how long after the work was handed in a follow-up of the purpose may open.
+func longestGap(purpose string) time.Duration {
+	if purpose == PurposeRetention {
+		return retentionMaxGap
+	}
+	return followUpMaxGap
 }
 
 // checkCancelReason needs words for why a follow-up is cancelled.
@@ -333,7 +344,7 @@ func int8Of(v int64) pgtype.Int8 { return pgtype.Int8{Int64: v, Valid: true} }
 // checks the work is assessed, the task is a published follow-up task of the same class and subject that assesses an
 // outcome the work was assessed on, the learner has not met it, it is done without prompts, and the window.
 func (s *store) scheduleFollowUp(ctx context.Context, user identity.User, attempt int64, in FollowUpInput) (StaffAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return StaffAttempt{}, err
 	}
@@ -361,8 +372,8 @@ func (s *store) scheduleFollowUp(ctx context.Context, user identity.User, attemp
 func placeFollowUp(ctx context.Context, q *dbgen.Queries, user identity.User, schools []int64, src dbgen.FollowUpSourceRow, in FollowUpInput,
 	minGap time.Duration) (int64, error) {
 	switch {
-	case !slices.Contains(workKinds, src.Kind):
-		return 0, bad("A follow-up is for an Activity of Integration or a practical.")
+	case !slices.Contains(followedKinds, src.Kind):
+		return 0, bad("A follow-up is for an Activity of Integration, a practical or a project.")
 	case src.FollowUpOnly:
 		return 0, bad("This work is itself a follow-up. Schedule one for the work it follows.")
 	case src.Status != followUpAssessed:
@@ -428,7 +439,7 @@ func fitsAsFollowUp(ctx context.Context, q *dbgen.Queries, src dbgen.FollowUpSou
 
 // cancelFollowUp calls off a follow-up that is still to be done, saying why. Whoever may assess its first work may.
 func (s *store) cancelFollowUp(ctx context.Context, user identity.User, id int64, reason string) (StaffAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return StaffAttempt{}, err
 	}
@@ -483,7 +494,7 @@ func moveFollowUp(ctx context.Context, q *dbgen.Queries, id int64, on, now time.
 	}
 	opens := startOf(on)
 	due := opens.Add(f.DueAt.Time.Sub(f.OpensAt.Time))
-	if _, err := checkFollowUp(FollowUpInput{ActivityID: 1, OpensAt: &opens, DueAt: &due}, f.SubmittedAt.Time, now, minGap); err != nil {
+	if _, err := checkFollowUp(FollowUpInput{ActivityID: 1, Purpose: f.Purpose, OpensAt: &opens, DueAt: &due}, f.SubmittedAt.Time, now, minGap); err != nil {
 		return err
 	}
 	if err := q.MoveFollowUp(ctx, dbgen.MoveFollowUpParams{ID: id, OpensAt: pgtype.Timestamptz{Time: opens, Valid: true},
@@ -495,7 +506,7 @@ func moveFollowUp(ctx context.Context, q *dbgen.Queries, id int64, on, now time.
 
 // rescheduleFollowUp moves a follow-up scheduled on its own to another day, for whoever may assess the first work.
 func (s *store) rescheduleFollowUp(ctx context.Context, user identity.User, id int64, on string) (StaffAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return StaffAttempt{}, err
 	}
@@ -528,7 +539,7 @@ func (s *store) rescheduleFollowUp(ctx context.Context, user identity.User, id i
 // decideFollowUp records what the teacher decides once a follow-up task is assessed, for whoever may assess the
 // first work. It is made once, so the history says what was decided and by whom.
 func (s *store) decideFollowUp(ctx context.Context, user identity.User, id int64, decision string) (StaffAttempt, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return StaffAttempt{}, err
 	}
@@ -566,7 +577,7 @@ func (s *store) decideFollowUp(ctx context.Context, user identity.User, id int64
 
 // followUpTasks are the tasks a piece of work could take as its follow-up, for whoever may assess it.
 func (s *store) followUpTasks(ctx context.Context, user identity.User, attempt int64) ([]FollowUpRef, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return nil, err
 	}

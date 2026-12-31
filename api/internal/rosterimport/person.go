@@ -32,6 +32,8 @@ const (
 	StatusReady     = "ready"
 	StatusNoEmail   = "missing_email"
 	StatusDuplicate = "duplicate"
+	// StatusCheck is a row with something else wrong in it; Problems says what.
+	StatusCheck = "check"
 	// StatusMissing is a row without a first or last name: it can't be imported and isn't listed for review.
 	StatusMissing = "missing"
 )
@@ -120,17 +122,54 @@ var emailPattern = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
 // ValidEmail is an address the page accepts (the same test as the page's own).
 func ValidEmail(e string) bool { return emailPattern.MatchString(strings.TrimSpace(e)) }
 
-// Status is whether the person is ready to import: a name first, then not already at the school, then an email.
-func (p Person) Status(duplicate bool) string {
+// Problem is one field of a row that has to be corrected before the row is imported, and why.
+type Problem struct {
+	Field string `json:"field"`
+	Why   string `json:"why"`
+}
+
+// earliestBirth is the first year anyone at a school could be born in; a date before it is a slip.
+const earliestBirth = 1900
+
+// Problems is everything wrong with the person's details, so a school can put a row right in one go. The birthday and
+// class are a learner's; classes tells which class names there are.
+func (p Person) Problems(audience string, classes ClassNames, today time.Time) []Problem {
+	out := []Problem{}
+	if audience == AudienceStudents {
+		if born, ok := p.ISOBirthDate(); p.Birth != "" && !ok {
+			out = append(out, Problem{FieldBirth, p.Birth + " is not a date. Write it like 2014-09-14."})
+		} else if ok && (born.After(today) || born.Year() < earliestBirth) {
+			out = append(out, Problem{FieldBirth, p.Birth + " can't be a birthday."})
+		}
+		if p.Class != "" && !classes.has(p.Class) {
+			out = append(out, Problem{FieldClass, "There is no class called " + p.Class + "."})
+		}
+	}
+	switch {
+	case p.Email == "":
+		out = append(out, Problem{FieldEmail, "Needs a parent email before it can be imported."})
+	case !ValidEmail(p.Email):
+		out = append(out, Problem{FieldEmail, p.Email + " is not an email address."})
+	}
+	if audience != AudienceStudents && len(out) > 0 && p.Email == "" {
+		out[0].Why = "Needs an email before it can be imported."
+	}
+	return out
+}
+
+// Status is whether the person is ready to import: a name first, then not already at the school, then nothing wrong.
+func (p Person) Status(duplicate bool, problems []Problem) string {
 	switch {
 	case p.First == "" || p.Last == "":
 		return StatusMissing
 	case duplicate:
 		return StatusDuplicate
-	case !ValidEmail(p.Email):
+	case len(problems) == 0:
+		return StatusReady
+	case len(problems) == 1 && p.Email == "":
 		return StatusNoEmail
 	default:
-		return StatusReady
+		return StatusCheck
 	}
 }
 

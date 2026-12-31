@@ -4,8 +4,11 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"testing"
 	"time"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
 // contentFixture is the coverage fixture (S1 Biology's Cells and Membranes) with a teacher Maple approved to teach
@@ -330,5 +333,26 @@ func TestATaskIsDeclinedOrCancelledAndKept(t *testing.T) {
 	code, all := f.w.Call(f.admin, http.MethodGet, fmt.Sprintf("%s?class_level_id=%d", tasksPath, f.s1), nil)
 	if code != http.StatusOK || len(all["results"].([]any)) != 2 {
 		t.Errorf("both are kept: %d %v", code, all)
+	}
+}
+
+// A tutor who chose a subject by its examination's name is offered for the subject (acceptance audit A95).
+func TestATutorOfCoreMathematicsIsOfferedForMathematics(t *testing.T) {
+	f := newContentFixture(t)
+	f.apply(f.w.Person("teacher", "", 0), "approved", `{"subjects": ["Art and Design"], "levels": ["lower_secondary"]}`)
+	tutor := f.w.Person("teacher", "", 0)
+	f.apply(tutor, "approved", `{"subjects": ["Core Mathematics"], "levels": ["lower_secondary"]}`)
+	for _, name := range []string{"Mathematics", "Principal Mathematics", " core mathematics "} {
+		found, err := dbgen.New(f.w.Pool).QualifiedContentTeachers(t.Context(), dbgen.QualifiedContentTeachersParams{SubjectName: name})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.ContainsFunc(found, func(r dbgen.QualifiedContentTeachersRow) bool { return r.ID == tutor }) {
+			t.Errorf("not offered for %q", name)
+		}
+	}
+	found, err := dbgen.New(f.w.Pool).QualifiedContentTeachers(t.Context(), dbgen.QualifiedContentTeachersParams{SubjectName: "Physics"})
+	if err != nil || slices.ContainsFunc(found, func(r dbgen.QualifiedContentTeachersRow) bool { return r.ID == tutor }) {
+		t.Errorf("offered for a subject they don't teach: %v", err)
 	}
 }

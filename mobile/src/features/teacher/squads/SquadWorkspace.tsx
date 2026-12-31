@@ -114,7 +114,7 @@ function OverviewSide({ s, squad, room }: RoomProps) {
     <>
       <PageCard title="Needs review" icon="shield" beside={cases.length > 0 ? <Count n={cases.length} /> : undefined}>
         {cases.map((c) => (
-          <ListRow key={c.id} says={`Review: ${CASE_LABEL[c.kind]}, ${c.about}`} on={false} onPress={() => s.openCase(c.id)} tile={<CaseTile kind={c.kind} />} aside={<Icon name="chevronRight" size={20} color={Maple.secondary} />}>
+          <ListRow key={c.id} hint="Opens it to review" on={false} onPress={() => s.openCase(c.id)} tile={<CaseTile kind={c.kind} />} aside={<Icon name="chevronRight" size={20} color={Maple.secondary} />}>
             <Text style={ui.strong}>{CASE_LABEL[c.kind]}</Text>
             <Text style={ui.quiet}>{`${c.about} · ${c.ago}`}</Text>
           </ListRow>

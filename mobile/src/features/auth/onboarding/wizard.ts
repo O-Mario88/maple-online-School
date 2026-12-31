@@ -239,6 +239,12 @@ export function toggleSubject(cls: WizardClass, picked: readonly string[], name:
   return picked;
 }
 
+/** Why pressing an elective changes nothing: the most are chosen already; null when it can be chosen (audit A114). */
+export function electiveRefusal(cls: WizardClass, picked: readonly string[], name: string): string | null {
+  if (!cls.electives || toggleSubject(cls, picked, name) !== picked || !electivesOf(cls).includes(name)) return null;
+  return `You can choose at most ${cls.electives.max} electives. Untick one first.`;
+}
+
 /** What a learner's class includes and how many electives to choose; null where the class has no rules. */
 export function electiveNote(cls: WizardClass, picked: readonly string[]): { text: string; ready: boolean } | null {
   if (!cls.electives || !cls.compulsory) return null;
@@ -254,10 +260,19 @@ export function electiveNote(cls: WizardClass, picked: readonly string[]): { tex
 
 const indexOr0 = (i: number) => Math.max(i, 0);
 
-/** Where a saved set-up sits in the wizard; the first class with nothing ticked when there is none. */
-function startOf(countries: readonly WizardCountry[], curricula: readonly WizardCurriculum[], setup: SetupPage['setup']): WizardPick {
-  const first = curricula[0]?.classes[0];
-  const none = { country: 0, curriculum: 0, cls: 0, subjects: first ? subjectsOnMove(first, []) : [] };
+/** Where a school's learner begins: the class their school put them in, or its curriculum's first class. */
+function atSchool(countries: readonly WizardCountry[], curricula: readonly WizardCurriculum[], school: SetupPage['school_class']): WizardPick {
+  const curriculum = indexOr0(curricula.findIndex((c) => c.id === school?.track_id));
+  const taught = curricula[curriculum];
+  const cls = indexOr0((taught?.classes ?? []).findIndex((c) => c.id === school?.class_level_id));
+  const country = school ? indexOr0(countries.findIndex((c) => c.code === taught?.country)) : 0;
+  const first = taught?.classes[cls];
+  return { country, curriculum, cls, subjects: first ? subjectsOnMove(first, []) : [] };
+}
+
+/** Where a saved set-up sits in the wizard; with none, the class of the learner's school, else the first class. */
+function startOf(countries: readonly WizardCountry[], curricula: readonly WizardCurriculum[], { setup, school_class: school }: SetupPage): WizardPick {
+  const none = atSchool(countries, curricula, school);
   if (!setup) return none;
   const country = countries.findIndex((c) => c.code === (setup.home_country ?? setup.country));
   const curriculum = curricula.findIndex((c) => c.id === setup.track_id);
@@ -278,7 +293,7 @@ export function wizardFromApi(page: SetupPage, programmes: readonly Programme[])
     const p = programmes.find((x) => x.country === c.code);
     return p ? curriculaOf(p, page.role === LEARNER_ROLE, school) : [];
   });
-  return { roles: ROLE_CARDS, fixedRole: CARD_FOR_ROLE[page.role], countries, curricula, start: startOf(countries, curricula, page.setup), chipColumns: 3 };
+  return { roles: ROLE_CARDS, fixedRole: CARD_FOR_ROLE[page.role], countries, curricula, start: startOf(countries, curricula, page), chipColumns: 3 };
 }
 
 /** What was picked, as the API takes it: only subjects the class offers are sent. */

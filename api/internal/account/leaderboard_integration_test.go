@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// These squads have a stored goal, as the sample squads do: a squad its teacher made has no board of classmates.
 func TestASquadMateWhoSwitchedOffTheLeaderboardIsLeftOffIt(t *testing.T) {
 	w := accountWorld(t)
 	ctx := context.Background()
@@ -13,7 +14,7 @@ func TestASquadMateWhoSwitchedOffTheLeaderboardIsLeftOffIt(t *testing.T) {
 	shy := w.Person("student", "", 0)
 	open := w.Person("student", "", 0)
 	var squad int64
-	if err := w.Pool.QueryRow(ctx, `INSERT INTO study_squads (slug, name) VALUES ('test-board-' || $1::bigint, 'Test squad') RETURNING id`, me).Scan(&squad); err != nil {
+	if err := w.Pool.QueryRow(ctx, `INSERT INTO study_squads (slug, name, goal_target) VALUES ('test-board-' || $1::bigint, 'Test squad', 100) RETURNING id`, me).Scan(&squad); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _, _ = w.Pool.Exec(context.Background(), `DELETE FROM study_squads WHERE id = $1`, squad) })
@@ -57,7 +58,7 @@ func TestALearnerWhoseGuardianSaidNoIsLeftOffTheLeaderboard(t *testing.T) {
 	me := w.Person("student", "", 0)
 	guarded := w.Person("student", "", 0)
 	var squad int64
-	if err := w.Pool.QueryRow(ctx, `INSERT INTO study_squads (slug, name) VALUES ('test-guarded-' || $1::bigint, 'Test squad') RETURNING id`, me).Scan(&squad); err != nil {
+	if err := w.Pool.QueryRow(ctx, `INSERT INTO study_squads (slug, name, goal_target) VALUES ('test-guarded-' || $1::bigint, 'Test squad', 100) RETURNING id`, me).Scan(&squad); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _, _ = w.Pool.Exec(context.Background(), `DELETE FROM study_squads WHERE id = $1`, squad) })

@@ -1,3 +1,4 @@
+import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
@@ -12,12 +13,15 @@ import { todayISO } from '@/lib/today';
 
 import { Card, Field, k, LAV, OutlineBtn, BRAND_BLUE, SubjectIcon } from './PlanKit';
 import type { PlanState } from './PlanViews';
+import { useClassLessons } from './class-lessons';
+import { useFollowUpDays } from './follow-up-days';
 import {
   calendarFileName,
+  dayLabel,
   dayTotal,
   formatMinutes,
   scheduleIcs,
-  type Session,
+  type WeekItem,
   sessionMinutes,
   weeklyBreakdown,
   weekRange,
@@ -56,12 +60,15 @@ function useSchedulePage(p: PlanState, phone: boolean) {
   const [reminders, setReminders] = useState(true);
   const [adding, setAdding] = useState(false);
   const week = weekRange(todayISO(), offset);
-  const ordered = [...p.sessions].sort(
+  const lessons = useClassLessons(week.start);
+  const followUp = useFollowUpDays(week.start);
+  const all: readonly WeekItem[] = [...p.sessions, ...lessons.sessions, ...followUp.days];
+  const ordered = [...all].sort(
     (a, b) =>
       WEEKDAYS.indexOf(a.day as (typeof WEEKDAYS)[number]) - WEEKDAYS.indexOf(b.day as (typeof WEEKDAYS)[number]) ||
       a.start.localeCompare(b.start),
   );
-  return { phone, offset, setOffset, mode, setMode, day, setDay, reminders, setReminders, adding, setAdding, week, ordered };
+  return { phone, offset, setOffset, mode, setMode, day, setDay, reminders, setReminders, adding, setAdding, week, all, ordered, lessonsFailed: lessons.failed, followUpFailed: followUp.failed };
 }
 type SP = ReturnType<typeof useSchedulePage>;
 
@@ -109,11 +116,11 @@ function Header({ x, phone }: { x: SP; phone: boolean }) {
   );
 }
 
-function DayTiles({ p, x }: { p: PlanState; x: SP }) {
+function DayTiles({ x }: { x: SP }) {
   return (
-    <View style={[s.tiles, x.phone && s.tilesP]}>
+    <View style={[s.tiles, x.phone && s.tilesP]} accessibilityRole="tablist" accessibilityLabel="Day">
       {WEEKDAYS.map((d, i) => {
-        const total = dayTotal(p.sessions, d);
+        const holds = dayLabel(x.all, d);
         const on = d === x.day;
         return (
           <Pressable
@@ -122,11 +129,11 @@ function DayTiles({ p, x }: { p: PlanState; x: SP }) {
             onPress={() => x.setDay(d)}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={`${DAY_NAMES[d]}: ${total ? formatMinutes(total) : 'rest day'}`}>
+            accessibilityLabel={`${DAY_NAMES[d]}: ${holds ?? 'rest day'}`}>
             <Text style={[s.tileDay, on && s.purple]}>{d}</Text>
             <Text style={[s.tileNum, on && s.purple]}>{Number(x.week.days[i].slice(8))}</Text>
-            {total ? (
-              <Text style={[s.tileTime, x.phone && s.tileTimeP, on && s.purple]}>{formatMinutes(total)}</Text>
+            {holds ? (
+              <Text style={[s.tileTime, x.phone && s.tileTimeP, on && s.purple]}>{holds}</Text>
             ) : (
               <View style={s.rest}>
                 {!x.phone ? <Icon name="coffee" size={13} color={BRAND_BLUE} /> : null}
@@ -140,14 +147,20 @@ function DayTiles({ p, x }: { p: PlanState; x: SP }) {
   );
 }
 
-function SessionRow({ p, ss, phone }: { p: PlanState; ss: Session; phone: boolean }) {
+const itemKey = (ss: WeekItem) => `${ss.day}${ss.start}${ss.kind}${ss.subject}${ss.kind === 'due' ? `${ss.topic}${ss.link}` : ''}`;
+
+function SessionRow({ p, ss, phone }: { p: PlanState; ss: WeekItem; phone: boolean }) {
+  const router = useRouter();
+  const due = ss.kind === 'due' ? ss : null;
   const sub = p.subjects.find((y) => y.name === ss.subject);
   const brk = ss.kind === 'break';
+  // A lesson at school opens its subject only when the plan has one to open.
+  const opens = ss.kind === 'study' || !!due || (ss.kind === 'lesson' && !!sub);
   return (
     <View style={[s.timeRow, phone && s.timeRowP]}>
       <View style={[s.timeCol, phone && s.timeColP]}>
         <View style={[s.timeDot, brk && s.timeDotBreak]} />
-        <Text style={s.timeText}>{`${to12(ss.start)} – ${to12(ss.end)}`}</Text>
+        <Text style={s.timeText}>{due ? (due.opens ? 'Opens this day' : 'Due this day') : `${to12(ss.start)} – ${to12(ss.end)}`}</Text>
       </View>
       <View style={[s.session, brk && s.sessionBreak]}>
         {brk ? (
@@ -161,13 +174,13 @@ function SessionRow({ p, ss, phone }: { p: PlanState; ss: Session; phone: boolea
           <Text style={s.sessionTitle}>{brk ? 'Break' : ss.subject}</Text>
           <Text style={k.small}>{ss.topic}</Text>
         </View>
-        <Text style={s.duration}>{`${sessionMinutes(ss)} min`}</Text>
-        {!brk ? (
+        {ss.kind === 'due' ? null : <Text style={s.duration}>{`${sessionMinutes(ss)} min`}</Text>}
+        {opens ? (
           <Pressable
-            onPress={() => p.openSubject(ss.subject)}
+            onPress={() => (due ? router.push(due.link as Href) : p.openSubject(ss.subject))}
             hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={`Start ${ss.subject}: ${ss.topic}`}>
+            accessibilityRole={due ? 'link' : 'button'}
+            accessibilityLabel={`${due ? 'Open' : 'Start'} ${ss.subject}: ${ss.topic}`}>
             <View style={s.play}>
               <Icon name="playFill" size={12} color={BRAND_BLUE} />
             </View>
@@ -187,10 +200,12 @@ function DayPlan({ p, x }: { p: PlanState; x: SP }) {
       icon="calendar"
       right={<Text style={s.total}>{`Total: ${formatMinutes(dayTotal(p.sessions, x.day))}`}</Text>}>
       {items.length ? (
-        items.map((ss) => <SessionRow key={`${ss.day}${ss.start}`} p={p} ss={ss} phone={x.phone} />)
+        items.map((ss) => <SessionRow key={itemKey(ss)} p={p} ss={ss} phone={x.phone} />)
       ) : (
-        <Text style={k.small}>A rest day. Nothing planned.</Text>
+        <Text style={k.small}>{x.lessonsFailed || x.followUpFailed ? 'No study sessions planned.' : 'A rest day. Nothing planned.'}</Text>
       )}
+      {x.lessonsFailed ? <Text style={k.small}>Your class timetable didn’t load. Open this page again to see your lessons.</Text> : null}
+      {x.followUpFailed ? <Text style={k.small}>Your teacher’s follow-up work didn’t load. Open this page again to see it.</Text> : null}
       <Pressable style={s.addRow} onPress={() => x.setAdding(true)} accessibilityRole="button">
         <Icon name="plus" size={16} color={BRAND_BLUE} />
         <Text style={s.addText}>Add Study Session</Text>
@@ -207,9 +222,9 @@ function ListView({ p, x }: { p: PlanState; x: SP }) {
         if (!items.length) return null;
         return (
           <View key={d} style={s.listDay}>
-            <Text style={s.listDayTitle}>{`${DAY_NAMES[d]} · ${formatMinutes(dayTotal(p.sessions, d))}`}</Text>
+            <Text style={s.listDayTitle}>{`${DAY_NAMES[d]} · ${dayLabel(x.all, d) ?? formatMinutes(0)}`}</Text>
             {items.map((ss) => (
-              <SessionRow key={`${ss.day}${ss.start}`} p={p} ss={ss} phone={x.phone} />
+              <SessionRow key={itemKey(ss)} p={p} ss={ss} phone={x.phone} />
             ))}
           </View>
         );
@@ -298,7 +313,7 @@ function Breakdown({ p }: { p: PlanState }) {
   );
 }
 
-async function exportSchedule(sessions: readonly Session[], weekStart: string) {
+async function exportSchedule(sessions: readonly WeekItem[], weekStart: string) {
   const result = await offerCalendarFile(scheduleIcs(sessions, weekStart), calendarFileName(weekStart));
   if (!result.ok) return toast(result.reason);
   // The share sheet speaks for itself on phones; the web download needs a word on what to do next.
@@ -310,7 +325,7 @@ function QuickActions({ p, x }: { p: PlanState; x: SP }) {
     { label: 'Adjust Schedule', icon: 'edit', go: () => p.setAdjusting(true) },
     { label: 'Add Study Task', icon: 'plus', go: () => x.setAdding(true) },
     { label: 'Set a Reminder', icon: 'bell', go: () => toast(`Reminder set for ${DAY_NAMES[x.day]}’s first session.`) },
-    { label: 'Export Schedule', icon: 'download', go: () => void exportSchedule(p.sessions, x.week.start) },
+    { label: 'Export Schedule', icon: 'download', go: () => void exportSchedule(x.all, x.week.start) },
   ];
   return (
     <Card title="Quick Actions">
@@ -374,7 +389,7 @@ export function ScheduleTab({ p, phone }: { p: PlanState; phone: boolean }) {
   return (
     <View style={s.stack}>
       <Header x={x} phone={phone} />
-      {x.mode !== 'list' ? <DayTiles p={p} x={x} /> : null}
+      {x.mode !== 'list' ? <DayTiles x={x} /> : null}
       <View style={[s.cols, phone && s.colsP]}>
         <View style={[k.flex, s.stack]}>
           {left}

@@ -61,6 +61,10 @@ func newSchemeFixture(t *testing.T) *schemeFixture {
 	f.s1, f.p7, f.geography, f.physics = s1, p7, s1Subjects["GEO"], s1Subjects["PHY"]
 	f.primaryOnly = scalar(`SELECT subject_id FROM curriculum_subjectcombination WHERE class_level_id = $1
 		AND subject_id NOT IN (SELECT subject_id FROM curriculum_subjectcombination WHERE class_level_id = $2) ORDER BY 1 LIMIT 1`, p7, s1)
+	offered := scalar(`INSERT INTO institutions_institutionsubject (institution_id, subject_id, is_offered) VALUES ($1, $2, true) RETURNING id`, f.school, f.geography)
+	for _, who := range []int64{f.teacher, f.classTeacher, f.colleague} {
+		scalar(`UPDATE classes_class SET class_level_id = $2, institution_subject_id = $3 WHERE id = $1 RETURNING id`, w.Class(f.school, who), s1, offered)
+	}
 	version := scalar(`SELECT cv.id FROM curriculum_classlevel cl JOIN curriculum_curriculumversion cv ON cv.education_level_id = cl.level_id
 		AND cv.status IN ('approved', 'active') WHERE cl.id = $1 ORDER BY (cv.status = 'active') DESC, cv.is_active DESC, cv.id DESC LIMIT 1`, s1)
 	topic := func(name string, order int, subject int64) int64 {
@@ -136,6 +140,8 @@ func newSchemeFixture(t *testing.T) *schemeFixture {
 			args []any
 		}{
 			{`DELETE FROM schemes_of_work WHERE institution_id = ANY($1)`, []any{[]int64{f.school, f.otherSchool}}},
+			{`UPDATE classes_class SET institution_subject_id = NULL WHERE institution_id = $1`, []any{f.school}},
+			{`DELETE FROM institutions_institutionsubject WHERE institution_id = $1`, []any{f.school}},
 			{`DELETE FROM learning_activities WHERE id = ANY($1)`, []any{[]int64{f.activity, f.otherSchoolActivity}}},
 			{`DELETE FROM assessment_rubrics WHERE id = ANY($1)`, []any{[]int64{f.rubric, f.otherSchoolRubric}}},
 			{`DELETE FROM exercises WHERE topic_id = ANY($1)`, []any{topics}},
@@ -396,6 +402,16 @@ func TestASchemeIsWrittenFromTheCurriculumAndApproved(t *testing.T) {
 	if code, s = submit(f.teacher); code != http.StatusOK || s["status"] != "submitted" {
 		t.Fatalf("the author submits the scheme: %d %v", code, s)
 	}
+	// Each person is told when it is their turn (audit A24).
+	told := func(who int64, want int) {
+		t.Helper()
+		if n := f.w.Notes(who, "planning"); n != want {
+			t.Errorf("told %d times about the scheme, want %d", n, want)
+		}
+	}
+	told(f.head, 1)
+	told(f.dos, 1)
+	told(f.teacher, 0)
 	if code, b := submit(f.teacher); code != http.StatusConflict {
 		t.Errorf("a submitted scheme is not submitted again: %d %v", code, b)
 	}
@@ -418,6 +434,7 @@ func TestASchemeIsWrittenFromTheCurriculumAndApproved(t *testing.T) {
 	if code != http.StatusOK || s["status"] != "changes_requested" {
 		t.Fatalf("the headteacher asks for changes: %d %v", code, s)
 	}
+	told(f.teacher, 1)
 	last := s["review"].(map[string]any)
 	if last["note"] != "Add a practical week on contours." || last["decision"] != "request_changes" || last["by"] == "" || last["at"] == nil {
 		t.Errorf("the author reads who asked for what and when: %v", last)
@@ -428,6 +445,7 @@ func TestASchemeIsWrittenFromTheCurriculumAndApproved(t *testing.T) {
 	if code, s = review(f.dos, "approve", ""); code != http.StatusOK || s["status"] != "approved" {
 		t.Fatalf("the director of studies approves: %d %v", code, s)
 	}
+	told(f.teacher, 2)
 	if last := s["review"].(map[string]any); last["decision"] != "approve" || last["note"] != "" {
 		t.Errorf("the approval is recorded: %v", last)
 	}
@@ -455,6 +473,73 @@ func TestASchemeIsWrittenFromTheCurriculumAndApproved(t *testing.T) {
 	empty := f.create(t, f.classTeacher, false)
 	if code, b := f.call(f.classTeacher, http.MethodPost, schemePath(idOf(empty), "submit/"), nil); code != http.StatusBadRequest {
 		t.Errorf("a scheme without weeks is not submitted: %d %v", code, b)
+	}
+}
+
+// A teacher writes schemes for the classes and subjects they teach; the school's approvers for any it teaches.
+func TestATeacherWritesSchemesOnlyForWhatTheyTeach(t *testing.T) {
+	f := newSchemeFixture(t)
+	offeredTo := func(user int64) map[int64][]int64 {
+		_, page := f.call(user, http.MethodGet, schemesPath, nil)
+		out := map[int64][]int64{}
+		for _, c := range page["choices"].([]any)[0].(map[string]any)["classes"].([]any) {
+			for _, s := range c.(map[string]any)["subjects"].([]any) {
+				out[idOf(c)] = append(out[idOf(c)], idOf(s))
+			}
+		}
+		return out
+	}
+	if got := offeredTo(f.teacher); len(got) != 1 || !slices.Equal(got[f.s1], []int64{f.geography}) {
+		t.Errorf("a Geography teacher is offered their class's Geography: %v", got)
+	}
+	if got := offeredTo(f.head); len(got) < 2 || !slices.Contains(got[f.s1], f.physics) {
+		t.Errorf("the headteacher is offered every class and subject of the school: %v", got)
+	}
+	physics := map[string]any{"term_id": f.term, "class_level_id": f.s1, "subject_id": f.physics}
+	if code, b := f.call(f.teacher, http.MethodPost, schemesPath, physics); code != http.StatusBadRequest {
+		t.Errorf("a teacher starts no scheme for a subject they do not teach: %d %v", code, b)
+	}
+	if code, b := f.call(f.head, http.MethodPost, schemesPath, physics); code != http.StatusCreated {
+		t.Errorf("the headteacher may: %d %v", code, b)
+	}
+	newcomer := f.w.Person("teacher", "subject_teacher", f.school)
+	if got := offeredTo(newcomer); len(got) != 0 {
+		t.Errorf("a teacher with no class yet is offered none: %v", got)
+	}
+}
+
+// A scheme from the curriculum covers the chosen term's topics, over the weeks their periods take, each with the
+// topic's competency.
+func TestASchemeCoversTheChosenTerm(t *testing.T) {
+	f := newSchemeFixture(t)
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := f.w.Pool.Exec(context.Background(), q, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`UPDATE scheduling_academicterm SET name = 'Term 2', start_date = '2026-05-25', end_date = '2026-08-16' WHERE id = $1`, f.term)
+	exec(`UPDATE curriculum_topic SET term = 1, periods = 12 WHERE id = $1`, f.topics[0])
+	exec(`UPDATE curriculum_topic SET term = 2, periods = 30, competency = 'Reads and records the weather.' WHERE id = $1`, f.topics[1])
+	ws := weeksOf(f.create(t, f.teacher, true))
+	if len(ws) != 10 {
+		t.Fatalf("30 periods over 12 weeks are 3 a week for 10 weeks: %d %v", len(ws), ws)
+	}
+	for i, x := range ws {
+		if int64(x["topic_id"].(float64)) != f.topics[1] || x["week"] != float64(i+1) || x["periods"] != float64(3) ||
+			x["competency"] != "Reads and records the weather." || !slices.Equal(int64s(x["outcome_ids"]), []int64{f.outcomes[2]}) {
+			t.Errorf("week %d: %v", i+1, x)
+		}
+	}
+
+	// The calendar decides over the term's name, and the name stands where the calendar holds no such year.
+	exec(`UPDATE scheduling_academicterm SET name = 'Second sitting', start_date = '2026-02-10', end_date = '2026-05-01' WHERE id = $1`, f.term)
+	if ws = weeksOf(f.create(t, f.colleague, true)); int64(ws[0]["topic_id"].(float64)) != f.topics[0] {
+		t.Errorf("February to May is Term 1: %v", ws[0])
+	}
+	exec(`UPDATE scheduling_academicterm SET name = 'Term 1 2041', start_date = '2041-02-10', end_date = '2041-05-01' WHERE id = $1`, f.term)
+	if ws = weeksOf(f.create(t, f.classTeacher, true)); int64(ws[0]["topic_id"].(float64)) != f.topics[0] || len(ws) != 12 {
+		t.Errorf("a year the calendar does not hold goes by the term's name: %v", ws)
 	}
 }
 

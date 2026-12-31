@@ -1,0 +1,488 @@
+# S4 Mathematics: the NCDC Lower Secondary Curriculum Mathematics Syllabus (2019, ISBN 978-9970-00-111-8), Senior Four
+# (pp. 56–60), imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each
+# topic keeps the syllabus's term, periods, theme (as its strand), competency and learning outcomes with their kinds and
+# printed pages; the suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and
+# each Activity of Integration and project is Maple's. What the book prints unevenly is kept as follows:
+#   - The planner (p. 15) gives Term 3 to revision of every topic, so the class has five topics in two terms, 100 periods.
+#   - The last topic's page numbers it 1 within its theme; it is topic 5, as the planner has it.
+#   - Values and attitudes are printed as "v/a", read as v.
+# Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S4
+subject: Mathematics
+source: ncdc-lsc-mathematics-2019
+
+topics:
+  - code: s4-math-01
+    name: Composite Functions
+    term: 1
+    periods: 20
+    strand: Patterns and Algebra
+    pages: "56"
+    competency: The learner understands and uses composite functions.
+    outcomes:
+      - {code: s4-math-01-a, kinds: [k, u, s], text: "Understand and use function notation."}
+      - {code: s4-math-01-b, kinds: [k, u, s], text: "Describe and understand a composite function."}
+      - {code: s4-math-01-c, kinds: [k, u, s], text: "Work out the inverse of a function and recognise the graphical relationship between a function and its inverse."}
+    activities:
+      - Recall mappings, then in pairs use one function on the result of another and compare the two orders.
+      - Use a function on its own result, first with a number and then with x.
+      - Draw a function and its inverse on the same axes, say what you notice and explain it from the domain and range.
+    assessment:
+      - Give a function described in words and ask for its value at two numbers.
+      - Ask for a composite function, its inverse and a sketch of both.
+      - Watch how pairs check an inverse by going there and back.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: From Uganda shillings to shirts
+      situation: Nakku buys shirts in Nairobi to sell in Kampala. A forex bureau keeps a fee of UGX 10,000 and then gives her 1 Kenya shilling for every UGX 30 that is left. In Nairobi she pays KES 500 for transport and spends all the rest on shirts at KES 250 each. She wants one rule that takes her from the Uganda shillings she starts with to the number of shirts, and another that works backwards. The rate and the prices are made up for this task.
+      support: The bureau's fee and rate, the transport and the price of a shirt.
+      tasks:
+        - Write the bureau's rule as a function f(x) and the Nairobi rule as a function g(k). Say what x and k stand for.
+        - Find f(400,000) and then the number of shirts she can buy.
+        - Find the composite function that does both steps in one, and check it with your answer. Explain why the two functions cannot be used in the other order.
+        - Find the inverse of the composite function and use it to say how much money she needs for 80 shirts.
+      output: The four rules in function notation with their working and a note that tells Nakku how to use the last two.
+      materials: Paper, a pencil and a calculator.
+      minutes: 60
+      evidence: [data_calculations, written_report]
+      outcomes: [s4-math-01-a, s4-math-01-b, s4-math-01-c]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Builds a composite function from a real situation and uses its inverse.
+      teacher_notes: "f(x) = (x − 10,000)/30, g(k) = (k − 500)/250. f(400,000) = 13,000 and g(13,000) = 50 shirts. gf(x) = (x − 25,000)/7,500. The other order makes no sense: g gives shirts, and the bureau takes shillings. The inverse is 7,500n + 25,000, which gives UGX 625,000 for 80 shirts. To meet the graph part of outcome c, ask learners who finish early to sketch a simpler function, such as 2x + 1, with its inverse and the line y = x."
+      grid:
+        relevance:
+          three: "Gives all four rules, the shirts and the money needed."
+          two: "Leaves out the composite or the inverse."
+          one: "Works out the two sums without functions."
+        accuracy:
+          three: "All the rules and both results are correct."
+          two: "One rule or result is wrong."
+          one: "The fee or the transport is taken off at the wrong step throughout."
+        coherence:
+          three: "The letters are defined and the note tells Nakku what to put in and what comes out."
+          two: "The letters are not defined."
+          one: "The rules cannot be followed."
+        excellence: "Checks the inverse by sending its answer forward through both rules."
+      criteria:
+        - name: Uses function notation
+          outcome: s4-math-01-a
+          evidence: The two functions and the first value
+          further_practice: The rules are written in words only.
+          developing: One function is right.
+          demonstrating: Both functions and the value are right and the letters are defined.
+        - name: Forms a composite function
+          outcome: s4-math-01-b
+          evidence: The one-step rule, its check and the answer about order
+          further_practice: The functions are multiplied or put together in the wrong order.
+          developing: The composite is formed but not simplified or not checked.
+          demonstrating: The composite is right and checked, and the order is explained.
+        - name: Finds and uses an inverse
+          outcome: s4-math-01-c
+          evidence: The backwards rule and the money needed
+          further_practice: The steps are not undone.
+          developing: The steps are undone in the wrong order, or one is missed.
+          demonstrating: The inverse and the money needed are right.
+
+  - code: s4-math-02
+    name: Equations and Inequalities
+    term: 1
+    periods: 20
+    strand: Patterns and Algebra
+    pages: "57"
+    competency: The learner understands, uses and solves problems using equations and inequalities.
+    outcomes:
+      - {code: s4-math-02-a, kinds: [u, s], text: "Build formula from word statements."}
+      - {code: s4-math-02-b, kinds: [u, s], text: "Re-write a given formula by changing the subject."}
+      - {code: s4-math-02-c, kinds: [k, u, s], text: "Solve equations and inequalities, representing the solutions on a number line or graphically as appropriate."}
+    activities:
+      - Write expressions for the ages of people from clues and use them to form and solve an equation.
+      - Solve quadratic inequalities and show the answers on a number line.
+      - Draw regions with a curved boundary on a graph.
+    assessment:
+      - Give a number puzzle in words and ask for the number.
+      - Ask for a sketch of the region between a curve and a line.
+      - Watch how groups turn words into symbols.
+    skills: [critical-thinking, communication, mathematics-ict]
+    values: [honesty]
+    issues: [socio-economic, life-skills]
+    integration:
+      title: What price should the bakery charge?
+      situation: A youth group bakes bread. They find that the number of loaves they sell in a day is 100 less ten times the price, when the price is p thousand shillings. Each loaf costs 3 thousand shillings to make. The baker needs half a kilogram of flour for each loaf and 2 kilograms a day besides for dusting the tables. The group must make a profit of at least 60 thousand shillings a day to pay back a loan.
+      support: The rule for the number of loaves sold, the cost of a loaf, the flour and the profit needed.
+      tasks:
+        - Write a formula for the flour F needed for n loaves, make n the subject, and find how many loaves 32 kilograms of flour will make.
+        - Write a formula for the day's profit in terms of p.
+        - Write an inequality for the profit the group needs, solve it and show the prices that work on a number line.
+        - Say what price you would choose if the bakery has only 32 kilograms of flour a day and wants to feed as many families as it can.
+      output: The formulas, the solved inequality on a number line and advice to the group.
+      materials: Paper, a ruler, a pencil and a calculator.
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s4-math-02-a, s4-math-02-b, s4-math-02-c]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic, health]
+      objective: Builds formulas from words and solves a quadratic inequality to choose a price.
+      teacher_notes: "F = 0.5n + 2, so n = 2F − 4 and 32 kg makes 60 loaves. Profit = (p − 3)(100 − 10p) = −10p² + 130p − 300. At least 60 gives p² − 13p + 36 ≤ 0, (p − 4)(p − 9) ≤ 0, so 4 ≤ p ≤ 9: from UGX 4,000 to 9,000. The most families are fed at UGX 4,000, when 60 loaves are sold, just what the flour allows. The common error is to turn the inequality into p ≤ 4 or p ≥ 9; ask learners to test a price in between."
+      grid:
+        relevance:
+          three: "Gives both formulas, the range of prices and a choice that fits the flour."
+          two: "Leaves out one part."
+          one: "Tries prices without a formula."
+        accuracy:
+          three: "The formulas, the loaves, the range and the choice are correct."
+          two: "One of them is wrong."
+          one: "The formulas do not match the words."
+        coherence:
+          three: "The number line is clear and the advice uses it."
+          two: "The number line or the units are missing."
+          one: "The advice does not follow from the working."
+        excellence: "Finds the price that gives the greatest profit and weighs it against feeding more families."
+      criteria:
+        - name: Builds formulas from words
+          outcome: s4-math-02-a
+          evidence: The formulas for the flour and the profit
+          further_practice: The words are not turned into symbols.
+          developing: One formula is right.
+          demonstrating: Both formulas are right.
+        - name: Changes the subject of a formula
+          outcome: s4-math-02-b
+          evidence: The formula for the number of loaves
+          further_practice: The letters are swapped without undoing the steps.
+          developing: One step is undone wrongly.
+          demonstrating: The formula is right and used for the flour given.
+        - name: Solves an inequality and shows it
+          outcome: s4-math-02-c
+          evidence: The prices that work and the number line
+          further_practice: Only an equation is solved.
+          developing: The two end values are right but the wrong side is taken, or the number line is missing.
+          demonstrating: The range is right, shown on a number line and used for the choice.
+
+  - code: s4-math-03
+    name: Linear Programming
+    term: 1
+    periods: 20
+    strand: Patterns and Algebra
+    pages: "58"
+    competency: The learner understands and uses linear programming to solve problems.
+    outcomes:
+      - {code: s4-math-03-a, kinds: [u, s], text: "Form linear inequalities based on real life situations."}
+      - {code: s4-math-03-b, kinds: [u, s], text: "Represent the inequalities on the graph and identifies the required region."}
+      - {code: s4-math-03-c, kinds: [u, s, v], text: "Find and interpret the optimum solution of a set of linear inequalities in two unknowns."}
+    activities:
+      - Turn a shopper's budget and wishes into inequalities, plot them and suggest a purchase.
+      - Find how many days two factories should work to fill an order at the lowest cost.
+      - In pairs, make up a linear programming problem for others to solve.
+    assessment:
+      - Give a budget for two kinds of item and ask for the inequalities, the region and the whole-number answers.
+      - Ask how a farmer should share land between two crops to earn the most.
+      - Watch how pairs decide which corner is best.
+    skills: [critical-thinking, mathematics-ict, cooperation]
+    values: [honesty]
+    issues: [socio-economic, life-skills]
+    integration:
+      title: School bags or shopping bags?
+      situation: A tailoring group makes school bags and shopping bags each week. A school bag takes 2 metres of cloth and 3 hours of work. A shopping bag takes 1 metre of cloth and 1 hour of work. The group has 40 metres of cloth and 54 hours of work a week. A shop has ordered at least 10 shopping bags every week. The group earns a profit of UGX 8,000 on a school bag and UGX 3,000 on a shopping bag.
+      support: The cloth, the hours, the shop's order and the two profits.
+      tasks:
+        - Let x be the number of school bags and y the number of shopping bags. Write all the inequalities.
+        - Draw the inequalities on a graph and shade out what is not wanted.
+        - Find how many of each bag the group should make for the greatest profit, and give that profit.
+        - Say what the group should do with any cloth or hours left over, and what your plan leaves out.
+      output: The inequalities, the graph with the region clearly shown and a weekly plan for the group.
+      materials: Graph paper, a ruler and a pencil.
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s4-math-03-a, s4-math-03-b, s4-math-03-c]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [socio-economic]
+      objective: Uses linear programming to plan a week's work.
+      teacher_notes: "2x + y ≤ 40, 3x + y ≤ 54, y ≥ 10, x ≥ 0. Corners: (0, 10), (0, 40), (14, 12) and (14⅔, 10). Profits: 30,000; 120,000; 148,000; at x = 14, y = 10 it is 142,000. The best plan is 14 school bags and 12 shopping bags, UGX 148,000, which uses all the cloth and all the hours. What the plan leaves out: whether all the bags will sell, rest, and repairs."
+      grid:
+        relevance:
+          three: "Forms the inequalities, shows the region and gives a plan with its profit."
+          two: "Leaves out one part."
+          one: "Tries numbers of bags without inequalities."
+        accuracy:
+          three: "All inequalities, the region, the plan and the profit are correct."
+          two: "One of them is wrong."
+          one: "Cloth and hours are mixed up."
+        coherence:
+          three: "Each line is labelled, the region is clear and the choice of corner is shown."
+          two: "Labels are missing or the choice is not shown."
+          one: "The graph cannot be read."
+        excellence: "Shows how the best plan changes if the profit on a shopping bag rises, and says at about what profit."
+      criteria:
+        - name: Forms inequalities
+          outcome: s4-math-03-a
+          evidence: The list of inequalities
+          further_practice: Equations are written, or cloth and hours are added together.
+          developing: Most are right; one is missing or has the wrong sign.
+          demonstrating: All of them are right.
+        - name: Shows the region
+          outcome: s4-math-03-b
+          evidence: The graph
+          further_practice: The lines are not drawn from the inequalities.
+          developing: The lines are right but the region is not.
+          demonstrating: The lines and the region are right.
+        - name: Finds and explains the best plan
+          outcome: s4-math-03-c
+          evidence: The plan, its profit and what it leaves out
+          further_practice: The plan is not in the region.
+          developing: The plan is in the region but is not the best, or is not explained.
+          demonstrating: The best plan is found in whole numbers and explained for the group.
+
+  - code: s4-math-04
+    name: Loci
+    term: 2
+    periods: 20
+    strand: Patterns and Algebra
+    pages: "59"
+    competency: The learner understands and applies loci.
+    outcomes:
+      - {code: s4-math-04-a, kinds: [k, u], text: "Describe common types of loci."}
+      - {code: s4-math-04-b, kinds: [u, s], text: "Construct loci involving points under given conditions."}
+      - {code: s4-math-04-c, kinds: [u, s], text: "Construct intersecting loci."}
+      - {code: s4-math-04-d, kinds: [u, s, v], text: "Construct loci involving inequalities."}
+    activities:
+      - Construct the path of a point that sees a fixed line at a right angle.
+      - Fold a sheet of paper many times so that its edge passes through one point, and describe the curve the folds make.
+      - Find the equation of the perpendicular bisector of a line on a grid.
+      - Draw the ground a tethered goat can reach at the corner of a building as its rope gets longer.
+    assessment:
+      - Ask for the path of the middle of a chord of fixed length as it moves round a circle.
+      - Ask for the equation of the points a fixed distance from a given point.
+      - Ask for the shape and area of the ground a cow can reach from a rail.
+    skills: [critical-thinking, creativity, mathematics-ict]
+    values: [creativity]
+    issues: [environment, life-skills]
+    integration:
+      title: Where should the borehole go?
+      situation: Two villages, A and B, are 8 kilometres apart on a straight road that runs due east from A to B. They will share one borehole. Both villages must have the same distance to go. The pump team lives in A and can serve a place no more than 5 kilometres away. To keep the water clean, the borehole must be at least 2 kilometres from the road. The land south of the road is a forest reserve, where no one may dig.
+      support: The distances and the four conditions.
+      tasks:
+        - Describe in words the locus that each of the first three conditions gives.
+        - Construct them on a scale drawing with 1 cm for 1 km, using a ruler and a pair of compasses. Shade out the places that are not allowed.
+        - Mark clearly every place where the borehole could go, and measure how far the nearest and the farthest of them are from the villages.
+        - Choose a place and give two reasons that are not only about distance.
+      output: The construction with its scale, and a recommendation to the two villages.
+      materials: Plain paper, a ruler, a pair of compasses and a pencil.
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s4-math-04-a, s4-math-04-b, s4-math-04-c, s4-math-04-d]
+      skills: [critical-thinking, creativity]
+      issues: [environment, health]
+      objective: Constructs loci and uses where they meet to choose a site.
+      teacher_notes: "Same distance: the perpendicular bisector of AB. No more than 5 km from A: inside and on a circle of radius 5 cm. At least 2 km from the road: on or beyond a line parallel to it, 2 cm away. The possible places are a piece of the bisector 1 km long, from 2 km to 3 km north of the middle of the road. They are from √20 ≈ 4.5 km to 5 km from each village. Construction arcs must be seen. Other reasons: slope, depth of the water, who owns the land, safety on the way."
+      grid:
+        relevance:
+          three: "Describes and constructs every locus, marks the possible places and recommends one."
+          two: "Leaves out one condition or the recommendation."
+          one: "Marks a place without loci."
+        accuracy:
+          three: "Every locus and both distances are correct to within 2 millimetres on the drawing."
+          two: "One locus or distance is wrong."
+          one: "Most loci are wrong."
+        coherence:
+          three: "The arcs can be seen, the loci are labelled and the possible places stand out."
+          two: "Arcs or labels are missing."
+          one: "The drawing cannot be read."
+        excellence: "Shows which condition to relax if the ground turns out too hard to drill, and what that would allow."
+      criteria:
+        - name: Describes loci
+          outcome: s4-math-04-a
+          evidence: The three descriptions
+          further_practice: Single points are described.
+          developing: One or two descriptions are right.
+          demonstrating: All three are right and use mathematical words.
+        - name: Constructs loci
+          outcome: s4-math-04-b
+          evidence: The bisector, the circle and the parallel line
+          further_practice: The lines are drawn by eye.
+          developing: One or two are constructed correctly.
+          demonstrating: All three are constructed correctly with their arcs showing.
+        - name: Uses loci that meet
+          outcome: s4-math-04-c
+          evidence: The places marked and the distances
+          further_practice: One place is marked that breaks a condition.
+          developing: A correct place is marked but not all of them.
+          demonstrating: Every possible place is marked and both distances are right.
+        - name: Shows loci with inequalities
+          outcome: s4-math-04-d
+          evidence: The shading and the choice
+          further_practice: The conditions "no more than" and "at least" are drawn as lines only.
+          developing: One region is shaded on the right side.
+          demonstrating: Every region is shaded correctly and the choice lies inside what is allowed.
+
+  - code: s4-math-05
+    name: Lines and Planes in Three Dimensions
+    term: 2
+    periods: 20
+    strand: Geometry and Measures
+    pages: "60"
+    competency: The learner understands and applies lines and planes in 3D to solve problems.
+    outcomes:
+      - {code: s4-math-05-a, kinds: [u, s], text: "Applies Pythagoras theorem in 3D to calculate the distance between two points."}
+      - {code: s4-math-05-b, kinds: [u, s], text: "Finds the angle between a line and a plane."}
+      - {code: s4-math-05-c, kinds: [u, s], text: "Finds the angle between two planes."}
+    activities:
+      - Count the faces, edges and vertices of several solids and look for a rule that links them.
+      - Build a square-based pyramid, work out its height and check it by measuring the model.
+      - Find how many pyramids of a certain height fill a cube.
+      - Measure and work out the angle between two faces of a model.
+    assessment:
+      - Ask for the height at which four stays hold up a mast and the size of the square they are pegged to.
+      - Watch whether learners find the right-angled triangle inside a solid.
+    skills: [critical-thinking, creativity, mathematics-ict]
+    values: [creativity]
+    issues: [life-skills]
+    integration:
+      title: Will the pole fit in the classroom?
+      situation: A classroom has a floor 8 metres by 6 metres, and its walls are 3 metres high. The head builder wants to store a straight steel pole 10.5 metres long inside it for the night, and an electrician wants to stretch a wire from a corner of the floor to the opposite corner of the ceiling. The roof has two equal slopes that meet in a ridge 2 metres above the ceiling. The ridge runs along the middle of the room, in the direction of the 8 metre walls. The tiles chosen for the roof need a slope of at least 30°.
+      support: The measurements of the room and the roof, the length of the pole and the slope the tiles need.
+      tasks:
+        - Sketch the classroom and its roof, and draw separately each right-angled triangle that you use.
+        - Find the length of the wire and say whether the pole can be stored in the classroom.
+        - Find the angle the wire makes with the floor.
+        - Find the angle between a slope of the roof and the ceiling, and say whether the tiles can be used.
+      output: The sketches with the working, and an answer to the builder about the pole and about the tiles.
+      materials: Paper, a ruler, a pencil and a calculator or tables; a box to use as a model if there is one.
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s4-math-05-a, s4-math-05-b, s4-math-05-c]
+      skills: [critical-thinking, creativity]
+      issues: [life-skills]
+      objective: Finds lengths and angles in a solid from right-angled triangles inside it.
+      teacher_notes: "Floor diagonal √(8² + 6²) = 10 m; wire √(10² + 3²) = √109 ≈ 10.44 m. The pole is 6 cm too long, before its thickness is even thought of. Wire and floor: tan of the angle is 3/10, about 16.7°. Slope and ceiling: from the middle of the room to the wall is 3 m, so tan is 2/3, about 33.7°, steep enough for the tiles. The common error is to use 8 m or 4 m for the slope: the angle is measured at right angles to the ridge."
+      grid:
+        relevance:
+          three: "Answers about the pole, the wire and the tiles."
+          two: "Leaves out one of them."
+          one: "Works on the floor only."
+        accuracy:
+          three: "The length and both angles are correct."
+          two: "One of them is wrong."
+          one: "The triangles are not in the right planes."
+        coherence:
+          three: "Each triangle is drawn on its own and labelled as in the sketch of the room."
+          two: "A triangle or some labels are missing."
+          one: "The working cannot be linked to the room."
+        excellence: "Finds the smallest change to the height of the room that would let the pole fit."
+      criteria:
+        - name: Finds a distance in three dimensions
+          outcome: s4-math-05-a
+          evidence: The length of the wire and the answer about the pole
+          further_practice: The three measurements are added.
+          developing: The diagonal of the floor or of a wall is found only.
+          demonstrating: The length is right and used to answer the builder.
+        - name: Finds the angle between a line and a plane
+          outcome: s4-math-05-b
+          evidence: The angle of the wire with the floor
+          further_practice: The angle is taken in the wrong triangle.
+          developing: The triangle is right but the ratio or the angle is wrong.
+          demonstrating: The angle is right and its triangle is drawn.
+        - name: Finds the angle between two planes
+          outcome: s4-math-05-c
+          evidence: The slope of the roof and the answer about the tiles
+          further_practice: A length is given for an angle.
+          developing: The lines used are not at right angles to the edge where the planes meet.
+          demonstrating: The angle is right and used to answer about the tiles.
+
+projects:
+  - code: s4-math-project-1
+    title: A shelter in miniature
+    driving_question: "What shelter does our school need, and how can a model prove it will work?"
+    type: technology_design
+    problem: Schools need shade, bicycle sheds and waiting places. Design a shelter with a sloping roof, choose where it should stand, build an accurate model and find the real lengths and angles before anyone cuts a pole.
+    background: A scale model keeps every angle of the real thing. Right-angled triangles inside the solid give the lengths that are hard to measure, and loci show where a building may stand.
+    delivers: A plan of the site, a scale model, a sheet of calculated lengths and angles checked against the model, and a reflection.
+    materials: Used card, straws or thin sticks, string, glue, a ruler, a pair of compasses and a protractor.
+    weeks: 5
+    objectives:
+      - Find out what the shelter is for and who will use it.
+      - Draw the site to scale and use loci to show where the shelter may stand.
+      - Calculate the longest pole, the slope of the roof and one other angle.
+      - Build the model and compare measurements with calculations.
+    safety: Cut away from the body, keep glue away from the eyes and measure the site only with permission and away from traffic.
+    reflection: Which measurement of the model disagreed most with your calculation, and why?
+    topics: [s4-math-04, s4-math-05]
+    outcomes: [s4-math-04-c, s4-math-05-a, s4-math-05-c]
+    skills: [creativity, critical-thinking, cooperation, mathematics-ict]
+    issues: [environment, life-skills]
+    objective: Designs a shelter and checks its lengths and angles with a model.
+    teacher_notes: Groups build one model; each learner calculates at least one length and one angle on their own. Small differences between model and calculation are expected and should be explained.
+    milestones:
+      - {title: "Find out", description: "Ask future users what they need and measure the site.", evidence: research_notes}
+      - {title: "Plan", description: "Draw the site with its loci and sketch the shelter.", evidence: design_description}
+      - {title: "Calculate and build", description: "Work out the lengths and angles and build the model.", evidence: data_calculations}
+      - {title: "Present", description: "Show the model and compare it with the calculations.", evidence: presentation_notes}
+    criteria:
+      - name: Uses loci to choose a site
+        outcome: s4-math-04-c
+        evidence: The plan of the site
+        further_practice: The site is chosen without conditions.
+        developing: Loci are drawn but do not all meet the conditions.
+        demonstrating: The loci are right and the site meets every condition.
+      - name: Finds lengths in three dimensions
+        outcome: s4-math-05-a
+        evidence: The calculated lengths and the model
+        further_practice: Lengths are only measured.
+        developing: Lengths are calculated but not checked against the model.
+        demonstrating: Lengths are calculated correctly and checked.
+      - name: Finds the angle between planes
+        outcome: s4-math-05-c
+        evidence: The slope of the roof
+        further_practice: The angle is guessed.
+        developing: The angle is calculated with an error or not checked.
+        demonstrating: The angle is calculated correctly and checked on the model.
+
+  - code: s4-math-project-2
+    title: The best use of a week
+    driving_question: "How should a small business near us share its time and materials to do best?"
+    type: entrepreneurship
+    problem: Small businesses often make two products and guess how much of each. Visit one, or plan one with your class, learn its limits and use mathematics to suggest a better week.
+    background: Limits on time, money and materials can be written as inequalities. The best plan is found at an edge or a corner of the region they leave.
+    delivers: A record of the visit, the inequalities and graph, a recommended plan with its profit, the owner's opinion of it and a reflection.
+    materials: Exercise books, graph paper, a ruler and a calculator.
+    weeks: 4
+    objectives:
+      - Learn what the business makes, what each product needs and what is limited.
+      - Write a formula for the profit and an inequality for each limit.
+      - Draw the region and find the best plan in whole numbers.
+      - Show the plan to the owner and record what they think.
+    safety: Visit with an adult or in a group with the school's permission, and keep clear of machines. Keep the owner's figures private and change the name in your report.
+    reflection: What did the owner know that your graph did not?
+    topics: [s4-math-02, s4-math-03]
+    outcomes: [s4-math-02-a, s4-math-03-a, s4-math-03-c]
+    skills: [critical-thinking, communication, mathematics-ict]
+    issues: [socio-economic, citizenship]
+    objective: Uses inequalities to plan a real week's work and tests the plan with its owner.
+    teacher_notes: If no visit is possible, use a class business with agreed figures. Each learner draws their own graph. A plan the owner turns down with good reason is still a success.
+    milestones:
+      - {title: "Visit", description: "Record what each product needs, what is limited and what each earns.", evidence: research_notes}
+      - {title: "Model", description: "Write the formula and the inequalities and check them with the owner's figures.", evidence: data_calculations}
+      - {title: "Solve", description: "Draw the region and find the best plan.", evidence: progress_report}
+      - {title: "Present", description: "Present the plan and what the owner said.", evidence: presentation_notes}
+    criteria:
+      - name: Builds a formula
+        outcome: s4-math-02-a
+        evidence: The formula for the profit
+        further_practice: The profit is worked out for one case only.
+        developing: The formula leaves out a cost.
+        demonstrating: The formula is right for the business visited.
+      - name: Forms inequalities from real limits
+        outcome: s4-math-03-a
+        evidence: The list of limits
+        further_practice: The limits stay in words.
+        developing: Most limits are written correctly.
+        demonstrating: Every limit is written correctly and checked with real figures.
+      - name: Finds and tests the best plan
+        outcome: s4-math-03-c
+        evidence: The plan, the graph and the owner's opinion
+        further_practice: The plan breaks a limit.
+        developing: The best plan is found but not tested with the owner.
+        demonstrating: The best plan is found, tested and improved or defended.

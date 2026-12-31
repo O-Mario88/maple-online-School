@@ -13,9 +13,9 @@ import (
 
 // The skill tree (My Plan › My Skill Tree & Progress) shows a branch topic's learning outcomes as its key skills,
 // each coloured by the CBC level a teacher last recorded. A level only exists as a teacher's assessment of an
-// Activity of Integration, so for each branch with a level the seed stores one marked Activity of Integration on its
-// topic: the learner's assessed attempt and one competency_evidence row per assessed outcome. Outcomes are Maple's
-// own wording, never NCDC's.
+// Activity of Integration, so for each branch with a level the seed marks the learner's attempt at Maple's own activity
+// on that topic: the assessment, the level of each criterion and one competency_evidence row per assessed outcome. The
+// topics and outcomes are the imported syllabus's (syllabuses.go), so the sample names them word for word.
 
 type skillTreeOutcome struct {
 	text  string
@@ -140,14 +140,9 @@ func storeSkillTreeTopic(ctx context.Context, tx pgx.Tx, learner int64, t skillT
 	}
 	ids := make([]int64, len(t.outcomes))
 	for i, o := range t.outcomes {
-		err := tx.QueryRow(ctx, `SELECT id FROM curriculum_topiccompetency WHERE topic_id = $1 AND curriculum_version_id = $2 AND description = $3`,
-			k.topic, k.version, o.text).Scan(&ids[i])
-		if errors.Is(err, pgx.ErrNoRows) {
-			err = tx.QueryRow(ctx, `INSERT INTO curriculum_topiccompetency (description, curriculum_version_id, topic_id, position) VALUES ($1, $2, $3, $4) RETURNING id`,
-				o.text, k.version, k.topic, i+1).Scan(&ids[i])
-		}
-		if err != nil {
-			return 0, fmt.Errorf("the outcome %q: %w", o.text, err)
+		if err := tx.QueryRow(ctx, `SELECT id FROM curriculum_topiccompetency WHERE topic_id = $1 AND curriculum_version_id = $2 AND description = $3`,
+			k.topic, k.version, o.text).Scan(&ids[i]); err != nil {
+			return 0, fmt.Errorf("the outcome %q (the sample must name the syllabus's own): %w", o.text, err)
 		}
 	}
 	if !t.assessed() {
@@ -156,13 +151,26 @@ func storeSkillTreeTopic(ctx context.Context, tx pgx.Tx, learner int64, t skillT
 	if k.teacher == 0 {
 		return 0, errors.New("the class has no teacher to record the levels")
 	}
-	assessment, err := storeMarkedIntegration(ctx, tx, learner, k, t, ids, at)
+	assessment, err := storeMarkedIntegration(ctx, tx, learner, k, at)
 	if err != nil {
 		return 0, err
 	}
 	for i, o := range t.outcomes {
 		if o.level == "" {
 			continue
+		}
+		set, err := tx.Exec(ctx, `
+			INSERT INTO activity_assessment_criteria (assessment_id, criterion_id, level)
+			SELECT s.id, c.id, $3 FROM activity_assessments s
+			JOIN activity_attempts a ON a.id = s.attempt_id
+			JOIN learning_activities l ON l.id = a.activity_id
+			JOIN assessment_rubric_criteria c ON c.rubric_id = l.rubric_id AND c.competency_id = $2
+			WHERE s.id = $1`, assessment, ids[i], o.level)
+		if err != nil {
+			return 0, fmt.Errorf("the criterion for %q: %w", o.text, err)
+		}
+		if set.RowsAffected() == 0 {
+			return 0, fmt.Errorf("the topic's activity has no criterion for %q, so no teacher could have recorded a level: align the sample", o.text)
 		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO competency_evidence (learner_id, competency_id, level, source_kind, source_id, verified_by, recorded_at)
@@ -173,28 +181,16 @@ func storeSkillTreeTopic(ctx context.Context, tx pgx.Tx, learner int64, t skillT
 	return len(ids), nil
 }
 
-// storeMarkedIntegration stores a published Activity of Integration on the topic, covering its outcomes, with the
-// learner's attempt handed in and assessed by the class teacher. It returns the assessment's id.
-func storeMarkedIntegration(ctx context.Context, tx pgx.Tx, learner int64, k skillTreeClass, t skillTreeTopic, outcomes []int64, at time.Time) (int64, error) {
-	title := t.topic + ": Activity of Integration"
-	var rubric, activity, attempt, assessment int64
-	if err := tx.QueryRow(ctx, `INSERT INTO assessment_rubrics (title, objective, origin) VALUES ($1, $2, 'maple_formative') RETURNING id`,
-		title, "Apply "+t.topic+" to a real situation.").Scan(&rubric); err != nil {
-		return 0, fmt.Errorf("the rubric: %w", err)
-	}
+// storeMarkedIntegration stores the learner's attempt at the topic's Activity of Integration, handed in and assessed by
+// the class teacher. It returns the assessment's id.
+func storeMarkedIntegration(ctx context.Context, tx pgx.Tx, learner int64, k skillTreeClass, at time.Time) (int64, error) {
+	var activity, attempt, assessment int64
 	if err := tx.QueryRow(ctx, `
-		INSERT INTO learning_activities (kind, title, framing, curriculum_version_id, class_level_id, subject_id, scenario,
-		                                 rubric_id, origin, status, published_at, created_by)
-		VALUES ('integration', $1, $2, $3, $4, $5, $6, $7, 'maple', 'published', $8, $9) RETURNING id`,
-		title, "Use "+t.topic+" to solve a problem from daily life.", k.version, k.level, k.subject,
-		"Work through a short problem from daily life that needs "+t.topic+", and explain each step.", rubric, at.AddDate(0, 0, -7), k.teacher).Scan(&activity); err != nil {
-		return 0, fmt.Errorf("the activity: %w", err)
-	}
-	if _, err := tx.Exec(ctx, `INSERT INTO learning_activity_topics (activity_id, topic_id) VALUES ($1, $2)`, activity, k.topic); err != nil {
-		return 0, fmt.Errorf("the activity's topic: %w", err)
-	}
-	if _, err := tx.Exec(ctx, `INSERT INTO learning_activity_competencies (activity_id, competency_id) SELECT $1, unnest($2::bigint[])`, activity, outcomes); err != nil {
-		return 0, fmt.Errorf("the activity's outcomes: %w", err)
+		SELECT a.id FROM learning_activities a
+		JOIN learning_activity_topics lt ON lt.activity_id = a.id AND lt.topic_id = $1
+		WHERE a.kind = 'integration' AND a.syllabus_code IS NOT NULL AND a.status = 'published' AND NOT a.follow_up_only
+		ORDER BY a.id LIMIT 1`, k.topic).Scan(&activity); err != nil {
+		return 0, fmt.Errorf("the topic's Activity of Integration: %w", err)
 	}
 	if err := tx.QueryRow(ctx, `
 		INSERT INTO activity_attempts (activity_id, learner_id, status, started_at, saved_at, submitted_at)

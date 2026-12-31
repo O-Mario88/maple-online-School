@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -23,9 +24,12 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/academic"
 	"github.com/O-Mario88/maple-online-School/api/internal/activities"
+	"github.com/O-Mario88/maple-online-School/api/internal/course"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerscope"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
+	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
@@ -37,6 +41,8 @@ const (
 	pathProjects = "/api/v1/learner/projects/"
 	// maxResources caps a subject page's catalogue items; one subject of one class holds far fewer.
 	maxResources = 200
+	// originMaple marks practice Maple made, not a school.
+	originMaple = "maple"
 )
 
 // Level is a class level ("P5", "S2") and the past paper board of the exam it prepares for ("uneb-ple"),
@@ -102,6 +108,10 @@ type Topic struct {
 	// SchoolChoice names the group of topics the syllabus leaves to the school that the topic is one of, such as two
 	// games of six (migration 00076); empty when every school teaches it.
 	SchoolChoice string `json:"school_choice"`
+	// Term is the term the syllabus teaches the topic in, 1 to 3; null where it gives none. It is never guessed.
+	Term *int16 `json:"term"`
+	// Started is whether the learner has handed in or tried work on the topic; only the subject page says it.
+	Started bool `json:"started,omitempty"`
 }
 
 // Lesson is one of a class's recorded lessons, opened in the lesson player.
@@ -154,6 +164,7 @@ type LearnerProject struct {
 type Catalogue interface {
 	Viewer(ctx context.Context, userID int64, role string) (library.Viewer, error)
 	List(ctx context.Context, v library.Viewer, f library.Filter, page httpx.Page) ([]library.Item, int64, error)
+	Counts(ctx context.Context, v library.Viewer, places []library.SubjectOfClass) (map[library.SubjectOfClass]map[string]int64, error)
 }
 
 type Handler struct {
@@ -176,11 +187,17 @@ func (h *Handler) WithSquadChat(open bool) *Handler {
 	return h
 }
 
+// WithAssistant lets teachers ask for marking suggestions on activities.
+func (h *Handler) WithAssistant(a *markassist.Assistant) *Handler {
+	h.activities.WithAssistant(a)
+	return h
+}
+
 // WithMedia lets the handler sign links to uploads and people's photos.
 func (h *Handler) WithMedia(files *media.PhotoLinks) *Handler {
 	h.files = files
 	if files != nil {
-		h.activities.WithPhotos(files.Links)
+		h.activities.WithPhotos(files.LinksOn)
 	}
 	return h
 }
@@ -198,7 +215,7 @@ func (h *Handler) Mount(r chi.Router) {
 	// A family's weekly digest link opens without signing in; its token is the key.
 	h.mountDigest(r)
 	r.Group(func(r chi.Router) {
-		r.Use(h.requireUser, academic.Selected)
+		r.Use(h.requireUser, academic.Selected, learnerscope.Selected)
 		r.Get(pathLibrary, h.library)
 		r.Get(pathLibrary+"{key}/", h.subject)
 		r.Get(pathLibrary+"{key}/topics/{topic}/", h.topic)
@@ -262,6 +279,9 @@ func (h *Handler) projects(w http.ResponseWriter, r *http.Request) {
 			serverError(w, "projects", err)
 			return
 		}
+		if s.Class == nil && learnerscope.From(r.Context()) == learnerscope.Own {
+			rows = made(rows, func(p activities.ProjectSummary) string { return p.Origin })
+		}
 		for _, p := range rows {
 			if !seen[p.ID] {
 				seen[p.ID] = true
@@ -297,55 +317,144 @@ func (h *Handler) ownSubject(w http.ResponseWriter, r *http.Request) (identity.U
 
 // subjectOf is the learner's subject the address's {key} names; else it writes the answer and is false.
 func (h *Handler) subjectOf(w http.ResponseWriter, r *http.Request, user identity.User) (library.Viewer, Subject, bool) {
-	key := chi.URLParam(r, "key")
-	if !keyPattern.MatchString(key) {
+	viewer, s, err := h.keyed(r.Context(), user, chi.URLParam(r, "key"))
+	switch {
+	case errors.Is(err, errNotStudied):
 		notFound(w)
-		return library.Viewer{}, Subject{}, false
-	}
-	lib, viewer, err := h.build(r.Context(), user, false)
-	if err != nil {
+	case err != nil:
 		serverError(w, "subject", err)
-		return viewer, Subject{}, false
 	}
-	for _, s := range lib.Subjects {
+	return viewer, s, err == nil
+}
+
+// errNotStudied is an address that names no subject the learner studies now.
+var errNotStudied = errors.New("not a subject the learner studies")
+
+// keyed is the learner's subject a key names. A link opens whichever work it belongs to; a subject of their own goes on
+// opening once a school teaches it, chosen in their set-up or not.
+func (h *Handler) keyed(ctx context.Context, user identity.User, key string) (library.Viewer, Subject, error) {
+	if !keyPattern.MatchString(key) {
+		return library.Viewer{}, Subject{}, errNotStudied
+	}
+	viewer, l, err := h.learning(ctx, user)
+	if err != nil {
+		return viewer, Subject{}, err
+	}
+	taught := l.taught()
+	for _, s := range slices.Concat(taught, l.own()) {
 		if s.Key == key {
-			return viewer, s, true
+			return viewer, s, nil
 		}
 	}
-	notFound(w)
-	return viewer, Subject{}, false
+	for _, s := range taught {
+		if s.Subject != nil && key == "subject-"+strconv.FormatInt(*s.Subject, 10) {
+			return viewer, s, nil
+		}
+	}
+	return viewer, Subject{}, errNotStudied
+}
+
+// pastPlace is where work the learner handed in belongs, to read and never to change.
+func (h *Handler) pastPlace(w http.ResponseWriter, r *http.Request, learnerID int64, key string) (activities.Place, bool) {
+	activity, err := strconv.ParseInt(chi.URLParam(r, "activity"), 10, 64)
+	if err != nil || r.Method != http.MethodGet || !keyPattern.MatchString(key) {
+		notFound(w)
+		return activities.Place{}, false
+	}
+	work, err := h.q.LearnerPastWork(r.Context(), dbgen.LearnerPastWorkParams{ActivityID: activity, LearnerID: learnerID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		notFound(w)
+		return activities.Place{}, false
+	}
+	if err != nil {
+		serverError(w, "past work", err)
+		return activities.Place{}, false
+	}
+	return activities.Place{Learner: learnerID, ClassLevel: work.ClassLevelID, Subject: work.SubjectID, Address: pathLibrary + key + "/", Reading: true}, true
 }
 
 // place is the learner's subject the address names, for its activities; one with no curriculum subject has none.
+// Work they handed in goes on opening to read once they no longer study the subject.
 func (h *Handler) place(w http.ResponseWriter, r *http.Request) (activities.Place, bool) {
-	user, _, s, ok := h.ownSubject(w, r)
+	user, ok := learner(w, r)
 	if !ok {
+		return activities.Place{}, false
+	}
+	key := chi.URLParam(r, "key")
+	_, s, err := h.keyed(r.Context(), user, key)
+	if errors.Is(err, errNotStudied) {
+		return h.pastPlace(w, r, user.ID, key)
+	}
+	if err != nil {
+		serverError(w, "subject", err)
 		return activities.Place{}, false
 	}
 	if s.Subject == nil {
 		notFound(w)
 		return activities.Place{}, false
 	}
-	place := activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject}
+	place := activities.Place{Learner: user.ID, ClassLevel: s.Level.ID, Subject: *s.Subject, Address: pathLibrary + s.Key + "/", Reading: r.Method == http.MethodGet}
 	if s.Class != nil {
 		place.Class = *s.Class
 	}
 	return place, true
 }
 
-// build is the learner's context and subjects; with counts, each subject's catalogue items they may see.
+// build is the learner's context and subjects, of the work the request is for; with counts, each subject's catalogue
+// items they may see.
 func (h *Handler) build(ctx context.Context, user identity.User, counts bool) (Library, library.Viewer, error) {
-	viewer, err := h.catalogue.Viewer(ctx, user.ID, user.Role)
-	if err != nil {
-		return Library{}, viewer, fmt.Errorf("viewer: %w", err)
-	}
-	track, err := curriculumOf(ctx, h.q, user.ID)
+	viewer, l, err := h.learning(ctx, user)
 	if err != nil {
 		return Library{}, viewer, err
 	}
+	l = l.scopedTo(learnerscope.From(ctx))
+	subjects := l.subjects()
+	if counts {
+		if subjects, err = h.withResources(ctx, viewer, subjects); err != nil {
+			return Library{}, viewer, err
+		}
+		if subjects, err = h.withPractice(ctx, user.ID, subjects); err != nil {
+			return Library{}, viewer, err
+		}
+	}
+	return Library{Context: contextOf(l.classes, l.setup, l.hasSetup), Subjects: subjects, Totals: totalsOf(subjects)}, viewer, nil
+}
+
+// learning is where the subjects of a learner come from: the classes they are in, and their own set-up.
+type learning struct {
+	classes  []dbgen.LearnerSubjectClassesRow
+	setup    dbgen.LearnerSetupContextRow
+	hasSetup bool
+	chosen   []dbgen.LearnerSetupSubjectsRow
+}
+
+// scopedTo keeps only one kind of work. A learner whose school teaches them no subject yet keeps their own beside it,
+// and one with no set-up keeps their classes: neither is left with an empty list.
+func (l learning) scopedTo(scope learnerscope.Scope) learning {
+	taught := slices.ContainsFunc(l.classes, func(c dbgen.LearnerSubjectClassesRow) bool { return c.SubjectID.Valid })
+	switch {
+	case scope == learnerscope.School && taught:
+		return learning{classes: l.classes}
+	case scope == learnerscope.Own && l.hasSetup:
+		return learning{setup: l.setup, hasSetup: true, chosen: l.chosen}
+	default:
+		return l
+	}
+}
+
+// learning reads the learner's classes and set-up in the curriculum the request is for.
+func (h *Handler) learning(ctx context.Context, user identity.User) (library.Viewer, learning, error) {
+	viewer, err := h.catalogue.Viewer(ctx, user.ID, user.Role)
+	if err != nil {
+		return viewer, learning{}, fmt.Errorf("viewer: %w", err)
+	}
+	track, err := curriculumOf(ctx, h.q, user.ID)
+	if err != nil {
+		return viewer, learning{}, err
+	}
 	all, err := h.q.LearnerSubjectClasses(ctx, user.ID)
 	if err != nil {
-		return Library{}, viewer, fmt.Errorf("classes: %w", err)
+		return viewer, learning{}, fmt.Errorf("classes: %w", err)
 	}
 	classes := make([]dbgen.LearnerSubjectClassesRow, 0, len(all))
 	for _, c := range all {
@@ -355,21 +464,9 @@ func (h *Handler) build(ctx context.Context, user identity.User, counts bool) (L
 	}
 	setup, hasSetup, chosen, err := h.setup(ctx, user.ID)
 	if err != nil {
-		return Library{}, viewer, err
+		return viewer, learning{}, err
 	}
-	hasSetup = hasSetup && setup.TrackID == track
-	subjects := subjectsOf(classes, setup, hasSetup, chosen)
-	if counts {
-		for i := range subjects {
-			if subjects[i].Resources, subjects[i].Kinds, err = h.count(ctx, viewer, subjects[i]); err != nil {
-				return Library{}, viewer, err
-			}
-		}
-		if subjects, err = h.withPractice(ctx, user.ID, subjects); err != nil {
-			return Library{}, viewer, err
-		}
-	}
-	return Library{Context: contextOf(classes, setup, hasSetup), Subjects: subjects, Totals: totalsOf(subjects)}, viewer, nil
+	return viewer, learning{classes: classes, setup: setup, hasSetup: hasSetup && setup.TrackID == track, chosen: chosen}, nil
 }
 
 // curriculumOf is the curriculum the request is for (docs/global-curriculum-spec.md §5): the one the learner chose
@@ -428,11 +525,27 @@ func contextOf(classes []dbgen.LearnerSubjectClassesRow, setup dbgen.LearnerSetu
 	return c
 }
 
-// subjectsOf lists the classes as subjects, then the set-up's subjects no class at its level covers.
-func subjectsOf(classes []dbgen.LearnerSubjectClassesRow, setup dbgen.LearnerSetupContextRow, hasSetup bool, chosen []dbgen.LearnerSetupSubjectsRow) []Subject {
-	out := make([]Subject, 0, len(classes)+len(chosen))
-	covered := map[[2]int64]bool{}
-	for _, row := range classes {
+// subjects lists the classes as subjects, then the set-up's subjects no class at its level covers.
+func (l learning) subjects() []Subject {
+	out := l.taught()
+	covered := map[pair]bool{}
+	for _, s := range out {
+		if p, ok := s.pair(); ok {
+			covered[p] = true
+		}
+	}
+	for _, s := range l.own() {
+		if p, _ := s.pair(); !covered[p] {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// taught lists the classes as subjects.
+func (l learning) taught() []Subject {
+	out := make([]Subject, 0, len(l.classes)+len(l.chosen))
+	for _, row := range l.classes {
 		class := row.ClassID
 		s := Subject{Key: "class-" + strconv.FormatInt(class, 10), Name: row.SubjectName, Slug: slug(row.CurriculumSubject),
 			Class: &class, Level: Level{ID: row.LevelID, Name: row.LevelName, Board: row.Board}, Topics: row.Topics,
@@ -440,17 +553,19 @@ func subjectsOf(classes []dbgen.LearnerSubjectClassesRow, setup dbgen.LearnerSet
 		if row.SubjectID.Valid {
 			subject := row.SubjectID.Int64
 			s.Subject = &subject
-			covered[[2]int64{subject, row.LevelID}] = true
 		}
 		out = append(out, s)
 	}
-	if !hasSetup {
-		return out
+	return out
+}
+
+// own lists the set-up's subjects.
+func (l learning) own() []Subject {
+	if !l.hasSetup {
+		return nil
 	}
-	for _, row := range chosen {
-		if covered[[2]int64{row.ID, setup.LevelID}] {
-			continue
-		}
+	setup, out := l.setup, make([]Subject, 0, len(l.chosen))
+	for _, row := range l.chosen {
 		subject := row.ID
 		out = append(out, Subject{Key: "subject-" + strconv.FormatInt(subject, 10), Name: row.Name, Slug: slug(row.Name),
 			Subject: &subject, Level: Level{ID: setup.LevelID, Name: setup.LevelName, Board: setup.Board}, Topics: row.Topics,
@@ -478,25 +593,42 @@ func filter(s Subject) (library.Filter, bool) {
 	return library.Filter{Subject: &subject, ClassLevel: &level}, true
 }
 
-// count is how many catalogue items of a subject the learner may see, and how many of each content type
-// among the first maxResources (all of them for any one subject of one class).
-func (h *Handler) count(ctx context.Context, v library.Viewer, s Subject) (int64, map[string]int64, error) {
-	f, ok := filter(s)
-	if !ok {
-		return 0, map[string]int64{}, nil
+// withResources is the subjects with how many catalogue items of each the learner may see, by content type. They are
+// counted together: every learner opens this list, and a school opens it at once.
+func (h *Handler) withResources(ctx context.Context, v library.Viewer, subjects []Subject) ([]Subject, error) {
+	places := make([]library.SubjectOfClass, 0, len(subjects))
+	for _, s := range subjects {
+		if s.Subject != nil {
+			places = append(places, library.SubjectOfClass{Level: s.Level.ID, Subject: *s.Subject})
+		}
 	}
-	items, n, err := h.catalogue.List(ctx, v, f, httpx.Page{Number: 1, Limit: maxResources})
+	counted, err := h.catalogue.Counts(ctx, v, places)
 	if err != nil {
-		return 0, nil, fmt.Errorf("count %s: %w", s.Key, err)
+		return nil, fmt.Errorf("count the subjects' resources: %w", err)
 	}
-	return n, kindsOf(items), nil
+	out := make([]Subject, len(subjects))
+	for i, s := range subjects {
+		s.Kinds, s.Resources = map[string]int64{}, 0
+		if s.Subject != nil {
+			for kind, n := range counted[library.SubjectOfClass{Level: s.Level.ID, Subject: *s.Subject}] {
+				s.Kinds[kind] = n
+				s.Resources += n
+			}
+		}
+		out[i] = s
+	}
+	return out, nil
 }
 
 // withPractice is the subjects with the activities and exercises the learner may open in each.
 func (h *Handler) withPractice(ctx context.Context, learnerID int64, subjects []Subject) ([]Subject, error) {
-	schools, err := h.q.LearnerSchoolIDs(ctx, learnerID)
-	if err != nil {
-		return nil, fmt.Errorf("the learner's schools: %w", err)
+	schools := []int64{}
+	if learnerscope.From(ctx) != learnerscope.Own {
+		found, err := h.q.LearnerSchoolIDs(ctx, learnerID)
+		if err != nil {
+			return nil, fmt.Errorf("the learner's schools: %w", err)
+		}
+		schools = append(schools, found...)
 	}
 	levels, ids := []int64{}, []int64{}
 	for _, s := range subjects {
@@ -543,6 +675,9 @@ func (h *Handler) page(ctx context.Context, user identity.User, v library.Viewer
 	if err != nil {
 		return Page{}, err
 	}
+	if topics, err = h.withStarted(ctx, user.ID, topics); err != nil {
+		return Page{}, err
+	}
 	lessons, err := h.lessons(ctx, user.ID, s)
 	if err != nil {
 		return Page{}, err
@@ -563,6 +698,9 @@ func (h *Handler) page(ctx context.Context, user identity.User, v library.Viewer
 		if p.Exercises, err = h.activities.ExercisesFor(ctx, place); err != nil {
 			return Page{}, fmt.Errorf("exercises: %w", err)
 		}
+		if s.Class == nil && learnerscope.From(ctx) == learnerscope.Own {
+			p = p.maplesOnly()
+		}
 	}
 	f, ok := filter(s)
 	if !ok {
@@ -577,6 +715,26 @@ func (h *Handler) page(ctx context.Context, user identity.User, v library.Viewer
 		p.Resources = append(p.Resources, resourceOf(it))
 	}
 	return p, nil
+}
+
+// maplesOnly is the page without the practice the learner's school made.
+func (p Page) maplesOnly() Page {
+	p.Activities = made(p.Activities, func(a activities.Summary) string { return a.Origin })
+	p.Projects = made(p.Projects, func(a activities.ProjectSummary) string { return a.Origin })
+	p.Practicals = made(p.Practicals, func(a activities.Summary) string { return a.Origin })
+	p.Exercises = made(p.Exercises, func(e activities.ExerciseSummary) string { return e.Origin })
+	return p
+}
+
+// made keeps the rows Maple made.
+func made[T any](rows []T, origin func(T) string) []T {
+	out := make([]T, 0, len(rows))
+	for _, row := range rows {
+		if origin(row) == originMaple {
+			out = append(out, row)
+		}
+	}
+	return out
 }
 
 func resourceOf(it library.Item) Resource {
@@ -594,7 +752,30 @@ func (h *Handler) topics(ctx context.Context, s Subject) ([]Topic, error) {
 		return nil, fmt.Errorf("topics: %w", err)
 	}
 	for _, t := range rows {
-		out = append(out, Topic{ID: t.ID, Name: t.Name, Strand: t.Strand, SchoolChoice: t.ChoiceName})
+		topic := Topic{ID: t.ID, Name: t.Name, Strand: t.Strand, SchoolChoice: t.ChoiceName}
+		if t.Term.Valid {
+			topic.Term = &t.Term.Int16
+		}
+		out = append(out, topic)
+	}
+	return out, nil
+}
+
+// withStarted is the topics, each saying whether the learner has handed in or tried work on it.
+func (h *Handler) withStarted(ctx context.Context, learnerID int64, topics []Topic) ([]Topic, error) {
+	ids := make([]int64, len(topics))
+	for i, t := range topics {
+		ids[i] = t.ID
+	}
+	started, err := h.q.TopicsStarted(ctx, dbgen.TopicsStartedParams{LearnerID: learnerID, TopicIds: ids})
+	if err != nil {
+		return nil, fmt.Errorf("topics started: %w", err)
+	}
+	set := setOf(started)
+	out := make([]Topic, len(topics))
+	for i, t := range topics {
+		t.Started = set[t.ID]
+		out[i] = t
 	}
 	return out, nil
 }
@@ -609,9 +790,7 @@ func (h *Handler) lessons(ctx context.Context, learnerID int64, s Subject) ([]Le
 		return nil, fmt.Errorf("lessons: %w", err)
 	}
 	for _, l := range rows {
-		// Done as the course page counts it: attended for the recordings' length (or at all, with none).
-		done := l.AttendedMinutes >= 0 && (l.Seconds == 0 || l.AttendedMinutes*60 >= l.Seconds)
-		lesson := Lesson{ID: l.ID, Title: l.Title, Seconds: l.Seconds, Done: done}
+		lesson := Lesson{ID: l.ID, Title: l.Title, Seconds: l.Seconds, Done: course.LessonDone(l)}
 		if l.TopicID.Valid {
 			topic := l.TopicID.Int64
 			lesson.Topic = &topic

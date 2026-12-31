@@ -31,6 +31,7 @@ export class SessionManager {
   private access: string | null = null;
   private refreshing: Promise<boolean> | null = null;
   private readonly baseUrl: string;
+  private refused = false;
   private readonly store: TokenStore;
   private readonly fetchFn: FetchFn;
   private readonly onSignedOut?: () => void;
@@ -63,6 +64,11 @@ export class SessionManager {
   /** Restores a session from the stored refresh token. Returns whether it worked. */
   async restore(): Promise<boolean> {
     return this.refresh();
+  }
+
+  /** Whether the server refused the sign-in this device had saved: it ran out, or was ended elsewhere. */
+  ranOut(): boolean {
+    return this.refused;
   }
 
   /** Ends the session on this device and revokes the refresh token on the server. */
@@ -113,6 +119,7 @@ export class SessionManager {
       return false; // Offline: keep the stored token and try again later.
     }
     if (!res.ok) {
+      this.refused = true;
       const hadSession = this.access !== null;
       await this.clear();
       if (hadSession) {
@@ -125,6 +132,7 @@ export class SessionManager {
   }
 
   private async accept(pair: TokenPair): Promise<void> {
+    this.refused = false;
     this.access = pair.access;
     await this.store.setRefreshToken(pair.refresh);
   }

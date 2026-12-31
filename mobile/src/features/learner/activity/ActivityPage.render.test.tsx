@@ -45,6 +45,14 @@ const tab = (name: RegExp) => screen.getByRole('tab', { name });
 describe('the activity page', () => {
   beforeEach(() => mockPush.mockReset());
 
+  it('gives no hints under examination conditions', async () => {
+    await drawChanged((v) => ({ ...v, support: { ...v.support, exam: true, strategies: [], checks: [] }, steps: v.steps.map((st) => ({ ...st, prompt: '' })) }), 'activity', 'start');
+
+    expect(screen.getByLabelText('What are you being asked to do?').props.placeholder).toBeUndefined();
+    expect(screen.queryByText('Choose your strategy')).toBeNull();
+    expect(screen.queryByText('Stuck?')).toBeNull();
+  });
+
   it('opens on the situation and the Understand step, with the later tabs locked', async () => {
     await draw('start');
 
@@ -118,6 +126,67 @@ describe('the activity page', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Continue to Reflect' }));
     expect(screen.getByLabelText('Does your answer make sense?')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Submit Part 1' })).toBeDisabled();
+  });
+
+  // Acceptance audit A40: one press handed the work in for good.
+  it('asks before the work is handed in, naming what is blank, and lets the learner go back', async () => {
+    const ready = (view: ActivityView): ActivityView => ({ ...view, tasks: ['Work out the profit.'], draft: { step: 'reflect', understand: { task: 'Find the profit.', information: '' }, plan: { strategies: ['table'], why: 'It compares.', steps: [], prediction: 'Beans.' }, solve: { answers: ['UGX 45,000'], changes: [], checks: [] }, reflect: { sense: 'Yes.', assumptions: 'None.', evidence: 'The table.' } } });
+    await drawChanged(ready, 'activity', 'start');
+    await fireEvent.press(screen.getByRole('button', { name: 'Submit Part 1' }));
+    expect(screen.getByText('Hand in Starting a School Business?')).toBeTruthy();
+    expect(screen.getByText('You can’t change your answers after this.')).toBeTruthy();
+    expect(screen.getByText('Not answered yet: What information matters? Has your original prediction changed?')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Go back to my work' }));
+    expect(tab(/^Part 2, locked$/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Submit Part 1' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Hand it in' }));
+    expect(await screen.findByText('What if the cost changes?')).toBeTruthy();
+  });
+
+  // Acceptance audit A36: "Two printers have offered to print them", and their prices were nowhere on the page.
+  it('gives the learner everything the task needs before they start: the facts, what to do, what to hand in and what to use', async () => {
+    const facts = { given: 'Printer A asks UGX 9,000 a shirt; Printer B asks UGX 7,500 and UGX 60,000 to set up.', output: 'A one-page recommendation.', materials: 'Paper and a calculator.' };
+    await drawChanged((view) => ({ ...view, situation: { ...view.situation, ...facts }, tasks: ['Work out the profit.', 'Choose a printer.'] }), 'activity', 'start');
+
+    expect(screen.getByText('What you are given')).toBeTruthy();
+    expect(screen.getByText(facts.given)).toBeTruthy();
+    expect(screen.getByText('What to hand in')).toBeTruthy();
+    expect(screen.getByText(facts.output)).toBeTruthy();
+    expect(screen.getByText('What you need')).toBeTruthy();
+    expect(screen.getByText(facts.materials)).toBeTruthy();
+    // The first step asks what the task is, so the tasks are there to read.
+    expect(screen.getByLabelText('What are you being asked to do?')).toBeTruthy();
+    expect(screen.getByText('Work out the profit.')).toBeTruthy();
+    expect(screen.getByText('Choose a printer.')).toBeTruthy();
+  });
+
+  it('opens the book the activity is on at its first page, and names the part to read', async () => {
+    const source = { kind: 'book' as const, part: '6. Business Arithmetic, pages 112 to 124', resource: { title: 'Senior 1 Mathematics', href: '/learn/library/b1?page=112' } };
+    await drawChanged((view) => ({ ...view, situation: { ...view.situation, source } }), 'activity', 'start');
+    expect(screen.getByText('What to read')).toBeTruthy();
+    expect(screen.getByText('6. Business Arithmetic, pages 112 to 124')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('link', { name: 'Open the book Senior 1 Mathematics' }));
+    expect(mockPush).toHaveBeenCalledWith('/learn/library/b1?page=112');
+  });
+
+  it('heads no part of the situation the activity leaves out', async () => {
+    await draw('start');
+
+    for (const heading of ['What you are given', 'What to hand in', 'What you need']) expect(screen.queryByText(heading)).toBeNull();
+  });
+
+  // Acceptance audit A37: returned work said it could no longer be changed.
+  it('opens returned work again with the teacher’s note, and offers to submit it again', async () => {
+    const returned = (view: ActivityView): ActivityView => ({ ...view, status: 'returned', editable: true, partOneIn: true, results: view.results && { ...view.results, score: null, max: null, feedback: 'Include transport in the cost.' }, followUp: null });
+    await drawChanged(returned, 'results');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Improve your work' }));
+
+    expect(screen.queryByText(/it can no longer be changed/)).toBeNull();
+    expect(screen.getByText('Your teacher returned this for you to improve. Change your work, then submit it again.')).toBeTruthy();
+    expect(screen.getByText('Include transport in the cost.')).toBeTruthy();
+    expect(screen.queryByText('Submitted')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Submit again' })).toBeEnabled();
   });
 
   it('shows the changed condition and the three questions of Part 2, with the discussion closed until it is in', async () => {

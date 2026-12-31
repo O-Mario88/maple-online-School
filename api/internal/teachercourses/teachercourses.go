@@ -11,14 +11,17 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
+	"github.com/O-Mario88/maple-online-School/api/internal/messages"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
@@ -32,13 +35,15 @@ const (
 
 type Handler struct {
 	pool        *pgxpool.Pool
+	gate        *access.Gate
+	writer      messages.TeacherWriter
 	requireUser func(http.Handler) http.Handler
 	blobs       media.Blobs
 	links       *media.Signer
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
-	return &Handler{pool: pool, requireUser: requireUser}
+	return &Handler{pool: pool, gate: access.NewGate(pool), writer: messages.NewPostgresStore(pool), requireUser: requireUser}
 }
 
 func (h *Handler) Mount(r chi.Router) {
@@ -68,6 +73,13 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Put(lessonPath+"blocks/", h.putBlocks)
 		r.Put(lessonPath+"questions/", h.putQuestions)
 		r.Delete(lessonPath, h.removeLesson)
+		r.Get(learnerCoursePath, h.learnerCourse)
+		r.Get(learnerLessonPath, h.learnerLesson)
+		r.Put(learnerLessonPath+"opened/", h.openLesson)
+		r.Put(learnerLessonPath+"notes-read/", h.readNotes)
+		r.Put(learnerLessonPath+"progress/", h.watch)
+		r.With(identity.RateLimit(messages.FaultsAMinute, time.Minute)).Post(learnerLessonPath+"video-fault/", h.videoFault)
+		r.Post(learnerLessonPath+"check/", h.pick)
 	})
 }
 

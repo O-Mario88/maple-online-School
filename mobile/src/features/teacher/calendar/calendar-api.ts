@@ -4,16 +4,21 @@
  * - PUT /api/v1/teacher/calendar/settings/
  * - POST /api/v1/teacher/calendar/events/
  * - DELETE /api/v1/teacher/calendar/events/{id}/
+ * - POST /api/v1/live-sessions/live-session/plan/ and PATCH .../{id}/ (a class's live class: plan, move, cancel)
  * - GET /api/v1/tutoring/sessions/learners/ and POST /api/v1/tutoring/sessions/ (tutoring sessions)
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
 import type { components, paths } from '@/lib/api/schema';
+import { useIntentKey } from '@/lib/api/use-submit';
 import { TEACHER_HOME_KEY } from '@/features/teacher/home/home-api';
 
 const STALE_MS = 30_000;
 export const TEACHER_CALENDAR_KEY = ['teacher', 'calendar'] as const;
+
+/** The server's refusal with its code, so a form can offer to go ahead anyway. */
+const refusal = (error: unknown, fallback: string) => Object.assign(new Error(problem(error, fallback)), { code: (error as { code?: string } | undefined)?.code });
 
 const problem = (error: unknown, fallback: string) => (error as { detail?: string } | undefined)?.detail ?? fallback;
 
@@ -105,5 +110,41 @@ export function useCreateTutoringSession() {
       void client.invalidateQueries({ queryKey: TEACHER_HOME_KEY });
       void client.invalidateQueries({ queryKey: ['storefront'] });
     },
+  });
+}
+
+/** Everywhere a live class shows: the calendar, the teacher's home and the lists of live classes. */
+function useLiveClassChanged() {
+  const client = useQueryClient();
+  return () => {
+    for (const queryKey of [TEACHER_CALENDAR_KEY, TEACHER_HOME_KEY, ['live-sessions'], ['lessons']]) void client.invalidateQueries({ queryKey });
+  };
+}
+
+type ClassPlanBody = NonNullable<paths['/api/v1/live-sessions/live-session/plan/']['post']['requestBody']>['content']['application/json'];
+
+/** Plans a live class for one of the teacher's classes; its learners are told. */
+export function usePlanLiveClass() {
+  const intent = useIntentKey();
+  return useMutation({
+    mutationFn: async (body: ClassPlanBody) => {
+      const { data, error } = await api.POST('/api/v1/live-sessions/live-session/plan/', { body, params: { header: { 'Idempotency-Key': intent.keyFor(body) } } });
+      if (error || !data) throw refusal(error, 'Could not plan that class.');
+      intent.sent();
+      return data;
+    },
+    onSuccess: useLiveClassChanged(),
+  });
+}
+
+/** Moves or cancels a live class that is still to come. */
+export function useChangeLiveClass() {
+  return useMutation({
+    mutationFn: async ({ session, ...body }: { session: number } & components['schemas']['LiveSessionInput']) => {
+      const { data, error } = await api.PATCH('/api/v1/live-sessions/live-session/{id}/', { params: { path: { id: session } }, body });
+      if (error || !data) throw refusal(error, 'Could not change that class.');
+      return data;
+    },
+    onSuccess: useLiveClassChanged(),
   });
 }

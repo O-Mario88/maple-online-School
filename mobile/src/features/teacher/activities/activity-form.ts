@@ -40,6 +40,8 @@ export interface CriterionForm {
   secondPart?: boolean;
   /** The step of the work it marks, as the newer form set it; this form keeps it. */
   part?: StaffActivity['rubric']['criteria'][number]['part'];
+  /** What the line scores in a book report or a group project. The form has no control for it; it is carried through an edit. */
+  aspect?: StaffActivity['rubric']['criteria'][number]['aspect'];
 }
 
 export interface ActivityForm {
@@ -140,7 +142,7 @@ export function formProblems(f: ActivityForm, publish: boolean, scale: Scale = L
   if (f.kind === 'project') out.push(...briefProblems(f.project), ...(publish ? unpublishableProject(f) : []));
   else if (f.kind === 'practical') out.push(...minutesProblems(f), ...practicalProblems(f.practical), ...(publish ? unpublishablePractical(f) : []));
   else out.push(...integrationProblems(f, publish));
-  if (publish && written(f).length === 0) out.push('Add at least one rubric criterion.');
+  if (publish) out.push(...assessesNothing(f, scale));
   f.criteria.forEach((c, i) => {
     if (isBlank(c)) return;
     const n = i + 1;
@@ -151,6 +153,14 @@ export function formProblems(f: ActivityForm, publish: boolean, scale: Scale = L
   });
   if (f.kind === 'integration') out.push(...scaleProblems(f, publish, scale));
   return out;
+}
+
+/** Published work assesses a learning outcome, or its marks count towards nothing (assessesOutcome on the Go API). */
+function assessesNothing(f: ActivityForm, scale: Scale): string[] {
+  const criteria = written(f);
+  if (criteria.length === 0) return ['Add at least one rubric criterion.'];
+  if ((f.kind === 'integration' && scale.byConstructs) || criteria.some((c) => c.outcome !== null)) return [];
+  return [f.outcomes.length === 0 ? 'Choose the learning outcome this work assesses.' : `Say which learning outcome “${criteria[0].name.trim()}” assesses.`];
 }
 
 /** An Advanced Secondary Activity of Integration's bases and construct, or a Lower Secondary one's grid. */
@@ -250,6 +260,7 @@ export function toActivityInput(f: ActivityForm, publish: boolean, school: numbe
         max_marks: wholeNumber(c.maxMarks, 1, MAX_MARKS),
         ...(c.secondPart ? { second_part: true } : {}),
         ...(c.part ? { part: c.part } : {}),
+        ...(c.aspect ? { aspect: c.aspect } : {}),
       })),
       score_grid: integration && !scale.byConstructs && f.scoreGrid ? trimGrid(f.scoreGrid) : null,
       bases: onBases && f.bases ? trimBases(f.bases) : [],
@@ -323,6 +334,7 @@ export function formFromActivity(a: Loadable): ActivityForm {
       maxMarks: c.max_marks === null ? '' : String(c.max_marks),
       ...(c.second_part ? { secondPart: true } : {}),
       ...(c.part ? { part: c.part } : {}),
+      ...(c.aspect ? { aspect: c.aspect } : {}),
     })),
     scoreGrid: a.rubric.score_grid ?? null,
     bases: a.rubric.bases.length > 0 ? a.rubric.bases.map((b) => ({ ...b })) : null,

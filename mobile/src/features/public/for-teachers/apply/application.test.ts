@@ -12,6 +12,7 @@ import {
   setRow,
   stepDone,
   toggle,
+  tutorSubjects,
 } from './application';
 
 type ApiApplication = components['schemas']['TeacherApplication'];
@@ -106,6 +107,11 @@ describe('editing answers', () => {
     const all = ['Mathematics', 'Physics', 'Biology', 'Additional Mathematics'];
     expect(matchingSubjects(all, 'math', ['Mathematics'])).toEqual(['Additional Mathematics']);
     expect(matchingSubjects(all, '', [])).toEqual(all);
+    expect(matchingSubjects(['Biology', 'Mathematics'], 'core math', [])).toEqual(['Mathematics']);
+  });
+
+  it('offers one Mathematics, not one for each examination, and keeps a subject named by level alone', () => {
+    expect(tutorSubjects(['Core Mathematics', 'Biology', 'Mathematics', 'Principal Mathematics', 'Subsidiary ICT'])).toEqual(['Biology', 'Mathematics', 'Subsidiary ICT']);
   });
 });
 

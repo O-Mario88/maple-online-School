@@ -1,8 +1,7 @@
 /**
  * The activity page on real data: a learner's activity as the Go API answers it
  * (GET /api/v1/learner/subjects/{key}/activities/{activity}/) in the shape the design draws, and what the page's
- * saves send back. Nothing here is sample data; where the API has nothing yet (files on the work) the view says so
- * and the page shows that part closed. The marked result and the follow-up are mapped in activity-live-results.ts,
+ * saves send back. Nothing here is sample data. The marked result and the follow-up are mapped in activity-live-results.ts,
  * and the squad's discussion in activity-live-discussion.ts.
  */
 import type { Picture } from '@/components/picture';
@@ -11,7 +10,7 @@ import { type ActivityAttemptInput, type ActivityDetail, type ActivityDiscussion
 
 import { discussionOf } from './activity-live-discussion';
 import { type ApiFollowUp, followUpOf, resultsOf } from './activity-live-results';
-import { activityPageHref, type ActivityView, type Answer, type Cell, emptyDraft, FULL_SUPPORT, type PartTwo, promptLine, type Question, type SituationTable, STEP_KEYS, type Support, type WorkDraft, type WorkStep } from './activity-page';
+import { activityPageHref, type ActivitySource, type ActivityView, type Answer, type Cell, emptyDraft, fileBoxes, FULL_SUPPORT, type PartTwo, partWords, promptLine, type Question, type SituationTable, STEP_KEYS, type Support, type WorkDraft, type WorkStep } from './activity-page';
 
 type ApiWork = components['schemas']['ActivityWork'];
 type ApiQuestion = components['schemas']['ActivityPartQuestion'];
@@ -62,6 +61,16 @@ function tableOf(table: ActivityDetail['situation'], pic: (path: string) => Pict
   };
 }
 
+/** The book a report is on, opening at the first page set, or the video to watch. One gone from the library keeps its name. */
+function sourceOf({ reading, video }: Pick<ActivityDetail, 'reading' | 'video'>): ActivitySource | null {
+  if (reading) {
+    const at = reading.from_page === null ? '' : `?page=${reading.from_page}`;
+    return { kind: 'book', part: partWords('book', reading.chapter, reading.from_page, reading.to_page), resource: { title: reading.title, href: reading.item ? `/learn/library/${reading.item.id}${at}` : '' } };
+  }
+  if (!video) return null;
+  return { kind: 'video', part: partWords('video', '', video.from_minute, video.to_minute), resource: { title: video.title, href: video.item ? `/learn/library/${video.item.id}` : '' } };
+}
+
 /** The four steps with the teacher's prompt on each that is open while the learner works. */
 function stepsOf(guidance: LearnerActivity['guidance']): WorkStep[] {
   return STEP_KEYS.map((key) => {
@@ -73,12 +82,14 @@ function stepsOf(guidance: LearnerActivity['guidance']): WorkStep[] {
 function supportOf(guidance: LearnerActivity['guidance']): Support {
   if (!guidance) return FULL_SUPPORT;
   return {
+    exam: guidance.mode === 'exam',
     folded: guidance.mode === 'light',
     strategies: guidance.strategies,
     explainStrategy: guidance.explain_strategy,
     checks: guidance.checks,
     taskPrompts: guidance.task_prompts,
     required: guidance.steps.filter((s) => s.required).map((s) => s.key),
+    files: fileBoxes((step) => guidance.steps.some((s) => s.key === step && s.photos)),
   };
 }
 
@@ -176,7 +187,7 @@ export function viewFromApi(key: string, api: LearnerActivity, base: string, fol
     status,
     editable: canChange(activity, attempt),
     savedAt: attempt?.saved_at ?? null,
-    situation: { text: activity.scenario, table: tableOf(activity.situation, pic) },
+    situation: { text: activity.scenario, table: tableOf(activity.situation, pic), given: activity.supporting_info, output: activity.expected_output, materials: activity.materials, source: sourceOf(activity) },
     outcomes: activity.learning_goals.length ? [...activity.learning_goals] : activity.outcomes.map((o) => o.description),
     criteria: activity.rubric.criteria.map((c) => ({ name: c.name, marks: c.max_marks, look: c.descriptors.demonstrating || c.evidence })),
     steps: stepsOf(api.guidance),
@@ -184,7 +195,7 @@ export function viewFromApi(key: string, api: LearnerActivity, base: string, fol
     tasks: activity.tasks,
     taskResources: activity.task_details.map((d) => (d.resource ? { title: d.resource.title, href: `/learn/library/${d.resource.id}` } : null)),
     draft: draftOf(api),
-    files: [],
+    files: (attempt?.files ?? []).map((f) => ({ id: f.id, where: f.place, name: f.name, path: f.path })),
     partOneIn: (attempt?.submissions ?? 0) >= 1,
     hasPartTwo: activity.has_second_part,
     partTwo: partTwoOf(api, pic),

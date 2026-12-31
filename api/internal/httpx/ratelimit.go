@@ -1,8 +1,10 @@
 package httpx
 
 import (
+	"math"
 	"net"
 	"net/http"
+	"strconv"
 	"sync"
 	"time"
 )
@@ -39,7 +41,7 @@ func RateLimitBy(limit int, window time.Duration, key func(*http.Request) string
 			mu.Unlock()
 
 			if over {
-				w.Header().Set("Retry-After", b.resetAt.Sub(now).Round(time.Second).String())
+				w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(b.resetAt.Sub(now).Seconds()))))
 				WriteError(w, http.StatusTooManyRequests, "throttled", "Too many requests. Try again shortly.")
 				return
 			}

@@ -97,7 +97,7 @@ func (h *Handler) act(w http.ResponseWriter, r *http.Request) {
 		if err := lockAccount(r.Context(), tx, id); err != nil {
 			return err
 		}
-		now, err := h.load(r.Context(), id, by)
+		now, err := h.load(r.Context(), tx, id, by)
 		if err != nil {
 			return err
 		}
@@ -124,7 +124,7 @@ func (h *Handler) act(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	out, err := h.load(r.Context(), id, by)
+	out, err := h.load(r.Context(), h.pool, id, by)
 	if err != nil {
 		fail(w, name, err)
 		return
@@ -189,18 +189,9 @@ func reactivate(ctx context.Context, tx pgx.Tx, c change) error {
 		WHERE id = $1`, c.user)
 }
 
-// signOutAll stops every token the person holds: the refresh tokens of the devices Maple knows go on the revoked
-// list, and any token issued until now is refused.
+// signOutAll stops every token the person holds.
 func signOutAll(ctx context.Context, tx pgx.Tx, c change) error {
-	if _, err := tx.Exec(ctx, `INSERT INTO identity_revoked_tokens (token_id, user_id, expires_at)
-		SELECT refresh_id, user_id, expires_at FROM identity_sessions WHERE user_id = $1 AND ended_at IS NULL
-		ON CONFLICT (token_id) DO NOTHING`, c.user); err != nil {
-		return fmt.Errorf("revoke tokens: %w", err)
-	}
-	if _, err := tx.Exec(ctx, `UPDATE identity_sessions SET ended_at = now() WHERE user_id = $1 AND ended_at IS NULL`, c.user); err != nil {
-		return fmt.Errorf("end sessions: %w", err)
-	}
-	return exec(ctx, tx, "sign out", `UPDATE accounts_user SET tokens_from = now() WHERE id = $1`, c.user)
+	return identity.SignOutEverywhere(ctx, tx, c.user)
 }
 
 // resetPassword takes the old password away, and a learner's badge PIN with it, so only the emailed link opens the
@@ -233,7 +224,7 @@ func verifyFounder(ctx context.Context, tx pgx.Tx, c change) error {
 	}
 	if newly {
 		if err := notify(ctx, tx, c.user, "account_verified", "Maple has verified your account",
-			"You can now set up your school.", "/admin/onboarding"); err != nil {
+			"You can now set up your school. Maple checks a new school too, before it can invite its staff.", "/admin/onboarding"); err != nil {
 			return err
 		}
 	}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 )
 
 const (
@@ -27,10 +28,16 @@ const (
 type Handler struct {
 	pool        *pgxpool.Pool
 	requireUser func(http.Handler) http.Handler
+	files       *media.Signer
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
 	return &Handler{pool: pool, requireUser: requireUser}
+}
+
+// WithLibrary signs the links to library files a teacher attached.
+func (h *Handler) WithLibrary(files *media.Signer) *Handler {
+	return &Handler{pool: h.pool, requireUser: h.requireUser, files: files}
 }
 
 func (h *Handler) Mount(r chi.Router) {
@@ -39,11 +46,15 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathAssignments+"{ref}/work/", h.getWork)
 		r.Put(pathAssignments+"{ref}/work/", h.saveWork)
 		r.Post(pathAssignments+"{ref}/submit/", h.submit)
+		r.Put(pathAssignments+"{ref}/reflection/", h.reflect)
 		r.Post(pathAssignments+"{ref}/uploads/", h.upload)
 		r.Get(pathAssignments+"{ref}/uploads/{upload}/", h.openUpload)
 		r.Delete(pathAssignments+"{ref}/uploads/{upload}/", h.removeUpload)
 		r.Get(pathAssignments+"{ref}/files/{key}/", h.openFile)
+		r.Get(pathAssignments+"{ref}/attempts/{n}/files/{key}", h.openAttemptFile)
 		r.Get(pathSubmissions+"{id}/files/{key}", h.openSubmittedFile)
+		r.Get(pathSubmissions+"{id}/attempts/{n}/files/{key}", h.openTeacherAttemptFile)
+		r.Get(pathSubmissions+"{id}/returns/{return}/files/{key}", h.openReturnedFile)
 	})
 }
 
@@ -68,6 +79,9 @@ func (e refusal) Error() string { return e.detail }
 var (
 	errMarked     = refusal{status: http.StatusConflict, code: "marked", detail: "This work has been marked, so it can't be changed."}
 	errNoAttempts = refusal{status: http.StatusConflict, code: "no_attempts", detail: "You have used all your attempts for this assignment."}
+	errWithdrawn  = refusal{status: http.StatusConflict, code: "withdrawn", detail: "Your teacher withdrew this work, so there is nothing to hand in."}
+	errUnchanged  = refusal{status: http.StatusConflict, code: "unchanged", detail: "This is the work your teacher returned. Make the changes they asked for, then hand it in."}
+	errPaper      = refusal{status: http.StatusConflict, code: "paper", detail: "This is a past paper. Open it to sit it and hand it in."}
 	errClosed     = refusal{status: http.StatusConflict, code: "closed", detail: "The time for handing in this assignment has passed."}
 )
 

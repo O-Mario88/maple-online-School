@@ -198,7 +198,7 @@ function Categories({ u, phone = false }: { u: U; phone?: boolean }) {
         const t = TONES[c.tone];
         const on = u.kind === c.kind;
         return (
-          <Pressable key={c.kind} style={[styles.cat, phone && (u.d.categories.length % PHONE_CATS_PER_LINE === 0 ? styles.catPhone : styles.catPhoneHalf), { backgroundColor: t.soft + 'B0', borderColor: on ? t.solid : t.soft }]} onPress={() => u.pickCategory(c)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${c.kind}: ${c.note}`}>
+          <Pressable key={c.kind} style={[styles.cat, phone && (u.d.categories.length % PHONE_CATS_PER_LINE === 0 ? styles.catPhone : styles.catPhoneHalf), { backgroundColor: t.soft + 'B0', borderColor: on ? t.solid : t.soft }]} onPress={() => u.pickCategory(c)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityHint={c.note}>
             <View style={[styles.catIcon, { backgroundColor: t.solid }]}>
               <Icon name={c.icon} size={18} color={Maple.surface} />
             </View>
@@ -223,7 +223,7 @@ function CourseCard({ c, onPress, wide = false }: { c: Course; onPress: () => vo
   const onFreePlan = guest || access?.phase === 'locked';
   const stats = [c.rating > 0 ? String(c.rating) : null, c.learners !== null ? `${c.learners.toLocaleString('en-US')} learners` : null].filter(Boolean).join(' • ');
   return (
-    <Pressable style={[styles.course, wide && styles.courseWide]} onPress={onPress} disabled={!c.href} accessibilityRole="button" accessibilityLabel={`${c.title} by ${c.teacher}`}>
+    <Pressable style={[styles.course, wide && styles.courseWide]} onPress={onPress} disabled={!c.href} accessibilityRole="button">
       <Photo source={c.photo} style={styles.coursePhoto} />
       <View style={styles.courseBadge}>
         <Text style={styles.courseBadgeText}>{c.badge}</Text>
@@ -471,7 +471,7 @@ function ForYou({ u }: { u: U }) {
       <Head title="Just for You" />
       <Text style={styles.small}>{`Picked for ${u.d.myCurriculum} ${why}.`}</Text>
       {u.forYou.map((c) => (
-        <Pressable key={c.id} style={styles.up} onPress={() => u.open(c)} disabled={!c.href} accessibilityRole="button" accessibilityLabel={c.title}>
+        <Pressable key={c.id} style={styles.up} onPress={() => u.open(c)} disabled={!c.href} accessibilityRole="button">
           <Photo source={c.photo} style={styles.upPhoto} />
           <View style={styles.flex}>
             <Text style={styles.upTitle} numberOfLines={2}>
@@ -520,7 +520,7 @@ export function ExplorePhone({ d, name, act }: { d: ExplorePage; name: string; a
   const u = useExplore(d, act);
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
         <Hero u={u} name={name} />
         <Categories u={u} phone />
         <Today u={u} />

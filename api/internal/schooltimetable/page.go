@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"slices"
 	"strconv"
 	"time"
 
@@ -171,21 +170,15 @@ func fill(ctx context.Context, tx pgx.Tx, school, termID, classID int64, start t
 		return err
 	}
 	out.Term = pickTerm(out.Terms, termID)
-	var all []lesson
-	if out.Term != nil {
-		if all, err = lessons(ctx, tx, school, out.Term.ID); err != nil {
-			return err
-		}
-	}
-	day, _, err := periods(ctx, tx, school, all)
+	wk, err := readWeek(ctx, tx, school, out.Term)
 	if err != nil {
 		return err
 	}
-	for _, p := range day {
+	for _, p := range wk.day {
 		out.Periods = append(out.Periods, periodJSON{hhmm(p.Start), hhmm(p.End), p.Label})
 	}
-	out.Class = pickClass(out.Classes, all, classID)
-	out.Conflicts = conflicts(all)
+	out.Class = pickClass(out.Classes, wk.all, classID)
+	out.Conflicts = wk.conflicts()
 	if out.Class == nil {
 		out.Subjects = []ref{}
 		return nil
@@ -194,24 +187,28 @@ func fill(ctx context.Context, tx pgx.Tx, school, termID, classID int64, start t
 	if err != nil {
 		return err
 	}
-	for _, l := range all {
+	for _, l := range wk.all {
 		if l.Class.ID == out.Class.ID {
 			j := l.json()
 			j.Cover = covers[l.ID]
 			out.Lessons = append(out.Lessons, j)
 		}
 	}
-	reqs, err := requirements(ctx, tx, out.Class.ID)
+	takes, err := taken(ctx, tx, school, out.Class.ID)
+	if err != nil {
+		return err
+	}
+	reqs, err := needs(ctx, tx, out.Class.ID, takes)
 	if err != nil {
 		return err
 	}
 	for _, q := range reqs {
 		out.Requirements = append(out.Requirements, q.json())
-		if left := q.Periods - scheduled(all, out.Class.ID, q); left > 0 {
+		if left := q.Periods - wk.placed(out.Class.ID, q); left > 0 {
 			out.Unscheduled = append(out.Unscheduled, unscheduledJSON{q.Subject, q.Label, left})
 		}
 	}
-	out.Subjects, err = subjects(ctx, tx, school, out.Class.ID)
+	out.Subjects, err = subjects(ctx, tx, out.Class.ID, takes)
 	return err
 }
 
@@ -305,20 +302,6 @@ func teachers(ctx context.Context, tx pgx.Tx, school int64) ([]ref, error) {
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[ref])
 }
 
-// subjects are those the school offers at the class's level, and any the class is already taught or needs.
-func subjects(ctx context.Context, tx pgx.Tx, school, class int64) ([]ref, error) {
-	rows, err := tx.Query(ctx, `SELECT s.id, s.name FROM curriculum_subject s WHERE s.id IN (
-		  SELECT o.subject_id FROM school_subject_offerings o JOIN classes_class c ON c.class_level_id = o.class_level_id
-		  WHERE c.id = $2 AND o.institution_id = $1
-		  UNION SELECT subject_id FROM scheduling_timetableslot WHERE assigned_class_id = $2 AND subject_id IS NOT NULL
-		  UNION SELECT subject_id FROM school_timetable_requirements WHERE class_id = $2)
-		ORDER BY s.name`, school, class)
-	if err != nil {
-		return nil, fmt.Errorf("the subjects: %w", err)
-	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[ref])
-}
-
 // requirement is a class's periods per week of a subject or of a named period (Guidance).
 type requirement struct {
 	Subject *ref
@@ -356,49 +339,6 @@ func requirements(ctx context.Context, tx pgx.Tx, class int64) ([]requirement, e
 		q.Subject, q.Teacher = optRef(sid, sname), optRef(id, n)
 		return q, err
 	})
-}
-
-// scheduled counts the class's lessons of the requirement.
-func scheduled(all []lesson, class int64, q requirement) int {
-	n := 0
-	for _, l := range all {
-		if l.Class.ID == class && q.is(l) {
-			n++
-		}
-	}
-	return n
-}
-
-// conflicts are the lessons booked at the same time as an earlier one with the same teacher, room or class.
-func conflicts(all []lesson) []conflictJSON {
-	out := []conflictJSON{}
-	for i := range all {
-		for j := range i {
-			earlier, later := all[j], all[i]
-			if earlier.ID > later.ID {
-				earlier, later = later, earlier
-			}
-			kind := conflictKind(earlier, later)
-			if kind != "" && !slices.ContainsFunc(out, func(c conflictJSON) bool { return c.Lesson.ID == later.ID }) {
-				out = append(out, conflictJSON{Kind: kind, Lesson: later.json(), With: earlier.json()})
-			}
-		}
-	}
-	return out
-}
-
-func conflictKind(a, b lesson) string {
-	switch {
-	case !overlaps(a, b):
-		return ""
-	case a.Teacher != nil && b.Teacher != nil && a.Teacher.ID == b.Teacher.ID:
-		return "teacher"
-	case a.Room != nil && b.Room != nil && a.Room.ID == b.Room.ID:
-		return "room"
-	case a.Class.ID == b.Class.ID:
-		return "class"
-	}
-	return ""
 }
 
 // weekCovers are the covers in the school week from start, by lesson.

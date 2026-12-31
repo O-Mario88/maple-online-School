@@ -1,7 +1,7 @@
 import { Image, type Picture } from '@/components/picture';
 import { router } from 'expo-router';
 import { type ComponentRef, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Avatar, Btn, Card, CardHead, CountBadge, IconTile, Pill, PlayButton, Wave } from '@/features/portal/PortalParts';
@@ -9,6 +9,8 @@ import type { AnnouncementItem, BookingConfig, BookingDay, BookingWeek, ChatMess
 import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, SELECT, SOFT, WHITE } from '@/features/portal/tokens';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
+import { fileSize } from '@/lib/format/file-size';
+import type { LocalFile } from '@/lib/network/feedback-media';
 
 export const MESSAGE_TABS = ['All', 'Teachers', 'Announcements'] as const;
 export type MessageTab = (typeof MESSAGE_TABS)[number];
@@ -55,7 +57,7 @@ export function ThreadRow({ t, selected, onPress, size = 'desk' }: { t: Thread; 
         </View>
         {t.subject ? (
           <Text style={[styles.threadMeta, phone && styles.threadMetaPhone]} numberOfLines={2}>
-            {`${t.subject}  •  ${t.child}`}
+            {[t.subject, t.child].filter(Boolean).join('  •  ')}
           </Text>
         ) : null}
         <View style={styles.threadTop}>
@@ -73,7 +75,7 @@ export function ThreadRow({ t, selected, onPress, size = 'desk' }: { t: Thread; 
  * A bubble in the conversation: the teacher's on the left, the parent's on the right. In a child's conversation
  * from a teacher's page the child's (and another parent's) sit on the left too, under their name.
  */
-function Bubble({ m, onOpenFile }: { m: ChatMessage; onOpenFile: (f: { name: string; size: string }) => void }) {
+function Bubble({ m, onOpenFile }: { m: ChatMessage; onOpenFile: (f: NonNullable<ChatMessage['file']>) => void }) {
   const [playing, setPlaying] = useState(false);
   const mine = m.from === 'me';
   return (
@@ -108,36 +110,59 @@ function Bubble({ m, onOpenFile }: { m: ChatMessage; onOpenFile: (f: { name: str
   );
 }
 
+/** What the design's sample attaches. */
+const SAMPLE_FILE: LocalFile = { uri: '', name: 'Parent_Note_Attachment.pdf', type: 'application/pdf', size: 240_000 };
+
 /** The open conversation: header with call buttons, the messages and a box to reply. */
 export function ChatPane({
   t,
   chat,
   onSend,
+  onPickFile,
   onBack,
   onQuickBook,
 }: {
   t: Thread;
   chat: readonly ChatMessage[];
-  onSend: (text: string, file?: { name: string; size: string }) => void;
+  /** Whether the message went. */
+  onSend: (text: string, file?: LocalFile) => Promise<boolean>;
+  /** Asks for a file from the device; the design's sample attaches a named one. */
+  onPickFile?: () => Promise<LocalFile | null>;
   onBack?: () => void;
   onQuickBook?: (teacher: string, mode: 'video' | 'phone') => void;
 }) {
   const [draft, setDraft] = useState('');
-  const [attached, setAttached] = useState<{ name: string; size: string } | null>(null);
+  const [attached, setAttached] = useState<LocalFile | null>(null);
+  const [sending, setSending] = useState(false);
   const [previewFile, setPreviewFile] = useState<{ name: string; size: string } | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  const send = () => {
-    const text = draft.trim();
-    if (!text) return;
-    onSend(text, attached ?? undefined);
-    setDraft('');
-    setAttached(null);
+  const send = async () => {
+    // A file sent with nothing written goes under its own name.
+    const text = draft.trim() || (attached?.name ?? '');
+    if (!text || sending) return;
+    setSending(true);
+    const went = await onSend(text, attached ?? undefined);
+    setSending(false);
+    if (!went) return;
+    // Anything typed or chosen while it was going stays for the next message.
+    setDraft((now) => (now === draft ? '' : now));
+    setAttached((now) => (now === attached ? null : now));
   };
 
-  const toggleAttach = () => {
-    setAttached((prev) => (prev ? null : { name: 'Parent_Note_Attachment.pdf', size: '240 KB' }));
+  const toggleAttach = async () => {
+    if (attached) {
+      setAttached(null);
+      return;
+    }
+    const picked = onPickFile ? await onPickFile() : SAMPLE_FILE;
+    if (picked) setAttached(picked);
+  };
+
+  const openFile = (f: NonNullable<ChatMessage['file']>) => {
+    if (f.url) void Linking.openURL(f.url);
+    else setPreviewFile(f);
   };
 
   return (
@@ -153,9 +178,9 @@ export function ChatPane({
           <Text style={styles.chatName} numberOfLines={1}>
             {t.name}
           </Text>
-          {t.subject ? (
+          {t.role || t.subject ? (
             <Text style={styles.chatMeta} numberOfLines={1}>
-              {t.subject === 'Class Teacher' ? t.subject : `${t.subject} Teacher`}
+              {t.role ?? (t.subject === 'Class Teacher' ? t.subject : `${t.subject} Teacher`)}
             </Text>
           ) : null}
           {t.child ? (
@@ -195,20 +220,20 @@ export function ChatPane({
         contentContainerStyle={styles.chatBody}
         onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}>
         {chat.map((m, i) => (
-          <Bubble key={m.id ? `m-${m.id}` : `${m.time}-${i}`} m={m} onOpenFile={setPreviewFile} />
+          <Bubble key={m.id ? `m-${m.id}` : `${m.time}-${i}`} m={m} onOpenFile={openFile} />
         ))}
       </ScrollView>
       {attached ? (
         <View style={styles.attachedBar}>
           <Icon name="doc" size={16} color={BLUE} />
-          <Text style={styles.attachedText} numberOfLines={1}>{`Attached: ${attached.name} (${attached.size})`}</Text>
+          <Text style={styles.attachedText} numberOfLines={1}>{attached.size ? `Attached: ${attached.name} (${fileSize(attached.size)})` : `Attached: ${attached.name}`}</Text>
           <Pressable onPress={() => setAttached(null)} accessibilityRole="button" accessibilityLabel="Remove attachment">
             <Text style={styles.attachedRemove}>Remove</Text>
           </Pressable>
         </View>
       ) : null}
       <View style={styles.compose}>
-        <Pressable onPress={toggleAttach} accessibilityRole="button" accessibilityLabel="Attach a file" hitSlop={8}>
+        <Pressable onPress={() => void toggleAttach()} accessibilityRole="button" accessibilityLabel="Attach a file" hitSlop={8}>
           <Icon name="paperclip" size={24} color={attached ? BLUE : BODY} />
         </Pressable>
         <View style={styles.input}>
@@ -216,14 +241,14 @@ export function ChatPane({
             style={styles.inputText}
             value={draft}
             onChangeText={setDraft}
-            onSubmitEditing={send}
+            onSubmitEditing={() => void send()}
             placeholder="Type a message..."
             placeholderTextColor={MUTED}
             accessibilityLabel={`Message ${t.name}`}
           />
           <Icon name="smile" size={24} color={BODY} />
         </View>
-        <Pressable style={styles.send} onPress={send} accessibilityRole="button" accessibilityLabel="Send message">
+        <Pressable style={styles.send} onPress={() => void send()} disabled={sending} accessibilityRole="button" accessibilityLabel="Send message">
           <Icon name="send" size={22} color={WHITE} />
         </Pressable>
       </View>
@@ -242,7 +267,7 @@ export function ChatPane({
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t.name}</Text>
-            <Text style={styles.modalSub}>{[t.subject, t.child, t.online ? 'Available during school hours' : 'School channel'].filter(Boolean).join(' • ')}</Text>
+            <Text style={styles.modalSub}>{[t.topic, t.subject, t.child, t.online ? 'Available during school hours' : 'School channel'].filter(Boolean).join(' • ')}</Text>
             <Text style={styles.modalSub}>All messages on Maple are school-audited for learner safety and kept in your family record.</Text>
             <Btn label="Close" onPress={() => setDetailsOpen(false)} height={44} />
           </View>

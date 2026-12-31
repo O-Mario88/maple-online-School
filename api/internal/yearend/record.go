@@ -30,10 +30,16 @@ type Record struct {
 	Complete bool          `json:"complete"`
 }
 
+// activityScore is an assessment's score from 0 to 1: the rubric's marks where every criterion was given its marks, as a
+// teacher who marked 9 of 10 means 9 of 10, and otherwise Maple's three levels read as 1, 2 and 3 out of 3.
+const activityScore = `SELECT CASE WHEN bool_and(c.marks IS NOT NULL AND COALESCE(r.max_marks, 0) > 0)
+	THEN least(1, sum(c.marks)::float8 / sum(r.max_marks))
+	ELSE avg(CASE c.level WHEN 'further_practice' THEN 1 WHEN 'developing' THEN 2 ELSE 3 END)::float8 / 3 END
+	FROM activity_assessment_criteria c JOIN assessment_rubric_criteria r ON r.id = c.criterion_id`
+
 // yearWork is the learner's assessed work handed in between the year's first and last day, with the day it was handed
 // in, so work marked after its term still counts in it: marked tests and assignments (by their topic's subject) and
-// the latest assessment of each Activity of Integration, project or practical (Maple's three levels read as 1, 2 and
-// 3 out of 3).
+// the latest assessment of each Activity of Integration, project or practical (activityScore).
 const yearWork = `
 	SELECT s.id, s.name, CASE WHEN a.type = 'assignment' THEN 'assignment' ELSE 'test' END,
 	       least(1, greatest(0, g.score::float8 / a.max_score::float8)), to_char(sub.submitted_at AT TIME ZONE 'Africa/Kampala', 'YYYY-MM-DD')
@@ -45,16 +51,15 @@ const yearWork = `
 	WHERE sub.student_id = $1 AND (sub.submitted_at AT TIME ZONE 'Africa/Kampala')::date BETWEEN $3::date AND $4::date
 	UNION ALL
 	SELECT s.id, s.name, CASE la.kind WHEN 'project' THEN 'project' ELSE 'activity' END,
-	       avg(CASE c.level WHEN 'further_practice' THEN 1 WHEN 'developing' THEN 2 ELSE 3 END) / 3.0,
+	       (` + activityScore + ` WHERE c.assessment_id = x.id)::float8,
 	       to_char(at.submitted_at AT TIME ZONE 'Africa/Kampala', 'YYYY-MM-DD')
 	FROM activity_attempts at
 	JOIN learning_activities la ON la.id = at.activity_id AND la.class_level_id = $2 AND NOT la.follow_up_only
 	JOIN curriculum_subject s ON s.id = la.subject_id
 	JOIN LATERAL (SELECT id, outcome, assessed_at FROM activity_assessments WHERE attempt_id = at.id
 	              ORDER BY assessed_at DESC, id DESC LIMIT 1) x ON x.outcome = 'assessed'
-	JOIN activity_assessment_criteria c ON c.assessment_id = x.id
 	WHERE at.learner_id = $1 AND (at.submitted_at AT TIME ZONE 'Africa/Kampala')::date BETWEEN $3::date AND $4::date
-	GROUP BY s.id, s.name, la.kind, x.id, at.submitted_at`
+	  AND EXISTS (SELECT 1 FROM activity_assessment_criteria WHERE assessment_id = x.id)`
 
 // Year is learner's record of year at classLevel as it stands on today (an ISO day). Work handed in during the holiday
 // after a term is that term's; work outside the year's terms isn't the year's.

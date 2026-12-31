@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import { ShellContext } from '@/components/ui/screen';
 
@@ -12,6 +12,15 @@ jest.mock('@/lib/api/client', () => ({
 const mockCurrent = { id: 'daniel' };
 jest.mock('@/features/portal/PortalFrame', () => ({
   useCurrentChild: () => [mockCurrent.id, (id: string) => void (mockCurrent.id = id)],
+  ParentDesk: ({ me, children }: { me: { name: string }; children: React.ReactNode }) => {
+    const { Text, View } = jest.requireActual<typeof import('react-native')>('react-native');
+    return (
+      <View testID="parent-frame">
+        <Text>{me.name}</Text>
+        {children}
+      </View>
+    );
+  },
 }));
 jest.mock('@/lib/toast', () => ({ toast: jest.fn() }));
 jest.mock('expo-router', () => ({
@@ -152,7 +161,7 @@ describe('LiveParentHome', () => {
     const joel = { ...mary, id: 'joel', firstName: 'Joel', tabName: 'Joel N.', fullName: 'Joel N.' };
     serveHome({ ...mockPayload, children_profiles: [mary, joel] });
     await renderLive();
-    await screen.findByText('Welcome back, Mary!');
+    await screen.findByText('Welcome back!');
 
     await fireEvent.press(screen.getAllByRole('link', { name: 'Tests & Quizzes' }).at(-1)!);
     expect(router.push).toHaveBeenLastCalledWith('/family/academics?tab=grades');
@@ -182,7 +191,7 @@ describe('LiveParentHome', () => {
 
     await renderLive();
 
-    expect(await screen.findByText('Welcome back, Mary!')).toBeTruthy();
+    expect(await screen.findByText('Welcome back!')).toBeTruthy();
     expect(screen.getByText('A great week, Mary!')).toBeTruthy();
 
     await fireEvent.press(screen.getByLabelText('Add Child via QR code or platform claim'));
@@ -202,6 +211,8 @@ describe('LiveParentHome', () => {
     await renderLive();
 
     expect(await screen.findByText('No child linked yet')).toBeTruthy();
+    // Inside the parent's own frame, whose menu and account let them go elsewhere or sign out (acceptance audit A103).
+    await waitFor(() => expect(within(screen.getByTestId('parent-frame')).getByText('No child linked yet')).toBeTruthy());
     expect(screen.queryByText(/Could not load/)).toBeNull();
     await fireEvent.press(screen.getByText('Link your child'));
     expect(router.push).toHaveBeenCalledWith('/claim-child');

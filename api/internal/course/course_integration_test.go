@@ -282,3 +282,33 @@ func TestACourseCarriesItsGuideFilesCohortAndAchievements(t *testing.T) {
 	}
 	c.exec(`DELETE FROM study_squad_members WHERE user_id = $1`, c.learner)
 }
+
+// Acceptance audit A51 and A52: watching a recording counts as attending it does, and the learner's last work opens.
+func TestWatchingARecordingCountsInTheCourse(t *testing.T) {
+	c := newCourseWorld(t)
+	other := c.w.Class(c.w.School("Other School"), c.teacher)
+	c.w.Enrol(other, c.learner)
+	half, whole := c.lesson("Half watched", "published", c.topics[0], 0), c.lesson("Watched to the end", "published", c.topics[0], 1)
+	c.exec(`INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id) VALUES ('https://example.com/a', 600, now(), $1), ('https://example.com/b', 300, now(), $2)`, half, whole)
+	if _, body := c.get(c.learner, ""); testkit.ID(body) != c.class {
+		t.Errorf("with nothing studied, the class with lessons opens before an empty one: %v", body["id"])
+	}
+	c.exec(`INSERT INTO lesson_watch_progress (user_id, lesson_id, seconds, completed, watched_at) VALUES ($1, $2, 240, false, now()), ($1, $3, 300, true, now())`, c.learner, half, whole)
+	_, body := c.get(c.learner, fmt.Sprintf("?class=%d", c.class))
+	ls := body["modules"].([]any)[0].(map[string]any)["lessons"].([]any)
+	a, b := ls[0].(map[string]any), ls[1].(map[string]any)
+	if a["started"] != true || a["done"] != false || a["watched"] != float64(240) {
+		t.Errorf("a recording part watched is started: %v", a)
+	}
+	if b["done"] != true || b["started"] != false || b["watched"] != float64(300) {
+		t.Errorf("a recording watched to its end is done: %v", b)
+	}
+	if body["class_average"] != float64(50) {
+		t.Errorf("the class average counts it too: %v", body["class_average"])
+	}
+	c.exec(`INSERT INTO lessons_lesson (title, access_mode, scheduled_at, published_at, created_at, parent_class_id) VALUES ('Theirs', 'published', now(), now(), now(), $1)`, other)
+	c.exec(`INSERT INTO lesson_watch_progress (user_id, lesson_id, seconds, completed, watched_at) SELECT $1, id, 5, false, now() + interval '1 hour' FROM lessons_lesson WHERE parent_class_id = $2`, c.learner, other)
+	if _, body := c.get(c.learner, ""); testkit.ID(body) != other {
+		t.Errorf("the class of the lesson watched last: %v", body["id"])
+	}
+}

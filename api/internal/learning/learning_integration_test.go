@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -410,8 +411,8 @@ func TestUnsupportedMethodsAreNotForwardedToDjango(t *testing.T) {
 	w := newWorld(t)
 	school := w.school("Method School")
 	teacher := w.person("teacher", "subject_teacher", school)
-	if code, _ := w.call(teacher, http.MethodDelete, assessmentsURL+"1/", nil); code != http.StatusMethodNotAllowed {
-		t.Fatalf("DELETE on an owned path: want 405, got %d", code)
+	if code, _ := w.call(teacher, http.MethodPut, assessmentsURL+"1/", nil); code != http.StatusMethodNotAllowed {
+		t.Fatalf("PUT on an owned path: want 405, got %d", code)
 	}
 }
 
@@ -546,11 +547,38 @@ func TestTeachersSetWorkOnlyForTheirOwnClasses(t *testing.T) {
 	}
 }
 
+func TestAssignmentsKeepTheSupportTheirTeacherChose(t *testing.T) {
+	w := newWorld(t)
+	school := w.school("Support School")
+	teacher := w.person("teacher", "subject_teacher", school)
+	space := w.class(teacher, school, w.person("student", "student", school))
+	set := func(guidance any) (int, map[string]any) {
+		body := setFor(map[string]any{"title": "Garden", "instructions": "x", "max_score": "10", "is_published": true}, space)
+		body["builder_config"].(map[string]any)["guidance"] = guidance
+		return w.call(teacher, http.MethodPost, assessmentsURL, body)
+	}
+	if code, body := set(map[string]any{"mode": "guided", "prompts": map[string]string{"plan": "Which shapes will you try?"}}); code != http.StatusCreated {
+		t.Errorf("guided work = %d %v", code, body)
+	}
+	for name, bad := range map[string]any{
+		"no such support":       map[string]any{"mode": "lots"},
+		"prompts under exam":    map[string]any{"mode": "exam", "prompts": map[string]string{"plan": "Try a square."}},
+		"a step nobody has":     map[string]any{"mode": "guided", "prompts": map[string]string{"guess": "x"}},
+		"words, not guidance":   "guided",
+		"a prompt far too long": map[string]any{"mode": "guided", "prompts": map[string]string{"plan": strings.Repeat("a", 301)}},
+	} {
+		if code, _ := set(bad); code != http.StatusBadRequest {
+			t.Errorf("%s = %d, want 400", name, code)
+		}
+	}
+}
+
 func TestTeachersCanListOnlyTheWorkTheySet(t *testing.T) {
 	w := newWorld(t)
 	school := w.school("Mine School")
 	teacher := w.person("teacher", "subject_teacher", school)
 	colleague := w.person("teacher", "subject_teacher", school)
+	head := w.person("teacher", "headteacher", school)
 	student := w.person("student", "student", school)
 	mySpace := w.class(teacher, school, student)
 	theirSpace := w.class(colleague, school, student)
@@ -562,9 +590,14 @@ func TestTeachersCanListOnlyTheWorkTheySet(t *testing.T) {
 		"title": "Theirs", "instructions": "Theirs.", "max_score": "10", "is_published": true,
 	}, theirSpace))
 
+	// Without ?mine a teacher still sees no colleague's class work (A87); the head teacher sees the school's.
 	_, all := w.call(teacher, http.MethodGet, assessmentsURL, nil)
-	if !contains(ids(all), idOf(mine)) || !contains(ids(all), idOf(theirs)) {
-		t.Fatalf("staff still see the school's work without ?mine: %v", ids(all))
+	if !contains(ids(all), idOf(mine)) || contains(ids(all), idOf(theirs)) {
+		t.Fatalf("a teacher sees the work of the classes they teach: %v", ids(all))
+	}
+	_, led := w.call(head, http.MethodGet, assessmentsURL, nil)
+	if !contains(ids(led), idOf(mine)) || !contains(ids(led), idOf(theirs)) {
+		t.Fatalf("the head teacher sees the school's work: %v", ids(led))
 	}
 	_, own := w.call(teacher, http.MethodGet, assessmentsURL+"?mine=1", nil)
 	if !contains(ids(own), idOf(mine)) || contains(ids(own), idOf(theirs)) {
@@ -614,5 +647,45 @@ func TestAHandInKeepsNoFieldTheServerOwns(t *testing.T) {
 	}
 	if answers, _ := sub["answers_data"].(map[string]any); answers["ai_suggested_score"] != nil {
 		t.Errorf("the answer to the hand-in still carries the score: %v", answers)
+	}
+}
+
+// A colleague reads another teacher's assignment, its hand-ins and its marks only when they teach its subject to the
+// class or lead the school (acceptance audit A87).
+func TestAColleagueReadsOnlyTheWorkOfClassesTheyTeachOrLead(t *testing.T) {
+	w := newWorld(t)
+	school := w.school("Staff Room School")
+	author, colleague := w.person("teacher", "subject_teacher", school), w.person("teacher", "subject_teacher", school)
+	head, partner := w.person("teacher", "headteacher", school), w.person("teacher", "subject_teacher", school)
+	student := w.person("student", "student", school)
+	space := w.class(author, school, student)
+	_, draft := w.call(author, http.MethodPost, assessmentsURL, map[string]any{"title": "Draft", "instructions": "x", "max_score": "10", "is_published": false})
+	_, a := w.call(author, http.MethodPost, assessmentsURL, setFor(map[string]any{"title": "Fractions", "instructions": "x", "max_score": "10", "is_published": true}, space))
+	_, s := w.call(student, http.MethodPost, submissionsURL, map[string]any{"assessment": idOf(a), "answers_data": map[string]any{"essay": "Mine."}})
+	_, g := w.call(author, http.MethodPost, gradesURL, map[string]any{"submission": idOf(s), "score": "7"})
+
+	// The partner takes the class over on the timetable's word: it is their subject class now.
+	if _, err := w.pool.Exec(t.Context(), `UPDATE classes_class SET teacher_id = $1 WHERE id = (SELECT class_id FROM teacher_class_spaces WHERE id = $2)`, partner, space); err != nil {
+		t.Fatal(err)
+	}
+	for who, may := range map[int64]bool{author: true, colleague: false, head: true, partner: true} {
+		one := http.StatusNotFound
+		if may {
+			one = http.StatusOK
+		}
+		if code, _ := w.call(who, http.MethodGet, fmt.Sprintf("%s%d/", assessmentsURL, idOf(a)), nil); code != one {
+			t.Errorf("person %d opens the assignment = %d, want %d", who, code, one)
+		}
+		for url, id := range map[string]int64{assessmentsURL: idOf(a), submissionsURL: idOf(s), gradesURL: idOf(g)} {
+			if _, page := w.call(who, http.MethodGet, url, nil); contains(ids(page), id) != may {
+				t.Errorf("person %d finds it at %s = %v, want %v", who, url, !may, may)
+			}
+		}
+		if code, _ := w.call(who, http.MethodGet, fmt.Sprintf("%s%d/", assessmentsURL, idOf(draft)), nil); (code == http.StatusOK) != (who == author) {
+			t.Errorf("person %d opens a draft = %d", who, code)
+		}
+	}
+	if code, _ := w.call(colleague, http.MethodPost, gradesURL, map[string]any{"submission": idOf(s), "score": "1"}); code != http.StatusNotFound {
+		t.Errorf("a colleague marks work they don't teach = %d", code)
 	}
 }

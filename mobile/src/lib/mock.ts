@@ -17,8 +17,6 @@
  */
 import type { MockData } from '@/mock';
 
-import { designPages } from './design-pages/store';
-
 export function mockEnabled(value: string | undefined): boolean {
   return value === 'true';
 }
@@ -45,7 +43,10 @@ export function designFromDatabase(mock: string | undefined, design: string | un
 export function mockData(): MockData | null {
   if (process.env.EXPO_PUBLIC_MOCK_DATA !== 'true' && process.env.EXPO_PUBLIC_DESIGN_DATA !== 'true') return null;
   // The app on the design database: what lib/design-pages/store.ts loaded (DesignPagesGate waits for it).
-  if (DESIGN_FROM_DATABASE) return designPages();
+  if (process.env.EXPO_PUBLIC_DESIGN_SOURCE === 'database' && DESIGN_FROM_DATABASE) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return (require('./design-pages/store') as typeof import('./design-pages/store')).designPages();
+  }
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   return require('@/mock').mock as MockData;
 }

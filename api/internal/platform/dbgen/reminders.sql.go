@@ -267,6 +267,30 @@ func (q *Queries) RemoveReminder(ctx context.Context, arg RemoveReminderParams) 
 	return err
 }
 
+const squadSessionForReminder = `-- name: SquadSessionForReminder :one
+SELECT e.title, e.starts_at::timestamptz AS starts_at FROM study_squad_sessions e
+JOIN study_squad_standing_members m ON m.squad_id = e.squad_id AND m.user_id = $2
+WHERE e.id = $1 AND e.status = 'planned' AND e.starts_at IS NOT NULL
+`
+
+type SquadSessionForReminderParams struct {
+	ID     int64
+	UserID int64
+}
+
+type SquadSessionForReminderRow struct {
+	Title    string
+	StartsAt pgtype.Timestamptz
+}
+
+// A study session planned for a squad the learner is in.
+func (q *Queries) SquadSessionForReminder(ctx context.Context, arg SquadSessionForReminderParams) (SquadSessionForReminderRow, error) {
+	row := q.db.QueryRow(ctx, squadSessionForReminder, arg.ID, arg.UserID)
+	var i SquadSessionForReminderRow
+	err := row.Scan(&i.Title, &i.StartsAt)
+	return i, err
+}
+
 const tutoringForReminder = `-- name: TutoringForReminder :one
 SELECT ('Tutoring: ' || subject)::text AS title, starts_at::timestamptz AS starts_at FROM tutor_bookings
 WHERE id = $1 AND learner_id = $2 AND status = 'booked' AND starts_at IS NOT NULL

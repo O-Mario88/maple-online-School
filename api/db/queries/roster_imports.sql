@@ -52,6 +52,11 @@ UPDATE roster_import_rows SET state = 'removed' WHERE import_id = $1 AND n = $2 
 -- name: MarkRosterRowImported :exec
 UPDATE roster_import_rows SET state = 'imported', person_id = $3 WHERE import_id = $1 AND n = $2;
 
+-- name: KeepParentPhone :exec
+-- The parent's number an imported row gave, for asking them to pay their child's plan.
+INSERT INTO school_parent_phones (school_id, learner_id, phone, set_by) VALUES (@school_id, @learner_id, @phone, sqlc.narg(set_by))
+ON CONFLICT (school_id, learner_id) DO UPDATE SET phone = EXCLUDED.phone, set_by = EXCLUDED.set_by, set_at = now();
+
 -- name: CountRosterImport :exec
 -- What an import did: people added, and rows it gave up on because they weren't ready.
 UPDATE roster_imports SET imported_count = imported_count + @imported::integer, error_count = error_count + @errors::integer
@@ -91,6 +96,10 @@ VALUES ('student', 'active', now(), @school_id, @user_id);
 
 -- name: SchoolClassTitles :many
 SELECT id, title FROM classes_class WHERE institution_id = $1 ORDER BY id;
+
+-- name: ClassLevelNames :many
+-- Every class level's name, to tell a class a roster names from one that is no class anywhere.
+SELECT name FROM curriculum_classlevel ORDER BY id;
 
 -- name: EnrolImportedLearner :exec
 INSERT INTO classes_classenrollment (enrolled_class_id, student_id, status, enrolled_at)

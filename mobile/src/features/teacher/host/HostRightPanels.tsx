@@ -1,5 +1,5 @@
 import { Image } from '@/components/picture';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -13,6 +13,8 @@ interface Props {
   quizTimer: number;
   quizRunning: boolean;
   onLaunchQuiz: () => void;
+  /** What the Pulse Quiz card holds for a real class; the sample's quiz without it. */
+  quizBody?: ReactNode;
   /** Full width, stacked under the stage on phones. */
   phone?: boolean;
 }
@@ -24,7 +26,7 @@ interface Props {
  * 3) Breakout Room Manager
  * 4) Class Chat
  */
-export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone = false }: Props) {
+export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, quizBody, phone = false }: Props) {
   const [selectedOpt, setSelectedOpt] = useState<'A' | 'B' | 'C' | 'D'>('B');
   const [joinedRoomId, setJoinedRoomId] = useState<string | null>(null);
   const [messages, setMessages] = useState<HostChatMsg[]>(h.chat ?? []);
@@ -52,7 +54,7 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
 
   const pq = h.pulseQuiz;
   const comp = h.comprehension;
-  const formattedQuizTime = `00:${String(quizTimer).padStart(2, '0')}`;
+  const formattedQuizTime = `${String(Math.floor(quizTimer / 60)).padStart(2, '0')}:${String(quizTimer % 60).padStart(2, '0')}`;
 
   return (
     <View style={[s.col, phone && s.colPhone]}>
@@ -68,12 +70,14 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
             <Icon name="clock" size={10} color={quizRunning ? Maple.blue : Maple.body} />
             <Text style={[s.timerText, quizRunning && { color: Maple.blue }]}>{formattedQuizTime}</Text>
           </View>
-          <Pressable style={s.closeBtn}>
+          <View style={s.closeBtn}>
             <Icon name="close" size={11} color={Maple.secondary} />
-          </Pressable>
+          </View>
         </View>
 
-        {pq ? (
+        {quizBody ? (
+          quizBody
+        ) : pq ? (
           <>
         <Text style={s.quizQuestion}>{pq.question}</Text>
 
@@ -81,7 +85,7 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
           {pq.options.map((opt) => {
             const isSelected = selectedOpt === opt.letter;
             return (
-              <Pressable
+              <Pressable accessibilityRole="button" accessibilityState={{ selected: isSelected }}
                 key={opt.letter}
                 style={[s.quizOptRow, isSelected && s.quizOptRowCorrect]}
                 onPress={() => setSelectedOpt(opt.letter)}>
@@ -104,7 +108,7 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
           })}
         </View>
 
-        <Pressable
+        <Pressable accessibilityRole="button" accessibilityState={{ selected: quizRunning }}
           style={[s.launchBtn, quizRunning && s.launchBtnActive]}
           onPress={onLaunchQuiz}>
           <Text style={s.launchBtnText}>
@@ -185,7 +189,7 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
           </View>
           <Text style={s.cardTitle}>Breakout Rooms</Text>
           <View style={{ flex: 1 }} />
-          <Pressable style={s.manageBtn} onPress={() => (h.breakoutRooms ? setJoinedRoomId(null) : toast(HOST_NOT_CONNECTED))}>
+          <Pressable accessibilityRole="button" style={s.manageBtn} onPress={() => (h.breakoutRooms ? setJoinedRoomId(null) : toast(HOST_NOT_CONNECTED))}>
             <Text style={s.manageBtnText}>Manage</Text>
           </Pressable>
         </View>
@@ -205,7 +209,7 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
                   <Text style={s.roomCount}>{room.students} students</Text>
                 </View>
                 <View style={{ flex: 1 }} />
-                <Pressable
+                <Pressable accessibilityRole="button" accessibilityState={{ selected: joined }}
                   style={[s.joinBtn, joined && s.joinBtnActive]}
                   onPress={() => setJoinedRoomId(joined ? null : room.id)}>
                   <Text style={[s.joinBtnText, joined && s.joinBtnTextActive]}>
@@ -229,10 +233,10 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
           </View>
           <Text style={s.cardTitle}>Class Chat</Text>
           <View style={{ flex: 1 }} />
-          <Pressable style={s.everyonePill}>
+          <View style={s.everyonePill}>
             <Text style={s.everyoneText}>Everyone</Text>
             <Icon name="chevronDown" size={9} color={Maple.body} />
-          </Pressable>
+          </View>
         </View>
 
         {h.chat ? (
@@ -270,7 +274,7 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
             />
             <Icon name="smile" size={13} color={Maple.faint} />
           </View>
-          <Pressable style={s.sendBtn} onPress={sendMessage}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Send" style={s.sendBtn} onPress={sendMessage}>
             <Icon name="send" size={11} color={Maple.surface} />
           </Pressable>
         </View>
@@ -306,7 +310,8 @@ export function usePulseQuizTimer(initialSeconds = 15) {
   return { seconds, running, launch };
 }
 
-const s = StyleSheet.create({
+/** The panels' own look, shared with what a real class puts in the Pulse Quiz card. */
+export const s = StyleSheet.create({
   col: {
     width: 266,
     gap: 8,

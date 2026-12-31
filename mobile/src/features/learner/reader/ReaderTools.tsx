@@ -125,7 +125,7 @@ export function ToolPanel({ onClose, ...props }: ToolProps & { onClose: () => vo
         </Text>
         <IconButton icon="close" label={`Close ${title}`} onPress={onClose} />
       </View>
-      <ScrollView style={styles.flex} contentContainerStyle={styles.panelBody} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets style={styles.flex} contentContainerStyle={styles.panelBody} keyboardShouldPersistTaps="handled">
         <ToolBody {...props} />
       </ScrollView>
     </View>

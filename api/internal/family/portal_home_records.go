@@ -83,7 +83,7 @@ func (s *PostgresStore) recordProfile(ctx context.Context, c PortalChild) (Paren
 	if err != nil {
 		return ParentHomeChildProfile{}, err
 	}
-	work, err := learnerwork.ForLearner(ctx, s.pool, *c.StudentUserID)
+	work, err := s.setWork(ctx, *c.StudentUserID)
 	if err != nil {
 		return ParentHomeChildProfile{}, err
 	}
@@ -99,6 +99,22 @@ func (s *PostgresStore) recordProfile(ctx context.Context, c PortalChild) (Paren
 	}
 	p.OverallCompletion, p.WeekSummaryTitle, p.WeekSummaryBody = summaryFrom(first, work)
 	return p, nil
+}
+
+// setWork is everything the learner's own Assignments page lists, each with a number of its own.
+func (s *PostgresStore) setWork(ctx context.Context, learner int64) ([]learnerwork.Work, error) {
+	work, err := learnerwork.Everything(ctx, s.pool, learner)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]learnerwork.Work, 0, len(work))
+	for i, w := range work {
+		if w.ID == 0 {
+			w.ID = firstReading - int64(i)
+		}
+		out = append(out, w)
+	}
+	return out, nil
 }
 
 // childGrade is the class level of the child's newest active class, or "" when they are in none.

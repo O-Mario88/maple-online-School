@@ -90,13 +90,11 @@ export function AccountSide({ s }: { s: BillingState }) {
 }
 
 function StatusChip({ s }: { s: BillingState }) {
-  const on = s.current.autoRenew;
-  return <Text style={[styles.chip, on ? styles.chipGreen : styles.chipAmber]}>{on ? 'Active' : `Ends ${s.current.renews}`}</Text>;
+  return <Text style={[styles.chip, s.words.on ? styles.chipGreen : styles.chipAmber]}>{s.words.chip}</Text>;
 }
 
 export function CurrentPlan({ s }: { s: BillingState }) {
-  const p = s.currentPlan;
-  const price = planPrice(p.monthly, s.current.cycle);
+  const p = s.words;
   return (
     <Card title="Your Current Plan" right={<StatusChip s={s} />} style={styles.planCard}>
       <View style={styles.planInner}>
@@ -105,14 +103,14 @@ export function CurrentPlan({ s }: { s: BillingState }) {
         </View>
         <View style={styles.flex}>
           <Text style={styles.planTitle}>{p.title}</Text>
-          <Text style={styles.planDesc}>{p.long}</Text>
+          <Text style={styles.planDesc}>{p.about}</Text>
           <Text style={styles.planPrice}>
-            {ugx(price.total)}
-            <Text style={styles.planUnit}>{` / ${CYCLES[s.current.cycle].unit.replace('per ', '')}`}</Text>
+            {ugx(p.price)}
+            <Text style={styles.planUnit}>{` / ${p.unit.replace('per ', '')}`}</Text>
           </Text>
           <View style={styles.renew}>
             <Icon name="calendar" size={14} color={BODY} />
-            <Text style={styles.renewText}>{s.current.autoRenew ? `Next renewal: ${s.current.renews}` : `Active until ${s.current.renews}`}</Text>
+            <Text style={styles.renewText}>{p.when}</Text>
           </View>
           {s.pending ? <Text style={styles.pending}>{`Switching to ${s.plan(s.pending.plan).name} (${CYCLES[s.pending.cycle].label}) on ${s.current.renews}`}</Text> : null}
         </View>
@@ -174,7 +172,7 @@ const CYCLE_TABS: readonly Cycle[] = ['monthly', 'term', 'annual'];
 
 function PlanCard({ s, p }: { s: BillingState; p: Plan }) {
   const price = planPrice(p.monthly, s.cycleTab);
-  const isCurrent = s.current.plan === p.id && s.current.cycle === s.cycleTab;
+  const isCurrent = s.isCurrent(p.id, s.cycleTab);
   const isPending = s.pending?.plan === p.id && s.pending.cycle === s.cycleTab;
   return (
     <View style={[styles.plan, p.popular && styles.planPopular]}>
@@ -313,14 +311,14 @@ export function Purchases({ s, limit }: { s: BillingState; limit?: number }) {
         </Pressable>
       }>
       {rows.map((r) => (
-        <Pressable key={r.id} style={styles.buy} onPress={() => s.open({ kind: 'receipt', id: r.id })} accessibilityRole="button" accessibilityLabel={`${r.title}, ${ugx(r.amount)}, ${r.date}, paid. Open receipt`}>
+        <Pressable key={r.id} style={styles.buy} onPress={() => s.open({ kind: 'receipt', id: r.id })} accessibilityRole="button" accessibilityLabel={`${r.title}, ${formatMoney(r.amount, r.currency ?? 'UGX')}, ${r.date}, paid. Open receipt`}>
           <Image decorative source={r.icon} style={styles.buyIcon} contentFit="contain" />
           <View style={styles.flex}>
             <Text style={styles.buyTitle}>{r.title}</Text>
             <Text style={styles.buyDate}>{r.date}</Text>
           </View>
           <View style={styles.buyRight}>
-            <Text style={styles.buyAmount}>{ugx(r.amount)}</Text>
+            <Text style={styles.buyAmount}>{formatMoney(r.amount, r.currency ?? 'UGX')}</Text>
             <Text style={[styles.chip, styles.chipGreen, styles.paid]}>Paid</Text>
           </View>
         </Pressable>
@@ -338,8 +336,7 @@ const PHONE_FEATURES: readonly { label: string; icon: IconName }[] = [
 
 /** The phone's compact current plan, features row and credits. */
 export function PhoneOverview({ s }: { s: BillingState }) {
-  const p = s.currentPlan;
-  const price = planPrice(p.monthly, s.current.cycle);
+  const p = s.words;
   return (
     <>
       <Card title="Current Plan" right={<StatusChip s={s} />}>
@@ -350,15 +347,15 @@ export function PhoneOverview({ s }: { s: BillingState }) {
           <View style={styles.flex}>
             <Text style={styles.phonePlanTitle}>{p.title}</Text>
             <Text style={styles.phonePlanPrice}>
-              {ugx(price.total)}
-              <Text style={styles.planUnitP}>{` / ${CYCLES[s.current.cycle].unit.replace('per ', '')}`}</Text>
+              {ugx(p.price)}
+              <Text style={styles.planUnitP}>{` / ${p.unit.replace('per ', '')}`}</Text>
             </Text>
-            <Text style={styles.renewText}>{`Next renewal: ${s.current.renews}`}</Text>
+            <Text style={styles.renewText}>{p.when}</Text>
           </View>
           <Icon name="chevronRight" size={16} color={NAVY} />
         </Pressable>
         <View style={styles.featRow}>
-          {PHONE_FEATURES.map((f) => (
+          {(s.current.standing === 'ended' ? [] : PHONE_FEATURES).map((f) => (
             <View key={f.label} style={styles.feat}>
               <View style={styles.featIcon}>
                 <Icon name={f.icon} size={16} color={GREEN} />

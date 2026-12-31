@@ -44,9 +44,9 @@ const (
 	restFor      = 15 * time.Minute
 	codeAttempts = 5
 	limitWindow  = time.Minute
-	createLimit  = 10  // codes a computer may ask for in a minute
-	pollLimit    = 60  // a computer polls about every two seconds
-	approveLimit = 20  // codes a phone may try in a minute
+	createLimit  = 60  // codes a school's computers may ask for in a minute, sharing one address
+	pollLimit    = 60  // times one computer may ask in a minute; it asks about every two seconds
+	approveLimit = 20  // codes a person may try in a minute
 	badgeLimit   = 120 // a school's computer room shares one address
 )
 
@@ -74,8 +74,8 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(noStore)
 		r.With(httpx.RateLimit(createLimit, limitWindow)).Post(sessionsPath, h.createSession)
-		r.With(h.requireUser, httpx.RateLimit(approveLimit, limitWindow)).Post(sessionsPath+"approve/", h.approve)
-		r.With(httpx.RateLimit(pollLimit, limitWindow)).Get(sessionsPath+"{poll}/", h.poll)
+		r.With(h.requireUser, identity.RateLimit(approveLimit, limitWindow)).Post(sessionsPath+"approve/", h.approve)
+		r.With(httpx.RateLimitBy(pollLimit, limitWindow, computer)).Get(sessionsPath+"{poll}/", h.poll)
 		r.With(httpx.RateLimit(badgeLimit, limitWindow)).Post(badgePath, h.badgeSignIn)
 		r.With(h.requireUser).Post(issuePath, h.issueBadge)
 		r.With(h.requireUser).Delete(issuePath, h.revokeBadge)
@@ -88,6 +88,11 @@ func noStore(next http.Handler) http.Handler {
 		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 		next.ServeHTTP(w, r)
 	})
+}
+
+// computer is the one asking, by the secret only it holds: a room of computers shares one address.
+func computer(r *http.Request) string {
+	return chi.URLParam(r, "poll")
 }
 
 // createSession gives a computer a code to show and a secret to poll with.
@@ -283,43 +288,62 @@ func refuseBadge(w http.ResponseWriter) {
 	httpx.WriteError(w, http.StatusUnauthorized, "badge_refused", "That badge and PIN don't match. Check them and try again.")
 }
 
+// Badge is a learner's sign-in badge as it is made: Maple keeps only hashes, so its code and PIN are read once.
+type Badge struct {
+	Code, PIN string
+	pinHash   string
+}
+
+// NewBadge makes a code and a PIN. Hashing the PIN is slow on purpose, so do it before beginning a transaction.
+func NewBadge() (Badge, error) {
+	code, err := randomFrom(alphabet, badgeLength)
+	if err != nil {
+		return Badge{}, fmt.Errorf("badge code: %w", err)
+	}
+	pin, err := randomPIN()
+	if err != nil {
+		return Badge{}, fmt.Errorf("badge PIN: %w", err)
+	}
+	pinHash, err := identity.HashPassword(pin)
+	if err != nil {
+		return Badge{}, fmt.Errorf("hash the PIN: %w", err)
+	}
+	return Badge{Code: code, PIN: pin, pinHash: pinHash}, nil
+}
+
+// Give makes the badge the learner's, in place of the one they had from the school.
+func (b Badge) Give(ctx context.Context, q *dbgen.Queries, school, learner, issuer int64) error {
+	if _, err := q.RevokeLearnerBadges(ctx, dbgen.RevokeLearnerBadgesParams{LearnerID: learner, InstitutionID: school}); err != nil {
+		return fmt.Errorf("take the old badge away: %w", err)
+	}
+	if err := q.AddLearnerBadge(ctx, dbgen.AddLearnerBadgeParams{
+		LearnerID: learner, InstitutionID: school, CodeHash: hash(b.Code), PinHash: b.pinHash,
+		IssuedBy: pgtype.Int8{Int64: issuer, Valid: true},
+	}); err != nil {
+		return fmt.Errorf("store the badge: %w", err)
+	}
+	return nil
+}
+
 // issueBadge makes a learner a new badge, replacing the one they had, and answers its code and PIN once.
 func (h *Handler) issueBadge(w http.ResponseWriter, r *http.Request) {
 	school, learner, ok := h.badgeTarget(w, r)
 	if !ok {
 		return
 	}
-	code, err := randomFrom(alphabet, badgeLength)
+	b, err := NewBadge()
 	if err != nil {
 		serverError(w, "make a badge", err)
 		return
 	}
-	pin, err := randomPIN()
-	if err != nil {
-		serverError(w, "make a PIN", err)
-		return
-	}
-	pinHash, err := identity.HashPassword(pin)
-	if err != nil {
-		serverError(w, "hash a PIN", err)
-		return
-	}
 	issuer := identity.UserFrom(r.Context()).ID
-	err = pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
-		q := dbgen.New(tx)
-		if _, err := q.RevokeLearnerBadges(r.Context(), dbgen.RevokeLearnerBadgesParams{LearnerID: learner, InstitutionID: school}); err != nil {
-			return err
-		}
-		return q.AddLearnerBadge(r.Context(), dbgen.AddLearnerBadgeParams{
-			LearnerID: learner, InstitutionID: school, CodeHash: hash(code), PinHash: pinHash,
-			IssuedBy: pgtype.Int8{Int64: issuer, Valid: true},
-		})
-	})
-	if err != nil {
+	if err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
+		return b.Give(r.Context(), dbgen.New(tx), school, learner, issuer)
+	}); err != nil {
 		serverError(w, "store a badge", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"badge": code, "pin": pin})
+	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"badge": b.Code, "pin": b.PIN})
 }
 
 // revokeBadge takes a learner's badge away.

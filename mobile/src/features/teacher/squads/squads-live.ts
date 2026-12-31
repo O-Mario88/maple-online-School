@@ -5,16 +5,19 @@
  */
 import type { Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
-import { designClock, schoolDay } from '@/lib/format/dates';
+import { designClock, designWhen, schoolDay } from '@/lib/format/dates';
 import { timeAgo } from '@/lib/inbox/inbox';
 
 import type { GroupMethod, NewSquad, ProposedGroup, Roster } from './squad-forms';
 import type { ProgressRow, Resource, RoomMessage, RoomSettings, SquadRoom } from './squad-room';
+import { type ApiSession, momentIso, type NewSession, sessionsOf, type SessionTimes, shortTitle } from './squad-sessions';
 import type { GroupTask, LogEvent, ModerationCase, Squad, SquadMark, SquadsView } from './squads-page';
 
 type Schemas = components['schemas'];
 export type ApiSquad = Schemas['ClassSquad'];
 export type ApiDetail = Schemas['ClassSquadDetail'];
+export type ApiJoinRequest = Schemas['ClassSquadRequest'];
+export type ApiInvitation = Schemas['ClassSquadInvitation'];
 export type ApiRoster = Schemas['ClassSquadRoster'];
 export type ApiCase = Schemas['ClassSquadCase'];
 export type ApiTask = Schemas['ClassSquadTask'];
@@ -251,12 +254,14 @@ function messageOf(m: ApiMessage, called: (p: Named) => string, base: string): R
 const resourcesOf = (list: ApiStudy['library']): readonly Resource[] => list.map((r) => ({ id: r.ref, kind: r.kind, title: r.title, detail: r.detail }));
 
 /** One squad's workspace. The discussion is the squad's own room: an activity's discussion is read in the activity. */
-export function roomOf(detail: ApiDetail, study: ApiStudy, progress: readonly ApiProgress[], base: string): SquadRoom {
+export function roomOf(detail: ApiDetail, study: ApiStudy, progress: readonly ApiProgress[], invited: readonly ApiInvitation[], asking: readonly ApiJoinRequest[], base: string): SquadRoom {
   const standing = detail.members.filter((m) => m.in_class && !m.removed);
   const called = namesOf(detail.members);
   const s = detail.settings;
   return {
     squad: String(detail.id),
+    invited: invited.map((i) => ({ learner: String(i.learner_id), status: i.status, by: i.respond_by })),
+    asking: asking.map((a) => ({ id: a.id, learner: String(a.learner_id), name: called(a), face: picture(base, a.photo), asked: designWhen(a.asked_at).replace('Today', 'today') })),
     settings: {
       name: s.name,
       description: s.description ?? '',
@@ -294,25 +299,48 @@ interface LiveParts {
   readonly cases: readonly ApiCase[];
   readonly tasks: readonly ApiTask[];
   readonly events: readonly ApiEvent[];
+  readonly sessions: readonly ApiSession[];
   readonly roster: ApiRoster | null;
   readonly room: SquadRoom | null;
   readonly base: string;
   readonly now: Date;
 }
 
-/** The page for one class and subject. A live session needs Microsoft Teams, which is not connected, so there is none. */
+/** When a session is held, as the server takes it. */
+export const timesBody = (t: SessionTimes, anyway: boolean) => ({ starts_at: momentIso(t.start), minutes: t.minutes, respond_by: momentIso(t.closes), anyway });
+
+export function sessionBody(s: NewSession, anyway: boolean) {
+  const call = s.call ? { meeting_link: s.link.trim(), lobby_checked: s.lobby } : {};
+  return { ...timesBody(s, anyway), ...call, title: shortTitle(s.skill), question: s.question.trim(), facilitator_id: s.leader ? Number(s.leader) : null };
+}
+
+/** The squad whose study session comes first, or is running now. */
+export function nextOf(squads: readonly ApiSquad[]): { readonly squad: number; readonly next: NonNullable<ApiSquad['next_session']> } | null {
+  const planned = squads.flatMap((q) => (q.next_session ? [{ squad: q.id, next: q.next_session }] : []));
+  return planned.toSorted((a, b) => a.next.starts_at.localeCompare(b.next.starts_at))[0] ?? null;
+}
+
+const upcomingOf = (squads: readonly ApiSquad[], now: Date): SquadsView['upcoming'] => {
+  const first = nextOf(squads);
+  return first && { title: first.next.title, squad: String(first.squad), when: `${designWhen(first.next.starts_at, now)} EAT`, call: first.next.way === 'call' };
+};
+
+/** The page for one class and subject. The call itself runs in Microsoft Teams, so no session is drawn as live here. */
 export function squadsViewOf(p: LiveParts): SquadsView {
   const at = p.choice?.id;
   const squads = p.squads.filter((q) => q.class_id === at);
+  const drawn = squadsOf(squads, p.base);
   return {
     roster: rosterOf(p.roster, p.choice, p.base),
     today: schoolDay(p.now),
+    now: null,
     classes: unique(p.choices.map((c) => c.name)),
     className: p.choice?.name ?? '',
     subjects: unique(p.choices.filter((c) => c.name === p.choice?.name).map((c) => c.subject)),
     subject: p.choice?.subject ?? '',
-    squads: squadsOf(squads, p.base),
-    upcoming: null,
+    squads: drawn,
+    sessions: sessionsOf(p.sessions, drawn),
+    upcoming: upcomingOf(squads, p.now),
     cases: casesOf(p.cases.filter((c) => c.class_id === at), p.base, p.now),
     tasks: tasksOf(p.tasks.filter((t) => squads.some((q) => q.id === t.squad_id)), p.base),
     live: null,

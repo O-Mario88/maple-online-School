@@ -298,7 +298,7 @@ export function FeesProgressPhone({ p, live }: { p: ParentFeesPortalData; live?:
   const f = p.fees;
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView contentContainerStyle={styles.phoneScroll}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
         <Text style={styles.phoneTitle} {...PAGE_TITLE}>
           Fees & learning progress
         </Text>

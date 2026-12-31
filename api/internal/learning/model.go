@@ -13,12 +13,15 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 )
 
 var (
 	ErrNotFound         = errors.New("not found")
 	ErrAlreadySubmitted = errors.New("already submitted")
 	ErrScoreTooHigh     = errors.New("score is above the assignment's maximum")
+	ErrNeedReason       = errors.New("a mark already given changes only for a reason")
 	ErrNotYourClass     = errors.New("not one of the teacher's classes")
 	ErrNobodyReached    = errors.New("no learner is in the classes the work is set for")
 )
@@ -54,8 +57,12 @@ type Assessment struct {
 	DueAt         *time.Time      `json:"due_at"`
 	BuilderConfig json.RawMessage `json:"builder_config,omitempty"`
 	Questions     []Question      `json:"questions"`
+	// Paper is the past paper the work is, with how it is taken and when it opens; null for other work.
+	Paper *setpapers.Paper `json:"paper"`
 	// LearnersReached is how many learners newly published work reaches, each counted once.
 	LearnersReached *int64 `json:"learners_reached,omitempty"`
+	// WithdrawnAt is when its teacher took set work back; null for a draft and for work that is set.
+	WithdrawnAt *time.Time `json:"withdrawn_at"`
 }
 
 type Submission struct {
@@ -99,6 +106,20 @@ type NewAssessment struct {
 	Spaces []int64
 	// SchoolClasses are the teacher's school classes the work is set for (builder_config.school_class_ids).
 	SchoolClasses []int64
+	// Alignment is the work's topic, outcomes and rubric (builder_config.curriculum and .rubric).
+	Alignment Alignment
+	// Paper is the past paper to set, null for other work. Its marks, minutes and rubric come from the paper.
+	Paper *setpapers.Paper
+	// Attached are the library items that go with the work (builder_config.attachments).
+	Attached []string
+}
+
+// config is how the work was built, as the database keeps it.
+func (in NewAssessment) config() json.RawMessage {
+	if len(in.BuilderConfig) == 0 {
+		return json.RawMessage(`{}`)
+	}
+	return in.BuilderConfig
 }
 
 // ---- decimals ---------------------------------------------------------------

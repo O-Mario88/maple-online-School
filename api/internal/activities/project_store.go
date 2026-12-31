@@ -32,7 +32,8 @@ func writeBrief(ctx context.Context, q *dbgen.Queries, id int64, in ActivityInpu
 	p := in.Project
 	if err := q.UpsertProjectBrief(ctx, dbgen.UpsertProjectBriefParams{ActivityID: id, ProjectType: p.Type, Grouping: p.Grouping,
 		GroupSize: pgInt2(p.GroupSize), Objectives: p.Objectives, Weeks: pgInt2(p.Weeks), Safety: p.Safety,
-		ReflectionPrompt: p.ReflectionPrompt, ProposalRequired: p.NeedsProposal(), DrivingQuestion: p.DrivingQuestion}); err != nil {
+		ReflectionPrompt: p.ReflectionPrompt, ProposalRequired: p.NeedsProposal(), DrivingQuestion: p.DrivingQuestion, DefenceQuestion: p.DefenceQuestion,
+		FirstQuestion: p.FirstQuestion}); err != nil {
 		return fmt.Errorf("project brief: %w", err)
 	}
 	if err := q.ClearProjectMilestones(ctx, id); err != nil {
@@ -55,12 +56,43 @@ func firstStage(brief *ProjectBrief) string {
 	return "active"
 }
 
+// ownPart is whether a member of a group has given something of their own: what they did, their reflection, or an
+// answer they gave to a question. The group's shared work says nothing of any one member.
+func ownPart(m TeamMember) bool {
+	return m.Contribution != "" || (m.Attempt != nil && m.Attempt.Reflection != "") ||
+		slices.ContainsFunc(m.Defences, func(d Defence) bool { return d.Mode != defenceNotGiven })
+}
+
+// showsOwnPart refuses to assess a member of a group who has given nothing of their own.
+func showsOwnPart(ctx context.Context, q *dbgen.Queries, work StaffAttempt) error {
+	if work.Activity.Project == nil || work.Activity.Project.Grouping != "group" {
+		return nil
+	}
+	team, err := q.TeamOfAttempt(ctx, work.ID)
+	if err != nil {
+		return fmt.Errorf("team of attempt: %w", err)
+	}
+	members, err := loadMembers(ctx, q, team, true)
+	if err != nil {
+		return err
+	}
+	if slices.ContainsFunc(members, func(m TeamMember) bool { return m.LearnerID == work.Learner && ownPart(m) }) {
+		return nil
+	}
+	return bad("%s has given nothing of their own yet, and the group's work can't show what they can do. Ask them to write what they did, or ask them a question and write down what they said.", work.LearnerName)
+}
+
 // completeIfAssessed completes a member's team once every member is assessed.
 func completeIfAssessed(ctx context.Context, q *dbgen.Queries, attempt int64) error {
 	team, err := q.TeamOfAttempt(ctx, attempt)
 	if err != nil {
 		return fmt.Errorf("team of attempt: %w", err)
 	}
+	return completeTeam(ctx, q, team)
+}
+
+// completeTeam completes a team with nobody left to assess.
+func completeTeam(ctx context.Context, q *dbgen.Queries, team int64) error {
 	done, err := q.AllMembersAssessed(ctx, team)
 	if err != nil {
 		return fmt.Errorf("members assessed: %w", err)
@@ -76,11 +108,11 @@ func completeIfAssessed(ctx context.Context, q *dbgen.Queries, attempt int64) er
 
 // teamsWaiting is the teams waiting for the teacher, oldest first.
 func (s *store) teamsWaiting(ctx context.Context, user identity.User) ([]WaitingTeam, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := dbgen.New(s.pool).TeamsWaiting(ctx, dbgen.TeamsWaitingParams{Schools: schools, Assessor: user.ID})
+	rows, err := dbgen.New(s.pool).TeamsWaiting(ctx, dbgen.TeamsWaitingParams{Schools: schools, Teacher: user.ID})
 	if err != nil {
 		return nil, fmt.Errorf("teams waiting: %w", err)
 	}
@@ -94,12 +126,12 @@ func (s *store) teamsWaiting(ctx context.Context, user identity.User) ([]Waiting
 }
 
 // reviewable checks the teacher reviews the team; anything else is not found.
-func (s *store) reviewable(ctx context.Context, q *dbgen.Queries, user identity.User, team int64) error {
-	schools, err := s.teachingSchools(ctx, user.ID)
+func reviewable(ctx context.Context, q *dbgen.Queries, user identity.User, team int64) error {
+	schools, err := teachingSchools(ctx, q, user.ID)
 	if err != nil {
 		return err
 	}
-	ok, err := q.MayReviewTeam(ctx, dbgen.MayReviewTeamParams{ID: team, Schools: schools, Assessor: user.ID})
+	ok, err := q.MayReviewTeam(ctx, dbgen.MayReviewTeamParams{ID: team, Schools: schools, Teacher: user.ID})
 	if err != nil {
 		return fmt.Errorf("may review team: %w", err)
 	}
@@ -122,13 +154,29 @@ func staffTeam(ctx context.Context, q *dbgen.Queries, team int64) (StaffTeam, er
 	if err != nil {
 		return StaffTeam{}, err
 	}
-	return StaffTeam{Team: t, Activity: a}, nil
+	for i, m := range t.Members {
+		own := a.Project.Grouping != "group" || ownPart(m)
+		t.Members[i].OwnPart = &own
+	}
+	marks, err := teamMarks(ctx, q, team)
+	if err != nil {
+		return StaffTeam{}, err
+	}
+	questions, err := contributionQuestions(ctx, q, team, 0)
+	if err != nil {
+		return StaffTeam{}, err
+	}
+	changes, err := roleChanges(ctx, q, team)
+	if err != nil {
+		return StaffTeam{}, err
+	}
+	return StaffTeam{Team: t, Activity: a, Marks: marks, ContributionQuestions: questions, RoleChanges: changes}, nil
 }
 
 // team is a team the teacher reviews, with each member's attempt.
 func (s *store) team(ctx context.Context, user identity.User, id int64) (StaffTeam, error) {
 	q := dbgen.New(s.pool)
-	if err := s.reviewable(ctx, q, user, id); err != nil {
+	if err := reviewable(ctx, q, user, id); err != nil {
 		return StaffTeam{}, err
 	}
 	return staffTeam(ctx, q, id)
@@ -139,7 +187,7 @@ func (s *store) reviewing(ctx context.Context, user identity.User, id int64, fn 
 	var out StaffTeam
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if err := s.reviewable(ctx, q, user, id); err != nil {
+		if err := reviewable(ctx, q, user, id); err != nil {
 			return err
 		}
 		t, err := q.LockTeam(ctx, id)
@@ -173,15 +221,18 @@ func (s *store) reviewProposal(ctx context.Context, user identity.User, id int64
 		if err := q.SetTeamStatus(ctx, dbgen.SetTeamStatusParams{ID: id, Status: next}); err != nil {
 			return fmt.Errorf("team status: %w", err)
 		}
-		return nil
+		return tellTeam(ctx, q, id, user.ID, "proposal", in.Decision)
 	})
 }
 
 // reviewMilestone accepts a team's handed-in milestone or asks for more work on it.
 func (s *store) reviewMilestone(ctx context.Context, user identity.User, id, milestone int64, in ReviewInput) (StaffTeam, error) {
-	return s.reviewing(ctx, user, id, func(q *dbgen.Queries, _ dbgen.ProjectTeam, reviewer pgtype.Int8) error {
+	return s.reviewing(ctx, user, id, func(q *dbgen.Queries, t dbgen.ProjectTeam, reviewer pgtype.Int8) error {
+		if err := stillOpen(ctx, q, t); err != nil {
+			return err
+		}
 		status, err := q.LockMilestoneWork(ctx, dbgen.LockMilestoneWorkParams{TeamID: id, MilestoneID: milestone})
-		if errors.Is(err, pgx.ErrNoRows) || (err == nil && status != "submitted") {
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && status.Status != "submitted") {
 			return bad("This milestone isn't waiting for review.")
 		}
 		if err != nil {
@@ -198,8 +249,22 @@ func (s *store) reviewMilestone(ctx context.Context, user identity.User, id, mil
 		if err := q.SetMilestoneWorkStatus(ctx, dbgen.SetMilestoneWorkStatusParams{TeamID: id, MilestoneID: milestone, Status: in.Decision}); err != nil {
 			return fmt.Errorf("milestone status: %w", err)
 		}
-		return nil
+		return tellTeam(ctx, q, id, user.ID, "milestone", in.Decision)
 	})
+}
+
+// stillOpen refuses a change to a team's milestones once the project has been assessed: the marks stand on the work as it
+// was then.
+func stillOpen(ctx context.Context, q *dbgen.Queries, t dbgen.ProjectTeam) error {
+	members, err := q.TeamMembers(ctx, t.ID)
+	if err != nil {
+		return fmt.Errorf("team members: %w", err)
+	}
+	assessed := func(m dbgen.TeamMembersRow) bool { return m.AttemptStatus == "assessed" }
+	if t.Status == "completed" || slices.ContainsFunc(members, assessed) {
+		return bad("This project has been assessed, so its milestones are closed.")
+	}
+	return nil
 }
 
 // returnFinal sends a team's final report back for improvement, before any member is assessed. Each member's attempt
@@ -229,8 +294,16 @@ func (s *store) returnFinal(ctx context.Context, user identity.User, id int64, i
 		if err := q.AddReturnedAssessments(ctx, dbgen.AddReturnedAssessmentsParams{TeamID: id, AssessorID: reviewer, Feedback: in.Feedback}); err != nil {
 			return fmt.Errorf("returned assessments: %w", err)
 		}
+		if err := q.SupersedeTeamMarks(ctx, id); err != nil {
+			return fmt.Errorf("supersede the team's marks: %w", err)
+		}
 		if err := q.SetTeamAttempts(ctx, dbgen.SetTeamAttemptsParams{TeamID: id, Status: "returned"}); err != nil {
 			return fmt.Errorf("return attempts: %w", err)
+		}
+		for _, m := range members {
+			if err := tellAssessed(ctx, q, m.AttemptID, reviewer.Int64, "returned"); err != nil {
+				return err
+			}
 		}
 		if err := q.SetTeamStatus(ctx, dbgen.SetTeamStatusParams{ID: id, Status: "active"}); err != nil {
 			return fmt.Errorf("team status: %w", err)
@@ -240,8 +313,8 @@ func (s *store) returnFinal(ctx context.Context, user identity.User, id int64, i
 }
 
 // groupProject is a group project the person manages, locked.
-func (s *store) groupProject(ctx context.Context, q *dbgen.Queries, user identity.User, id int64) (Activity, error) {
-	if _, err := s.lockManaged(ctx, q, user, id); err != nil {
+func groupProject(ctx context.Context, q *dbgen.Queries, user identity.User, id int64) (Activity, error) {
+	if _, err := lockManaged(ctx, q, user, id); err != nil {
 		return Activity{}, err
 	}
 	a, err := loadActivity(ctx, q, id)
@@ -259,7 +332,7 @@ func (s *store) groups(ctx context.Context, user identity.User, id int64) (Group
 	var out Groups
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		a, err := s.groupProject(ctx, q, user, id)
+		a, err := groupProject(ctx, q, user, id)
 		if err != nil {
 			return err
 		}
@@ -304,36 +377,38 @@ func candidatesOf(ctx context.Context, q *dbgen.Queries, a Activity) ([]dbgen.Gr
 	return rows, nil
 }
 
-// addMembers puts learners in a team: each must be a learner the teacher may group and in no other group.
-func addMembers(ctx context.Context, q *dbgen.Queries, a Activity, team int64, members []MemberInput) error {
+// addMembers puts learners in a team: each must be a learner the teacher may group and in no other group. It returns
+// the attempts of those who were not in it before.
+func addMembers(ctx context.Context, q *dbgen.Queries, a Activity, team, by int64, members []MemberInput) ([]int64, error) {
 	candidates, err := candidatesOf(ctx, q, a)
 	if err != nil {
-		return err
+		return nil, err
 	}
+	var joined []int64
 	for _, m := range members {
 		i := slices.IndexFunc(candidates, func(c dbgen.GroupCandidatesRow) bool { return c.ID == m.LearnerID })
 		switch {
 		case i < 0:
-			return bad("Choose learners of your school in the project's class.")
+			return nil, bad("Choose learners of your school in the project's class.")
 		case candidates[i].TeamID == team:
-			if err := q.SetMemberResponsibility(ctx, dbgen.SetMemberResponsibilityParams{TeamID: team, LearnerID: m.LearnerID,
-				Responsibility: m.Responsibility}); err != nil {
-				return fmt.Errorf("responsibility: %w", err)
+			if _, err := setRole(ctx, q, team, m.LearnerID, by, m.Responsibility); err != nil {
+				return nil, err
 			}
 			continue
 		case candidates[i].TeamID != 0:
-			return bad("%s is in another group already.", candidates[i].Name)
+			return nil, bad("%s is in another group already.", candidates[i].Name)
 		}
 		attempt, err := q.CreateMemberAttempt(ctx, dbgen.CreateMemberAttemptParams{ActivityID: a.ID, LearnerID: m.LearnerID})
 		if err != nil {
-			return fmt.Errorf("member attempt: %w", err)
+			return nil, fmt.Errorf("member attempt: %w", err)
 		}
 		if err := q.AddTeamMember(ctx, dbgen.AddTeamMemberParams{TeamID: team, LearnerID: m.LearnerID, AttemptID: attempt,
 			Responsibility: m.Responsibility}); err != nil {
-			return fmt.Errorf("add member: %w", err)
+			return nil, fmt.Errorf("add member: %w", err)
 		}
+		joined = append(joined, attempt)
 	}
-	return nil
+	return joined, nil
 }
 
 // createGroup forms a group for a published group project.
@@ -341,7 +416,7 @@ func (s *store) createGroup(ctx context.Context, user identity.User, id int64, i
 	var out Groups
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		a, err := s.groupProject(ctx, q, user, id)
+		a, err := groupProject(ctx, q, user, id)
 		if err != nil {
 			return err
 		}
@@ -357,7 +432,11 @@ func (s *store) createGroup(ctx context.Context, user identity.User, id int64, i
 		if err != nil {
 			return fmt.Errorf("create team: %w", err)
 		}
-		if err := addMembers(ctx, q, a, team, in.Members); err != nil {
+		joined, err := addMembers(ctx, q, a, team, user.ID, in.Members)
+		if err != nil {
+			return err
+		}
+		if err := tellJoined(ctx, q, joined, user.ID, in.Name); err != nil {
 			return err
 		}
 		out, err = loadGroups(ctx, q, a)
@@ -372,7 +451,7 @@ func (s *store) updateGroup(ctx context.Context, user identity.User, id, team in
 	var out Groups
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		a, err := s.groupProject(ctx, q, user, id)
+		a, err := groupProject(ctx, q, user, id)
 		if err != nil {
 			return err
 		}
@@ -396,7 +475,11 @@ func (s *store) updateGroup(ctx context.Context, user identity.User, id, team in
 		if err := q.RenameTeam(ctx, dbgen.RenameTeamParams{ID: team, Name: in.Name}); err != nil {
 			return fmt.Errorf("rename team: %w", err)
 		}
-		if err := addMembers(ctx, q, a, team, in.Members); err != nil {
+		joined, err := addMembers(ctx, q, a, team, user.ID, in.Members)
+		if err != nil {
+			return err
+		}
+		if err := tellJoined(ctx, q, joined, user.ID, in.Name); err != nil {
 			return err
 		}
 		out, err = loadGroups(ctx, q, a)

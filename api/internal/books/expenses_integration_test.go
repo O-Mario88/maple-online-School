@@ -132,7 +132,7 @@ func TestAnAdminRecordsAnExpenseThatNeedsAReceiptFromHalfAMillion(t *testing.T) 
 	if small["status"] != "pending" || small["approvals_needed"] != float64(1) || small["amount_ugx"] != float64(499_000) {
 		t.Errorf("a small bill waits for one approval: %v", small)
 	}
-	if want := fmt.Sprintf("EXP-%d-", time.Now().Year()); len(ref) < len(want) || ref[:len(want)] != want {
+	if want := fmt.Sprintf("EXP-%d-", kampalaNow().Year()); len(ref) < len(want) || ref[:len(want)] != want {
 		t.Errorf("the bill gets this year's number: %s", ref)
 	}
 	steps := small["steps"].([]any)

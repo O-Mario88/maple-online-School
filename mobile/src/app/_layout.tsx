@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DefaultTheme, type Href, router, Stack, ThemeProvider, usePathname } from 'expo-router';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { DefaultTheme, type Href, router, Stack, ThemeProvider, usePathname, useUnstableGlobalHref } from 'expo-router';
 import Head from 'expo-router/head';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
@@ -11,14 +11,14 @@ import { SkipLink } from '@/components/shell/SkipLink';
 import { ToastHost } from '@/components/ui/ToastHost';
 import { mapleNavTheme } from '@/lib/appearance';
 import { useReportActivity } from '@/lib/activity';
-import { takeAfterSignIn } from '@/lib/auth/after-sign-in';
+import { mapleQueryClient } from '@/lib/api/query-client';
+import { linkOpened, pageOnScreen, takeAfterSignIn } from '@/lib/auth/after-sign-in';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
 import { INTER_FAMILY } from '@/lib/fonts/inter';
 import { useReportPresence } from '@/lib/presence';
 import { pageTitle } from '@/lib/page-title';
 import { drawsWhileRestoring, goesHomeOnSignIn, opensSignIn, sessionOf, signedOutLanding } from '@/lib/landing';
 import { DESIGN_DATA, DESIGN_FROM_DATABASE, mockData } from '@/lib/mock';
-import { DesignPagesGate } from '@/components/shell/DesignPagesGate';
 import { Maple } from '@/constants/maple';
 
 // Signed-out visitors who open a signed-in address (such as /) land on the public
@@ -35,7 +35,7 @@ SplashScreen.preventAutoHideAsync();
 const NAV_THEME = mapleNavTheme(DefaultTheme);
 
 export default function RootLayout() {
-  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }));
+  const [queryClient] = useState(mapleQueryClient);
   // Inter is every page's font. On iOS and Android it loads from the app in moments, so the splash
   // screen waits for it. On the web the page draws at once in the system font and swaps to Inter
   // when it arrives: waiting meant a blank page while 1.7 MB of font downloaded (18 s on a slow phone).
@@ -60,7 +60,13 @@ export default function RootLayout() {
     </QueryClientProvider>
   );
   // On the local design database every sample page draws from the database: wait until it has loaded.
-  return DESIGN_FROM_DATABASE ? <DesignPagesGate>{app}</DesignPagesGate> : app;
+  // Loaded only by the build that draws its sample pages from the design database, so visitors never download it.
+  if (process.env.EXPO_PUBLIC_DESIGN_SOURCE === 'database' && DESIGN_FROM_DATABASE) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { DesignPagesGate } = require('@/components/shell/DesignPagesGate') as typeof import('@/components/shell/DesignPagesGate');
+    return <DesignPagesGate>{app}</DesignPagesGate>;
+  }
+  return app;
 }
 
 function RootNavigator() {
@@ -69,11 +75,25 @@ function RootNavigator() {
   useReportPresence(mockData() == null);
   const current = sessionOf(status, demo);
   const path = usePathname();
+  const href = useUnstableGlobalHref();
   useReportActivity(path, mockData() == null);
   const previous = useRef(current);
   // Set when someone has just signed in: signing in closes the sign-in page and the app falls back to
   // its anchor (on the web, the homepage), so the dashboard opens once that fall-back has happened.
   const goHome = useRef(false);
+
+  // A signed-in page's address is kept so that signing in goes to it, when the visitor opens it signed out (the
+  // router moves them off it before anything else can read it) and when their sign-in runs out on it.
+  const signedInPage = !drawsWhileRestoring(path);
+  useEffect(() => {
+    if (signedInPage && status !== 'signedOut') pageOnScreen(href);
+  }, [href, signedInPage, status]);
+  const opened = useRef(status === 'restoring' && signedInPage && path !== '/' ? href : null);
+  useEffect(() => {
+    if (status === 'restoring') return;
+    if (opened.current && status === 'signedOut' && !guest) linkOpened(opened.current);
+    opened.current = null;
+  }, [status, guest]);
 
   useEffect(() => {
     if (status !== 'restoring') {
@@ -135,6 +155,7 @@ function RootNavigator() {
         <Stack.Screen name="explore" />
         <Stack.Screen name="schools" />
         <Stack.Screen name="p/digest/[token]" />
+        <Stack.Screen name="passport/[token]" />
         <Stack.Screen name="pay/[token]" />
         <Stack.Screen name="shorts" />
         <Stack.Screen name="live/[slug]" />

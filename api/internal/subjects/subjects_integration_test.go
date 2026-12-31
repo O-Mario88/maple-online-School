@@ -193,6 +193,32 @@ func TestALearnersLibraryListsTheirClassesThenTheirSetUpsOtherSubjects(t *testin
 	}
 }
 
+// A class's stream, such as Senior 1 East, is where a learner is registered. It is a subject of theirs only when
+// lessons are taught in it, as a primary class teacher does.
+func TestAStreamIsNoSubjectUntilLessonsAreTaughtInIt(t *testing.T) {
+	l := newLibraryWorld(t)
+	stream := l.w.Class(l.school, l.teacher)
+	l.exec(`UPDATE classes_class SET title = 'Senior 1 East', class_level_id = $1, is_stream = true WHERE id = $2`, l.level, stream)
+	l.w.Enrol(stream, l.learner)
+	listed := func() bool {
+		_, body := l.get(l.learner, "")
+		for _, s := range list(body["subjects"]) {
+			if s["key"] == fmt.Sprintf("class-%d", stream) {
+				return true
+			}
+		}
+		return false
+	}
+	if listed() {
+		t.Error("a stream with nothing taught in it is listed as a subject")
+	}
+	l.exec(`INSERT INTO lessons_lesson (title, access_mode, scheduled_at, published_at, created_at, parent_class_id)
+		VALUES ('Reading aloud', 'published', now(), now(), now(), $1)`, stream)
+	if !listed() {
+		t.Error("lessons taught in the stream can't be reached")
+	}
+}
+
 // A learner's subjects come from one curriculum at a time (docs/global-curriculum-spec.md §5): their own set-up's
 // unless they choose another of theirs, never one they don't study.
 func TestALearnersLibraryShowsOneCurriculumAtATime(t *testing.T) {
@@ -271,6 +297,7 @@ func TestAnEducationLevelsExamBoardReachesItsSubjects(t *testing.T) {
 func TestASubjectPageHasItsTopicsLessonsAndResources(t *testing.T) {
 	l := newLibraryWorld(t)
 	book, notes, video := l.catalogue()
+	l.exec(`UPDATE curriculum_topic SET term = 2 WHERE id = $1`, l.topics[1])
 
 	code, body := l.get(l.learner, fmt.Sprintf("class-%d/", l.class))
 	if code != http.StatusOK {
@@ -279,6 +306,8 @@ func TestASubjectPageHasItsTopicsLessonsAndResources(t *testing.T) {
 	topics := list(body["topics"])
 	if len(topics) != 2 || topics[0]["name"] != "Fractions" || topics[1]["name"] != "Decimals" {
 		t.Errorf("the curriculum's topics in their order: %v", topics)
+	} else if topics[0]["term"] != nil || topics[1]["term"] != float64(2) {
+		t.Errorf("a topic's term as the syllabus gives it, and none where it gives none: %v", topics)
 	}
 	lessons := list(body["lessons"])
 	if len(lessons) != 2 || lessons[0]["title"] != "Halves and Quarters" || lessons[0]["seconds"] != float64(600) || lessons[0]["done"] != true ||
@@ -412,5 +441,47 @@ func TestALibrarySubjectCountsItsActivitiesAndExercises(t *testing.T) {
 				t.Errorf("the activities and exercises the learner may open, and the newest one's topic: %q", got)
 			}
 		}
+	}
+}
+
+// Audit A09: an assignment on Fractions was marked 15 out of 20 and released, and the topic still read "not started"
+// with nothing to do next.
+func TestAMarkedAssignmentStartsItsTopicAndLeadsToANextStep(t *testing.T) {
+	l := newLibraryWorld(t)
+	assessment := l.scalar(`INSERT INTO assessments_assessment (type, source, max_score, created_at, instructions, is_published, title, builder_config, topic_id, created_by_id)
+		VALUES ('assignment', 'teacher', 20, now(), '', true, 'Decimals homework', '{}', $1, $2) RETURNING id`, l.topics[1], l.teacher)
+	submission := l.scalar(`INSERT INTO assessments_submission (status, answers_data, assessment_id, student_id, submitted_at) VALUES ('graded', '{}', $1, $2, now()) RETURNING id`, assessment, l.learner)
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM grading_graderecord WHERE submission_id = $1`, submission)
+		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM assessments_submission WHERE id = $1`, submission)
+		_, _ = l.w.Pool.Exec(ctx, `DELETE FROM assessments_assessment WHERE id = $1`, assessment)
+	})
+	next := func() []string {
+		code, body := l.w.Call(l.learner, http.MethodGet, "/api/v1/learner/progress/", nil)
+		if code != http.StatusOK {
+			t.Fatalf("progress = %d %v", code, body)
+		}
+		out := []string{}
+		for _, r := range list(body["recommendations"]) {
+			out = append(out, fmt.Sprint(r["topic_name"], " ", r["reason"]))
+		}
+		return out
+	}
+
+	_, page := l.get(l.learner, fmt.Sprintf("class-%d/", l.class))
+	if topics := list(page["topics"]); topics[0]["started"] != nil || topics[1]["started"] != true {
+		t.Errorf("handed-in work starts its own topic only: %v", topics)
+	}
+	if got := next(); len(got) != 0 {
+		t.Errorf("before it is marked: %v", got)
+	}
+	l.exec(`INSERT INTO grading_graderecord (score, graded_at, submission_id, rubric_scores, quick_comments) VALUES (15, now(), $1, '{}', '{}')`, submission)
+	if got := next(); len(got) != 1 || got[0] != "Decimals marked_below" {
+		t.Errorf("after 15 out of 20: %v", got)
+	}
+	l.exec(`UPDATE grading_graderecord SET score = 18 WHERE submission_id = $1`, submission)
+	if got := next(); len(got) != 0 {
+		t.Errorf("after 18 out of 20: %v", got)
 	}
 }

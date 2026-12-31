@@ -10,7 +10,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
-func TestSharedCheckoutConcernsAndClassroom(t *testing.T) {
+func TestSharedCheckoutAndConcerns(t *testing.T) {
 	w := testkit.New(t)
 	h := NewHandler(w.Pool, w.Auth.RequireUser)
 	r := chi.NewRouter()
@@ -26,12 +26,13 @@ func TestSharedCheckoutConcernsAndClassroom(t *testing.T) {
 		ON CONFLICT (id) DO UPDATE SET item_title = EXCLUDED.item_title`); err != nil {
 		t.Fatalf("seed checkout config: %v", err)
 	}
-	if _, err := w.Pool.Exec(ctx, `
-		INSERT INTO shared_classroom_rooms (slug, title, board_label, students_count, teacher_name)
-		VALUES ('fractions-live', 'Fractions Live', 'UNEB · P7', 24, 'Ms. Sarah Kimani')
-		ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title`); err != nil {
-		t.Fatalf("seed classroom: %v", err)
+	// Where payments are real, nobody was asked for this money, so no receipt says it came.
+	if code, body := w.Call(userID, http.MethodPost, pathSharedCheckout+"pay/", map[string]any{
+		"payment_method": "MTN MoMo", "phone_number": "0772123456",
+	}); code != http.StatusServiceUnavailable || body["code"] != "no_provider" {
+		t.Fatalf("paying with no provider = %d %v, want 503 no_provider", code, body)
 	}
+	h.WithTestPayments(true)
 
 	// 1. Checkout GET + POST pay (verifying client-supplied price_ugx cannot tamper with authoritative server price)
 	code, body := w.Call(userID, http.MethodGet, pathSharedCheckout, nil)
@@ -87,25 +88,15 @@ func TestSharedCheckoutConcernsAndClassroom(t *testing.T) {
 		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM command_support_tickets WHERE id = $1`, ticketID)
 	})
 
-	// 3. Classroom GET requires auth (401 unauthenticated), then works when signed in + POST chat
-	code, _ = w.Call(0, http.MethodGet, pathSharedClassroom+"fractions-live/", nil)
-	if code != http.StatusUnauthorized {
-		t.Fatalf("unauthenticated GET classroom: want 401, got %d", code)
-	}
-	code, body = w.Call(userID, http.MethodGet, pathSharedClassroom+"fractions-live/", nil)
-	if code != http.StatusOK || body["slug"] != "fractions-live" {
-		t.Fatalf("GET classroom = %d: %v", code, body)
-	}
-	code, body = w.Call(userID, http.MethodPost, pathSharedClassroom+"fractions-live/chat/", map[string]any{
-		"body": "Great explanation!",
-	})
-	if code != http.StatusCreated || body["body"] != "Great explanation!" {
-		t.Fatalf("POST classroom chat = %d: %v", code, body)
-	}
-
-	// 4. Unknown classroom slug returns 404 (never falls back to another room).
-	code, body = w.Call(userID, http.MethodGet, pathSharedClassroom+"nonexistent-room-slug/", nil)
-	if code != http.StatusNotFound {
-		t.Fatalf("unknown classroom slug: want 404, got %d (%v)", code, body)
+	// 3. The sample live room is gone: it answered anyone signed in with a class that was never theirs (acceptance audit
+	// A105). A real class opens its own room, for those enrolled in it (internal/livesessions).
+	for _, method := range []string{http.MethodGet, http.MethodPost} {
+		path := "/api/v1/shared/classroom/p7-maths-revision-bootcamp/"
+		if method == http.MethodPost {
+			path += "chat/"
+		}
+		if code, body := w.Call(userID, method, path, nil); code != http.StatusNotFound {
+			t.Fatalf("%s the sample room: want 404, got %d (%v)", method, code, body)
+		}
 	}
 }

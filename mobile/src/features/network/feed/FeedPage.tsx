@@ -15,6 +15,7 @@ import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { type FeedHome, type FeedPost, postsFor, type TabKey } from '@/lib/network/feed';
 import { seeAllHref } from '@/lib/network/frames';
 import { reviewHref } from '@/lib/network/review';
+import { toast } from '@/lib/toast';
 
 import { NetworkFrame } from '../NetworkFrame';
 import { REPORT_REASONS } from '../useLearnerNetwork';
@@ -185,6 +186,7 @@ function useFeed(home: FeedHome, ops?: FeedOps) {
     if (ops && !(await ops.report(post, reason))) return;
     setHidden((h) => [...h, post.id]);
     setSheet(null);
+    toast('Thank you. A moderator will look at this post.');
   };
   return { tab, setTab, posts: posts.map((p) => withShare(withExtra(p))), actions, rail, go, sheet, setSheet, open, draft, setDraft, send, report, sending };
 }

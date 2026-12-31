@@ -361,7 +361,7 @@ const s = StyleSheet.create({
   tileText: { padding: 12, fontSize: 15, lineHeight: 19, fontWeight: '700', color: L.navy },
   tileTextP: { padding: 10, fontSize: 13.5, lineHeight: 17 },
   results: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
-  subTabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 8, borderRadius: 14, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
+  subTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 8, borderRadius: 14, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
   rowText: { fontSize: 15, color: L.navy },
   exploreRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Maple.border },
   exploreIcon: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },

@@ -103,7 +103,7 @@ export default function HomeScreen() {
       name: user.full_name,
       role: roleLabel,
       initial: firstName.slice(0, 1).toUpperCase(),
-      notifications: 0,
+      notifications: unread.data ?? 0,
     };
     const title = `${greeting(now)}, ${firstName}`;
     const body = (

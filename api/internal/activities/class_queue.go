@@ -32,6 +32,8 @@ const (
 	StandingAssessed = "assessed"
 	// StandingFollowUp is assessed work with a follow-up that has opened and the learner still owes.
 	StandingFollowUp = "follow_up"
+	// StandingSuggested is work to mark with a suggestion ready beside it.
+	StandingSuggested = "ai_ready"
 )
 
 // Standing reads where work stands from its stored status. status is "" where nothing is handed in; submissions
@@ -81,11 +83,13 @@ type QueueRow struct {
 type ClassQueue struct {
 	Activity Activity   `json:"activity"`
 	Results  []QueueRow `json:"results"`
+	// Assistant says whether a marking suggestion can be asked for.
+	Assistant bool `json:"assistant"`
 }
 
 // classQueue lists the learners of the teacher's schools who have a place today in a class of the activity's level
-// and subject, each with where their work stands. A school's activity is read by that school's teachers; Maple's by
-// the teachers of any school, each for their own learners.
+// and subject, each with where their work stands: every class for the teacher who made the activity and a school's
+// leaders, else the classes the teacher takes. A project's is its creator's.
 func (s *store) classQueue(ctx context.Context, user identity.User, id int64, now time.Time) (ClassQueue, error) {
 	q := dbgen.New(s.pool)
 	a, err := loadActivity(ctx, q, id)
@@ -95,30 +99,43 @@ func (s *store) classQueue(ctx context.Context, user identity.User, id int64, no
 	if err != nil {
 		return ClassQueue{}, err
 	}
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, leads, err := teachesAndLeads(ctx, q, user.ID)
 	if err != nil {
 		return ClassQueue{}, err
 	}
-	if a.Origin != "maple" {
-		if a.SchoolID == nil || !slices.Contains(schools, *a.SchoolID) {
+	made := false
+	if a.Kind == KindProject || a.Origin != "maple" {
+		ok, err := mayManageActivity(ctx, q, user, id, a.Origin)
+		if err != nil {
+			return ClassQueue{}, err
+		}
+		if !ok || a.SchoolID == nil {
 			return ClassQueue{}, errNotFound
 		}
 		schools = []int64{*a.SchoolID}
+		author, err := q.ActivityAuthor(ctx, id)
+		if err != nil {
+			return ClassQueue{}, fmt.Errorf("who made the activity: %w", err)
+		}
+		made = author.Valid && author.Int64 == user.ID
 	}
 	if len(schools) == 0 {
 		return ClassQueue{}, errNotFound
 	}
-	rows, err := q.ActivityClassQueue(ctx, dbgen.ActivityClassQueueParams{Activity: id, Schools: schools, ClassLevel: a.ClassLevelID, Subject: a.SubjectID})
+	rows, err := q.ActivityClassQueue(ctx, dbgen.ActivityClassQueueParams{Activity: id, Schools: schools, Leads: leads, EveryClass: made, Teacher: user.ID, ClassLevel: a.ClassLevelID, Subject: a.SubjectID})
 	if err != nil {
 		return ClassQueue{}, fmt.Errorf("class queue: %w", err)
 	}
 	overdue := a.DueAt != nil && a.DueAt.Before(now)
-	out := ClassQueue{Activity: a, Results: make([]QueueRow, 0, len(rows))}
+	out := ClassQueue{Assistant: s.assistant.Available(), Activity: a, Results: make([]QueueRow, 0, len(rows))}
 	learners := make([]int64, 0, len(rows))
 	for _, r := range rows {
 		row := QueueRow{Learner: r.LearnerID, Name: r.LearnerName, ClassID: r.ClassID, ClassName: r.ClassName, Stream: r.Stream,
 			Status: Standing(r.AttemptStatus, r.Submissions, overdue, r.FollowUpOwed), AttemptID: int64Ptr(r.AttemptID),
 			Submissions: r.Submissions, SubmittedAt: timePtr(r.SubmittedAt)}
+		if r.Suggested && (row.Status == StandingAwaiting || row.Status == StandingResubmitted) {
+			row.Status = StandingSuggested
+		}
 		if r.Picture != "" {
 			row.Photo = picturePrefix + r.Picture
 		}
@@ -130,7 +147,7 @@ func (s *store) classQueue(ctx context.Context, user identity.User, id int64, no
 		learners = append(learners, r.LearnerID)
 	}
 	if s.photos != nil && len(learners) > 0 {
-		links, err := s.photos(ctx, learners)
+		links, err := s.photos(ctx, q, learners)
 		if err != nil {
 			return ClassQueue{}, fmt.Errorf("class queue photos: %w", err)
 		}

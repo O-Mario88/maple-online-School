@@ -236,7 +236,8 @@ func (a Answers) Missing(docs map[string]int, photo bool, today time.Time) []str
 			out = append(out, what)
 		}
 	}
-	need(a.Phone == "" || a.DialCode == "", "your phone number")
+	need(a.Phone == "", "your phone number")
+	need(a.Phone != "" && a.DialCode == "", "your phone number's dialling code")
 	need(a.Country == "", "your country of residence")
 	need(a.City == "", "your city or town")
 	birth, err := time.Parse(time.DateOnly, a.BirthDate)

@@ -27,6 +27,7 @@ import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import { Panel } from '@/features/learner/home/DashboardKit';
 import { viewedProgressHref } from '@/features/learner/progress/ViewedProgressScreen';
+import { SelectBox } from '@/features/teacher/marking/marking-parts';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { toast } from '@/lib/toast';
@@ -56,6 +57,19 @@ import {
   type MasteryViewModel,
   type StatusFilter,
 } from './learners-data';
+import { LearnerGaps } from './LearnerGaps';
+import {
+  commonGaps,
+  commonGapsWords,
+  learnersNeeding,
+  namesOf,
+  packHolds,
+  packLines,
+  parentDraft,
+  reachedWords,
+  topicStanding,
+  type NotSent,
+} from './support-words';
 import { TeacherSupportCasePanel } from './TeacherSupportCasePanel';
 
 type MainTab = 'heatmap' | 'competencies' | 'interventions' | 'parents';
@@ -133,7 +147,8 @@ export function LiveTeacherLearnersScreen() {
         toast(`Created "${created.title}".`);
       }}
       onLogIntervention={async (input) => {
-        await createInterventions.mutateAsync(input);
+        const { not_sent } = await createInterventions.mutateAsync(input);
+        return not_sent;
       }}
       onUpdateScore={async (input) => {
         await upsertScore.mutateAsync(input);
@@ -187,6 +202,7 @@ export function SampleTeacherLearnersScreen({ m }: { m: MasteryHeatmap }) {
           createdAt: now,
         }));
         setLocalInts((prev) => [...added, ...prev]);
+        return [];
       }}
       onUpdateScore={async (input) => {
         setScoreOverrides((prev) => ({
@@ -205,18 +221,19 @@ interface BoardProps {
   /** Opens the learner's Skill Tree and progress, read-only; the real app only. */
   onSkillTree?: (student: { id: number; name: string }) => void;
   onSelectCohort: (id: number) => void;
-  onCreateCohort: (input: { title: string; term: string; color_key: CohortColorKey }) => Promise<void>;
+  onCreateCohort: (input: { title: string; term: string; color_key: CohortColorKey; class_id?: number }) => Promise<void>;
   onLogIntervention: (input: {
     cohort_id: number;
     student_ids: number[];
     kind: 'intervention_pack' | 'parent_update' | 'small_group' | 'check_in';
     summary: string;
     competency_label?: string;
+    topic_id?: number;
     group_name?: string;
     include_video?: boolean;
     include_questions?: boolean;
     auto_assign?: boolean;
-  }) => Promise<void>;
+  }) => Promise<readonly NotSent[]>;
   onUpdateScore: (input: {
     cohort_id: number;
     student_id: number;
@@ -246,7 +263,12 @@ function TeacherLearnersBoard({
 
   const [cohortSheetOpen, setCohortSheetOpen] = useState(false);
   const [cohortTitle, setCohortTitle] = useState('');
-  const [cohortTerm, setCohortTerm] = useState('Term 3');
+  // Null until the teacher types one: a class goes by its school's term.
+  const [typedTerm, setTypedTerm] = useState<string | null>(null);
+  const [classId, setClassId] = useState<number | null>(null);
+  const cohortClass = vm.classes.find((c) => c.id === classId) ?? vm.classes[0];
+  const cohortTerm = typedTerm ?? (cohortClass?.term || vm.term);
+  const recorded = vm.activeCohort?.recorded ?? false;
   const [cohortColor, setCohortColor] = useState<CohortColorKey>('blue');
   const [cohortError, setCohortError] = useState<string | null>(null);
 
@@ -257,6 +279,8 @@ function TeacherLearnersBoard({
   const [groupSheetOpen, setGroupSheetOpen] = useState(false);
   const [groupName, setGroupName] = useState('');
   const [groupComp, setGroupComp] = useState('');
+  const [groupTopic, setGroupTopic] = useState<number | null>(null);
+  const [groupStudents, setGroupStudents] = useState<readonly MasteryStudent[]>([]);
   const [groupError, setGroupError] = useState<string | null>(null);
 
   const [scoreEdit, setScoreEdit] = useState<{
@@ -289,6 +313,12 @@ function TeacherLearnersBoard({
     targetStudents.length > 1
       ? `${targetStudents.length} selected students`
       : targetStudents[0]?.name ?? 'this student';
+
+  // For one learner of a school class the pack is what Maple holds on their own gap.
+  const onePack = recorded && targetStudents.length === 1 ? targetStudents[0].pack : null;
+  const lines = onePack ? packLines(onePack) : null;
+  const nothingToSend = recorded && targetStudents.length === 1 && !packHolds(onePack, packOpts);
+  const packAbout = !recorded || targetStudents.length !== 1 ? selectedStudent?.weakestCompetency : onePack?.topic;
 
   const weakestTwo = useMemo(() => lowestCompetencies(vm.competencies, 2), [vm.competencies]);
 
@@ -336,7 +366,7 @@ function TeacherLearnersBoard({
     ].filter(Boolean);
     const summary = `Sent ${focus} Intervention Pack (${pieces.join(', ') || 'targeted support'}).`;
     try {
-      await onLogIntervention({
+      const missed = await onLogIntervention({
         cohort_id: vm.activeCohort.id,
         student_ids: targetStudents.map((s) => s.id),
         kind: 'intervention_pack',
@@ -346,8 +376,9 @@ function TeacherLearnersBoard({
         include_questions: packOpts.questions,
         auto_assign: packOpts.autoAssign,
       });
+      const reached = targetStudents.filter((s) => !missed.some((m) => m.student_id === s.id));
       setCheckedIds({});
-      toast(`Sent Intervention Pack to ${targetLabel}.`);
+      toast(reachedWords(`Sent Intervention Pack to ${namesOf(reached)}.`, missed, targetStudents));
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not send intervention pack.');
     }
@@ -355,11 +386,7 @@ function TeacherLearnersBoard({
 
   function openParentSheet() {
     if (targetStudents.length === 0) return;
-    const st = targetStudents[0];
-    const focus = st.weakestCompetency || weakestTwo[0]?.label || 'recent classwork';
-    setParentMessage(
-      `Quick progress note for ${st.name}'s guardian: currently at ${st.overall ?? 0}% overall. Focusing this week on ${focus} with targeted practice.`,
-    );
+    setParentMessage(parentDraft(targetStudents, weakestTwo[0]?.label ?? ''));
     setParentError(null);
     setParentSheetOpen(true);
   }
@@ -372,31 +399,47 @@ function TeacherLearnersBoard({
     }
     setParentError(null);
     try {
-      await onLogIntervention({
+      const missed = await onLogIntervention({
         cohort_id: vm.activeCohort.id,
         student_ids: targetStudents.map((s) => s.id),
         kind: 'parent_update',
         summary: parentMessage.trim(),
-        competency_label: targetStudents[0]?.weakestCompetency ?? '',
+        competency_label: targetStudents.length === 1 ? targetStudents[0].weakestCompetency : '',
       });
+      const reached = targetStudents.filter((s) => !missed.some((m) => m.student_id === s.id));
       setParentSheetOpen(false);
       setCheckedIds({});
-      toast(`Logged parent update for ${targetLabel}.`);
+      toast(reachedWords(`Sent to the parents of ${namesOf(reached)}.`, missed, targetStudents));
     } catch (e) {
       setParentError(e instanceof Error ? e.message : 'Could not send parent update.');
     }
   }
 
-  function openGroupSheet(presetComp?: string) {
-    const comp = presetComp || targetStudents[0]?.weakestCompetency || weakestTwo[0]?.label || 'Trigonometry';
-    setGroupComp(comp);
-    setGroupName(`${comp} Support Group`);
+  /** From a learner, the group is for them; from the class or a topic, for whoever needs that topic. */
+  function openGroupSheet(on?: CompetencyItem) {
+    const own = targetStudents[0]?.pack?.topicId;
+    const topic =
+      on ??
+      vm.competencies.find((c) => c.id === own) ??
+      vm.competencies.find((c) => c.label === targetStudents[0]?.weakestCompetency) ??
+      weakestTwo[0] ??
+      commonGaps(vm)[0]?.topic ??
+      vm.competencies[0];
+    const needing = on ? learnersNeeding(vm, on) : [];
+    setGroupStudents(needing.length > 0 ? needing : targetStudents);
+    pickGroupTopic(topic);
     setGroupError(null);
     setGroupSheetOpen(true);
   }
 
+  function pickGroupTopic(topic: CompetencyItem | undefined) {
+    setGroupTopic(topic?.id ?? null);
+    setGroupComp(topic?.label ?? '');
+    setGroupName(topic ? `${topic.label} Support Group` : '');
+  }
+
   async function submitSmallGroup() {
-    if (!vm.activeCohort || targetStudents.length === 0) return;
+    if (!vm.activeCohort || groupStudents.length === 0) return;
     if (!groupName.trim()) {
       setGroupError('Enter a name for the intervention group.');
       return;
@@ -405,15 +448,16 @@ function TeacherLearnersBoard({
     try {
       await onLogIntervention({
         cohort_id: vm.activeCohort.id,
-        student_ids: targetStudents.map((s) => s.id),
+        student_ids: groupStudents.map((s) => s.id),
         kind: 'small_group',
         summary: `Added to ${groupName.trim()} (${groupComp.trim() || 'Targeted Support'}).`,
         competency_label: groupComp.trim(),
+        ...(recorded && groupTopic !== null ? { topic_id: groupTopic } : {}),
         group_name: groupName.trim(),
       });
       setGroupSheetOpen(false);
       setCheckedIds({});
-      toast(`Added ${targetLabel} to ${groupName.trim()}.`);
+      toast(`Added ${namesOf(groupStudents)} to ${groupName.trim()}.`);
     } catch (e) {
       setGroupError(e instanceof Error ? e.message : 'Could not add to intervention group.');
     }
@@ -428,10 +472,12 @@ function TeacherLearnersBoard({
     try {
       await onCreateCohort({
         title: cohortTitle.trim(),
-        term: cohortTerm.trim() || 'Term 3',
+        term: cohortTerm.trim(),
         color_key: cohortColor,
+        class_id: cohortClass?.id,
       });
       setCohortTitle('');
+      setTypedTerm(null);
       setCohortSheetOpen(false);
     } catch (e) {
       setCohortError(e instanceof Error ? e.message : 'Could not create cohort.');
@@ -799,14 +845,16 @@ function TeacherLearnersBoard({
 
                                 {vm.competencies.map((comp, cIdx) => {
                                   const sc = st.scores[cIdx] ?? null;
-                                  const tier = scoreTier(sc);
+                                  const soFar = st.soFar[cIdx] ?? false;
+                                  const tier = soFar ? 'none' : scoreTier(sc);
                                   const colors = TIER_STYLES[tier];
                                   return (
                                     <View key={comp.id} style={styles.colComp}>
                                       <Tap
-                                        label={`Edit ${st.name} ${comp.label} score`}
+                                        label={recorded ? `${st.name}, ${comp.label}: ${sc === null ? 'nothing marked yet' : soFar ? `${sc}% so far, too little marked to judge` : `${sc}%`}` : `Edit ${st.name} ${comp.label} score`}
                                         onPress={() => {
                                           setSelectedId(st.id);
+                                          if (recorded) return;
                                           setScoreError(null);
                                           setScoreEdit({
                                             student: st,
@@ -897,7 +945,7 @@ function TeacherLearnersBoard({
                         { color: Palette.green300, label: '70–84% On Track' },
                         { color: Maple.warning, label: '55–69% Needs Support' },
                         { color: Maple.error, label: '< 55% At Risk' },
-                        { color: Maple.muted, label: 'Tap any cell to edit score' },
+                        { color: Maple.muted, label: recorded ? 'Grey: too little marked yet' : 'Tap any cell to edit score' },
                       ].map((item) => (
                         <View key={item.label} style={styles.legendItem}>
                           <View style={[styles.legendDot, { backgroundColor: item.color }]} />
@@ -920,7 +968,7 @@ function TeacherLearnersBoard({
                         const origIdx = vm.competencies.findIndex((c) => c.id === comp.id);
                         const atRiskCount = vm.students.filter((st) => {
                           const s = st.scores[origIdx];
-                          return s !== null && s !== undefined && s < 60;
+                          return s !== null && s !== undefined && !st.soFar[origIdx] && s < 60;
                         }).length;
                         const barColor =
                           comp.avgTone === 'red'
@@ -934,9 +982,7 @@ function TeacherLearnersBoard({
                               <View style={styles.compCardLeft}>
                                 <Type role="label">{comp.label}</Type>
                                 <Type role="meta">
-                                  {atRiskCount === 0
-                                    ? 'No learners below 60%'
-                                    : `${atRiskCount} learner${atRiskCount === 1 ? '' : 's'} below 60%`}
+                                  {topicStanding(vm, comp, atRiskCount)}
                                 </Type>
                               </View>
                               <View style={styles.compCardRight}>
@@ -947,7 +993,7 @@ function TeacherLearnersBoard({
                                   label="Create Group"
                                   compact
                                   variant="secondary"
-                                  onPress={() => openGroupSheet(comp.label)}
+                                  onPress={() => openGroupSheet(comp)}
                                 />
                               </View>
                             </View>
@@ -973,7 +1019,13 @@ function TeacherLearnersBoard({
                       <View style={styles.sectionBlock}>
                         <Type role="label">Active Small Groups ({vm.groups.length})</Type>
                         {vm.groups.map((grp) => (
-                          <View key={grp.name} style={styles.groupCard}>
+                          <Tap
+                            key={grp.name}
+                            role="link"
+                            label={`Open ${grp.name}`}
+                            disabled={grp.squad === 0}
+                            onPress={() => router.push({ pathname: '/teach/squads', params: { squad: String(grp.squad) } })}
+                            style={styles.groupCard}>
                             <View style={styles.groupHeader}>
                               <Type role="label">{grp.name}</Type>
                               {grp.competencyLabel ? <Badge label={grp.competencyLabel} tone="info" /> : null}
@@ -981,7 +1033,7 @@ function TeacherLearnersBoard({
                             <Type role="meta">
                               Members ({grp.studentNames.length}): {grp.studentNames.join(', ')}
                             </Type>
-                          </View>
+                          </Tap>
                         ))}
                       </View>
                     ) : null}
@@ -1076,16 +1128,15 @@ function TeacherLearnersBoard({
                     <View style={styles.insightTop}>
                       <Text style={[TypeScale.label, { color: Maple.warningText }]}>Common class gaps</Text>
                       <Type role="meta">
-                        {weakestTwo.length > 0
-                          ? `${weakestTwo.map((c) => `${c.label} (${c.avg}%)`).join(' and ')} have the lowest class averages.`
-                          : 'Record competency scores to surface class-wide gaps.'}
+                        {commonGapsWords(vm, weakestTwo)}
                       </Type>
                     </View>
                     <Button
                       label="Start Support Group"
                       compact
                       variant="secondary"
-                      onPress={() => openGroupSheet(weakestTwo[0]?.label)}
+                      onPress={() => openGroupSheet(weakestTwo[0] ?? commonGaps(vm)[0]?.topic)}
+                      disabled={vm.students.length === 0}
                     />
                   </View>
 
@@ -1139,7 +1190,7 @@ function TeacherLearnersBoard({
                       <View style={styles.drawerMetaRow}>
                         <Type role="meta">
                           {vm.activeCohort.term} ·{' '}
-                          {selectedStudent.overall === null ? 'No scores yet' : `${selectedStudent.overall}% Overall`}
+                          {selectedStudent.overall === null ? 'No overall score yet' : `${selectedStudent.overall}% Overall`}
                         </Type>
                         <Badge
                           label={statusLabel(selectedStudent.status)}
@@ -1185,14 +1236,15 @@ function TeacherLearnersBoard({
                   {drawerTab === 'overview' || drawerTab === 'gaps' ? (
                     <View style={styles.sectionBlock}>
                       <Type role="label">
-                        {drawerTab === 'gaps' ? 'Priority Learning Gaps (< 75%)' : 'Competency Breakdown'}
+                        {drawerTab !== 'gaps' ? 'Competency Breakdown' : recorded ? 'Learning gaps' : 'Priority Learning Gaps (< 75%)'}
                       </Type>
-                      {vm.competencies
-                        .map((comp, idx) => ({ comp, sc: selectedStudent.scores[idx] ?? null }))
+                      {recorded && drawerTab === 'gaps' ? <LearnerGaps gaps={selectedStudent.gaps} name={selectedStudent.name} /> : null}
+                      {(recorded && drawerTab === 'gaps' ? [] : vm.competencies)
+                        .map((comp, idx) => ({ comp, sc: selectedStudent.scores[idx] ?? null, soFar: selectedStudent.soFar[idx] ?? false }))
                         .filter(({ sc }) => (drawerTab === 'gaps' ? sc === null || sc < 75 : true))
-                        .map(({ comp, sc }) => {
+                        .map(({ comp, sc, soFar }) => {
                           const barColor =
-                            sc === null
+                            sc === null || soFar
                               ? Maple.border
                               : sc >= 80
                                 ? Maple.successText
@@ -1202,8 +1254,12 @@ function TeacherLearnersBoard({
                           return (
                             <Tap
                               key={comp.id}
-                              label={`Edit ${comp.label} score`}
+                              label={recorded ? `${comp.label}: see learning gaps` : `Edit ${comp.label} score`}
                               onPress={() => {
+                                if (recorded) {
+                                  setDrawerTab('gaps');
+                                  return;
+                                }
                                 setScoreError(null);
                                 setScoreEdit({
                                   student: selectedStudent,
@@ -1248,9 +1304,7 @@ function TeacherLearnersBoard({
                             </View>
                             <Type role="meta">
                               Assembles targeted support for {targetLabel}
-                              {selectedStudent.weakestCompetency
-                                ? ` (${selectedStudent.weakestCompetency})`
-                                : ''}
+                              {packAbout ? ` (${packAbout})` : ''}
                               .
                             </Type>
                           </View>
@@ -1259,8 +1313,8 @@ function TeacherLearnersBoard({
                         <View style={styles.checkList}>
                           {(
                             [
-                              { key: 'video', label: 'Remedial video (10–15 min)' },
-                              { key: 'questions', label: '5 targeted practice questions' },
+                              { key: 'video', label: lines?.video ?? 'Remedial video (10–15 min)' },
+                              { key: 'questions', label: lines?.questions ?? (recorded ? 'Targeted practice questions' : '5 targeted practice questions') },
                               { key: 'autoAssign', label: `Auto-assign to ${targetLabel}` },
                             ] as const
                           ).map((item) => {
@@ -1287,6 +1341,7 @@ function TeacherLearnersBoard({
                           icon="send"
                           compact
                           busy={busy}
+                          disabled={nothingToSend}
                           onPress={() => void handleSendPack()}
                         />
                       </View>
@@ -1361,14 +1416,25 @@ function TeacherLearnersBoard({
       {/* Sheet 1: New Cohort */}
       <Sheet visible={cohortSheetOpen} onClose={() => setCohortSheetOpen(false)} title="New Class Cohort">
         <View style={styles.sheetBody}>
-          <Type role="meta">Creates a mastery matrix with core competencies ready to score.</Type>
+          <Type role="meta">
+            {cohortClass ? "Names and colours one of your classes. Its learners, topics and percentages come from the class's own work." : 'Creates a mastery matrix with core competencies ready to score.'}
+          </Type>
+          {cohortClass ? (
+            <SelectBox
+              label="Class"
+              showLabel
+              value={String(cohortClass.id)}
+              options={vm.classes.map((c) => ({ key: String(c.id), label: `${c.title} · ${c.grade_level} · ${c.school}` }))}
+              onChange={(key) => setClassId(Number(key))}
+            />
+          ) : null}
           <Field
             label="Class name"
             value={cohortTitle}
             onChangeText={setCohortTitle}
             placeholder="e.g. S4 Physics Revision"
           />
-          <Field label="Term" value={cohortTerm} onChangeText={setCohortTerm} placeholder="Term 3" />
+          <Field label="Term" value={cohortTerm} onChangeText={setTypedTerm} placeholder="Term 3" />
           <View style={styles.colorRow}>
             {(['blue', 'green', 'amber', 'red'] as const).map((c) => {
               const on = cohortColor === c;
@@ -1409,19 +1475,29 @@ function TeacherLearnersBoard({
       {/* Sheet 3: Small Intervention Group */}
       <Sheet visible={groupSheetOpen} onClose={() => setGroupSheetOpen(false)} title="Add to Intervention Group">
         <View style={styles.sheetBody}>
-          <Type role="meta">Assigning {targetLabel}</Type>
+          <Type role="meta">Assigning {namesOf(groupStudents)}</Type>
           <Field
             label="Group name"
             value={groupName}
             onChangeText={setGroupName}
             placeholder="e.g. Trigonometry Rescue Group"
           />
-          <Field
-            label="Target competency"
-            value={groupComp}
-            onChangeText={setGroupComp}
-            placeholder="e.g. Trigonometry"
-          />
+          {recorded ? (
+            <SelectBox
+              label="Target competency"
+              showLabel
+              value={String(groupTopic ?? '')}
+              options={vm.competencies.map((c) => ({ key: String(c.id), label: c.label }))}
+              onChange={(key) => pickGroupTopic(vm.competencies.find((c) => String(c.id) === key))}
+            />
+          ) : (
+            <Field
+              label="Target competency"
+              value={groupComp}
+              onChangeText={setGroupComp}
+              placeholder="e.g. Trigonometry"
+            />
+          )}
           <ErrorText message={groupError} />
           <Button label="Save Group Assignment" icon="check" busy={busy} onPress={() => void submitSmallGroup()} />
         </View>

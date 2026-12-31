@@ -45,6 +45,8 @@ func changeProblem(s Session, d Draft, leads bool, now time.Time) string {
 		return completesItself
 	case !leads && s.ScheduledStart != nil && !now.Before(*s.ScheduledStart):
 		return timeHasCome
+	case !leads && d.Status == "scheduled" && d.ScheduledStart != nil && !sameTime(d.ScheduledStart, s.ScheduledStart) && !now.Before(*d.ScheduledStart):
+		return timeGoneBy
 	}
 	return ""
 }

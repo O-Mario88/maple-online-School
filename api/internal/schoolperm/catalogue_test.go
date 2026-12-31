@@ -99,6 +99,7 @@ func TestRoutesMatchTheirPermissionAndSchool(t *testing.T) {
 		{http.MethodDelete, "/api/v1/scheduling/timetable/5/", "", "academic.timetable", 0, "slot"},
 		{http.MethodPatch, "/api/v1/grading/reports/8/", "", "academic.publish", 0, "report"},
 		{http.MethodGet, "/api/v1/grading/subjects/", "", "academic.view_marks", 0, ""},
+		{http.MethodGet, "/api/v1/grading/sheet/", "", "academic.view_marks", 0, ""},
 		{http.MethodGet, "/api/v1/classes/4/roster/", "", "students.view", 0, "class"},
 		{http.MethodPost, "/api/v1/class-enrollments/", "", "students.edit", 0, ""},
 		{http.MethodPost, "/api/v1/schools/2/roster-imports/rows/", "", "students.import", 2, ""},

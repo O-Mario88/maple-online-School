@@ -45,6 +45,7 @@ func NewRouter(opts Options) (http.Handler, error) {
 		r.Use(opts.Meter)
 	}
 	r.Use(middleware.Logger, middleware.Recoverer, middleware.Timeout(requestTimeout))
+	r.Use(keepNoCopies)
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins: opts.CORSOrigins,
 		AllowedMethods: []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions},
@@ -78,4 +79,17 @@ func health(p Pinger) http.HandlerFunc {
 		}
 		httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok", "database": "ok"})
 	}
+}
+
+// keepNoCopies tells browsers and shared devices to keep no copy of what a signed-in person is sent: a phone a family
+// shares, or a guardian since removed, must not find a child's record in it. Nor what anyone sends in is answered with,
+// signed in or not: signing in is answered with tokens. A handler whose answer may be kept says so.
+func keepNoCopies(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		reads := r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions
+		if r.Header.Get("Authorization") != "" || !reads {
+			w.Header().Set("Cache-Control", "private, no-store")
+		}
+		next.ServeHTTP(w, r)
+	})
 }

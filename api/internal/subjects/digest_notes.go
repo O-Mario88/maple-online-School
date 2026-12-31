@@ -6,6 +6,7 @@ package subjects
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -44,6 +45,14 @@ type ClassPhotoInput struct {
 	Media   string `json:"media"`
 	Caption string `json:"caption"`
 	TakenOn string `json:"taken_on"`
+	// NotShown are learners the teacher says are not in it: those whose parents don't allow photos of them.
+	NotShown []int64 `json:"not_shown"`
+}
+
+// PhotoLearner is a learner whose parent doesn't allow photos of them.
+type PhotoLearner struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
 }
 
 // ClassPhoto is one of a class's photos.
@@ -156,7 +165,16 @@ func (h *Handler) classPhotos(w http.ResponseWriter, r *http.Request) {
 	for _, p := range rows {
 		out = append(out, ClassPhoto{ID: p.ID, Photo: h.fileLink(p.MediaID), Caption: p.Caption, TakenOn: p.TakenOn.Time.Format(dateLayout)})
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"photos": out})
+	refusing, err := h.q.ClassPhotosNotAllowed(r.Context(), class)
+	if err != nil {
+		serverError(w, "class photos", err)
+		return
+	}
+	notAllowed := make([]PhotoLearner, 0, len(refusing))
+	for _, l := range refusing {
+		notAllowed = append(notAllowed, PhotoLearner{ID: l.ID, Name: l.FullName})
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"photos": out, "not_allowed": notAllowed})
 }
 
 func (h *Handler) addClassPhoto(w http.ResponseWriter, r *http.Request) {
@@ -179,8 +197,24 @@ func (h *Handler) addClassPhoto(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refusing, err := h.q.ClassPhotosNotAllowed(r.Context(), class)
+	if err != nil {
+		serverError(w, "class photo", err)
+		return
+	}
+	names := []string{}
+	for _, l := range refusing {
+		if !slices.Contains(in.NotShown, l.ID) {
+			names = append(names, l.FullName)
+		}
+	}
+	if len(names) > 0 {
+		httpx.WriteError(w, http.StatusConflict, "photo_not_allowed", "Parents of "+strings.Join(names, ", ")+" don't allow photos of them. Post one they are not in.")
+		return
+	}
 	row, err := h.q.AddClassPhoto(r.Context(), dbgen.AddClassPhotoParams{
 		ClassID: class, TeacherID: teacher, MediaID: media, Caption: caption, TakenOn: pgtype.Date{Time: taken, Valid: true},
+		NotShown: append([]int64{}, in.NotShown...),
 	})
 	if err != nil {
 		serverError(w, "class photo", err)

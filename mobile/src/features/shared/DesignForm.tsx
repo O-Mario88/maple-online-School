@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { type ComponentProps, createContext, type ReactNode, useContext } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { type PressAction, usePressOnce } from '@/components/ui/press-once';
 import { Maple } from '@/constants/maple';
@@ -36,9 +36,13 @@ export function Choice({ label, on, onPress, multiple = false }: { label: string
   );
 }
 
+/** Whether a field sits in a FormRow. Only there does it take a share of the width: in a column that share would be empty height. */
+const InRow = createContext(false);
+
 export function Input({ label, ...props }: { label: string } & ComponentProps<typeof TextInput>) {
+  const inRow = useContext(InRow);
   return (
-    <View style={styles.field}>
+    <View style={inRow ? styles.fieldInRow : styles.field}>
       <FormLabel>{label}</FormLabel>
       <TextInput style={styles.input} placeholderTextColor={Maple.faint} accessibilityLabel={label} {...props} />
     </View>
@@ -47,8 +51,9 @@ export function Input({ label, ...props }: { label: string } & ComponentProps<ty
 
 /** A few lines of free text, with an optional hint under the label. */
 export function TextArea({ label, hint, ...props }: { label: string; hint?: string } & ComponentProps<typeof TextInput>) {
+  const inRow = useContext(InRow);
   return (
-    <View style={styles.field}>
+    <View style={inRow ? styles.fieldInRow : styles.field}>
       <FormLabel>{label}</FormLabel>
       {hint ? <Text style={styles.hint}>{hint}</Text> : null}
       <TextInput style={[styles.input, styles.area]} placeholderTextColor={Maple.faint} accessibilityLabel={label} multiline textAlignVertical="top" {...props} />
@@ -57,7 +62,11 @@ export function TextArea({ label, hint, ...props }: { label: string; hint?: stri
 }
 
 export function FormRow({ children }: { children: ReactNode }) {
-  return <View style={styles.pair}>{children}</View>;
+  return (
+    <InRow.Provider value>
+      <View style={styles.pair}>{children}</View>
+    </InRow.Provider>
+  );
 }
 
 export function FormMessage({ text, good = false }: { text: string | null | undefined; good?: boolean }) {
@@ -112,7 +121,8 @@ const styles = StyleSheet.create({
   choiceText: { fontSize: 13, color: FORM.ink },
   choiceTextOn: { color: FORM.blue, fontWeight: '700' },
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  field: { flexGrow: 1, flexBasis: 200, gap: 4 },
+  field: { gap: 4 },
+  fieldInRow: { flexGrow: 1, flexBasis: 200, gap: 4 },
   input: { height: 42, paddingVertical: 0, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueLine, fontSize: 14, color: FORM.ink, backgroundColor: Maple.surface },
   area: { height: 96, paddingVertical: 10 },
   hint: { fontSize: 12, color: Maple.faint },

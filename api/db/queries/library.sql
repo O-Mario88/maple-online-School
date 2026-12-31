@@ -49,6 +49,25 @@ WHERE (i.uploaded_by_id = sqlc.arg(viewer_id)
   AND (NOT sqlc.arg(mine_only)::boolean OR i.uploaded_by_id = sqlc.arg(viewer_id))
   AND (sqlc.narg(ids)::uuid[] IS NULL OR i.id = ANY(sqlc.narg(ids)::uuid[]));
 
+-- name: CountLibrarySubjects :many
+-- What the viewer may see in each subject of a class level, by content type: the same rules as the list.
+SELECT i.class_level_id::bigint AS level_id, i.subject_id::bigint AS subject_id, i.content_type, count(*) AS items
+FROM (SELECT DISTINCT unnest(sqlc.arg(level_ids)::bigint[]) AS level_id, unnest(sqlc.arg(subject_ids)::bigint[]) AS subject_id) place
+JOIN resources_contentitem i ON i.class_level_id = place.level_id AND i.subject_id = place.subject_id
+WHERE (i.uploaded_by_id = sqlc.arg(viewer_id)
+       OR i.owner_institution_id = ANY(sqlc.arg(leader_schools)::bigint[])
+       OR (sqlc.arg(is_admin)::boolean AND i.visibility_scope = 'global')
+       OR (i.publication_status = 'published' AND (
+             i.visibility_scope = 'global'
+             OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY(sqlc.arg(member_schools)::bigint[]))
+             OR (i.visibility_scope = 'class' AND EXISTS (
+                   SELECT 1 FROM resources_contentvisibilityrule r
+                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[]))))))
+  AND i.archived_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM library_files nf WHERE nf.item_id = i.id AND nf.content_type <> 'application/pdf')
+  AND (sqlc.arg(sees_guides)::boolean OR i.content_type <> 'teacher_guide')
+GROUP BY 1, 2, 3;
+
 -- name: ListLibraryItems :many
 SELECT i.id, i.title, i.description, i.content_type, i.owner_type, i.visibility_scope, i.publication_status,
        i.moderation_status, i.rejection_reason, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file, i.external_url, i.duration_seconds, i.language,
@@ -108,7 +127,13 @@ WHERE i.id = sqlc.arg(id) AND i.archived_at IS NULL
              OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY(sqlc.arg(member_schools)::bigint[]))
              OR (i.visibility_scope = 'class' AND EXISTS (
                    SELECT 1 FROM resources_contentvisibilityrule r
-                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[]))))));
+                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[])))
+             -- Study a teacher set for this learner opens for them while it stands and that teacher still teaches them.
+             OR EXISTS (SELECT 1 FROM study_recommendation_recipients sr
+                        JOIN study_recommendations st ON st.id = sr.recommendation_id AND st.status = 'active'
+                        JOIN classes_class sc ON sc.teacher_id = st.author_id
+                        JOIN classes_classenrollment se ON se.enrolled_class_id = sc.id AND se.student_id = sr.learner_id AND se.status = 'active'
+                        WHERE st.content_item_id = i.id AND sr.learner_id = sqlc.arg(viewer_id) AND sr.state <> 'removed'))));
 
 -- name: CreateLibraryItem :one
 INSERT INTO resources_contentitem (
@@ -148,17 +173,25 @@ VALUES (gen_random_uuid(), sqlc.arg(action), sqlc.narg(old_value), sqlc.narg(new
 
 -- ---- progress (playbook: "Continue Reading/Watching") ---------------------------
 
+-- name: LockProgress :one
+-- Where the learner was on the item, and the seconds since, for the reading the next report ends.
+SELECT last_position, is_completed, GREATEST(EXTRACT(EPOCH FROM now() - COALESCE(last_accessed, now())), 0)::float8 AS seconds
+FROM resources_contentengagement
+WHERE student_id = sqlc.arg(student_id) AND content_item_id = sqlc.arg(item_id)
+FOR UPDATE;
+
 -- name: SaveProgress :one
 -- One row per student per item. Completion never goes backwards, and an
--- item counts as finished at 95%.
+-- item counts as finished at 95%. basis is what finishing it rests on.
 INSERT INTO resources_contentengagement (
     id, view_count, active_time_seconds, completion_percentage, last_position, is_completed,
-    first_accessed, last_accessed, content_item_id, student_id, completed_at, status)
+    first_accessed, last_accessed, content_item_id, student_id, completed_at, status, completion_basis)
 VALUES (
     gen_random_uuid(), 1, sqlc.arg(active_seconds), sqlc.arg(completion), sqlc.arg(position),
     sqlc.arg(completion)::numeric >= 95, now(), now(), sqlc.arg(item_id), sqlc.arg(student_id),
     CASE WHEN sqlc.arg(completion)::numeric >= 95 THEN now() END,
-    CASE WHEN sqlc.arg(completion)::numeric >= 95 THEN 'completed' WHEN sqlc.arg(completion)::numeric > 0 THEN 'in_progress' ELSE 'started' END)
+    CASE WHEN sqlc.arg(completion)::numeric >= 95 THEN 'completed' WHEN sqlc.arg(completion)::numeric > 0 THEN 'in_progress' ELSE 'started' END,
+    CASE WHEN sqlc.arg(completion)::numeric >= 95 THEN sqlc.arg(basis)::text ELSE '' END)
 ON CONFLICT (student_id, content_item_id) DO UPDATE SET
     view_count = resources_contentengagement.view_count + CASE WHEN sqlc.arg(new_visit)::boolean THEN 1 ELSE 0 END,
     active_time_seconds = resources_contentengagement.active_time_seconds + EXCLUDED.active_time_seconds,
@@ -169,16 +202,37 @@ ON CONFLICT (student_id, content_item_id) DO UPDATE SET
     completed_at = COALESCE(resources_contentengagement.completed_at, EXCLUDED.completed_at),
     status = CASE WHEN resources_contentengagement.is_completed OR EXCLUDED.is_completed THEN 'completed'
                   WHEN GREATEST(resources_contentengagement.completion_percentage, EXCLUDED.completion_percentage) > 0 THEN 'in_progress'
-                  ELSE 'started' END
+                  ELSE 'started' END,
+    completion_basis = CASE WHEN resources_contentengagement.completion_basis = 'pages' THEN 'pages'
+                            WHEN EXCLUDED.is_completed THEN EXCLUDED.completion_basis
+                            ELSE resources_contentengagement.completion_basis END
 RETURNING view_count, active_time_seconds, completion_percentage, last_position, is_completed, status,
-          first_accessed, last_accessed, completed_at;
+          first_accessed, last_accessed, completed_at, completion_basis;
 
 -- name: LearnerItemProgress :one
 -- One learner's progress on one item; no row when they never opened it.
 SELECT view_count, active_time_seconds, completion_percentage, last_position, is_completed, status,
-       first_accessed, last_accessed, completed_at
+       first_accessed, last_accessed, completed_at, completion_basis
 FROM resources_contentengagement
 WHERE student_id = sqlc.arg(student_id) AND content_item_id = sqlc.arg(item_id);
+
+-- name: BookFile :one
+-- The PDF an item opens, with its pages once they were counted.
+SELECT storage_key, sha256, page_count FROM library_files WHERE item_id = $1 AND content_type = 'application/pdf';
+
+-- name: SetBookPages :exec
+-- The pages counted in one edition of an item's file.
+UPDATE library_files SET page_count = sqlc.arg(pages)::int WHERE item_id = sqlc.arg(item_id) AND sha256 = sqlc.arg(edition);
+
+-- name: AddPageTime :exec
+INSERT INTO library_page_reads (student_id, item_id, edition, page, seconds)
+VALUES (sqlc.arg(student_id), sqlc.arg(item_id), sqlc.arg(edition), sqlc.arg(page), sqlc.arg(seconds))
+ON CONFLICT (student_id, item_id, edition, page) DO UPDATE SET seconds = library_page_reads.seconds + EXCLUDED.seconds;
+
+-- name: PagesRead :one
+-- The pages of one edition a learner stayed on long enough to have read.
+SELECT count(*)::int FROM library_page_reads
+WHERE student_id = sqlc.arg(student_id) AND item_id = sqlc.arg(item_id) AND edition = sqlc.arg(edition) AND seconds >= sqlc.arg(least)::int;
 
 -- name: ContinueLearning :many
 -- Items the student started, hasn't finished and can still see, most recent first.
@@ -193,7 +247,13 @@ WHERE e.student_id = sqlc.arg(student_id) AND NOT e.is_completed AND i.archived_
              OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY(sqlc.arg(member_schools)::bigint[]))
              OR (i.visibility_scope = 'class' AND EXISTS (
                    SELECT 1 FROM resources_contentvisibilityrule r
-                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[]))))))
+                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[])))
+             -- A teacher's own book opens for the learner they set it for, on the terms it opens under (GetLibraryItem).
+             OR EXISTS (SELECT 1 FROM study_recommendation_recipients sr
+                        JOIN study_recommendations st ON st.id = sr.recommendation_id AND st.status = 'active'
+                        JOIN classes_class sc ON sc.teacher_id = st.author_id
+                        JOIN classes_classenrollment se ON se.enrolled_class_id = sc.id AND se.student_id = sr.learner_id AND se.status = 'active'
+                        WHERE st.content_item_id = i.id AND sr.learner_id = sqlc.arg(student_id) AND sr.state <> 'removed'))))
 ORDER BY e.last_accessed DESC NULLS LAST
 LIMIT 20;
 
@@ -240,7 +300,8 @@ WHERE content_item_id = sqlc.arg(item_id) AND target_class_id = sqlc.arg(class_i
 SELECT i.id, i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file,
        min(a.due_date)::timestamptz AS due_date, COALESCE(bool_or(a.assignment_type = 'required'), false)::boolean AS required,
        count(DISTINCT a.student_id) AS assigned,
-       count(DISTINCT e.student_id) FILTER (WHERE e.is_completed) AS completed
+       count(DISTINCT e.student_id) FILTER (WHERE e.is_completed) AS completed,
+       count(DISTINCT e.student_id) FILTER (WHERE e.is_completed AND e.completion_basis = 'said') AS said
 FROM resources_contentvisibilityrule r
 JOIN resources_contentitem i ON i.id = r.content_item_id AND i.archived_at IS NULL
 LEFT JOIN resources_contentassignment a ON a.content_item_id = i.id AND a.target_class_id = r.target_class_id AND a.is_active
@@ -251,7 +312,12 @@ ORDER BY min(a.due_date) NULLS LAST, i.title;
 
 -- name: AssignedReading :many
 -- Active reading assigned to these learners, with each one's progress.
-SELECT a.id, a.student_id, a.assignment_type, a.note, a.due_date, a.target_class_id,
+SELECT a.id, a.student_id, a.note, a.due_date, a.target_class_id,
+       -- Reading set as study is as required as the teacher made that study.
+       (a.assignment_type = 'required' OR EXISTS (
+           SELECT 1 FROM study_recommendation_recipients sr JOIN study_recommendations st ON st.id = sr.recommendation_id
+           WHERE sr.learner_id = a.student_id AND st.content_item_id = a.content_item_id AND st.status = 'active' AND st.required
+             AND sr.state <> 'removed'))::boolean AS required,
        i.id AS item_id, i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file,
        COALESCE(e.completion_percentage, 0)::numeric AS completion, COALESCE(e.is_completed, false)::boolean AS is_completed
 FROM resources_contentassignment a
@@ -264,16 +330,23 @@ ORDER BY COALESCE(e.is_completed, false), a.due_date NULLS LAST, i.title;
 
 -- name: SaveLibraryFile :exec
 -- An item's file, replacing the one it had.
-INSERT INTO library_files (item_id, content_type, size_bytes, sha256, storage_key, uploaded_by)
-VALUES (sqlc.arg(item_id), sqlc.arg(content_type), sqlc.arg(size_bytes), sqlc.arg(sha256), sqlc.arg(storage_key), sqlc.arg(uploaded_by))
+INSERT INTO library_files (item_id, content_type, size_bytes, sha256, storage_key, uploaded_by, page_count)
+VALUES (sqlc.arg(item_id), sqlc.arg(content_type), sqlc.arg(size_bytes), sqlc.arg(sha256), sqlc.arg(storage_key), sqlc.arg(uploaded_by), sqlc.arg(page_count)::int)
 ON CONFLICT (item_id) DO UPDATE SET content_type = EXCLUDED.content_type, size_bytes = EXCLUDED.size_bytes,
-    sha256 = EXCLUDED.sha256, storage_key = EXCLUDED.storage_key, uploaded_by = EXCLUDED.uploaded_by, created_at = now();
+    sha256 = EXCLUDED.sha256, storage_key = EXCLUDED.storage_key, uploaded_by = EXCLUDED.uploaded_by, created_at = now(),
+    page_count = EXCLUDED.page_count;
 
 -- name: LibraryFile :one
 -- The file of an item that is still in the library.
 SELECT f.content_type, f.size_bytes, f.sha256, f.storage_key
 FROM library_files f JOIN resources_contentitem i ON i.id = f.item_id AND i.archived_at IS NULL
 WHERE f.item_id = $1;
+
+-- name: LibraryFileVersion :one
+-- An earlier version of an item's file, kept for work that still opens it.
+SELECT f.content_type, f.size_bytes, f.sha256, f.storage_key
+FROM library_file_versions f JOIN resources_contentitem i ON i.id = f.item_id AND i.archived_at IS NULL
+WHERE f.item_id = $1 AND f.version = $2;
 
 -- ---- a reader's notes and bookmarks ----------------------------------------------
 
@@ -292,11 +365,17 @@ WHERE (SELECT count(*) FROM library_notes n WHERE n.user_id = sqlc.arg(user_id):
 RETURNING id, page, body, created_at, updated_at;
 
 -- name: EditLibraryNote :one
--- A person's own note with new words, in a book still in the library.
+-- A person's own note with new words, in a book still in the library; none when it no longer says what they opened.
 UPDATE library_notes n SET body = sqlc.arg(body), updated_at = now()
 FROM resources_contentitem i
 WHERE n.id = sqlc.arg(id) AND n.user_id = sqlc.arg(user_id) AND i.id = n.item_id AND i.archived_at IS NULL
+  AND (sqlc.narg(was)::text IS NULL OR n.body = sqlc.narg(was)::text)
 RETURNING n.id, n.page, n.body, n.created_at, n.updated_at;
+
+-- name: LibraryNoteBody :one
+-- What a person's own note says now, in a book still in the library.
+SELECT n.body FROM library_notes n JOIN resources_contentitem i ON i.id = n.item_id
+WHERE n.id = sqlc.arg(id) AND n.user_id = sqlc.arg(user_id) AND i.archived_at IS NULL;
 
 -- name: DeleteLibraryNote :execrows
 DELETE FROM library_notes WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id);

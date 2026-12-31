@@ -11,6 +11,62 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const activitiesJustOpened = `-- name: ActivitiesJustOpened :many
+SELECT id FROM learning_activities
+WHERE status = 'published' AND NOT follow_up_only AND opens_at <= $1::timestamptz
+  AND opens_at > $1::timestamptz - interval '1 day'
+ORDER BY opens_at, id
+`
+
+// Published activities whose opening time came within the last day: their learners are told now, not when they were saved.
+func (q *Queries) ActivitiesJustOpened(ctx context.Context, now pgtype.Timestamptz) ([]int64, error) {
+	rows, err := q.db.Query(ctx, activitiesJustOpened, now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const activitySetDetails = `-- name: ActivitySetDetails :one
+SELECT a.title, a.kind, a.due_at, (cardinality(a.tasks) > 0)::boolean AS has_tasks,
+       COALESCE((SELECT u.full_name FROM accounts_user u
+                 WHERE u.id = COALESCE((SELECT p.set_by FROM project_settings p WHERE p.activity_id = a.id AND a.origin = 'maple' ORDER BY p.set_at DESC LIMIT 1), a.created_by)), '')::text AS teacher
+FROM learning_activities a WHERE a.id = $1
+`
+
+type ActivitySetDetailsRow struct {
+	Title    string
+	Kind     string
+	DueAt    pgtype.Timestamptz
+	HasTasks bool
+	Teacher  string
+}
+
+func (q *Queries) ActivitySetDetails(ctx context.Context, id int64) (ActivitySetDetailsRow, error) {
+	row := q.db.QueryRow(ctx, activitySetDetails, id)
+	var i ActivitySetDetailsRow
+	err := row.Scan(
+		&i.Title,
+		&i.Kind,
+		&i.DueAt,
+		&i.HasTasks,
+		&i.Teacher,
+	)
+	return i, err
+}
+
 const addWorkSetNotifications = `-- name: AddWorkSetNotifications :exec
 WITH reached AS (
     SELECT l.student_id FROM assessment_classes t JOIN class_space_learners l ON l.space_id = t.space_id
@@ -19,30 +75,34 @@ WITH reached AS (
     SELECT e.student_id FROM assessment_classes t
     JOIN classes_classenrollment e ON e.enrolled_class_id = t.class_id AND e.status = 'active'
     WHERE t.assessment_id = $5
+), told AS (
+    SELECT student_id FROM reached WHERE NOT (student_id = ANY($6::bigint[]))
 )
 INSERT INTO inbox_notifications (user_id, kind, title, body, link)
 SELECT r.student_id, 'assignment', 'New work: ' || $1::text, $2::text, $3::text
-FROM reached r
+FROM told r
 UNION ALL
 SELECT DISTINCT pp.user_id, 'assignment', 'New work for ' || split_part(u.full_name, ' ', 1) || ': ' || $1::text,
        $2::text, $4::text || r.student_id
-FROM reached r
+FROM told r
 JOIN accounts_user u ON u.id = r.student_id
 JOIN accounts_studentprofile sp ON sp.user_id = r.student_id
 JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
 JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+WHERE parent_takes(pp.user_id, 'assignment')
 `
 
 type AddWorkSetNotificationsParams struct {
-	Work         string
-	Body         string
-	LearnerLink  string
-	ParentLink   string
-	AssessmentID int64
+	Work           string
+	Body           string
+	LearnerLink    string
+	ParentLink     string
+	AssessmentID   int64
+	ExceptLearners []int64
 }
 
-// Each learner the work reaches once, and each parent the school has approved, once for each of their children. The
-// parent's link ends with the learner, so it opens on that child.
+// Each learner the work reaches once, less those in except_learners, and each parent the school has approved, once for
+// each of their children. The parent's link ends with the learner, so it opens on that child.
 func (q *Queries) AddWorkSetNotifications(ctx context.Context, arg AddWorkSetNotificationsParams) error {
 	_, err := q.db.Exec(ctx, addWorkSetNotifications,
 		arg.Work,
@@ -50,8 +110,168 @@ func (q *Queries) AddWorkSetNotifications(ctx context.Context, arg AddWorkSetNot
 		arg.LearnerLink,
 		arg.ParentLink,
 		arg.AssessmentID,
+		arg.ExceptLearners,
 	)
 	return err
+}
+
+const assessedWorkDetails = `-- name: AssessedWorkDetails :one
+SELECT at.learner_id, split_part(u.full_name, ' ', 1)::text AS learner, a.id AS activity_id, a.title, a.kind,
+       a.subject_id, (cardinality(a.tasks) > 0)::boolean AS has_tasks,
+       COALESCE((SELECT t.full_name FROM accounts_user t WHERE t.id = $1), '')::text AS teacher,
+       COALESCE(own.id, 0)::bigint AS class_id
+FROM activity_attempts at
+JOIN learning_activities a ON a.id = at.activity_id
+JOIN accounts_user u ON u.id = at.learner_id
+LEFT JOIN LATERAL (
+    SELECT c.id FROM classes_classenrollment e
+    JOIN classes_class c ON c.id = e.enrolled_class_id AND c.class_level_id = a.class_level_id
+    JOIN institutions_institutionsubject s ON s.id = c.institution_subject_id AND s.subject_id = a.subject_id
+    WHERE e.student_id = at.learner_id AND e.status = 'active'
+    ORDER BY (c.id = a.audience_class_id) DESC NULLS LAST, c.id
+    LIMIT 1) own ON true
+WHERE at.id = $2
+`
+
+type AssessedWorkDetailsParams struct {
+	Teacher int64
+	Attempt int64
+}
+
+type AssessedWorkDetailsRow struct {
+	LearnerID  int64
+	Learner    string
+	ActivityID int64
+	Title      string
+	Kind       string
+	SubjectID  int64
+	HasTasks   bool
+	Teacher    string
+	ClassID    int64
+}
+
+// Whose work an activity attempt is, the activity, and the learner's own class the subject is read through (0 when
+// none of their classes covers it, as for a learner who studies on their own).
+func (q *Queries) AssessedWorkDetails(ctx context.Context, arg AssessedWorkDetailsParams) (AssessedWorkDetailsRow, error) {
+	row := q.db.QueryRow(ctx, assessedWorkDetails, arg.Teacher, arg.Attempt)
+	var i AssessedWorkDetailsRow
+	err := row.Scan(
+		&i.LearnerID,
+		&i.Learner,
+		&i.ActivityID,
+		&i.Title,
+		&i.Kind,
+		&i.SubjectID,
+		&i.HasTasks,
+		&i.Teacher,
+		&i.ClassID,
+	)
+	return i, err
+}
+
+const claimOpenedFollowUps = `-- name: ClaimOpenedFollowUps :many
+UPDATE activity_follow_ups f SET told_at = $1::timestamptz
+FROM learning_activities a
+WHERE a.id = f.activity_id AND f.id IN (
+    SELECT w.id FROM activity_follow_ups w
+    WHERE w.status = 'scheduled' AND w.told_at IS NULL AND w.opens_at <= $1::timestamptz AND w.due_at > $1::timestamptz
+    ORDER BY w.opens_at, w.id LIMIT $2 FOR UPDATE SKIP LOCKED)
+RETURNING f.learner_id, f.activity_id, f.due_at, a.title, a.kind, (cardinality(a.tasks) > 0)::boolean AS has_tasks,
+          COALESCE(learner_subject_key(f.learner_id, a.class_level_id, a.subject_id), 'subject-' || a.subject_id)::text AS subject_key
+`
+
+type ClaimOpenedFollowUpsParams struct {
+	Now   pgtype.Timestamptz
+	Batch int32
+}
+
+type ClaimOpenedFollowUpsRow struct {
+	LearnerID  int64
+	ActivityID int64
+	DueAt      pgtype.Timestamptz
+	Title      string
+	Kind       string
+	HasTasks   bool
+	SubjectKey string
+}
+
+// Independent checks that have opened and whose learner has not been told, each claimed once.
+func (q *Queries) ClaimOpenedFollowUps(ctx context.Context, arg ClaimOpenedFollowUpsParams) ([]ClaimOpenedFollowUpsRow, error) {
+	rows, err := q.db.Query(ctx, claimOpenedFollowUps, arg.Now, arg.Batch)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ClaimOpenedFollowUpsRow{}
+	for rows.Next() {
+		var i ClaimOpenedFollowUpsRow
+		if err := rows.Scan(
+			&i.LearnerID,
+			&i.ActivityID,
+			&i.DueAt,
+			&i.Title,
+			&i.Kind,
+			&i.HasTasks,
+			&i.SubjectKey,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const claimRetentionDays = `-- name: ClaimRetentionDays :many
+UPDATE activity_follow_up_plans p SET retention_told_at = $1::timestamptz
+FROM activity_attempts at, learning_activities a, accounts_user u
+WHERE at.id = p.source_attempt_id AND a.id = at.activity_id AND u.id = p.learner_id AND p.id IN (
+    SELECT w.plan_id FROM follow_up_retention_waiting w JOIN activity_follow_up_plans k ON k.id = w.plan_id
+    WHERE w.retention_told_at IS NULL AND w.retention_on <= ($1::timestamptz AT TIME ZONE 'Africa/Kampala')::date
+    ORDER BY w.retention_on, w.plan_id LIMIT $2 FOR UPDATE OF k SKIP LOCKED)
+RETURNING p.created_by, p.learner_id, a.id AS activity_id, a.title, COALESCE(NULLIF(u.full_name, ''), u.email)::text AS learner_name
+`
+
+type ClaimRetentionDaysParams struct {
+	Now   pgtype.Timestamptz
+	Batch int32
+}
+
+type ClaimRetentionDaysRow struct {
+	CreatedBy   pgtype.Int8
+	LearnerID   int64
+	ActivityID  int64
+	Title       string
+	LearnerName string
+}
+
+// Retention days that have come with no check set, each claimed once, with who planned them.
+func (q *Queries) ClaimRetentionDays(ctx context.Context, arg ClaimRetentionDaysParams) ([]ClaimRetentionDaysRow, error) {
+	rows, err := q.db.Query(ctx, claimRetentionDays, arg.Now, arg.Batch)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ClaimRetentionDaysRow{}
+	for rows.Next() {
+		var i ClaimRetentionDaysRow
+		if err := rows.Scan(
+			&i.CreatedBy,
+			&i.LearnerID,
+			&i.ActivityID,
+			&i.Title,
+			&i.LearnerName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const markedWorkDetails = `-- name: MarkedWorkDetails :one
@@ -95,9 +315,261 @@ func (q *Queries) SubmissionMark(ctx context.Context, submissionID int64) (float
 	return score, err
 }
 
+const tellActivitySet = `-- name: TellActivitySet :execrows
+WITH theirs AS (
+    SELECT DISTINCT e.student_id FROM classes_classenrollment e
+    JOIN classes_class c ON c.id = e.enrolled_class_id
+    JOIN learning_activities a ON a.id = $4
+    WHERE e.status = 'active'
+      AND (c.institution_id = a.institution_id OR EXISTS (SELECT 1 FROM project_settings p WHERE p.activity_id = a.id AND p.class_id = c.id))
+), told AS (
+    INSERT INTO learning_activity_told (activity_id, learner_id)
+    SELECT $4, t.student_id FROM theirs t WHERE learning_activity_set_for($4, t.student_id)
+    ON CONFLICT DO NOTHING
+    RETURNING learner_id
+)
+INSERT INTO inbox_notifications (user_id, kind, title, body, link)
+SELECT t.learner_id, 'assignment', 'New work: ' || $1::text, $2::text,
+       replace($3::text, '{key}', learner_subject_key(t.learner_id, a.class_level_id, a.subject_id))
+FROM told t JOIN learning_activities a ON a.id = $4
+UNION ALL
+SELECT DISTINCT pp.user_id, 'assignment', 'New work for ' || split_part(u.full_name, ' ', 1) || ': ' || $1::text,
+       $2::text, $5::text || t.learner_id
+FROM told t
+JOIN accounts_user u ON u.id = t.learner_id
+JOIN accounts_studentprofile sp ON sp.user_id = t.learner_id
+JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
+JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+WHERE parent_takes(pp.user_id, 'assignment')
+`
+
+type TellActivitySetParams struct {
+	Work        string
+	Body        string
+	LearnerLink string
+	ActivityID  int64
+	ParentLink  string
+}
+
+// Each learner the activity is set for who has not been told of it, and each of their approved parents once for each child.
+// {key} in the learner's link is the subject as their own pages name it.
+func (q *Queries) TellActivitySet(ctx context.Context, arg TellActivitySetParams) (int64, error) {
+	result, err := q.db.Exec(ctx, tellActivitySet,
+		arg.Work,
+		arg.Body,
+		arg.LearnerLink,
+		arg.ActivityID,
+		arg.ParentLink,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const tellReadingChanged = `-- name: TellReadingChanged :exec
+WITH told AS (
+    SELECT DISTINCT a.student_id, bool_or(a.assignment_type = 'required') AS required
+    FROM resources_contentassignment a
+    WHERE a.content_item_id = $7 AND a.is_active AND NOT EXISTS (
+        SELECT 1 FROM resources_contentengagement e WHERE e.content_item_id = a.content_item_id AND e.student_id = a.student_id AND e.is_completed)
+    GROUP BY a.student_id
+)
+INSERT INTO inbox_notifications (user_id, kind, title, body, link)
+SELECT r.student_id, 'assignment', $1::text || $2::text, $3::text, $4::text
+FROM told r
+UNION ALL
+SELECT DISTINCT pp.user_id, 'assignment', $5::text || split_part(u.full_name, ' ', 1) || ': ' || $2::text,
+       $3::text, $6::text || r.student_id
+FROM told r
+JOIN accounts_user u ON u.id = r.student_id
+JOIN accounts_studentprofile sp ON sp.user_id = r.student_id
+JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
+JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+WHERE r.required AND parent_takes(pp.user_id, 'assignment')
+`
+
+type TellReadingChangedParams struct {
+	Heading       string
+	File          string
+	Body          string
+	LearnerLink   string
+	ParentHeading string
+	ParentLink    string
+	ItemID        pgtype.UUID
+}
+
+// The learners an item was given to as reading and who haven't finished it, and their approved parents where it is
+// required, once for each child.
+func (q *Queries) TellReadingChanged(ctx context.Context, arg TellReadingChangedParams) error {
+	_, err := q.db.Exec(ctx, tellReadingChanged,
+		arg.Heading,
+		arg.File,
+		arg.Body,
+		arg.LearnerLink,
+		arg.ParentHeading,
+		arg.ParentLink,
+		arg.ItemID,
+	)
+	return err
+}
+
+const tellReadingSet = `-- name: TellReadingSet :exec
+WITH reached AS (
+    SELECT DISTINCT e.student_id FROM classes_classenrollment e
+    WHERE e.enrolled_class_id = $3 AND e.status = 'active'
+      AND NOT EXISTS (SELECT 1 FROM resources_contentassignment x
+                      WHERE x.content_item_id = $4 AND x.student_id = e.student_id AND x.assigned_by_type = 'teacher'
+                        AND x.is_active AND x.assignment_type = $1::text
+                        AND x.due_date IS NOT DISTINCT FROM $5::timestamptz)
+), item AS (
+    SELECT i.id, i.title, c.title AS class_title,
+           COALESCE((SELECT u.full_name FROM accounts_user u WHERE u.id = $6), 'Your teacher') AS teacher
+    FROM resources_contentitem i JOIN classes_class c ON c.id = $3 WHERE i.id = $4
+), words AS (
+    SELECT i.id, i.title, i.teacher || CASE $1::text WHEN 'required' THEN ' set this for ' ELSE ' recommended this to ' END
+           || i.class_title || '.' || $7::text AS body FROM item i
+)
+INSERT INTO inbox_notifications (user_id, kind, title, body, link)
+SELECT r.student_id, 'assignment', CASE $1::text WHEN 'required' THEN 'New work: ' ELSE 'Recommended: ' END || w.title,
+       w.body, '/learn/library/' || w.id
+FROM reached r CROSS JOIN words w
+UNION ALL
+SELECT DISTINCT pp.user_id, 'assignment', 'New work for ' || split_part(u.full_name, ' ', 1) || ': ' || w.title, w.body,
+       $2::text || r.student_id
+FROM reached r CROSS JOIN words w
+JOIN accounts_user u ON u.id = r.student_id
+JOIN accounts_studentprofile sp ON sp.user_id = r.student_id
+JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
+JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+WHERE $1::text = 'required' AND parent_takes(pp.user_id, 'assignment')
+`
+
+type TellReadingSetParams struct {
+	AssignmentType string
+	ParentLink     string
+	ClassID        int64
+	ItemID         pgtype.UUID
+	DueDate        pgtype.Timestamptz
+	Teacher        int64
+	Finish         string
+}
+
+// Each learner of a class a library item is about to be shared with, unless they already have it on the same terms, and, where
+// the teacher requires it, their approved parents. It runs before the item is assigned.
+func (q *Queries) TellReadingSet(ctx context.Context, arg TellReadingSetParams) error {
+	_, err := q.db.Exec(ctx, tellReadingSet,
+		arg.AssignmentType,
+		arg.ParentLink,
+		arg.ClassID,
+		arg.ItemID,
+		arg.DueDate,
+		arg.Teacher,
+		arg.Finish,
+	)
+	return err
+}
+
+const tellWorkLearners = `-- name: TellWorkLearners :exec
+WITH reached AS (
+    SELECT l.student_id FROM assessment_classes t JOIN class_space_learners l ON l.space_id = t.space_id
+    WHERE t.assessment_id = $7
+    UNION
+    SELECT e.student_id FROM assessment_classes t
+    JOIN classes_classenrollment e ON e.enrolled_class_id = t.class_id AND e.status = 'active'
+    WHERE t.assessment_id = $7
+), told AS (
+    SELECT student_id FROM reached WHERE NOT (student_id = ANY($8::bigint[]))
+)
+INSERT INTO inbox_notifications (user_id, kind, title, body, link)
+SELECT r.student_id, 'assignment', $1::text || $2::text, $3::text, $4::text
+FROM told r
+UNION ALL
+SELECT DISTINCT pp.user_id, 'assignment', $5::text || split_part(u.full_name, ' ', 1) || ': ' || $2::text,
+       $3::text, $6::text || r.student_id
+FROM told r
+JOIN accounts_user u ON u.id = r.student_id
+JOIN accounts_studentprofile sp ON sp.user_id = r.student_id
+JOIN parent_portal_parentstudentlink l ON l.student_profile_id = sp.id AND l.consent_status = 'approved'
+JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+WHERE parent_takes(pp.user_id, 'assignment')
+`
+
+type TellWorkLearnersParams struct {
+	LearnerTitle   string
+	Work           string
+	Body           string
+	LearnerLink    string
+	ParentTitle    string
+	ParentLink     string
+	AssessmentID   int64
+	ExceptLearners []int64
+}
+
+// The learners the work reaches, less those in except_learners, and their approved parents, once for each child.
+func (q *Queries) TellWorkLearners(ctx context.Context, arg TellWorkLearnersParams) error {
+	_, err := q.db.Exec(ctx, tellWorkLearners,
+		arg.LearnerTitle,
+		arg.Work,
+		arg.Body,
+		arg.LearnerLink,
+		arg.ParentTitle,
+		arg.ParentLink,
+		arg.AssessmentID,
+		arg.ExceptLearners,
+	)
+	return err
+}
+
+const workMarkers = `-- name: WorkMarkers :many
+WITH work AS (
+    SELECT at.learner_id, a.subject_id, a.class_level_id, a.created_by, a.origin, a.institution_id
+    FROM activity_attempts at JOIN learning_activities a ON a.id = at.activity_id WHERE at.id = $1
+), setter AS (
+    SELECT w.created_by AS id FROM work w WHERE w.origin = 'school' AND works_at(w.created_by, w.institution_id)
+), teachers AS (
+    SELECT c.teacher_id AS id FROM work w JOIN classes_classenrollment e ON e.student_id = w.learner_id AND e.status = 'active'
+        JOIN classes_class c ON c.id = e.enrolled_class_id
+        WHERE teaches_learner_subject(c.teacher_id, w.learner_id, w.subject_id)
+    UNION SELECT t.teacher_id FROM work w JOIN classes_classenrollment e ON e.student_id = w.learner_id AND e.status = 'active'
+        JOIN scheduling_timetableslot t ON t.assigned_class_id = e.enrolled_class_id AND t.is_active
+        WHERE teaches_learner_subject(t.teacher_id, w.learner_id, w.subject_id)
+    UNION SELECT asm.created_by_id FROM work w JOIN assessments_submission sub ON sub.student_id = w.learner_id
+        JOIN assessments_assessment asm ON asm.id = sub.assessment_id
+        JOIN curriculum_topic tp ON tp.id = asm.topic_id AND tp.subject_id = w.subject_id AND tp.class_level_id = w.class_level_id
+        WHERE NOT EXISTS (SELECT 1 FROM institutions_institutionmembership m WHERE m.user_id = w.learner_id AND m.status = 'active')
+)
+SELECT u.id FROM accounts_user u
+WHERE u.is_active AND (u.id IN (SELECT id FROM setter)
+                       OR (NOT EXISTS (SELECT 1 FROM setter) AND u.id IN (SELECT id FROM teachers)))
+ORDER BY u.id
+`
+
+// Who is told that an activity's work is handed in: the teacher who set it while they work at its school, else the
+// learner's own teachers of its subject. An independent learner's goes to the teachers who set them work in it.
+func (q *Queries) WorkMarkers(ctx context.Context, attempt int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, workMarkers, attempt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const workSetDetails = `-- name: WorkSetDetails :one
 
-SELECT a.title, a.due_at, COALESCE(u.full_name, '')::text AS teacher
+SELECT a.title, a.due_at, a.opens_at, COALESCE(u.full_name, '')::text AS teacher
 FROM assessments_assessment a LEFT JOIN accounts_user u ON u.id = a.created_by_id
 WHERE a.id = $1
 `
@@ -105,6 +577,7 @@ WHERE a.id = $1
 type WorkSetDetailsRow struct {
 	Title   string
 	DueAt   pgtype.Timestamptz
+	OpensAt pgtype.Timestamptz
 	Teacher string
 }
 
@@ -112,6 +585,11 @@ type WorkSetDetailsRow struct {
 func (q *Queries) WorkSetDetails(ctx context.Context, id int64) (WorkSetDetailsRow, error) {
 	row := q.db.QueryRow(ctx, workSetDetails, id)
 	var i WorkSetDetailsRow
-	err := row.Scan(&i.Title, &i.DueAt, &i.Teacher)
+	err := row.Scan(
+		&i.Title,
+		&i.DueAt,
+		&i.OpensAt,
+		&i.Teacher,
+	)
 	return i, err
 }

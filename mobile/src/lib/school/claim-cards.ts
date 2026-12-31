@@ -15,7 +15,7 @@ export function qrSvg(text: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="${Maple.white}"/><path fill="${Maple.navyDeep}" d="${d}"/></svg>`;
 }
 
-const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const STYLE = `body{font-family:Arial,Helvetica,sans-serif;color:${Maple.navy};margin:24px}
 h1{font-size:18px;margin:0 0 4px}p.lead{font-size:12px;color:${Maple.muted};margin:0 0 16px}
@@ -35,8 +35,8 @@ export function claimCardsHtml(cards: readonly ClaimCard[], { school, origin }: 
   const body = cards
     .map((c) => {
       const link = claimLink(c.code, origin);
-      return `<div class="card">${qrSvg(link)}<div><div class="name">${escape(c.learner)}</div><div class="meta">${escape(c.class)} · ${escape(school)}</div><div class="code">${escape(c.code)}</div><div class="meta">Use by ${monthDayYear(c.expires_at)}</div><div class="how">Scan to link your child on Maple, or type the code at ${escape(where)}.</div></div></div>`;
+      return `<div class="card">${qrSvg(link)}<div><div class="name">${escapeHtml(c.learner)}</div><div class="meta">${escapeHtml(c.class)} · ${escapeHtml(school)}</div><div class="code">${escapeHtml(c.code)}</div><div class="meta">Use by ${monthDayYear(c.expires_at)}</div><div class="how">Scan to link your child on Maple, or type the code at ${escapeHtml(where)}.</div></div></div>`;
     })
     .join('');
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Parent Claim cards · ${escape(school)}</title><style>${STYLE}</style></head><body><h1>Parent Claim cards</h1><p class="lead">${escape(school)}: cut along the dashed lines and give each family their child's card.</p><div class="cards">${body}</div></body></html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Parent Claim cards · ${escapeHtml(school)}</title><style>${STYLE}</style></head><body><h1>Parent Claim cards</h1><p class="lead">${escapeHtml(school)}: cut along the dashed lines and give each family their child's card.</p><div class="cards">${body}</div></body></html>`;
 }

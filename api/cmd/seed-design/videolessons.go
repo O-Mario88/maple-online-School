@@ -224,7 +224,7 @@ func storeVideoLessons(ctx context.Context, tx pgx.Tx, h videoHubSeed, learnerEm
 		topic, ok := topics[key]
 		if !ok {
 			var err error
-			if topic, err = videoTopic(ctx, tx, class, l.topic); err != nil {
+			if topic, err = sampleTopic(ctx, tx, class.level, class.subject, l.topic); err != nil {
 				return err
 			}
 			topics[key] = topic
@@ -286,22 +286,6 @@ func learnerSubjectClass(ctx context.Context, tx pgx.Tx, learner int64, subject 
 		return c, fmt.Errorf("the design learner's %s class (the learner home's seed makes it): %w", subject, err)
 	}
 	return c, nil
-}
-
-// videoTopic is the subject's curriculum topic of that name at the class's level, added after its others when missing.
-func videoTopic(ctx context.Context, tx pgx.Tx, c videoClass, name string) (int64, error) {
-	var id int64
-	err := tx.QueryRow(ctx, `SELECT id FROM curriculum_topic WHERE name = $1 AND subject_id = $2 AND class_level_id = $3 ORDER BY id LIMIT 1`,
-		name, c.subject, c.level).Scan(&id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		err = tx.QueryRow(ctx, `INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id)
-			SELECT $1, COALESCE(max("order"), 0) + 1, $3, $2 FROM curriculum_topic WHERE subject_id = $2 AND class_level_id = $3
-			RETURNING id`, name, c.subject, c.level).Scan(&id)
-	}
-	if err != nil {
-		return 0, fmt.Errorf("the topic %s: %w", name, err)
-	}
-	return id, nil
 }
 
 func storeVideoLesson(ctx context.Context, tx pgx.Tx, learner, class, topic int64, uploader *int64, l videoLessonSeed) (int64, error) {

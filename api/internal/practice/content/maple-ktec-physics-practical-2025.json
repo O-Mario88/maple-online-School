@@ -10,6 +10,8 @@
  "paper": "Paper 3",
  "minutes": 25,
  "sub": "Maple practice questions based on the Kampala Teachers Education Consultancy 2025 mock Physics Practical (535/3). Not a UNEB paper.",
+ "source": "Questions written by Maple, based on the Kampala Teachers Education Consultancy 2025 mock Physics Practical (535/3).",
+ "permitted_use": "maple_original",
  "questions": [
   {
    "n": 1,
@@ -47,6 +49,10 @@
    "topic": {
     "title": "Planning an experiment",
     "meta": "Physics · Practical skills"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Measurements in Physics"
    }
   },
   {
@@ -81,6 +87,10 @@
    "topic": {
     "title": "Hooke's law",
     "meta": "Physics · Practical skills"
+   },
+   "curriculum_topic": {
+    "class": "S2",
+    "name": "Mechanical Properties of Materials; Hooke's Law"
    }
   },
   {
@@ -115,6 +125,10 @@
    "topic": {
     "title": "Hooke's law",
     "meta": "Physics · Practical skills"
+   },
+   "curriculum_topic": {
+    "class": "S2",
+    "name": "Mechanical Properties of Materials; Hooke's Law"
    }
   },
   {
@@ -153,6 +167,10 @@
    "topic": {
     "title": "Drawing conclusions",
     "meta": "Physics · Practical skills"
+   },
+   "curriculum_topic": {
+    "class": "S2",
+    "name": "Mechanical Properties of Materials; Hooke's Law"
    }
   },
   {
@@ -187,6 +205,10 @@
    "topic": {
     "title": "Errors and their mitigation",
     "meta": "Physics · Practical skills"
+   },
+   "curriculum_topic": {
+    "class": "S1",
+    "name": "Measurements in Physics"
    }
   },
   {
@@ -223,6 +245,10 @@
    "topic": {
     "title": "Emf and internal resistance",
     "meta": "Physics · Practical skills"
+   },
+   "curriculum_topic": {
+    "class": "S4",
+    "name": "Introduction to Current Electricity"
    }
   },
   {
@@ -255,6 +281,10 @@
    "topic": {
     "title": "Emf and internal resistance",
     "meta": "Physics · Practical skills"
+   },
+   "curriculum_topic": {
+    "class": "S4",
+    "name": "Introduction to Current Electricity"
    }
   },
   {
@@ -289,6 +319,10 @@
    "topic": {
     "title": "Drawing conclusions",
     "meta": "Physics · Practical skills"
+   },
+   "curriculum_topic": {
+    "class": "S4",
+    "name": "Introduction to Current Electricity"
    }
   }
  ]

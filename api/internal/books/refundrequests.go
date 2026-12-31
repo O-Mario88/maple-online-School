@@ -191,6 +191,14 @@ func (h *Handler) decideRefund(w http.ResponseWriter, r *http.Request, approve b
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"transaction": out})
 }
 
+// refundMinor is what gives back amount shillings of a payment, in the money it was taken in.
+func refundMinor(m dbgen.MaplePayment, amount int64) int64 {
+	if !m.ChargedMinor.Valid || m.ChargedCurrency == ugx {
+		return amount * accessMinorPerUGX
+	}
+	return m.ChargedMinor.Int64 * amount / m.AmountUgx
+}
+
 // sendRefund sends an approved refund back through the provider that took the payment and records it.
 func (h *Handler) sendRefund(ctx context.Context, q *dbgen.Queries, payment, amount int64, reason string, approver int64) error {
 	m, err := q.LockMaplePayment(ctx, payment)
@@ -201,7 +209,7 @@ func (h *Handler) sendRefund(ctx context.Context, q *dbgen.Queries, payment, amo
 	if err != nil {
 		return err
 	}
-	ref, err := refunder.Refund(ctx, m.GatewayRef.String, amount*accessMinorPerUGX, ugx)
+	ref, err := refunder.Refund(ctx, m.GatewayRef.String, refundMinor(m, amount), m.ChargedCurrency)
 	if err != nil {
 		return refused{http.StatusBadGateway, "provider_failed", "The payment provider didn't take the refund. Try again shortly."}
 	}

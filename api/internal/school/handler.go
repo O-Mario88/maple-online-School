@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/go-chi/chi/v5"
-
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolterm"
+	"github.com/go-chi/chi/v5"
 )
 
 const (
@@ -388,6 +388,9 @@ func (h *Handler) saveRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	saved, err := h.store.SaveRegister(r.Context(), c, day, entries, v.UserID)
+	if schoolterm.Refused(w, err) {
+		return
+	}
 	switch {
 	case errors.Is(err, ErrNoTerm):
 		httpx.WriteError(w, http.StatusConflict, "no_term", "No school term covers this date. Ask a school leader to set up the term first.")

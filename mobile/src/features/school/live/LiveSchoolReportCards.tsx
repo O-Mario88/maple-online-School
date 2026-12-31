@@ -11,8 +11,9 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Button, EmptyState, ErrorText, Loading, Screen, useShell } from '@/components/ui';
 import { type Admin, ReportCardsDesk, type ReportCardsLive, ReportCardsPhone } from '@/features/school/admin/ReportCardViews';
 import { AdminDesk, AdminPhone, PageHead } from '@/features/school/kit/AdminKit';
+import { CorrectBox } from '@/features/school/report-cards/CorrectBox';
 import { MarkSheet } from '@/features/school/report-cards/MarkSheet';
-import { type PageQuery, useReportCard, useReportCardsActions, useReportCardsPage } from '@/features/school/report-cards/report-cards-api';
+import { type PageQuery, REOPENED, useReportCard, useReportCardsActions, useReportCardsPage } from '@/features/school/report-cards/report-cards-api';
 import {
   activityFromApi,
   cardView,
@@ -88,6 +89,7 @@ function ReportCards({ school, runsProgramme }: { school: SchoolRef; runsProgram
       choices: {
         year: [current?.year ?? '', (y) => go({ term: (terms.find((t) => t.year === y && t.active) ?? terms.find((t) => t.year === y))?.id }), years],
         term: [current?.term ?? '', (n) => go({ term: terms.find((t) => t.year === current?.year && t.term === n)?.id }), terms.filter((t) => t.year === current?.year).map((t) => t.term)],
+        termOfAny: [termLabel(p.term), (n) => go({ term: p.terms.find((t) => termLabel(t) === n)?.id }), p.terms.map(termLabel)],
         grade: [gradeName(cls.grade), (g) => go({ class: p.classes.find((c) => gradeName(c.grade) === g)?.id, subject: undefined }), grades],
         cls: [cls.name, (n) => go({ class: p.classes.find((c) => c.name === n)?.id, subject: undefined }), inGrade.map((c) => c.name)],
         subject: [subject?.name ?? '', (n) => go({ subject: p.subjects.find((s) => s.name === n)?.id }), p.subjects.map((s) => s.name)],
@@ -130,7 +132,7 @@ function ReportCards({ school, runsProgramme }: { school: SchoolRef; runsProgram
         void pickUpload('.csv,text/csv').then(async (file) => {
           if (!file) return;
           const r = await act.importCsv(marksAt, await file.blob.text());
-          said(r, r.data ? `${countOf(r.data.saved, `${subject?.name} mark`)} saved for ${cls.name} from ${file.name}.` : '');
+          said(r, r.data ? `${countOf(r.data.saved, `${subject?.name} mark`)} saved for ${cls.name} from ${file.name}.${r.data.reopened ? REOPENED : ''}` : '');
         });
       },
       exportCsv: () => {
@@ -176,10 +178,13 @@ function ReportCards({ school, runsProgramme }: { school: SchoolRef; runsProgram
   if (view && p) {
     const Page = wide ? ReportCardsDesk : ReportCardsPhone;
     const sheetLearner = marking !== null ? p.learners[marking] : undefined;
+    const correcting = p.can_correct && sheetLearner?.published && sheetLearner.mark !== null;
     return (
       <>
         <Page a={view.a} live={view.live} />
-        {sheetLearner && view.marksAt && p.subject ? (
+        {correcting && sheetLearner && view.marksAt && p.subject && p.term ? (
+          <CorrectBox key={sheetLearner.id} learner={sheetLearner} subject={p.subject.name} term={termLabel(p.term)} where={view.marksAt} act={act} onClose={() => setMarking(null)} />
+        ) : sheetLearner && view.marksAt && p.subject ? (
           <MarkSheet key={sheetLearner.id} learner={sheetLearner} subject={p.subject.name} where={view.marksAt} canMark={p.can_mark} act={act} onClose={() => setMarking(null)} />
         ) : null}
       </>

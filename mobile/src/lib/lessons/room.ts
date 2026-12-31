@@ -1,6 +1,9 @@
 /** When a teacher opens their own live lesson's room by its link, Maple records that they came. */
 import { api } from '@/lib/api/client';
 
+/** What a teacher is told when a class has no room to open or share. */
+export const NO_ROOM_LINK = 'This class has no room link yet. Add one in the Teaching Calendar.';
+
 const LIVE = /^live_session:(\d+)$/;
 
 /** The live lesson a calendar event stands for, or null for any other event. */

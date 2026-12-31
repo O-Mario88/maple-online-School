@@ -1,0 +1,247 @@
+# The brief's connected journey and feature matrix as cases. module | id | role | device | route | what is done | what must be true
+# Paths: H happy, A alternate, I interrupted, D denied, R recovery. Results are recorded against these ids and nothing else.
+## Journey
+J|J01a|school_admin|desktop|/admin/onboarding|Create the school and set its term|The school exists once, verified, with the term's dates
+J|J01b|school_admin|desktop|/admin/academics|Set the class, curriculum and subjects|S1 Mathematics on the NCDC curriculum is offered and the class shows it
+J|J01c|school_admin|desktop|/admin/timetable|Put the class on the timetable|The teacher's and the learner's calendars show the lesson
+J|J01d|school_admin|desktop|/admin/settings|Invite the teacher|The invited teacher joins from the email and has only this school's workspace
+J|J01e|school_admin|desktop|/admin/rosters|Enrol the learner|The learner is on the class roster once and sees the class
+J|J01f|school_admin|desktop|/admin/rosters|Issue the claim code and approve the guardian|The guardian sees this child and no other
+J|J02a|teacher|desktop|/teach/library|Publish a resource to the class|Learners of the class can open exactly this version
+J|J02b|teacher|desktop|/teach/learners|Set a precise reading task with pages and a due date|The learner is told once and the task names teacher, class, pages and date
+J|J02c|parent|desktop|/family/academics|See the support note for the task|The guardian sees what was set and the parent prompt, not the teacher's private note
+J|J03a|learner|desktop|/learn/plan|Open the task from the notification|The right book opens at the set page
+J|J03b|learner|desktop|/learn/library/:id|Read and bookmark|History and bookmark are kept on the server
+J|J03c|learner|phone|/learn/library/:id|Resume on a second device|It opens at the same page with the bookmark
+J|J03d|learner|desktop|/learn/progress|Compare mastery before and after reading|Assessed mastery has not moved
+J|J04a|learner|desktop|/learn/subjects/:key|Try practice with a known error|Marks equal the hand calculation and the wrong outcome is named
+J|J04b|learner|desktop|/learn/paper|Answer a past-paper question with a known error|Score equals the hand calculation; the solution follows the policy
+J|J05a|teacher|desktop|/teach/learners|See the gap|The gap names the outcome and its evidence
+J|J05b|teacher|desktop|/teach/assignments/new|Set an assignment on the same skill|The learner of the class is told once; others are not
+J|J05c|learner|desktop|/learn/assignments/:id|Open from the notification, work offline, reconnect, submit|One submission with the offline words, in the right teacher's queue
+J|J06a|teacher|desktop|/teach/grading/:assignmentId|Return it for correction|The learner is told and sees the note; no mark is released
+J|J06b|learner|desktop|/learn/assignments/:id|Revise and resubmit|Both attempts are kept
+J|J06c|teacher|desktop|/teach/grading/:assignmentId|Mark and release|The exact grade is the same on every screen that shows it
+J|J06d|parent|desktop|/family/academics|See the released mark|The guardian sees the mark only after release
+J|J07a|teacher|desktop|/teach/squads|Hold a Study Squad session on the weak skill|The learner takes part in the squad
+J|J07b|learner|desktop|/learn/squads/:id|Do their own follow-up|The learner's own evidence is separate from the group's
+J|J08a|learner|desktop|/learn/assignments|Take a fresh reassessment|The mark is new evidence beside the old
+J|J08b|learner|desktop|/learn/progress|Reconcile Progress, Skill Tree, My Plan and readiness|All agree with the evidence, worked out by hand
+J|J08c|learner|desktop|/learn/plan|The next recommendation changes|It follows the documented policy
+J|J08d|strong_learner|desktop|/learn/plan|A strong learner is offered harder work|The next step is a challenge, not support
+J|J08e|learner|desktop|/learn/plan|Delayed review|The skill is checked again after the set number of days
+J|J09a|school_admin|desktop|/admin/report-cards|Moderate, sign off twice and publish|Nobody outside staff sees the card before publication
+J|J09b|parent|desktop|/family/academics|Open the published card|Teacher, school, learner and guardian read the same marks
+J|J09c|school_admin|desktop|/admin/report-cards|Correct a published mark|A new edition with a reason; the old one says replaced; parents are told once
+J|J10a|independent_learner|desktop|/learn/subjects|Repeat the learning steps without a school|Practice, reading, plan and progress work and no school feature shows
+J|J10b|dual_learner|desktop|/learn/home|Switch between personal and school work|Each context shows its own work only
+J|J10c|school_admin|desktop|/admin/rosters|Withdraw the enrolment|School records close; personal history stays
+J|J10d|school_admin|desktop|/admin/rosters|Revoke the guardian|Old links, caches and downloads no longer open
+## Authentication and home
+AUTH|AUTH01|visitor|desktop|/sign-up|Sign up as an adult learner|An account, one email, no access before verification
+AUTH|AUTH02|visitor|desktop|/sign-up|Sign up as a learner under 18|Everything waits for the guardian
+AUTH|AUTH03|visitor|desktop|/guardian-consent|Guardian agrees|Access opens; the choice is recorded
+AUTH|AUTH04|visitor|desktop|/sign-up|Missing, invalid, short, duplicate and spaced values|Each error is beside its field and what was typed is kept
+AUTH|AUTH05|visitor|desktop|/activate|A used, wrong and expired link|A clear refusal and a way to ask again
+AUTH|AUTH06|visitor|desktop|/sign-in|Wrong password, unknown email|The same words for both
+AUTH|AUTH07|visitor|desktop|/forgot-password|Reset the password|The old password and old sessions stop
+AUTH|AUTH08|new_learner|desktop|/get-started|Choose curriculum, class and subjects|Subjects and home follow the choice
+AUTH|AUTH09|learner|desktop|/|Session expires during work|Work is kept and the person signs in again to the same place
+AUTH|AUTH10|learner|desktop|/|Each home card, deadline and Continue Learning|Each opens the record it names
+AUTH|AUTH11|learner|desktop|/sign-in|Open a deep link signed out|After sign-in the linked page opens
+AUTH|AUTH12|learner|desktop|/|Sign out, then Back|Nothing of the account shows
+AUTH|AUTH13|visitor|desktop|/qr-login|Sign in by phone code|Only the approved computer signs in
+## Subjects and courses
+SUBJ|SUBJ01|learner|desktop|/learn/subjects|The list of subjects|Exactly the learner's classes and set-up, with right counts
+SUBJ|SUBJ02|learner|desktop|/learn/subjects/:key|Each tab|Each lists the subject's own records
+SUBJ|SUBJ03|learner|desktop|/learn/subjects/:key|Topics in order with prerequisites|Order and count match the syllabus
+SUBJ|SUBJ04|learner|desktop|/learn/course|Next and previous|They follow the course's order and keep the return place
+SUBJ|SUBJ05|learner|desktop|/learn/subjects/:key|A subject the learner does not take|Not found, with a way back
+SUBJ|SUBJ06|no_enrolment|desktop|/learn/subjects|No class and no set-up|The page asks to set up and says so
+SUBJ|SUBJ07|learner|desktop|/learn/subjects/:key|A completed activity|It shows done and opens its result
+SUBJ|SUBJ08|learner|phone|/learn/subjects/:key|The same on a phone|Same records, no sideways scroll
+## Library
+LIB|LIB01|learner|desktop|/learn/library|Every shelf and its count|Counts equal the scoped query
+LIB|LIB02|learner|desktop|/learn/library|Carousel both ways|Each arrow moves and stops at its end
+LIB|LIB03|learner|desktop|/learn/library|View All of each shelf|Each opens that shelf's list
+LIB|LIB04|learner|desktop|/learn/library|Class, subject, topic and kind filters|Results match and the address keeps them
+LIB|LIB05|learner|desktop|/learn/library|Search, sort, clear|Results match; clear restores
+LIB|LIB06|learner|desktop|/learn/library|Paging|No repeats or gaps
+LIB|LIB07|learner|desktop|/learn/library|A missing cover and a long title|A cover stands in; the title is readable
+LIB|LIB08|expired_learner|desktop|/learn/library|Access has expired|What stays free opens; the rest explains
+LIB|LIB09|outsider|desktop|/learn/library/:id|Another school's private book|Not found, with no title shown
+LIB|LIB10|learner|desktop|/learn/library/read|Old address|It forwards to the library
+## Reader and offline
+READ|READ01|learner|desktop|/learn/library/:id|Contents, exact page, previous and next|The right page shows
+READ|READ02|learner|desktop|/learn/library/:id|Search in the book|Hits, count and marks are right
+READ|READ03|learner|desktop|/learn/library/:id|Zoom, appearance, full width|Kept while reading
+READ|READ04|learner|desktop|/learn/library/:id|Highlight, note, edit, delete|Kept after reload and on a second device
+READ|READ05|learner|desktop|/learn/library/:id|Bookmarks|Added, listed, removed
+READ|READ06|learner|desktop|/learn/library/:id|Last place|Resumes on this and another device
+READ|READ07|learner|desktop|/learn/library/:id|Finish too early|Refused with the reason
+READ|READ08|learner|native|/learn/offline|Save offline, reopen, delete, expire|The licence rules hold
+READ|READ09|learner|native|/learn/offline|Interrupted download|Nothing half-saved opens
+READ|READ10|learner|desktop|/learn/library/:id|Two devices edit a note|Both edits are kept or the clash is shown
+READ|READ11|learner|desktop|/learn/library/:id|The file itself|The bytes are the uploaded book; no address works without access
+## Publishing
+PUB|PUB01|teacher|desktop|/teach/library|Upload with title, subject, level|Kept as a draft of the teacher's own
+PUB|PUB02|teacher|desktop|/teach/library|Wrong type, empty, too big, same name|Refused or numbered, with the reason
+PUB|PUB03|teacher|desktop|/teach/library|Preview|The uploaded file shows
+PUB|PUB04|teacher|desktop|/teach/library|Send for moderation|The reviewer sees it once
+PUB|PUB05|reviewer|desktop|/library-review|Reject with a reason|The teacher is told and can correct it
+PUB|PUB06|reviewer|desktop|/library-review|Approve|It is found in search by those who may see it
+PUB|PUB07|teacher|desktop|/teach/library|Share with a class|Only that class sees it
+PUB|PUB08|teacher|desktop|/teach/library|Replace the file|A new version; learners' notes are handled as documented
+PUB|PUB09|teacher|desktop|/teach/library|Withdraw|It stops opening and the learner is told why
+PUB|PUB10|tutor|desktop|/teach/library|A tutor with no school publishes|The same without a school
+## Video and live
+VID|VID01|learner|desktop|/learn/lessons|List, filter, counts|Match the records
+VID|VID02|learner|desktop|/learn/lesson|Play, seek, speed, captions, transcript|Each works
+VID|VID03|learner|desktop|/learn/lesson|Resume and complete|The place is kept; watching gives no mastery
+VID|VID04|learner|desktop|/learn/shorts|Shorts|Play, like, save, comment
+VID|VID05|teacher|desktop|/teach/new-session|Schedule a class|It is on both calendars; learners are told once
+VID|VID06|teacher|desktop|/teach/host|Move it|Both calendars and one notice follow
+VID|VID07|teacher|desktop|/teach/host|Cancel it|It leaves both calendars; learners are told
+VID|VID08|learner|desktop|/learn/live|Join, drop, join again|Attendance counts once from the first join
+VID|VID09|teacher|desktop|/teach/host|End it|Attendance is recorded and can be corrected
+VID|VID10|teacher|desktop|/teach/course-editor|Publish the recording|Those with the class can replay it
+VID|VID11|learner|desktop|/learn/live|Microsoft Teams join|A real meeting opens
+VID|VID12|outsider|desktop|/learn/live|Join another school's class|Refused with no side effect
+## Past papers
+PP|PP01|learner|desktop|/learn/past-papers|Board, level, subject and year|Only matching papers
+PP|PP02|learner|desktop|/learn/paper|Order, figures, maths and instructions|As stored
+PP|PP03|learner|desktop|/learn/paper|Timer, expiry|It hands in at the end with what was answered
+PP|PP04|learner|desktop|/learn/paper|Flag, skip, move between questions|Kept
+PP|PP05|learner|desktop|/learn/paper|Reload and lost connection|Answers and time are kept
+PP|PP06|learner|desktop|/learn/paper|Submit, score, review|Equals the hand calculation
+PP|PP07|learner|desktop|/learn/paper|Try again|The first sitting stays first
+PP|PP08|learner|desktop|/learn/paper|A paper set as timed|Solutions wait for the due date
+PP|PP09|teacher|desktop|/teach/assignments|Mark written answers|The teacher's mark reaches the learner
+PP|PP10|learner|desktop|/learn/past-papers|Navigation owner|Past Papers stays lit
+## Assignment list
+AL|AL01|learner|desktop|/learn/assignments|All, Due soon, Offline drafts, Submitted, Marked|Each lists the right records and count
+AL|AL02|learner|desktop|/learn/assignments|Due just before and after midnight in Kampala|On the right day
+AL|AL03|learner|desktop|/learn/assignments|Scores and badges|Match the marks
+AL|AL04|learner|desktop|/learn/assignments|Project milestones and activities|They are listed and open the right record
+AL|AL05|learner|desktop|/learn/assignments/:id|Another learner's or a wrong id|Not found
+AL|AL06|no_enrolment|desktop|/learn/assignments|None|Says there are none and what to do
+AL|AL07|learner|desktop|/learn/assignments/activity/:subject/:activity|Open an activity|The right activity with its own state
+## Assignment editor
+AE|AE01|learner|desktop|/learn/assignments/:id|Instructions, scenario and attachments|As the teacher set them; files open
+AE|AE02|learner|desktop|/learn/assignments/:id|Bold, list, undo, redo, fraction, preview|Each works and is kept
+AE|AE03|learner|desktop|/learn/assignments/:id|Upload a photo and a PDF|Kept, listed, opened, removed
+AE|AE04|learner|desktop|/learn/assignments/:id|Wrong type, empty, too big|Refused with the reason
+AE|AE05|learner|phone|/learn/assignments/:id|Scan 1 to 6 pages, then a seventh|Six kept, the seventh refused
+AE|AE06|learner|phone|/learn/assignments/:id|Camera refused|It says so and offers another way
+AE|AE07|learner|desktop|/learn/assignments/:id|Record: start, pause, resume, stop at 60 seconds, play, delete|Each works
+AE|AE08|learner|desktop|/learn/assignments/:id|Microphone refused, then allowed|It says so and works on retry
+AE|AE09|learner|desktop|/learn/assignments/:id|Reopen|Words and files are as left
+AE|AE10|learner|desktop|/learn/assignments/:id|Two devices|Neither device's words are lost
+AE|AE11|learner|desktop|/learn/assignments/:id|Chat with the teacher|The message arrives and the reply comes back
+AE|AE12|learner|desktop|/learn/assignments/:id|Code, where the work allows it|Offered only then, and it runs
+## Submission and marking
+SM|SM01|learner|desktop|/learn/assignments/:id|Submit with nothing or a part missing|Blocked with what is missing
+SM|SM02|learner|desktop|/learn/assignments/:id|Submit, pressed twice|One submission and one receipt
+SM|SM03|learner|desktop|/learn/assignments/:id|Submit just before, at and after the deadline|Late is marked late by the policy
+SM|SM04|learner|desktop|/learn/assignments/:id|Interrupted upload|Nothing half-kept; it can be sent again
+SM|SM05|teacher|desktop|/teach/grading/:assignmentId|See the handed-in version|Exactly what was sent
+SM|SM06|teacher|desktop|/teach/grading/:assignmentId|Mark by the rubric|Weights and total equal the hand calculation
+SM|SM07|teacher|desktop|/teach/grading/:assignmentId|A mark over the maximum|Refused
+SM|SM08|teacher|desktop|/teach/grading/:assignmentId|Draft, finish, release|The learner sees nothing before release
+SM|SM09|teacher|desktop|/teach/grading/:assignmentId|Change a released mark|A reason is asked for and history kept
+SM|SM10|teacher|desktop|/teach/grading|Two teachers mark at once|The second is told
+SM|SM11|unassigned_teacher|desktop|/teach/grading/:assignmentId|Open another teacher's queue|Refused
+SM|SM12|teacher|desktop|/teach/grading/activity/:activity|Mark an activity by levels|Evidence at that level, once
+SM|SM13|teacher|desktop|/teach/assignments/new|The form: required, limits, spaces, long values, cancel, edit, archive|Each behaves and nothing is lost
+## Feedback
+FB|FB01|learner|desktop|/learn/assignments/:id/feedback|Every tab|Each shows this work's record
+FB|FB02|learner|desktop|/learn/assignments/:id/feedback|Marks on each page, zoom, full screen|Where the teacher put them
+FB|FB03|learner|desktop|/learn/assignments/:id/feedback|PDF|The same marks as the page
+FB|FB04|learner|desktop|/learn/assignments/:id/feedback|Voice note seek and speed|Works
+FB|FB05|learner|desktop|/learn/assignments/:id/feedback|Video chapters, captions, transcript|Works
+FB|FB06|learner|desktop|/learn/assignments/:id/feedback|The five questions, score, retry|Scored right; the mark is unchanged
+FB|FB07|learner|desktop|/learn/assignments/:id/feedback|Ask the teacher; book tutoring|Each reaches the right place
+FB|FB08|learner|phone|/learn/assignments/:id/feedback|The same on a phone|All reachable
+FB|FB09|second_learner|desktop|/learn/assignments/:id/feedback|Another learner's feedback|Not found
+## Study Squads
+SQ|SQ01|teacher|desktop|/teach/squads|Create a squad|Only the class's learners can be chosen
+SQ|SQ02|teacher|desktop|/teach/squads|Invite a learner|A control exists and the learner is told
+SQ|SQ03|learner|desktop|/learn/squads|Accept, decline|Each is kept; declining costs nothing
+SQ|SQ04|learner|desktop|/learn/squads|Discover and join|Only their class's squads; full ones refuse
+SQ|SQ05|learner|desktop|/learn/squads/:id|Leave|A control exists and history stays
+SQ|SQ06|teacher|desktop|/teach/squads|Remove a member|Their old link stops
+SQ|SQ07|teacher|desktop|/teach/squads|Hand the lead to another|Supported or refused clearly
+SQ|SQ08|learner|desktop|/learn/squads/:id|Write in the chat, react, report|Seen by the squad; the report reaches the teacher
+SQ|SQ09|teacher|desktop|/teach/squads|Moderate|A held message shows only after approval
+SQ|SQ10|learner|desktop|/learn/squads/:id|Resources and unread counts|Right records and count
+SQ|SQ11|teacher|desktop|/teach/squads|Plan and hold a session|A control exists; attendance is kept
+SQ|SQ12|learner|desktop|/learn/squads/:id|Individual marks|Nobody's marks show to a peer
+SQ|SQ13|outsider|desktop|/learn/squads/:id|Open a squad of another class|Not found
+## Projects and practicals
+PJ|PJ01|teacher|desktop|/teach/assignments/new|Create a project with milestones and teams|Learners see it once
+PJ|PJ02|learner|desktop|/learn/subjects/:key|Plan, milestone, evidence|Kept and seen by the teacher
+PJ|PJ03|learner|desktop|/learn/subjects/:key|A teammate saves at the same time|Nothing is lost
+PJ|PJ04|learner|desktop|/learn/subjects/:key|Final report, defence|Handed in once
+PJ|PJ05|teacher|desktop|/teach/grading|Review, return, mark|Team mark once, own marks apart
+PJ|PJ06|teacher|desktop|/teach/grading|Verify a practical|Counts only when supervised
+PJ|PJ07|learner|desktop|/learn/projects|The board|Lists their projects and opens each
+PJ|PJ08|learner|desktop|/learn/passport|Portfolio|Holds the assessed work
+PJ|PJ09|school_admin|desktop|/admin/school-profile|Showcase: approve and withdraw|Needs consent; withdrawal hides it
+## Progress and recommendations
+PR|PR01|learner|desktop|/learn/progress|Topic and subject figures|Equal the hand calculation from the evidence
+PR|PR02|learner|desktop|/learn/plan|Set and change goals and schedule|Kept and used
+PR|PR03|learner|desktop|/learn/progress|Missing evidence|Said, not shown as zero
+PR|PR04|learner|desktop|/learn/progress|Reading, watching, squads and a parent's tick|None changes mastery
+PR|PR05|teacher|desktop|/teach/learners|Override or correct|The learner's figures follow, with history
+PR|PR06|learner|desktop|/learn/progress|Analytics stopped, then started|Marks are kept and reach the tree
+PR|PR07|learner|desktop|/learn/progress|A late mark|It counts from its own date
+PR|PR08|learner|desktop|/learn/plan|The resource does not open|Another way is offered
+PR|PR09|learner|desktop|/learn/passport|Achievements|Match what was earned
+PR|PR10|learner|desktop|/learn/home|No AI for learners|No page or answer offers it
+## Parent and teacher
+PT|PT01|parent_two|desktop|/|Switch between two children|Every page follows the chosen child
+PT|PT02|parent|desktop|/digest|The digest|Same figures as Progress
+PT|PT03|parent|desktop|/messages|Write to a teacher and get a reply|Both see it once
+PT|PT04|parent|desktop|/family/approvals|Approve and refuse a request|Kept and followed
+PT|PT05|parent|desktop|/family/attendance|Excuse an absence|Reaches the class teacher
+PT|PT06|teacher|desktop|/teach/learners|Heatmap and gaps|Match the evidence
+PT|PT07|teacher|desktop|/teach/learners|Set a group intervention and follow it up|Reaches each learner once
+PT|PT08|revoked_parent|desktop|/family/academics|A parent whose link ended|Nothing of the child, by page, link or file
+PT|PT09|parent|desktop|/family/academics|Another family's child by address|Refused
+PT|PT10|parent|desktop|/family/settings|Notices and permissions|Followed by the server
+PT|PT11|counsellor|desktop|/admin/counselling|A private counselling note|Only its writer reads it
+## School and reports
+SR|SR01|school_admin|desktop|/admin/timetable|Lessons, clashes, cover|Clashes refused; calendars follow
+SR|SR02|teacher|desktop|/teach/attendance|Take and correct a register|History kept; parents told once
+SR|SR03|school_admin|desktop|/admin/attendance|The day's figures|Equal the register
+SR|SR04|teacher|desktop|/teach/grading|Enter term marks|A control exists and marks start from the term's work
+SR|SR05|school_admin|desktop|/admin/report-cards|Moderation and two sign-offs|By two people; no short cut
+SR|SR06|school_admin|desktop|/admin/report-cards|Publish and download|PDF equals the page
+SR|SR07|visitor|desktop|/verify|Verify a card|Genuine, replaced and unknown each say so
+SR|SR08|school_admin|desktop|/admin/academics|Close the term|Marks lock; the next term opens
+SR|SR09|school_admin|desktop|/admin/rosters|Promote and transfer|History stays with the learner
+SR|SR10|former_learner|desktop|/learn/passport|After leaving|Their own past cards still open
+## Exam registration
+EX|EX01|learner|desktop|/learn/exams|Home and requirements|For the learner's own level
+EX|EX02|learner|desktop|/learn/exams/centres|Centres, filters|Only verified centres with a number
+EX|EX03|learner|desktop|/learn/exams/directory|Directory|Matches the centres
+EX|EX04|learner|desktop|/learn/exams/compare|Compare|The chosen centres
+EX|EX05|learner|desktop|/learn/exams/schools/:slug|A centre's page|Code, venue and capacity right
+EX|EX06|independent_learner|desktop|/learn/exams/apply|Apply with documents|Kept once with its files
+EX|EX07|parent|desktop|/family/approvals|Guardian's part|Needed before it goes on
+EX|EX08|school_admin|desktop|/admin/exam-applications|Ask for a correction; accept; full centre|Each state reaches the learner
+EX|EX09|independent_learner|desktop|/learn/exams/visit|Book the visit|A place is taken once
+EX|EX10|independent_learner|desktop|/learn/exams/pass|The pass and confirmation|Only after confirmation
+EX|EX11|independent_learner|desktop|/learn/exams|Cancel|The place is freed
+EX|EX12|independent_learner|desktop|/learn/subjects|Registration alone|No enrolment follows
+## Adjacent
+ADJ|ADJ01|learner|desktop|/learn/explore|Each result|Opens what it names
+ADJ|ADJ02|learner|desktop|/learn/careers|Careers to subjects|Links to real subjects
+ADJ|ADJ03|learner|desktop|/universities/:slug|University facts and application|Sources shown
+ADJ|ADJ04|learner|desktop|/learn/schools|Apply to a school|Reaches the school; the answer comes back
+ADJ|ADJ05|learner|desktop|/network|Network feed|Safe, reportable, own school's rules
+ADJ|ADJ06|learner|desktop|/learn/billing|Sandbox pay, cancel, expire, restore|Access follows each
+ADJ|ADJ07|learner|desktop|/:handle|Book tutoring in the sandbox|Once; both see it
+ADJ|ADJ08|learner|desktop|/inbox|Each notice|Opens what it names
+ADJ|ADJ09|learner|desktop|/help|Help and report a concern|Reaches support; the outcome comes back
+ADJ|ADJ10|second_school|desktop|/admin/rosters|Another school's records|Nothing readable or writable

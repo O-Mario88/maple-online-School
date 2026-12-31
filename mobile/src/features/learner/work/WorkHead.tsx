@@ -10,7 +10,7 @@ import type { IconName } from '@/lib/icons';
 import { Crumbs } from './Crumbs';
 import type { Workspace } from './useWorkspace';
 import { dueText, type PageTab, whenText } from './workspace';
-import { usePageTitle } from '@/components/ui';
+import { Badge, usePageTitle } from '@/components/ui';
 
 const TABS: readonly { key: PageTab; label: string; icon: IconName }[] = [
   { key: 'instructions', label: 'Instructions', icon: 'doc' },
@@ -34,7 +34,8 @@ function Due({ s }: { s: Workspace }) {
 
 function Progress({ s, phone }: { s: Workspace; phone: boolean }) {
   const { done, total, percent } = s.progress;
-  if (total === 0) return null;
+  // Work handed in is past its checklist: the due line says where it stands.
+  if (total === 0 || s.work.status === 'submitted' || s.work.status === 'graded') return null;
   return (
     <View style={[styles.progress, phone && styles.progressPhone]}>
       {phone ? null : <View style={styles.rule} />}
@@ -67,6 +68,7 @@ export function WorkHead({ s, tab, onTab, phone }: { s: Workspace; tab: PageTab;
             <Text style={styles.kindText}>{work.kind}</Text>
           </View>
           <Due s={s} />
+          {work.late_seconds > 0 ? <Badge label="Handed in late" tone="warning" /> : null}
         </View>
         <Progress s={s} phone={phone} />
       </View>

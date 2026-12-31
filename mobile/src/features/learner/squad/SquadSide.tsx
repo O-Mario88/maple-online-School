@@ -34,9 +34,9 @@ export function SquadSide({ room, s }: { room: Room; s: SquadState }) {
     { n: a.messages, label: 'Messages', icon: room.activityIcons.messages },
   ];
   const actions: readonly { label: string; icon: IconName; go: () => void }[] = [
-    { label: 'Start Study Session', icon: 'video', go: () => router.push('/learn/live-room') },
-    { label: 'Share Resource', icon: 'upload', go: () => s.setTab('Resources') },
-    { label: 'Create Squad Task', icon: 'check', go: () => s.setTab('Tasks') },
+    { label: 'Start Study Session', icon: 'video', go: s.startSession },
+    { label: 'Share Resource', icon: 'upload', go: s.shareResource },
+    { label: 'Create Squad Task', icon: 'check', go: s.createTask },
     ...(s.canInvite ? [{ label: 'Invite Members', icon: 'people' as const, go: () => invite(s) }] : []),
   ];
   return (

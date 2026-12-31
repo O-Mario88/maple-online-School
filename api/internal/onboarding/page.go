@@ -45,12 +45,14 @@ type School struct {
 	Name string `json:"name"`
 }
 
-// Steps says which of the four steps the school has finished.
+// Steps says which of the five steps the school has finished.
 type Steps struct {
 	Profile    bool `json:"profile"`
 	Curriculum bool `json:"curriculum"`
 	Import     bool `json:"import"`
 	Plan       bool `json:"plan"`
+	// Learners is true once a parent has been asked to pay for a learner's own plan.
+	Learners bool `json:"learners"`
 }
 
 // Profile is step one's form: the school's details and branding.
@@ -199,6 +201,11 @@ func (h *Handler) signed(id *string) *string {
 
 func loadSteps(ctx context.Context, tx pgx.Tx, school int64, p *Page) error {
 	var profile, curriculum, imported, plan *time.Time
+	var asked bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM access_pass_orders WHERE school_id = $1)`, school).Scan(&asked); err != nil {
+		return fmt.Errorf("whether parents have been asked: %w", err)
+	}
+	p.Steps.Learners = asked
 	err := tx.QueryRow(ctx, `SELECT curriculum, plan_id, profile_done_at, curriculum_done_at, import_done_at, plan_done_at
 		FROM school_onboarding WHERE school_id = $1`, school).
 		Scan(&p.Curriculum, &p.Plan, &profile, &curriculum, &imported, &plan)
@@ -208,7 +215,7 @@ func loadSteps(ctx context.Context, tx pgx.Tx, school int64, p *Page) error {
 	if err != nil {
 		return fmt.Errorf("the wizard's progress: %w", err)
 	}
-	p.Steps = Steps{Profile: profile != nil, Curriculum: curriculum != nil, Import: imported != nil, Plan: plan != nil}
+	p.Steps = Steps{Profile: profile != nil, Curriculum: curriculum != nil, Import: imported != nil, Plan: plan != nil, Learners: asked}
 	return nil
 }
 

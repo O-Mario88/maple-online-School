@@ -127,7 +127,8 @@ const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
   headTitle: { flex: 1 },
   link: { flexDirection: 'row', alignItems: 'center', gap: Space.xxs },
-  track: { height: 6, borderRadius: Radii.pill, backgroundColor: Maple.blueSelected, overflow: 'hidden' },
+  // A centred tile would shrink the bar to nothing, so it takes the tile's width itself.
+  track: { alignSelf: 'stretch', height: 6, borderRadius: Radii.pill, backgroundColor: Maple.blueSelected, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: Radii.pill },
   chip: { flexDirection: 'row', alignItems: 'center', gap: Space.xxs, paddingHorizontal: Space.xs, paddingVertical: 2, borderRadius: Radii.control },
   disc: { alignItems: 'center', justifyContent: 'center', borderRadius: Radii.pill },

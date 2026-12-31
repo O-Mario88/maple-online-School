@@ -22,10 +22,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/academic"
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 const pathPapers = "/api/v1/learner/practice-papers/"
@@ -47,12 +50,15 @@ type Summary struct {
 	Section     string `json:"section"`
 	Minutes     int    `json:"minutes"`
 	Questions   int    `json:"questions"`
-	// Marks is the paper's full marks: as the exam sets them where Maple has them, otherwise one a question.
+	// Marks is the paper's full marks: as the exam sets them where Maple has them, otherwise its questions' together.
 	Marks int `json:"marks"`
 	// Saved is whether the signed-in learner saved the paper.
 	Saved bool `json:"saved"`
 	// Label is what kind of paper its sitting is, as the curriculum review labelled the past paper.
 	Label string `json:"label"`
+	// Source is where the paper came from and PermittedUse by what right Maple holds it ("unrecorded" until written down).
+	Source       string `json:"source"`
+	PermittedUse string `json:"permitted_use"`
 }
 
 // Paper is GET /api/v1/learner/practice-papers/{id}/.
@@ -81,6 +87,12 @@ type Paper struct {
 	VideoURL     *string   `json:"video_url"`
 	// Resume is the signed-in learner's sitting left part-way, to pick up; nil when there is none.
 	Resume *Resume `json:"resume"`
+	// Set is how a teacher has said the learner is to sit it; nil where they may practise it.
+	Set *studyrecs.PaperRule `json:"set"`
+	// Label, Source and PermittedUse are what kind of paper it is and where it came from, as Summary has them.
+	Label        string `json:"label"`
+	Source       string `json:"source"`
+	PermittedUse string `json:"permitted_use"`
 }
 
 type Question struct {
@@ -91,6 +103,9 @@ type Question struct {
 	Options     []string `json:"options"`
 	Domain      string   `json:"domain"`
 	Topic       Topic    `json:"topic"`
+	// Kind is choice, answered by an option, or written, answered in the learner's own words against a marking guide.
+	Kind  string `json:"kind"`
+	Marks int    `json:"marks"`
 	// Solution is sent only once the learner has answered the question or submitted the paper; nil until then.
 	Solution *Solution `json:"solution"`
 	// key is the question's solution as stored, which the server marks from and never sends while locked.
@@ -105,6 +120,8 @@ type Solution struct {
 	Steps       []Step       `json:"steps"`
 	Scheme      Scheme       `json:"scheme"`
 	Walkthrough *Walkthrough `json:"walkthrough"`
+	// Guide is what earns each mark of a written question; empty for multiple choice.
+	Guide []setpapers.GuideLine `json:"guide"`
 }
 
 // Step is one line of the worked answer; Scheme is how the official scheme awards it; Topic is what it tests.
@@ -139,11 +156,12 @@ func AttemptTitle(exam, subject string, year int, paper string) string {
 
 type Handler struct {
 	pool        *pgxpool.Pool
+	gate        *access.Gate
 	requireUser func(http.Handler) http.Handler
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
-	return &Handler{pool: pool, requireUser: requireUser}
+	return &Handler{pool: pool, gate: access.NewGate(pool), requireUser: requireUser}
 }
 
 func (h *Handler) Mount(r chi.Router) {
@@ -161,24 +179,30 @@ var errNotFound = errors.New("practice paper not found")
 // curriculumOf is the curriculum the learner's request is for (docs/global-curriculum.md, G4): 0 while they have
 // none, which leaves only the papers for any curriculum. A curriculum they don't study is academic.ErrNotYours.
 func (h *Handler) curriculumOf(r *http.Request) (int64, error) {
+	curriculum, _, err := h.studying(r)
+	return curriculum, err
+}
+
+// studying is curriculumOf with the level of education the learner is at in it.
+func (h *Handler) studying(r *http.Request) (curriculum, level int64, err error) {
 	c, err := academic.Resolve(r.Context(), dbgen.New(h.pool), identity.UserFrom(r.Context()).ID, academic.Requested(r))
 	switch {
 	case errors.Is(err, academic.ErrChooseCurriculum):
-		return 0, nil
+		return 0, 0, nil
 	case err != nil:
-		return 0, err
+		return 0, 0, err
 	}
-	return c.Academic.CurriculumID, nil
+	return c.Academic.CurriculumID, c.Academic.EducationLevelID, nil
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
-	curriculum, err := h.curriculumOf(r)
+	curriculum, level, err := h.studying(r)
 	if err != nil {
 		academic.WriteError(w, err)
 		return
 	}
 	rows, err := dbgen.New(h.pool).PublishedPracticePapers(r.Context(), dbgen.PublishedPracticePapersParams{
-		UserID: identity.UserFrom(r.Context()).ID, CurriculumID: curriculum,
+		UserID: identity.UserFrom(r.Context()).ID, CurriculumID: curriculum, EducationLevelID: level,
 	})
 	if err != nil {
 		serverError(w, fmt.Errorf("read the practice papers: %w", err))
@@ -189,19 +213,11 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		papers = append(papers, Summary{
 			ID: p.ID, Board: p.Board, Subject: p.Subject, Year: int(p.Year), Paper: p.Paper, Exam: p.Exam,
 			SubjectName: p.SubjectName, Title: Title(p.Exam, p.SubjectName, int(p.Year), p.Paper), Section: p.Section,
-			Minutes: int(p.Minutes), Questions: int(p.Questions), Marks: marksOf(p.TotalMarks, int(p.Questions)),
-			Saved: p.Saved, Label: p.Label,
+			Minutes: int(p.Minutes), Questions: int(p.Questions), Marks: int(p.Marks),
+			Saved: p.Saved, Label: p.Label, Source: p.Source, PermittedUse: p.PermittedUse,
 		})
 	}
 	httpx.WriteJSON(w, http.StatusOK, List{Papers: papers})
-}
-
-// marksOf is a paper's full marks: the exam's where stored, otherwise one a question.
-func marksOf(total pgtype.Int4, questions int) int {
-	if total.Valid {
-		return int(total.Int32)
-	}
-	return questions
 }
 
 func (h *Handler) paper(w http.ResponseWriter, r *http.Request) {
@@ -215,12 +231,24 @@ func (h *Handler) paper(w http.ResponseWriter, r *http.Request) {
 		academic.WriteError(w, err)
 		return
 	}
-	paper, err := load(r.Context(), dbgen.New(h.pool), id, curriculum)
+	paper, err := h.theirs(r.Context(), identity.UserFrom(r.Context()).ID, id, curriculum)
+	if err == nil && !h.gate.Admit(w, r, access.KindPaper, id) {
+		return
+	}
+	if err == nil {
+		err = h.closeOver(r.Context(), identity.UserFrom(r.Context()).ID, paper)
+	}
 	if err == nil {
 		err = h.describe(r.Context(), &paper, identity.UserFrom(r.Context()).ID)
 	}
-	if err == nil && paper.Resume != nil {
-		paper.unlock(answeredIn(paper.Resume.Answers))
+	if err == nil {
+		paper.Set, err = studyrecs.PaperRuleFor(r.Context(), h.pool, identity.UserFrom(r.Context()).ID, id)
+	}
+	if paper.Set != nil && paper.Resume != nil && paper.Resume.Mode == modePractice {
+		paper.Resume = nil // practice waits until the timed sitting is done and its solutions open
+	}
+	if err == nil && paper.Resume != nil && paper.Resume.Mode == modePractice {
+		paper.unlock(answeredIn(paper.Resume.Answers, paper.Resume.Written))
 	}
 	switch {
 	case errors.Is(err, errNotFound):
@@ -232,9 +260,41 @@ func (h *Handler) paper(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// load reads a published paper of the curriculum (or for any curriculum) with its questions.
-func load(ctx context.Context, q *dbgen.Queries, id, curriculum int64) (Paper, error) {
-	p, err := q.PublishedPracticePaper(ctx, dbgen.PublishedPracticePaperParams{ID: id, CurriculumID: curriculum})
+// choices is how many of the paper's questions are multiple choice, which are the ones Maple marks and counts.
+func (p Paper) choices() int {
+	n := 0
+	for _, q := range p.Questions {
+		if q.Kind != kindWritten {
+			n++
+		}
+	}
+	return n
+}
+
+// marksEach is what each question carries, 0 where they differ.
+func (p Paper) marksEach() int {
+	each := 0
+	for i, q := range p.Questions {
+		if i > 0 && q.Marks != each {
+			return 0
+		}
+		each = q.Marks
+	}
+	return each
+}
+
+// theirs reads a paper the learner may open: a published one of their curriculum, or one a teacher set for them.
+func (h *Handler) theirs(ctx context.Context, learner, id, curriculum int64) (Paper, error) {
+	given, err := setpapers.Given(ctx, h.pool, learner, id)
+	if err != nil {
+		return Paper{}, err
+	}
+	return load(ctx, dbgen.New(h.pool), id, curriculum, given)
+}
+
+// load reads a published paper of the curriculum (or for any curriculum) with its questions; any paper once it was set.
+func load(ctx context.Context, q *dbgen.Queries, id, curriculum int64, set bool) (Paper, error) {
+	p, err := q.PublishedPracticePaper(ctx, dbgen.PublishedPracticePaperParams{ID: id, CurriculumID: curriculum, SetForThem: set})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Paper{}, errNotFound
 	}
@@ -257,9 +317,19 @@ func load(ctx context.Context, q *dbgen.Queries, id, curriculum int64) (Paper, e
 	return Paper{
 		ID: p.ID, Board: p.Board, Subject: p.Subject, Year: year, Paper: p.Paper, Exam: p.Exam,
 		SubjectName: p.SubjectName, SubjectShort: p.SubjectShort, Title: Title(p.Exam, p.SubjectName, year, p.Paper),
-		ShortTitle: Title(p.Exam, p.SubjectShort, year, p.Paper), Section: p.Section, Sub: p.Sub, Minutes: int(p.Minutes),
-		Questions: questions,
+		ShortTitle: Title(p.Exam, p.SubjectShort, year, p.Paper), Section: p.Section, Sub: subOf(p.Label, p.Sub), Minutes: int(p.Minutes),
+		Questions: questions, Label: p.Label, Source: p.Source, PermittedUse: p.PermittedUse,
 	}, nil
+}
+
+// labelSample is a paper made to show the design. It says so wherever it is named, since its name reads as an exam's.
+const labelSample = "sample"
+
+func subOf(label, sub string) string {
+	if label != labelSample {
+		return sub
+	}
+	return strings.TrimSpace("A sample paper for practice, not an official one. " + sub)
 }
 
 func questionFrom(row dbgen.PracticeQuestionsRow) (Question, error) {
@@ -275,12 +345,18 @@ func questionFrom(row dbgen.PracticeQuestionsRow) (Question, error) {
 	if err := json.Unmarshal(row.Topic, &topic); err != nil {
 		return Question{}, fmt.Errorf("question %d's topic is not valid: %w", row.N, err)
 	}
+	guide, err := setpapers.Guide(row.Guide)
+	if err != nil {
+		return Question{}, fmt.Errorf("question %d: %w", row.N, err)
+	}
 	return Question{
+		Kind: row.Kind, Marks: int(row.Marks),
 		N: int(row.N), Text: row.Text, FigureURL: figureURL(row.FigureAsset), FigureLabel: row.FigureLabel,
 		Options: orEmpty(row.Options), Domain: row.Domain, Topic: topic,
 		key: Solution{
 			Answer: int(row.Answer), Summary: row.Summary, Steps: orEmpty(steps),
 			Scheme: Scheme{Award: scheme.Award, Answer: scheme.Answer, Notes: orEmpty(scheme.Notes)},
+			Guide:  guide,
 		},
 	}, nil
 }

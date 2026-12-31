@@ -79,6 +79,15 @@ func TestALessonKeepsItsSettingsNotesBlocksAndQuestions(t *testing.T) {
 		t.Fatalf("the blocks were replaced: %v", blocks)
 	}
 
+	// A save that leaves its list out is a mistake, not an empty lesson: nothing is taken away.
+	for _, list := range []string{path + "blocks/", path + "questions/", fmt.Sprintf("%d/objectives/", c)} {
+		s.call(t, s.teacher, http.MethodPut, list, map[string]any{}, http.StatusBadRequest)
+	}
+	if kept := s.call(t, s.teacher, http.MethodGet, path, nil, http.StatusOK); len(list(t, kept["blocks"])) != 1 || len(list(t, kept["questions"])) != 2 {
+		t.Fatalf("the lesson keeps what it had: %v", kept)
+	}
+	s.call(t, s.teacher, http.MethodPut, path+"blocks/", map[string]any{"blocks": []any{}}, http.StatusOK) // taking them all out is a choice
+
 	s.call(t, s.other, http.MethodGet, path, nil, http.StatusNotFound)
 	s.call(t, s.other, http.MethodPut, path+"blocks/", map[string]any{"blocks": placeValueBlocks}, http.StatusNotFound)
 	s.call(t, s.other, http.MethodPut, path+"questions/", map[string]any{"questions": []map[string]any{}}, http.StatusNotFound)

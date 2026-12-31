@@ -12,16 +12,16 @@ import { Image } from '@/components/picture';
 import { Button, Chip, ChipRow, ErrorText, Type, useShell } from '@/components/ui';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import { Maple, Radii, Space } from '@/constants/maple';
+import { useHomeWork } from '@/features/learner/assignments/work-api';
 import { useSubjectLibrary } from '@/features/learner/subjects/subjects-api';
 import { API_URL } from '@/lib/api/client';
 import { useInbox } from '@/lib/inbox/queries';
 import { PAGE_CONTENT_MAX_WIDTH } from '@/lib/layout';
-import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/queries';
-import { studentWork } from '@/lib/learning/work';
+import { useLearnerContext } from '@/lib/learner-context';
 import { useLessons, useLiveSessions, useOpenLiveRoom } from '@/lib/lessons/queries';
 import { useMySubjectMarks } from '@/lib/reports/queries';
 
-import { type DashboardLive, dashboardFromApi, type LearnerDashboard } from './dashboard';
+import { averageName, type DashboardLive, dashboardFromApi, type LearnerDashboard } from './dashboard';
 import { go } from './DashboardKit';
 import { Hero, LiveCard, ReadingCard, RecordedCard, Stats, SubjectsCard, WorkCard } from './DashboardMain';
 import { AchievementCard, GoalCard, NoticesCard, QuickLinks, StreakCard } from './DashboardSide';
@@ -48,8 +48,8 @@ interface ViewProps {
   extra?: ReactNode;
 }
 
-function GoalSheet({ visible, current, onClose, onSave }: { visible: boolean; current: number | null; onClose: () => void; onSave: ViewProps['onSaveGoal'] }) {
-  const [picked, setPicked] = useState<number>(current ?? DEFAULT_TARGET);
+function GoalSheet({ visible, d, onClose, onSave }: { visible: boolean; d: LearnerDashboard; onClose: () => void; onSave: ViewProps['onSaveGoal'] }) {
+  const [picked, setPicked] = useState<number>(d.goal ?? DEFAULT_TARGET);
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
     setError(null);
@@ -62,7 +62,7 @@ function GoalSheet({ visible, current, onClose, onSave }: { visible: boolean; cu
   };
   return (
     <Sheet visible={visible} title="My Learning Goal" onClose={onClose}>
-      <Type role="bodySecondary">Choose the term average you are aiming for.</Type>
+      <Type role="bodySecondary">{`Choose the ${averageName(d)} you are aiming for.`}</Type>
       <ChipRow>
         {TARGETS.map((t) => (
           <Chip key={t} label={`${t}%`} selected={picked === t} onPress={() => setPicked(t)} />
@@ -145,7 +145,7 @@ export function DashboardView({ d, onJoin, onSaveGoal, problem = null, needsClas
         </View>
       ) : null}
       {wide ? <Desk d={d} onJoin={onJoin} onEdit={edit} extra={extra} /> : <Phone d={d} onJoin={onJoin} onEdit={edit} extra={extra} />}
-      {editing ? <GoalSheet visible current={d.goal} onClose={() => setEditing(false)} onSave={onSaveGoal} /> : null}
+      {editing ? <GoalSheet visible d={d} onClose={() => setEditing(false)} onSave={onSaveGoal} /> : null}
     </PageScroll>
   );
 }
@@ -174,9 +174,7 @@ export function SampleDashboard({ d }: { d: LearnerDashboard }) {
 export function LiveDashboard({ firstName }: { firstName: string }) {
   const now = useMemo(() => new Date(), []);
   const home = useLearnerHome();
-  const assignments = useAssignments();
-  const submissions = useSubmissions();
-  const grades = useGrades();
+  const work = useHomeWork();
   const sessions = useLiveSessions();
   const lessons = useLessons();
   const marks = useMySubjectMarks();
@@ -184,14 +182,16 @@ export function LiveDashboard({ firstName }: { firstName: string }) {
   const library = useSubjectLibrary();
   const room = useOpenLiveRoom();
   const target = useSetTermTarget();
+  // Lessons and live classes are always a school class's, so own study has none.
+  const own = useLearnerContext() === 'personal';
 
   const d = dashboardFromApi(
     {
       firstName,
       home: home.data,
-      work: studentWork(assignments.data ?? [], submissions.data ?? [], grades.data ?? []),
-      sessions: sessions.data ?? [],
-      lessons: lessons.data ?? [],
+      work: work.data ?? [],
+      sessions: own ? [] : (sessions.data ?? []),
+      lessons: own ? [] : (lessons.data ?? []),
       marks: marks.data ?? [],
       notices: inbox.data ?? [],
     },

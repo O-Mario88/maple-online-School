@@ -5,7 +5,7 @@
  * button and chapters open the class's recording. Without a session in the address it opens the teacher's latest class.
  */
 import { useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -17,8 +17,8 @@ import { apiLink } from '@/lib/api/api-url';
 import { API_URL } from '@/lib/api/client';
 import { saveFile } from '@/lib/files/save-file';
 
-import { useClassRegister, useRegisterActions } from './attendance-api';
-import { registerChange, registerFromApi } from './attendance-data';
+import { useClassRegister, useClassReview, useRegisterActions } from './attendance-api';
+import { registerChange, registerFromApi, reviewFromApi } from './attendance-data';
 import { ATTENDANCE_REF_WIDTH, AttendanceDesk, AttendancePhone, type RegisterLive } from './AttendanceViews';
 
 /** The session in the address, or null for the teacher's latest class. */
@@ -38,9 +38,19 @@ export function LiveAttendance() {
   const page = q.data;
   const view = useMemo(() => (page ? registerFromApi(page, base) : null), [page, base]);
   const session = page?.session;
+  // What the class left is read when a panel that shows it first opens.
+  const [reviewing, setReviewing] = useState(false);
+  const { data: left, isError: leftFailed, refetch: readAgain } = useClassReview(session?.id, reviewing);
+  const review = useMemo(
+    () => ({ data: left ? reviewFromApi(left) : undefined, failed: leftFailed, read: () => setReviewing(true), again: () => void readAgain() }),
+    [left, leftFailed, readAgain],
+  );
   const live = useMemo<RegisterLive | null>(() => {
     if (!session) return null;
     return {
+      lesson: session.lesson,
+      review,
+      addRecording: (link, seconds) => act.addRecording(session.lesson, link, seconds),
       save: (rows) => act.save(session.id, rows.map(registerChange)),
       download: async () => {
         const res = await act.report(session.id);
@@ -52,7 +62,7 @@ export function LiveAttendance() {
         if (url) void Linking.openURL(startsAt > 0 ? `${url}#t=${startsAt}` : url);
       },
     };
-  }, [session, act]);
+  }, [session, act, review]);
 
   if (view && live) {
     // Keyed by the class, so moving to another class starts its register afresh.

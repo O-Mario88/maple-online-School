@@ -121,11 +121,12 @@ export function projectStep(brief: ProjectBrief, team: ProjectTeam | null): Proj
   }
 }
 
-/** What waits for a teacher on a team: its proposal, milestones handed in, and its final report. */
+/** What waits for a teacher on a team: its proposal, milestones handed in until anyone is assessed, and its final report. */
 export function teacherTasks(team: ProjectTeam): { proposal: boolean; milestones: number[]; final: boolean } {
+  const assessed = team.status === 'completed' || team.members.some((m) => m.attempt_status === 'assessed');
   return {
     proposal: team.status === 'proposal_submitted',
-    milestones: team.work.filter((w) => w.status === 'submitted').map((w) => w.milestone_id),
+    milestones: assessed ? [] : team.work.filter((w) => w.status === 'submitted').map((w) => w.milestone_id),
     final: team.status === 'final_submitted',
   };
 }

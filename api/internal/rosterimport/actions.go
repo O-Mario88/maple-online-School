@@ -23,8 +23,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/institutions"
+	"github.com/O-Mario88/maple-online-School/api/internal/momo"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoollearners"
 )
 
 const (
@@ -314,7 +317,14 @@ func (h *Handler) importSelected(ctx context.Context, school, id int64, user ide
 	var audience string
 	// Invitation emails go once the import is saved.
 	send := func() {}
-	err := h.inTx(ctx, func(q *dbgen.Queries) error {
+	var noClass left
+	// Read before the transaction begins, so the import never holds two connections.
+	mayInvite := h.mayInvite(ctx, school, user)
+	streams, err := schoollearners.Streams(ctx, h.pool, school)
+	if err != nil {
+		return nil, fmt.Errorf("school streams: %w", err)
+	}
+	err = h.inTx(ctx, func(q *dbgen.Queries) error {
 		read, err := locked(ctx, q, school, id)
 		if err != nil {
 			return err
@@ -329,9 +339,9 @@ func (h *Handler) importSelected(ctx context.Context, school, id int64, user ide
 			}
 		}
 		if audience == AudienceStudents {
-			done, err = addLearners(ctx, q, school, read.imp.ID, ready)
+			done, noClass, err = addLearners(ctx, q, school, read.imp.ID, ready, streams)
 		} else {
-			done, send, err = h.invitePeople(ctx, q, school, user, read.imp, ready)
+			done, send, err = h.invitePeople(ctx, q, school, user, read.imp, ready, mayInvite)
 		}
 		if err != nil {
 			return err
@@ -349,7 +359,8 @@ func (h *Handler) importSelected(ctx context.Context, school, id int64, user ide
 	if skipped > 0 {
 		detail += fmt.Sprintf(" %s still need fixing first.", plural(skipped, "row"))
 	}
-	return map[string]any{"imported": done, "skipped": skipped, "detail": detail}, nil
+	detail += noClass.say(done)
+	return map[string]any{"imported": done, "skipped": skipped, "no_class": noClass.learners, "detail": detail}, nil
 }
 
 var classWords = regexp.MustCompile(`[^a-z0-9]+`)
@@ -370,18 +381,20 @@ func newLearnerEmail() (string, error) {
 	return "learner-" + hex.EncodeToString(b) + "@" + LearnerEmailDomain, nil
 }
 
-// addLearners makes each ready row the school's learner, in the class the file names when the school has one.
-func addLearners(ctx context.Context, q *dbgen.Queries, school, imp int64, ready []row) (int, error) {
+// addLearners makes each ready row the school's learner, in the class the file names when the school has one, and says
+// who is left in none.
+func addLearners(ctx context.Context, q *dbgen.Queries, school, imp int64, ready []row, streams []schoollearners.Stream) (int, left, error) {
+	var noClass left
 	if len(ready) == 0 {
-		return 0, nil
+		return 0, noClass, nil
 	}
 	country, err := q.SchoolCountry(ctx, school)
 	if err != nil {
-		return 0, fmt.Errorf("school country: %w", err)
+		return 0, noClass, fmt.Errorf("school country: %w", err)
 	}
 	classes, err := q.SchoolClassTitles(ctx, school)
 	if err != nil {
-		return 0, fmt.Errorf("school classes: %w", err)
+		return 0, noClass, fmt.Errorf("school classes: %w", err)
 	}
 	byKey := map[string]int64{}
 	for _, c := range classes {
@@ -392,18 +405,28 @@ func addLearners(ctx context.Context, q *dbgen.Queries, school, imp int64, ready
 	for _, r := range ready {
 		learner, err := addLearner(ctx, q, school, country, r.person)
 		if err != nil {
-			return 0, fmt.Errorf("row %d: %w", r.N, err)
+			return 0, noClass, fmt.Errorf("row %d: %w", r.N, err)
 		}
-		if class, ok := byKey[classKey(r.person.Class)]; ok && r.person.Class != "" {
+		into := classesFor(r.person.Class, streams, byKey)
+		if len(into) == 0 {
+			noClass.add(r.person.Class)
+		}
+		for _, class := range into {
 			if err := q.EnrolImportedLearner(ctx, dbgen.EnrolImportedLearnerParams{ClassID: class, StudentID: learner}); err != nil {
-				return 0, fmt.Errorf("enrol row %d: %w", r.N, err)
+				return 0, noClass, fmt.Errorf("enrol row %d: %w", r.N, err)
 			}
 		}
 		if err := q.MarkRosterRowImported(ctx, dbgen.MarkRosterRowImportedParams{ImportID: imp, N: r.N, PersonID: pgtype.Int8{Int64: learner, Valid: true}}); err != nil {
-			return 0, fmt.Errorf("mark row %d: %w", r.N, err)
+			return 0, noClass, fmt.Errorf("mark row %d: %w", r.N, err)
+		}
+		// A number no network answers is left out: the school adds one before it asks the parent to pay.
+		if phone, _, ok := momo.Number(country, r.person.Phone); ok {
+			if err := q.KeepParentPhone(ctx, dbgen.KeepParentPhoneParams{SchoolID: school, LearnerID: learner, Phone: phone}); err != nil {
+				return 0, noClass, fmt.Errorf("keep the parent's number of row %d: %w", r.N, err)
+			}
 		}
 	}
-	return len(ready), nil
+	return len(ready), noClass, nil
 }
 
 func addLearner(ctx context.Context, q *dbgen.Queries, school int64, country string, p Person) (int64, error) {
@@ -430,19 +453,19 @@ func addLearner(ctx context.Context, q *dbgen.Queries, school int64, country str
 
 // invitePeople invites each ready teacher or parent by email, as the school's own invitations do (only a verified
 // school and leader may), and names those new to Maple as the roster has them. The emails go when send is called.
-func (h *Handler) invitePeople(ctx context.Context, q *dbgen.Queries, school int64, user identity.User, imp dbgen.RosterImport, ready []row) (int, func(), error) {
+func (h *Handler) invitePeople(ctx context.Context, q *dbgen.Queries, school int64, user identity.User, imp dbgen.RosterImport, ready []row, allowed error) (int, func(), error) {
 	send := func() {}
 	if len(ready) == 0 {
 		return 0, send, nil
 	}
-	if err := h.mayInvite(ctx, school, user); err != nil {
-		return 0, send, err
+	if allowed != nil {
+		return 0, send, allowed
 	}
 	emails := make([]string, 0, len(ready))
 	for _, r := range ready {
 		emails = append(emails, r.person.Email)
 	}
-	invited, schoolName, err := h.schools.Invite(ctx, school, emails, inviteRoles[imp.Audience])
+	invited, schoolName, err := h.schools.InviteOn(ctx, q, school, emails, inviteRoles[imp.Audience])
 	if err != nil {
 		return 0, send, fmt.Errorf("invite: %w", err)
 	}
@@ -484,7 +507,7 @@ func (h *Handler) mayInvite(ctx context.Context, school int64, user identity.Use
 		return fmt.Errorf("check school verification: %w", err)
 	}
 	if !userOK || !schoolOK {
-		return refusal{http.StatusForbidden, "verification_required", "Only verified schools and leaders can send invitations."}
+		return refusal{http.StatusForbidden, "verification_required", institutions.CheckWaiting(userOK)}
 	}
 	return nil
 }

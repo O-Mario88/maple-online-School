@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/messages"
 )
 
 // answerIn is POST …/{id}/check/: the option the learner picked, from 0.
@@ -49,7 +50,7 @@ func (h *Handler) learnersLesson(w http.ResponseWriter, r *http.Request) (user, 
 	return user, lesson, true
 }
 
-// answer marks the learner's pick in the lesson's quick check and keeps it as their last answer.
+// answer marks the learner's pick in the lesson's quick check and keeps it as their last answer, beside whether their first was right.
 func (h *Handler) answer(w http.ResponseWriter, r *http.Request) {
 	var in answerIn
 	if err := httpx.DecodeJSON(r, &in); err != nil || in.Choice == nil {
@@ -90,7 +91,7 @@ func (h *Handler) mark(ctx context.Context, user, lesson int64, choice int) (ans
 	}
 	correct := choice == answer
 	if _, err := h.pool.Exec(ctx, `
-		INSERT INTO lesson_quick_check_answers (user_id, lesson_id, choice, correct, answered_at) VALUES ($1, $2, $3, $4, now())
+		INSERT INTO lesson_quick_check_answers (user_id, lesson_id, choice, correct, first_correct, answered_at) VALUES ($1, $2, $3, $4, $4, now())
 		ON CONFLICT (user_id, lesson_id) DO UPDATE SET choice = EXCLUDED.choice, correct = EXCLUDED.correct, answered_at = now()`,
 		user, lesson, choice, correct); err != nil {
 		return answerOut{}, false, false, fmt.Errorf("keep the quick check answer: %w", err)
@@ -125,4 +126,20 @@ func (h *Handler) keep(w http.ResponseWriter, r *http.Request, what, statement s
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// videoFault tells the class's teacher that the lesson's video won't play for the learner.
+func (h *Handler) videoFault(w http.ResponseWriter, r *http.Request) {
+	_, lesson, ok := h.learnersLesson(w, r)
+	if !ok {
+		return
+	}
+	var teacher *int64
+	var title string
+	if err := h.pool.QueryRow(r.Context(), `SELECT c.teacher_id, l.title FROM lessons_lesson l JOIN classes_class c ON c.id = l.parent_class_id
+		WHERE l.id = $1`, lesson).Scan(&teacher, &title); err != nil {
+		serverError(w, "read the lesson's teacher", err)
+		return
+	}
+	messages.TellVideoFault(w, r, h.writer, teacher, title)
 }

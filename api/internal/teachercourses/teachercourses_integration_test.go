@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/catalogue"
 	"github.com/O-Mario88/maple-online-School/api/internal/command"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/teachercourses"
@@ -27,6 +28,7 @@ func setup(t *testing.T) world {
 	w.Auth.Mount(r)
 	teachercourses.NewHandler(w.Pool, w.Auth.RequireUser).WithFiles(media.DiskBlobs{Dir: t.TempDir()}, teachercourses.FileSigner([]byte("teacher-courses-test-key-0123456789"))).Mount(r)
 	command.NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	catalogue.NewHandler(catalogue.NewPostgresStore(w.Pool)).MountLearner(r, w.Auth.RequireUser)
 	w.Router = r
 	s := world{World: w, teacher: w.Person("teacher", "", 0), other: w.Person("teacher", "", 0), learner: w.Person("student", "", 0),
 		admin: w.Person("admin", "", 0)}

@@ -305,6 +305,9 @@ func (s *seeder) seedClassRegister(pages pagesExport, appRoot, teacherEmail, pas
 			return 0, fmt.Errorf("%s's photo: %w", l.name, err)
 		}
 	}
+	if err := s.registerVideo(teacherEmail, ids); err != nil {
+		return 0, fmt.Errorf("the questions in the recording: %w", err)
+	}
 	return len(ids), nil
 }
 
@@ -495,7 +498,7 @@ func lessonAttendance(status string) string {
 	case "late":
 		return "late"
 	case "absent", "excused":
-		return "absent"
+		return status
 	default:
 		return "present"
 	}

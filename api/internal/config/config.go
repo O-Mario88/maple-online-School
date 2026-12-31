@@ -41,6 +41,10 @@ type Config struct {
 	// SquadChat opens the chat of study squads (SQUAD_CHAT_OPEN). Off by default: learners read their squad but
 	// nothing they write is stored, until the class's teacher has a screen to look after the squad on.
 	SquadChat bool
+	// MarkingAssistant is who suggests marks to teachers (AI_MARKING): "" for nobody, the default, "claude", or
+	// "stand-in", which only looks for the marking guide's figures and is for made-up work in development. Learners
+	// never use it.
+	MarkingAssistant string
 	// MediaDir is the folder uploaded images live in (profile photos, class pictures). Development
 	// defaults to .local/media; production must name a folder on a disk that persists.
 	MediaDir string
@@ -103,6 +107,7 @@ func Load() (Config, error) {
 		Finance:           Finance{WebhookSecret: []byte(os.Getenv("FINANCE_WEBHOOK_SECRET")), Sandbox: envBool("FINANCE_SANDBOX")},
 		DesignPages:       envBool("DESIGN_PAGES"),
 		SquadChat:         envBool("SQUAD_CHAT_OPEN"),
+		MarkingAssistant:  os.Getenv("AI_MARKING"),
 		MediaDir:          os.Getenv("MEDIA_DIR"),
 		IntelligenceURL:   env("INTELLIGENCE_URL", "http://localhost:8091"),
 		ArchiveDir:        os.Getenv("ARCHIVE_DIR"),
@@ -142,6 +147,10 @@ func Load() (Config, error) {
 		problems = append(problems, fmt.Errorf("MAPLE_CELL must be one of %s", strings.Join(cellmeter.Cells, ", ")))
 	}
 	problems = append(problems, teamsProblems(cfg.Teams)...)
+	problems = append(problems, assistantProblems(cfg.MarkingAssistant, os.Getenv("APP_ENV"))...)
+	if !cfg.RequireVerified && os.Getenv("APP_ENV") == "production" {
+		problems = append(problems, errors.New("REQUIRE_EMAIL_VERIFICATION must be true in production: without it anyone can sign in with an address that isn't theirs"))
+	}
 	if cfg.Finance.Sandbox && os.Getenv("APP_ENV") == "production" {
 		problems = append(problems, errors.New("FINANCE_SANDBOX can't be on in production: it confirms payments without moving money"))
 	}
@@ -291,6 +300,26 @@ func databaseName(databaseURL string) string {
 		return ""
 	}
 	return strings.TrimPrefix(u.Path, "/")
+}
+
+const (
+	// StandInAssistant is the marking assistant that asks no outside service.
+	StandInAssistant = "stand-in"
+	// ClaudeAssistant is Anthropic's Claude; markassist.NewClaude refuses to start without a key or sign-in.
+	ClaudeAssistant = "claude"
+)
+
+// assistantProblems refuses a marking assistant Maple does not have, and the stand-in on real learners' work.
+func assistantProblems(name, env string) []error {
+	switch {
+	case name == "", name == ClaudeAssistant:
+		return nil
+	case name != StandInAssistant:
+		return []error{fmt.Errorf("AI_MARKING must be %q, %q or left out", ClaudeAssistant, StandInAssistant)}
+	case env == "production":
+		return []error{errors.New("AI_MARKING can't be the stand-in in production: it understands nothing it reads")}
+	}
+	return nil
 }
 
 // teamsProblems names the Microsoft Teams settings that are missing when some of them are set.

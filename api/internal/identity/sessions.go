@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
@@ -95,6 +96,23 @@ func (s *PostgresStore) KeepSession(ctx context.Context, d DeviceSession) error 
 func (s *PostgresStore) EndSession(ctx context.Context, refreshID string) error {
 	if err := s.q.EndSession(ctx, refreshID); err != nil {
 		return fmt.Errorf("end session: %w", err)
+	}
+	return nil
+}
+
+// SignOutEverywhere stops every token a person holds: the refresh tokens of the devices Maple knows go on the revoked
+// list, and any token issued until now is refused.
+func SignOutEverywhere(ctx context.Context, tx pgx.Tx, userID int64) error {
+	for _, step := range []struct{ what, sql string }{
+		{"revoke tokens", `INSERT INTO identity_revoked_tokens (token_id, user_id, expires_at)
+			SELECT refresh_id, user_id, expires_at FROM identity_sessions WHERE user_id = $1 AND ended_at IS NULL
+			ON CONFLICT (token_id) DO NOTHING`},
+		{"end sessions", `UPDATE identity_sessions SET ended_at = now() WHERE user_id = $1 AND ended_at IS NULL`},
+		{"refuse older tokens", `UPDATE accounts_user SET tokens_from = now() WHERE id = $1`},
+	} {
+		if _, err := tx.Exec(ctx, step.sql, userID); err != nil {
+			return fmt.Errorf("%s: %w", step.what, err)
+		}
 	}
 	return nil
 }

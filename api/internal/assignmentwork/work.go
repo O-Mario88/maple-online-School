@@ -12,6 +12,9 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
+	"github.com/O-Mario88/maple-online-School/api/internal/workattach"
+	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
 )
 
 const (
@@ -42,6 +45,8 @@ type Resource struct {
 	Icon   string `json:"icon"`
 	Action string `json:"action"`
 	Href   string `json:"href"`
+	// FileName is what a file is called on the learner's device; empty for a page, or a file that is a PDF.
+	FileName string `json:"file_name"`
 }
 
 // Viva is the learner's spoken explanation: whether the teacher asked for one, and how long it may be.
@@ -82,15 +87,34 @@ type Work struct {
 	AttemptsUsed       int        `json:"attempts_used"`
 	AttemptsMax        int        `json:"attempts_max"`
 	AssessmentLabel    string     `json:"assessment_label"`
-	Weight             string     `json:"weight"`
-	Status             string     `json:"status"`
+	// Rubric is what the teacher wrote for the work; empty where it is marked by the four RACE criteria.
+	Rubric []workrubric.Line `json:"rubric"`
+	Weight string            `json:"weight"`
+	Status string            `json:"status"`
 	// Editable is false once the work is marked or its attempts are used up; Closed once its time has passed and the
 	// teacher takes nothing late.
 	Editable    bool       `json:"editable"`
 	Closed      bool       `json:"closed"`
 	ReceiptCode string     `json:"receipt_code"`
 	SubmittedAt *time.Time `json:"submitted_at"`
+	// LateSeconds is how long after it was due the work came in, 0 in time or while it is still to do.
+	LateSeconds int64      `json:"late_seconds"`
 	SavedAt     *time.Time `json:"saved_at"`
+	// Thinking is null for work that asks for no steps, such as a quick quiz.
+	Thinking *Thinking `json:"thinking"`
+	// Version names the words as they are here; a save sends it back in If-Match.
+	Version string `json:"version"`
+	// Returned is what the teacher asked to be changed, while the learner has the work back; null otherwise.
+	Returned *Returned `json:"returned"`
+	// Paper is the past paper the work is, which is sat on its own page; null for other work.
+	Paper *setpapers.Paper `json:"paper"`
+}
+
+// Returned is why a hand-in came back and when it is wanted again.
+type Returned struct {
+	Note       string    `json:"note"`
+	HandInBy   time.Time `json:"hand_in_by"`
+	ReturnedAt time.Time `json:"returned_at"`
 }
 
 func (h *Handler) getWork(w http.ResponseWriter, r *http.Request) {
@@ -115,12 +139,38 @@ func (h *Handler) read(ctx context.Context, learnerID int64, ref string) (Work, 
 	if err != nil {
 		return Work{}, err
 	}
-	rows, err := h.pool.Query(ctx, `SELECT title, meta, icon_asset, action_label, href FROM learner_assignment_resources WHERE brief_id = $1 ORDER BY sort_order, id`, id)
+	rows, err := h.pool.Query(ctx, `SELECT title, meta, icon_asset, action_label, href, '' FROM learner_assignment_resources WHERE brief_id = $1 ORDER BY sort_order, id`, id)
 	if err != nil {
 		return Work{}, fmt.Errorf("read the resources: %w", err)
 	}
 	if b.work.Resources, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Resource]); err != nil {
 		return Work{}, fmt.Errorf("read the resources: %w", err)
+	}
+	b.work.Rubric = []workrubric.Line{}
+	if b.assessment != nil {
+		if b.work.Status == statusSubmitted || b.work.Status == statusGraded {
+			if b.work.LateSeconds, err = h.lateness(ctx, *b.assessment, learnerID); err != nil {
+				return Work{}, err
+			}
+		}
+		papers, err := setpapers.Of(ctx, h.pool, []int64{*b.assessment})
+		if err != nil {
+			return Work{}, err
+		}
+		b.work.Paper = papers[*b.assessment]
+		attached, err := workattach.Of(ctx, h.pool, *b.assessment, learnerID, h.files, time.Now())
+		if err != nil {
+			return Work{}, err
+		}
+		for _, a := range attached {
+			b.work.Resources = append(b.work.Resources, Resource{Title: a.Title, Meta: a.Meta, Action: a.Action, Href: a.Href, FileName: a.FileName})
+		}
+		if b.work.Rubric, err = workrubric.Of(ctx, h.pool, *b.assessment); err != nil {
+			return Work{}, err
+		}
+		if len(b.work.Rubric) > 0 {
+			b.work.AssessmentLabel = workrubric.Label
+		}
 	}
 	c, err := h.current(ctx, h.pool, b)
 	if err != nil {
@@ -132,6 +182,9 @@ func (h *Handler) read(ctx context.Context, learnerID int64, ref string) (Work, 
 		return Work{}, err
 	}
 	b.work.Checklist = b.checklist(nil, c.voice() != nil)
+	if b.work.Version, err = b.version(); err != nil {
+		return Work{}, err
+	}
 	return b.work, nil
 }
 
@@ -142,6 +195,11 @@ type draftIn struct {
 	Code         *string         `json:"code"`
 	CodeLanguage *string         `json:"code_language"`
 	Checklist    map[string]bool `json:"checklist"`
+	// Understanding and Plan belong to work with steps; anything else refuses them.
+	Understanding *string `json:"understanding"`
+	Plan          *string `json:"plan"`
+	// read is the version of the work this device last read.
+	read string
 }
 
 func (d draftIn) check() error {
@@ -149,9 +207,10 @@ func (d draftIn) check() error {
 		text *string
 		max  int
 		what string
-	}{{d.Solution, maxSolution, "solution"}, {d.Code, maxCode, "code"}, {d.FinalAnswer, maxFinalAnswer, "final answer"}, {d.CodeLanguage, maxLanguage, "code language"}} {
+	}{{d.Solution, maxSolution, "solution"}, {d.Code, maxCode, "code"}, {d.FinalAnswer, maxFinalAnswer, "final answer"}, {d.CodeLanguage, maxLanguage, "code language"},
+		{d.Understanding, maxThought, "understanding"}, {d.Plan, maxThought, "plan"}} {
 		if f.text != nil && utf8.RuneCountInString(*f.text) > f.max {
-			return refusal{status: http.StatusBadRequest, code: "too_long", detail: fmt.Sprintf("Your %s is too long. Keep it under %d characters.", f.what, f.max)}
+			return tooLong(f.what, f.max)
 		}
 	}
 	return nil
@@ -162,6 +221,7 @@ func readDraft(r *http.Request) (draftIn, error) {
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		return in, refusal{status: http.StatusBadRequest, code: "invalid", detail: "Send the work as JSON."}
 	}
+	in.read = readVersion(r)
 	return in, in.check()
 }
 
@@ -197,12 +257,22 @@ func (h *Handler) saveWork(w http.ResponseWriter, r *http.Request) {
 		fail(w, "read the draft back", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, standing(b))
+	writeStanding(w, http.StatusOK, b)
 }
 
 // save keeps what the learner typed and ticked.
 func (h *Handler) save(ctx context.Context, tx pgx.Tx, b brief, in draftIn) error {
 	if err := b.refuses(); err != nil {
+		return err
+	}
+	if err := b.stale(in); err != nil {
+		return err
+	}
+	if b.work.Thinking == nil && (in.Understanding != nil || in.Plan != nil) {
+		return errNoSteps
+	}
+	support, err := b.pinned()
+	if err != nil {
 		return err
 	}
 	c, err := h.current(ctx, tx, b)
@@ -215,17 +285,23 @@ func (h *Handler) save(ctx context.Context, tx pgx.Tx, b brief, in draftIn) erro
 	}
 	if _, err := tx.Exec(ctx, `UPDATE learner_assignment_briefs SET editor_draft = COALESCE($2, editor_draft), final_answer = COALESCE($3, final_answer),
 			code_draft = COALESCE($4, code_draft), code_language = COALESCE($5, code_language), checklist_json = $6::jsonb,
+			understanding = COALESCE($7, understanding), plan = COALESCE($8, plan), guidance = COALESCE(guidance, $9::jsonb),
 			status = CASE WHEN status = 'assigned' THEN 'draft' ELSE status END, updated_at = now() WHERE id = $1`,
-		b.id, in.Solution, in.FinalAnswer, in.Code, in.CodeLanguage, string(checks)); err != nil {
+		b.id, in.Solution, in.FinalAnswer, in.Code, in.CodeLanguage, string(checks), in.Understanding, in.Plan, support); err != nil {
 		return fmt.Errorf("save the draft: %w", err)
 	}
 	return b.touch(ctx, tx)
 }
 
-// standing is where the work stands after a save or a hand-in.
-func standing(b brief) map[string]any {
-	return map[string]any{
-		"status": b.work.Status, "saved_at": b.work.SavedAt, "submitted_at": b.work.SubmittedAt, "receipt_code": b.work.ReceiptCode,
-		"attempts_used": b.work.AttemptsUsed, "attempts_max": b.work.AttemptsMax, "editable": b.work.Editable,
+// writeStanding answers a save or a hand-in with where the work stands.
+func writeStanding(w http.ResponseWriter, status int, b brief) {
+	version, err := b.version()
+	if err != nil {
+		fail(w, "read the work back", err)
+		return
 	}
+	httpx.WriteJSON(w, status, map[string]any{
+		"status": b.work.Status, "saved_at": b.work.SavedAt, "submitted_at": b.work.SubmittedAt, "receipt_code": b.work.ReceiptCode,
+		"attempts_used": b.work.AttemptsUsed, "attempts_max": b.work.AttemptsMax, "editable": b.work.Editable, "version": version,
+	})
 }

@@ -5,7 +5,7 @@ import { csv } from '@/lib/files/csv';
 import { saveCsv } from '@/lib/files/save-csv';
 import { toast } from '@/lib/toast';
 
-import { type Imported, importedLine, type Structure, type StructureLive, type Writes } from './structure';
+import { type Imported, importedLine, type Structure, type StructureLive, type Writes, type TermClosing } from './structure';
 
 type Kind = keyof Writes;
 
@@ -40,6 +40,7 @@ function withTerm(s: Structure, id: number, b: Writes['term']): Structure {
     start_date: '',
     end_date: '',
     progress: 0,
+    closed: false,
     status: 'upcoming' as Structure['terms'][number]['status'],
     ...was,
     ...rest,
@@ -61,6 +62,28 @@ function withStream(s: Structure, id: number, b: Writes['stream']): Structure {
     campus: s.campuses.find((c) => c.id === merged.campus_id)?.name ?? '',
   };
   return { ...s, streams: put(s.streams, row) };
+}
+
+function withSubjectClass(s: Structure, id: number, b: Writes['subjectClass']): Structure {
+  const teacher = s.teachers.find((t) => t.id === b.teacher_id)?.name ?? '';
+  const was = s.subject_classes.find((c) => c.id === id);
+  if (was) return { ...s, subject_classes: put(s.subject_classes, { ...was, teacher_id: b.teacher_id, teacher }) };
+  const stream = s.streams.find((x) => x.id === b.stream_id);
+  const subject = s.subjects.find((x) => x.id === b.subject_id)?.name ?? '';
+  const row = {
+    id: nextId(s.subject_classes),
+    name: `${subject} ${stream?.name ?? ''}`,
+    level_id: stream?.level_id ?? 0,
+    stream_id: b.stream_id,
+    stream: stream?.name ?? '',
+    subject_id: b.subject_id,
+    subject,
+    teacher_id: b.teacher_id,
+    teacher,
+    curriculum: s.school.authority,
+    learners: b.all_learners ? (stream?.enrolled ?? 0) : 0,
+  };
+  return { ...s, subject_classes: put(s.subject_classes, row) };
 }
 
 function withScale(s: Structure, id: number, b: Writes['scale']): Structure {
@@ -96,7 +119,7 @@ function withSubject(s: Structure, id: number, b: Writes['subject']): Structure 
 
 /** The sample as it stands once a form is saved. */
 export function applySample<K extends Kind>(s: Structure, kind: K, id: number, body: Writes[K]): Structure {
-  const by: { [P in Kind]: (s: Structure, id: number, b: Writes[P]) => Structure } = { campus: withCampus, year: withYear, term: withTerm, stream: withStream, scale: withScale, framework: withFramework, subject: withSubject };
+  const by: { [P in Kind]: (s: Structure, id: number, b: Writes[P]) => Structure } = { campus: withCampus, year: withYear, term: withTerm, stream: withStream, subjectClass: withSubjectClass, scale: withScale, framework: withFramework, subject: withSubject };
   return by[kind](s, id, body);
 }
 
@@ -145,6 +168,11 @@ export function sampleSheet(s: Structure): (string | number)[][] {
   ];
 }
 
+function sampleClosing(s: Structure, id: number): TermClosing {
+  const name = s.terms.find((t) => t.id === id)?.name ?? '';
+  return { term_id: id, name, blocked: '', cards: { done: 3, of: 3 }, not_approved: [], unmarked: 2, registers: { done: 64, of: 64 }, next: null };
+}
+
 export function useSampleStructure(sample: Structure, rosters: Readonly<Record<number, readonly string[]>> = {}): { s: Structure; live: StructureLive } {
   const [stored, setStored] = useState(sample);
   const [year, setYear] = useState(sample.year);
@@ -163,5 +191,11 @@ export function useSampleStructure(sample: Structure, rosters: Readonly<Record<n
     return importedLine(added);
   };
   const roster = useCallback(async (stream: number) => rosters[stream] ?? [], [rosters]);
-  return { s, live: { chooseYear: setYear, save, exportSheet, exporting: false, importTemplate, roster } };
+  // The sample keeps no marks or registers, so its term is shown as finished and ready to close.
+  const closing = useCallback<StructureLive['closing']>(async (id) => sampleClosing(stored, id), [stored]);
+  const closeTerm = useCallback<StructureLive['closeTerm']>(async (id) => {
+    setStored((was) => ({ ...was, terms: was.terms.map((t) => (t.id === id ? { ...t, status: 'completed' as const, progress: 100, closed: true } : t)) }));
+    return null;
+  }, []);
+  return { s, live: { chooseYear: setYear, save, closing, closeTerm, yearMove: null, moveUp: async () => null, exportSheet, exporting: false, importTemplate, roster } };
 }

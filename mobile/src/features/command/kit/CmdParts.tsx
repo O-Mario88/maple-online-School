@@ -7,8 +7,9 @@ import { Icon } from '@/components/icon';
 import { HIDDEN } from '@/lib/hidden';
 import { Card } from '@/features/portal/PortalParts';
 import { PremiumTiles } from '@/features/portal/Premium';
-import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
+import { BLUE, BODY, LINE, MUTED, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import type { IconName } from '@/lib/icons';
+import { stepChoice } from '@/lib/next-choice';
 import { toast } from '@/lib/toast';
 import { Maple } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
@@ -33,7 +34,7 @@ export interface Kpi {
 /** A command stat card: tinted icon tile, label, big value, its change and a caption. */
 export function CmdStat({ k, style, aside, phone = false }: { k: Kpi; style?: StyleProp<ViewStyle>; aside?: ReactNode; phone?: boolean }) {
   const t = TONES[k.tone];
-  const deltaColor = k.down && !k.good ? RED : GREEN;
+  const deltaColor = k.down && !k.good ? Maple.errorText : Maple.successText;
   return (
     <View style={[styles.stat, style]} accessible accessibilityLabel={`${k.label}: ${k.value}${k.delta ? `, ${k.delta}` : ''}${k.caption ? `, ${k.caption}` : ''}`}>
       <View style={[styles.statIcon, phone && styles.statIconPhone, { backgroundColor: t.soft }]}>
@@ -215,7 +216,7 @@ export function CmdSelect({ value, options, onChange, width, label }: { value: s
   return (
     <Pressable
       style={({ hovered }) => [styles.cmdSelect, width ? { width } : null, hovered && styles.outlineHover]}
-      onPress={() => onChange(options[(options.indexOf(value) + 1) % options.length])}
+      onPress={() => stepChoice(value, options, onChange)}
       accessibilityRole="button"
       accessibilityLabel={`${label ?? 'Filter'}: ${value}. Tap to change`}>
       <Text style={styles.cmdSelectText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
@@ -229,7 +230,7 @@ export function CmdSelect({ value, options, onChange, width, label }: { value: s
 /** The page's period picker; it steps through the given ranges. */
 export function RangeBox({ value, options, onChange, width }: { value: string; options: readonly string[]; onChange: (v: string) => void; width?: number }) {
   return (
-    <Pressable style={[styles.outline, styles.range, width ? { width } : null]} onPress={() => onChange(options[(options.indexOf(value) + 1) % options.length])} accessibilityRole="button" accessibilityLabel={`Period: ${value}. Tap to change`}>
+    <Pressable style={[styles.outline, styles.range, width ? { width } : null]} onPress={() => stepChoice(value, options, onChange)} accessibilityRole="button" accessibilityLabel={`Period: ${value}. Tap to change`}>
       <Icon name="calendar" size={17} color={BLUE} />
       <Text style={[styles.outlineText, styles.flex]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
         {value}
@@ -327,7 +328,7 @@ export function CheckLine({ state, text, size = 12 }: { state: CheckState; text:
   return (
     <View style={styles.checkLine}>
       <CheckDot state={state} size={size + 2} />
-      <Text style={[styles.checkText, { fontSize: size, color: state === 'ok' ? BODY : CHECK[state].color }]} numberOfLines={1}>
+      <Text style={[styles.checkText, { fontSize: size, color: state === 'ok' ? BODY : state === 'warn' ? Maple.warningText : CHECK[state].color }]} numberOfLines={1}>
         {text}
       </Text>
     </View>
@@ -363,12 +364,12 @@ export function Sparkline({ color, values, width = 110, height = 40 }: { color: 
 
 /** "Showing 1–10 of 132 applications" and a short page strip with the last page. */
 export function PageStrip({ label, page, pages, onPage }: { label: string; page: number; pages: number; onPage: (p: number) => void }) {
-  const shown = Array.from(new Set([1, 2, 3, 4, 5, pages].filter((p) => p >= 1 && p <= pages)));
+  const shown = Array.from(new Set([1, 2, 3, 4, 5, page, pages].filter((p) => p >= 1 && p <= pages)));
   return (
     <View style={styles.pageRow}>
       <Text style={styles.pageLabel}>{label}</Text>
       <View style={styles.pages}>
-        <Pressable style={styles.pageBtn} onPress={() => onPage(Math.max(1, page - 1))} accessibilityRole="button" accessibilityLabel="Previous page">
+        <Pressable style={[styles.pageBtn, page <= 1 && styles.pageBtnOff]} onPress={() => onPage(page - 1)} disabled={page <= 1} accessibilityRole="button" accessibilityLabel="Previous page">
           <Icon name="chevronLeft" size={15} color={BODY} />
         </Pressable>
         {shown.map((p, i) => (
@@ -379,7 +380,7 @@ export function PageStrip({ label, page, pages, onPage }: { label: string; page:
             </Pressable>
           </View>
         ))}
-        <Pressable style={styles.pageBtn} onPress={() => onPage(Math.min(pages, page + 1))} accessibilityRole="button" accessibilityLabel="Next page">
+        <Pressable style={[styles.pageBtn, page >= pages && styles.pageBtnOff]} onPress={() => onPage(page + 1)} disabled={page >= pages} accessibilityRole="button" accessibilityLabel="Next page">
           <Icon name="chevronRight" size={15} color={BODY} />
         </Pressable>
       </View>
@@ -460,7 +461,7 @@ const styles = StyleSheet.create({
   statBarRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
   statBar: { flex: 1, height: 6, borderRadius: 3, backgroundColor: Maple.blueSelected, overflow: 'hidden' },
   statBarFill: { height: 6, borderRadius: 3 },
-  statBarText: { fontSize: 11.5, fontWeight: '600', color: GREEN },
+  statBarText: { fontSize: 11.5, fontWeight: '600', color: Maple.successText },
   deltaRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2 },
   delta: { fontSize: 13, fontWeight: '700' },
   caption: { marginTop: 1, fontSize: 11.5, color: BODY },
@@ -501,12 +502,13 @@ const styles = StyleSheet.create({
   checkDot: { alignItems: 'center', justifyContent: 'center' },
   checkLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   checkText: { flexShrink: 1 },
-  pageRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingTop: 4 },
+  pageRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingTop: 4 },
   pageLabel: { fontSize: 13, color: BODY },
-  pages: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pages: { flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   pageItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pageGap: { fontSize: 13, color: MUTED },
   pageBtn: { minWidth: 32, height: 32, paddingHorizontal: 6, borderRadius: 7, borderWidth: 1, borderColor: LINE, alignItems: 'center', justifyContent: 'center', backgroundColor: WHITE },
+  pageBtnOff: { opacity: 0.4 },
   pageBtnOn: { backgroundColor: BLUE, borderColor: BLUE },
   pageText: { fontSize: 13, color: NAVY },
   pageTextOn: { color: WHITE, fontWeight: '700' },

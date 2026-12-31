@@ -275,7 +275,7 @@ function SchoolExpensesView({ school, person }: { school: SchoolChoice; person: 
               {(suppliers.data ?? []).length > 0 ? (
                 <View style={styles.quickChips}>
                   {(suppliers.data ?? []).slice(0, 4).map((s) => (
-                    <Pressable key={s.id} style={styles.smallChip} onPress={() => setPayee(s.name)}>
+                    <Pressable accessibilityRole="button" key={s.id} style={styles.smallChip} onPress={() => setPayee(s.name)}>
                       <Text style={styles.smallChipText}>{s.name}</Text>
                     </Pressable>
                   ))}
@@ -299,7 +299,7 @@ function SchoolExpensesView({ school, person }: { school: SchoolChoice; person: 
               {expenseAccounts.slice(0, 8).map((a) => {
                 const on = effectiveAccount === a.code;
                 return (
-                  <Pressable key={a.code} style={[styles.chip, on && styles.chipOn]} onPress={() => setAccountCode(a.code)}>
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} key={a.code} style={[styles.chip, on && styles.chipOn]} onPress={() => setAccountCode(a.code)}>
                     <Text style={[styles.chipText, on && styles.chipTextOn]}>
                       {a.code} · {a.name}
                     </Text>
@@ -315,7 +315,7 @@ function SchoolExpensesView({ school, person }: { school: SchoolChoice; person: 
               {payingAccounts.slice(0, 6).map((a) => {
                 const on = effectivePaidFrom === a.code;
                 return (
-                  <Pressable key={a.code} style={[styles.chip, on && styles.chipOn]} onPress={() => setPaidFromCode(a.code)}>
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} key={a.code} style={[styles.chip, on && styles.chipOn]} onPress={() => setPaidFromCode(a.code)}>
                     <Text style={[styles.chipText, on && styles.chipTextOn]}>
                       {a.code} · {a.name}
                     </Text>
@@ -331,12 +331,12 @@ function SchoolExpensesView({ school, person }: { school: SchoolChoice; person: 
               {METHODS.map((m) => {
                 const on = method === m.key;
                 return (
-                  <Pressable key={m.key} style={[styles.chip, on && styles.chipOn]} onPress={() => setMethod(m.key)}>
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} key={m.key} style={[styles.chip, on && styles.chipOn]} onPress={() => setMethod(m.key)}>
                     <Text style={[styles.chipText, on && styles.chipTextOn]}>{m.label}</Text>
                   </Pressable>
                 );
               })}
-              <Pressable
+              <Pressable accessibilityRole="button" accessibilityState={{ selected: repeatMonthly }}
                 style={[styles.chip, repeatMonthly && styles.chipOn]}
                 onPress={() => setRepeatMonthly((v) => !v)}>
                 <Text style={[styles.chipText, repeatMonthly && styles.chipTextOn]}>
@@ -365,7 +365,7 @@ function SchoolExpensesView({ school, person }: { school: SchoolChoice; person: 
           {STATUS_FILTERS.map((s) => {
             const on = filter === s;
             return (
-              <Pressable key={s} style={[styles.filterPill, on && styles.filterPillOn]} onPress={() => setFilter(s)}>
+              <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} key={s} style={[styles.filterPill, on && styles.filterPillOn]} onPress={() => setFilter(s)}>
                 <Text style={[styles.filterText, on && styles.filterTextOn]}>{s}</Text>
               </Pressable>
             );

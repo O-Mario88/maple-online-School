@@ -185,7 +185,10 @@ function ActivityForm({ school, page, activity, onDone }: { school: number; page
       {matches.length > 0 ? (
         <Choices multiple>
           {matches.map((s) => (
-            <Choice key={s.id} multiple label={s.name} on={false} onPress={() => set({ patron_ids: toggle(d.patron_ids, s.id) })} />
+            <Choice key={s.id} multiple label={s.name} on={false} onPress={() => {
+              set({ patron_ids: toggle(d.patron_ids, s.id) });
+              setQuery('');
+            }} />
           ))}
         </Choices>
       ) : q ? (

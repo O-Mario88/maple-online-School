@@ -7,7 +7,7 @@
  * marking tabs on live API builds alongside the full 3-column Assignment Speed-Grader.
  */
 import { type Href, router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -35,37 +35,67 @@ import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { toast } from '@/lib/toast';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
 
+import { AttemptsCard } from './AttemptsCard';
+import { CountsTowards } from './CountsTowards';
 import { HandInWork } from './HandInWork';
-import { useSaveTeacherGrade, useTeacherGradingApi } from './grading-api';
+import { useAskForSuggestion, useKeepMark, useReturnWork, useSaveTeacherGrade, useTeacherGradingApi } from './grading-api';
 import {
   criterionMaxes,
+  earlierAnswers,
   filterQueue,
+  firstName,
   formatDueLabel,
   formatSubmittedTime,
   fromApi,
   fromMock,
   gradeBand,
   initialsOf,
-  initialRubricFor,
+  openingMark,
   QUICK_COMMENTS,
+  lateNow,
+  leftToMark,
+  levelsToSave,
+  outcomeLevels,
   rubricFor,
-  startsScored,
-  statusLabel,
+  sentMark,
+  standingLabel,
   sumRubric,
+  UNFINISHED_BAND,
   UNSCORED_BAND,
-  type GradingStatus,
+  withLearner,
   type GradingSubmission,
   type GradingViewModel,
+  type KeptMark,
   type QueueFilter,
 } from './grading-data';
+import { PaperMarking, PaperStudentView } from './PaperMarking';
+import { EarlierAnswers, ReturnBox, type ReturnRequest, WithLearnerNote } from './ReturnWork';
+import { type KeepMark, useKeptMarks } from './useKeptMarks';
 
 /** Criteria worth more than this move two marks at a time. */
 const SMALL_CRITERION = 10;
 
+/** The longest reason the server keeps. */
+const REASON_MAX = 500;
+
+interface MarkInHand {
+  /** The criteria marked so far; one left out has no mark yet. */
+  readonly rubric: Record<string, number>;
+  readonly feedback: string;
+  readonly quickSelected: Record<string, boolean>;
+  readonly reason: string;
+}
+
+const chosen = (quick: Readonly<Record<string, boolean>>): string[] => Object.keys(quick).filter((k) => quick[k]);
+
+/** An unfinished mark as it is kept: it has a score only once every criterion is marked. */
+const toKeep = ({ rubric, feedback, quickSelected, reason }: MarkInHand, finished: boolean): KeptMark => ({ score: finished ? sumRubric(rubric) : null, feedback, rubricScores: rubric, quickComments: chosen(quickSelected), reason });
+
 type MarkingTab = 'assignments' | 'activities' | 'projects';
 
-function statusTone(status: GradingStatus): 'good' | 'info' | 'warning' {
-  if (status === 'graded') return 'good';
+function statusTone({ status, kept }: Pick<GradingSubmission, 'status' | 'kept'>): 'good' | 'info' | 'warning' | 'neutral' {
+  if (status === 'returned') return 'neutral';
+  if (status === 'graded' || kept) return 'good';
   if (status === 'ai_scored') return 'info';
   return 'warning';
 }
@@ -101,7 +131,13 @@ export function LiveTeacherGradingScreen({
         : 'assignments';
 
   const query = useTeacherGradingApi(assignmentId);
+  // Opened on the work with most waiting, the page stays on it: otherwise the last mark sent would move it to other work.
+  const opened = query.data?.active_assignment?.id;
+  if (assignmentId === undefined && opened !== undefined) setPickedAssignmentId(opened);
   const saveGrade = useSaveTeacherGrade();
+  const keepMark = useKeepMark();
+  const returnWork = useReturnWork();
+  const askForSuggestion = useAskForSuggestion(query.data);
   const activityWork = useWaitingActivityWork();
   const teams = useWaitingTeams();
 
@@ -119,7 +155,7 @@ export function LiveTeacherGradingScreen({
       <PageScroll style={styles.scroll} contentContainerStyle={styles.container}>
         <MarkingTopTabs
           active={activeTab}
-          assignmentsWaiting={query.data?.counts.to_grade ?? 0}
+          assignmentsWaiting={query.data?.counts.waiting ?? 0}
           activitiesWaiting={activityWork.data?.length ?? 0}
           projectsWaiting={teams.data?.length ?? 0}
           onChange={switchTab}
@@ -183,9 +219,12 @@ export function LiveTeacherGradingScreen({
       onOpenCreate={onOpenCreate}
       busy={saveGrade.isPending}
       onSelectAssignment={(id) => setPickedAssignmentId(id)}
+      onOpenWork={askForSuggestion}
       onSaveGrade={async (submissionId, body) => {
         await saveGrade.mutateAsync({ submissionId, body });
       }}
+      onKeepMark={keepMark}
+      onReturnWork={(submissionId, request) => returnWork.mutateAsync({ submissionId, ...request })}
     />
   );
 }
@@ -238,6 +277,16 @@ export function SampleTeacherGradingScreen({
                   quickComments: body.quick_comments ?? [],
                   gradedAt: now,
                 }
+              : s,
+          ),
+        );
+      }}
+      onReturnWork={async (submissionId, { note, handInBy }) => {
+        const returnedAt = new Date().toISOString();
+        setSubmissions((prev) =>
+          prev.map((s) =>
+            s.id === submissionId
+              ? { ...s, status: 'returned', returns: [...s.returns, { id: s.returns.length + 1, note, handInBy, returnedAt, handedInAt: s.submittedAt, cameBackAt: null, answerText: s.answerText, handIn: s.handIn }] }
               : s,
           ),
         );
@@ -299,13 +348,21 @@ interface BoardProps {
   onOpenCreate?: () => void;
   busy: boolean;
   onSelectAssignment: (id: number) => void;
+  /** Told which hand-in is on the page; it may be told of the same one again. */
+  onOpenWork?: (submissionId: number) => void;
+  /** Keeps a mark the teacher hasn't finished; none in the sample. */
+  onKeepMark?: KeepMark;
+  /** Sends a hand-in back for changes. Rejects with the server's reason. */
+  onReturnWork?: (submissionId: number, request: ReturnRequest) => Promise<void>;
   onSaveGrade: (
     submissionId: number,
     body: {
       score: number;
       feedback: string;
       rubric_scores?: Record<string, number>;
+      levels?: ReturnType<typeof levelsToSave>;
       quick_comments?: string[];
+      reason?: string;
     },
   ) => Promise<void>;
 }
@@ -322,6 +379,9 @@ export function TeacherSpeedGraderBoard({
   onOpenCreate,
   busy,
   onSelectAssignment,
+  onOpenWork,
+  onKeepMark,
+  onReturnWork,
   onSaveGrade,
 }: BoardProps) {
   const { wide } = useShell();
@@ -331,21 +391,13 @@ export function TeacherSpeedGraderBoard({
   const [selectedId, setSelectedId] = useState<number | null>(initialSubmissionId ?? null);
   const [showHighlights, setShowHighlights] = useState(true);
   const [studentViewOpen, setStudentViewOpen] = useState(false);
+  const [returning, setReturning] = useState(false);
+  const [picked, setPicked] = useState<{ readonly work: number; readonly attempt: number } | null>(null);
 
   // Per-submission draft overrides (keyed by submission id; avoids setState-in-effect).
-  const [drafts, setDrafts] = useState<
-    Record<
-      number,
-      {
-        rubric: Record<string, number>;
-        feedback: string;
-        quickSelected: Record<string, boolean>;
-        /** False while the work has no score: nothing to save yet. */
-        scored: boolean;
-      }
-    >
-  >({});
+  const [drafts, setDrafts] = useState<Record<number, MarkInHand>>({});
   const [saveError, setSaveError] = useState<string | null>(null);
+  const marks = useKeptMarks(onKeepMark, (e) => setSaveError(e instanceof Error ? e.message : 'Your mark could not be kept.'));
 
   const filteredQueue = useMemo(
     () => filterQueue(vm.submissions, queueFilter, query),
@@ -360,56 +412,65 @@ export function TeacherSpeedGraderBoard({
     return filteredQueue[0] ?? vm.submissions[0] ?? null;
   }, [filteredQueue, selectedId, vm.submissions]);
 
+  /** A set past paper is marked answer by answer against its own guide, not on a rubric. */
+  const isPaper = vm.activeAssignment?.isPaper ?? false;
+  const openId = isPaper ? null : (currentSub?.id ?? null);
+  useEffect(() => {
+    if (openId !== null) onOpenWork?.(openId);
+  }, [openId, onOpenWork]);
+
   const currentIdx = useMemo(
     () => (currentSub ? vm.submissions.findIndex((s) => s.id === currentSub.id) : -1),
     [currentSub, vm.submissions],
   );
 
-  const activeDraft = useMemo(() => {
-    if (!currentSub) {
-      return {
-        rubric: {} as Record<string, number>,
-        feedback: '',
-        quickSelected: {} as Record<string, boolean>,
-        scored: false,
-      };
-    }
+  const activeDraft = useMemo<MarkInHand>(() => {
+    if (!currentSub) return { rubric: {}, feedback: '', quickSelected: {}, reason: '' };
     const existing = drafts[currentSub.id];
     if (existing) return existing;
-    const quickMap: Record<string, boolean> = {};
-    for (const q of currentSub.quickComments) quickMap[q] = true;
-    return {
-      rubric: initialRubricFor(currentSub),
-      feedback: currentSub.feedback,
-      quickSelected: quickMap,
-      scored: startsScored(currentSub),
-    };
+    const opening = openingMark(currentSub);
+    return { ...opening, quickSelected: Object.fromEntries(opening.quickComments.map((q) => [q, true])) as Record<string, boolean> };
   }, [currentSub, drafts]);
 
-  const { rubric, feedback, quickSelected, scored } = activeDraft;
+  const { rubric, feedback, quickSelected, reason } = activeDraft;
 
   const updateDraft = (
-    updater: (cur: typeof activeDraft) => typeof activeDraft,
+    updater: (cur: MarkInHand) => MarkInHand,
   ) => {
     if (!currentSub) return;
-    setDrafts((prev) => {
-      const base = prev[currentSub.id] ?? activeDraft;
-      return { ...prev, [currentSub.id]: updater(base) };
-    });
+    const next = updater(activeDraft);
+    setSaveError(null);
+    setDrafts((prev) => ({ ...prev, [currentSub.id]: next }));
+    marks.keep(currentSub.id, toKeep(next, leftToMark(criteria, maxes, next.rubric).length === 0));
   };
 
+  /** The return that has this work back with its learner: it can't be marked until they hand it in again. */
+  const back = currentSub ? withLearner(currentSub) : null;
   const maxScore = currentSub?.maxScore ?? vm.activeAssignment?.maxScore ?? 100;
   const criteria = rubricFor(currentSub);
-  const maxes = useMemo(() => criterionMaxes(maxScore, criteria), [maxScore, criteria]);
+  const maxes = criterionMaxes(maxScore, criteria);
   const totalScore = sumRubric(rubric);
-  // Work has no total and no band until it has a score: a mark is the teacher's to give.
-  const band = scored ? gradeBand(totalScore, maxScore) : UNSCORED_BAND;
-  const totalText = scored ? String(totalScore) : '–';
+  const countsTowards = outcomeLevels(criteria, rubric);
+  const left = leftToMark(criteria, maxes, rubric);
+  /** All of the work is marked, so it can go to the learner. Until then the mark is held (Edwin, 31 December 2026). */
+  const finished = left.length === 0;
+  /** The learner has a mark already: a different one goes to them only with why it changed. */
+  const sent = currentSub ? sentMark(currentSub) : null;
+  const changes = finished && sent !== null && totalScore !== sent;
+  const unexplained = changes && !reason.trim();
+  const attempt = currentSub ? (currentSub.attempts.find((a) => picked?.work === currentSub.id && a.number === picked.attempt) ?? currentSub.attempts.at(-1)) : undefined;
+  /** An attempt before the newest, open to be read; the mark is always for the newest. */
+  const earlier = attempt && attempt !== currentSub?.attempts.at(-1) ? attempt : null;
+  const begun = Object.keys(rubric).length > 0;
+  // Work has no band until all of it is marked: a mark is the teacher's to give.
+  const band = finished ? gradeBand(totalScore, maxScore, vm.bands) : begun ? UNFINISHED_BAND : UNSCORED_BAND;
+  const totalText = begun ? String(totalScore) : '–';
+  const toMark = criteria.filter((c) => maxes[c.key] > 0).length;
 
   function adjustCriterion(key: string, delta: number) {
     updateDraft((cur) => {
       const nextVal = Math.min(maxes[key], Math.max(0, (cur.rubric[key] ?? 0) + delta * (maxes[key] > SMALL_CRITERION ? 2 : 1)));
-      return { ...cur, rubric: { ...cur.rubric, [key]: nextVal }, scored: true };
+      return { ...cur, rubric: { ...cur.rubric, [key]: nextVal } };
     });
   }
 
@@ -441,36 +502,57 @@ export function TeacherSpeedGraderBoard({
     setSelectedId(vm.submissions[nextIdx].id);
   }
 
-  async function handleSave(advanceNext: boolean) {
-    if (!currentSub || !scored) return;
+  /** The next learner whose work waits for the teacher, after the one on the page. */
+  const nextToMark = () => {
+    const at = Math.max(0, currentIdx);
+    return [...vm.submissions.slice(at + 1), ...vm.submissions.slice(0, at)].find((s) => s.status !== 'graded' && s.status !== 'returned');
+  };
+
+  async function handleHold(advanceNext: boolean) {
+    if (!currentSub || back) return;
     setSaveError(null);
-    const chosenQuick = Object.entries(quickSelected)
-      .filter(([, on]) => on)
-      .map(([k]) => k);
+    if (!(await marks.keepNow(currentSub.id, toKeep(activeDraft, finished)))) return;
+    const next = advanceNext ? nextToMark() : undefined;
+    if (next) setSelectedId(next.id);
+    else setSelectedId(currentSub.id);
+    toast(`Draft kept for ${currentSub.studentName}${next ? ` · Next: ${next.studentName}` : ''}`);
+  }
+
+  async function handleSubmit(advanceNext: boolean) {
+    if (!currentSub || !finished || back || unexplained) return;
+    setSaveError(null);
+    // Work that is sent leaves the "To Grade" list; the page stays on it unless the teacher asked for the next learner.
+    setSelectedId(currentSub.id);
+    const chosenQuick = chosen(quickSelected);
     const finalFeedback =
       feedback.trim() ||
-      (chosenQuick.length > 0 ? chosenQuick.join(' ') : `Scored ${totalScore}/${maxScore} (${band.label}).`);
+      (chosenQuick.length > 0 ? chosenQuick.join(' ') : `Scored ${totalScore}/${maxScore} ${'level' in band && band.level ? ` (${band.level})` : ''}.`);
 
     try {
+      await marks.settle();
       await onSaveGrade(currentSub.id, {
         score: totalScore,
         feedback: finalFeedback,
-        rubric_scores: rubric,
+        rubric_scores: Object.fromEntries(criteria.map((c) => [c.key, rubric[c.key] ?? 0])),
+        ...(countsTowards.length > 0 ? { levels: levelsToSave(countsTowards) } : {}),
         quick_comments: chosenQuick,
+        ...(changes ? { reason: reason.trim() } : {}),
       });
+      setDrafts((prev) => (prev[currentSub.id] ? { ...prev, [currentSub.id]: { ...prev[currentSub.id], reason: '' } } : prev));
       if (advanceNext) {
-        const nextUngraded = vm.submissions.find((s) => s.id !== currentSub.id && s.status !== 'graded');
+        const nextUngraded = nextToMark();
         if (nextUngraded) {
           setSelectedId(nextUngraded.id);
-          toast(`Saved ${currentSub.studentName} (${totalScore}/${maxScore}) · Next: ${nextUngraded.studentName}`);
+          toast(`Sent to ${currentSub.studentName} (${totalScore}/${maxScore}) · Next: ${nextUngraded.studentName}`);
         } else {
-          toast(`Saved ${currentSub.studentName} (${totalScore}/${maxScore}) · Queue complete!`);
+          toast(`Sent to ${currentSub.studentName} (${totalScore}/${maxScore}) · Queue complete!`);
         }
       } else {
-        toast(`Saved ${currentSub.studentName} (${totalScore}/${maxScore}).`);
+        toast(`Sent to ${currentSub.studentName} (${totalScore}/${maxScore}).`);
       }
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Could not save grade.');
+      marks.keep(currentSub.id, toKeep(activeDraft, finished));
     }
   }
 
@@ -484,7 +566,7 @@ export function TeacherSpeedGraderBoard({
       {showModeTabs && onSwitchModeTab ? (
         <MarkingTopTabs
           active="assignments"
-          assignmentsWaiting={vm.counts.toGrade}
+          assignmentsWaiting={vm.counts.waiting ?? vm.counts.toGrade}
           activitiesWaiting={activitiesWaiting}
           projectsWaiting={projectsWaiting}
           onChange={onSwitchModeTab}
@@ -505,7 +587,7 @@ export function TeacherSpeedGraderBoard({
         <View style={styles.headerActions}>
           {vm.submissions.length > 0 ? (
             <View style={styles.stepperGroup}>
-              <Tap label="Previous student" onPress={() => stepSubmission(-1)} style={styles.stepperBtn}>
+              <Tap label="Previous student" onPress={() => stepSubmission(-1)} disabled={vm.submissions.length < 2} style={[styles.stepperBtn, vm.submissions.length < 2 && styles.stepperOff]}>
                 <Icon name="chevronLeft" size={14} color={Maple.navy} />
               </Tap>
               <View style={styles.stepperLabel}>
@@ -513,7 +595,7 @@ export function TeacherSpeedGraderBoard({
                   {currentIdx + 1} of {vm.submissions.length}
                 </Type>
               </View>
-              <Tap label="Next student" onPress={() => stepSubmission(1)} style={styles.stepperBtn}>
+              <Tap label="Next student" onPress={() => stepSubmission(1)} disabled={vm.submissions.length < 2} style={[styles.stepperBtn, vm.submissions.length < 2 && styles.stepperOff]}>
                 <Icon name="chevronRight" size={14} color={Maple.navy} />
               </Tap>
             </View>
@@ -671,7 +753,8 @@ export function TeacherSpeedGraderBoard({
                           ) : null}
                         </View>
                         <View style={styles.subBottomRow}>
-                          <Badge label={statusLabel(sub.status)} tone={statusTone(sub.status)} />
+                          <Badge label={standingLabel(sub)} tone={statusTone(sub)} />
+                          {lateNow(sub) ? <Badge label="Late" tone="warning" /> : null}
                           <Type role="meta" lines={1} style={styles.flexOne}>
                             {sub.filename || formatSubmittedTime(sub.submittedAt)}
                           </Type>
@@ -684,258 +767,310 @@ export function TeacherSpeedGraderBoard({
             </View>
           </Panel>
 
-          {/* COLUMN 2: Student Work & Worked Steps Viewer */}
-          <Panel style={styles.paperPanel}>
-            {currentSub ? (
-              <>
-                <View style={styles.paperTop}>
-                  <View style={styles.paperHead}>
-                    <View style={styles.flexOne}>
-                      <View style={styles.paperTitleRow}>
-                        <Type role="cardTitle">{currentSub.studentName}</Type>
-                        <Badge label={statusLabel(currentSub.status)} tone={statusTone(currentSub.status)} />
+          {isPaper && currentSub ? (
+            <PaperMarking key={currentSub.id} work={currentSub} onSending={() => setSelectedId(currentSub.id)} />
+          ) : (
+            <>
+              {/* COLUMN 2: Student Work & Worked Steps Viewer */}
+              <Panel style={styles.paperPanel}>
+                {currentSub ? (
+                  <>
+                    <View style={styles.paperTop}>
+                      <View style={styles.paperHead}>
+                        <View style={styles.flexOne}>
+                          <View style={styles.paperTitleRow}>
+                            <Type role="cardTitle">{currentSub.studentName}</Type>
+                            <Badge label={standingLabel(currentSub)} tone={statusTone(currentSub)} />
+                          </View>
+                          <Type role="meta">
+                            {formatSubmittedTime(currentSub.submittedAt)}
+                            {lateNow(currentSub) ? ` · ${lateNow(currentSub)} after it was due` : ''}
+                            {currentSub.filename ? ` · ${currentSub.filename}` : ''}
+                          </Type>
+                        </View>
+
+                        {onReturnWork && !back && currentSub.status !== 'graded' ? (
+                          <Tap onPress={() => setReturning(true)} style={styles.returnButton}>
+                            <Icon name="undo" size={14} color={Maple.navy} />
+                            <Text style={[TypeScale.meta, styles.returnText]}>Return for changes</Text>
+                          </Tap>
+                        ) : null}
+                        <Tap
+                          hint="Turns the rubric highlights on or off"
+                          selected={showHighlights}
+                          onPress={() => setShowHighlights((v) => !v)}
+                          style={[styles.highlightToggle, showHighlights && styles.highlightToggleOn]}>
+                          <Icon name="sparkle" size={13} color={showHighlights ? Maple.blue : Maple.muted} />
+                          <Text style={[TypeScale.meta, { color: showHighlights ? Maple.blue : Maple.muted }]}>
+                            {showHighlights ? 'Check Hints On' : 'Check Hints Off'}
+                          </Text>
+                        </Tap>
                       </View>
-                      <Type role="meta">
-                        {formatSubmittedTime(currentSub.submittedAt)}
-                        {currentSub.filename ? ` · ${currentSub.filename}` : ''}
-                      </Type>
-                    </View>
 
-                    <Tap
-                      hint="Turns the rubric highlights on or off"
-                      selected={showHighlights}
-                      onPress={() => setShowHighlights((v) => !v)}
-                      style={[styles.highlightToggle, showHighlights && styles.highlightToggleOn]}>
-                      <Icon name="sparkle" size={13} color={showHighlights ? Maple.blue : Maple.muted} />
-                      <Text style={[TypeScale.meta, { color: showHighlights ? Maple.blue : Maple.muted }]}>
-                        {showHighlights ? 'Check Hints On' : 'Check Hints Off'}
-                      </Text>
-                    </Tap>
-                  </View>
+                      {attempt ? <AttemptsCard attempts={currentSub.attempts} open={attempt} onOpen={(number) => setPicked({ work: currentSub.id, attempt: number })} /> : null}
 
-                  {vm.activeAssignment.instructions ? (
-                    <View style={styles.promptBox}>
-                      <Type role="label">Assignment Prompt</Type>
-                      <Type role="meta">{vm.activeAssignment.instructions}</Type>
-                    </View>
-                  ) : null}
+                      {vm.activeAssignment.instructions ? (
+                        <View style={styles.promptBox}>
+                          <Type role="label">Assignment Prompt</Type>
+                          <Type role="meta">{vm.activeAssignment.instructions}</Type>
+                        </View>
+                      ) : null}
 
-                  {/* Worked Steps Sheet */}
-                  {currentSub.handIn ? (
-                    <HandInWork work={currentSub.handIn} name={currentSub.studentName} />
-                  ) : currentSub.steps.length > 0 ? (
-                    <View style={styles.stepsList}>
-                      {currentSub.steps.map((st, idx) => {
-                        const needsCheck = /check|cannot|sign|error/i.test(st.highlight);
-                        return (
-                          <View key={idx} style={styles.stepCard}>
-                            <Type role="label">{st.question}</Type>
-                            <View style={styles.workingBox}>
-                              <Type role="bodySecondary">{st.working}</Type>
-                            </View>
-                            <View style={styles.answerRow}>
-                              <Type role="meta">Student answer:</Type>
-                              <Text style={[TypeScale.label, { color: Maple.navy }]}>{st.answer}</Text>
-                            </View>
-                            {showHighlights && st.highlight ? (
-                              <View
-                                style={[
-                                  styles.hintBox,
-                                  needsCheck ? styles.hintBoxWarn : styles.hintBoxGood,
-                                ]}>
-                                <Icon
-                                  name={needsCheck ? 'alert' : 'check'}
-                                  size={13}
-                                  color={needsCheck ? Maple.warningText : Maple.successText}
-                                />
-                                <Text
-                                  style={[
-                                    TypeScale.meta,
-                                    styles.flexOne,
-                                    { color: needsCheck ? Maple.warningText : Maple.successText },
-                                  ]}>
-                                  {st.highlight}
-                                </Text>
+                      {back ? <WithLearnerNote work={back} name={currentSub.studentName} /> : null}
+
+                      {/* Worked Steps Sheet */}
+                      {earlier ? (
+                        earlier.handIn ? (
+                          <HandInWork key={earlier.number} work={earlier.handIn} name={currentSub.studentName} />
+                        ) : (
+                          <Type role="body">{earlier.answerText || 'No written answer was included with this attempt.'}</Type>
+                        )
+                      ) : currentSub.handIn ? (
+                        <HandInWork work={currentSub.handIn} name={currentSub.studentName} />
+                      ) : currentSub.steps.length > 0 ? (
+                        <View style={styles.stepsList}>
+                          {currentSub.steps.map((st, idx) => {
+                            const needsCheck = /check|cannot|sign|error/i.test(st.highlight);
+                            return (
+                              <View key={idx} style={styles.stepCard}>
+                                <Type role="label">{st.question}</Type>
+                                <View style={styles.workingBox}>
+                                  <Type role="bodySecondary">{st.working}</Type>
+                                </View>
+                                <View style={styles.answerRow}>
+                                  <Type role="meta">Student answer:</Type>
+                                  <Text style={[TypeScale.label, { color: Maple.navy }]}>{st.answer}</Text>
+                                </View>
+                                {showHighlights && st.highlight ? (
+                                  <View
+                                    style={[
+                                      styles.hintBox,
+                                      needsCheck ? styles.hintBoxWarn : styles.hintBoxGood,
+                                    ]}>
+                                    <Icon
+                                      name={needsCheck ? 'alert' : 'check'}
+                                      size={13}
+                                      color={needsCheck ? Maple.warningText : Maple.successText}
+                                    />
+                                    <Text
+                                      style={[
+                                        TypeScale.meta,
+                                        styles.flexOne,
+                                        { color: needsCheck ? Maple.warningText : Maple.successText },
+                                      ]}>
+                                      {st.highlight}
+                                    </Text>
+                                  </View>
+                                ) : null}
                               </View>
-                            ) : null}
-                          </View>
-                        );
-                      })}
+                            );
+                          })}
+                        </View>
+                      ) : (
+                        <View style={styles.plainAnswerCard}>
+                          <Type role="label">Submitted Answer</Type>
+                          <Type role="body">
+                            {currentSub.answerText || 'No written answer was included with this submission.'}
+                          </Type>
+                        </View>
+                      )}
+                      {earlier ? null : <EarlierAnswers answers={earlierAnswers(currentSub)} name={currentSub.studentName} />}
                     </View>
-                  ) : (
-                    <View style={styles.plainAnswerCard}>
-                      <Type role="label">Submitted Answer</Type>
-                      <Type role="body">
-                        {currentSub.answerText || 'No written answer was included with this submission.'}
+
+                    <View style={styles.paperFooter}>
+                      <Type role="meta" lines={1} style={styles.flexOne}>
+                        Paper {currentIdx + 1} of {vm.submissions.length}
+                        {currentSub.steps.length > 0
+                          ? ` · ${currentSub.steps.length} worked step${currentSub.steps.length === 1 ? '' : 's'}`
+                          : ''}
+                        {finished ? ` · Rubric total ${totalScore}/${maxScore}` : begun ? ` · ${toMark - left.length} of ${toMark} criteria marked` : ' · Rubric total not scored yet'}
                       </Type>
-                    </View>
-                  )}
-                </View>
-
-                <View style={styles.paperFooter}>
-                  <Type role="meta" lines={1} style={styles.flexOne}>
-                    Paper {currentIdx + 1} of {vm.submissions.length}
-                    {currentSub.steps.length > 0
-                      ? ` · ${currentSub.steps.length} worked step${currentSub.steps.length === 1 ? '' : 's'}`
-                      : ''}
-                    {scored ? ` · Rubric total ${totalScore}/${maxScore}` : ' · Rubric total not scored yet'}
-                  </Type>
-                  <View style={styles.paperFooterActions}>
-                    <Button
-                      label="Previous"
-                      variant="secondary"
-                      compact
-                      onPress={() => stepSubmission(-1)}
-                    />
-                    <Button
-                      label="Next"
-                      variant="secondary"
-                      compact
-                      onPress={() => stepSubmission(1)}
-                    />
-                  </View>
-                </View>
-              </>
-            ) : null}
-          </Panel>
-
-          {/* COLUMN 3: Rubric & Rapid Feedback Studio */}
-          <Panel style={[styles.rubricPanel, wide && styles.rubricPanelWide]}>
-            {currentSub ? (
-              <>
-                <View style={styles.rubricTop}>
-                  {/* Live Score Banner */}
-                  <View style={styles.scoreHero}>
-                    <View style={styles.flexOne}>
-                      <Type role="meta">Total Score</Type>
-                      <View style={styles.scoreNumberRow}>
-                        <Type role="pageTitle" heading={false}>
-                          {totalText}
-                        </Type>
-                        <Type role="meta">/ {maxScore}</Type>
+                      <View style={styles.paperFooterActions}>
+                        <Button
+                          label="Previous"
+                          variant="secondary"
+                          compact
+                          onPress={() => stepSubmission(-1)}
+                        />
+                        <Button
+                          label="Next"
+                          variant="secondary"
+                          compact
+                          onPress={() => stepSubmission(1)}
+                        />
                       </View>
                     </View>
-                    <Badge label={band.label} tone={band.tone} />
-                  </View>
+                  </>
+                ) : null}
+              </Panel>
 
-                  {currentSub.suggestedScore !== null && currentSub.status === 'ai_scored' ? (
-                    <View style={styles.suggestedBar}>
-                      <Icon name="sparkle" size={13} color={Maple.blue} />
-                      <Type role="meta" style={styles.flexOne}>
-                        Pre-scored suggestion: {currentSub.suggestedScore}/{maxScore}. Adjust rubric below to confirm.
-                      </Type>
-                    </View>
-                  ) : null}
-
-                  {/* Rubric Criteria Steppers */}
-                  <View style={styles.rubricList}>
-                    <Type role="label">Rubric Breakdown</Type>
-                    {criteria.map((cr) => {
-                      const val = rubric[cr.key] ?? 0;
-                      const max = maxes[cr.key];
-                      const pct = max > 0 ? Math.round((val / max) * 100) : 0;
-                      return (
-                        <View key={cr.key} style={styles.criterionCard}>
-                          <View style={styles.criterionTop}>
-                            <View style={styles.flexOne}>
-                              <Type role="label">{cr.title}</Type>
-                              <Type role="meta">{cr.description}</Type>
-                            </View>
-                            <View style={styles.critStepper}>
-                              <Tap
-                                label={`Decrease ${cr.title}`}
-                                onPress={() => adjustCriterion(cr.key, -1)}
-                                style={styles.critBtn}>
-                                <Text style={[TypeScale.label, { color: Maple.navy }]}>−</Text>
-                              </Tap>
-                              <Text style={[TypeScale.label, styles.critScore, { color: Maple.navy }]}>
-                                {val}/{max}
-                              </Text>
-                              <Tap
-                                label={`Increase ${cr.title}`}
-                                onPress={() => adjustCriterion(cr.key, 1)}
-                                style={styles.critBtn}>
-                                <Text style={[TypeScale.label, { color: Maple.navy }]}>+</Text>
-                              </Tap>
-                            </View>
-                          </View>
-                          <View style={styles.barTrack}>
-                            <View
-                              style={[
-                                styles.barFill,
-                                {
-                                  width: `${pct}%`,
-                                  backgroundColor: pct >= 70 ? Maple.successText : Maple.warning,
-                                },
-                              ]}
-                            />
+              {/* COLUMN 3: Rubric & Rapid Feedback Studio */}
+              <Panel style={[styles.rubricPanel, wide && styles.rubricPanelWide]}>
+                {currentSub ? (
+                  <>
+                    <View style={styles.rubricTop}>
+                      {/* Live Score Banner */}
+                      <View style={styles.scoreHero}>
+                        <View style={styles.flexOne}>
+                          <Type role="meta">Total Score</Type>
+                          <View style={styles.scoreNumberRow}>
+                            <Type role="pageTitle" heading={false}>
+                              {totalText}
+                            </Type>
+                            <Type role="meta">/ {maxScore}</Type>
                           </View>
                         </View>
-                      );
-                    })}
-                  </View>
+                        <Badge label={band.label} tone={band.tone} />
+                      </View>
 
-                  {/* Quick Comment Chips */}
-                  <View style={styles.sectionBlock}>
-                    <Type role="label">Quick Comments</Type>
-                    <View style={styles.quickGrid}>
-                      {QUICK_COMMENTS.map((text) => {
-                        const on = Boolean(quickSelected[text]);
-                        return (
-                          <Tap
-                            key={text}
-                            label={text}
-                            selected={on}
-                            onPress={() => toggleQuickComment(text)}
-                            style={[styles.quickChip, on && styles.quickChipOn]}>
-                            <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>{text}</Text>
-                          </Tap>
-                        );
-                      })}
+                      {currentSub.suggestedScore !== null && currentSub.status === 'ai_scored' ? (
+                        <View style={styles.suggestedBar}>
+                          <Icon name="sparkle" size={13} color={Maple.blue} />
+                          <Type role="meta" style={styles.flexOne}>
+                            Pre-scored suggestion: {currentSub.suggestedScore}/{maxScore}. Adjust rubric below to confirm.
+                          </Type>
+                        </View>
+                      ) : null}
+
+                      <CountsTowards levels={countsTowards} />
+
+                      {/* Rubric Criteria Steppers */}
+                      <View style={styles.rubricList}>
+                        <Type role="label">Rubric Breakdown</Type>
+                        {criteria.map((cr) => {
+                          const val = rubric[cr.key] ?? 0;
+                          const max = maxes[cr.key];
+                          const pct = max > 0 ? Math.round((val / max) * 100) : 0;
+                          return (
+                            <View key={cr.key} style={styles.criterionCard}>
+                              <View style={styles.criterionTop}>
+                                <View style={styles.flexOne}>
+                                  <Type role="label">{cr.title}</Type>
+                                  {cr.description ? <Type role="meta">{cr.description}</Type> : null}
+                                </View>
+                                <View style={styles.critStepper}>
+                                  <Tap
+                                    label={`Decrease ${cr.title}`}
+                                    onPress={() => adjustCriterion(cr.key, -1)}
+                                    style={styles.critBtn}>
+                                    <Text style={[TypeScale.label, { color: Maple.navy }]}>−</Text>
+                                  </Tap>
+                                  <Text style={[TypeScale.label, styles.critScore, { color: Maple.navy }]}>
+                                    {rubric[cr.key] ?? '–'}/{max}
+                                  </Text>
+                                  <Tap
+                                    label={`Increase ${cr.title}`}
+                                    onPress={() => adjustCriterion(cr.key, 1)}
+                                    style={styles.critBtn}>
+                                    <Text style={[TypeScale.label, { color: Maple.navy }]}>+</Text>
+                                  </Tap>
+                                </View>
+                              </View>
+                              <View style={styles.barTrack}>
+                                <View
+                                  style={[
+                                    styles.barFill,
+                                    {
+                                      width: `${pct}%`,
+                                      backgroundColor: pct >= 70 ? Maple.successText : Maple.warning,
+                                    },
+                                  ]}
+                                />
+                              </View>
+                            </View>
+                          );
+                        })}
+                      </View>
+
+                      {/* Quick Comment Chips */}
+                      <View style={styles.sectionBlock}>
+                        <Type role="label">Quick Comments</Type>
+                        <View style={styles.quickGrid}>
+                          {QUICK_COMMENTS.map((text) => {
+                            const on = Boolean(quickSelected[text]);
+                            return (
+                              <Tap
+                                key={text}
+                                label={text}
+                                selected={on}
+                                onPress={() => toggleQuickComment(text)}
+                                style={[styles.quickChip, on && styles.quickChipOn]}>
+                                <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>{text}</Text>
+                              </Tap>
+                            );
+                          })}
+                        </View>
+                      </View>
+
+                      {/* Written Feedback */}
+                      <Field
+                        label="Teacher feedback"
+                        value={feedback}
+                        onChangeText={setFeedbackText}
+                        multiline
+                        placeholder="Share what went well and one clear next step..."
+                      />
+
+                      {changes ? (
+                        <View style={styles.sectionBlock}>
+                          <Field label="Why the mark changes" value={reason} onChangeText={(text) => updateDraft((cur) => ({ ...cur, reason: text }))} multiline maxLength={REASON_MAX} />
+                          <Type role="meta">{`${firstName(currentSub.studentName)} and ${firstName(currentSub.studentName)}’s parent read this with the new mark. The old mark is kept.`}</Type>
+                        </View>
+                      ) : null}
+
+                      <ErrorText message={saveError} />
                     </View>
-                  </View>
 
-                  {/* Written Feedback */}
-                  <Field
-                    label="Teacher feedback"
-                    value={feedback}
-                    onChangeText={setFeedbackText}
-                    multiline
-                    placeholder="Share what went well and one clear next step..."
-                  />
-
-                  <ErrorText message={saveError} />
-                </View>
-
-                <View style={styles.saveActions}>
-                  <Button
-                    label="Save & Next Student"
-                    icon="check"
-                    busy={busy}
-                    disabled={!scored}
-                    onPress={() => void handleSave(true)}
-                  />
-                  <Button
-                    label="Save Only"
-                    variant="secondary"
-                    compact
-                    busy={busy}
-                    disabled={!scored}
-                    onPress={() => void handleSave(false)}
-                  />
-                </View>
-              </>
-            ) : null}
-          </Panel>
+                    <View style={styles.saveActions}>
+                      {back ? <Type role="meta">{`This work is back with ${firstName(currentSub.studentName)}. Mark it once they hand it in again.`}</Type> : null}
+                      {back || finished ? null : (
+                        <Type role="meta">{`${toMark - left.length} of ${toMark} criteria marked. ${firstName(currentSub.studentName)} sees no mark until all are marked and you submit it.`}</Type>
+                      )}
+                      <Button
+                        label={finished ? `${sent === null ? 'Submit' : 'Submit Change'} & Next Student` : 'Save Draft & Next Student'}
+                        icon="check"
+                        busy={busy}
+                        disabled={back !== null || unexplained || !(finished || begun || feedback.trim())}
+                        onPress={() => void (finished ? handleSubmit(true) : handleHold(true))}
+                      />
+                      <Button
+                        label={finished ? (sent === null ? 'Submit' : 'Submit Change') : 'Save Draft'}
+                        variant="secondary"
+                        compact
+                        busy={busy}
+                        disabled={back !== null || unexplained || !(finished || begun || feedback.trim())}
+                        onPress={() => void (finished ? handleSubmit(false) : handleHold(false))}
+                      />
+                    </View>
+                  </>
+                ) : null}
+              </Panel>
+            </>
+          )}
         </View>
       )}
+
+      {returning && currentSub && onReturnWork ? (
+        <ReturnBox
+          work={currentSub}
+          title={vm.activeAssignment?.title ?? ''}
+          onClose={() => setReturning(false)}
+          onReturn={async (request) => {
+            marks.send();
+            await marks.settle();
+            await onReturnWork(currentSub.id, request);
+            toast(`Returned to ${currentSub.studentName}.`);
+          }}
+        />
+      ) : null}
 
       {/* Student Feedback Preview Sheet */}
       <Sheet
         visible={studentViewOpen}
         onClose={() => setStudentViewOpen(false)}
         title={currentSub ? `Student View · ${currentSub.studentName}` : 'Student View'}>
-        {currentSub ? (
+        {currentSub && isPaper ? <PaperStudentView work={currentSub} /> : null}
+        {currentSub && !isPaper ? (
           <View style={styles.sheetBody}>
             <View style={styles.scoreHero}>
               <View style={styles.flexOne}>
@@ -952,7 +1087,7 @@ export function TeacherSpeedGraderBoard({
                 <View key={cr.key} style={styles.previewRow}>
                   <Type role="meta">{cr.title}</Type>
                   <Text style={[TypeScale.label, { color: Maple.navy }]}>
-                    {rubric[cr.key]}/{maxes[cr.key]}
+                    {rubric[cr.key] ?? '–'}/{maxes[cr.key]}
                   </Text>
                 </View>
               ))}
@@ -1023,6 +1158,7 @@ const styles = StyleSheet.create({
     backgroundColor: Maple.surface,
     overflow: 'hidden',
   },
+  stepperOff: { opacity: 0.4 },
   stepperBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   stepperLabel: {
     paddingHorizontal: Space.sm,
@@ -1144,6 +1280,8 @@ const styles = StyleSheet.create({
     borderColor: Maple.border,
     backgroundColor: Maple.surface,
   },
+  returnButton: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, minHeight: 34, paddingHorizontal: Space.sm, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.borderStrong, backgroundColor: Maple.surface },
+  returnText: { color: Maple.navy, fontWeight: '600' },
   highlightToggleOn: { backgroundColor: Maple.blueSelected, borderColor: Maple.blueLine },
 
   promptBox: {

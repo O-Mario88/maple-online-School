@@ -3,111 +3,49 @@
  * (root, branch topics with key skills) and feedback with what to do next, plus learning time, goals and achievements.
  * Tree colours are worked out by lib/progress.ts from each node's mastery percentage or outcome level.
  */
-import type { CbcLevel, Feedback, Leaf, SkillTree } from '@/lib/progress';
+import type { Feedback } from '@/lib/progress';
 
 import { photos } from './photos';
+import { biology, chemistry, mathematics, physics } from './progress-trees';
 import { Maple } from '@/constants/maple';
 
 const p = (n: string): number => photos.progress[n];
-/** A learning outcome with the CBC level its teacher recorded, or none yet. */
-const o = (id: string, name: string, level?: CbcLevel): Leaf => ({ id, name, percent: null, ...(level ? { level } : {}) });
 
 /**
- * Daniel's S3 classes as the real app draws them (plan/skill-tree-data.ts): a subject's first topic is the root, the
- * next four its branches, none locked; a sixth topic (Quadratic Expressions) has no place on the tree but counts. A branch's key skills are its learning outcomes
- * (Maple's own wording), each at the level its teacher recorded; seed-design stores them as marked Activities of
- * Integration. Topic percentages are his mastery from marked work; a topic with none shows a dash. Counts are the
- * outcomes at Demonstrating, or the topic's one mastery skill where it has no outcomes.
- */
-const maths: SkillTree = {
-  root: { id: 'quadratic-equations', name: 'Quadratic Equations', done: 0, total: 1, percent: 20 },
-  topics: [
-    {
-      id: 'geometry',
-      name: 'Geometry & Mensuration',
-      done: 1,
-      total: 4,
-      percent: null,
-      prereq: [],
-      leaves: [
-        o('geo-areas', 'Find the areas of plane shapes', 'demonstrating'),
-        o('geo-solids', 'Find surface areas and volumes of solids', 'developing'),
-        o('geo-circles', 'Use circle properties to find angles', 'further_practice'),
-        o('geo-problems', 'Solve mensuration problems from daily life'),
-      ],
-    },
-    {
-      id: 'trigonometry',
-      name: 'Trigonometry',
-      done: 0,
-      total: 2,
-      percent: null,
-      prereq: [],
-      leaves: [o('trig-ratios', 'Use sine, cosine and tangent in right-angled triangles', 'developing'), o('trig-elevation', 'Solve problems on angles of elevation')],
-    },
-    { id: 'fractions', name: 'Fractions & Decimals', done: 0, total: 1, percent: null, prereq: [], leaves: [] },
-    {
-      id: 'linear-algebra',
-      name: 'Linear Algebra',
-      done: 2,
-      total: 4,
-      percent: null,
-      prereq: [],
-      leaves: [
-        o('lin-simultaneous', 'Solve simultaneous linear equations', 'demonstrating'),
-        o('lin-graphs', 'Draw and read straight-line graphs', 'demonstrating'),
-        o('lin-inequalities', 'Solve linear inequalities', 'developing'),
-        o('lin-word', 'Form equations from word problems'),
-      ],
-    },
-  ],
-};
-
-/**
- * The feedback the tree leads down to, as plan/skill-tree-data.ts writes it: the mastery engine's recommendation
- * first, then the outcomes his teacher marked as needing work, furthest from Demonstrating first.
+ * The feedback the tree leads down to, as plan/skill-tree-data.ts writes it: the learner's one list of next steps, on
+ * the outcomes his teacher marked as needing work, furthest from Demonstrating first.
  */
 const mathsFeedback: Feedback = {
-  summary: "You've mastered 3 of 13 key skills in Mathematics. Linear Algebra is going well. Focus next on Quadratic Equations.",
+  summary: `You've shown 3 of ${mathematics.total} key skills in Mathematics in marked work. Trigonometry 1 is going well. Focus next on Data Collection and Display.`,
   recommendations: [
     {
-      id: 'topic-quadratic-equations',
-      text: 'Complete a fresh independent exercise set for Quadratic Equations with 100% accuracy',
-      detail: 'Quadratic Equations · about 25 min',
+      id: 'outcome-s3-math-03-h',
+      text: 'Try: How tall is it?',
+      detail: 'Data Collection and Display · about 40 min',
       state: 'struggling',
-      pick: { id: 'quadratic-equations' },
+      pick: { id: 's3-math-03-h', topic: 's3-math-03' },
     },
     {
-      id: 'outcome-geo-circles',
-      text: 'Practise: Use circle properties to find angles',
-      detail: 'Geometry & Mensuration · Further practice',
+      id: 'outcome-s3-math-04-d',
+      text: 'Revisit Vectors',
+      detail: 'Vectors · about 20 min',
       state: 'struggling',
-      pick: { id: 'geo-circles', topic: 'geometry' },
-    },
-    {
-      id: 'outcome-geo-solids',
-      text: 'Practise: Find surface areas and volumes of solids',
-      detail: 'Geometry & Mensuration · Developing',
-      state: 'developing',
-      pick: { id: 'geo-solids', topic: 'geometry' },
+      pick: { id: 's3-math-04-d', topic: 's3-math-04' },
     },
   ],
 };
 
-/** A subject with two topics: a root and one branch with no outcomes yet. */
-const pair = (first: string, last: string): SkillTree => ({
-  root: { id: 'first', name: first, done: 0, total: 1, percent: null },
-  topics: [{ id: 'last', name: last, done: 0, total: 1, percent: null, prereq: [], leaves: [] }],
-});
 /** Feedback on a subject with no marked work yet. */
-const fresh = (subject: string, first: string): Feedback => ({
-  summary: `You've mastered 0 of 2 key skills in ${subject}. Start with ${first}: your first marked work will show here.`,
+const fresh = (subject: string, first: string, total: number): Feedback => ({
+  summary: `You've shown 0 of ${total} key skills in ${subject} in marked work. Start with ${first}: your first marked work will show here.`,
   recommendations: [],
 });
 
-const biology = pair('Respiration', 'Cell Structure');
-const chemistry = pair('Acids, Bases & Salts', 'Stoichiometry & Moles');
-const physics = pair('Linear & Non-Linear Motion', 'Work, Energy & Power');
+/** A science with no marked work yet, on its tab. */
+const science = (name: string, sample: typeof biology) => ({
+  name, short: name, done: 0, total: sample.total, color: Maple.blue, icon: p('subj-science'), tree: sample.tree,
+  feedback: fresh(name, sample.tree.root.name, sample.total),
+});
 
 export const progressMap = {
   learner: 'Daniel',
@@ -115,10 +53,10 @@ export const progressMap = {
   monthGain: 0,
   curricula: ['O-Level Curriculum', 'UNEB UCE Syllabus', 'Cambridge IGCSE'],
   subjects: [
-    { name: 'Mathematics', short: 'Mathematics', done: 3, total: 13, color: Maple.blue, icon: p('subj-maths'), tree: maths, feedback: mathsFeedback },
-    { name: 'Biology', short: 'Biology', done: 0, total: 2, color: Maple.blue, icon: p('subj-science'), tree: biology, feedback: fresh('Biology', 'Respiration') },
-    { name: 'Chemistry', short: 'Chemistry', done: 0, total: 2, color: Maple.blue, icon: p('subj-science'), tree: chemistry, feedback: fresh('Chemistry', 'Acids, Bases & Salts') },
-    { name: 'Physics', short: 'Physics', done: 0, total: 2, color: Maple.blue, icon: p('subj-science'), tree: physics, feedback: fresh('Physics', 'Linear & Non-Linear Motion') },
+    { name: 'Mathematics', short: 'Mathematics', done: 3, total: mathematics.total, color: Maple.blue, icon: p('subj-maths'), tree: mathematics.tree, feedback: mathsFeedback },
+    science('Biology', biology),
+    science('Chemistry', chemistry),
+    science('Physics', physics),
   ],
   /** Hours per day: video lessons, practice questions, assignments, live classes, reading. */
   activity: {
@@ -150,8 +88,8 @@ export const progressMap = {
     ],
   },
   goals: [
-    { title: 'Master Linear Algebra', done: 2, total: 4, unit: 'skills', icon: p('subj-maths'), subject: 0, node: 'linear-algebra' },
-    { title: 'Improve Geometry & Mensuration', done: 1, total: 4, unit: 'skills', icon: p('subj-maths'), subject: 0, node: 'geometry' },
+    { title: 'Master Trigonometry 1', done: 2, total: 4, unit: 'skills', icon: p('subj-maths'), subject: 0, node: 's3-math-02' },
+    { title: 'Improve Data Collection and Display', done: 1, total: 8, unit: 'skills', icon: p('subj-maths'), subject: 0, node: 's3-math-03' },
     { title: 'Read 2 Books This Month', done: 1, total: 2, unit: 'books', icon: p('subj-english'), subject: -1, node: '' },
   ],
   achievements: [

@@ -14,13 +14,15 @@ import { paperHref } from '@/features/learner/subjects/topic-workspace';
 import { mock } from '@/mock';
 import { iconArt } from '@/mock/icon-art';
 
-import { GoalCard, Tabs } from './SquadCards';
+import { GoalCard, Members, StreakCard, Tabs } from './SquadCards';
 import { SquadChat } from './SquadChat';
 import { bySubject, NoSquadYet, SquadDiscover } from './SquadDiscover';
 import { SquadSide } from './SquadSide';
 import { resourceHref, type Room, useSquad } from './useSquad';
 
 const mockPush = jest.fn();
+// Its own test draws the invitations; here nobody is asked in.
+jest.mock('./SquadInvitations', () => ({ SquadInvitations: () => null }));
 jest.mock('expo-router', () => ({ router: { push: (to: unknown) => mockPush(to) } }));
 
 const sample = mock.learner.squadRoom;
@@ -91,6 +93,34 @@ describe('the Discover Squads tab', () => {
     expect(screen.getByRole('tab', { name: 'Overview' }).props.accessibilityState?.selected).toBe(true);
   });
 
+  it('asks to join a squad with one press, and takes it back', async () => {
+    const ask = jest.fn(async () => undefined);
+    const other = sample.discover.find((q) => q.name === 'Equation Solvers')!;
+    const page = await render(<SquadDiscover squads={[other]} ask={ask} />);
+    await press('Ask to join Equation Solvers');
+    expect(ask).toHaveBeenCalledWith('equation-solvers', true);
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+
+    await page.rerender(<SquadDiscover squads={[{ ...other, asking: 'asked' }]} ask={ask} />);
+    expect(screen.getByText('Asked')).toBeTruthy();
+    await press('Take back your request to join Equation Solvers');
+    expect(ask).toHaveBeenLastCalledWith('equation-solvers', false);
+  });
+
+  it('offers nothing to press on a full squad, and says when to ask again after a not now', async () => {
+    const [other] = sample.discover.filter((q) => !q.mine);
+    await render(<SquadDiscover squads={[{ ...other, members: 8, asking: 'no' }, { ...other, id: 'b', asking: 'not_now' }]} />);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getByText('Not now. You can ask again tomorrow.')).toBeTruthy();
+  });
+
+  it('gives the server’s reason when the request is refused', async () => {
+    const [other] = sample.discover.filter((q) => !q.mine);
+    await render(<SquadDiscover squads={[other]} ask={jest.fn(async () => Promise.reject(new Error('This squad is full.')))} />);
+    await press(`Ask to join ${other.name}`);
+    expect(await screen.findByText('This squad is full.')).toBeTruthy();
+  });
+
   it('says so where the learner’s classes have no squads', async () => {
     await render(<Side room={{ ...sample, discover: [] }} />);
     await press('Study Squads');
@@ -99,7 +129,7 @@ describe('the Discover Squads tab', () => {
 
   it('is what a learner in none of the squads sees, with who places them', async () => {
     await render(<NoSquadYet squads={sample.discover.filter((q) => !q.mine)} />);
-    expect(screen.getByText('You are not in a study squad yet. Your teacher places learners in squads.')).toBeTruthy();
+    expect(screen.getByText('You are not in a study squad yet. Ask to join one, or wait for your teacher to place you or invite you.')).toBeTruthy();
     expect(screen.getByText('Equation Solvers')).toBeTruthy();
     expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
@@ -141,7 +171,7 @@ describe('the squads of the learner’s classes from the API', () => {
       avatar: '',
       people: {},
       squads: [],
-      discover: [{ id: 'profit-and-loss-5', name: 'Profit and loss', level: 'S1', subject: 'Mathematics', icon: '', members: 5, max: 12, mine: false }],
+      discover: [{ id: 'profit-and-loss-5', name: 'Profit and loss', level: 'S1', subject: 'Mathematics', icon: '', members: 5, max: 12, mine: false, asking: 'may' }],
     };
     expect(adaptSquadRoom(raw).room.discover).toEqual([expect.objectContaining({ id: 'profit-and-loss-5', name: 'Profit and loss', level: 'S1', subject: 'Mathematics', members: 5, max: 12, mine: false })]);
     expect(adaptSquadRoom({ ...raw, discover: undefined }).room.discover).toEqual([]);
@@ -200,6 +230,35 @@ describe('a squad its teacher made', () => {
   it('shows an empty bar where no goal is set', async () => {
     await render(<Card />);
     expect(screen.getByTestId('goal-bar')).toHaveStyle({ width: '0%' });
+  });
+
+  it('shows what each member looks after', async () => {
+    function Roles() {
+      return <Members s={useSquad(room, { ...room.squads[0], roles: { [room.squads[0].members[0]]: 'Coordinator' } })} />;
+    }
+    await render(<Roles />);
+    expect(screen.getAllByText('Coordinator')).toHaveLength(1);
+  });
+
+  // Finding F-62: "Moderated by .", "Squad Streak 0 days. Great consistency, squad!" and "0 days left".
+  it('says only what is so', async () => {
+    const bare = { ...room.squads[0], moderator: '', max: 5, offBoard: ['daniel'], goal: { ...room.squads[0].goal, daysLeft: 1 }, streak: { days: 0, week: ['missed', 'done', 'today', 'next', 'next', 'next', 'next'] as const } };
+    function All() {
+      const s = useSquad(room, bare);
+      return (
+        <>
+          <GoalCard room={room} s={s} />
+          <StreakCard room={room} s={s} />
+          <Members s={s} />
+          <SquadChat s={s} onAttach={() => undefined} />
+        </>
+      );
+    }
+    await render(<All />);
+    for (const words of ['1 day left', '0 days', 'Practise together to start one.', 'Members (1 of 5)', 'This squad holds up to 5 learners.']) expect(screen.getByText(words)).toBeTruthy();
+    expect(screen.getByText(/^No teacher looks after this squad yet, so its chat is closed\./)).toBeTruthy();
+    expect(screen.getByLabelText('Mon: missed')).toBeTruthy();
+    for (const untrue of [/Great consistency/, /Moderated by/, /questions this week$/]) expect(screen.queryByText(untrue)).toBeNull();
   });
 
   it('puts each message under the day it was sent', async () => {

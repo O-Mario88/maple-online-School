@@ -250,7 +250,8 @@ GROUP BY m.topic_id, t.subject_id, p.id, p.published, a.status
 UNION ALL
 SELECT e.topic_id, t.subject_id, e.id::text, 'exercise',
        (CASE WHEN e.status = 'published' THEN 'full' ELSE 'draft' END)::text,
-       (CASE WHEN e.outcome_id IS NULL THEN '{}' ELSE ARRAY[e.outcome_id] END)::bigint[]
+       ARRAY(SELECT e.outcome_id WHERE e.outcome_id IS NOT NULL
+             UNION SELECT q.outcome_id FROM exercise_questions q WHERE q.exercise_id = e.id AND q.outcome_id IS NOT NULL)::bigint[]
 FROM exercises e
 JOIN topics t ON t.id = e.topic_id
 WHERE e.origin = 'maple' AND e.status IN ('draft', 'published') AND e.curriculum_version_id = $3
@@ -288,7 +289,7 @@ type CoverageSignalsRow struct {
 // Library items reviewed in Curriculum review (phase 3) and mapped to a topic.
 // Library items placed on a topic (6c): they count once approved in the academic review.
 // Past papers reviewed and mapped to a topic, question by question.
-// Maple's exercises, each on one topic and outcome.
+// Maple's exercises, each on one topic, with the outcomes its questions practise.
 // Maple's Activities of Integration, projects and practicals, on each topic they cover, with the outcomes they assess.
 func (q *Queries) CoverageSignals(ctx context.Context, arg CoverageSignalsParams) ([]CoverageSignalsRow, error) {
 	rows, err := q.db.Query(ctx, coverageSignals, arg.ClassLevelID, arg.SubjectID, arg.VersionID)

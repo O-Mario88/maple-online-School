@@ -6,7 +6,7 @@ import { CmdSelect, CmdStat, CountTabs, DetailRow, type Kpi, OutlineBtn, PageStr
 import { ReasonModal, type ReasonAsk } from '@/features/command/kit/ReasonModal';
 import { Card, Pill } from '@/features/portal/PortalParts';
 import { PremiumTiles } from '@/features/portal/Premium';
-import { BLUE, BODY, GREEN, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
+import { BLUE, BODY, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import { AdminPhone, Cell, type Column, DataTable, PageHead, Search, SelectBox, useChoice, useSelection } from '@/features/school/kit/AdminKit';
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
@@ -544,5 +544,5 @@ const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   cardIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   cardRight: { alignItems: 'flex-end', gap: 6 },
-  cardAmt: { fontSize: 14, fontWeight: '800', color: GREEN },
+  cardAmt: { fontSize: 14, fontWeight: '800', color: Maple.successText },
 });

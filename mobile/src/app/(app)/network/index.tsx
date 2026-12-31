@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 
 import { useShell } from '@/components/ui';
@@ -11,9 +12,12 @@ import { usePortal } from '@/lib/portal-context';
 /** Real builds: the role's designed feed on the network API. */
 function LiveNetworkFeed({ role }: { role: FeedRole }) {
   const { wide } = useShell();
-  const live = useLiveFeed(role);
+  const id = Number(useLocalSearchParams<{ post?: string }>().post);
+  const opened = Number.isSafeInteger(id) && id > 0 ? id : null;
+  const live = useLiveFeed(role, opened);
   if (!live.home) return <NetworkStatus pending={live.pending} error={live.error} />;
-  return wide ? <FeedDesk home={live.home} ops={live.ops} /> : <FeedPhone home={live.home} ops={live.ops} />;
+  // Another post opened is another page: its feed starts afresh at the first tab.
+  return wide ? <FeedDesk key={opened} home={live.home} ops={live.ops} /> : <FeedPhone key={opened} home={live.home} ops={live.ops} />;
 }
 
 /**

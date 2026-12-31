@@ -10,6 +10,7 @@ import { useMemo } from 'react';
 import { Linking } from 'react-native';
 
 import { useLearnerHome } from '@/features/learner/home/home-api';
+import { useSubjectLibrary } from '@/features/learner/subjects/subjects-api';
 import { api, API_URL } from '@/lib/api/client';
 import { useJoinOpenClass, useOpenClasses, useSetReminder } from '@/lib/classes-hub/queries';
 import { useLiveSessions } from '@/lib/lessons/queries';
@@ -56,6 +57,7 @@ export function useExplorePage(): ExploreState {
   const open = useOpenClasses(today, dayOf(new Date(now.getTime() + OPEN_DAYS_AHEAD * DAY_MS)));
   const goals = useDayGoals(today);
   const home = useLearnerHome();
+  const library = useSubjectLibrary();
 
   const livePhoto = home.data?.photos.live ?? null;
   const page = useMemo(
@@ -66,6 +68,7 @@ export function useExplorePage(): ExploreState {
             curricula: catalogue.data.curricula,
             stages: catalogue.data.stages,
             myClass: catalogue.data.class,
+            studied: library.data?.subjects ?? [],
             goals: goals.data ?? [],
             marks: mySubjects(marks.data ?? []),
             sessions: sessions.data ?? [],
@@ -74,7 +77,7 @@ export function useExplorePage(): ExploreState {
             now,
           })
         : null,
-    [catalogue.data, goals.data, marks.data, sessions.data, open.data, livePhoto, now],
+    [catalogue.data, goals.data, marks.data, sessions.data, open.data, library.data, livePhoto, now],
   );
   if (catalogue.isError) return { status: 'failed', retry: () => void catalogue.refetch() };
   if (!page) return { status: 'loading' };

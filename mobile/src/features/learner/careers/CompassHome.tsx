@@ -42,7 +42,7 @@ function Hero({ x, phone }: { x: Compass; phone: boolean }) {
             <Text style={s.kickerText}>Career Compass</Text>
           </View>
         ) : null}
-        <Text style={[s.heroTitle, phone ? s.heroTitleP : titleType]} {...(phone ? { accessibilityRole: 'header' as const } : PAGE_TITLE)}>{phone ? 'Find a Future\nThat Fits You' : 'Discover Your Path. Build Your Future.'}</Text>
+        <Text style={[s.heroTitle, phone ? s.heroTitleP : titleType]} {...(phone ? { accessibilityRole: 'header' as const } : PAGE_TITLE)}>{phone ? 'Find a Future\nThat Fits You' : 'Discover Your Path.\nBuild Your Future.'}</Text>
         <Text style={[s.heroSub, phone && s.heroSubP]}>
           {phone ? 'Explore careers, match your interests, get guidance and discover education opportunities.' : 'Explore careers, match your interests and strengths, get expert guidance and turn your studies into real opportunities.'}
         </Text>
@@ -231,7 +231,7 @@ function Tiles({ x }: { x: Compass }) {
   return (
     <View style={s.row}>
       {TILES.filter((t) => t.key === 'plan' || isLiveSection(t.key)).map((t) => (
-        <Pressable key={t.key} style={[s.tile, { backgroundColor: t.tint }]} onPress={() => (t.key === 'plan' ? x.openPlan() : x.setTab(t.key))} accessibilityRole="link" accessibilityLabel={`${t.title}: ${t.sub}`}>
+        <Pressable key={t.key} style={[s.tile, { backgroundColor: t.tint }]} onPress={() => (t.key === 'plan' ? x.openPlan() : x.setTab(t.key))} accessibilityRole="link">
           <Icon name={t.icon} size={30} color={t.color} />
           <Text style={s.tileTitle}>{t.title}</Text>
           <Text style={s.small}>{t.sub}</Text>
@@ -266,7 +266,7 @@ function Glance({ x }: { x: Compass }) {
         </View>
         <View style={s.flex}>
           {rows.map((r) => (
-            <Pressable key={r.title} style={s.glanceRow} onPress={() => x.setTab('interests')} accessibilityRole="button" accessibilityLabel={`${r.title}: ${r.sub}`}>
+            <Pressable key={r.title} style={s.glanceRow} onPress={() => x.setTab('interests')} accessibilityRole="button">
               <View style={[s.glanceIcon, { backgroundColor: r.tint }]}>
                 <Icon name={r.icon} size={18} color={r.color} />
               </View>
@@ -301,8 +301,7 @@ function PathsCard({ x }: { x: Compass }) {
               x.setArea(a.area);
               x.setTab('explorer');
             }}
-            accessibilityRole="button"
-            accessibilityLabel={`${a.label}, ${a.percent}% match`}>
+            accessibilityRole="button">
             <View style={s.pathIcon}>
               <Icon name={area?.icon ?? 'map'} size={20} color={BRAND_BLUE} />
             </View>
@@ -594,7 +593,7 @@ const s = StyleSheet.create({
   heroBtns: { flexDirection: 'row', gap: 14, marginTop: 6 },
   heroBtn: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, borderRadius: Radii.control, backgroundColor: L.white },
   heroBtnText: { fontSize: 14.5, fontWeight: '700', color: BRAND_BLUE },
-  heroGhost: { height: 44, justifyContent: 'center', paddingHorizontal: 20, borderRadius: Radii.control, borderWidth: 1.5, borderColor: L.white },
+  heroGhost: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, borderRadius: Radii.control, borderWidth: 1.5, borderColor: L.white },
   heroGhostText: { fontSize: 14.5, fontWeight: '600', color: L.white },
   card: { gap: 12, padding: 20, borderRadius: 16, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },

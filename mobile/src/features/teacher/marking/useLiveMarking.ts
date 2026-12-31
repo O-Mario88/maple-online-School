@@ -4,14 +4,15 @@
  * with the server's own words, which the page shows; nothing is shown as marked before then.
  */
 import { useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { router } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 
 import { API_URL } from '@/lib/api/client';
 import { csv } from '@/lib/files/csv';
 import { saveCsv } from '@/lib/files/save-csv';
 
-import { planKey, useClassQueue, useFollowUpPlan, useIndependence, useLearnerWork, useMarkingWrites, workKey } from './marking-api';
-import { type ApiAttempt, type ApiPlanView, type ApiQueue, assessmentBody, correctionBody, decisionCode, followUpStatus, improvementFollowUp, lineRef, markingFits, planBody, planRef, queueOf, viewOf } from './marking-live';
+import { planKey, queueKey, useClassQueue, useFollowUpPlan, useIndependence, useLearnerWork, useMarkingWrites, workKey } from './marking-api';
+import { type ApiAttempt, type ApiPlanView, type ApiQueue, assessmentBody, correctionBody, decisionCode, followUpsAlone, followUpStatus, improvementFollowUp, lineRef, markingFits, planBody, planRef, queueOf, sessionSquad, viewOf } from './marking-live';
 import { cancelRule, type MarkingActions, type MarkingView, nextMark, statusOf } from './marking-page';
 
 export type LiveMarking =
@@ -21,7 +22,7 @@ export type LiveMarking =
   | { readonly state: 'elsewhere' }
   | { readonly state: 'ready'; readonly view: MarkingView; readonly actions: MarkingActions };
 
-const WAITING: readonly string[] = ['awaiting', 'resubmitted'];
+const WAITING: readonly string[] = ['awaiting', 'ai_ready', 'resubmitted'];
 
 /** Who the page opens on: the first learner whose work waits to be marked, else the first with work, else the first. */
 function firstToOpen(queue: ApiQueue): string | null {
@@ -55,6 +56,20 @@ export function useLiveMarking(activity: number, startLearner?: string): LiveMar
   const movePlanItemIt = writes.movePlanItem.mutateAsync;
   const moveFollowUpIt = writes.moveFollowUp.mutateAsync;
   const decideIt = writes.decide.mutateAsync;
+  const suggestIt = writes.suggest.mutate;
+
+  // Work that waits to be marked is asked about once, as the teacher opens it, and the queue is read again when the
+  // suggestion is ready so the learner's row says so.
+  const opened = work.data?.id === attemptId ? work.data : undefined;
+  const toAsk = queue?.assistant && opened?.status === 'submitted' && !opened.suggestion ? opened.id : null;
+  useEffect(() => {
+    if (toAsk !== null) suggestIt(toAsk);
+  }, [toAsk, suggestIt]);
+  const ready = opened?.suggestion?.status === 'ready' ? opened.suggestion.id : null;
+  useEffect(() => {
+    if (ready !== null) void client.invalidateQueries({ queryKey: queueKey(activity) });
+  }, [ready, activity, client]);
+  const feedbackDraft = opened?.status === 'submitted' ? (opened.suggestion?.suggestion?.feedback ?? '') : '';
 
   const actions = useMemo<MarkingActions>(() => {
     /** The open work as the server last answered it: every action reads it fresh, so one never sends another's stale copy. */
@@ -102,7 +117,11 @@ export function useLiveMarking(activity: number, startLearner?: string): LiveMar
         await correctIt({ attempt: latest().id, body: correctionBody(latest(), input) });
       },
       schedule: async (input) => {
-        await schedulePlanIt({ attempt: latest().id, body: planBody(input, fits()) });
+        const view = fits();
+        await schedulePlanIt({ attempt: latest().id, body: planBody(input, view) });
+        // A session needs a time and a question: the squads page opens its form on this squad.
+        const squad = sessionSquad(input, view);
+        if (squad) router.push({ pathname: '/teach/squads', params: { tab: 'live', plan: squad } });
       },
       saveDraft: async (input) => {
         await savePlanIt({ attempt: latest().id, body: planBody(input, fits()) });
@@ -123,19 +142,19 @@ export function useLiveMarking(activity: number, startLearner?: string): LiveMar
         // still be cancelled. What is done or handed in stays.
         const standing = latest().follow_up_plan;
         if (standing?.status === 'scheduled') await cancelPlanIt({ plan: standing.id, reason });
-        for (const f of latest().follow_ups.filter((x) => !x.planned && cancelRule(followUpStatus(x)).can)) await cancelIt({ followUp: f.id, reason });
+        for (const f of followUpsAlone(latest()).filter((x) => cancelRule(followUpStatus(x)).can)) await cancelIt({ followUp: f.id, reason });
       },
       exportResults: queue
         ? () => saveCsv(`${queue.activity.title}-results.csv`, csv([['Learner', 'Status', 'Score', 'Out of'], ...queueOf(queue, API_URL).map((r) => [r.name, statusOf(r.status).label, r.score ?? '', r.max])]))
         : null,
-      draftFeedback: null,
+      draftFeedback: feedbackDraft ? async () => feedbackDraft : null,
       decide: async (decision) => {
         const followUp = improvementFollowUp(latest());
         if (!followUp) throw new Error('There is no assessed follow-up to decide from. Reload the page.');
         await decideIt({ followUp: followUp.id, decision: decisionCode(decision) });
       },
     };
-  }, [attemptId, client, queue, assessIt, correctIt, markIt, commentIt, cancelIt, savePlanIt, schedulePlanIt, cancelPlanIt, movePlanItemIt, moveFollowUpIt, decideIt]);
+  }, [attemptId, client, queue, feedbackDraft, assessIt, correctIt, markIt, commentIt, cancelIt, savePlanIt, schedulePlanIt, cancelPlanIt, movePlanItemIt, moveFollowUpIt, decideIt]);
 
   if (read.isPending) return { state: 'loading' };
   if (read.error || !queue) return { state: 'failed', message: read.error?.message ?? 'Could not load this activity’s submissions.', retry: () => void read.refetch() };

@@ -98,7 +98,7 @@ export function PopMenu({ items, label, icon = 'more', children, width = 190 }: 
       <Modal visible={at !== null} transparent animationType="none" onRequestClose={close}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close the menu" />
         {at ? (
-          <ScrollView style={[styles.menu, { top: at.top, left: at.left, width }]} accessibilityRole="menu">
+          <ScrollView automaticallyAdjustKeyboardInsets style={[styles.menu, { top: at.top, left: at.left, width }]} accessibilityRole="menu">
             {items.map((m) => (
               <Pressable
                 key={m.label}

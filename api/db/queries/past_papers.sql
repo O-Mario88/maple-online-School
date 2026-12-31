@@ -2,7 +2,7 @@
 
 -- name: PublishedPastPaper :one
 SELECT board, subject, year, title, board_name, exam, subject_name, level, crest_asset, flag,
-       total_marks, duration, questions, files, formulae, free_question
+       total_marks, duration, questions, files, formulae, free_question, paper_label
 FROM past_papers WHERE board = $1 AND subject = $2 AND year = $3 AND published;
 
 -- name: UpsertPastPaper :exec

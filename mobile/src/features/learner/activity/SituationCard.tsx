@@ -1,12 +1,13 @@
 /** The situation the activity sets, with its table of facts; and the same table drawn narrow beside Part 2. */
+import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Image } from '@/components/picture';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 
-import { type ActivityView, cellText, type SituationTable } from './activity-page';
+import { type ActivitySource, type ActivityView, cellText, type SituationTable } from './activity-page';
 import { ui } from './page-style';
-import { PageCard } from './parts';
+import { LinkButton, PageCard } from './parts';
 
 function Table({ table, short = false }: { table: SituationTable; short?: boolean }) {
   return (
@@ -34,11 +35,43 @@ function Table({ table, short = false }: { table: SituationTable; short?: boolea
   );
 }
 
+/** One thing the task needs, under its own heading; nothing where the activity leaves it out. */
+function Needed({ title, text }: { title: string; text: string }) {
+  if (!text.trim()) return null;
+  return (
+    <View style={ui.stackTight}>
+      <Text style={ui.label}>{title}</Text>
+      <Text style={styles.text}>{text}</Text>
+    </View>
+  );
+}
+
+/** The book to read or the video to watch, and which part of it. A preview, or one gone from the library, shows its name alone. */
+function Source({ source: { kind, part, resource } }: { source: ActivitySource }) {
+  const book = kind === 'book';
+  return (
+    <View style={ui.stackTight}>
+      <Text style={ui.label}>{book ? 'What to read' : 'What to watch'}</Text>
+      {resource.href ? (
+        <LinkButton label={resource.title} says={`Open the ${kind} ${resource.title}`} icon={book ? 'book' : 'video'} lead onPress={() => router.push(resource.href as never)} />
+      ) : (
+        <Text style={styles.text}>{resource.title}</Text>
+      )}
+      {part ? <Text style={styles.text}>{part.charAt(0).toUpperCase() + part.slice(1)}</Text> : null}
+    </View>
+  );
+}
+
 export function SituationCard({ view }: { view: ActivityView }) {
+  const { text, table, given, output, materials, source } = view.situation;
   return (
     <PageCard title="The situation" icon="doc" wide>
-      <Text style={styles.text}>{view.situation.text}</Text>
-      {view.situation.table ? <Table table={view.situation.table} /> : null}
+      <Text style={styles.text}>{text}</Text>
+      {source ? <Source source={source} /> : null}
+      {table ? <Table table={table} /> : null}
+      <Needed title="What you are given" text={given} />
+      <Needed title="What to hand in" text={output} />
+      <Needed title="What you need" text={materials} />
     </PageCard>
   );
 }

@@ -13,8 +13,6 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
-	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
-	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
 const maxInvited = 50
@@ -199,9 +197,9 @@ func inviteOne(ctx context.Context, tx pgx.Tx, school, learner int64, now time.T
 	if tag.RowsAffected() == 0 {
 		return false, nil
 	}
-	err = inbox.NotifyFamily(ctx, dbgen.New(tx), learner, inbox.Note{Kind: noteKind, Title: name + " invites you to apply",
-		Body: "You showed an interest in the school, and it would like you to apply for admission. Applying is your choice, and the school hasn't been given your contact details.",
-		Link: fmt.Sprintf("/learn/apply?school=%d", school)})
+	err = tell(ctx, tx, school, learner, name+" invites you to apply",
+		"You showed an interest in the school, and it would like you to apply for admission. Applying is your choice, and the school hasn't been given your contact details.",
+		fmt.Sprintf("/learn/apply?school=%d", school))
 	if err != nil {
 		return false, fmt.Errorf("invitation notice: %w", err)
 	}

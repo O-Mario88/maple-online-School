@@ -19,7 +19,7 @@ import { toast } from '@/lib/toast';
 import type { components } from '@/lib/api/schema';
 
 import type { FeedHome, FeedPost, RailCard } from './feed';
-import { useAnswer, useComment, useCreatePost, useFollowSchool, useNetFeed, useNetworkPeople, useReact, useReport, useShare, useTrending } from './feed-queries';
+import { useAnswer, useComment, useCreatePost, useFollowSchool, useNetFeed, useNetPost, useNetworkPeople, useReact, useReport, useShare, useTrending } from './feed-queries';
 import { FEED_FRAMES, feedHome, MY_SCHOOL, profileHref } from './frames';
 import { type ApiNetPost, feedPostFrom } from './from-api';
 import { draftFor, type FeedRole, homePosts, liveRight, peopleToMeet } from './live-feed';
@@ -90,9 +90,11 @@ function learnerCards(posts: readonly ApiNetPost[], listed: readonly ApiSchool[]
   return [...(school ? [{ kind: 'school' as const, school: schoolCardFrom(school, cardArt(school), now) }] : []), ...(connect ? [connect] : [])];
 }
 
-export function useLiveFeed(role: FeedRole): { pending: boolean; error: Error | null; home: FeedHome | null; ops: FeedOps } {
+/** The role's feed; a post opened from the search box or a link comes first. */
+export function useLiveFeed(role: FeedRole, opened: number | null = null): { pending: boolean; error: Error | null; home: FeedHome | null; ops: FeedOps } {
   const me = useMe();
   const feed = useNetFeed('all');
+  const first = useNetPost(opened);
   const classes = useClasses();
   const listed = useNetworkSchools();
   const people = useNetworkPeople(role === 'learner');
@@ -104,24 +106,25 @@ export function useLiveFeed(role: FeedRole): { pending: boolean; error: Error | 
   const ops = useFeedOps(role, places);
   const home = useMemo(() => {
     if (!me.data || !feed.data) return null;
-    const first = memberships.find((m) => m.status === 'active');
-    const slug = first ? listed.data?.find((s) => s.id === first.institution_id)?.slug : undefined;
-    const school = first ? { name: first.institution_name, href: slug ? profileHref(slug) : MY_SCHOOL } : undefined;
+    const own = memberships.find((m) => m.status === 'active');
+    const slug = own ? listed.data?.find((s) => s.id === own.institution_id)?.slug : undefined;
+    const school = own ? { name: own.institution_name, href: slug ? profileHref(slug) : MY_SCHOOL } : undefined;
     const person =
-      role === 'school' && first
-        ? { name: first.institution_name, role: ROLE_LABEL.school, avatar: SCHOOL }
+      role === 'school' && own
+        ? { name: own.institution_name, role: ROLE_LABEL.school, avatar: SCHOOL }
         : { name: me.data.full_name, role: ROLE_LABEL[role], avatar: personPhoto(me.data.photo_url, API_URL) ?? PERSON };
     const now = new Date();
     return feedHome(FEED_FRAMES[role], {
       person,
-      ...(role === 'school' && first ? { account: { name: first.institution_name, avatar: SCHOOL } } : {}),
+      ...(role === 'school' && own ? { account: { name: own.institution_name, avatar: SCHOOL } } : {}),
       school,
-      posts: homePosts(role, feed.data).map((p) => feedPostFrom(p, API_URL, now, me.data?.id)),
+      posts: [...(first.data ? [first.data] : []), ...homePosts(role, feed.data).filter((p) => p.id !== first.data?.id)].map((p) => feedPostFrom(p, API_URL, now, me.data?.id)),
       // Real counts only: none of the design's sample ones.
       counts: { messages: unread },
       right: [...(role === 'learner' ? learnerCards(feed.data, listed.data ?? [], people.data ?? [], now) : []), ...liveRight(role, feed.data, trending.data)],
     });
-  }, [me.data, feed.data, memberships, role, listed.data, people.data, trending.data, unread]);
+  }, [me.data, feed.data, first.data, memberships, role, listed.data, people.data, trending.data, unread]);
   const queries = [me, feed];
-  return { pending: queries.some((q) => q.isPending), error: queries.find((q) => q.error)?.error ?? null, home, ops };
+  const waiting = opened !== null && first.isPending;
+  return { pending: waiting || queries.some((q) => q.isPending), error: queries.find((q) => q.error)?.error ?? null, home: waiting ? null : home, ops };
 }

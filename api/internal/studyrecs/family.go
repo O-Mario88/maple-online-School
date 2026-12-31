@@ -1,0 +1,135 @@
+package studyrecs
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+)
+
+const (
+	// Where a parent reads what was set and how to help.
+	familyLink = "/family/academics"
+	// A reminder still goes out this long after the time the parent chose, if Maple was down then.
+	familyWindow = 3 * time.Hour
+	familyBatch  = 100
+)
+
+// homeAction is the practical way to help the teacher wrote, or setting aside the time where they wrote none.
+func homeAction(prompt string, minutes int, title string) string {
+	if prompt != "" {
+		return prompt
+	}
+	return fmt.Sprintf("Help set aside %d quiet minutes for %s.", minutes, title)
+}
+
+func firstName(full string) string {
+	if parts := strings.Fields(full); len(parts) > 0 {
+		return parts[0]
+	}
+	return "Your child"
+}
+
+// tellFamilies tells each learner's confirmed parents what was set and how they can help. The teacher's own note stays
+// theirs.
+func tellFamilies(ctx context.Context, q *dbgen.Queries, teacherName, title string, in Input, to []recipient) error {
+	due := ""
+	if at, err := time.Parse(time.DateOnly, in.DueOn); err == nil {
+		due = ", due " + at.Format("Mon, 2 Jan")
+	}
+	for _, r := range to {
+		note := inbox.Note{Kind: "assignment", Title: fmt.Sprintf("Study set for %s: %s", firstName(r.Name), in.Subject), Link: familyLink,
+			Body: fmt.Sprintf("%s set %s for %s, about %d minutes%s. How you can help: %s", teacherName, title, in.Skill, in.EffortMinutes, due,
+				homeAction(in.ParentPrompt, in.EffortMinutes, title))}
+		if err := inbox.NotifyParents(ctx, q, r.Learner, note); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// toldOf is what the teacher reads of a parent's action, or nil when it asks nothing of them: a time chosen, or help
+// this parent has already said they gave.
+func toldOf(action string, again bool, parentName, child, skill, said string) *inbox.Note {
+	note := inbox.Note{Kind: noteKind, Title: "A parent asked about your study task", Link: teacherLink}
+	switch {
+	case slices.Contains(parentToldKind, action):
+		what := "asked for help"
+		if action == "other_format" {
+			what = "asked for another format"
+		}
+		note.Body = fmt.Sprintf("%s, %s's parent, %s with %s.", parentName, child, what, skill)
+	case action == "tried" && !again:
+		note.Title = "A parent helped with your study task"
+		note.Body = fmt.Sprintf("%s, %s's parent, helped them at home with %s. It isn't marked by this.", parentName, child, skill)
+	default:
+		return nil
+	}
+	if said != "" {
+		note.Body += " \u201c" + said + "\u201d"
+	}
+	return &note
+}
+
+// RemindFamilies tells each parent whose chosen time has come what they meant to do with their child, once, and says how
+// many it told. A time they changed, study they have done or that is no longer set, and a link that has ended are passed by.
+func RemindFamilies(ctx context.Context, pool *pgxpool.Pool, now time.Time) (int, error) {
+	sent := 0
+	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `
+			WITH due AS (
+			    SELECT a.id FROM study_support_actions a
+			     WHERE a.action = 'schedule' AND a.reminded_at IS NULL AND a.scheduled_for <= $1 AND a.scheduled_for > $2
+			     ORDER BY a.scheduled_for, a.id LIMIT $3 FOR UPDATE SKIP LOCKED
+			), told AS (
+			    UPDATE study_support_actions a SET reminded_at = $1 FROM due WHERE a.id = due.id RETURNING a.*
+			)
+			SELECT t.parent_id, u.full_name, r.skill, r.parent_prompt, r.effort_minutes, r.resource_title
+			  FROM told t
+			  JOIN study_recommendations r ON r.id = t.recommendation_id AND r.status = 'active'
+			  JOIN study_recommendation_recipients rr ON rr.recommendation_id = r.id AND rr.learner_id = t.learner_id
+			   AND rr.state NOT IN ('removed', 'reassessed', 'retained')
+			  JOIN accounts_user u ON u.id = t.learner_id
+			 WHERE parent_takes(t.parent_id, 'reminder')
+			   AND NOT EXISTS (SELECT 1 FROM study_support_actions later WHERE later.recommendation_id = t.recommendation_id
+			                      AND later.learner_id = t.learner_id AND later.id > t.id
+			                      AND (later.action = 'tried' OR (later.action = 'schedule' AND later.parent_id = t.parent_id)))
+			   AND EXISTS (SELECT 1 FROM parent_portal_parentstudentlink l
+			                 JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id AND pp.user_id = t.parent_id
+			                 JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id AND sp.user_id = t.learner_id
+			                WHERE l.consent_status = 'approved')`, now, now.Add(-familyWindow), familyBatch)
+		if err != nil {
+			return fmt.Errorf("claim the families' times: %w", err)
+		}
+		type reminder struct {
+			parent                      int64
+			child, skill, prompt, title string
+			minutes                     int
+		}
+		due, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (reminder, error) {
+			var r reminder
+			return r, row.Scan(&r.parent, &r.child, &r.skill, &r.prompt, &r.minutes, &r.title)
+		})
+		if err != nil {
+			return fmt.Errorf("read the families' times: %w", err)
+		}
+		q := dbgen.New(tx)
+		for _, r := range due {
+			note := inbox.Note{Kind: "reminder", Title: fmt.Sprintf("Time to help %s: %s", firstName(r.child), r.skill), Link: familyLink,
+				Body: fmt.Sprintf("%s About %d minutes.", homeAction(r.prompt, r.minutes, r.title), r.minutes)}
+			if err := inbox.Notify(ctx, q, r.parent, note); err != nil {
+				return err
+			}
+		}
+		sent = len(due)
+		return nil
+	})
+	return sent, err
+}

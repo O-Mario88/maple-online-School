@@ -4,7 +4,7 @@
 
 -- name: QualifiedContentTeachers :many
 -- Teachers Maple approved to teach whose application lists the subject, with their levels and open tasks; one of them
--- when user_id is given.
+-- when user_id is given. A subject counts under any of its boards' names (Principal Mathematics is Mathematics).
 SELECT u.id, u.full_name::text AS full_name,
        ARRAY(SELECT jsonb_array_elements_text(COALESCE(ta.answers -> 'levels', '[]'::jsonb)))::text[] AS levels,
        (SELECT count(*) FROM content_tasks ct WHERE ct.assignee_id = u.id AND ct.status = 'open')::bigint AS open_tasks
@@ -12,7 +12,7 @@ FROM accounts_user u
 JOIN teacher_applications ta ON ta.user_id = u.id AND ta.status = 'approved'
 WHERE u.role = 'teacher' AND u.is_active AND u.verified_at IS NOT NULL
   AND EXISTS (SELECT 1 FROM jsonb_array_elements_text(COALESCE(ta.answers -> 'subjects', '[]'::jsonb)) s
-              WHERE lower(btrim(s)) = lower(btrim(sqlc.arg(subject_name)::text)))
+              WHERE subject_family(s) = subject_family(sqlc.arg(subject_name)::text))
   AND (sqlc.narg(user_id)::bigint IS NULL OR u.id = sqlc.narg(user_id))
 ORDER BY full_name, u.id;
 

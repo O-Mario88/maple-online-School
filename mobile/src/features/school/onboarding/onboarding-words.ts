@@ -1,5 +1,5 @@
 /**
- * The onboarding wizard's own frame and words, as the approved design draws them: its sidebar, the four steps, the
+ * The onboarding wizard's own frame and words, as the approved design draws them: its sidebar, the five steps, the
  * import tabs and checks, the curriculum flags and the school illustration. The sample school's data lives in the
  * mock; a real build reads it from the Go API.
  */
@@ -26,6 +26,7 @@ export const ONBOARDING_STEPS = [
   { title: 'Curriculum Template', short: 'Curriculum Template', body: 'Choose and configure your national curriculum.' },
   { title: 'Import Students & Teachers', short: 'Import Students & Teachers', body: 'Use our smart CSV import to add your school roster.' },
   { title: 'Activate Subscription', short: 'Activate Subscription', body: 'Start your plan or claim existing teacher class spaces.' },
+  { title: 'Learners’ Plans', short: 'Learners’ Plans', body: 'Each learner has their own plan, paid by their parent from their phone.' },
 ] as const;
 
 export const IMPORT_TABS = ['Students', 'Teachers', 'Classes (Optional)'] as const;

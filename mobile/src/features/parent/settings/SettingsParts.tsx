@@ -59,7 +59,7 @@ export function ChildrenCard({ list, phone = false }: { list: readonly PortalChi
           <Text style={styles.claimBody}>
             {phone
               ? "Scan your child's school QR code or enter the join code to add them to your account."
-              : "Scan your child's school QR code or enter the 6-digit join code provided by the school to add them to your account."}
+              : "Scan your child's school QR code or enter the join code provided by the school to add them to your account."}
           </Text>
         </View>
         <Icon name="chevronRight" size={22} color={BLUE} />

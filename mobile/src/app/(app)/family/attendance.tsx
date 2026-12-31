@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 
 import { Badge, Banner, Button, Card, Chip, ChipRow, EmptyState, ErrorText, Field, Loading, Row, Screen, Segmented } from '@/components/ui';
 import { useExcuseAbsence, useParentAttendance } from '@/features/parent/approvals-attendance-api';
+import { useChosenChildLearner } from '@/features/parent/frame-api';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { mockData } from '@/lib/mock';
 import { toast } from '@/lib/toast';
@@ -52,7 +53,10 @@ function DesignAttendance() {
 }
 
 function LiveFamilyAttendance() {
-  const [picked, setPicked] = useState<number | undefined>(undefined);
+  // The page follows the child chosen in the top bar, so nobody excuses the wrong one; the switch here picks another.
+  const chosen = useChosenChildLearner().learner;
+  const [pick, setPick] = useState<{ id: number; under: number | undefined } | null>(null);
+  const picked = pick && pick.under === chosen ? pick.id : chosen;
   const query = useParentAttendance(picked);
   const excuse = useExcuseAbsence();
   const [reason, setReason] = useState<'Sick' | 'Offline' | 'Family'>('Sick');
@@ -78,8 +82,9 @@ function LiveFamilyAttendance() {
             value={String(activeChild.id)}
             onChange={(v) => {
               const id = Number(v);
-              setPicked(Number.isFinite(id) ? id : undefined);
+              setPick({ id, under: chosen });
               setSent(false);
+              excuse.reset();
             }}
           />
           <Card title="Excuse an absence" subtitle="The class teacher sees it before the register" icon="calendar">
@@ -90,10 +95,13 @@ function LiveFamilyAttendance() {
             </ChipRow>
             <Field label="Note (optional)" value={note} onChangeText={setNote} placeholder="e.g. Fever, back on Monday" />
             {sent ? <Banner tone="good" title="Sent to the school" body="Saved with today's date and your name." /> : null}
+            {excuse.isError ? <ErrorText message={excuse.error.message} /> : null}
             <Button
               label="Excuse today"
               icon="check"
-              onPress={() =>
+              disabled={excuse.isPending}
+              onPress={() => {
+                setSent(false);
                 excuse.mutate(
                   {
                     child_user_id: activeChild.id,
@@ -107,8 +115,8 @@ function LiveFamilyAttendance() {
                       toast('Absence excuse sent to the school.');
                     },
                   },
-                )
-              }
+                );
+              }}
             />
           </Card>
           <Card title="This week" icon="check">

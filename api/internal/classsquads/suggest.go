@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
 // How a class can be shared out. Python compares the assessed work for the first four; the last two are by chance.
@@ -42,12 +43,23 @@ type Suggested struct {
 	Name     string  `json:"name"`
 	Why      string  `json:"why"`
 	Learners []int64 `json:"learner_ids"`
+	// Minutes is the required study each learner already has under way, in the learners' order.
+	Minutes []int `json:"workload_minutes"`
+}
+
+// Alone is what a learner may do instead of joining a squad: a published exercise on the same topic.
+type Alone struct {
+	Exercise int64  `json:"exercise_id"`
+	Title    string `json:"title"`
 }
 
 // Suggestion is a class shared out. Nothing is stored: the teacher changes it and sends it to groups/.
 type Suggestion struct {
-	By     string      `json:"by"`
-	Groups []Suggested `json:"groups"`
+	By       string      `json:"by"`
+	Outcomes []Outcome   `json:"outcomes"`
+	Groups   []Suggested `json:"groups"`
+	// Alone is nil where Maple holds no exercise on the topic: the teacher then says what else there is.
+	Alone *Alone `json:"alternative"`
 }
 
 // grouped is one group as the Python rules answer: learners by their place in the class's list, and how many of them
@@ -184,7 +196,18 @@ func (h *Handler) suggestion(ctx context.Context, teacher, class, topic int64, m
 	case squads > maxGroups:
 		return Suggestion{}, invalid(fmt.Sprintf("That makes more than %d squads. Put more learners in each.", maxGroups))
 	}
-	out := Suggestion{By: byChance}
+	out := Suggestion{By: byChance, Outcomes: roster.Topics[at].Outcomes}
+	if out.Alone, err = h.store.alone(ctx, class, topic); err != nil {
+		return Suggestion{}, err
+	}
+	ids := make([]int64, n)
+	for i, l := range roster.Learners {
+		ids[i] = l.Learner
+	}
+	busy, err := studyrecs.Workload(ctx, h.store.pool, ids)
+	if err != nil {
+		return Suggestion{}, err
+	}
 	var groups []grouped
 	if slices.Contains(comparedMethods, method) {
 		learners, err := h.store.levels(ctx, roster.Learners, topic)
@@ -210,13 +233,29 @@ func (h *Handler) suggestion(ctx context.Context, teacher, class, topic int64, m
 	}
 	out.Groups = make([]Suggested, len(groups))
 	for i, g := range groups {
-		s := Suggested{Name: names[i], Why: why(out.By, method, g, roster.Topics[at].Outcomes), Learners: make([]int64, len(g.Learners))}
+		s := Suggested{Name: names[i], Why: why(out.By, method, g, roster.Topics[at].Outcomes), Learners: make([]int64, len(g.Learners)), Minutes: make([]int, len(g.Learners))}
 		for j, ref := range g.Learners {
 			s.Learners[j] = roster.Learners[ref].Learner
+			s.Minutes[j] = busy[s.Learners[j]]
 		}
 		out.Groups[i] = s
 	}
 	return out, nil
+}
+
+// alone is an exercise on the topic any learner of the class may do on their own: the school's first, then Maple's.
+func (s *store) alone(ctx context.Context, class, topic int64) (*Alone, error) {
+	var out Alone
+	err := s.pool.QueryRow(ctx, `SELECT x.id, x.title FROM exercises x JOIN classes_class c ON c.id = $1
+		WHERE x.topic_id = $2 AND x.status = 'published' AND (x.institution_id IS NULL OR x.institution_id = c.institution_id)
+		ORDER BY x.institution_id IS NULL, x.published_at DESC, x.id DESC LIMIT 1`, class, topic).Scan(&out.Exercise, &out.Title)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find work to do alone: %w", err)
+	}
+	return &out, nil
 }
 
 // levels is each learner's latest standing level on the topic's outcomes, in the order given.

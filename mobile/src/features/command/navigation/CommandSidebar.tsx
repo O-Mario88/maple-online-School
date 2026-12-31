@@ -507,7 +507,7 @@ export function UnifiedCommandSidebar({
             style={({ hovered }) => [styles.statusCard, hovered && styles.rowHover]}
             onPress={() => router.push('/command/ops' as never)}
             accessibilityRole="link"
-            accessibilityLabel={healthLabel}>
+            accessibilityHint="Opens System Operations">
             <View style={[styles.statusIcon, { backgroundColor: effectiveHealth === 'degraded' ? Maple.error : ACTIVE_BG }]}>
               <Icon name="pulse" size={14} color={WHITE} />
             </View>

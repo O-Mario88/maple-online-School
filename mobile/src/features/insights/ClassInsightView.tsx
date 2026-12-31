@@ -19,6 +19,22 @@ import { useClassInsight, useIntervene } from '@/lib/insights/queries';
 
 const ACTIONS: readonly InterventionKind[] = ['parent_message', 'meeting', 'remedial_work', 'note'];
 
+const HINTS: Partial<Record<InterventionKind, string>> = {
+  parent_message: 'Goes to the parents your school has confirmed, in their Maple inbox.',
+  remedial_work: 'Maple sets what it has on their gap in My Plan, with your words. If it has nothing, your words go to them as a message.',
+};
+
+function placeholderFor(kind: InterventionKind, name: string): string {
+  if (kind === 'parent_message') return `Write to ${name}'s family…`;
+  if (kind === 'remedial_work') return `What ${name} should do to catch up`;
+  return 'What happened, and what’s next';
+}
+
+function doneWords(kind: InterventionKind, delivered: string | undefined): string {
+  if (kind === 'parent_message') return 'Sent to the family.';
+  return delivered || 'Saved.';
+}
+
 /** Who in the class needs the teacher, why, and one tap to act. */
 export function ClassInsightView({ classId }: { classId: number }) {
   const insight = useClassInsight(classId);
@@ -54,7 +70,7 @@ function LearnerCard({ classId, learner }: { classId: number; learner: LearnerIn
     if (!kind) return;
     const saved = await intervene.submit({ class: classId, student: learner.student.id, kind, note });
     if (saved.status !== 'done') return;
-    setDone(kind === 'parent_message' ? 'Sent to the family.' : 'Saved.');
+    setDone(doneWords(kind, saved.value.delivered));
     setKind(null);
     setNote('');
   }
@@ -100,13 +116,13 @@ function LearnerCard({ classId, learner }: { classId: number; learner: LearnerIn
             onChangeText={setNote}
             multiline
             maxLength={2000}
-            placeholder={kind === 'parent_message' ? `Write to ${learner.student.name.split(' ')[0]}'s family…` : 'What happened, and what’s next'}
-            hint={kind === 'parent_message' ? 'Goes to the parents your school has confirmed, in their Maple inbox.' : undefined}
+            placeholder={placeholderFor(kind, learner.student.name.split(' ')[0])}
+            hint={HINTS[kind]}
           />
           <View style={styles.actions}>
             <Button
-              label={kind === 'parent_message' ? 'Send' : 'Save'}
-              busyLabel={kind === 'parent_message' ? 'Sending…' : 'Saving…'}
+              label={kind === 'parent_message' ? 'Send' : kind === 'remedial_work' ? 'Set' : 'Save'}
+              busyLabel={kind === 'parent_message' ? 'Sending…' : kind === 'remedial_work' ? 'Setting…' : 'Saving…'}
               compact
               icon="check"
               busy={intervene.busy}

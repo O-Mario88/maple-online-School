@@ -1,0 +1,624 @@
+{
+ "A01": {
+  "commit": "",
+  "state": "passed",
+  "note": "The same scripts and people: twelve saves of an activity at once all kept in under 50 ms, fifty in about 110 ms, and someone else waited no more than 42 ms. Eighteen kinds of request, fifty at once each: none stalled and none failed for load (bad requests in the script itself were refused at once).",
+  "when": "2026-12-31"
+ },
+ "A02": {
+  "commit": "b26b63bc",
+  "state": "passed",
+  "note": "Projects first, see early-fixes.md; other activities in this commit. PERM-project-staff and PERM-activity-staff passed: a teacher who teaches nobody in the class is refused every attempt, project, milestone, mark, follow-up and squad action tried, and the teacher who set the work reads them all. Two calls used the wrong method (follow-up rule, guidance) and prove nothing.",
+  "when": "31 Dec 2026"
+ },
+ "A03": {
+  "commit": "b26b63bc",
+  "state": "passed",
+  "note": "Writing first (9386e20d), see early-fixes.md; who may read a card in this commit. RPT-staff-read, RPT-remark and PERM-card-remark passed: the unassigned teacher is refused every card, a published card's remarks can't be changed by the teacher, deputy or head, and it can't be withdrawn.",
+  "when": "31 Dec 2026"
+ },
+ "A04": {
+  "commit": "9c785602",
+  "state": "passed",
+  "when": "31 Dec 2026",
+  "note": "Passed: a mark changed after moderation took the approval back, and the head could not approve past it."
+ },
+ "A05": {
+  "commit": "3f4d1d8b",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Dorothy, the deputy, corrected Una's published English mark from 74 to 78 on the page, with a reason. Maple signed edition 4, the average moved from 84.5 to 86.5, and the public check of an old number says that card was replaced."
+ },
+ "A06": {
+  "commit": "45acaa22",
+  "state": "passed",
+  "when": "31 Dec 2026",
+  "note": "RPT-proposal (61.8 for Liam and 31.3 for Sarah, worked out by hand from their marks), RPT-split, RPT-year (2027, on the card, its public check and its ID) and RPT-empty passed. Found while repeating it: a class whose subjects each have a class of their own issued a card with one subject and locked the others. Fixed: the learners' own class gathers every subject, and one subject's class no longer approves or publishes."
+ },
+ "A09": {
+  "commit": "7f1e78a6",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Liam's Progress shows 2 of 69 skills, both outcomes his teacher saw demonstrated, and each topic's marks so far; his next step is practice on his own gap, Stella's is a task to try. (The first look read 0% for Business Arithmetic: the test server was using the audit's old analytics. With today's it reads 42%, the average of his marked work.)"
+ },
+ "A11": {
+  "commit": "3367188a",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Tessa's heatmap holds her four learners with their marks, cells can't be typed, and the gaps are the learners' own. Her school class and class space are on the Classes page. The look also found a new fault: work not due yet counted as not handed in (see below)."
+ },
+ "A12": {
+  "commit": "76fde9ae",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Tessa's update about Sarah reached Sarah's parent as a message. Catch-up work for Stella, where Maple holds nothing on the gap, reached Stella in Tessa's words. Earlier the same day on this copy, Liam's pack went into My Plan and a support group became a real squad with three learners told. Send Pack is off, and says why, where Maple has no video or question to send."
+ },
+ "A13": {
+  "commit": "d998b3d5",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Hope uploaded a new roster file on Rosters. Joy and Mark (\"S1\" and \"Senior 1\") went into S1 and its two subject classes. Peace, whose S2 the school does not have, was shown as in no class and was then put in S1 from her row. Badges were made, Joy signed in with hers, and her subjects opened on Uganda CBC, S1. Stella's set-up page opens on Uganda CBC, S1, with General Science as the school arranged."
+ },
+ "A15": {
+  "commit": "e9b269af",
+  "state": "passed",
+  "when": "31 Dec 2026",
+  "note": "J01b: the head teacher added English for S1 with a second teacher and all four learners; the row lists it, beside Mathematics."
+ },
+ "A16": {
+  "commit": "1a7c95b4",
+  "state": "passed",
+  "when": "31 Dec 2026",
+  "note": "J01c: Mathematics waits for the 5 periods saved in the matrix and was placed on Monday at 8:00, leaving 4. SR01: English for the same learners at that time was refused, naming Mathematics; the lesson is on the teacher's calendar and on the learner's Study Schedule."
+ },
+ "A17": {
+  "commit": "f33932d2",
+  "state": "passed",
+  "when": "31 Dec 2026",
+  "note": "J01f-claim passed: a visitor typed the card's code, was led to parent sign-up with it filled in, made the account, confirmed the email and linked the child; an old card was refused in clear words. The first press of the link button failed because a row put in by hand during the audit had taken the next link number; the second press worked and no product change was needed. J01a passed: a new founder is told of both checks from the start; creating the school tells Maple's administrators, with a link to check it from, and tells the founder that staff can be invited once it is verified; after the second check the founder is told and a teacher was invited. The refusal before the second check was not pressed this time; its Go test covers it."
+ },
+ "A19": {
+  "commit": "46cc17e3",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Noah asked for a reset link and used it. His earlier session stopped at once: it could no longer read or renew. The old password and the used link were refused, and the new password worked."
+ },
+ "A22": {
+  "commit": "4c96f680",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Tessa's \"Write an Activity\" opened the approved seven-part form with her S1, its one subject (Mathematics) and that subject's fourteen topics. The old form did not appear."
+ },
+ "A23": {
+  "commit": "9cabd520",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Each told once, with a working link: an activity (three learners, two parents), a shared video with its date (four learners, three parents), a support squad, the Coordinator role (also shown on Members), an independent check on opening, a club place, its record and its patron, and an arranged subject. Assignments lists the activities, the project and the video with its date."
+ },
+ "A25": {
+  "commit": "c84f9cb3",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Paula's Academics page shows \"How you can help Liam this week\" with three pieces of set work, what to ask Liam, the day and who set it, and never the teacher's note. The shared video and the assignment are in Upcoming Assignments and on her home. She had marked one as done and asked for help, and Tessa was told."
+ },
+ "A27": {
+  "commit": "cb4bdc0b",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "On this copy Tessa edited, withdrew and set again \"Discount at the market\", returned Liam's work with a note and no mark, and marked it when it came back; learners and parents were told each time. Every card on the final build has Edit and Withdraw."
+ },
+ "A28": {
+  "commit": "8d8bfd4b",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "All 14 topics of S1 Mathematics and all 10 outcomes of Fractions, Percentages and Decimals can be chosen."
+ },
+ "A29": {
+  "commit": "cabff950",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The form offers the teacher's own files and the library; Liam sees the book and the link set with his assignment and the book opens in the library."
+ },
+ "A36": {
+  "commit": "8d8bfd4b",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Sarah's activity shows what she is given, what to hand in, what she needs and every task before step 1."
+ },
+ "A37": {
+  "commit": "8d8bfd4b",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Sarah handed in, Tessa returned it with a note, and Sarah's page led back to the work, said why, and took it again (second hand-in)."
+ },
+ "A38": {
+  "commit": "4c96f680",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Publishing with no outcome, or with a marking part that names none, is refused with the reason; a draft is still kept."
+ },
+ "A41": {
+  "commit": "244fd99f",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Tessa's follow-up for Liam reached Liam and Liam's parent, with what to do at home, and Liam finished it. The second task on the day the skill is checked again, and the reminder when none is left, come days later, so only the server tests show them."
+ },
+ "A43": {
+  "commit": "8560d544",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Tessa planned a squad session on the page, moved it, and it opened at its time. Sarah answered in writing; the closing box named Sarah as answered and Liam and Stella as not yet; the summary reached all three. Real Teams calls wait for the Teams API."
+ },
+ "A44": {
+  "commit": "659d7368",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Tessa invited Diana with a purpose and something to do instead. Diana said no, could still join until the last day, joined, and left again from Squad options. Asking to join is built since (659d7368): Sarah pressed Ask to join on Audit Fractions in Discover Squads, took it back, and asked again. Tessa was told, saw Sarah under Asking to join on the squad's Members tab, and added them. Sarah was told, and the squad opens."
+ },
+ "A46": {
+  "commit": "8d8bfd4b",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "In a timed paper, an answer chosen offline says it is saved on the device, is sent when the connection returns, and is there after a reload."
+ },
+ "A48": {
+  "commit": "dd0a02b1",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Tessa set a Maple paper with an opening time and 45 minutes. Liam and Sarah sat it, Tessa marked the written answers, and the marks (19 and 5 out of 30) reached the learners and Sarah's parent."
+ },
+ "A49": {
+  "commit": "5361cf2f",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Tessa scheduled a class for Mathematics S1 on the calendar, moved it and cancelled it. The three learners and their parents were told each time, with the reason."
+ },
+ "A53": {
+  "commit": "b6a98b8f",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Liam and Sarah found Tessa's course on Explore, opened its lesson and Sarah's course reached 100% by the teacher's rule. Playing it showed a new fault: on a computer the first press on any recorded lesson did not play it (see below); fixed and played again."
+ },
+ "A57": {
+  "commit": "d3f6ca6d",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Tessa's upload took its subject and level from her class. The new version of a worksheet reached the learners who had work on it, and Sarah's parent. A repeated title became \"Audit percentages worksheet (2)\". Setting a subject and level by hand on the upload box waits for a drawing."
+ },
+ "A58": {
+  "commit": "",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Stella and Noah, whose free month had ended, opened Library, Subjects, Progress, lessons and papers up to the monthly number, on every device together; the next one leads to Plans, and Continue goes on to the page asked for."
+ },
+ "A59": {
+  "commit": "0f98147d",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The Plans page's button leads to Billing's payment box, and asking for more time reaches Maple's support team (EXT-14). No payment was made."
+ },
+ "A60": {
+  "commit": "0f98147d",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Stella, whose free month had ended, chose Pro on Billing, added a test number and reached Confirm Payment for the full UGX 90,000, with no \"no charge today\" and no \"Design preview\". The payment itself was not made."
+ },
+ "A63": {
+  "commit": "46cc17e3",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The report was filed Escalated, four hours, Safeguarding."
+ },
+ "A64": {
+  "commit": "",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Searching \"concern\" in Help as Liam gives an answer with an \"Open it\" button, which opens the form. A More menu item waits for Edwin's word."
+ },
+ "A65": {
+  "commit": "46cc17e3",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The Programs page opens and reopens with a program saved, and the program is in the Application Planner."
+ },
+ "A66": {
+  "commit": "0cf32586",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Career Path is drawn for a real learner, and Save Plan keeps the length and the learning style after a reload."
+ },
+ "A67": {
+  "commit": "475963e4",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Riverside's registrar was told of Noah's application, opened it from the notice and from the Applications tab, and offered a place; Noah's notice opens it, and the School Network and the form say a place is offered, under the same reference."
+ },
+ "A68": {
+  "commit": "d1a26196",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The teacher named as counsellor opens Counselling and her own records."
+ },
+ "A69": {
+  "commit": "e830f868",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Tessa entered 17 of 20 and 63 of 80 for Joy on the marks page and saved. Marks on published cards are locked, and the page says so."
+ },
+ "A70": {
+  "commit": "41440eb3",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "A term that shares days with Term 2 is refused. Closing Term 1 early is refused, with the day it can be closed and what is unfinished. On the separate closing copy, a finished term was closed and its marks stayed locked."
+ },
+ "A71": {
+  "commit": "3f4d1d8b",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Hope moved a whole year up on the separate closing copy, and transferred a learner out from Rosters. The records, cards and letters stayed."
+ },
+ "A73": {
+  "commit": "c6eb077b",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Hope ended Ruth's link to Stella with a reason. Ruth was told, and at once saw no marks and no messages. Rosters says \"None linked\". The parent's claim code and a guardian's yes were acted out earlier the same day."
+ },
+ "A74": {
+  "commit": "5ab2e3f9",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "With Grades & Report Cards off, a mark and a changed mark told Liam and not his parent; switched on from the Settings page, the next change told his parent."
+ },
+ "A76": {
+  "commit": "514a01af",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Ivy's home shows a practice average and her own subjects. After one exercise the streak went from 0 to 1 day."
+ },
+ "A77": {
+  "commit": "ed1c21d5",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Diana, back in the school, switched between \"School work\" (two subjects, eight resources) and \"My own study\" (twelve subjects, 67% practice average)."
+ },
+ "A78": {
+  "commit": "821eb232",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Hope invited Diana by email from Rosters. Diana accepted on School invitations and was in S1 and its two subject classes."
+ },
+ "A89": {
+  "commit": "9c785602",
+  "state": "passed",
+  "when": "31 Dec 2026",
+  "note": "RPT-late-record passed: a patron's record written after the card went out is not on it, and is on the corrected edition."
+ },
+ "A92": {
+  "commit": "46cc17e3",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Two papers just sent read \"Not checked yet\", and approval is refused until each has been opened."
+ },
+ "A96": {
+  "commit": "bae9e741",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Tessa set a book report and a video activity, choosing the book, pages and video. The form asks for the book, video or paper by the type chosen."
+ },
+ "A102": {
+  "commit": "af186111",
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The parent chose a PDF from the device, it went with the message, and the teacher opened the same file."
+ },
+ "A10": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "My Plan says \"Not assessed yet\" for a subject with no marked work, and the teacher's list no longer calls everyone on track."
+ },
+ "A20": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "A signed-out visitor who opened a squad's members or an assignment's marking signed in and landed on it. When a sign-in ran out on the page, the sign-in card said so, named the page and went back to it. Signing out on purpose still starts at Home."
+ },
+ "A21": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The adult and learner sign-up marks each empty field and moves to the first."
+ },
+ "A24": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The heading's five waiting is the sum of the Marking, Activities and Projects tabs."
+ },
+ "A26": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The teacher's new message lists the learners' confirmed parents, the head and the deputy; Message the family opens a box to write in."
+ },
+ "A40": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "An activity asked \"Hand in How the trader works it out?\", named the unanswered question and sent nothing until Hand it in was pressed. A paper with 14 blanks asked the same way."
+ },
+ "A42": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The follow-up tab counts one of three complete, and the check that opens on 20 January is not counted."
+ },
+ "A45": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "A finished paper reopened with its steps, its marks and See Answers."
+ },
+ "A47": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The paper's board reads Maple. Four cards on Explore still named UNEB on Maple's own papers; they are renamed, and a database filled before keeps its rows under the new names."
+ },
+ "A50": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The host page shows the class as ended with the three learners who joined, as the register holds."
+ },
+ "A51": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The large Play button played at once. Left at 1:54, the lesson reopened showing 1:55 and played from there, and the course counted the time."
+ },
+ "A52": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Next and Previous follow the course's order, the last lesson says it is the last, and the course says its percent counts lesson time."
+ },
+ "A56": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Full-width reading and Mark as Completed are both clear of the tools column."
+ },
+ "A61": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The learner and the linked parent were each told that the plan was paid."
+ },
+ "A72": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The subject opens by its own address for a learner in a class and for one studying alone."
+ },
+ "A75": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "/digest opens the parent's own week, with six earlier weeks to choose."
+ },
+ "A79": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "\"8,000\" was accepted and marked correct."
+ },
+ "A80": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The head teacher's bell and the inbox both say four unread; the dashboard's bell had stayed at 0 until this repeat. The parent's and teacher's notices open what they name."
+ },
+ "A82": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "A topic's card opens that subject for the learner's class."
+ },
+ "A83": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "An assessed project offers no Accept or Ask for changes."
+ },
+ "A85": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "64 pages at 320, 390, 768, 1024 and 1440 wide: nothing cut off and no page wider than its screen."
+ },
+ "A87": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "A teacher who doesn't teach the class is refused the assignment."
+ },
+ "A88": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Each See All and View All left on Live Classes changes the list."
+ },
+ "A90": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The scheme box opens. With no scheme, Create Lesson Plan says a plan needs one and opens it."
+ },
+ "A93": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Coverage says \"No topics recorded yet\" for a syllabus Maple doesn't hold."
+ },
+ "A97": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The row opens Learner Arrangements."
+ },
+ "A98": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Each side item shows its own panel. A made-up recording was added by its link and appeared in the class."
+ },
+ "A99": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Preview opens the teacher's course as a learner sees it."
+ },
+ "A100": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Share with QR gives a private link and a copy button."
+ },
+ "A101": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The registration was kept and shown as Registered."
+ },
+ "A103": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "A parent with no child sees \"No child linked yet\" and Link your child, and no sample child."
+ },
+ "A105": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "Both addresses say \"This class isn't live\" for a learner with a class and one without."
+ },
+ "A106": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The teacher's message shows in the squad."
+ },
+ "A107": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The old address opens the teacher's classes."
+ },
+ "A108": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The scan buttons are on the claim and badge pages. Reading a real card needs a real phone."
+ },
+ "A109": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The consent page's pictures load from the address given when the server runs."
+ },
+ "A110": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The career event was added to the plan."
+ },
+ "A111": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The refused step says what to do, in plain words."
+ },
+ "A115": {
+  "state": "passed",
+  "when": "2026-12-31",
+  "note": "The search shows schools, teachers and posts in groups."
+ },
+ "A07": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the notice to the learner and to the parent. No card was published again in this repeat."
+ },
+ "A08": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "The PDF was made and its QR code read by a scanner on this Mac when it was built; not downloaded again in this repeat."
+ },
+ "A14": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the unreadable birthday, the unknown class and the missing email. No file was imported again in this repeat."
+ },
+ "A18": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the warning, and that production refuses to start without it."
+ },
+ "A33": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the refusal without a reason, on the page and on the server."
+ },
+ "A34": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the late line for both people. A line saying the late rule when work is set waits for approval of its drawing."
+ },
+ "A35": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover one set of criteria for a class."
+ },
+ "A39": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover examination conditions with no prompts or strategies."
+ },
+ "A54": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the blank course and the change after approval."
+ },
+ "A62": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover each paid page's refusal once the plan has ended."
+ },
+ "A81": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the learner's own approved post and the two notices."
+ },
+ "A91": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the refusal of a meeting still to come."
+ },
+ "A94": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover an approved item counting as mapped."
+ },
+ "A95": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the subject list, the phone message and the closed boxes."
+ },
+ "A104": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the earlier codes ending when cards are printed again. Printing itself worked in the browser."
+ },
+ "A112": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the words shown when a class has no room link. In the browser a class with one opened it."
+ },
+ "A113": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the buttons left out. Trust Hub no longer offers them on School Network posts."
+ },
+ "A114": {
+  "state": "tests",
+  "when": "2026-12-31",
+  "note": "Tests cover the greyed buttons and their reasons."
+ },
+ "A31": {
+  "state": "part",
+  "when": "2026-12-31",
+  "note": "Seen: both attempts are listed for the learner and the teacher and each opens what was handed in. Tests cover the quick comments and the plan."
+ },
+ "A32": {
+  "state": "part",
+  "when": "2026-12-31",
+  "note": "Seen: the words are the school's own grading scale's, the same for the learner and the teacher. Tests cover Kenya's."
+ },
+ "A55": {
+  "state": "part",
+  "when": "2026-12-31",
+  "note": "Seen: the counts are the library's own and Continue reading is there. Tests cover the arrows, addresses and paging."
+ },
+ "A84": {
+  "state": "part",
+  "when": "2026-12-31",
+  "note": "Seen on 64 pages with a scanner: three pages had seven small name faults left, corrected since. A real screen reader has not been tried."
+ },
+ "A86": {
+  "state": "part",
+  "when": "2026-12-31",
+  "note": "Seen: the branded Page not found, and the subject page's count of papers. Tests cover the six pages, the viva's pause, the Code tab, past cover, the scheme's note and the patron search."
+ }
+}

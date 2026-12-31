@@ -74,6 +74,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Put(pathFile+"favorite/", h.favorite)
 		r.Delete(pathFile+"favorite/", h.unfavorite)
 		r.Put(pathFile+"shares/", h.share)
+		r.Post(pathFile+"versions/", h.addVersion)
+		r.Post(pathFile+"versions/{version}/open/", h.openVersion)
 	})
 }
 

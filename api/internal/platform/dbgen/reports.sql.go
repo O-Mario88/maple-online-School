@@ -66,21 +66,28 @@ const countReports = `-- name: CountReports :one
 SELECT count(*)
 FROM grading_reportcard r
 WHERE (r.institution_id = ANY($1::bigint[])
-       OR (r.student_id = ANY($2::bigint[]) AND r.is_published))
-  AND ($3::bigint IS NULL OR r.term_id = $3::bigint)
-  AND ($4::bigint IS NULL OR r.student_id = $4::bigint)
+       OR teaches_learner_at($2::bigint, r.student_id, r.institution_id)
+       OR (works_at($2::bigint, r.institution_id)
+           AND EXISTS (SELECT 1 FROM classes_class c WHERE c.id = r.class_id AND c.teacher_id = $2::bigint))
+       OR (r.student_id = ANY($3::bigint[]) AND r.is_published))
+  AND ($4::bigint IS NULL OR r.term_id = $4::bigint)
+  AND ($5::bigint IS NULL OR r.student_id = $5::bigint)
 `
 
 type CountReportsParams struct {
-	StaffSchools []int64
-	LearnerIds   []int64
-	TermID       pgtype.Int8
-	StudentID    pgtype.Int8
+	LeadSchools []int64
+	Teacher     int64
+	LearnerIds  []int64
+	TermID      pgtype.Int8
+	StudentID   pgtype.Int8
 }
 
+// The report cards a person reads: a school's leaders every one, a teacher those of the learners they teach, and a family its
+// own once published.
 func (q *Queries) CountReports(ctx context.Context, arg CountReportsParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countReports,
-		arg.StaffSchools,
+		arg.LeadSchools,
+		arg.Teacher,
 		arg.LearnerIds,
 		arg.TermID,
 		arg.StudentID,
@@ -94,26 +101,35 @@ const countSubjectMarks = `-- name: CountSubjectMarks :one
 SELECT count(*)
 FROM grading_subjectgrade g
 JOIN classes_class c ON c.id = g.assigned_class_id
+LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
 WHERE (c.institution_id = ANY($1::bigint[])
-       OR (g.student_id = ANY($2::bigint[])
+       OR (works_at($2::bigint, c.institution_id)
+           AND (c.teacher_id = $2::bigint
+                OR teaches_class_subject($2::bigint, c.id, COALESCE(g.subject_id, isub.subject_id))
+                OR is_class_teacher_of($2::bigint, g.student_id, c.institution_id)))
+       OR (g.student_id = ANY($3::bigint[])
            AND EXISTS (SELECT 1 FROM grading_reportcard r
                        WHERE r.student_id = g.student_id AND r.term_id = g.term_id AND r.is_published)))
-  AND ($3::bigint IS NULL OR g.assigned_class_id = $3::bigint)
-  AND ($4::bigint IS NULL OR g.term_id = $4::bigint)
-  AND ($5::bigint IS NULL OR g.student_id = $5::bigint)
+  AND ($4::bigint IS NULL OR g.assigned_class_id = $4::bigint)
+  AND ($5::bigint IS NULL OR g.term_id = $5::bigint)
+  AND ($6::bigint IS NULL OR g.student_id = $6::bigint)
 `
 
 type CountSubjectMarksParams struct {
-	StaffSchools []int64
-	LearnerIds   []int64
-	ClassID      pgtype.Int8
-	TermID       pgtype.Int8
-	StudentID    pgtype.Int8
+	LeadSchools []int64
+	Teacher     int64
+	LearnerIds  []int64
+	ClassID     pgtype.Int8
+	TermID      pgtype.Int8
+	StudentID   pgtype.Int8
 }
 
+// The marks a person reads: every one of a school they lead; as a teacher, those of the classes and subjects they teach and
+// all of a learner whose class teacher they are; and a family's own, once the card is published.
 func (q *Queries) CountSubjectMarks(ctx context.Context, arg CountSubjectMarksParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countSubjectMarks,
-		arg.StaffSchools,
+		arg.LeadSchools,
+		arg.Teacher,
 		arg.LearnerIds,
 		arg.ClassID,
 		arg.TermID,
@@ -133,13 +149,17 @@ JOIN accounts_user u ON u.id = r.student_id
 JOIN scheduling_academicterm t ON t.id = r.term_id
 WHERE r.id = $1
   AND (r.institution_id = ANY($2::bigint[])
-       OR (r.student_id = ANY($3::bigint[]) AND r.is_published))
+       OR teaches_learner_at($3::bigint, r.student_id, r.institution_id)
+       OR (works_at($3::bigint, r.institution_id)
+           AND EXISTS (SELECT 1 FROM classes_class c WHERE c.id = r.class_id AND c.teacher_id = $3::bigint))
+       OR (r.student_id = ANY($4::bigint[]) AND r.is_published))
 `
 
 type GetReportParams struct {
-	ID           int64
-	StaffSchools []int64
-	LearnerIds   []int64
+	ID          int64
+	LeadSchools []int64
+	Teacher     int64
+	LearnerIds  []int64
 }
 
 type GetReportRow struct {
@@ -160,7 +180,12 @@ type GetReportRow struct {
 }
 
 func (q *Queries) GetReport(ctx context.Context, arg GetReportParams) (GetReportRow, error) {
-	row := q.db.QueryRow(ctx, getReport, arg.ID, arg.StaffSchools, arg.LearnerIds)
+	row := q.db.QueryRow(ctx, getReport,
+		arg.ID,
+		arg.LeadSchools,
+		arg.Teacher,
+		arg.LearnerIds,
+	)
 	var i GetReportRow
 	err := row.Scan(
 		&i.ID,
@@ -189,20 +214,24 @@ FROM grading_reportcard r
 JOIN accounts_user u ON u.id = r.student_id
 JOIN scheduling_academicterm t ON t.id = r.term_id
 WHERE (r.institution_id = ANY($1::bigint[])
-       OR (r.student_id = ANY($2::bigint[]) AND r.is_published))
-  AND ($3::bigint IS NULL OR r.term_id = $3::bigint)
-  AND ($4::bigint IS NULL OR r.student_id = $4::bigint)
+       OR teaches_learner_at($2::bigint, r.student_id, r.institution_id)
+       OR (works_at($2::bigint, r.institution_id)
+           AND EXISTS (SELECT 1 FROM classes_class c WHERE c.id = r.class_id AND c.teacher_id = $2::bigint))
+       OR (r.student_id = ANY($3::bigint[]) AND r.is_published))
+  AND ($4::bigint IS NULL OR r.term_id = $4::bigint)
+  AND ($5::bigint IS NULL OR r.student_id = $5::bigint)
 ORDER BY t.start_date DESC, u.full_name
-LIMIT $6 OFFSET $5
+LIMIT $7 OFFSET $6
 `
 
 type ListReportsParams struct {
-	StaffSchools []int64
-	LearnerIds   []int64
-	TermID       pgtype.Int8
-	StudentID    pgtype.Int8
-	PageOffset   int32
-	PageLimit    int32
+	LeadSchools []int64
+	Teacher     int64
+	LearnerIds  []int64
+	TermID      pgtype.Int8
+	StudentID   pgtype.Int8
+	PageOffset  int32
+	PageLimit   int32
 }
 
 type ListReportsRow struct {
@@ -224,7 +253,8 @@ type ListReportsRow struct {
 
 func (q *Queries) ListReports(ctx context.Context, arg ListReportsParams) ([]ListReportsRow, error) {
 	rows, err := q.db.Query(ctx, listReports,
-		arg.StaffSchools,
+		arg.LeadSchools,
+		arg.Teacher,
 		arg.LearnerIds,
 		arg.TermID,
 		arg.StudentID,
@@ -267,30 +297,40 @@ func (q *Queries) ListReports(ctx context.Context, arg ListReportsParams) ([]Lis
 const listSubjectMarks = `-- name: ListSubjectMarks :many
 SELECT g.id, g.student_id, u.full_name AS student_name, g.assigned_class_id, c.title AS class_title,
        g.term_id, t.name AS term_name, g.formative_score, g.summative_score, g.total_score,
-       g.grade_letter, g.descriptor, g.teacher_remarks, g.finalized_by_id, g.finalized_at
+       g.grade_letter, g.descriptor, g.teacher_remarks, g.finalized_by_id, g.finalized_at,
+       COALESCE(sj.name, NULLIF(isub.custom_name, ''), cs.name, c.title)::text AS subject_name,
+       (g.subject_id IS NOT NULL AND NOT g.in_parts)::boolean AS out_of_100
 FROM grading_subjectgrade g
 JOIN classes_class c ON c.id = g.assigned_class_id
+LEFT JOIN curriculum_subject sj ON sj.id = g.subject_id
+LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
+LEFT JOIN curriculum_subject cs ON cs.id = isub.subject_id
 JOIN accounts_user u ON u.id = g.student_id
 JOIN scheduling_academicterm t ON t.id = g.term_id
 WHERE (c.institution_id = ANY($1::bigint[])
-       OR (g.student_id = ANY($2::bigint[])
+       OR (works_at($2::bigint, c.institution_id)
+           AND (c.teacher_id = $2::bigint
+                OR teaches_class_subject($2::bigint, c.id, COALESCE(g.subject_id, isub.subject_id))
+                OR is_class_teacher_of($2::bigint, g.student_id, c.institution_id)))
+       OR (g.student_id = ANY($3::bigint[])
            AND EXISTS (SELECT 1 FROM grading_reportcard r
                        WHERE r.student_id = g.student_id AND r.term_id = g.term_id AND r.is_published)))
-  AND ($3::bigint IS NULL OR g.assigned_class_id = $3::bigint)
-  AND ($4::bigint IS NULL OR g.term_id = $4::bigint)
-  AND ($5::bigint IS NULL OR g.student_id = $5::bigint)
+  AND ($4::bigint IS NULL OR g.assigned_class_id = $4::bigint)
+  AND ($5::bigint IS NULL OR g.term_id = $5::bigint)
+  AND ($6::bigint IS NULL OR g.student_id = $6::bigint)
 ORDER BY t.start_date DESC, c.title, u.full_name
-LIMIT $7 OFFSET $6
+LIMIT $8 OFFSET $7
 `
 
 type ListSubjectMarksParams struct {
-	StaffSchools []int64
-	LearnerIds   []int64
-	ClassID      pgtype.Int8
-	TermID       pgtype.Int8
-	StudentID    pgtype.Int8
-	PageOffset   int32
-	PageLimit    int32
+	LeadSchools []int64
+	Teacher     int64
+	LearnerIds  []int64
+	ClassID     pgtype.Int8
+	TermID      pgtype.Int8
+	StudentID   pgtype.Int8
+	PageOffset  int32
+	PageLimit   int32
 }
 
 type ListSubjectMarksRow struct {
@@ -309,11 +349,16 @@ type ListSubjectMarksRow struct {
 	TeacherRemarks  pgtype.Text
 	FinalizedByID   pgtype.Int8
 	FinalizedAt     pgtype.Timestamptz
+	SubjectName     string
+	OutOf100        bool
 }
 
+// A mark with a subject of its own was entered out of 100 in Report Cards unless it is in parts; one without came in two
+// parts, 20 and 80.
 func (q *Queries) ListSubjectMarks(ctx context.Context, arg ListSubjectMarksParams) ([]ListSubjectMarksRow, error) {
 	rows, err := q.db.Query(ctx, listSubjectMarks,
-		arg.StaffSchools,
+		arg.LeadSchools,
+		arg.Teacher,
 		arg.LearnerIds,
 		arg.ClassID,
 		arg.TermID,
@@ -344,6 +389,8 @@ func (q *Queries) ListSubjectMarks(ctx context.Context, arg ListSubjectMarksPara
 			&i.TeacherRemarks,
 			&i.FinalizedByID,
 			&i.FinalizedAt,
+			&i.SubjectName,
+			&i.OutOf100,
 		); err != nil {
 			return nil, err
 		}
@@ -413,35 +460,33 @@ func (q *Queries) TermInSchool(ctx context.Context, arg TermInSchoolParams) (boo
 	return exists, err
 }
 
-const updateReport = `-- name: UpdateReport :exec
+const updateReport = `-- name: UpdateReport :execrows
 UPDATE grading_reportcard
 SET class_teacher_remarks = COALESCE($1, class_teacher_remarks),
     headteacher_remarks = COALESCE($2, headteacher_remarks),
-    promotion_status = COALESCE($3, promotion_status),
-    published_at = CASE WHEN $4::boolean AND NOT is_published THEN now()
-                        WHEN $4::boolean = false THEN NULL
-                        ELSE published_at END,
-    is_published = COALESCE($4, is_published)
-WHERE id = $5
+    promotion_status = COALESCE($3, promotion_status)
+WHERE id = $4 AND NOT is_published
 `
 
 type UpdateReportParams struct {
 	ClassTeacherRemarks pgtype.Text
 	HeadteacherRemarks  pgtype.Text
 	PromotionStatus     pgtype.Text
-	IsPublished         pgtype.Bool
 	ID                  int64
 }
 
-func (q *Queries) UpdateReport(ctx context.Context, arg UpdateReportParams) error {
-	_, err := q.db.Exec(ctx, updateReport,
+// Never touches a report card that has been published.
+func (q *Queries) UpdateReport(ctx context.Context, arg UpdateReportParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateReport,
 		arg.ClassTeacherRemarks,
 		arg.HeadteacherRemarks,
 		arg.PromotionStatus,
-		arg.IsPublished,
 		arg.ID,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const upsertDraftReport = `-- name: UpsertDraftReport :execrows
@@ -477,6 +522,50 @@ func (q *Queries) UpsertDraftReport(ctx context.Context, arg UpsertDraftReportPa
 	return result.RowsAffected(), nil
 }
 
+const upsertOwnSubjectGrade = `-- name: UpsertOwnSubjectGrade :exec
+INSERT INTO grading_subjectgrade (student_id, assigned_class_id, term_id, subject_id, formative_score, summative_score,
+  total_score, grade_letter, descriptor, teacher_remarks, finalized_by_id, finalized_at, in_parts)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now(), true)
+ON CONFLICT (student_id, assigned_class_id, term_id, subject_id) WHERE subject_id IS NOT NULL DO UPDATE
+  SET formative_score = EXCLUDED.formative_score, summative_score = EXCLUDED.summative_score,
+      total_score = EXCLUDED.total_score, grade_letter = EXCLUDED.grade_letter,
+      descriptor = EXCLUDED.descriptor, in_parts = true,
+      teacher_remarks = COALESCE(EXCLUDED.teacher_remarks, grading_subjectgrade.teacher_remarks),
+      finalized_by_id = EXCLUDED.finalized_by_id, finalized_at = now()
+`
+
+type UpsertOwnSubjectGradeParams struct {
+	StudentID       int64
+	AssignedClassID int64
+	TermID          int64
+	SubjectID       pgtype.Int8
+	FormativeScore  pgtype.Numeric
+	SummativeScore  pgtype.Numeric
+	TotalScore      pgtype.Numeric
+	GradeLetter     pgtype.Text
+	Descriptor      pgtype.Text
+	TeacherRemarks  pgtype.Text
+	FinalizedByID   pgtype.Int8
+}
+
+// The same in the class's own subject: the one mark Report Cards keeps, with its two parts.
+func (q *Queries) UpsertOwnSubjectGrade(ctx context.Context, arg UpsertOwnSubjectGradeParams) error {
+	_, err := q.db.Exec(ctx, upsertOwnSubjectGrade,
+		arg.StudentID,
+		arg.AssignedClassID,
+		arg.TermID,
+		arg.SubjectID,
+		arg.FormativeScore,
+		arg.SummativeScore,
+		arg.TotalScore,
+		arg.GradeLetter,
+		arg.Descriptor,
+		arg.TeacherRemarks,
+		arg.FinalizedByID,
+	)
+	return err
+}
+
 const upsertSubjectGrade = `-- name: UpsertSubjectGrade :exec
 INSERT INTO grading_subjectgrade (student_id, assigned_class_id, term_id, formative_score, summative_score,
   total_score, grade_letter, descriptor, teacher_remarks, finalized_by_id, finalized_at)
@@ -484,7 +573,8 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now())
 ON CONFLICT (student_id, assigned_class_id, term_id) WHERE subject_id IS NULL DO UPDATE
   SET formative_score = EXCLUDED.formative_score, summative_score = EXCLUDED.summative_score,
       total_score = EXCLUDED.total_score, grade_letter = EXCLUDED.grade_letter,
-      descriptor = EXCLUDED.descriptor, teacher_remarks = EXCLUDED.teacher_remarks,
+      descriptor = EXCLUDED.descriptor,
+      teacher_remarks = COALESCE(EXCLUDED.teacher_remarks, grading_subjectgrade.teacher_remarks),
       finalized_by_id = EXCLUDED.finalized_by_id, finalized_at = now()
 `
 

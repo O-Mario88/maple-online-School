@@ -1,13 +1,14 @@
 /** "Learner work": the four numbered steps, the step on screen, and the buttons that keep the draft and move on. */
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { HandInFirst } from '@/features/learner/work/HandInFirst';
 
-import { missingForHandIn, type StepKey, type StepState, stepStates } from './activity-page';
-import { ui } from './page-style';
+import { leftBlank, missingForHandIn, partOneDone, type StepKey, type StepState, stepStates } from './activity-page';
+import { TONES, ui } from './page-style';
 import { PageButton, PageCard } from './parts';
 import type { ActivityPageState } from './useActivityPage';
 import { Plan, Reflect, Solve, Understand } from './WorkSteps';
@@ -17,7 +18,7 @@ const STEP = 76;
 
 function Stepper({ s }: { s: ActivityPageState }) {
   const keys = s.view.steps.map((st) => st.key);
-  const states = stepStates(keys, s.draft.step, s.showing, s.view.partOneIn);
+  const states = stepStates(keys, s.draft.step, s.showing, partOneDone(s.view));
   const reached = keys.indexOf(s.draft.step);
   return (
     <View style={styles.stepper} accessibilityRole="tablist" accessibilityLabel="Steps of your work">
@@ -47,7 +48,9 @@ function Buttons({ s }: { s: ActivityPageState }) {
   const at = steps.findIndex((st) => st.key === s.showing);
   const before = steps[at - 1];
   const after = steps[at + 1];
-  const missing = missingForHandIn(s.draft, s.view.support);
+  const [asking, setAsking] = useState(false);
+  const blank = leftBlank(s.draft, steps.map((st) => st.key), s.view.files);
+  const missing = missingForHandIn(s.draft, s.view.support, s.view.files);
   if (!s.view.editable) {
     return (
       <View style={ui.between}>
@@ -69,8 +72,25 @@ function Buttons({ s }: { s: ActivityPageState }) {
           {before ? <PageButton label={`Back to ${before.label}`} icon="arrowLeft" look="quiet" onPress={() => s.moveTo(before.key)} /> : null}
           <PageButton label="Save draft" icon="save" look="quiet" onPress={s.save} />
         </View>
-        {after ? <PageButton label={`Continue to ${after.label}`} forward onPress={() => s.moveTo(after.key)} /> : <PageButton label={s.view.hasPartTwo ? 'Submit Part 1' : 'Submit'} forward disabled={missing.length > 0} onPress={s.handIn} />}
+        {after ? <PageButton label={`Continue to ${after.label}`} forward onPress={() => s.moveTo(after.key)} /> : <PageButton label={s.view.partOneIn ? 'Submit again' : s.view.hasPartTwo ? 'Submit Part 1' : 'Submit'} forward disabled={missing.length > 0} onPress={() => setAsking(true)} />}
       </View>
+      <HandInFirst
+        visible={asking}
+        title={`Hand in ${s.view.title}?`}
+        says="You can’t change your answers after this."
+        blank={blank.length > 0 ? { lead: 'Not answered yet:', names: blank.join(' ') } : null}
+        ways={[
+          {
+            label: 'Hand it in',
+            onPress: () => {
+              setAsking(false);
+              void s.handIn();
+            },
+          },
+          { label: 'Go back to my work', onPress: () => setAsking(false) },
+        ]}
+        onClose={() => setAsking(false)}
+      />
     </View>
   );
 }
@@ -81,7 +101,15 @@ export function LearnerWork({ s }: { s: ActivityPageState }) {
   const Body = BODY[step.key];
   return (
     <PageCard title="Learner work" icon="squarePen" wide>
-      {s.view.partOneIn ? (
+      {s.view.status === 'returned' && s.view.editable ? (
+        <View style={styles.returned}>
+          <Icon name="undo" size={18} color={TONES.warning.fg} />
+          <View style={[ui.grow, ui.stackTight]}>
+            <Text style={ui.text}>Your teacher returned this for you to improve. Change your work, then submit it again.</Text>
+            {s.view.results?.feedback ? <Text style={ui.strong}>{s.view.results.feedback}</Text> : null}
+          </View>
+        </View>
+      ) : s.view.partOneIn ? (
         <View style={styles.handedIn}>
           <Icon name="check" size={18} color={Maple.success} />
           <Text style={[ui.text, ui.grow]}>{s.view.hasPartTwo ? 'Part 1 is submitted. You can read it here; it can no longer be changed.' : 'Your work is submitted. You can read it here; it can no longer be changed.'}</Text>
@@ -104,7 +132,9 @@ const styles = StyleSheet.create({
   dotDone: { borderColor: Maple.success, backgroundColor: Maple.success },
   dotText: { ...TypeScale.label, fontWeight: '700', color: Maple.secondary },
   dotTextOn: { color: Maple.white },
-  stepText: { ...TypeScale.label, color: Maple.secondary },
+  // Wider than the step it stands under, or the phone apps break "Understand" across two lines.
+  stepText: { ...TypeScale.label, color: Maple.secondary, width: STEP + Space.lg, textAlign: 'center' },
   stepTextOn: { fontWeight: '700', color: Maple.navy },
   handedIn: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, padding: Space.sm, borderRadius: Radii.controlLarge, backgroundColor: Maple.successSoft },
+  returned: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.xs, padding: Space.sm, borderRadius: Radii.controlLarge, backgroundColor: TONES.warning.bg },
 });

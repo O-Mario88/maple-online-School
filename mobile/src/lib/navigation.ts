@@ -25,7 +25,8 @@ export const PORTAL_LABELS: Readonly<Record<Portal, string>> = {
 export interface Person {
   role: string;
   /** sees_finances: whether the API lets the person read that school's money. */
-  memberships: readonly { role: string; status: string; sees_finances?: boolean }[];
+  /** counsels: whether the person keeps counselling sessions at that school, by role or named by it. */
+  memberships: readonly { role: string; status: string; sees_finances?: boolean; counsels?: boolean }[];
   children: readonly { user_id: number }[];
 }
 
@@ -173,8 +174,8 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
       also: ['/teach/class-spaces', '/learn/live', '/learn/lessons'],
       needs: 'classes.read',
     }),
-    // Edwin's yes of 24 Dec 2026: after Classes, not a phone tab. Shown in the design build until the real page works.
-    { ...item('study-squads', 'Study Squads', '/teach/squads', 'people'), short: 'Squads', needs: 'classes.read', preview: true },
+    // Edwin's yes of 24 Dec 2026: after Classes, not a phone tab.
+    { ...item('study-squads', 'Study Squads', '/teach/squads', 'people'), short: 'Squads', needs: 'classes.read' },
     tab(3, {
       ...item('grading', 'Assignments', '/teach/assignments', 'clipboard'),
       short: 'Assignments',
@@ -417,7 +418,8 @@ export function forLearnerContext<T extends NavItem>(items: readonly T[], school
 
 /**
  * The context a learner's saved menu state belongs to: their first school, else their independent learning (null);
- * undefined while their schools aren't known. The app has no learner context switch yet, so that is the one in use.
+ * undefined while their schools aren't known. The menu is the same for their school work and their own study
+ * (lib/learner-context), so both keep one state.
  */
 export function learnerMenuContext(list: { schools: readonly { id: number }[] } | undefined): number | null | undefined {
   if (!list) return undefined;

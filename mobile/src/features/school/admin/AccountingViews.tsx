@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import type { BooksPeriod } from '@/features/school/accounting/BooksFrame';
 import { Bar, Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
-import { BLUE, BODY, GREEN, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
+import { BLUE, BODY, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import type { Stat } from '@/lib/school/accounting-design';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
@@ -235,7 +235,7 @@ export function AccountingDesk({ a, live }: { a: AccountingData; live?: Accounti
               </View>
               <View style={styles.bankTiles}>
                 <View style={[styles.bankTile, { backgroundColor: TONES.green.soft }]}>
-                  <Text style={[styles.bankValue, { color: GREEN }]}>{`UGX ${money(acc.bank.bank)}`}</Text>
+                  <Text style={[styles.bankValue, { color: Maple.successText }]}>{`UGX ${money(acc.bank.bank)}`}</Text>
                   <Text style={styles.reportBody}>Bank Balance</Text>
                 </View>
                 <View style={[styles.bankTile, { backgroundColor: TONES.blue.soft }]}>
@@ -314,7 +314,7 @@ export function AccountingPhone({ a, live }: { a: AccountingData; live?: Account
             lead={<IconTile icon={r.icon} tone={r.in ? 'green' : 'red'} size={40} radius={20} />}
             title={r.title}
             body={`${r.body}\n${r.when}`}
-            right={<Text style={[styles.amount, { color: r.in ? GREEN : RED }]}>{r.amount}</Text>}
+            right={<Text style={[styles.amount, { color: r.in ? Maple.successText : RED }]}>{r.amount}</Text>}
           />
         ))}
       </ListCard>

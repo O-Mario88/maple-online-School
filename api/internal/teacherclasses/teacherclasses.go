@@ -38,11 +38,6 @@ const (
 var (
 	validJoinMethods = map[string]bool{"code": true, "whatsapp": true}
 	validStatuses    = map[string]bool{"active": true, "draft": true, "archived": true}
-	termDatesMap     = map[string]string{
-		"Term 3 (2026)": "1 Oct – 20 Dec",
-		"Term 1 (2027)": "2 Feb – 30 Apr",
-		"Holiday 2026":  "5 Jan – 6 Feb",
-	}
 )
 
 type Counts struct {
@@ -71,12 +66,29 @@ type ClassSpace struct {
 	ThumbURL           string    `json:"thumb_url"`
 	CreatedAt          time.Time `json:"created_at"`
 	UpdatedAt          time.Time `json:"updated_at"`
+	// MarksClass is the school's class whose term marks the teacher enters, given in the list; nil for a space of no such class.
+	MarksClass *int64 `json:"marks_class,omitempty"`
+}
+
+// SchoolClass is a class one of the teacher's schools gave them. It has no join code: the school enrols its learners.
+type SchoolClass struct {
+	ID            int64   `json:"id"`
+	Title         string  `json:"title"`
+	GradeLevel    string  `json:"grade_level"`
+	Subject       string  `json:"subject"`
+	School        string  `json:"school"`
+	StudentsCount int     `json:"students_count"`
+	TermTitle     string  `json:"term_title"`
+	TermStarts    *string `json:"term_starts"`
+	TermEnds      *string `json:"term_ends"`
 }
 
 type SpacesResponse struct {
-	Counts      Counts       `json:"counts"`
-	Spaces      []ClassSpace `json:"spaces"`
-	ReferralURL string       `json:"referral_url"`
+	Counts        Counts        `json:"counts"`
+	Spaces        []ClassSpace  `json:"spaces"`
+	SchoolClasses []SchoolClass `json:"school_classes"`
+	ReferralURL   string        `json:"referral_url"`
+	NewSpace
 }
 
 type Handler struct {
@@ -146,14 +158,17 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	var counts Counts
 	var covSum, covCount int
 	subjectSet := make(map[string]bool)
-	spaces := make([]ClassSpace, 0, len(rows))
+	spaces, open := make([]ClassSpace, 0, len(rows)), []int64{}
 	for _, row := range rows {
 		cs := toSpace(row.ID, row.Title, row.GradeLevel, row.Subject, row.TermTitle, row.TermDates, int(row.Capacity), int(row.StudentsCount), int(row.CurriculumCoverage), row.JoinMethod, row.JoinCode, row.Status, row.ThumbKey, row.CreatedAt.Time, row.UpdatedAt.Time)
+		if row.MarksClass != 0 {
+			cs.MarksClass = &row.MarksClass
+		}
 		spaces = append(spaces, cs)
 		switch cs.Status {
 		case "active":
 			counts.Active++
-			counts.TotalStudents += cs.StudentsCount
+			open = append(open, cs.ID)
 			if sub := strings.ToLower(strings.TrimSpace(cs.Subject)); sub != "" {
 				subjectSet[sub] = true
 			}
@@ -165,7 +180,6 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 			counts.Archived++
 		}
 	}
-	counts.SubjectsCount = len(subjectSet)
 	if covCount > 0 {
 		counts.AvgCoverage = int(math.Round(float64(covSum) / float64(covCount)))
 	}
@@ -174,11 +188,59 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	if refSlug == "" {
 		refSlug = fmt.Sprintf("teacher-%d", user.ID)
 	}
+	assigned, err := schoolClasses(ctx, q, user.ID, ws.Filter)
+	if err != nil {
+		failed(w, err)
+		return
+	}
+	taught := make([]int64, 0, len(assigned))
+	for _, c := range assigned {
+		taught = append(taught, c.ID)
+		if sub := strings.ToLower(strings.TrimSpace(c.Subject)); sub != "" {
+			subjectSet[sub] = true
+		}
+	}
+	counts.Active += len(assigned)
+	counts.SubjectsCount = len(subjectSet)
+	learners, err := q.CountTeachersLearners(ctx, dbgen.CountTeachersLearnersParams{Spaces: open, Classes: taught})
+	if err != nil {
+		failed(w, err)
+		return
+	}
+	counts.TotalStudents = int(learners)
+	box, err := newSpace(ctx, q, user.ID, ws)
+	if err != nil {
+		failed(w, err)
+		return
+	}
 	httpx.WriteJSON(w, http.StatusOK, SpacesResponse{
-		Counts:      counts,
-		Spaces:      spaces,
-		ReferralURL: "https://maple.school/upgrade?ref=" + refSlug,
+		NewSpace:      box,
+		Counts:        counts,
+		Spaces:        spaces,
+		SchoolClasses: assigned,
+		ReferralURL:   "https://maple.school/upgrade?ref=" + refSlug,
 	})
+}
+
+func schoolClasses(ctx context.Context, q *dbgen.Queries, teacher, school int64) ([]SchoolClass, error) {
+	rows, err := q.ListTeacherSchoolClasses(ctx, dbgen.ListTeacherSchoolClassesParams{TeacherID: teacher, WorkspaceSchool: school})
+	if err != nil {
+		return nil, fmt.Errorf("list the classes the school gave: %w", err)
+	}
+	out := make([]SchoolClass, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, SchoolClass{ID: r.ID, Title: r.Title, GradeLevel: r.GradeLevel, Subject: r.Subject, School: r.School,
+			StudentsCount: int(r.StudentsCount), TermTitle: r.TermTitle, TermStarts: isoDay(r.TermStarts), TermEnds: isoDay(r.TermEnds)})
+	}
+	return out, nil
+}
+
+func isoDay(d pgtype.Date) *string {
+	if !d.Valid {
+		return nil
+	}
+	day := d.Time.Format(time.DateOnly)
+	return &day
 }
 
 func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
@@ -208,36 +270,19 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	grade := strings.TrimSpace(in.GradeLevel)
-	if grade == "" {
-		grade = "O-Level"
-	}
 	if len(grade) > 40 {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Grade level is too long.")
 		return
 	}
 	subject := strings.TrimSpace(in.Subject)
-	if subject == "" {
-		subject = "Mathematics"
-	}
 	if len(subject) > 60 {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Subject is too long.")
 		return
 	}
 	termTitle := strings.TrimSpace(in.TermTitle)
-	if termTitle == "" {
-		termTitle = "Term 3 (2026)"
-	}
 	if len(termTitle) > 60 {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Term label is too long.")
 		return
-	}
-	termDates := strings.TrimSpace(in.TermDates)
-	if termDates == "" {
-		if d, ok := termDatesMap[termTitle]; ok {
-			termDates = d
-		} else {
-			termDates = "1 Oct – 20 Dec"
-		}
 	}
 	capVal := in.Capacity
 	if capVal == 0 {
@@ -274,6 +319,11 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		teacherscope.WriteError(w, err)
 		return
 	}
+	says, err := about{grade: grade, subject: subject, term: termTitle, dates: strings.TrimSpace(in.TermDates)}.fill(ctx, q, classID)
+	if err != nil {
+		failed(w, err)
+		return
+	}
 	var created dbgen.CreateTeacherClassSpaceRow
 	for attempt := 0; attempt < 5; attempt++ {
 		code, genErr := generateJoinCode()
@@ -285,10 +335,10 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 			TeacherID:          user.ID,
 			ClassID:            classID,
 			Title:              title,
-			GradeLevel:         grade,
-			Subject:            subject,
-			TermTitle:          termTitle,
-			TermDates:          termDates,
+			GradeLevel:         says.grade,
+			Subject:            says.subject,
+			TermTitle:          says.term,
+			TermDates:          says.dates,
 			Capacity:           int32(capVal),
 			CurriculumCoverage: 0,
 			JoinMethod:         joinMethod,

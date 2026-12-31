@@ -96,7 +96,7 @@ func follow(ctx context.Context, q db, learnerID, assessment int64) (int64, erro
 		SELECT $1, a.id, a.id::text, a.title, v.subject, v.topic, concat_ws(' · ', NULLIF(v.level, ''), NULLIF(v.subject, ''), NULLIF(v.topic, '')),
 		       `+kindOf+`, trim(a.instructions), $3::jsonb, '{}',
 		       (SELECT count(*) FROM assessments_submission s WHERE s.assessment_id = a.id AND s.student_id = $1 AND s.status <> 'in_progress' LIMIT 1),
-		       CASE WHEN a.builder_config ->> 'allow_resubmit' = 'true' THEN 2 ELSE 1 END, 'RACE rubric', '', '', 120
+		       CASE WHEN a.builder_config ->> 'allow_resubmit' = 'true' THEN 2 ELSE 1 END, 'RACE rubric', '', '', $4
 		FROM assessments_assessment a
 		LEFT JOIN curriculum_topic tp ON tp.id = a.topic_id
 		LEFT JOIN LATERAL (
@@ -117,8 +117,8 @@ func follow(ctx context.Context, q db, learnerID, assessment int64) (int64, erro
 		WHERE a.id = $2 AND `+open+`
 		ON CONFLICT (learner_user_id, ref_key) DO UPDATE SET
 			title = EXCLUDED.title, subject_name = EXCLUDED.subject_name, topic_name = EXCLUDED.topic_name, subtitle = EXCLUDED.subtitle,
-			kind = EXCLUDED.kind, scenario = EXCLUDED.scenario, attempts_max = EXCLUDED.attempts_max
-		RETURNING id`, learnerID, assessment, string(checklist)).Scan(&id)
+			kind = EXCLUDED.kind, scenario = EXCLUDED.scenario, attempts_max = EXCLUDED.attempts_max, viva_max = EXCLUDED.viva_max
+		RETURNING id`, learnerID, assessment, string(checklist), vivaSeconds).Scan(&id)
 	if err != nil {
 		return 0, fmt.Errorf("copy the work for the learner: %w", err)
 	}
@@ -134,16 +134,22 @@ type brief struct {
 	graph        string
 	vivaRequired bool
 	allowLate    bool
+	withdrawn    bool
+	paper        bool
+	guidance     guidance
 }
 
 const loadBrief = `
 	SELECT b.id, b.learner_user_id, b.assessment_id, b.ref_key, b.title, b.subject_name, b.subtitle, b.kind, b.scenario, b.competency,
 	       b.competency_tag, b.steps_json, b.checklist_json, b.diagram_asset, b.graph_asset, b.editor_draft, b.final_answer, b.code_draft,
 	       b.code_language, b.code_filename, b.expected_output, b.expected_output_hint, b.viva_frame_asset, b.viva_max, b.viva_tips,
-	       b.attempts_used, b.attempts_max, b.assessment_label, b.weight_label, b.receipt_code, a.due_at,
+	       b.attempts_used, b.attempts_max + (SELECT count(*) FROM work_returns t WHERE t.submission_id = sub.id), b.assessment_label, b.weight_label,
+	       b.receipt_code, COALESCE(back.hand_in_by, a.due_at), a.withdrawn_at IS NOT NULL, a.practice_paper_id IS NOT NULL, back.note, back.hand_in_by, back.returned_at,
 	       COALESCE(a.builder_config ->> 'require_viva' = 'true', false), COALESCE(a.builder_config ->> 'allow_late' <> 'false', true),
 	       d.saved_at, COALESCE(sub.submitted_at, own.submitted_at),
+	       COALESCE(b.guidance, a.builder_config -> 'guidance', '{}'), fw.labels, b.understanding, b.plan, b.reflection,
 	       CASE WHEN g.id IS NOT NULL OR sub.status = 'graded' OR (b.assessment_id IS NULL AND b.status = 'graded') THEN 'graded'
+	            WHEN sub.status = 'returned' THEN 'draft'
 	            WHEN sub.status <> 'in_progress' OR own.id IS NOT NULL THEN 'submitted'
 	            WHEN d.saved_at IS NOT NULL OR (b.assessment_id IS NULL AND b.status = 'draft') THEN 'draft' ELSE 'due' END
 	FROM learner_assignment_briefs b
@@ -154,6 +160,10 @@ const loadBrief = `
 	LEFT JOIN LATERAL (SELECT id, submitted_at FROM learner_work_submissions s
 	                   WHERE b.assessment_id IS NULL AND s.learner_user_id = b.learner_user_id AND s.assignment_ref = b.ref_key ORDER BY s.id DESC LIMIT 1) own ON true
 	LEFT JOIN grading_graderecord g ON g.submission_id = sub.id
+	LEFT JOIN work_returns back ON back.submission_id = sub.id AND back.came_back_at IS NULL
+	CROSS JOIN LATERAL (SELECT ARRAY(SELECT unnest(ARRAY[f.understand_label, f.plan_label, f.solve_label, f.reflect_label])
+	                    FROM (SELECT * FROM learning_frameworks WHERE institution_id IS NULL AND key = 'maple-think' AND status = 'published'
+	                          ORDER BY version DESC LIMIT 1) f) AS labels) fw
 	WHERE b.id = $1`
 
 // load reads the learner's copy; in a transaction that changes it, lock keeps two presses of a button apart.
@@ -163,13 +173,17 @@ func load(ctx context.Context, q db, id int64, lock bool) (brief, error) {
 		query += ` FOR UPDATE OF b`
 	}
 	var b brief
-	var steps, checks []byte
+	var steps, checks, support []byte
+	var labels []string
+	var said Thinking
+	var note *string
+	var by, at *time.Time
 	w := &b.work
 	err := q.QueryRow(ctx, query, id).Scan(&b.id, &b.learner, &b.assessment, &b.ref, &w.Title, &w.Subject, &w.Subtitle, &w.Kind, &w.Scenario, &w.Competency,
 		&w.CompetencyTag, &steps, &checks, &w.Diagram, &b.graph, &w.Solution, &w.FinalAnswer, &w.Code,
 		&w.CodeLanguage, &w.CodeFilename, &w.ExpectedOutput, &w.ExpectedOutputHint, &w.Viva.Frame, &w.Viva.MaxSeconds, &w.Viva.Tips,
-		&w.AttemptsUsed, &w.AttemptsMax, &w.AssessmentLabel, &w.Weight, &w.ReceiptCode, &w.DueAt,
-		&b.vivaRequired, &b.allowLate, &w.SavedAt, &w.SubmittedAt, &w.Status)
+		&w.AttemptsUsed, &w.AttemptsMax, &w.AssessmentLabel, &w.Weight, &w.ReceiptCode, &w.DueAt, &b.withdrawn, &b.paper, &note, &by, &at,
+		&b.vivaRequired, &b.allowLate, &w.SavedAt, &w.SubmittedAt, &support, &labels, &said.Understanding, &said.Plan, &said.Reflection, &w.Status)
 	if err != nil {
 		return b, fmt.Errorf("read the learner's copy: %w", err)
 	}
@@ -179,8 +193,18 @@ func load(ctx context.Context, q db, id int64, lock bool) (brief, error) {
 	if err := json.Unmarshal(checks, &w.Checklist); err != nil {
 		return b, fmt.Errorf("read the checklist: %w", err)
 	}
+	if err := json.Unmarshal(support, &b.guidance); err != nil {
+		return b, fmt.Errorf("read the support: %w", err)
+	}
+	if t := b.guidance.thinking(labels, w.Status == statusGraded); t != nil {
+		t.Understanding, t.Plan, t.Reflection = said.Understanding, said.Plan, said.Reflection
+		w.Thinking = t
+	}
+	if note != nil && by != nil && at != nil {
+		w.Returned = &Returned{Note: *note, HandInBy: *by, ReturnedAt: *at}
+	}
 	w.Ref, w.AssessmentID, w.Graph, w.Viva.Required = b.ref, b.assessment, b.graph, b.vivaRequired
-	w.Closed = !b.allowLate && w.DueAt != nil && time.Now().After(*w.DueAt)
+	w.Closed = (b.paper || !b.allowLate) && w.DueAt != nil && time.Now().After(*w.DueAt)
 	w.Editable = b.refuses() == nil
 	return b, nil
 }
@@ -190,6 +214,10 @@ func (b brief) refuses() error {
 	switch {
 	case b.work.Status == statusGraded:
 		return errMarked
+	case b.withdrawn:
+		return errWithdrawn
+	case b.paper:
+		return errPaper
 	case b.work.AttemptsUsed >= b.work.AttemptsMax:
 		return errNoAttempts
 	}

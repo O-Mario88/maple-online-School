@@ -250,11 +250,11 @@ function ReviewCard({ scheme, onReviewed }: { scheme: Scheme; onReviewed: (messa
       <FormRow>
         <TextArea label="Note for the author" hint="Needed when you ask for changes: say what should change." value={note} onChangeText={setNote} maxLength={MAX_SCHEME_NOTE} />
       </FormRow>
-      <FormMessage text={problem ?? review.error?.message} />
       <PrimaryButton label="Approve" busy={review.busy} onPress={() => send('approve')} />
       <View style={styles.actions}>
         <OutlineButton label="Request Changes" onPress={() => void send('request_changes')} />
       </View>
+      <FormMessage text={problem ?? review.error?.message} />
     </FormCard>
   );
 }

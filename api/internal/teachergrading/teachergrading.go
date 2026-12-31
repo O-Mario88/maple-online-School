@@ -7,8 +7,6 @@ package teachergrading
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"log/slog"
 	"math"
 	"net/http"
@@ -17,23 +15,31 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
-	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
+	"github.com/O-Mario88/maple-online-School/api/internal/workband"
+	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
 )
 
 const (
 	pathGrading      = "/api/v1/teacher/grading/"
 	pathSubmissionID = pathGrading + "submissions/{id}/"
+	pathDraft        = pathSubmissionID + "draft/"
+	pathMarks        = pathSubmissionID + "marks/"
+	pathReturn       = pathSubmissionID + "return/"
+	pathSuggestion   = pathSubmissionID + "suggestion/"
+	pathPaper        = pathSubmissionID + "paper/"
+	pathRelease      = pathGrading + "assignments/{id}/release/"
 )
 
 type AssignmentSummary struct {
@@ -44,12 +50,28 @@ type AssignmentSummary struct {
 	DueAt            *time.Time `json:"due_at"`
 	TotalSubmissions int        `json:"total_submissions"`
 	GradedCount      int        `json:"graded_count"`
+	// Rubric is what the teacher wrote for the work, on the open assignment only; empty where they wrote none.
+	Rubric []workrubric.Line `json:"rubric,omitempty"`
+	// Bands are what a mark on the open assignment is called, highest first, in the words its learners read.
+	Bands []workband.Band `json:"bands,omitempty"`
+	// Expected is how many learners the open assignment reaches, and NotHandedIn those of them it still waits for.
+	Expected    int       `json:"expected,omitempty"`
+	NotHandedIn []Learner `json:"not_handed_in,omitempty"`
+	// Paper is the past paper the work is, marked answer by answer; null for other work.
+	Paper *setpapers.Paper `json:"paper"`
+}
+
+type Learner struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
 }
 
 type Counts struct {
 	ToGrade int `json:"to_grade"`
 	Graded  int `json:"graded"`
 	Total   int `json:"total"`
+	// Waiting counts every assignment's work to mark, not the open one's alone.
+	Waiting int `json:"waiting"`
 }
 
 type AnswerStep struct {
@@ -86,9 +108,22 @@ type SubmissionItem struct {
 	GradedAt      *time.Time            `json:"graded_at"`
 	RubricScores  map[string]int        `json:"rubric_scores"`
 	QuickComments []string              `json:"quick_comments"`
+	// Version counts the marks given, 0 before the first; Draft is a mark only the teacher sees until it is released.
+	Version int    `json:"version"`
+	Draft   *Draft `json:"draft"`
+	// Levels are what the teacher set on criteria that assess a learning outcome.
+	Levels map[string]string `json:"levels"`
+	// Suggestion is the marking assistant's suggestion for the work as it stands, or null. No learner is sent it.
+	Suggestion *markassist.View `json:"suggestion"`
+	// Returns are the times the work went back for changes, the first one first, each with the work as it was.
+	Returns []Return `json:"returns"`
+	// Attempts are every time the learner handed the work in, the newest last and the same as the work above.
+	Attempts []assignmentwork.Attempt `json:"attempts"`
 }
 
 type GradingResponse struct {
+	// Assistant says whether a marking suggestion can be asked for.
+	Assistant        bool                `json:"assistant"`
 	Assignments      []AssignmentSummary `json:"assignments"`
 	ActiveAssignment *AssignmentSummary  `json:"active_assignment"`
 	Counts           Counts              `json:"counts"`
@@ -96,21 +131,33 @@ type GradingResponse struct {
 }
 
 type SavedGradeResponse struct {
-	SubmissionID  int64          `json:"submission_id"`
-	Score         int            `json:"score"`
-	Feedback      string         `json:"feedback"`
-	RubricScores  map[string]int `json:"rubric_scores"`
-	QuickComments []string       `json:"quick_comments"`
-	GradedAt      time.Time      `json:"graded_at"`
+	SubmissionID  int64             `json:"submission_id"`
+	Score         int               `json:"score"`
+	Feedback      string            `json:"feedback"`
+	RubricScores  map[string]int    `json:"rubric_scores"`
+	QuickComments []string          `json:"quick_comments"`
+	GradedAt      time.Time         `json:"graded_at"`
+	Version       int               `json:"version"`
+	Levels        map[string]string `json:"levels"`
 }
 
 type Handler struct {
 	pool        *pgxpool.Pool
 	requireUser func(http.Handler) http.Handler
+	assistant   *markassist.Assistant
+	askLimit    func(http.Handler) http.Handler
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
-	return &Handler{pool: pool, requireUser: requireUser}
+	return &Handler{pool: pool, requireUser: requireUser, askLimit: httpx.RateLimitBy(assistAsks, assistWindow, func(r *http.Request) string {
+		return strconv.FormatInt(identity.UserFrom(r.Context()).ID, 10)
+	})}
+}
+
+// WithAssistant lets teachers ask for marking suggestions. Without one the page marks as before.
+func (h *Handler) WithAssistant(a *markassist.Assistant) *Handler {
+	h.assistant = a
+	return h
 }
 
 func (h *Handler) Mount(r chi.Router) {
@@ -118,6 +165,15 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathGrading, h.get)
 		r.Put(pathSubmissionID, h.saveGrade)
+		r.Put(pathDraft, h.saveDraft)
+		r.Delete(pathDraft, h.dropDraft)
+		r.With(h.askLimit).Post(pathSuggestion, h.suggest)
+		r.Get(pathMarks, h.marks)
+		r.Post(pathReturn, h.returnWork)
+		r.Post(pathRelease, h.release)
+		r.Get(pathPaper, h.paper)
+		r.Put(pathPaper+"{n}/", h.markAnswer)
+		r.Post(pathPaper+"send/", h.sendPaper)
 	})
 }
 
@@ -182,10 +238,32 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
+	ids := make([]int64, len(assignments))
+	for i, a := range assignments {
+		ids[i] = a.ID
+	}
+	papers, err := setpapers.Of(ctx, h.pool, ids)
+	if err != nil {
+		failed(w, err)
+		return
+	}
+	for i := range assignments {
+		assignments[i].Paper = papers[assignments[i].ID]
+	}
+
 	resp := GradingResponse{
+		Assistant:   h.assistant.Available(),
 		Assignments: assignments,
 		Submissions: []SubmissionItem{},
 	}
+	waiting, err := q.TeacherUngradedStats(ctx, dbgen.TeacherUngradedStatsParams{
+		CreatedByID: pgtype.Int8{Int64: user.ID, Valid: true}, WorkspaceSchool: ws.Filter,
+	})
+	if err != nil {
+		failed(w, err)
+		return
+	}
+	resp.Counts.Waiting = int(waiting.Total)
 
 	if len(assignments) == 0 {
 		httpx.WriteJSON(w, http.StatusOK, resp)
@@ -224,6 +302,18 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	}
 
 	active := assignments[activeIdx]
+	if active.Rubric, err = workrubric.Of(ctx, h.pool, active.ID); err != nil {
+		failed(w, err)
+		return
+	}
+	if active.Bands, err = workband.ForWork(ctx, h.pool, active.ID, 0); err != nil {
+		failed(w, err)
+		return
+	}
+	if active.Expected, active.NotHandedIn, err = awaited(ctx, h.pool, active.ID); err != nil {
+		failed(w, err)
+		return
+	}
 	resp.ActiveAssignment = &active
 
 	subRows, err := q.ListAssignmentSubmissionsForGrading(ctx, active.ID)
@@ -232,6 +322,26 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	drafts, err := draftsOf(ctx, h.pool, active.ID)
+	if err != nil {
+		failed(w, err)
+		return
+	}
+	returned, err := returnsOf(ctx, h.pool, active.ID)
+	if err != nil {
+		failed(w, err)
+		return
+	}
+	attempts, err := assignmentwork.Attempts(ctx, h.pool, active.ID, 0, assignmentwork.TeacherAttemptPath)
+	if err != nil {
+		failed(w, err)
+		return
+	}
+	assists, err := markassist.OfAssignment(ctx, q, active.ID)
+	if err != nil {
+		failed(w, err)
+		return
+	}
 	submissions := make([]SubmissionItem, 0, len(subRows))
 	for _, sr := range subRows {
 		name := strings.TrimSpace(sr.StudentName)
@@ -249,6 +359,12 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		}
 
 		parsed := parseAnswersData(sr.AnswersData)
+		assist := assists[assistRef(sr.ID, sr.AnswersData)]
+		if assist != nil {
+			if total := assist.Suggestion.Total(); total != nil {
+				sr.SuggestedScore = int32(*total)
+			}
+		}
 
 		status := "needs_review"
 		var score *int
@@ -258,6 +374,8 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 			v := int(math.Round(sr.GradeScore))
 			score = &v
 			resp.Counts.Graded++
+		} else if sr.Status == statusReturned {
+			status = statusReturned
 		} else {
 			resp.Counts.ToGrade++
 			// Only the server's own record makes work "AI scored"; nothing the hand-in says about itself does.
@@ -281,6 +399,11 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		_ = json.Unmarshal(sr.QuickComments, &quick)
 		if quick == nil {
 			quick = []string{}
+		}
+
+		levels := map[string]string{}
+		if err := json.Unmarshal(sr.RubricLevels, &levels); err != nil {
+			slog.Error("teacher grading: read a mark's levels", "err", err)
 		}
 
 		avatarURL := ""
@@ -313,157 +436,17 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 			GradedAt:      gradedAt,
 			RubricScores:  rubric,
 			QuickComments: quick,
+			Version:       int(sr.Version),
+			Draft:         drafts[sr.ID],
+			Levels:        levels,
+			Suggestion:    assist,
+			Returns:       append([]Return{}, returned[sr.ID]...),
+			Attempts:      append([]assignmentwork.Attempt{}, attempts[sr.ID]...),
 		})
 	}
 
 	resp.Submissions = submissions
 	httpx.WriteJSON(w, http.StatusOK, resp)
-}
-
-func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	user, ok := h.authorizeTeacher(ctx, w, r)
-	if !ok {
-		return
-	}
-	subID, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
-	if err != nil || subID <= 0 {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Invalid submission id.")
-		return
-	}
-	var in struct {
-		Score         int            `json:"score"`
-		Feedback      string         `json:"feedback"`
-		RubricScores  map[string]int `json:"rubric_scores"`
-		QuickComments []string       `json:"quick_comments"`
-	}
-	if err := httpx.DecodeJSON(r, &in); err != nil {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Invalid grade payload.")
-		return
-	}
-
-	q := dbgen.New(h.pool)
-	ws, ok := teacherscope.ResolveOrWrite(ctx, q, w, r, user)
-	if !ok {
-		return
-	}
-	sub, err := q.GetSubmissionForTeacherGrading(ctx, dbgen.GetSubmissionForTeacherGradingParams{
-		ID:              subID,
-		CreatedByID:     pgtype.Int8{Int64: user.ID, Valid: true},
-		WorkspaceSchool: ws.Filter,
-	})
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			httpx.WriteError(w, http.StatusNotFound, "not_found", "Submission not found.")
-			return
-		}
-		failed(w, err)
-		return
-	}
-	maxScore := int(math.Round(sub.MaxScore))
-	if maxScore <= 0 {
-		maxScore = 100
-	}
-	if in.Score < 0 || in.Score > maxScore {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", fmt.Sprintf("Score must be between 0 and %d.", maxScore))
-		return
-	}
-
-	feedback := strings.TrimSpace(in.Feedback)
-	if len(feedback) > 5000 {
-		feedback = feedback[:5000]
-	}
-	if in.RubricScores == nil {
-		in.RubricScores = map[string]int{}
-	}
-	if in.QuickComments == nil {
-		in.QuickComments = []string{}
-	}
-	rubricJSON, _ := json.Marshal(in.RubricScores)
-	quickJSON, _ := json.Marshal(in.QuickComments)
-
-	var numScore pgtype.Numeric
-	if err := numScore.Scan(strconv.Itoa(in.Score)); err != nil {
-		failed(w, err)
-		return
-	}
-
-	var saved SavedGradeResponse
-	err = pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
-		tq := dbgen.New(tx)
-		before, err := worknotes.MarkBefore(ctx, tq, subID)
-		if err != nil {
-			return err
-		}
-		row, err := tq.UpsertTeacherGradeRecord(ctx, dbgen.UpsertTeacherGradeRecordParams{
-			SubmissionID:    subID,
-			Score:           numScore,
-			TeacherFeedback: pgtype.Text{String: feedback, Valid: true},
-			RubricScores:    rubricJSON,
-			QuickComments:   quickJSON,
-		})
-		if err != nil {
-			return fmt.Errorf("upsert grade record: %w", err)
-		}
-		if err := tq.MarkTeacherSubmissionGraded(ctx, dbgen.MarkTeacherSubmissionGradedParams{
-			ID:         subID,
-			TotalScore: numScore,
-		}); err != nil {
-			return fmt.Errorf("mark submission graded: %w", err)
-		}
-		var studentID int64
-		var topicID, subjectID pgtype.Int8
-		if err := tx.QueryRow(ctx, `
-			SELECT s.student_id, a.topic_id, t.subject_id
-			  FROM assessments_submission s
-			  JOIN assessments_assessment a ON a.id = s.assessment_id
-			  LEFT JOIN curriculum_topic t ON t.id = a.topic_id
-			 WHERE s.id = $1`, subID).Scan(&studentID, &topicID, &subjectID); err == nil && studentID > 0 {
-			subKey := ""
-			skillCode := ""
-			if subjectID.Valid && subjectID.Int64 > 0 {
-				subKey = fmt.Sprintf("subject-%d", subjectID.Int64)
-				if topicID.Valid && topicID.Int64 > 0 {
-					skillCode = fmt.Sprintf("skill-%s-t%d", subKey, topicID.Int64)
-				}
-			}
-			payloadJSON, _ := json.Marshal(map[string]any{
-				"submission_id": subID,
-				"assessment_id": sub.AssessmentID,
-				"score":         in.Score,
-				"max_score":     maxScore,
-				"graded_by":     user.ID,
-			})
-			evID := fmt.Sprintf("grade-sub-%d", subID)
-			_, _ = tx.Exec(ctx, `
-				INSERT INTO analytics_processing_events (
-					event_id, event_type, learner_id, assessment_id, skill_code, subject_key,
-					revision, payload, status, occurred_at
-				) VALUES ($1, 'assignment_graded', $2, $3, $4, $5, 1, $6::jsonb, 'pending', now())
-				ON CONFLICT (event_id) DO UPDATE SET
-					revision    = analytics_processing_events.revision + 1,
-					payload     = EXCLUDED.payload,
-					status      = 'pending',
-					attempts    = 0,
-					last_error  = '',
-					occurred_at = now()
-			`, evID, studentID, strconv.FormatInt(sub.AssessmentID, 10), skillCode, subKey, string(payloadJSON))
-		}
-		saved = SavedGradeResponse{
-			SubmissionID:  row.SubmissionID,
-			Score:         int(math.Round(row.Score)),
-			Feedback:      row.TeacherFeedback,
-			RubricScores:  in.RubricScores,
-			QuickComments: in.QuickComments,
-			GradedAt:      row.GradedAt.Time,
-		}
-		return worknotes.Marked(ctx, tq, subID, before, float64(in.Score))
-	})
-	if err != nil {
-		failed(w, err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusOK, saved)
 }
 
 type parsedAnswer struct {

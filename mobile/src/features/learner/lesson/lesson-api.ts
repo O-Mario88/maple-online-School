@@ -11,11 +11,13 @@ import { api } from '@/lib/api/client';
 
 import { type LessonActions, type LessonMark, type LessonPage, lessonFromApi } from './lesson-data';
 
-export type LessonState = { status: 'loading' } | { status: 'failed'; retry: () => void } | { status: 'missing' } | { status: 'ready'; page: LessonPage; id: number };
+export type LessonState = { status: 'loading' } | { status: 'failed'; retry: () => void } | { status: 'missing' } | { status: 'plan'; why: string } | { status: 'ready'; page: LessonPage; id: number };
 
 const KEY = 'learner-lesson';
 /** The video lessons page shows the same saves and places. */
 const VIDEOS_KEY = ['learner', 'video-lessons'] as const;
+/** Watching counts in the course and on the subject's page. */
+const COUNTED_IN = [['learner', 'course'], ['learner', 'subjects']] as const;
 
 function useLearnerLesson(id: number | null) {
   return useQuery({
@@ -24,8 +26,9 @@ function useLearnerLesson(id: number | null) {
     queryFn: async () => {
       const { data, error, response } = await api.GET('/api/v1/learner/lesson/', { params: { query: id === null ? {} : { id } } });
       if (response.status === 404) return null;
+      if (response.status === 402) return { why: (error as { detail?: string } | undefined)?.detail ?? 'This lesson needs a plan.' };
       if (error || !data) throw new Error('Could not load the lesson.');
-      return data;
+      return { lesson: data };
     },
   });
 }
@@ -55,6 +58,16 @@ function useLessonActions(lesson: number | undefined): LessonActions | undefined
         refresh();
         return { choice, ...data };
       },
+      async answer(prompt: number, text: string, skipped: boolean) {
+        const { data, error } = await api.PUT('/api/v1/learner/lesson/{id}/prompts/{prompt}/', { params: { path: { id: lesson, prompt } }, body: { text, skipped } });
+        if (error || !data) throw new Error((error as { detail?: string } | undefined)?.detail ?? "Couldn't keep your answer. Please try again.");
+        refresh();
+        return data;
+      },
+      async tellFault(seconds: number) {
+        const { error } = await api.POST('/api/v1/learner/lesson/{id}/video-fault/', { ...path, body: { seconds } });
+        if (error) throw new Error((error as { detail?: string }).detail ?? "Couldn't tell your teacher. Please try again.");
+      },
       readNotes() {
         void api.PUT('/api/v1/learner/lesson/{id}/notes-read/', path).then(({ error }) => !error && refresh());
       },
@@ -62,6 +75,7 @@ function useLessonActions(lesson: number | undefined): LessonActions | undefined
         const body = { seconds: Math.max(0, Math.round(seconds)) };
         void api.PUT('/api/v1/learner/video-lessons/{id}/progress/', { ...path, body }).then(({ error }) => {
           if (error) return;
+          for (const queryKey of COUNTED_IN) void client.invalidateQueries({ queryKey });
           // Only reaching the end changes the page (its progress card); the video lessons page shows the place.
           if (finished) refresh();
           else void client.invalidateQueries({ queryKey: VIDEOS_KEY });
@@ -72,11 +86,13 @@ function useLessonActions(lesson: number | undefined): LessonActions | undefined
 }
 
 /** The lesson page for this id (from the route), or for the learner's latest lesson. */
-export function useLessonPage(id: number | null): LessonState {
+export function useLessonPage(id: number | null, startAt?: number): LessonState {
   const found = useLearnerLesson(id);
-  const actions = useLessonActions(found.data?.id);
+  const lesson = found.data?.lesson;
+  const actions = useLessonActions(lesson?.id);
   if (found.isError) return { status: 'failed', retry: () => void found.refetch() };
   if (found.isPending) return { status: 'loading' };
-  if (!found.data) return { status: 'missing' };
-  return { status: 'ready', page: lessonFromApi(found.data, actions), id: found.data.id };
+  if (lesson) return { status: 'ready', page: lessonFromApi(lesson, actions, startAt), id: lesson.id };
+  if (found.data?.why !== undefined) return { status: 'plan', why: found.data.why };
+  return { status: 'missing' };
 }

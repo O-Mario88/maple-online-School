@@ -19,8 +19,10 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
+	"github.com/O-Mario88/maple-online-School/api/internal/messages"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/support"
 )
 
 const (
@@ -28,6 +30,7 @@ const (
 	lookbackDays   = 30
 	maxNoteLength  = 2000
 	kindParentNote = "parent_message"
+	kindCatchUp    = "remedial_work"
 	// Writes per minute from one network; schools share one, so it's generous.
 	writeLimit = 60
 )
@@ -35,7 +38,7 @@ const (
 var (
 	ErrNotFound   = errors.New("not found")
 	ErrNotEnroled = errors.New("learner not in class")
-	kinds         = []string{kindParentNote, "remedial_work", "meeting", "note"}
+	kinds         = []string{kindParentNote, kindCatchUp, "meeting", "note"}
 )
 
 type Person struct {
@@ -69,6 +72,8 @@ type Intervention struct {
 	Kind       string    `json:"kind"`
 	Note       string    `json:"note"`
 	CreatedAt  time.Time `json:"created_at"`
+	// Delivered says what reached the learner, on the answer to setting catch-up work.
+	Delivered string `json:"delivered,omitempty"`
 }
 
 type NewIntervention struct {
@@ -117,7 +122,8 @@ func (s *PostgresStore) Class(ctx context.Context, viewer, classID int64, now ti
 	}
 	rows, err := q.ClassLearnerSignals(ctx, dbgen.ClassLearnerSignalsParams{
 		SchoolID: c.InstitutionID, TeacherID: c.TeacherID, ClassID: c.ID,
-		Since: pgtype.Date{Time: now.AddDate(0, 0, -lookbackDays), Valid: true},
+		Since:     pgtype.Date{Time: now.AddDate(0, 0, -lookbackDays), Valid: true},
+		DueBefore: pgtype.Timestamptz{Time: now, Valid: true},
 	})
 	if err != nil {
 		return ClassInsight{}, fmt.Errorf("learner signals: %w", err)
@@ -171,6 +177,17 @@ func (s *PostgresStore) Intervene(ctx context.Context, viewer int64, viewerName 
 	if !enrolled {
 		return Intervention{}, ErrNotEnroled
 	}
+	delivered := ""
+	if in.Kind == kindCatchUp {
+		if c.TeacherID != viewer {
+			return Intervention{}, support.Refusal("Only the teacher of this class can set its catch-up work. You can write to the family or leave a note.")
+		}
+		delivered, err = support.CatchUp(ctx, tx, support.Pack{Teacher: identity.User{ID: viewer, FullName: viewerName}, Class: c.ID,
+			Video: true, Questions: true, Required: true, Note: in.Note}, in.Student)
+		if err != nil {
+			return Intervention{}, err
+		}
+	}
 	row, err := q.CreateIntervention(ctx, dbgen.CreateInterventionParams{
 		SchoolID: c.InstitutionID, ClassID: c.ID, StudentID: in.Student, StaffID: viewer, Kind: in.Kind, Note: in.Note,
 	})
@@ -178,8 +195,8 @@ func (s *PostgresStore) Intervene(ctx context.Context, viewer int64, viewerName 
 		return Intervention{}, fmt.Errorf("record intervention: %w", err)
 	}
 	if in.Kind == kindParentNote {
-		note := inbox.Note{Kind: "teacher_message", Title: "A message from " + viewerName + " (" + c.Title + ")", Body: in.Note, Link: "/"}
-		if err := inbox.NotifyParents(ctx, q, in.Student, note); err != nil {
+		note := inbox.Note{Kind: "teacher_message", Title: "A message from " + viewerName + " (" + c.Title + ")", Body: in.Note}
+		if err := messages.TellHome(ctx, tx, viewer, c.InstitutionID, in.Student, "Message about "+c.Title, in.Note, note); err != nil {
 			return Intervention{}, err
 		}
 	}
@@ -188,7 +205,7 @@ func (s *PostgresStore) Intervene(ctx context.Context, viewer int64, viewerName 
 	}
 	return Intervention{
 		ID: row.ID, ClassID: c.ID, ClassTitle: c.Title, StudentID: in.Student, Staff: Person{ID: viewer, Name: viewerName},
-		Kind: in.Kind, Note: in.Note, CreatedAt: row.CreatedAt.Time,
+		Kind: in.Kind, Note: in.Note, CreatedAt: row.CreatedAt.Time, Delivered: delivered,
 	}, nil
 }
 
@@ -238,7 +255,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(prefix+"classes/{id}/learners/", h.class)
 		r.Get(prefix+"interventions/", h.list)
-		r.With(httpx.RateLimit(writeLimit, time.Minute)).Post(prefix+"interventions/", h.create)
+		r.With(identity.RateLimit(writeLimit, time.Minute)).Post(prefix+"interventions/", h.create)
 	})
 	r.HandleFunc(prefix+"*", func(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteError(w, http.StatusMethodNotAllowed, "method_not_allowed", "This action isn't available.")
@@ -294,7 +311,10 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	}
 	user := identity.UserFrom(r.Context())
 	out, err := h.store.Intervene(r.Context(), user.ID, user.FullName, in)
+	var refusal support.Refusal
 	switch {
+	case errors.As(err, &refusal):
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", string(refusal))
 	case errors.Is(err, ErrNotFound):
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
 	case errors.Is(err, ErrNotEnroled):

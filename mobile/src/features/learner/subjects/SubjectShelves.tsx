@@ -27,7 +27,7 @@ import { ActivityWorkspace } from './ActivityWorkspace';
 import { ExerciseWorkspace } from './ExerciseWorkspace';
 import { ProjectWorkspace } from './ProjectWorkspace';
 import { ActivityRow, BookCard, ExerciseRow, FileTile, Heading, LessonRow, PaperRow, ProjectRow, ResourceRow, RowList } from './SubjectParts';
-import { openResource } from './subjects-api';
+import { openResource, useSatPapers } from './subjects-api';
 import { TopicWorkspace } from './TopicWorkspace';
 
 export interface PapersState {
@@ -171,6 +171,7 @@ function Books({ items, progress, curriculum }: { items: readonly SubjectResourc
 }
 
 function Papers({ page, state }: { page: SubjectPage; state: PapersState }) {
+  const sat = useSatPapers();
   const s = page.subject;
   const all = <Button label="All past papers" variant="secondary" size="compact" icon="doc" onPress={() => openResource({ kind: 'papers' })} />;
   if (state.pending) return <Loading label="Loading past papers" />;
@@ -188,7 +189,7 @@ function Papers({ page, state }: { page: SubjectPage; state: PapersState }) {
       <Heading icon="doc" title={`Past Papers (${state.papers.length})`} action={all} />
       <RowList>
         {state.papers.map((p) => (
-          <PaperRow key={p.id} paper={p} />
+          <PaperRow key={p.id} paper={p} sat={sat.has(p.id)} />
         ))}
       </RowList>
     </View>

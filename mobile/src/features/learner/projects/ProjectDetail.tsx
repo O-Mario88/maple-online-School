@@ -8,7 +8,8 @@ import { Bar } from '@/features/learner/dashboard/DashParts';
 import { DOMAINS, GENERIC_SKILLS, LEARNING_OUTCOMES, RACE } from '@/lib/cbc';
 
 import { StatusPill } from './ProjectList';
-import { type DetailTab, type Page, type Project, type ProjectsState, type TaskState } from './useProjects';
+import { type DetailTab, type Page, type Project, type ProjectsState, subjectLine, type TaskState } from './useProjects';
+import { workHref } from './projects-live';
 import { Maple } from '@/constants/maple';
 
 const INK = Maple.navy;
@@ -23,8 +24,10 @@ const TASK_LABEL: Record<TaskState, { text: string; bg: string; fg: string }> = 
 };
 
 function Objectives({ page, p, phone }: { page: Page; p: Project; phone: boolean }) {
-  const cols = [
-    {
+  const cols: { icon: number; title: string; items: { head: string; sub?: string }[] }[] = [
+    p.outcomes
+      ? { icon: page.sectionIcons.kusva, title: 'Learning Outcomes', items: p.outcomes.map((o) => ({ head: o })) }
+      : {
       icon: page.sectionIcons.kusva,
       title: 'KUSVA Domains',
       items: (['knowledge', 'skills', 'values'] as const).map((d) => ({ head: DOMAINS[d].label, sub: p.objectives[d] })),
@@ -44,8 +47,8 @@ function Objectives({ page, p, phone }: { page: Page; p: Project; phone: boolean
             <View key={it.head} style={styles.objItem}>
               <Text style={styles.bullet}>•</Text>
               <View style={styles.flex}>
-                <Text style={[styles.objText, 'sub' in it && styles.objStrong]}>{it.head}</Text>
-                {'sub' in it && it.sub ? <Text style={styles.objText}>{it.sub}</Text> : null}
+                <Text style={[styles.objText, it.sub !== undefined && styles.objStrong]}>{it.head}</Text>
+                {it.sub ? <Text style={styles.objText}>{it.sub}</Text> : null}
               </View>
             </View>
           ))}
@@ -63,7 +66,7 @@ function Tasks({ p, s }: { p: Project; s: ProjectsState }) {
         const l = TASK_LABEL[st];
         return (
           <View key={t.title} style={styles.task}>
-            <Pressable style={[styles.box, st === 'done' && styles.boxOn]} onPress={() => s.toggleTask(p, i)} accessibilityRole="checkbox" accessibilityState={{ checked: st === 'done' }} accessibilityLabel={t.title} hitSlop={6}>
+            <Pressable style={[styles.box, st === 'done' && styles.boxOn]} disabled={p.work !== undefined} onPress={() => s.toggleTask(p, i)} accessibilityRole="checkbox" accessibilityState={{ checked: st === 'done' }} accessibilityLabel={t.title} hitSlop={6}>
               {st === 'done' ? <Icon name="check" size={11} color={Maple.surface} /> : null}
             </Pressable>
             <Text style={styles.taskText}>{t.title}</Text>
@@ -88,6 +91,41 @@ function Attachments({ page, big = false }: { page: Page; big?: boolean }) {
             <Text style={styles.attMeta}>{a.meta}</Text>
           </View>
         </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** Opens the project where its work is done and handed in. */
+function OpenWork({ work, label }: { work: NonNullable<Project['work']>; label: string }) {
+  return (
+    <Pressable style={styles.submit} onPress={() => router.push(workHref(work))} accessibilityRole="link">
+      <Text style={styles.submitText}>{label}</Text>
+      <Icon name="arrowRight" size={15} color={Maple.surface} />
+    </Pressable>
+  );
+}
+
+function SetSubmission({ p, work }: { p: Project; work: NonNullable<Project['work']> }) {
+  return (
+    <View style={styles.pane}>
+      <Text style={styles.h}>Submission</Text>
+      <Text style={styles.para}>{p.status === 'completed' || p.progress === 1 ? p.date : 'You hand in each milestone and the final report on the project’s own page.'}</Text>
+      <OpenWork work={work} label={p.status === 'completed' ? 'View Work' : 'Open My Work'} />
+    </View>
+  );
+}
+
+function SetCriteria({ criteria }: { criteria: NonNullable<Project['criteria']> }) {
+  return (
+    <View style={styles.pane}>
+      <Text style={styles.h}>What Your Teacher Looks For</Text>
+      {criteria.length === 0 ? <Text style={styles.para}>Your teacher has not written criteria for this project.</Text> : null}
+      {criteria.map((c) => (
+        <View key={c.name} style={styles.crit}>
+          <Text style={styles.critHead}>{c.name}</Text>
+          {c.evidence ? <Text style={styles.para}>{c.evidence}</Text> : null}
+        </View>
       ))}
     </View>
   );
@@ -178,7 +216,7 @@ export function ProjectDetail({ page, p, s, phone = false }: { page: Page; p: Pr
           <Text style={styles.title}>{p.title}</Text>
           <View style={styles.meta}>
             <Image decorative source={page.subjectIcon} style={styles.subjIcon} />
-            <Text style={styles.metaText}>{`${p.subject}  •  Primary 6`}</Text>
+            <Text style={styles.metaText}>{subjectLine(p)}</Text>
             <Icon name="calendar" size={13} color={BODY} />
             <Text style={styles.metaText}>{p.date}</Text>
             <View style={styles.metaBar}>
@@ -189,7 +227,7 @@ export function ProjectDetail({ page, p, s, phone = false }: { page: Page; p: Pr
         </View>
         {phone ? null : (
           <>
-            <Pressable style={styles.cont} onPress={() => s.setTab('Submission')} accessibilityRole="button">
+            <Pressable style={styles.cont} onPress={() => (p.work ? router.push(workHref(p.work)) : s.setTab('Submission'))} accessibilityRole="button">
               <Text style={styles.contText}>{p.status === 'completed' ? 'View Work' : 'Continue Work'}</Text>
             </Pressable>
             <View>
@@ -236,7 +274,7 @@ export function ProjectDetail({ page, p, s, phone = false }: { page: Page; p: Pr
           <Text style={[styles.h, styles.gap]}>Your Tasks</Text>
           <Tasks p={p} s={s} />
           <Text style={[styles.h, styles.gap]}>Attachments & Resources</Text>
-          <Attachments page={page} />
+          {p.work ? <Text style={styles.para}>{p.materials || 'Nothing extra is needed for this project.'}</Text> : <Attachments page={page} />}
         </View>
       ) : null}
       {s.tab === 'Instructions' ? (
@@ -251,12 +289,21 @@ export function ProjectDetail({ page, p, s, phone = false }: { page: Page; p: Pr
       ) : null}
       {s.tab === 'Resources' ? (
         <View style={styles.pane}>
-          <Attachments page={page} big />
+          {p.work ? <Text style={styles.para}>{p.materials || 'Nothing extra is needed for this project.'}</Text> : <Attachments page={page} big />}
         </View>
       ) : null}
-      {s.tab === 'Submission' ? <Submission p={p} s={s} /> : null}
-      {s.tab === 'Assessment Criteria' ? <Criteria /> : null}
-      {s.tab === 'Discussion' ? <Discussion page={page} /> : null}
+      {s.tab === 'Submission' ? p.work ? <SetSubmission p={p} work={p.work} /> : <Submission p={p} s={s} /> : null}
+      {s.tab === 'Assessment Criteria' ? p.work ? <SetCriteria criteria={p.criteria ?? []} /> : <Criteria /> : null}
+      {s.tab === 'Discussion' ? (
+        p.work ? (
+          <View style={styles.pane}>
+            <Text style={styles.para}>Notes to your team and what your teacher says about each part are on the project’s own page.</Text>
+            <OpenWork work={p.work} label="Open My Work" />
+          </View>
+        ) : (
+          <Discussion page={page} />
+        )
+      ) : null}
     </View>
   );
 }

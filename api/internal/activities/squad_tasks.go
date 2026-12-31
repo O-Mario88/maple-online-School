@@ -61,7 +61,7 @@ func formSquadTeam(ctx context.Context, q *dbgen.Queries, a Activity, s dbgen.Sq
 	for i, l := range learners {
 		members[i] = MemberInput{LearnerID: l.LearnerID, Responsibility: l.Role}
 	}
-	if err := addMembers(ctx, q, a, team, members); err != nil {
+	if _, err := addMembers(ctx, q, a, team, s.GivenBy.Int64, members); err != nil {
 		return err
 	}
 	if err := q.SetSquadTeam(ctx, dbgen.SetSquadTeamParams{TeamID: team, SquadID: s.SquadID, ActivityID: a.ID}); err != nil {
@@ -113,6 +113,9 @@ func missingPart(ctx context.Context, w teamWork, in ContributionInput) error {
 		}
 		if err := w.q.SaveContribution(ctx, dbgen.SaveContributionParams{TeamID: w.team.ID, LearnerID: w.learner, Contribution: in.Contribution}); err != nil {
 			return fmt.Errorf("save a late contribution: %w", err)
+		}
+		if err := w.q.ReopenTeam(ctx, w.team.ID); err != nil {
+			return fmt.Errorf("reopen the team: %w", err)
 		}
 		return nil
 	}

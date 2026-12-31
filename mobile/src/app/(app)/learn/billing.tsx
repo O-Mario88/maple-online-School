@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { pageContentWidth } from '@/lib/layout';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -9,6 +10,7 @@ import { type BillingOps, type BillingState, type Hub, type PhoneTab, useBilling
 import { useLiveBilling } from '@/features/learner/billing/useLiveBilling';
 import { RefScale } from '@/features/public/home/RefScale';
 
+import { isCycle } from '@/lib/billing';
 import { mockData } from '@/lib/mock';
 import { Maple, Space } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -101,7 +103,9 @@ function Phone({ s }: { s: BillingState }) {
 }
 
 function BillingView({ hub, ops }: { hub: Hub; ops?: BillingOps }) {
-  const s = useBilling(hub, ops);
+  // The Plans page sends the plan chosen there, and its payment opens here.
+  const { plan, cycle } = useLocalSearchParams<{ plan?: string; cycle?: string }>();
+  const s = useBilling(hub, ops, ops ? plan : undefined, isCycle(cycle) ? cycle : undefined);
   const { wide } = useShell();
   const width = useContentWidth();
   return (

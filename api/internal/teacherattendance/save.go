@@ -140,20 +140,20 @@ func apply(ctx context.Context, tx pgx.Tx, m sessionMeta, user int64, c Change, 
 	return keepLessonAttendance(ctx, tx, m.lesson, c.Student, lessonStatus(c.Status), was.Minutes)
 }
 
-// lessonStatus is the register status as lessons_lessonattendance records it (present, late or absent).
+// lessonStatus is the register status as lessons_lessonattendance records it (present, late, absent or excused).
 func lessonStatus(status string) string {
 	switch status {
 	case late:
 		return "late"
 	case absent, excused:
-		return "absent"
+		return status
 	default:
 		return "present"
 	}
 }
 
 func keepLessonAttendance(ctx context.Context, tx pgx.Tx, lesson, student int64, status string, minutes int) error {
-	tag, err := tx.Exec(ctx, `UPDATE lessons_lessonattendance SET status = $3, duration_minutes = $4, recorded_at = now()
+	tag, err := tx.Exec(ctx, `UPDATE lessons_lessonattendance SET status = $3, duration_minutes = $4, recorded_at = now(), worked_out = false
 		WHERE lesson_id = $1 AND student_id = $2`, lesson, student, status, minutes)
 	if err != nil {
 		return fmt.Errorf("update learner %d's lesson attendance: %w", student, err)

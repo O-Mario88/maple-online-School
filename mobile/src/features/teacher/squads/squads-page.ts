@@ -8,6 +8,7 @@ import { designClock, MONTH_SHORT } from '@/lib/format/dates';
 
 import type { RoomActions, SquadRoom } from './squad-room';
 import type { GroupMethod, NewSquad, ProposedGroup, Roster } from './squad-forms';
+import type { NewSession, PlannedSession, SessionSummary, SessionTimes } from './squad-sessions';
 
 export const PAGE_TABS = [
   { key: 'squads', label: 'My squads' },
@@ -354,11 +355,11 @@ export function pagerOf(page: number, pages: number, shown = 3): readonly number
 }
 
 /**
- * The log as a file: what happened, when, in which squad and which teacher did it. A learner is never named in it, and
- * neither a reason nor what was said leaves the page: the log's names and private notes stay with the moderators.
+ * The log as a file: what happened, when, in which squad and who did it, learners by name (Edwin, 25 Dec 2026). Neither a
+ * reason nor what was said leaves the page: private notes stay with the moderators.
  */
 export function logRows(events: readonly LogEvent[], squads: readonly Squad[]): readonly (readonly string[])[] {
-  return [['When', 'Activity', 'Squad', 'By'], ...events.map((e) => [eventWhen(e), LOG_LABEL[e.kind], squadNameOf(squads, e), e.by.learner ? 'A learner' : e.by.name])];
+  return [['When', 'Activity', 'Squad', 'By'], ...events.map((e) => [eventWhen(e), LOG_LABEL[e.kind], squadNameOf(squads, e), e.by.name])];
 }
 
 /** The name of the squad a case or an event belongs to. */
@@ -370,12 +371,17 @@ export interface SquadsView {
   readonly roster: Roster;
   /** The day the page is drawn on, YYYY-MM-DD. */
   readonly today: string;
+  /** The moment the sample is drawn at; null for the real clock. */
+  readonly now: Date | null;
   readonly classes: readonly string[];
   readonly className: string;
   readonly subjects: readonly string[];
   readonly subject: string;
   readonly squads: readonly Squad[];
-  readonly upcoming: { readonly title: string; readonly squad: string; readonly when: string } | null;
+  /** The next discussion; `call` is whether there is a call to start, which one in the squad's chat has not. */
+  readonly upcoming: { readonly title: string; readonly squad: string; readonly when: string; readonly call: boolean } | null;
+  /** Sessions still to be held, or held and waiting for a summary. */
+  readonly sessions: readonly PlannedSession[];
   readonly cases: readonly ModerationCase[];
   readonly tasks: readonly GroupTask[];
   readonly live: LiveSession | null;
@@ -399,6 +405,11 @@ export interface SquadsActions {
   readonly decide: (id: string, decision: Decision, note: string) => Promise<void>;
   /** `learner` is their id, or their name where the page has no id for them. */
   readonly remind: (task: string, learner: string) => Promise<void>;
+  /** `anyway` plans it although some of the squad have something else then. */
+  readonly planSession: (session: NewSession, anyway: boolean) => Promise<void>;
+  readonly moveSession: (session: PlannedSession, to: SessionTimes, anyway: boolean) => Promise<void>;
+  readonly cancelSession: (session: PlannedSession) => Promise<void>;
+  readonly closeSession: (session: PlannedSession, words: SessionSummary) => Promise<void>;
   readonly startSession: () => Promise<void>;
   readonly endSession: () => Promise<void>;
   readonly acknowledge: (name: string) => Promise<void>;

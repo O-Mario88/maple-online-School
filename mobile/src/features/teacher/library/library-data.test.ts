@@ -1,4 +1,6 @@
-import { fileSize, libraryDay, libraryFromApi, newFolderHome, placeOfCrumb, twoLineName } from './library-data';
+import { fileSize } from '@/lib/format/file-size';
+
+import { libraryDay, libraryFromApi, newFolderHome, placeOfCrumb, shownName, twoLineName } from './library-data';
 
 const base = 'http://api.test';
 
@@ -48,6 +50,7 @@ function page(over: Record<string, unknown> = {}) {
       file(),
       file({
         id: 'f5',
+        title: 'Solving Equations Video Lesson',
         file_name: 'Solving Equations Video Lesson.mp4',
         mime: 'video/mp4',
         content_type: 'video',
@@ -60,6 +63,7 @@ function page(over: Record<string, unknown> = {}) {
     selected: {
       ...file({
         id: 'f9',
+        title: 'Functions Worksheet 3',
         file_name: 'Functions Worksheet 3.docx',
         mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         content_type: 'worksheet',
@@ -83,6 +87,8 @@ function page(over: Record<string, unknown> = {}) {
       ],
       can_manage: true,
       archived: false,
+      versions: [{ version: 1, file_name: 'Functions Worksheet 3.docx', size_bytes: 420_000, at: '2026-10-08T09:00:00+03:00', what_changed: '', assignments: 0, newest: true }],
+      used_in: { assignments: 0, activities: 0, classes: 0 },
     },
     collections: [
       {
@@ -96,7 +102,7 @@ function page(over: Record<string, unknown> = {}) {
       },
       { id: 8, title: 'Holiday Learning Pack', icon: 'sparkle', color: 'amber', resources: 32, teachers: 1, faces: [{ id: 1, name: 'Sarah N.', photo_url: null }] },
     ],
-    popular: [file({ id: 'f3', file_name: 'Algebra Worksheet 1.docx', size_bytes: 350_000, at: '2026-10-08T09:00:00+03:00' })],
+    popular: [file({ id: 'f3', title: 'Algebra Worksheet 1', file_name: 'Algebra Worksheet 1.docx', size_bytes: 350_000, at: '2026-10-08T09:00:00+03:00' })],
     trash_count: 0,
     schools: [],
     classes: [],
@@ -112,6 +118,16 @@ describe('fileSize', () => {
     expect(fileSize(3_200_000_000)).toBe('3.2 GB');
     expect(fileSize(10_000_000_000)).toBe('10 GB');
     expect(fileSize(0)).toBe('0 KB');
+    expect(fileSize(390)).toBe('1 KB');
+  });
+});
+
+describe('shownName', () => {
+  it('keeps the title the teacher typed, ending in the kind of file it is', () => {
+    expect(shownName({ title: 'Audit percentages worksheet', file_name: 'good.pdf' })).toBe('Audit percentages worksheet.pdf');
+    expect(shownName({ title: 'Worksheet A.PDF', file_name: 'a.pdf' })).toBe('Worksheet A.PDF');
+    expect(shownName({ title: 'Notes', file_name: 'notes' })).toBe('Notes');
+    expect(shownName({ title: ' ', file_name: 'good.pdf' })).toBe('good.pdf');
   });
 });
 

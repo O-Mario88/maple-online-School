@@ -8,6 +8,8 @@ import type { components } from '@/lib/api/schema';
 import { paperKind } from '@/lib/curriculum/alignment';
 import type { IconName } from '@/lib/icons';
 
+type SchoolPaper = components['schemas']['SchoolPaper'];
+type Recorded = components['schemas']['PracticeRecorded'];
 type ApiSummary = components['schemas']['PracticePaperList']['papers'][number];
 
 export interface PastPaperRow {
@@ -18,12 +20,14 @@ export interface PastPaperRow {
   paper: string;
   minutes: number;
   marks: number;
-  /** The examining body, e.g. UNEB. */
+  /** Whose paper it is: an examining body only for a paper it really set, Maple for Maple's own practice. */
   board: string;
   /** Whether the learner saved it. */
   saved: boolean;
   /** What kind of paper its sitting is, once the curriculum review labelled it ("Official UNEB"); null before. */
   kind: string | null;
+  /** The number of a paper the learner's teacher uploaded: it is read, not answered against the clock. */
+  uploaded?: number;
 }
 
 /** What the learner has narrowed the list to; null is All. */
@@ -52,6 +56,17 @@ export function boardOf(slug: string): string {
   return slug.split('-')[0].toUpperCase();
 }
 
+/** Papers Maple wrote for practice, however closely they follow a board's paper. */
+const MAPLE_LABELS: readonly string[] = ['sample', 'maple_practice', 'topic_practice'];
+export const MAPLE_BOARD = 'Maple';
+export const MAPLE_KIND = 'Maple practice';
+
+/** Maple's own work is never shown as an examining body's paper (Edwin, 17 Dec 2026). */
+function ownership(p: ApiSummary): Pick<PastPaperRow, 'board' | 'kind'> {
+  if (MAPLE_LABELS.includes(p.label) || p.permitted_use === 'maple_original') return { board: MAPLE_BOARD, kind: MAPLE_KIND };
+  return { board: boardOf(p.board), kind: paperKind(p.label) };
+}
+
 export function pastPaperRows(papers: readonly ApiSummary[]): PastPaperRow[] {
   return papers.map((p) => ({
     id: String(p.id),
@@ -61,11 +76,35 @@ export function pastPaperRows(papers: readonly ApiSummary[]): PastPaperRow[] {
     paper: p.paper,
     minutes: p.minutes,
     marks: p.marks,
-    board: boardOf(p.board),
+    ...ownership(p),
     saved: p.saved,
-    kind: paperKind(p.label),
   }));
 }
+
+/** The papers the learner's teachers uploaded, under names of their own so they never pass for one of Maple's. */
+export function uploadedRows(papers: readonly SchoolPaper[]): PastPaperRow[] {
+  return papers.map((p) => ({
+    id: `uploaded-${p.id}`,
+    exam: p.exam,
+    subject: p.subject_name,
+    year: p.year,
+    paper: p.paper,
+    minutes: p.minutes,
+    marks: p.marks,
+    board: p.board,
+    saved: p.saved,
+    kind: p.teacher ? `From ${p.teacher}` : 'From your teacher',
+    uploaded: p.id,
+  }));
+}
+
+/** Both kinds together: those uploaded for the learner's own class, then Maple's as the API orders them. */
+export function allRows(papers: readonly ApiSummary[], uploaded: readonly SchoolPaper[]): PastPaperRow[] {
+  return [...uploadedRows(uploaded), ...pastPaperRows(papers)];
+}
+
+/** What the row's button does. */
+export const startLabel = (r: PastPaperRow): string => (r.uploaded === undefined ? 'Start Practice' : 'Open Paper');
 
 /** A subject's own icon, as the design gives Mathematics a calculator; a document for the rest. */
 const SUBJECT_ICONS: readonly [RegExp, IconName][] = [
@@ -104,6 +143,24 @@ export function attemptWhen(at: string): string {
   const minutes = String(d.getMinutes()).padStart(2, '0');
   return `${d.getDate()} ${MONTHS[d.getMonth()]}, ${hour}:${minutes} ${d.getHours() < HALF_DAY ? 'AM' : 'PM'}`;
 }
+
+/** "Withdrawn by Maple on 29 Dec. Your answers are kept.", without the day where it isn't known. */
+export function withdrawnWords(a: Pick<Recorded, 'withdrawn_at'>): string {
+  const [day] = attemptWhen(a.withdrawn_at ?? '').split(',');
+  return `Withdrawn by Maple${day ? ` on ${day}` : ''}. Your answers are kept.`;
+}
+
+/** Where an attempt stands, under its paper's name: finished with its marks, in progress, or on a paper since withdrawn. */
+export function attemptState(a: Recorded): string {
+  if (a.withdrawn) return withdrawnWords(a);
+  const when = attemptWhen(a.at);
+  if (!a.completed) return ['In progress', when].filter(Boolean).join(' · ');
+  const marks = a.to_mark ? 'your teacher is marking it' : a.score === null ? '' : `${a.score} of ${a.out_of}${a.written > 0 ? ' multiple choice' : ''}`;
+  return [`Finished ${when}`.trim(), marks].filter(Boolean).join(' · ');
+}
+
+/** Whether an attempt opens to be read; the others are gone on with. */
+export const isOver = (a: Pick<Recorded, 'completed' | 'withdrawn'>): boolean => a.completed || a.withdrawn;
 
 /** "89 min", "2 h", "2 h 30 min". */
 export function duration(minutes: number): string {

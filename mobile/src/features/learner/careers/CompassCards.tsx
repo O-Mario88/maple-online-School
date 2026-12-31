@@ -42,7 +42,7 @@ export function SectionHead({ icon, title, sub, phone = false }: { icon: IconNam
 function Save({ saved, onPress, label, onPhoto = false }: { saved: boolean; onPress: () => void; label: string; onPhoto?: boolean }) {
   return (
     <Pressable
-      style={onPhoto ? s.saveOnPhoto : undefined}
+      style={onPhoto ? s.saveOnPhoto : s.saveInRow}
       onPress={onPress}
       hitSlop={10}
       accessibilityRole="button"
@@ -74,7 +74,7 @@ export function CareerPhotoCard({
 }) {
   return (
     <View style={[s.card, compact ? s.cardCompact : (style ?? s.cardGrid)]}>
-      <Pressable style={s.fill} onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${c.title}. ${c.overview}`}>
+      <Pressable style={s.fill} onPress={onOpen} accessibilityRole="button">
         <Image decorative source={c.photo} style={compact ? s.photoCompact : s.photo} contentFit="cover" />
         <View style={s.cardBody}>
           <Text style={s.cardTitle} numberOfLines={1}>
@@ -106,7 +106,7 @@ export function CareerPhotoCard({
 export function CareerListRow({ c, saved, onSave, onOpen }: { c: Career; saved: boolean; onSave: () => void; onOpen: () => void }) {
   return (
     <View>
-      <Pressable style={s.row} onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${c.title}. ${c.overview}`}>
+      <Pressable style={s.row} onPress={onOpen} accessibilityRole="button">
         <Image decorative source={c.photo} style={s.rowPhoto} contentFit="cover" />
         <View style={s.flex}>
           <View style={s.rowHead}>
@@ -184,6 +184,8 @@ const s = StyleSheet.create({
   cardCompact: { width: 170 },
   photo: { width: '100%', height: 150 },
   photoCompact: { width: '100%', height: 92 },
+  /** Big enough to press on its own beside the row's other links. */
+  saveInRow: { minWidth: 24, minHeight: 24, alignItems: 'center', justifyContent: 'center' },
   saveOnPhoto: {
     position: 'absolute',
     top: 8,
@@ -400,7 +402,7 @@ const h = StyleSheet.create({
   pillRight: { right: 4 },
   pillGold: { backgroundColor: Palette.yellow400b },
   pillText: { fontSize: 12.5, fontWeight: '700', color: L.navy },
-  pillTextGold: { color: Maple.warningText },
+  pillTextGold: { color: L.navy },
   pager: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   pages: { flexDirection: 'row', gap: 6 },
   pageBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },

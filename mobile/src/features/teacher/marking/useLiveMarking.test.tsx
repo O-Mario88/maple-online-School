@@ -88,7 +88,7 @@ describe('the marking workspace with the API behind it', () => {
   });
 
   it('is somewhere else for work this page does not mark', async () => {
-    serve({ activity: { ...activity, kind: 'practical' }, results: [] }, {});
+    serve({ activity: { ...activity, kind: 'practical' }, results: [], assistant: false }, {});
     const hook = await renderHook(() => useLiveMarking(18), { wrapper });
 
     await waitFor(() => expect(hook.result.current.state).toBe('elsewhere'));
@@ -100,6 +100,22 @@ describe('the marking workspace with the API behind it', () => {
 
     await waitFor(() => expect(hook.result.current.state).toBe('failed'));
     expect(hook.result.current).toMatchObject({ message: 'Not found.' });
+  });
+
+  it('asks for a suggestion once as waiting work is opened, and marks on when none comes', async () => {
+    const work = attempt({ id: 32, learner: 2 } as Partial<ApiAttempt>);
+    mockApi.POST.mockResolvedValue({ error: { code: 'no_assistant', detail: 'No marking assistant is set up.' } });
+    const { page } = await ready({ ...queue(rows()), assistant: true }, { 32: work });
+
+    await waitFor(() => expect(callsTo(mockApi.POST, 'attempts/{id}/suggestion/')).toHaveLength(1));
+    expect(callsTo(mockApi.POST, 'attempts/{id}/suggestion/')[0][1]).toEqual({ params: { path: { id: 32 } } });
+    expect(page().view.open?.assessment).toBeNull();
+    expect(page().actions.draftFeedback).toBeNull();
+  });
+
+  it('asks for nothing where no assistant is set up', async () => {
+    await ready(queue(rows()), { 32: attempt({ id: 32, learner: 2 } as Partial<ApiAttempt>) });
+    expect(mockApi.POST).not.toHaveBeenCalled();
   });
 
   it('highlights a line keeping its mark, and moves a mark from none to a tick keeping its highlight', async () => {

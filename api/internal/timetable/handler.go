@@ -170,6 +170,11 @@ func (h *Handler) createTerm(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusConflict, "duplicate", "This school already has a term with that name.")
 		return
 	}
+	var overlap Overlaps
+	if errors.As(err, &overlap) {
+		httpx.WriteError(w, http.StatusConflict, "term_overlap", overlap.Error())
+		return
+	}
 	if err != nil {
 		serverError(w, "create term", err)
 		return

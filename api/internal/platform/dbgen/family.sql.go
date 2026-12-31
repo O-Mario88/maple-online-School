@@ -157,7 +157,7 @@ func (q *Queries) LockFamilyLink(ctx context.Context, id int64) (LockFamilyLinkR
 }
 
 const recordFamilyLinkDecision = `-- name: RecordFamilyLinkDecision :exec
-INSERT INTO family_link_decisions (link_id, school_id, decided_by, decision) VALUES ($1, $2, $3, $4)
+INSERT INTO family_link_decisions (link_id, school_id, decided_by, decision, reason) VALUES ($1, $2, $3, $4, $5)
 `
 
 type RecordFamilyLinkDecisionParams struct {
@@ -165,6 +165,7 @@ type RecordFamilyLinkDecisionParams struct {
 	SchoolID  int64
 	DecidedBy int64
 	Decision  string
+	Reason    string
 }
 
 func (q *Queries) RecordFamilyLinkDecision(ctx context.Context, arg RecordFamilyLinkDecisionParams) error {
@@ -173,6 +174,7 @@ func (q *Queries) RecordFamilyLinkDecision(ctx context.Context, arg RecordFamily
 		arg.SchoolID,
 		arg.DecidedBy,
 		arg.Decision,
+		arg.Reason,
 	)
 	return err
 }

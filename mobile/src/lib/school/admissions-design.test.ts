@@ -27,6 +27,10 @@ const PAGE: Page = {
     { key: 'enrolled', count: 1038 },
   ],
   unique_visitors: nb(12360, 12825),
+  applications: [
+    { id: 41, reference: 'AD-00041', name: 'Amara Okot', applying_for: 'Senior Two (S.2)', date: '2026-11-04', status: 'submitted' },
+    { id: 42, reference: 'AD-00042', name: 'Ben Ouma', applying_for: 'Senior Five (S.5)', date: '2026-11-02', status: 'admitted' },
+  ],
   inquiries: [
     { id: 4, ref: 'INQ-26401', name: 'Nalongo M.', level: 'S.1 (O-Level)', program: 'O-Level', date: '2026-11-03', stage: 'New', consent: null, contact: {} },
     {
@@ -52,6 +56,14 @@ describe('admissionsDesign', () => {
     expect(d.hub.tabIcons).toEqual(admissionsHub.tabIcons);
     expect(d.hub.kpis.map(({ key, label, icon, tone }) => ({ key, label, icon, tone }))).toEqual(admissionsHub.kpis.map(({ key, label, icon, tone }) => ({ key, label, icon, tone })));
     expect(d.growth.funnel.map(({ key, label }) => ({ key, label }))).toEqual(schoolGrowth.funnel.map(({ key, label }) => ({ key, label })));
+  });
+
+  test('lists the School Network’s applications with their own reference and where each stands', () => {
+    expect(d.hub.applications?.map((a) => [a.ref, a.name, a.level, a.application])).toEqual([
+      ['AD-00041', 'Amara Okot', 'Senior Two (S.2)', { id: 41, status: 'Submitted' }],
+      ['AD-00042', 'Ben Ouma', 'Senior Five (S.5)', { id: 42, status: 'Place offered' }],
+    ]);
+    expect(d.hub.inquiries.some((i) => i.application)).toBe(false);
   });
 
   test('draws the API’s figures, this term against the last', () => {

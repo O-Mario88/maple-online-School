@@ -1,3 +1,4 @@
+import { type Href, router } from 'expo-router';
 import { Image, type Picture } from '@/components/picture';
 import { type ReactNode, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -21,7 +22,11 @@ type Admin = MockData['schoolAdmin'];
 type MockHub = Admin['admissionsHub'];
 
 /** An inquiry as the page draws it; on the API it carries the inquiry's id. */
-export type DesignInquiry = Inquiry & { id?: number };
+export type DesignInquiry = Inquiry & {
+  id?: number;
+  /** Set on an application sent through the School Network, which opens where the school decides on it. */
+  application?: { id: number; status: string };
+};
 export type DesignCampaign = Omit<MockHub['campaigns'][number], 'photo' | 'status'> & { status: 'Active' | 'Scheduled' | 'Ended'; photo: Picture | null };
 export type AdmissionsHub = Omit<MockHub, 'terms' | 'tabs' | 'tabIcons' | 'stageTotals' | 'inquiries' | 'campaigns'> & {
   terms: readonly string[];
@@ -29,6 +34,8 @@ export type AdmissionsHub = Omit<MockHub, 'terms' | 'tabs' | 'tabIcons' | 'stage
   tabIcons: readonly IconName[];
   stageTotals: Readonly<Record<string, number>>;
   inquiries: readonly DesignInquiry[];
+  /** The School Network's applications, beside the inquiries on the Applications and Enrolments tabs. */
+  applications?: readonly DesignInquiry[];
   campaigns: readonly DesignCampaign[];
 };
 export interface Growth {
@@ -141,7 +148,7 @@ const initials = (name: string) =>
 
 function Person({ i, onPress }: { i: Inquiry; onPress: () => void }) {
   return (
-    <Pressable style={s.person} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${i.name}, ${i.level}, ${i.stage}`}>
+    <Pressable style={s.person} onPress={onPress} accessibilityRole="button">
       <View style={s.avatar}>
         <Text style={s.avatarText}>{initials(i.name)}</Text>
       </View>
@@ -228,7 +235,12 @@ function Campaigns({ x }: { x: X }) {
 }
 
 function InquiryTable({ x, stages }: { x: X; stages?: readonly string[] }) {
-  const rows = stages ? x.list.filter((i) => stages.includes(i.stage)) : x.list;
+  // An application the school turned down stays on the Applications tab, saying so.
+  const shown = (i: DesignInquiry) => !!stages?.includes(i.application && i.stage === 'Declined' ? 'Applied' : i.stage);
+  const rows = stages ? [...(x.h.applications ?? []), ...x.list].filter(shown) : x.list;
+  // Sending an application gives the school the family's contact details with it.
+  const reachable = (i: DesignInquiry) => !!i.application || !!x.contact(i);
+  const open = (i: DesignInquiry) => (i.application ? router.push(`/admin/recruitment?application=${i.application.id}` as Href) : x.open(i.ref));
   return (
     <Card style={s.card}>
       <CardHead title={stages ? stages.join(' & ') : 'Inquiries'} size={16} right={<Btn label="Export" icon="download" kind="outline" height={36} onPress={() => x.setExporting(true)} />} />
@@ -240,13 +252,13 @@ function InquiryTable({ x, stages }: { x: X; stages?: readonly string[] }) {
         <Text style={[s.thText, s.colConsent]}>Contact</Text>
       </View>
       {rows.map((i) => (
-        <Pressable key={i.ref} style={s.tr} onPress={() => x.open(i.ref)} accessibilityRole="button" accessibilityLabel={`${i.name}, ${i.stage}`}>
+        <Pressable key={i.ref} style={s.tr} onPress={() => open(i)} accessibilityRole="button">
           <Text style={[s.td, s.colRef]}>{i.ref}</Text>
           <Text style={[s.td, s.flex]}>{i.name}</Text>
           <Text style={[s.td, s.colLevel]}>{i.level}</Text>
-          <Text style={[s.td, s.colStage]}>{i.stage}</Text>
+          <Text style={[s.td, s.colStage]}>{i.application?.status ?? i.stage}</Text>
           <View style={s.colConsent}>
-            <Pill label={x.contact(i) ? 'Authorised' : 'Not shared'} tone={x.contact(i) ? 'green' : 'grey'} size={11} />
+            <Pill label={reachable(i) ? 'Authorised' : 'Not shared'} tone={reachable(i) ? 'green' : 'grey'} size={11} />
           </View>
         </Pressable>
       ))}

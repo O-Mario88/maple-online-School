@@ -22,6 +22,8 @@ import { pageFor } from '@/features/learner/activity/activity-live';
 import { rubricNote } from '@/lib/curriculum/score-grid';
 import { dayMonthYear, timeOfDay } from '@/lib/format/dates';
 import { mockData } from '@/lib/mock';
+import { ChangedElsewhereError } from '@/lib/work/changed-elsewhere';
+import { useKeptBoxes, useKeptText } from '@/lib/work/kept-words';
 
 import {
   type ActivityAttempt,
@@ -29,8 +31,10 @@ import {
   type ActivityDraft,
   type ActivityLevel,
   attemptBadge,
+  boxesOf,
   canChange,
   criterionResults,
+  draftFrom,
   draftOf,
   EVIDENCE_LABELS,
   EVIDENCE_PROMPTS,
@@ -266,12 +270,19 @@ interface WorkProps {
   attempt: ActivityAttempt | null;
 }
 
+const JOINED = 'You also wrote in this work on another device. The words from both are here now. Check them, then save again.';
+
 /** The learner's work: start, write, save and hand in; then the feedback, improvement and reflection. */
 function Work({ subjectKey, activity: a, attempt }: WorkProps) {
   const work = useActivityWork(subjectKey, a.id);
-  const [draft, setDraft] = useState<ActivityDraft>(() => draftOf(a, attempt));
   const editable = canChange(a, attempt);
-  const failed = [work.start, work.save, work.submit, work.reflect].find((m) => m.isError)?.error?.message ?? null;
+  const saved = draftOf(a, attempt);
+  const [boxes, setBoxes] = useKeptBoxes(attempt && editable ? `attempt.${attempt.id}.work` : null, boxesOf(saved), work.save.isPending || work.submit.isPending);
+  const [views, setViews] = useState(saved.views);
+  const draft = draftFrom(boxes, views);
+  const setDraft = (next: ActivityDraft) => setBoxes(boxesOf(next));
+  const error = [work.start, work.save, work.submit, work.reflect].find((m) => m.isError)?.error;
+  const failed = error instanceof ChangedElsewhereError ? JOINED : (error?.message ?? null);
   const practical = a.kind === 'practical';
   const yours = practical ? 'Your record' : 'Your work';
 
@@ -291,7 +302,15 @@ function Work({ subjectKey, activity: a, attempt }: WorkProps) {
   }
 
   const missing = missingEvidence(a, draft);
-  const save = () => work.save.mutateAsync(toAttemptInput(a, draft));
+  const save = async () => {
+    try {
+      await work.save.mutateAsync(toAttemptInput(a, draft));
+    } catch (e) {
+      // What the other device saved comes in here, beside these words, for the learner to check.
+      if (e instanceof ChangedElsewhereError) await work.readAgain();
+      throw e;
+    }
+  };
   const handIn = async () => {
     await save();
     await work.submit.mutateAsync();
@@ -307,7 +326,7 @@ function Work({ subjectKey, activity: a, attempt }: WorkProps) {
           {a.evidence_kinds.map((k) => (
             <Field key={k} label={EVIDENCE_LABELS[k]} hint={EVIDENCE_PROMPTS[k]} multiline value={draft.evidence[k] ?? ''} onChangeText={(text) => setDraft({ ...draft, evidence: { ...draft.evidence, [k]: text } })} />
           ))}
-          <OwnView activity={a} views={draft.views} onChange={(views) => setDraft({ ...draft, views })} />
+          <OwnView activity={a} views={draft.views} onChange={setViews} />
           {missing.length > 0 ? <Type role="meta">{`To hand in, add: ${missing.map((k) => EVIDENCE_LABELS[k].toLowerCase()).join(', ')}.`}</Type> : null}
           <ErrorText message={failed} />
           <View style={st.actions}>
@@ -405,7 +424,7 @@ interface ReflectionProps {
 }
 
 export function Reflection({ attempt, save, error, prompt }: ReflectionProps) {
-  const [text, setText] = useState(attempt.reflection);
+  const [text, setText] = useKeptText(`attempt.${attempt.id}.reflection`, attempt.reflection);
   const changed = text.trim() !== attempt.reflection;
   return (
     <Block title="Your reflection">

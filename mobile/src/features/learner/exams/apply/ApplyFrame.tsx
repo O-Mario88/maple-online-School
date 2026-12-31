@@ -134,7 +134,7 @@ export function ApplyDesk({ children, ...props }: FrameProps) {
 /** Phones: the same page, stacked. */
 export function ApplyPhone({ children, ...props }: FrameProps) {
   return (
-    <ScrollView style={s.phoneRoot} contentContainerStyle={s.phone}>
+    <ScrollView automaticallyAdjustKeyboardInsets style={s.phoneRoot} contentContainerStyle={s.phone}>
       <Head {...props} phone />
       {children}
     </ScrollView>

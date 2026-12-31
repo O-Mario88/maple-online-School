@@ -114,7 +114,12 @@ export const gradeName = (grade: string): string => grade.replace(/^P(\d)$/, 'Pr
 export function conflictFromApi(c: { kind: string; lesson: ApiLesson; with: ApiLesson }): { title: string; body: string } {
   const [a, b] = [c.with, c.lesson];
   const who = c.kind === 'teacher' ? b.teacher?.name : c.kind === 'room' ? b.room?.name : b.class.name;
-  const title = c.kind === 'class' ? `${who} has two lessons at once` : `${who} is double-booked`;
+  const title =
+    c.kind === 'learners'
+      ? `${shortClass(a.class.name)} and ${shortClass(b.class.name)} share learners`
+      : c.kind === 'class'
+        ? `${who} has two lessons at once`
+        : `${who} is double-booked`;
   const what =
     nameOf(a) === nameOf(b)
       ? `${nameOf(a)} for ${shortClass(a.class.name)} and ${shortClass(b.class.name)}`
@@ -128,9 +133,9 @@ export function substituteFromApi(s: { teacher: ApiRef; subjects: readonly strin
 }
 
 /** Term 3 2026 → Term 3 of 2026; a term not named by its year takes its start's. */
-export function termParts(t: { name: string; start: string }): { term: string; year: string } {
+export function termParts(t: { name: string; start: string; year?: number }): { term: string; year: string } {
   const m = /^(.*\S)\s+(\d{4})$/.exec(t.name);
-  return m ? { term: m[1], year: m[2] } : { term: t.name, year: t.start.slice(0, 4) };
+  return { term: m ? m[1] : t.name, year: t.year ? String(t.year) : m ? m[2] : t.start.slice(0, 4) };
 }
 
 const DAY_MS = 86_400_000;

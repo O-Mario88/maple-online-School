@@ -10,6 +10,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
+	"github.com/O-Mario88/maple-online-School/api/internal/workband"
+	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
 )
 
 // independentSchool is where a teacher who isn't staff at the class's school teaches from.
@@ -18,31 +23,41 @@ const independentSchool = "Maple Online School"
 type (
 	// Feedback is a marked assignment as the learner reads it.
 	Feedback struct {
-		Ref          string      `json:"ref"`
-		AssessmentID int64       `json:"assessment_id"`
-		Title        string      `json:"title"`
-		Subject      string      `json:"subject"`
-		SubmittedAt  *time.Time  `json:"submitted_at"`
-		MarkedAt     time.Time   `json:"marked_at"`
-		Score        float64     `json:"score"`
-		MaxScore     float64     `json:"max_score"`
-		Percent      int         `json:"percent"`
-		Framework    string      `json:"framework"`
-		Level        string      `json:"level"`
-		Verdict      string      `json:"verdict"`
-		Summary      string      `json:"summary"`
-		Comment      string      `json:"comment"`
-		Rubric       string      `json:"rubric"`
-		Criteria     []Criterion `json:"criteria"`
-		Skills       []Skill     `json:"skills"`
-		Teacher      Teacher     `json:"teacher"`
-		Voice        *Voice      `json:"voice"`
-		Video        *Video      `json:"video"`
-		Pages        []Page      `json:"pages"`
-		PDFPath      string      `json:"pdf_path"`
-		NextSteps    string      `json:"next_steps"`
-		Practice     *Practice   `json:"practice"`
-		ThreadID     *int64      `json:"thread_id"`
+		Ref          string     `json:"ref"`
+		AssessmentID int64      `json:"assessment_id"`
+		Title        string     `json:"title"`
+		Subject      string     `json:"subject"`
+		SubmittedAt  *time.Time `json:"submitted_at"`
+		MarkedAt     time.Time  `json:"marked_at"`
+		Score        float64    `json:"score"`
+		MaxScore     float64    `json:"max_score"`
+		Percent      int        `json:"percent"`
+		Framework    string     `json:"framework"`
+		Level        string     `json:"level"`
+		// Bands are the levels a mark on this work can reach, highest first; empty where the curriculum reports none.
+		Bands     []workband.Band `json:"bands"`
+		Verdict   string          `json:"verdict"`
+		Summary   string          `json:"summary"`
+		Comment   string          `json:"comment"`
+		Rubric    string          `json:"rubric"`
+		Criteria  []Criterion     `json:"criteria"`
+		Skills    []Skill         `json:"skills"`
+		Teacher   Teacher         `json:"teacher"`
+		Voice     *Voice          `json:"voice"`
+		Video     *Video          `json:"video"`
+		Pages     []Page          `json:"pages"`
+		PDFPath   string          `json:"pdf_path"`
+		NextSteps string          `json:"next_steps"`
+		Practice  *Practice       `json:"practice"`
+		ThreadID  *int64          `json:"thread_id"`
+		// QuickComments are the short remarks the teacher picked, and ChangeReason why the mark changed; "" where it never did.
+		QuickComments []string `json:"quick_comments"`
+		ChangeReason  string   `json:"change_reason"`
+		// Attempts are every time the learner handed the work in, the marked one last; LateSeconds is how late that one was.
+		Attempts    []assignmentwork.Attempt `json:"attempts"`
+		LateSeconds int64                    `json:"late_seconds"`
+		// Thinking is the learner's own plan and look back; null for work that asks for no steps.
+		Thinking *assignmentwork.Thinking `json:"thinking"`
 	}
 	// Skill is something the teacher saw the learner do.
 	Skill struct {
@@ -108,7 +123,7 @@ type (
 
 // mark is a teacher's mark on a learner's work with everything sent with it.
 type mark struct {
-	grade, assessment, teacher             int64
+	brief, grade, assessment, teacher      int64
 	ref, title, subject, track             string
 	submittedAt                            *time.Time
 	markedAt                               time.Time
@@ -126,6 +141,12 @@ type mark struct {
 	transcript                             []Line
 	practice                               []Question
 	thread                                 *int64
+	own                                    []workrubric.Line // the rubric the teacher wrote for the work
+	paper                                  []setpapers.Line  // the lines of a past paper's result
+	bands                                  []workband.Band   // what a mark on this work is called
+	quick                                  []string
+	reason                                 string // why the mark changed
+	attempts                               []assignmentwork.Attempt
 }
 
 // The mark on the learner's latest hand-in. The teacher is the one who set the work: only they can mark it.
@@ -138,7 +159,8 @@ const readMarkSQL = `
 	       f.voice_media::text, COALESCE(f.voice_seconds, 0), f.video_media::text, f.video_frame::text, COALESCE(f.video_seconds, 0),
 	       COALESCE(f.video_title, ''), COALESCE(f.video_text, ''), COALESCE(f.video_chapters, '[]'), COALESCE(f.video_transcript, '[]'),
 	       COALESCE(f.practice_topic, ''), COALESCE(f.practice, '[]'),
-	       (SELECT m.id FROM msg_threads m WHERE m.kind = 'direct' AND m.staff_id = t.id AND m.student_id = b.learner_user_id)
+	       (SELECT m.id FROM msg_threads m WHERE m.kind = 'direct' AND m.staff_id = t.id AND m.student_id = b.learner_user_id), b.learner_user_id,
+	       g.quick_comments, CASE WHEN g.version > 1 THEN g.change_reason ELSE '' END, s.id
 	FROM learner_assignment_briefs b
 	JOIN assessments_assessment a ON a.id = b.assessment_id
 	JOIN accounts_user t ON t.id = a.created_by_id
@@ -163,25 +185,40 @@ const readMarkSQL = `
 	WHERE b.id = $1`
 
 func readMark(ctx context.Context, pool *pgxpool.Pool, brief int64) (mark, error) {
-	var m mark
-	var scores, notes, skills, chapters, transcript, practice []byte
+	m := mark{brief: brief}
+	var learner, submission int64
+	var scores, notes, skills, chapters, transcript, practice, quick []byte
 	if err := pool.QueryRow(ctx, readMarkSQL, brief).Scan(&m.grade, &m.assessment, &m.ref, &m.title, &m.subject, &m.track, &m.submittedAt, &m.markedAt,
 		&m.score, &m.maxScore, &m.comment, &scores,
 		&m.teacher, &m.name, &m.country, &m.verified, &m.school, &m.handle, &m.avatar,
 		&m.summary, &m.nextSteps, &notes, &skills,
 		&m.voice, &m.voiceSeconds, &m.video, &m.videoFrame, &m.videoSeconds,
-		&m.videoTitle, &m.videoText, &chapters, &transcript, &m.practiceSubject, &practice, &m.thread); err != nil {
+		&m.videoTitle, &m.videoText, &chapters, &transcript, &m.practiceSubject, &practice, &m.thread, &learner,
+		&quick, &m.reason, &submission); err != nil {
 		return m, fmt.Errorf("read the mark: %w", err)
 	}
 	for _, part := range []struct {
 		raw  []byte
 		into any
-	}{{scores, &m.scores}, {notes, &m.notes}, {skills, &m.skills}, {chapters, &m.chapters}, {transcript, &m.transcript}, {practice, &m.practice}} {
+	}{{scores, &m.scores}, {notes, &m.notes}, {skills, &m.skills}, {chapters, &m.chapters}, {transcript, &m.transcript}, {practice, &m.practice}, {quick, &m.quick}} {
 		if err := json.Unmarshal(part.raw, part.into); err != nil {
 			return m, fmt.Errorf("read what the teacher sent: %w", err)
 		}
 	}
-	return m, nil
+	var err error
+	if m.own, err = workrubric.Of(ctx, pool, m.assessment); err != nil {
+		return m, err
+	}
+	if m.bands, err = workband.ForWork(ctx, pool, m.assessment, learner); err != nil {
+		return m, err
+	}
+	attempts, err := assignmentwork.Attempts(ctx, pool, m.assessment, learner, assignmentwork.LearnerAttemptPath(m.ref))
+	if err != nil {
+		return m, err
+	}
+	m.attempts = attempts[submission]
+	m.paper, err = setpapers.Lines(ctx, pool, m.assessment)
+	return m, err
 }
 
 // frameworks are how each curriculum that reports by expectation names itself; others have no such level.
@@ -192,11 +229,17 @@ func (m mark) feedback() Feedback {
 	if m.maxScore > 0 {
 		percent = int(math.Round(100 * m.score / m.maxScore))
 	}
-	rubric, criteria := criteriaOf(m.scores, m.notes, m.maxScore)
-	level, verdict := verdictOf(percent)
-	framework := frameworks[m.track]
+	rubric, criteria := criteriaOf(m.scores, m.notes, m.maxScore, m.own)
+	if len(m.paper) > 0 {
+		rubric, criteria = rubricPaper, questionsOf(m.paper, m.scores)
+	}
+	band := workband.Band{}
+	if m.maxScore > 0 {
+		band = workband.For(m.bands, 100*m.score/m.maxScore)
+	}
+	framework, level, bands := frameworks[m.track], band.Level, append([]workband.Band{}, m.bands...)
 	if framework == "" {
-		level = ""
+		level, bands = "", []workband.Band{}
 	}
 	school := m.school
 	if school == "" {
@@ -211,11 +254,15 @@ func (m mark) feedback() Feedback {
 		photo = "/api/v1/site/assets/" + m.avatar
 	}
 	out := Feedback{Ref: m.ref, AssessmentID: m.assessment, Title: m.title, Subject: m.subject, SubmittedAt: m.submittedAt, MarkedAt: m.markedAt,
-		Score: m.score, MaxScore: m.maxScore, Percent: percent, Framework: framework, Level: level, Verdict: verdict, Summary: m.summary, Comment: m.comment,
+		Score: m.score, MaxScore: m.maxScore, Percent: percent, Framework: framework, Level: level, Bands: bands, Verdict: band.Verdict, Summary: m.summary, Comment: m.comment,
 		Rubric: rubric, Criteria: criteria, Skills: m.skills, NextSteps: m.nextSteps, ThreadID: m.thread, Pages: []Page{},
+		QuickComments: append([]string{}, m.quick...), ChangeReason: m.reason, Attempts: append([]assignmentwork.Attempt{}, m.attempts...),
 		Teacher: Teacher{ID: m.teacher, Name: m.name, Role: role, CountryCode: m.country, Verified: m.verified, Photo: photo, Handle: m.handle}}
 	if out.Summary == "" {
 		out.Summary = summaryOf(criteria)
+	}
+	if n := len(m.attempts); n > 0 {
+		out.LateSeconds = m.attempts[n-1].LateSeconds
 	}
 	if len(m.practice) > 0 {
 		out.Practice = &Practice{Topic: m.practiceSubject, Questions: m.practice}
@@ -275,4 +322,17 @@ func readPractice(ctx context.Context, pool *pgxpool.Pool, grade int64, question
 		return nil, fmt.Errorf("the last practice: %w", err)
 	}
 	return &r, nil
+}
+
+// outcomesOf are the learning outcomes the work is on.
+func outcomesOf(ctx context.Context, pool *pgxpool.Pool, assessment int64) ([]int64, error) {
+	rows, err := pool.Query(ctx, `SELECT competency_id FROM assessment_outcomes WHERE assessment_id = $1`, assessment)
+	if err != nil {
+		return nil, fmt.Errorf("the work's outcomes: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return nil, fmt.Errorf("the work's outcomes: %w", err)
+	}
+	return out, nil
 }

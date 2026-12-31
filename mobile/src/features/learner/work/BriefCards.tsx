@@ -59,11 +59,11 @@ export function InstructionsCard({ work }: { work: WorkPage }) {
   );
 }
 
-const RESOURCE_LOOKS: Readonly<Record<string, IconName>> = { Watch: 'watch' };
+const RESOURCE_LOOKS: Readonly<Record<string, IconName>> = { Watch: 'watch', Read: 'book', Open: 'link' };
 
 function ResourceRow({ r, s }: { r: WorkResource; s: Workspace }) {
   const go = () => {
-    if (r.href.startsWith(ASSETS)) void s.open({ path: r.href, name: `${r.title.replace(/:$/, '')} – ${r.meta}`.replace(/[()/\\]/g, '') + '.pdf' });
+    if (r.href.startsWith(ASSETS)) void s.open({ path: r.href, name: r.file_name || `${r.title.replace(/:$/, '')} – ${r.meta}`.replace(/[()/\\]/g, '') + '.pdf' });
     else if (r.href.startsWith('/')) router.push(r.href as Href);
     else if (r.href) Linking.openURL(r.href).catch(() => toast('Could not open that page.'));
   };
@@ -101,8 +101,8 @@ export function ResourcesCard({ s }: { s: Workspace }) {
       <Text style={card.title} accessibilityRole="header">
         Resources
       </Text>
-      {s.work.resources.map((r) => (
-        <ResourceRow key={r.title} r={r} s={s} />
+      {s.work.resources.map((r, i) => (
+        <ResourceRow key={`${i}-${r.title}`} r={r} s={s} />
       ))}
     </View>
   );

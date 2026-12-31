@@ -196,6 +196,9 @@ func TestAnArrangedAlternativeStandsInForWhatItReplaces(t *testing.T) {
 	if code != http.StatusCreated {
 		t.Fatalf("arrange General Science: %d %v", code, page)
 	}
+	if n := w.Notes(learner, "school"); n != 1 {
+		t.Errorf("the learner was told %d times that it is arranged, want once", n)
+	}
 	if code, b := save(generalScience...); code != http.StatusOK {
 		t.Errorf("once arranged, General Science stands in for the three sciences: %d %v", code, b)
 	}

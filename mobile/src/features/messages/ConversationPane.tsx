@@ -1,10 +1,13 @@
 import Head from 'expo-router/head';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Badge, Button, ErrorText, Loading, Tap, Type } from '@/components/ui';
+import { AboveKeyboard } from '@/components/ui/AboveKeyboard';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { API_URL } from '@/lib/api/client';
+import { fileSize } from '@/lib/format/file-size';
 import { flipStar, markOpened, useMarks } from '@/lib/messages/marks';
 import { type Thread, useReply, useThread, useUpdateThreadState } from '@/lib/messages/queries';
 import { byDay, categoryLabel, clock } from '@/lib/messages/view';
@@ -78,7 +81,7 @@ export function ConversationPane({ threadId, meId, meName, onBack }: PaneProps) 
   };
 
   return (
-    <View style={styles.pane}>
+    <AboveKeyboard style={styles.pane}>
       <Header
         t={t}
         onBack={onBack}
@@ -97,7 +100,7 @@ export function ConversationPane({ threadId, meId, meName, onBack }: PaneProps) 
           </Type>
         </View>
       )}
-    </View>
+    </AboveKeyboard>
   );
 }
 
@@ -195,7 +198,8 @@ function Body({ t, meId, meName }: { t: Thread; meId: number | undefined; meName
               <View
                 key={m.id}
                 style={[styles.msg, mine && styles.msgMine]}
-                accessible
+                // A message with a file isn't read as one piece, so the file can be reached and opened.
+                accessible={!m.file}
                 accessibilityLabel={`${mine ? 'You' : m.author.name}, ${clock(m.created_at)}: ${m.body}`}>
                 <Monogram name={mine ? meName || m.author.name : m.author.name} size={30} strong={mine} />
                 <View style={[styles.msgCol, mine && styles.msgColMine]}>
@@ -206,6 +210,7 @@ function Body({ t, meId, meName }: { t: Thread; meId: number | undefined; meName
                   <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>
                     <Text style={[TypeScale.bodySecondary, { color: mine ? Maple.white : Maple.navy }]}>{m.body}</Text>
                   </View>
+                  {m.file ? <SentFile file={m.file} /> : null}
                 </View>
               </View>
             );
@@ -213,6 +218,19 @@ function Body({ t, meId, meName }: { t: Thread; meId: number | undefined; meName
         </View>
       ))}
     </ScrollView>
+  );
+}
+
+/** The PDF or picture sent with a message, as the parent's page shows it. */
+function SentFile({ file }: { file: NonNullable<Thread['messages'][number]['file']> }) {
+  return (
+    <Tap label={`Open ${file.name}`} onPress={() => void Linking.openURL(`${API_URL}${file.url}`)} style={styles.file}>
+      <Icon name="doc" size={16} color={Maple.blue} />
+      <View style={styles.fileText}>
+        <Type role="bodySecondary" lines={1}>{file.name}</Type>
+        <Type role="meta">{fileSize(file.size_bytes)}</Type>
+      </View>
+    </Tap>
   );
 }
 
@@ -335,6 +353,20 @@ const styles = StyleSheet.create({
     backgroundColor: Maple.blue,
     borderTopRightRadius: Radii.control,
   },
+
+  file: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.xs,
+    maxWidth: 280,
+    paddingVertical: Space.xs,
+    paddingHorizontal: Space.sm,
+    borderRadius: Radii.control,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.surface,
+  },
+  fileText: { flexShrink: 1, minWidth: 0 },
 
   readOnlyBar: {
     flexDirection: 'row',

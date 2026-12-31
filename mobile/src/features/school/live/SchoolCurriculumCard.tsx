@@ -82,7 +82,7 @@ function Rows({ schoolId, schoolName, decides }: { schoolId: number; schoolName:
           title="Learner arrangements"
           detail={arrangements > 0 ? `${plural(arrangements, 'arrangement')} in place` : 'Arrange General Science or Sign Language for eligible learners'}
           badge={<Badge label={`${arrangements} active`} tone={arrangements > 0 ? 'good' : 'neutral'} />}
-          onPress={() => router.push('/admin/academics')}
+          onPress={() => router.push('/admin/academics?open=arrangements')}
         />
       ) : null}
     </>,

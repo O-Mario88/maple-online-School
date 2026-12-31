@@ -14,6 +14,7 @@ import { toast } from '@/lib/toast';
 
 import { AssessMembers } from './AssessMembers';
 import { Answer } from './AssessWork';
+import { Defences } from './MemberDefence';
 import { MILESTONE_EVIDENCE_LABELS, PROJECT_TYPE_LABELS } from './project-form';
 import { useStaffTeam, useTeamReview, type StaffTeam } from './projects-api';
 
@@ -60,6 +61,7 @@ function Review({ team, waiting, onDone }: { team: StaffTeam; waiting: number; o
                 {m.responsibility ? ` · ${m.responsibility}` : ''}
               </Type>
               {m.contribution ? <Body>{m.contribution}</Body> : <Body muted>Hasn’t described their contribution yet.</Body>}
+              {tasks.final ? null : <Defences team={team} member={m} />}
             </View>
           ))}
         </Section>
@@ -116,7 +118,9 @@ function Review({ team, waiting, onDone }: { team: StaffTeam; waiting: number; o
         <Card title="What happens next" icon="clipboard">
           <Body>
             {team.status === 'completed'
-              ? 'Every member is assessed.'
+              ? team.members.every((m) => m.attempt_status === 'assessed')
+                ? 'Every member is assessed.'
+                : 'Everyone who gave something of their own is assessed.'
               : 'Once the team hands in its final report, you assess each member here on their own against the rubric.'}
           </Body>
           <Type role="meta">{waiting === 1 ? 'This is the only team waiting.' : `${waiting} teams waiting, oldest first.`}</Type>

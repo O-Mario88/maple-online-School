@@ -78,6 +78,7 @@ describe('the timetable page on the API', () => {
     const p5b = lesson(9, 2, '10:20', '11:00', 'Integrated Science', 'Science', 'Mr. P. Otim', 'Lab 1', 'Primary 5B');
     const p4a = lesson(10, 2, '10:20', '11:00', 'Integrated Science', 'Science', 'Mr. P. Otim', 'Lab 1', 'Primary 4A');
     expect(conflictFromApi({ kind: 'teacher', lesson: p5b, with: p4a })).toEqual({ title: 'Mr. P. Otim is double-booked', body: 'Wed 10:20 – Science for P4A and P5B, both in Lab 1' });
+    expect(conflictFromApi({ kind: 'learners', lesson: p5b, with: p4a }).title).toBe('P4A and P5B share learners');
     const room = conflictFromApi({ kind: 'room', lesson: { ...p5b, teacher: ref(1, 'Mrs. P. Nambi'), subject: ref(2, 'Music'), label: '' }, with: p4a });
     expect(room).toEqual({ title: 'Lab 1 is double-booked', body: 'Wed 10:20 – Science for P4A and Music for P5B, both in Lab 1' });
 

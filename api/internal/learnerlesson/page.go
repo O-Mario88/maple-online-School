@@ -38,7 +38,7 @@ func (h *Handler) page(ctx context.Context, learner int64, named *int64) (Page, 
 		p.Level = row.classLevel
 	}
 	steps := []func(context.Context, int64, *lessonRow, *Page) error{
-		h.media, h.progress, h.objectives, h.notes, h.next, h.check, h.activities,
+		h.media, h.progress, h.objectives, h.notes, h.next, h.check, h.exercises, h.activities,
 	}
 	for _, step := range steps {
 		if err := step(ctx, learner, &row, &p); err != nil {
@@ -79,9 +79,9 @@ func (h *Handler) lesson(ctx context.Context, learner int64, named *int64) (less
 	return row, true, nil
 }
 
-// media is the lesson's newest recording with its chapters and transcript, else the live class it waits for.
-func (h *Handler) media(ctx context.Context, _ int64, row *lessonRow, p *Page) error {
-	p.Chapters, p.Transcript = []Chapter{}, []Line{}
+// media is the lesson's newest recording with its chapters, transcript and the teacher's questions, else the live class it waits for.
+func (h *Handler) media(ctx context.Context, learner int64, row *lessonRow, p *Page) error {
+	p.Chapters, p.Transcript, p.Prompts = []Chapter{}, []Line{}, []Prompt{}
 	var recording int64
 	var rec Recording
 	err := h.pool.QueryRow(ctx, `SELECT id, url, duration FROM lessons_lessonrecording WHERE lesson_id = $1
@@ -109,7 +109,8 @@ func (h *Handler) media(ctx context.Context, _ int64, row *lessonRow, p *Page) e
 	if p.Transcript, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Line]); err != nil {
 		return fmt.Errorf("read the lesson's transcript: %w", err)
 	}
-	return nil
+	p.Prompts, err = h.prompts(ctx, learner, recording)
+	return err
 }
 
 func (h *Handler) live(ctx context.Context, p *Page) error {
@@ -208,25 +209,44 @@ func notesText(raw []byte) []string {
 	return out
 }
 
-// next is the class's next lesson after this one.
+// next is the lesson's place in its course and the lessons either side, in the order the course page lists them: the
+// subject's topics in theirs, each with its lessons by date, then the lessons on none of them.
 func (h *Handler) next(ctx context.Context, _ int64, row *lessonRow, p *Page) error {
-	var n Next
+	in := InCourse{Class: row.class}
+	var before, after struct {
+		id    *int64
+		title *string
+	}
+	var topic *string
+	var seconds *int64
 	err := h.pool.QueryRow(ctx, `
-		SELECT l.id, l.title, COALESCE(t.name, c.title)::text,
-		       (SELECT duration::bigint FROM lessons_lessonrecording r WHERE r.lesson_id = l.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1)
-		FROM lessons_lesson l
-		JOIN classes_class c ON c.id = l.parent_class_id
-		LEFT JOIN curriculum_topic t ON t.id = l.topic_id
-		WHERE l.parent_class_id = $1 AND l.access_mode <> 'draft' AND l.id <> $2
-		  AND (l.scheduled_at > $3 OR (l.scheduled_at = $3 AND l.id > $2))
-		ORDER BY l.scheduled_at, l.id LIMIT 1`, row.class, p.ID, row.scheduled).Scan(&n.ID, &n.Title, &n.Topic, &n.Seconds)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
-	}
+		WITH placed AS (
+		  SELECT l.id, l.title, c.title AS class_title, COALESCE(any_topic.name, c.title)::text AS topic,
+		         row_number() OVER course AS n, count(*) OVER () AS of
+		  FROM lessons_lesson l
+		  JOIN classes_class c ON c.id = l.parent_class_id
+		  LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
+		  LEFT JOIN curriculum_topic any_topic ON any_topic.id = l.topic_id
+		  LEFT JOIN curriculum_topic t ON t.id = l.topic_id AND t.subject_id = isub.subject_id AND t.class_level_id = c.class_level_id
+		  WHERE l.parent_class_id = $1 AND l.access_mode <> 'draft'
+		  WINDOW course AS (ORDER BY t.id IS NULL, t.version_id IS NULL, t."order", t.id, l.scheduled_at, l.id))
+		SELECT me.class_title, me.n, me.of, b.id, b.title, a.id, a.title, a.topic,
+		       (SELECT duration::bigint FROM lessons_lessonrecording r WHERE r.lesson_id = a.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1)
+		FROM placed me
+		LEFT JOIN placed b ON b.n = me.n - 1
+		LEFT JOIN placed a ON a.n = me.n + 1
+		WHERE me.id = $2`, row.class, p.ID).Scan(&in.Title, &in.N, &in.Of, &before.id, &before.title, &after.id, &after.title, &topic, &seconds)
 	if err != nil {
-		return fmt.Errorf("read the class's next lesson: %w", err)
+		return fmt.Errorf("read the lesson's place in its course: %w", err)
 	}
-	p.Next = &n
+	if before.id != nil {
+		in.Previous = &Step{ID: *before.id, Title: *before.title}
+	}
+	if after.id != nil {
+		in.Next = &Step{ID: *after.id, Title: *after.title}
+		p.Next = &Next{ID: *after.id, Title: *after.title, Topic: *topic, Seconds: seconds}
+	}
+	p.InCourse = &in
 	return nil
 }
 
@@ -267,7 +287,7 @@ func (h *Handler) activities(ctx context.Context, learner int64, _ *lessonRow, p
 		SELECT EXISTS (SELECT 1 FROM lesson_note_reads WHERE user_id = $1 AND lesson_id = $2),
 		       EXISTS (SELECT 1 FROM lesson_quick_check_answers WHERE user_id = $1 AND lesson_id = $2),
 		       EXISTS (SELECT 1 FROM practice_attempts WHERE user_id = $1 AND paper_id = $3 AND completed),
-		       EXISTS (SELECT 1 FROM assessments_submission WHERE student_id = $1 AND assessment_id = $4 AND submitted_at IS NOT NULL)`,
+		       EXISTS (SELECT 1 FROM assessments_submission WHERE student_id = $1 AND assessment_id = $4 AND submitted_at IS NOT NULL AND status <> 'returned')`,
 		learner, p.ID, p.PracticePaper, p.Quiz).Scan(&notesRead, &checked, &practised, &quizzed)
 	if err != nil {
 		return fmt.Errorf("read the learner's activities in the lesson: %w", err)
@@ -278,6 +298,9 @@ func (h *Handler) activities(ctx context.Context, learner int64, _ *lessonRow, p
 	}
 	if p.Check != nil {
 		p.Activities = append(p.Activities, Activity{Key: "check", Done: checked})
+	}
+	if len(p.Exercises) > 0 {
+		p.Activities = append(p.Activities, Activity{Key: "exercise", Done: exercised(p.Exercises)})
 	}
 	if p.PracticePaper != nil {
 		p.Activities = append(p.Activities, Activity{Key: "practice", Done: practised})

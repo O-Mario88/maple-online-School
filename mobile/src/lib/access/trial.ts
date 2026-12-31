@@ -5,6 +5,8 @@
  * bought on its own. Dates are plain days ("2026-11-03").
  */
 
+import type { Cycle } from '@/lib/billing';
+
 export type Phase = 'trial' | 'paid' | 'locked';
 
 /** Plan levels, lowest first: each opens everything the one below it does. */
@@ -29,10 +31,12 @@ export interface Access {
   phase: Phase;
   /** The day the free month ends (it is locked from that day). */
   trialEnds: string;
-  /** Days of the free month left; 0 once it has ended. */
+  /** Days of the free month left, in which everything is open whether or not a plan is paid; 0 once it has ended. */
   daysLeft: number;
   /** The level paid for, while paid. */
   tier?: Tier;
+  /** How long that plan is paid for at a time. */
+  cycle?: Cycle;
 }
 
 export interface Resource {
@@ -73,8 +77,8 @@ function daysBetween(from: string, to: string): number {
 /** Where someone stands on a given day. */
 export function accessOn(plan: Plan, today: string): Access {
   const trialEnds = trialEnd(plan.trialStart);
-  if (plan.paidUntil && plan.paidUntil >= today) return { phase: 'paid', trialEnds, daysLeft: 0, tier: plan.tier ?? 'basic' };
   const daysLeft = Math.max(0, daysBetween(today, trialEnds));
+  if (plan.paidUntil && plan.paidUntil >= today) return { phase: 'paid', trialEnds, daysLeft, tier: plan.tier ?? 'basic' };
   return daysLeft > 0 ? { phase: 'trial', trialEnds, daysLeft } : { phase: 'locked', trialEnds, daysLeft: 0 };
 }
 
@@ -87,7 +91,7 @@ export function bestAccess(list: readonly Access[]): Access {
 
 /** Why a resource won't open, or null when it opens. */
 export function lockReason(r: Resource, a: Access): LockReason | null {
-  if (r.free || a.phase === 'trial') return null;
+  if (r.free || a.daysLeft > 0) return null;
   if (a.phase === 'locked') return 'pay';
   return r.needs && TIER_RANK[a.tier ?? 'basic'] < TIER_RANK[r.needs] ? 'upgrade' : null;
 }

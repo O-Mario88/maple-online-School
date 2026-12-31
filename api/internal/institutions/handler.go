@@ -278,7 +278,7 @@ func (h *Handler) invite(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if !uOK || !sOK {
-			httpx.WriteError(w, http.StatusForbidden, "verification_required", "Only verified schools and leaders can send invitations.")
+			httpx.WriteError(w, http.StatusForbidden, "verification_required", CheckWaiting(uOK))
 			return
 		}
 	}
@@ -289,6 +289,11 @@ func (h *Handler) invite(w http.ResponseWriter, r *http.Request) {
 	}
 	if !slices.Contains(SchoolRoles, req.Role) || len(req.Emails) == 0 || len(req.Emails) > maxInvites {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send 1 to 100 email addresses and a school role.")
+		return
+	}
+	if req.Role == "student" {
+		// A learner under 18 also needs a parent's yes, which this invitation doesn't ask for (audit A78).
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Invite a learner from Rosters, under Learners in your school.")
 		return
 	}
 	emails := make([]string, 0, len(req.Emails))

@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
 
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Button, EmptyState, ErrorText, Loading, useShell } from '@/components/ui';
 import { Maple } from '@/constants/maple';
-import { useCurrentChild } from '@/features/portal/PortalFrame';
+import { ParentDesk, useCurrentChild } from '@/features/portal/PortalFrame';
 import { RefScale } from '@/features/public/home/RefScale';
 import { API_URL } from '@/lib/api/client';
 import { parentMenu } from '@/lib/navigation';
@@ -14,9 +14,23 @@ import { toast } from '@/lib/toast';
 
 import { useClaimParentHomeChild, useParentHome } from './home-api';
 import { useParentFrame, useParentMenuCounts } from './frame-api';
+import type { ParentFrame } from './frame-data';
 import { useParentKind } from './parent-menu';
 import { adaptParentHome, type ParentHomeLive, parentHomeNav } from './home-data';
 import { PARENT_HOME_REF_WIDTH, ParentHomeDesk, ParentHomePhone } from './ParentHomeViews';
+
+const SEARCH = 'Search classes, messages, or resources...';
+
+/** The home with nothing to draw, in the parent's own frame: its menu and account stay. A phone's come from the shell. */
+function ParentState({ wide, frame, children }: { wide: boolean; frame: ParentFrame | undefined; children: ReactNode }) {
+  const state = <View style={styles.stateWrap}>{children}</View>;
+  if (!wide || !frame) return state;
+  return (
+    <ParentDesk list={frame.list} me={frame.me} search={SEARCH} active="Dashboard">
+      {state}
+    </ParentDesk>
+  );
+}
 
 export function LiveParentHome() {
   const { wide } = useShell();
@@ -46,23 +60,23 @@ export function LiveParentHome() {
   if (query.data && query.data.children_profiles.length === 0) {
     // A parent with no linked child yet: the home has no child to show, so it asks them to link one.
     return (
-      <View style={styles.stateWrap}>
+      <ParentState wide={wide} frame={frame}>
         <EmptyState
           icon="people"
           title="No child linked yet"
           body="Link your child with the code or QR card from their school, or their Maple sign-in, to follow their learning here."
           action={<Button label="Link your child" onPress={() => router.push('/claim-child')} />}
         />
-      </View>
+      </ParentState>
     );
   }
 
   if (query.isError || !viewData) {
     return (
-      <View style={styles.stateWrap}>
+      <ParentState wide={wide} frame={frame}>
         <ErrorText message={query.error?.message ?? 'Could not load family dashboard.'} />
         <Button label="Try again" onPress={() => void query.refetch()} />
-      </View>
+      </ParentState>
     );
   }
 

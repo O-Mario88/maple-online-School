@@ -25,8 +25,18 @@ const PROGRESS = [
   { label: 'Watch the lesson', done: true },
   { label: 'Review key notes', done: true },
   { label: 'Complete quick check', done: true },
+  { label: 'Do the exercise', done: false },
   { label: 'Try practice questions', done: false },
 ];
+/** The sub-topic's first exercises, which follow a lesson its teacher placed none after. */
+const EXERCISES = [1, 2, 3].map((n) => ({
+  id: n,
+  title: `Quadratic Equations: practice ${n}`,
+  detail: '5 questions · Foundation',
+  standing: 'Not tried yet',
+  tried: false,
+  href: { pathname: '/learn/subjects/[key]' as const, params: { key: 'mathematics', tab: 'exercises' } },
+}));
 const CHECK = {
   question: 'Complete the square: x² + 10x + ___',
   options: ['5', '10', '25', '100'],
@@ -47,8 +57,8 @@ export function sampleLessonPage(learner: MockData['learner'], id: string | unde
     title,
     summary: 'Learn how to complete the square, with step-by-step examples and practice questions.',
     subject: 'Mathematics',
-    strand: 'Algebra',
-    topic: 'Quadratic Expressions',
+    strand: 'Patterns and Algebra',
+    topic: 'Quadratic Equations',
     icon: 'calculator',
     level: 'Intermediate',
     saveable: true,
@@ -57,16 +67,18 @@ export function sampleLessonPage(learner: MockData['learner'], id: string | unde
     objectives: OBJECTIVES,
     facts: [
       { icon: 'book', label: 'Subject', value: 'Mathematics' },
-      { icon: 'layers', label: 'Topic', value: 'Quadratic Expressions' },
+      { icon: 'layers', label: 'Topic', value: 'Quadratic Equations' },
       { icon: 'chart', label: 'Level', value: 'Intermediate' },
       { icon: 'clock', label: 'Duration', value: `${length} min` },
       { icon: 'calendar', label: 'Last updated', value: '10 Dec 2026' },
     ],
     progress: PROGRESS,
-    next: { title: 'Solving Quadratic Equations', detail: 'Next in: Quadratic Expressions', href: '/learn/lesson', length: '12:40' },
+    next: { title: 'Solving Quadratic Equations', detail: 'Next in: Quadratic Equations', href: '/learn/lesson', length: '12:40' },
+    course: { title: 'Mathematics', n: 7, of: 19, previous: { title: 'Factorising quadratics', href: '/learn/lesson' }, next: { title: 'Solving Quadratic Equations', href: '/learn/lesson' }, href: '/learn/course' },
     chapters: CHAPTERS,
     transcript: TRANSCRIPT,
     notes: NOTES,
+    exercises: EXERCISES,
     check: CHECK,
   };
 }

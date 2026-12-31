@@ -85,7 +85,7 @@ function BookCard({ b, pages }: { b: LiveBook; pages: number }) {
           {b.title}
         </Text>
         <Text style={[Type.caption, styles.muted]} numberOfLines={1}>
-          {pages ? `${b.format}, ${pages} pages` : b.format}
+          {pages ? `${b.format}, ${pages} ${pages === 1 ? 'page' : 'pages'}` : b.format}
         </Text>
       </View>
     </View>

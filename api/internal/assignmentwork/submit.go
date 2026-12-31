@@ -11,7 +11,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/solutiontext"
 	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
@@ -28,6 +27,10 @@ type handedIn struct {
 	Graph        string  `json:"graph"`
 	Files        []File  `json:"files"`
 	UploadIDs    []int64 `json:"upload_ids"`
+	// The learner's own thinking and the support they had, for work that asks for the steps.
+	Support       string `json:"support,omitempty"`
+	Understanding string `json:"understanding,omitempty"`
+	Plan          string `json:"plan,omitempty"`
 }
 
 func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
@@ -63,7 +66,7 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 		fail(w, "read the hand-in back", err)
 		return
 	}
-	httpx.WriteJSON(w, status, standing(b))
+	writeStanding(w, status, b)
 }
 
 // handIn saves the work and hands it in. fresh is false when the very same work is already in, as when Submit is
@@ -83,6 +86,16 @@ func (h *Handler) handIn(ctx context.Context, tx pgx.Tx, id int64, in draftIn) (
 			*f.to = *f.from
 		}
 	}
+	if proposed.work.Thinking != nil {
+		said := *proposed.work.Thinking
+		if in.Understanding != nil {
+			said.Understanding = *in.Understanding
+		}
+		if in.Plan != nil {
+			said.Plan = *in.Plan
+		}
+		proposed.work.Thinking = &said
+	}
 	c, err := h.current(ctx, tx, proposed)
 	if err != nil {
 		return false, err
@@ -92,8 +105,14 @@ func (h *Handler) handIn(ctx context.Context, tx pgx.Tx, id int64, in draftIn) (
 		return false, err
 	}
 	same, err := alreadyIn(ctx, tx, b, content)
-	if err != nil || same {
+	if err != nil {
 		return false, err
+	}
+	if same && b.work.Returned != nil {
+		return false, errUnchanged
+	}
+	if same {
+		return false, nil
 	}
 	if err := b.refuses(); err != nil {
 		return false, err
@@ -147,6 +166,10 @@ func record(ctx context.Context, tx pgx.Tx, b brief, content []byte, ids []int64
 	if _, err := tx.Exec(ctx, `DELETE FROM learner_work_drafts WHERE assessment_id = $1 AND student_id = $2`, *b.assessment, b.learner); err != nil {
 		return fmt.Errorf("clear the draft: %w", err)
 	}
+	if _, err := tx.Exec(ctx, `UPDATE work_returns t SET came_back_at = now() FROM assessments_submission s
+		WHERE s.id = t.submission_id AND s.assessment_id = $1 AND s.student_id = $2 AND t.came_back_at IS NULL`, *b.assessment, b.learner); err != nil {
+		return fmt.Errorf("close the return: %w", err)
+	}
 	return worknotes.HandedIn(ctx, tx, *b.assessment, b.learner)
 }
 
@@ -195,7 +218,7 @@ func (c content) handedIn() ([]byte, []int64, error) {
 	for _, u := range c.uploads {
 		ids = append(ids, u.ID)
 	}
-	parts := []string{}
+	parts := c.thinking.words()
 	if c.typed() {
 		parts = append(parts, solutiontext.Plain(solutiontext.Parse(c.Solution)))
 	}
@@ -207,6 +230,9 @@ func (c content) handedIn() ([]byte, []int64, error) {
 	}
 	in := handedIn{Text: strings.Join(parts, "\n\n"), Title: c.Title, Solution: c.Solution, FinalAnswer: c.FinalAnswer, Code: c.Code,
 		CodeLanguage: c.CodeLanguage, Graph: c.Graph, Files: files, UploadIDs: ids}
+	if t := c.thinking; t != nil {
+		in.Support, in.Understanding, in.Plan = t.Mode, strings.TrimSpace(t.Understanding), strings.TrimSpace(t.Plan)
+	}
 	if len(files) > 0 {
 		in.Filename = files[0].Name
 	}

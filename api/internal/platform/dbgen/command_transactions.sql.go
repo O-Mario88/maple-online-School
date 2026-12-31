@@ -13,32 +13,36 @@ import (
 
 const addMaplePayment = `-- name: AddMaplePayment :one
 INSERT INTO maple_payments (reference, at, customer, customer_kind, customer_ref, email, photo_key, type, provider, gateway,
-                            gateway_ref, method, phone, amount_ugx, status, settled, subscription_id, recorded_by)
+                            gateway_ref, method, phone, amount_ugx, status, settled, subscription_id, recorded_by,
+                            charged_currency, charged_minor)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-        $11, $12, $13, $14, $15, $16, $17, $18)
+        $11, $12, $13, $14, $15, $16, $17, $18,
+        COALESCE($19::text, 'UGX'), $20)
 ON CONFLICT (reference) DO NOTHING
 RETURNING id
 `
 
 type AddMaplePaymentParams struct {
-	Reference      string
-	At             pgtype.Timestamptz
-	Customer       string
-	CustomerKind   string
-	CustomerRef    string
-	Email          string
-	PhotoKey       string
-	Type           string
-	Provider       string
-	Gateway        string
-	GatewayRef     pgtype.Text
-	Method         string
-	Phone          string
-	AmountUgx      int64
-	Status         string
-	Settled        bool
-	SubscriptionID pgtype.Int8
-	RecordedBy     pgtype.Int8
+	Reference       string
+	At              pgtype.Timestamptz
+	Customer        string
+	CustomerKind    string
+	CustomerRef     string
+	Email           string
+	PhotoKey        string
+	Type            string
+	Provider        string
+	Gateway         string
+	GatewayRef      pgtype.Text
+	Method          string
+	Phone           string
+	AmountUgx       int64
+	Status          string
+	Settled         bool
+	SubscriptionID  pgtype.Int8
+	RecordedBy      pgtype.Int8
+	ChargedCurrency pgtype.Text
+	ChargedMinor    pgtype.Int8
 }
 
 // A payment recorded on the page (money received outside the gateways) or confirmed by a provider.
@@ -62,6 +66,8 @@ func (q *Queries) AddMaplePayment(ctx context.Context, arg AddMaplePaymentParams
 		arg.Settled,
 		arg.SubscriptionID,
 		arg.RecordedBy,
+		arg.ChargedCurrency,
+		arg.ChargedMinor,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -93,7 +99,7 @@ func (q *Queries) AddMaplePaymentRefund(ctx context.Context, arg AddMaplePayment
 }
 
 const lockMaplePayment = `-- name: LockMaplePayment :one
-SELECT id, reference, at, customer, customer_kind, customer_ref, email, photo_key, type, provider, gateway, gateway_ref, method, phone, amount_ugx, status, refunded_ugx, settled, reason, subscription_id, recorded_by FROM maple_payments WHERE id = $1 FOR UPDATE
+SELECT id, reference, at, customer, customer_kind, customer_ref, email, photo_key, type, provider, gateway, gateway_ref, method, phone, amount_ugx, status, refunded_ugx, settled, reason, subscription_id, recorded_by, charged_currency, charged_minor FROM maple_payments WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockMaplePayment(ctx context.Context, id int64) (MaplePayment, error) {
@@ -121,12 +127,14 @@ func (q *Queries) LockMaplePayment(ctx context.Context, id int64) (MaplePayment,
 		&i.Reason,
 		&i.SubscriptionID,
 		&i.RecordedBy,
+		&i.ChargedCurrency,
+		&i.ChargedMinor,
 	)
 	return i, err
 }
 
 const maplePaymentByGateway = `-- name: MaplePaymentByGateway :one
-SELECT id, reference, at, customer, customer_kind, customer_ref, email, photo_key, type, provider, gateway, gateway_ref, method, phone, amount_ugx, status, refunded_ugx, settled, reason, subscription_id, recorded_by FROM maple_payments WHERE gateway = $1 AND gateway_ref = $2 FOR UPDATE
+SELECT id, reference, at, customer, customer_kind, customer_ref, email, photo_key, type, provider, gateway, gateway_ref, method, phone, amount_ugx, status, refunded_ugx, settled, reason, subscription_id, recorded_by, charged_currency, charged_minor FROM maple_payments WHERE gateway = $1 AND gateway_ref = $2 FOR UPDATE
 `
 
 type MaplePaymentByGatewayParams struct {
@@ -159,6 +167,8 @@ func (q *Queries) MaplePaymentByGateway(ctx context.Context, arg MaplePaymentByG
 		&i.Reason,
 		&i.SubscriptionID,
 		&i.RecordedBy,
+		&i.ChargedCurrency,
+		&i.ChargedMinor,
 	)
 	return i, err
 }

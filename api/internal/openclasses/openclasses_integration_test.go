@@ -316,7 +316,7 @@ func TestPaidLearnersJoiningALiveClassAreRecordedForTheTeacherPool(t *testing.T)
 	var last map[int64]int64
 	_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
 		var err error
-		last, err = ledger.LiveWeights(ctx, tx, time.Now().AddDate(0, -1, 0))
+		last, err = ledger.LiveWeights(ctx, tx, time.Now().AddDate(0, 0, -time.Now().Day()))
 		return err
 	})
 	if last[host] != 0 {

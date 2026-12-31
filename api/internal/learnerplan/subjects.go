@@ -4,6 +4,10 @@ import (
 	"context"
 	"fmt"
 	"slices"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerwork"
 )
 
 // Before is a subject's progress made before Maple kept the learner's records (0 to 1), and the topic the
@@ -20,6 +24,28 @@ type SubjectRow struct {
 	Name           string  `json:"name"`
 	ProgressBefore float64 `json:"progress_before"`
 	Next           string  `json:"next"`
+	// Average is the share of the marks the learner earned on marked work in the subject; null with none marked.
+	Average *float64 `json:"average"`
+}
+
+// withAverages gives each subject the learner's average on the work marked in it.
+func withAverages(rows []SubjectRow, work []learnerwork.Work) []SubjectRow {
+	out := slices.Clone(rows)
+	for i, row := range out {
+		var sum float64
+		marked := 0
+		for _, w := range work {
+			if w.Subject == row.Name && w.Score != nil && w.MaxScore > 0 {
+				sum += *w.Score / w.MaxScore
+				marked++
+			}
+		}
+		if marked > 0 {
+			average := sum / float64(marked)
+			out[i].Average = &average
+		}
+	}
+	return out
 }
 
 // subjectRows are the subjects the learner set up, in the order the plan had them and then the rest,
@@ -47,21 +73,22 @@ func subjectRows(setUp []string, before []Before, added []string) []SubjectRow {
 	return rows
 }
 
-// setUpSubjects are the subjects the learner chose when they set up their account.
-func (h *Handler) setUpSubjects(ctx context.Context, userID int64) ([]string, error) {
-	rows, err := h.pool.Query(ctx, `SELECT s.name FROM account_setup_subjects a JOIN curriculum_subject s ON s.id = a.subject_id
-		WHERE a.account_id = $1 ORDER BY s.name`, userID)
+// ownSubjects are the subjects the learner chose when they set up their account, else the ones their school's classes
+// teach them.
+func (h *Handler) ownSubjects(ctx context.Context, userID int64) ([]string, error) {
+	rows, err := h.pool.Query(ctx, `
+		WITH chosen AS (SELECT subject_id FROM account_setup_subjects WHERE account_id = $1),
+		taught AS (SELECT o.subject_id FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id
+		             JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
+		            WHERE e.student_id = $1 AND e.status = 'active' AND NOT EXISTS (SELECT 1 FROM chosen))
+		SELECT DISTINCT s.name FROM (SELECT subject_id FROM chosen UNION SELECT subject_id FROM taught) own
+		  JOIN curriculum_subject s ON s.id = own.subject_id ORDER BY s.name`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("read the learner's subjects: %w", err)
 	}
-	defer rows.Close()
-	var out []string
-	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
-			return nil, fmt.Errorf("read the learner's subjects: %w", err)
-		}
-		out = append(out, name)
+	out, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("read the learner's subjects: %w", err)
 	}
-	return out, rows.Err()
+	return out, nil
 }

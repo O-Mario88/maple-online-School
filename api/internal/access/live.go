@@ -28,7 +28,7 @@ var tierRank = map[string]int{"basic": 1, "pro": 2, "premium": 3}
 
 // opensLive reports whether a standing opens every live class: the free month, or a plan at Pro or above.
 func opensLive(s Standing) bool {
-	return s.Phase == "trial" || (s.Phase == "paid" && tierRank[s.Tier] >= tierRank[liveTier])
+	return s.DaysLeft > 0 || (s.Phase == "paid" && tierRank[s.Tier] >= tierRank[liveTier])
 }
 
 // weekStart is the Monday of the Kampala week that t falls in.

@@ -17,9 +17,9 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/schoolreportcards"
 )
 
-// A child the design seeder stored no academics for (every real child) has their Academics page built from their own
-// records: work set for their classes, their marks with what the teacher wrote, their teachers' messages and the
-// report cards their school published (audit finding F-015). A part with no records is left empty.
+// A child's Academics page is built from their own records: work set for them, their marks with what the teacher wrote,
+// their teachers' messages and the report cards their school published (audit findings F-015 and F-39). A part with no
+// records is left empty.
 
 const (
 	academicNotes  = 2
@@ -59,23 +59,10 @@ func subjectLook(subject string) (tone, icon string) {
 	return "green", "book"
 }
 
-// academicsStored says whether the design's own rows describe this child's academics.
-func (s *PostgresStore) academicsStored(ctx context.Context, parent int64, child string) (bool, error) {
-	var stored bool
-	err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM parent_child_subject_scores WHERE parent_user_id = $1 AND child_key = $2)
-		OR EXISTS (SELECT 1 FROM parent_child_homework WHERE parent_user_id = $1 AND child_key = $2)
-		OR EXISTS (SELECT 1 FROM parent_child_grades WHERE parent_user_id = $1 AND child_key = $2)
-		OR EXISTS (SELECT 1 FROM parent_child_report_cards WHERE parent_user_id = $1 AND child_key = $2)`, parent, child).Scan(&stored)
-	if err != nil {
-		return false, fmt.Errorf("find stored academics: %w", err)
-	}
-	return stored, nil
-}
-
 // childTerms are the terms of the child's school that have begun, newest first.
 func (s *PostgresStore) childTerms(ctx context.Context, learner int64) ([]childTerm, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT t.name, extract(year FROM t.start_date)::int, t.start_date::timestamp AT TIME ZONE 'Africa/Kampala',
+		SELECT t.name, `+schoolreportcards.TermYear+`, t.start_date::timestamp AT TIME ZONE 'Africa/Kampala',
 		       lead(t.start_date) OVER (ORDER BY t.start_date, t.id)::timestamp AT TIME ZONE 'Africa/Kampala', t.is_active
 		  FROM scheduling_academicterm t
 		 WHERE t.start_date <= current_date AND t.institution_id = (
@@ -214,11 +201,7 @@ func (s *PostgresStore) academicsFromRecords(ctx context.Context, parent int64, 
 		before = terms[at+1]
 	}
 
-	work, err := learnerwork.ForLearner(ctx, s.pool, learner)
-	if err != nil {
-		return resp, err
-	}
-	notes, err := s.notesOn(ctx, learner, work)
+	work, notes, err := s.childWork(ctx, learner)
 	if err != nil {
 		return resp, err
 	}
@@ -235,7 +218,7 @@ func (s *PostgresStore) academicsFromRecords(ctx context.Context, parent int64, 
 	if len(resp.Grades) > 0 {
 		resp.Feedback = feedbackOn(latestWithWords(resp.Grades))
 	}
-	if resp.TeacherNotes, err = s.teacherNotes(ctx, parent, learner); err != nil {
+	if resp.TeacherNotes, err = s.teacherNotes(ctx, parent, learner, child.Name); err != nil {
 		return resp, err
 	}
 	return resp, s.addIssuedCards(ctx, learner, term, &resp)
@@ -331,7 +314,7 @@ func (s *PostgresStore) openHomework(ctx context.Context, learner int64) (int64,
 	if at := termNamed(terms, ""); at >= 0 && !terms[at].holds(now) {
 		return 0, nil
 	}
-	work, err := learnerwork.ForLearner(ctx, s.pool, learner)
+	work, _, err := s.childWork(ctx, learner)
 	if err != nil {
 		return 0, err
 	}
@@ -400,17 +383,28 @@ func feedbackOn(g AcademicGrade) AcademicFeedback {
 	return f
 }
 
-// teacherNotes is the last thing each teacher wrote to the child or to the parent, newest first.
-func (s *PostgresStore) teacherNotes(ctx context.Context, parent, learner int64) ([]AcademicTeacherNote, error) {
+// teacherNotes is the last thing each teacher wrote to the child, to the parent, or in the school's academic
+// conversations about the child, which their parents take part in; newest first. The conversations on the parent's
+// Messages page that are kept as the parent's own (parent_message_threads) name their child by first name, and their
+// notes have ids below 0, so no two notes share one.
+func (s *PostgresStore) teacherNotes(ctx context.Context, parent, learner int64, child string) ([]AcademicTeacherNote, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT x.id, x.staff_id, x.full_name, x.body, x.created_at FROM (
+		SELECT x.id, x.staff_id, x.full_name, x.body, x.created_at, '' AS subject, '' AS photo, '' AS written, '' AS voice FROM (
 		  SELECT DISTINCT ON (t.staff_id) m.id, t.staff_id, u.full_name, m.body, m.created_at
 		    FROM msg_threads t
 		    JOIN msg_messages m ON m.thread_id = t.id AND m.author_id = t.staff_id
 		    JOIN accounts_user u ON u.id = t.staff_id
-		   WHERE t.kind = 'direct' AND t.student_id IN ($1, $2)
+		   WHERE (t.kind = 'direct' AND t.student_id IN ($1, $2)) OR (t.kind = 'school' AND t.category = 'academic' AND t.student_id = $2)
 		   ORDER BY t.staff_id, m.created_at DESC, m.id DESC) x
-		 ORDER BY x.created_at DESC, x.id DESC LIMIT $3`, parent, learner, academicNotes)
+		UNION ALL
+		SELECT -y.id, 0, y.name, y.body, y.created_at, y.subject, y.avatar_asset, y.time_label, y.voice_duration FROM (
+		  SELECT DISTINCT ON (t.id) m.id, t.name, m.body, m.created_at, t.subject, t.avatar_asset, m.time_label, m.voice_duration
+		    FROM parent_message_threads t
+		    JOIN parent_chat_messages m ON m.thread_id = t.id AND m.sender_side = 'teacher' AND m.body <> ''
+		   WHERE t.parent_user_id = $1 AND t.kind = 'teacher' AND split_part($4::text, ' ', 1) <> ''
+		     AND lower(split_part(t.child_label, ' ', 1)) = lower(split_part($4::text, ' ', 1))
+		   ORDER BY t.id, m.sort_order DESC, m.id DESC) y
+		 ORDER BY 5 DESC, 1 DESC LIMIT $3`, parent, learner, academicNotes, child)
 	if err != nil {
 		return nil, fmt.Errorf("load the teachers' messages: %w", err)
 	}
@@ -419,8 +413,18 @@ func (s *PostgresStore) teacherNotes(ctx context.Context, parent, learner int64)
 		n := AcademicTeacherNote{Role: noteRole}
 		var by int64
 		var at time.Time
-		err := row.Scan(&n.ID, &by, &n.Teacher, &n.Text, &at)
+		var subject, photo, written string
+		err := row.Scan(&n.ID, &by, &n.Teacher, &n.Text, &at, &subject, &photo, &written, &n.Duration)
 		n.Date = timeLabel(at, time.Now())
+		if written != "" {
+			n.Date = written
+		}
+		if subject != "" {
+			n.Role = subject + " " + noteRole
+		}
+		if photo != "" {
+			n.Avatar = assetPath(photo)
+		}
 		staff = append(staff, by)
 		return n, err
 	})
@@ -433,7 +437,9 @@ func (s *PostgresStore) teacherNotes(ctx context.Context, parent, learner int64)
 	}
 	out := make([]AcademicTeacherNote, len(notes))
 	for i, n := range notes {
-		n.Avatar = photos[staff[i]]
+		if n.Avatar == "" {
+			n.Avatar = photos[staff[i]]
+		}
 		out[i] = n
 	}
 	return out, nil
@@ -447,7 +453,7 @@ func (s *PostgresStore) addIssuedCards(ctx context.Context, learner int64, term 
 		resp.ReportCard.Year = academicYear(term.year)
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT r.id, t.name, extract(year FROM t.start_date)::int, COALESCE(r.published_at, r.generated_at)
+		SELECT r.id, t.name, COALESCE((r.passport::jsonb->>'year')::int, `+schoolreportcards.TermYear+`), COALESCE(r.published_at, r.generated_at)
 		  FROM grading_reportcard r JOIN scheduling_academicterm t ON t.id = r.term_id
 		 WHERE r.student_id = $1 AND r.is_published ORDER BY t.start_date DESC, r.id DESC`, learner)
 	if err != nil {

@@ -103,6 +103,12 @@ func TestTheClassTeacherMakesASquadForTheClassSubject(t *testing.T) {
 		t.Errorf("the new squad = %v, want its name, the class's subject %q and both learners", made, m.subject)
 	}
 	id := int64(made["id"].(float64))
+	m.add(m.teacher, id, m.amina)
+	for _, learner := range []int64{m.amina, m.joel} {
+		if n := m.w.Notes(learner, "study"); n != 1 {
+			t.Errorf("a learner put in the squad was told %d times, want once", n)
+		}
+	}
 	var subject string
 	var by, class int64
 	if err := m.w.Pool.QueryRow(context.Background(), `SELECT subject, COALESCE(created_by, 0), class_id FROM study_squads WHERE id = $1`, id).Scan(&subject, &by, &class); err != nil {

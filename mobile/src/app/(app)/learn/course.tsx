@@ -11,8 +11,8 @@ import { Button, EmptyState, Loading, Screen, useContentWidth, useShell, usePage
 import { Bar } from '@/features/learner/dashboard/DashParts';
 import { WhereSubjectLeads } from '@/features/learner/careers/CareerLinks';
 import { BadgesCard, type Course, LessonRow, ModuleCard, ProgressCard, ResourcesCard, SquadCard } from '@/features/learner/course/CourseParts';
-import { useJoinCourseSquad, useLearnerCourse } from '@/features/learner/course/course-api';
-import { courseFromApi } from '@/features/learner/course/course-data';
+import { NotOpenError, useJoinCourseSquad, useLearnerCourse, useTeacherCourse } from '@/features/learner/course/course-api';
+import { courseFromApi, lessonHref, progressText } from '@/features/learner/course/course-data';
 import { subjectHrefFor } from '@/features/learner/subjects/subject-nav';
 import { RefScale } from '@/features/public/home/RefScale';
 import { API_URL } from '@/lib/api/client';
@@ -41,6 +41,8 @@ const heroLabel = (c: Course, live?: Live) => (live ? `A picture for ${c.subject
 interface Live {
   open: number;
   next: number | null;
+  /** The teacher's published course it is; none for a class. */
+  course?: number;
   onOpen: (n: number) => void;
   onJoin: () => void;
 }
@@ -102,8 +104,7 @@ function Stats({ c, phone = false }: { c: Course; phone?: boolean }) {
 
 function ContinueButton({ style, live }: { style?: object; live?: Live }) {
   if (live && live.next === null) return null;
-  const next = live?.next;
-  const open = () => router.push(next === undefined || next === null ? '/learn/lesson' : { pathname: '/learn/lesson', params: { id: String(next) } });
+  const open = () => router.push(lessonHref(live?.next, live?.course));
   return (
     <Pressable style={[styles.continue, style]} accessibilityRole="button" onPress={open}>
       <Text style={styles.continueText}>Continue Lesson</Text>
@@ -115,7 +116,7 @@ function ContinueButton({ style, live }: { style?: object; live?: Live }) {
 function Tabs({ s, phone = false }: { s: State; phone?: boolean }) {
   const tabs = TABS.slice(0, phone ? 4 : 5);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.tabs, phone && styles.tabsP]}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.tabs, phone && styles.tabsP]} role="tablist" accessibilityLabel="Course">
       {tabs.map((t) => {
         const on = t === s.tab;
         return (
@@ -161,7 +162,7 @@ function Desktop({ c, s, live }: { c: Course; s: State; live?: Live }) {
             <View style={styles.barWrap}>
               <Bar value={c.progress} color={BLUE} track={Maple.blueSelected} height={8} />
             </View>
-            <Text style={styles.pct}>{`${Math.round(c.progress * 100)}% complete`}</Text>
+            <Text style={styles.pct}>{progressText(c)}</Text>
           </View>
           <Stats c={c} />
         </View>
@@ -256,7 +257,7 @@ function Phone({ c, s, live }: { c: Course; s: State; live?: Live }) {
         <View style={styles.flex}>
           <Bar value={c.progress} color={BLUE} track={Maple.blueSelected} height={8} />
         </View>
-        <Text style={styles.pctP}>{`${Math.round(c.progress * 100)}% complete`}</Text>
+        <Text style={styles.pctP}>{progressText(c)}</Text>
       </View>
       <Stats c={c} phone />
       <ContinueButton style={styles.contP} live={live} />
@@ -303,11 +304,35 @@ function LiveCourse({ id }: { id?: string }) {
   );
 }
 
+/** A real build: a course a teacher published (?course=), with its files opening where the teacher keeps them. */
+function LiveTeacherCourse({ course }: { course: number }) {
+  const found = useTeacherCourse(course);
+  const [open, setOpen] = useState<number | undefined>(undefined);
+  const c = useMemo(() => (found.data ? courseFromApi(found.data, API_URL, open, new Date(), course) : null), [found.data, open, course]);
+  if (c) return <CourseView c={c} live={{ open: c.open, next: c.next, course, onOpen: setOpen, onJoin: () => undefined }} />;
+  const closed = found.error instanceof NotOpenError;
+  return (
+    <Screen back title="Course">
+      {found.isError ? (
+        <EmptyState
+          icon={closed ? 'lock' : 'alert'}
+          title={closed ? 'This subject isn’t open to you' : 'This subject didn’t load'}
+          body={found.error.message}
+          action={closed ? <Button label="Back to Explore" variant="secondary" onPress={() => router.replace('/learn/explore')} /> : <Button label="Try again" variant="secondary" onPress={() => void found.refetch()} />}
+        />
+      ) : (
+        <Loading label="Loading your course" />
+      )}
+    </Screen>
+  );
+}
+
 /** Inventory 12: a course overview with the 3-tap module map, offline downloads, progress and the study squad. */
 export default function CourseScreen() {
   const mock = useMemo(() => mockData(), []);
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, course } = useLocalSearchParams<{ id?: string; course?: string }>();
   const classId = typeof id === 'string' ? id : undefined;
+  if (!mock && typeof course === 'string' && /^\d+$/.test(course)) return <LiveTeacherCourse key={course} course={Number(course)} />;
   // Keyed by the class, so another class opens on its own next lesson.
   if (!mock) return <LiveCourse key={classId ?? ''} id={classId} />;
   return <CourseView c={mock.learner.courseOverview} />;

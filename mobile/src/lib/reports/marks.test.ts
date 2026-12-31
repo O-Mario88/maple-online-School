@@ -24,7 +24,7 @@ describe('parseMark', () => {
 
 describe('a learner’s subjects and term average', () => {
   const mark = (subject: string, total: string | null, grade: string | null = 'A') =>
-    ({ id: subject.length, student: 1, student_name: 'Daniel', assigned_class: 1, class_title: subject, term: 1, term_name: 'Term 3 2026', formative_score: '0', summative_score: '0', total_score: total, grade_letter: grade, descriptor: null }) as SubjectMark;
+    ({ id: subject.length, student: 1, student_name: 'Daniel', assigned_class: 1, class_title: 'Primary 4A', subject_name: subject, out_of_100: true, term: 1, term_name: 'Term 3 2026', formative_score: '0', summative_score: '0', total_score: total, grade_letter: grade, descriptor: null }) as SubjectMark;
 
   it('lists each marked subject, best first, with its grade', () => {
     expect(mySubjects([mark('Mathematics', '92.00', 'A*'), mark('English', '86.00'), mark('Science', null, null)])).toEqual([

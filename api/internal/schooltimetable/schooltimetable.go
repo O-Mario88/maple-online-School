@@ -1,10 +1,11 @@
 // Package schooltimetable serves School admin › Timetable (docs/school-timetable.md): a school's leaders lay out the
 // school day's periods and breaks, build each class's week of lessons without collisions, place the periods each class
-// still needs, resolve double bookings, and arrange covers.
+// still needs, resolve double bookings, and arrange covers. Teachers see their lessons on their calendar (TeacherWeek)
+// and learners on their study schedule (LearnerWeek).
 //
 // Lessons are scheduling_timetableslot rows, as the teacher, learner and parent timetables read them. The school day
-// is school_timetable_periods, a class's periods per week school_timetable_requirements, and a cover for one date
-// school_timetable_covers.
+// is school_timetable_periods, a class's periods per week school_timetable_requirements (else the subject matrix's,
+// school_subject_periods), and a cover for one date school_timetable_covers.
 package schooltimetable
 
 import (
@@ -26,9 +27,10 @@ import (
 )
 
 const (
-	basePath   = "/api/v1/schools/{school}/timetable/"
-	lessonPath = basePath + "lessons/{id}/"
-	schoolDays = 5
+	basePath    = "/api/v1/schools/{school}/timetable/"
+	lessonPath  = basePath + "lessons/{id}/"
+	learnerPath = "/api/v1/learner/timetable/"
+	schoolDays  = 5
 )
 
 // Photos signs links to people's profile photos (media.PhotoLinks).
@@ -57,6 +59,7 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser, noStore)
 		r.Get(basePath, h.page)
+		r.Get(learnerPath, h.learnerWeek)
 		r.Put(basePath+"periods/", h.setPeriods)
 		r.Put(basePath+"requirements/", h.setRequirements)
 		r.Post(basePath+"lessons/", h.addLesson)

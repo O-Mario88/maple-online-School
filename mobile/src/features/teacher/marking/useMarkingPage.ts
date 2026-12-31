@@ -35,6 +35,8 @@ export interface MarkingDraft {
   readonly feedback: string;
   /** The suggestion was set aside: its column is hidden and the marks are the teacher's own. */
   readonly rejected: boolean;
+  /** The suggested marks were put in the boxes, so setting the suggestion aside takes them out again. */
+  readonly accepted?: boolean;
 }
 
 export interface MarkingPageState {

@@ -3,10 +3,11 @@
  * drawing of it. Expected responses, marking results and misconceptions have no place in that shape, and never enter it.
  */
 import type { Picture } from '@/components/picture';
-import { type ActivityView, emptyDraft as emptyWork, type PartTwo as LearnerPartTwo, promptLine, type Question, type Support } from '@/features/learner/activity/activity-page';
+import { type ActivityView, emptyDraft as emptyWork, fileBoxes, type PartTwo as LearnerPartTwo, promptLine, type Question, type Support } from '@/features/learner/activity/activity-page';
 import { parseDay } from '@/lib/format/dates';
 
 import { type Draft, type FormLists, type FormQuestion, labelOf, STEPS, totalMarks, whole } from './form-page';
+import { sourceShown } from './source-page';
 
 const figure = (text: string): number => Number(text.replace(/,/g, ''));
 
@@ -29,7 +30,8 @@ const prompted = (draft: Draft): boolean => draft.guidance.mode !== 'none' && dr
 function supportOf(draft: Draft): Support {
   const { mode, steps, strategies, explainStrategy, checks } = draft.guidance;
   const written = draft.tasks.filter((t) => t.text.trim());
-  return { folded: mode === 'light', strategies, explainStrategy, checks, taskPrompts: prompted(draft) ? written.map((t) => t.prompt) : [], required: STEPS.map((s) => s.key).filter((k) => steps[k].required) };
+  const exam = mode === 'exam';
+  return { exam, folded: mode === 'light', strategies: exam ? [] : strategies, explainStrategy: !exam && explainStrategy, checks: exam ? [] : checks, taskPrompts: prompted(draft) ? written.map((t) => t.prompt) : [], required: STEPS.map((s) => s.key).filter((k) => steps[k].required), files: fileBoxes((k) => steps[k].photos) };
 }
 
 export function previewOf(draft: Draft, lists: FormLists, art: Picture | null, partOneIn: boolean): ActivityView {
@@ -53,6 +55,10 @@ export function previewOf(draft: Draft, lists: FormLists, art: Picture | null, p
     situation: {
       text: draft.situation,
       table: draft.table ? { title: 'Item', columns: draft.table.columns.map((label) => ({ label, picture: null })), rows: draft.table.rows.map((r) => ({ label: r.label, short: r.label, cells: r.cells.map((text) => ({ text })) })) } : null,
+      given: '',
+      output: '',
+      materials: '',
+      source: sourceShown(draft, lists),
     },
     outcomes: lists.outcomes.filter((o) => draft.outcomes.includes(o.key)).map((o) => o.label),
     criteria: draft.criteria.filter((c) => c.part !== 'two' || draft.partTwo.on).map((c) => ({ name: c.name, marks: whole(c.marks, 1, 100), look: c.look })),

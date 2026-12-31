@@ -93,7 +93,7 @@ func TestTeacherLearnersIndependentFlow(t *testing.T) {
 		}
 	}
 
-	// 5. Log a 1-click Intervention Pack and a Small Group intervention.
+	// 5. A cohort of no school class has no curriculum to choose a pack from; its small group is the teacher's own list.
 	code, body := w.Call(teacher, http.MethodPost, "/api/v1/teacher/learners/interventions/", map[string]any{
 		"cohort_id":         cohortID,
 		"student_ids":       []int64{studentB},
@@ -104,7 +104,7 @@ func TestTeacherLearnersIndependentFlow(t *testing.T) {
 		"include_questions": true,
 		"auto_assign":       true,
 	})
-	if code != http.StatusCreated {
+	if code != http.StatusConflict {
 		t.Fatalf("POST intervention pack = %d %v", code, body)
 	}
 
@@ -133,7 +133,7 @@ func TestTeacherLearnersIndependentFlow(t *testing.T) {
 	if final.KPIs.OnTrack != 1 || final.KPIs.AtRisk != 1 || final.KPIs.NoData != 0 {
 		t.Fatalf("unexpected KPIs: %+v", final.KPIs)
 	}
-	if len(final.Interventions) != 2 || len(final.Groups) != 1 || final.Groups[0].Name != "Trigonometry Rescue Group" {
+	if len(final.Interventions) != 1 || len(final.Groups) != 1 || final.Groups[0].Name != "Trigonometry Rescue Group" {
 		t.Fatalf("unexpected interventions/groups: ints=%d groups=%+v", len(final.Interventions), final.Groups)
 	}
 }

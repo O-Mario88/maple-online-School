@@ -8,6 +8,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
+import { useIntentKey } from '@/lib/api/use-submit';
 import type { components } from '@/lib/api/schema';
 import { TEACHER_HOME_KEY } from '@/features/teacher/home/home-api';
 
@@ -45,11 +46,16 @@ export function useCreateCohort() {
 }
 
 export function useCreateInterventions() {
+  const intent = useIntentKey();
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (body: components['schemas']['NewTeacherLearnerInterventions']) => {
-      const { data, error } = await api.POST('/api/v1/teacher/learners/interventions/', { body });
+      const { data, error } = await api.POST('/api/v1/teacher/learners/interventions/', {
+        body,
+        headers: { 'Idempotency-Key': intent.keyFor(body) },
+      });
       if (error || !data) throw new Error(problem(error, 'Could not record that intervention.'));
+      intent.sent();
       return data;
     },
     onSuccess: () => {

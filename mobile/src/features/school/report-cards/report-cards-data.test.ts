@@ -1,4 +1,4 @@
-import { activityFromApi, cardView, doneFromSignoffs, marksFromApi, stepOf, termLabel, verifyLink } from './report-cards-data';
+import { activityFromApi, cardView, doneFromSignoffs, marksFromApi, MODERATION, stepOf, termLabel, verifyLink } from './report-cards-data';
 
 const learner = (over: Partial<Parameters<typeof marksFromApi>[0][number]> = {}) => ({
   id: 5,
@@ -10,6 +10,7 @@ const learner = (over: Partial<Parameters<typeof marksFromApi>[0][number]> = {})
   comment: '',
   moderated: false,
   published: false,
+  proposed: null,
   ...over,
 });
 
@@ -84,6 +85,9 @@ const card = {
   published: true,
   published_at: '2026-12-14T09:00:00Z',
   verification: 'MLP-2026-T3-MLP-UG-2026-0-7KQ2M',
+  scale: "Maple's primary scale, not a national one",
+  not_assessed: [],
+  edition: 1,
   verify_path: '/verify?id=MLP-2026-T3-MLP-UG-2026-0-7KQ2M',
 };
 const absolute = (url: string) => (url.startsWith('/') ? `https://api.example${url}` : url);
@@ -107,6 +111,14 @@ describe('the report card preview', () => {
     expect(v.seal).toEqual({ uri: 'https://files.example/seal.png' });
     expect(v.verification).toBe('MLP-2026-T3-MLP-UG-2026-0-7KQ2M');
     expect(v.qr).toEqual({ uri: expect.stringMatching(/^data:image\/svg\+xml/) });
+  });
+
+  it('shows moderation as still to do until it is signed, never with a green tick', () => {
+    expect(MODERATION.map((m) => [m.icon, m.iconTone])).toEqual([['alert', 'orange'], ['alert', 'orange'], ['alert', 'orange']]);
+  });
+
+  it('names the academic year the school put the term in', () => {
+    expect(termLabel({ name: 'Term 1', start: '2026-12-07', year: 2027 })).toBe('Term 1, 2027');
   });
 
   it('has no Learning Passport ID or QR code before the card is published', () => {

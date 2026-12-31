@@ -10,10 +10,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// The badge login page (/qr-login) in a real build draws the sample's photo panel and the children's drawing from
-// the site's pictures. The sample's camera frame isn't stored: the real page has no camera, so a learner types the
-// code printed on their badge instead.
-var quickSignInPictureKeys = map[string]string{"panel": "qr-login/panel.jpg", "kids": "qr-login/kids.png"}
+// The badge login page (/qr-login) in a real build draws the sample's photo panel, its scan frame (until the camera
+// opens in it) and the children's drawing from the site's pictures.
+var quickSignInPictureKeys = map[string]string{"panel": "qr-login/panel.jpg", "scanner": "qr-login/scanner.jpg", "kids": "qr-login/kids.png"}
 
 // sampleQuickSignIn reads the badge login page's pictures from the sample (site key → app file).
 func sampleQuickSignIn(pages pagesExport) (map[string]string, error) {

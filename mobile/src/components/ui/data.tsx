@@ -63,18 +63,19 @@ export function Table<T>({ columns, rows, rowKey, onPress }: TableProps<T>) {
         ))}
       </View>
       {rows.map((row) => (
-        <Pressable
-          key={rowKey(row)}
-          disabled={!onPress}
-          onPress={() => onPress?.(row)}
-          style={({ hovered, pressed }) => [styles.tr, (hovered || pressed) && onPress ? styles.trHover : null]}
-          accessibilityRole={onPress ? 'button' : undefined}>
-          {columns.map((c, i) => (
-            <View key={c.key} style={{ flex: c.flex ?? 1, alignItems: c.align === 'right' ? 'flex-end' : 'flex-start' }}>
-              {cell(c.render(row), i === 0 ? styles.strong : styles.cellText)}
-            </View>
-          ))}
-        </Pressable>
+        <View key={rowKey(row)} role="listitem">
+          <Pressable
+            disabled={!onPress}
+            onPress={() => onPress?.(row)}
+            style={({ hovered, pressed }) => [styles.tr, (hovered || pressed) && onPress ? styles.trHover : null]}
+            accessibilityRole={onPress ? 'button' : undefined}>
+            {columns.map((c, i) => (
+              <View key={c.key} style={{ flex: c.flex ?? 1, alignItems: c.align === 'right' ? 'flex-end' : 'flex-start' }}>
+                {cell(c.render(row), i === 0 ? styles.strong : styles.cellText)}
+              </View>
+            ))}
+          </Pressable>
+        </View>
       ))}
     </View>
   );
@@ -191,7 +192,7 @@ function makeStyles(t: Theme) {
     kvLabel: { ...Type.small, color: t.textSecondary },
     kvValue: { ...Type.bodyStrong, color: t.text, textAlign: 'right' },
     toggle: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 52 },
-    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+    chipRow: { maxWidth: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
     // A label longer than its row (a learning outcome, say) wraps inside the chip instead of running off the screen.
     chip: {
       minHeight: 34,

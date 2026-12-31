@@ -1,9 +1,10 @@
 /** "My work": the typed solution, code, files, scanned pages and viva, one tab each. */
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
+import { PageEdges } from '@/components/ui/PageEdges';
+import { WindowArea } from '@/components/ui/WindowArea';
 import { Maple, Space, TypeScale } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 
@@ -15,7 +16,7 @@ import { VivaPane } from './panes/VivaPane';
 import type { Workspace } from './useWorkspace';
 import { card } from './work-style';
 import { WorkButton } from './WorkButton';
-import { savedText, type WorkTab } from './workspace';
+import { savedText, takesCode, takesViva, type WorkPage, type WorkTab } from './workspace';
 
 const TABS: readonly { key: WorkTab; label: string; icon: IconName }[] = [
   { key: 'text', label: 'Text editor', icon: 'doc' },
@@ -24,6 +25,8 @@ const TABS: readonly { key: WorkTab; label: string; icon: IconName }[] = [
   { key: 'scanner', label: 'Scanner', icon: 'scanFrame' },
   { key: 'viva', label: 'Viva', icon: 'mic' },
 ];
+/** The ways this work can be answered. */
+const tabsOf = (work: WorkPage) => TABS.filter((t) => (t.key === 'code' ? takesCode(work) : t.key === 'viva' ? takesViva(work) : true));
 const GRAPH_NAME = 'the graph';
 
 function Saved({ s }: { s: Workspace }) {
@@ -45,9 +48,13 @@ function TextPane({ s }: { s: Workspace }) {
   return (
     <>
       {/* The page reads the work when it opens, so it opens afresh after full screen. */}
-      {full ? null : <SolutionEditor {...page} full={false} onFull={() => setFull(true)} />}
+      {full ? null : <SolutionEditor key={s.joins} {...page} full={false} onFull={() => setFull(true)} />}
       <Modal visible={full} animationType="fade" onRequestClose={() => setFull(false)}>
-        <SafeAreaView style={styles.full}>{full ? <SolutionEditor {...page} full onFull={() => setFull(false)} /> : null}</SafeAreaView>
+        <WindowArea>
+          <PageEdges style={styles.full} edges={['top', 'right', 'bottom', 'left']}>
+            {full ? <SolutionEditor key={s.joins} {...page} full onFull={() => setFull(false)} /> : null}
+          </PageEdges>
+        </WindowArea>
       </Modal>
     </>
   );
@@ -66,7 +73,7 @@ export function EditorCard({ s, tab, onTab, phone }: { s: Workspace; tab: WorkTa
         <Saved s={s} />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} accessibilityRole="tablist">
-        {TABS.map((t, i) => {
+        {tabsOf(s.work).map((t, i) => {
           const on = t.key === tab;
           return (
             <View key={t.key} style={styles.holder}>

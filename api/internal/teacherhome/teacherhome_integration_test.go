@@ -61,6 +61,7 @@ func newWorld(t *testing.T, independent bool) world {
 	tw := world{w: w, teacher: teacher, student: student, school: school, class: class, fixed: fixed}
 	tw.exec(`UPDATE classes_class SET title = 'O-Level Mathematics' WHERE id = $1`, class)
 	w.Enrol(class, student)
+	w.Joined(class, student, fixed.AddDate(0, -1, 0))
 	t.Cleanup(func() {
 		ctx := context.Background()
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM site_content WHERE key = $1`, PicturesKey)
@@ -260,6 +261,10 @@ func TestALearnerIsOnlyFlaggedForWorkSetForTheirClass(t *testing.T) {
 	other := tw.w.Class(tw.school, tw.teacher)
 	classmate := tw.w.Person("student", "student", tw.school)
 	tw.w.Enrol(other, classmate)
+	tw.w.Joined(other, classmate, tw.fixed.AddDate(0, -1, 0))
+	newcomer := tw.w.Person("student", "student", tw.school)
+	tw.w.Enrol(other, newcomer)
+	tw.w.Joined(other, newcomer, tw.fixed.AddDate(0, 0, -1)) // after the quizzes were due
 	for i := 1; i <= 4; i++ {
 		a := tw.scalar(`INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published, created_by_id, created_at, due_at)
 			VALUES ($1, '', 'assignment', 'manual_school_test', 100, true, $2, $3, $4) RETURNING id`,
@@ -287,6 +292,8 @@ func TestALearnerIsOnlyFlaggedForWorkSetForTheirClass(t *testing.T) {
 	for _, f := range body["flagged"].([]any) {
 		if row := f.(map[string]any); row["student_id"] == float64(classmate) {
 			found = row["reason"] == "4 assignments not handed in"
+		} else if row["student_id"] == float64(newcomer) {
+			t.Errorf("the quizzes were due before the newcomer joined: %v", row)
 		}
 	}
 	if !found {

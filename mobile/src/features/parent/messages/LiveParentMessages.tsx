@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, ErrorText, Loading, useShell } from '@/components/ui';
 import { CANVAS } from '@/features/portal/tokens';
 import { API_URL } from '@/lib/api/client';
+import { pickFeedbackFile } from '@/lib/network/feedback-media';
 import { toast } from '@/lib/toast';
 
 import {
@@ -47,14 +48,16 @@ export function LiveParentMessages({ tab }: { tab?: MessageTab }) {
   }
 
   const live: ParentMessagesLive = {
-    onSendMessage: (threadId, text, file) => {
-      sendMsg.mutate(
-        { threadId, text, file },
-        {
-          onError: (e) => toast(e.message),
-        },
-      );
+    onSendMessage: async (threadId, text, file) => {
+      try {
+        const went = await sendMsg.mutateAsync({ threadId, text, file });
+        return went.thread ?? threadId;
+      } catch (e) {
+        toast(e instanceof Error ? e.message : 'Your message could not be sent. Please try again.');
+        return null;
+      }
     },
+    onPickFile: pickFeedbackFile,
     onMarkRead: (threadId) => {
       markRead.mutate(threadId);
     },

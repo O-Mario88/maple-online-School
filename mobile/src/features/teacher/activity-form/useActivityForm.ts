@@ -5,6 +5,7 @@
 import { useState } from 'react';
 
 import { type Draft, type FormSource, type FormTab, type Guidance, type PartTwo, type FollowUp, type Settings, problemsOf, publishedSays, type StepKey, type Step, type Suggesting, type Suggestion, TABS } from './form-page';
+import { paperProblems, paperSetSays } from './paper-page';
 
 export type OpenDrawer = 'preview' | 'rules' | 'assistant' | null;
 
@@ -66,7 +67,8 @@ export function useActivityForm(source: FormSource, startTab: FormTab): FormStat
     }
   };
 
-  const blocked = problemsOf(draft).map((p) => p.tab);
+  const { paper } = source;
+  const blocked = (paper ? paperProblems(draft, paper) : problemsOf(draft)).map((p) => p.tab);
   return {
     source,
     draft,
@@ -90,7 +92,7 @@ export function useActivityForm(source: FormSource, startTab: FormTab): FormStat
     setDrawer,
     problem,
     said,
-    publish: () => run(actions.publish, publishedSays(draft.settings.opens)),
+    publish: () => run(actions.publish, paper ? paperSetSays(paper.choice) : publishedSays(draft.settings.opens)),
     template: () => run(actions.template, 'Saved as a template.'),
     assistant,
     ask: (what) => {

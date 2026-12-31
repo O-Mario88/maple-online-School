@@ -142,7 +142,7 @@ export function GrowthPhone<D extends Period>({ me, page, sample, days, onDays, 
   return (
     <View style={s.phone}>
       <NavyBar me={me} sample={sample} />
-      <ScrollView ref={scroller} contentContainerStyle={[s.scroll, !phone && s.scrollTablet]} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets ref={scroller} contentContainerStyle={[s.scroll, !phone && s.scrollTablet]} keyboardShouldPersistTaps="handled">
         <View style={s.phoneTabs} accessibilityRole="tablist">
           {PAGES.map((p) => {
             const on = p.label === page;

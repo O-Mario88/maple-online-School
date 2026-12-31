@@ -77,6 +77,7 @@ export function AcademicsDesk({ p, live }: { p: ParentAcademicsPortalData; live?
       <UnderTabs items={TABS} active={tab} onChange={setTab} size={16} style={styles.tabs} />
       {tab === 'Overview' ? (
         <>
+          {live?.help}
           <View style={styles.row}>
             <Card style={[styles.col, styles.colSubjects, styles.gap]}>
               <CardHead title="Subject Performance" link={live ? 'Skill Tree' : undefined} onLink={() => setTab('Skill Tree')} />
@@ -144,7 +145,7 @@ function FocusedTab({ tab, setTab, p, live }: { tab: Tab; setTab: (t: string) =>
           <GradesTable rows={a.grades} onOpen={open.grade} feedback />
         </Card>
         <View style={[styles.col, styles.colFeedback]}>
-          <FeedbackCard f={a.feedback} title="Annotated Feedback" layout="stack" onOpen={open.feedback} onAll={open.grades} />
+          <FeedbackCard f={a.feedback} title="Annotated Feedback" layout="stack" onOpen={open.feedback} onAll={null} />
         </View>
       </View>
     );
@@ -167,6 +168,7 @@ export function AcademicsTablet({ p, live }: { p: ParentAcademicsPortalData; liv
       <View style={styles.tabletMain}>
         <Heading p={p} wide live={live} />
         <UnderTabs items={TABS} active={tab} onChange={setTab} size={18} style={styles.tabs} />
+        {tab === 'Overview' ? live?.help : null}
         {tab === 'Overview' ? (
           <View style={styles.row}>
             <View style={[styles.col, styles.tCol1]}>
@@ -222,7 +224,7 @@ export function AcademicsPhone({ p, live }: { p: ParentAcademicsPortalData; live
   const show = (t: Tab) => tab === 'Overview' || tab === t;
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView contentContainerStyle={styles.phoneScroll}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
         <Text style={styles.phoneTitle} accessibilityRole="header">
           Academics
         </Text>
@@ -232,6 +234,7 @@ export function AcademicsPhone({ p, live }: { p: ParentAcademicsPortalData; live
           <UnderTabs items={TABS} active={tab} onChange={setTab} size={14.5} spread style={styles.phoneTabs} />
         </ScrollView>
         <View style={styles.phoneBody}>
+          {tab === 'Overview' ? live?.help : null}
           {show('Assignments') ? (
             <View style={styles.phoneSectionWrap}>
               <SectionHead title="Upcoming Homework" onAll={tab === 'Overview' ? () => setTab('Assignments') : undefined} />
@@ -245,7 +248,7 @@ export function AcademicsPhone({ p, live }: { p: ParentAcademicsPortalData; live
             </View>
           ) : null}
           {tab === 'Overview' ? <TeacherNotesCard notes={a.teacherNotes} layout="phone" /> : null}
-          {show('Grades') ? <FeedbackCard f={a.feedback} title="Latest Feedback" layout="phone" onOpen={open.feedback} onAll={open.grades} /> : null}
+          {show('Grades') ? <FeedbackCard f={a.feedback} title="Latest Feedback" layout="phone" onOpen={open.feedback} onAll={tab === 'Grades' ? null : open.grades} /> : null}
           {show('Report Cards') ? <ReportCardsCard a={a} title="Term Report Cards" compact={false} phone live={live} /> : null}
           {tab === 'Skill Tree' ? <SkillTreeTab p={p} live={live} /> : null}
           {tab === 'Overview' && live ? (

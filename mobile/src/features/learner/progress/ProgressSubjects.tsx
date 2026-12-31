@@ -20,9 +20,11 @@ import {
   type SubjectProgress,
   topicHref,
   type TopicProgress,
+  evidenceHref,
   workHref,
 } from '@/lib/curriculum/progress';
 import { useSubjectProgress } from '@/lib/curriculum/progress-queries';
+import { outcomeText } from '@/lib/curriculum/outcome-text';
 import { dayMonthYear } from '@/lib/format/dates';
 
 import { MeasureTiles } from './MeasureTiles';
@@ -222,7 +224,7 @@ function Outcome({ subjectKey, outcome }: { subjectKey: string; outcome: Outcome
           color={outcome.level === 'demonstrating' ? Maple.successText : Maple.blue}
         />
         <View style={st.grow}>
-          <Type role="label">{[outcome.code, outcome.description].filter(Boolean).join('  ')}</Type>
+          <Type role="label">{outcomeText(outcome)}</Type>
         </View>
         <Badge label={level.label} tone={level.tone} />
       </View>
@@ -232,9 +234,7 @@ function Outcome({ subjectKey, outcome }: { subjectKey: string; outcome: Outcome
           role="link"
           label={`Open ${e.title}`}
           onPress={() =>
-            router.push(
-              workHref(e.kind === 'activity_of_integration' ? 'integration' : e.kind, subjectKey, e.activity_id),
-            )
+            router.push(evidenceHref(e.kind, subjectKey, e.activity_id))
           }
           style={st.line}
           hoverStyle={st.lineHover}>

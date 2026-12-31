@@ -2,12 +2,15 @@
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { PageEdges } from '@/components/ui/PageEdges';
+import { WindowArea } from '@/components/ui/WindowArea';
 import { Maple, Space } from '@/constants/maple';
 import type { ActivityActions } from '@/features/learner/activity/activity-page';
 import { ActivityPage } from '@/features/learner/activity/ActivityPage';
 import { ui } from '@/features/learner/activity/page-style';
 import { PageButton } from '@/features/learner/activity/parts';
 import { CheckRow, Drawer, Inner, Part, Problem, SelectBox } from '@/features/teacher/marking/marking-parts';
+import { toast } from '@/lib/toast';
 
 import { addPrompt, CATEGORIES, FOLLOW_UP_PURPOSES, FOLLOW_UP_RULES, type FollowUp, STEPS, type Suggestion, toggled } from './form-page';
 import { previewOf } from './preview';
@@ -21,18 +24,20 @@ function Preview({ s }: { s: FormState }) {
   const [partOneIn, setPartOneIn] = useState(false);
   const view = useMemo(() => previewOf(draft, source.lists, source.art, partOneIn), [draft, source.lists, source.art, partOneIn]);
   const actions = useMemo<ActivityActions>(
-    () => ({ save: nothing, handIn: async () => setPartOneIn(true), savePartTwo: nothing, handInPartTwo: nothing, reflect: nothing, post: nothing, attach: null, removeFile: nothing, reportProblem: null, reportResource: null, openedStudy: () => undefined, teacherHref: '' }),
+    () => ({ save: nothing, handIn: async () => setPartOneIn(true), savePartTwo: nothing, handInPartTwo: nothing, reflect: nothing, post: nothing, attach: async () => toast('A learner adds a photo or a document here. Nothing is added in the preview.'), removeFile: nothing, openFile: null, reportProblem: null, reportResource: null, openedStudy: () => undefined, teacherHref: '' }),
     [],
   );
   return (
     <Modal visible animationType="fade" onRequestClose={() => s.setDrawer(null)}>
-      <View style={styles.preview} accessibilityViewIsModal>
-        <View style={styles.previewBar}>
-          <Text style={[ui.strong, ui.grow]}>Preview as learner. Nothing you do here is kept.</Text>
-          <PageButton look="quiet" icon="close" label="Close preview" onPress={() => s.setDrawer(null)} />
-        </View>
-        <ActivityPage view={view} actions={actions} startTab="activity" />
-      </View>
+      <WindowArea>
+        <PageEdges style={styles.preview} edges={['top', 'right', 'bottom', 'left']} accessibilityViewIsModal>
+          <View style={styles.previewBar}>
+            <Text style={[ui.strong, ui.grow]}>Preview as learner. Nothing you do here is kept.</Text>
+            <PageButton look="quiet" icon="close" label="Close preview" onPress={() => s.setDrawer(null)} />
+          </View>
+          <ActivityPage view={view} actions={actions} startTab="activity" />
+        </PageEdges>
+      </WindowArea>
     </Modal>
   );
 }

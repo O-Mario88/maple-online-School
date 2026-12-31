@@ -14,13 +14,25 @@ import { schemeSchools } from '@/lib/roles';
  * subject from the verified curriculum, and its headteacher, deputy and director of studies approve them. Shown
  * only to a school's teachers and leaders; the server refuses anyone else.
  */
-export function SchemesOfWork({ onOpen }: { onOpen: (id: number) => void }) {
+interface SchemesProps {
+  onOpen: (id: number) => void;
+  /** A button elsewhere on the page asks for the new-scheme form (audit A90). */
+  starting?: boolean;
+  /** The form that button opened has closed. */
+  onStarted?: () => void;
+}
+
+export function SchemesOfWork({ onOpen, starting = false, onStarted }: SchemesProps) {
   const me = useMe();
   const writes = me.data ? schemeSchools(me.data.memberships).length > 0 : false;
   const page = useSchemes(writes);
   const [creating, setCreating] = useState(false);
   if (!writes) return null;
   const groups = groupSchemes(page.data?.schemes ?? []);
+  const close = () => {
+    setCreating(false);
+    onStarted?.();
+  };
   const choices = page.data?.choices ?? [];
   const manySchools = choices.length > 1;
 
@@ -41,11 +53,11 @@ export function SchemesOfWork({ onOpen }: { onOpen: (id: number) => void }) {
         ) : null}
       </FormCard>
       <NewSchemeSheet
-        visible={creating}
+        visible={creating || starting}
         choices={choices}
-        onClose={() => setCreating(false)}
+        onClose={close}
         onCreated={(id) => {
-          setCreating(false);
+          close();
           onOpen(id);
         }}
       />
@@ -151,6 +163,7 @@ function NewSchemeSheet({ visible, choices, onClose, onCreated }: SheetProps) {
               ))}
             </Choices>
             <FormLabel>Class</FormLabel>
+            {school.classes.length === 0 ? <Text style={styles.muted}>You teach no class at {school.school_name} yet. Its leaders set who teaches each class.</Text> : null}
             <Choices>
               {school.classes.map((c) => (
                 <Choice key={c.id} label={c.name} on={classId === c.id} onPress={() => pickClass(c.id)} />
@@ -170,12 +183,12 @@ function NewSchemeSheet({ visible, choices, onClose, onCreated }: SheetProps) {
         ) : null}
         <FormLabel>Weeks</FormLabel>
         <Choices>
-          <Choice label="A week for each curriculum topic" on={fromCurriculum} onPress={() => setFromCurriculum(true)} />
+          <Choice label="The term’s curriculum topics" on={fromCurriculum} onPress={() => setFromCurriculum(true)} />
           <Choice label="Start with no weeks" on={!fromCurriculum} onPress={() => setFromCurriculum(false)} />
         </Choices>
         <Text style={styles.muted}>
           {fromCurriculum
-            ? 'Each official topic of the class and subject becomes a week, in the curriculum’s order, with its learning outcomes. Move, add and remove weeks to fit your term.'
+            ? 'The curriculum’s topics for the term, in its order, over the weeks their periods take, with each topic’s competency and learning outcomes. Move, add and remove weeks to fit your term.'
             : 'Add each week yourself from the class and subject’s topics.'}
         </Text>
         <FormMessage text={problem ?? create.error?.message} />

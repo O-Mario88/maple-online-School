@@ -11,10 +11,13 @@ import { Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 
-import { CHECKS, type CheckKey, REFLECT_BEFORE, STRATEGIES, type StrategyKey, type TaskResource, WORK_LIMITS, type WorkFile } from './activity-page';
+import { CHECKS, type CheckKey, REFLECT_BEFORE, STRATEGIES, type StrategyKey, takesFiles, type TaskResource, WORK_LIMITS, type WorkFile, type Support } from './activity-page';
 import { ui } from './page-style';
 import { IconTap, LinkButton, Numbered, PageButton, TextBox } from './parts';
 import type { ActivityPageState } from './useActivityPage';
+
+/** What an empty box suggests writing; nothing under examination conditions. */
+const hint = (support: Support, text: string) => (support.exam ? undefined : text);
 
 /** The teacher's prompt. Under light support it stays folded until the learner asks for it. */
 function Prompt({ text, folded }: { text: string; folded: boolean }) {
@@ -41,28 +44,44 @@ function StepBox({ icon, title, lead, prompt, folded, children }: { icon: IconNa
 
 /** The files attached to one box, and the two ways to add one, where the page can keep files. */
 function useFiles(s: ActivityPageState, where: string) {
-  const attach = s.actions.attach;
+  const attach = takesFiles(s.view.support, where) ? s.attach : null;
   const files = s.view.files.filter((f) => f.where === where);
   const tools =
     attach && s.view.editable ? (
       <>
-        <IconTap icon="paperclip" label="Attach a file" onPress={() => void attach(where, 'file')} />
-        <IconTap icon="camera" label="Take a photo of your work" onPress={() => void attach(where, 'camera')} />
+        <IconTap icon="paperclip" label="Attach a file" onPress={() => attach(where, 'file')} />
+        <IconTap icon="camera" label="Take a photo of your work" onPress={() => attach(where, 'camera')} />
       </>
     ) : undefined;
-  return { tools, list: <Files files={files} onRemove={s.view.editable ? (id) => void s.actions.removeFile(id) : null} /> };
+  return { tools, list: <Files files={files} adding={s.adding === where} onOpen={s.openFile} onRemove={s.view.editable ? s.removeFile : null} /> };
 }
 
-export function Files({ files, onRemove }: { files: readonly WorkFile[]; onRemove: ((id: number) => void) | null }) {
-  if (files.length === 0) return null;
+interface FilesProps {
+  readonly files: readonly WorkFile[];
+  /** A file for this box is on its way to Maple. */
+  readonly adding: boolean;
+  readonly onOpen: ((file: WorkFile) => void) | null;
+  readonly onRemove: ((id: number) => void) | null;
+}
+
+export function Files({ files, adding, onOpen, onRemove }: FilesProps) {
+  if (files.length === 0 && !adding) return null;
   return (
     <View style={ui.wrap}>
       {files.map((f) => (
         <View key={f.id} style={styles.file}>
           <Icon name="doc" size={16} color={Maple.blueText} />
-          <Text style={[ui.quiet, styles.fileName]} numberOfLines={1}>
-            {f.name}
-          </Text>
+          {onOpen ? (
+            <Tap onPress={() => onOpen(f)} label={`Open ${f.name}`} style={styles.fileOpen}>
+              <Text style={[ui.quiet, styles.fileName]} numberOfLines={1}>
+                {f.name}
+              </Text>
+            </Tap>
+          ) : (
+            <Text style={[ui.quiet, styles.fileName]} numberOfLines={1}>
+              {f.name}
+            </Text>
+          )}
           {onRemove ? (
             <Tap onPress={() => onRemove(f.id)} label={`Remove ${f.name}`} style={styles.fileRemove}>
               <Icon name="close" size={14} color={Maple.secondary} />
@@ -70,6 +89,11 @@ export function Files({ files, onRemove }: { files: readonly WorkFile[]; onRemov
           ) : null}
         </View>
       ))}
+      {adding ? (
+        <Text style={ui.quiet} accessibilityLiveRegion="polite">
+          Adding your file
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -80,8 +104,13 @@ export function Understand({ s, prompt }: { s: ActivityPageState; prompt: string
   const set = (next: Partial<typeof draft.understand>) => change({ understand: { ...draft.understand, ...next } });
   return (
     <StepBox icon="bulb" title="Understand the problem" prompt={prompt} folded={view.support.folded}>
-      <TextBox label="What are you being asked to do?" placeholder="Explain the task in your own words..." tall maxLength={WORK_LIMITS.understand} editable={view.editable} value={draft.understand.task} onChangeText={(task) => set({ task })} />
-      <TextBox label="What information matters?" placeholder="Identify the key facts and limits..." maxLength={WORK_LIMITS.understand} editable={view.editable} value={draft.understand.information} onChangeText={(information) => set({ information })} tools={files.tools} />
+      <View style={ui.stack}>
+        {view.tasks.map((task, i) => (
+          <Numbered key={i} number={i + 1} prompt={task} />
+        ))}
+      </View>
+      <TextBox label="What are you being asked to do?" placeholder={hint(view.support, 'Explain the task in your own words...')} tall maxLength={WORK_LIMITS.understand} editable={view.editable} value={draft.understand.task} onChangeText={(task) => set({ task })} />
+      <TextBox label="What information matters?" placeholder={hint(view.support, 'Identify the key facts and limits...')} maxLength={WORK_LIMITS.understand} editable={view.editable} value={draft.understand.information} onChangeText={(information) => set({ information })} tools={files.tools} />
       {files.list}
     </StepBox>
   );
@@ -118,7 +147,7 @@ export function Plan({ s, prompt }: { s: ActivityPageState; prompt: string }) {
           </View>
         </>
       ) : null}
-      <TextBox label="Why have you chosen this approach?" placeholder="Say why this method fits the problem..." tall maxLength={WORK_LIMITS.planText} editable={view.editable} value={plan.why} onChangeText={(why) => set({ why })} />
+      <TextBox label="Why have you chosen this approach?" placeholder={hint(view.support, 'Say why this method fits the problem...')} tall maxLength={WORK_LIMITS.planText} editable={view.editable} value={plan.why} onChangeText={(why) => set({ why })} />
       <View style={ui.stack}>
         <Text style={ui.label}>Outline your plan</Text>
         {plan.steps.map((text, i) => (
@@ -126,7 +155,7 @@ export function Plan({ s, prompt }: { s: ActivityPageState; prompt: string }) {
             <TextBox
               label={`Step ${i + 1}`}
               hideLabel
-              placeholder={i === 0 ? 'Enter your first action...' : 'Enter your next action...'}
+              placeholder={hint(view.support, i === 0 ? 'Enter your first action...' : 'Enter your next action...')}
               maxLength={WORK_LIMITS.planStep}
               editable={view.editable}
               value={text}
@@ -136,7 +165,7 @@ export function Plan({ s, prompt }: { s: ActivityPageState; prompt: string }) {
         ))}
         {view.editable && plan.steps.length < WORK_LIMITS.planSteps ? <LinkButton label="Add another step" icon="plus" onPress={() => set({ steps: [...plan.steps, ''] })} /> : null}
       </View>
-      <TextBox label="What do you expect to find?" placeholder="Make a prediction before you calculate..." tall maxLength={WORK_LIMITS.planText} editable={view.editable} value={plan.prediction} onChangeText={(prediction) => set({ prediction })} />
+      <TextBox label="What do you expect to find?" placeholder={hint(view.support, 'Make a prediction before you calculate...')} tall maxLength={WORK_LIMITS.planText} editable={view.editable} value={plan.prediction} onChangeText={(prediction) => set({ prediction })} />
     </StepBox>
   );
 }
@@ -159,7 +188,7 @@ function Task({ s, index, prompt }: { s: ActivityPageState; index: number; promp
       <TextBox
         label={`Your answer to task ${index + 1}`}
         hideLabel
-        placeholder="Show your working and your answer..."
+        placeholder={hint(view.support, 'Show your working and your answer...')}
         tall
         maxLength={WORK_LIMITS.answer}
         editable={view.editable}
@@ -237,7 +266,7 @@ export function Solve({ s, prompt }: { s: ActivityPageState; prompt: string }) {
       {view.tasks.map((task, i) => (
         <Task key={i} s={s} index={i} prompt={task} />
       ))}
-      <Stuck s={s} />
+      {view.support.exam ? null : <Stuck s={s} />}
       {checks.length > 0 ? (
         <View style={ui.stack}>
           <Text style={ui.label}>Check your work</Text>
@@ -261,7 +290,7 @@ export function Reflect({ s, prompt }: { s: ActivityPageState; prompt: string })
   return (
     <StepBox icon="eye" title="Reflect on your work" lead="Look back before you submit." prompt={prompt} folded={view.support.folded}>
       {REFLECT_BEFORE.map((q) => (
-        <TextBox key={q.key} label={q.label} placeholder={q.placeholder} tall maxLength={WORK_LIMITS.reflect} editable={view.editable} value={draft.reflect[q.key] ?? ''} onChangeText={(text) => change({ reflect: { ...draft.reflect, [q.key]: text } })} />
+        <TextBox key={q.key} label={q.label} placeholder={hint(view.support, q.placeholder)} tall maxLength={WORK_LIMITS.reflect} editable={view.editable} value={draft.reflect[q.key] ?? ''} onChangeText={(text) => change({ reflect: { ...draft.reflect, [q.key]: text } })} />
       ))}
     </StepBox>
   );
@@ -282,5 +311,6 @@ const styles = StyleSheet.create({
   tickBoxOn: { borderColor: Maple.blue, backgroundColor: Maple.blue },
   file: { flexDirection: 'row', alignItems: 'center', gap: Space.xxs, paddingLeft: Space.xs, paddingRight: Space.xxs, paddingVertical: Space.xxs, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   fileName: { maxWidth: 220 },
+  fileOpen: { minHeight: 24, justifyContent: 'center', flexShrink: 1 },
   fileRemove: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
 });

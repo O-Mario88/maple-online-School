@@ -11,7 +11,7 @@
 - Student journey (register → log in → browse library → consume content → mark complete) — **verified end-to-end**.
 - Teacher journey (publish note, publish assignment, grade submission) — **verified end-to-end**.
 - Grading loop (teacher assigns → student submits → teacher grades → student sees grade) — **verified end-to-end**.
-- Email-verification flow exists but is **opt-in** via `REQUIRE_EMAIL_VERIFICATION` env var. Keep it **off** for the first pilot — every activation step is a friction point that costs users.
+- Email verification is set with the `REQUIRE_EMAIL_VERIFICATION` env var. A server started with `APP_ENV=production` must have it on (see `docs/production-setup.md`).
 - Registration endpoints are throttled at 20/hour per IP — won't affect a pilot.
 - Docker stack runs the whole thing (backend + frontend + Postgres + Redis + Celery).
 

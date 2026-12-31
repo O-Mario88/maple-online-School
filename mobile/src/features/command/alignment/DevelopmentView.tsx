@@ -94,8 +94,8 @@ export function DevelopmentView({ programme, level }: DevelopmentViewProps) {
                 key={s.id}
                 icon="book"
                 title={s.name}
-                detail={subjectGapLine(s.gaps)}
-                badge={s.gaps.length ? undefined : <Badge label="Covered" tone="good" />}
+                detail={subjectGapLine(s)}
+                badge={s.topics === 0 ? <Badge label="No topics yet" tone="neutral" /> : s.gaps.length ? undefined : <Badge label="Covered" tone="good" />}
                 onPress={() => setSubjectId(s.id)}
                 accessibilityHint="Opens the subject's gaps"
               />
@@ -132,9 +132,13 @@ function SubjectGaps({ classId, className, subject, tasks, onBack, onOpenTask }:
         <Button label="All Subjects" icon="chevronLeft" variant="tertiary" compact onPress={onBack} />
       </View>
       <Body muted>
-        {subject.name} · {className}: {subjectGapLine(subject.gaps)}.
+        {subject.name} · {className}: {subjectGapLine(subject)}.
       </Body>
-      {topics.length === 0 ? <EmptyState icon="check" title="No gaps" body={`Maple covers every applicable kind of resource for ${subject.name}.`} /> : null}
+      {subject.topics === 0 ? (
+        <EmptyState icon="map" title="No topics recorded yet" body={`Gaps in ${subject.name} can be found once its topics are recorded.`} />
+      ) : topics.length === 0 ? (
+        <EmptyState icon="check" title="No gaps" body={`Maple covers every applicable kind of resource for ${subject.name}.`} />
+      ) : null}
       {topics.map(([id, name]) => (
         <Card key={id} title={name} icon="map">
           {subject.gaps

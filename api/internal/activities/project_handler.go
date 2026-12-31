@@ -43,6 +43,17 @@ func (s *Service) mountProjectStaff(r chi.Router) {
 		}
 		return s.store.reviewMilestone(r.Context(), user, team, milestone, in)
 	}))
+	r.Post(teams+"{team}/members/{learner}/defence/", s.staffTeam(func(r *http.Request, user identity.User, team int64) (any, error) {
+		learner, ok := pathID(r, "learner")
+		if !ok {
+			return nil, errNotFound
+		}
+		var in DefenceNote
+		if err := httpx.DecodeJSON(r, &in); err != nil {
+			return nil, bad("Send what the learner said, or why there is no defence.")
+		}
+		return s.store.hearDefence(r.Context(), user, team, learner, in)
+	}))
 	r.Post(teams+"{team}/return/", s.staffTeam(func(r *http.Request, user identity.User, team int64) (any, error) {
 		in, err := decodeReview(r)
 		if err != nil {
@@ -50,6 +61,27 @@ func (s *Service) mountProjectStaff(r chi.Router) {
 		}
 		in.Decision = "returned"
 		return s.store.returnFinal(r.Context(), user, team, in)
+	}))
+	r.Post(teams+"{team}/marks/", s.staffTeam(func(r *http.Request, user identity.User, team int64) (any, error) {
+		var in TeamMarkInput
+		if err := httpx.DecodeJSON(r, &in); err != nil {
+			return nil, bad("Send a level for each line of the group's work.")
+		}
+		return s.store.markTeam(r.Context(), user, team, in)
+	}))
+	r.Post(teams+"{team}/rotate-roles/", s.staffTeam(func(r *http.Request, user identity.User, team int64) (any, error) {
+		return s.store.rotateRoles(r.Context(), user, team)
+	}))
+	r.Post(teams+"{team}/contribution-questions/{question}/", s.staffTeam(func(r *http.Request, user identity.User, team int64) (any, error) {
+		question, ok := pathID(r, "question")
+		if !ok {
+			return nil, errNotFound
+		}
+		text, err := decodeText(r)
+		if err != nil {
+			return nil, err
+		}
+		return s.store.answerContribution(r.Context(), user, team, question, text)
 	}))
 	r.Get(staffPrefix+"{id}/groups/", s.staffActivity(func(r *http.Request, user identity.User, id int64) (any, error) {
 		return s.store.groups(r.Context(), user, id)
@@ -119,6 +151,20 @@ func decodeText(r *http.Request) (string, error) {
 	return in.Text, nil
 }
 
+// teamText is what a learner writes for their team, and what their page last read there (nil from an app that doesn't say).
+type teamText struct {
+	Text string  `json:"text"`
+	Was  *string `json:"was"`
+}
+
+func decodeTeamText(r *http.Request) (teamText, error) {
+	var in teamText
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		return in, bad("Send your writing as text.")
+	}
+	return in, nil
+}
+
 // mountProjectLearner registers the learner's project routes under a subject's address.
 func (s *Service) mountProjectLearner(r chi.Router, prefix string, resolve Resolve) {
 	base := prefix + "projects/{activity}/"
@@ -134,26 +180,35 @@ func (s *Service) mountProjectLearner(r chi.Router, prefix string, resolve Resol
 			return fn(r.Context(), p, id, text)
 		})
 	}
-	withProposal := func(fn func(context.Context, Place, int64, ProposalInput) (ProjectView, error)) http.HandlerFunc {
+	withProposal := func(fn func(context.Context, Place, int64, teamProposal) (ProjectView, error)) http.HandlerFunc {
 		return at(func(r *http.Request, p Place, id int64) (any, error) {
-			var in ProposalInput
+			var in teamProposal
 			if err := httpx.DecodeJSON(r, &in); err != nil {
 				return nil, bad("Send your proposal's title, aim, method and resources.")
 			}
 			return fn(r.Context(), p, id, in)
 		})
 	}
-	withMilestone := func(fn func(context.Context, Place, int64, int64, string) (ProjectView, error)) http.HandlerFunc {
+	withMilestone := func(fn func(context.Context, Place, int64, int64, teamText) (ProjectView, error)) http.HandlerFunc {
 		return at(func(r *http.Request, p Place, id int64) (any, error) {
 			milestone, ok := pathID(r, "milestone")
 			if !ok {
 				return nil, errNotFound
 			}
-			text, err := decodeText(r)
+			in, err := decodeTeamText(r)
 			if err != nil {
 				return nil, err
 			}
-			return fn(r.Context(), p, id, milestone, text)
+			return fn(r.Context(), p, id, milestone, in)
+		})
+	}
+	withReport := func(fn func(context.Context, Place, int64, teamText) (ProjectView, error)) http.HandlerFunc {
+		return at(func(r *http.Request, p Place, id int64) (any, error) {
+			in, err := decodeTeamText(r)
+			if err != nil {
+				return nil, err
+			}
+			return fn(r.Context(), p, id, in)
 		})
 	}
 	r.Get(base, at(func(r *http.Request, p Place, id int64) (any, error) { return s.store.openProject(r.Context(), p, id) }))
@@ -162,6 +217,7 @@ func (s *Service) mountProjectLearner(r chi.Router, prefix string, resolve Resol
 	r.Post(base+"proposal/submit/", withProposal(s.store.sendProposal))
 	r.Put(base+"milestones/{milestone}/", withMilestone(s.store.saveMilestone))
 	r.Post(base+"milestones/{milestone}/submit/", withMilestone(s.store.sendMilestone))
+	r.Post(base+"first-answer/", withText(s.store.answerFirst))
 	r.Post(base+"journal/", withText(s.store.addJournal))
 	r.Put(base+"contribution/", at(func(r *http.Request, p Place, id int64) (any, error) {
 		var in ContributionInput
@@ -170,7 +226,9 @@ func (s *Service) mountProjectLearner(r chi.Router, prefix string, resolve Resol
 		}
 		return s.store.saveContribution(r.Context(), p, id, in)
 	}))
-	r.Put(base+"final/", withText(s.store.saveFinal))
-	r.Post(base+"final/submit/", withText(s.store.sendFinal))
+	r.Post(base+"contribution/question/", withText(s.store.askContribution))
+	r.Put(base+"final/", withReport(s.store.saveFinal))
+	r.Post(base+"final/submit/", withReport(s.store.sendFinal))
+	r.Post(base+"defence/", withText(s.store.defend))
 	r.Put(base+"reflection/", withText(s.store.reflectOnProject))
 }

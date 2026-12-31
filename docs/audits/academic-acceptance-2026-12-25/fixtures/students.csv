@@ -1,0 +1,7 @@
+First Name,Last Name,Date of Birth,Gender,Class,Parent Phone,Parent Email,Admission No.
+Liam,Okello,14/03/2007,M,S1,,acc.parent@accept.maple.test,AHS-001
+Sarah,Nambi,02/05/2007,F,S1,,acc.parent2@accept.maple.test,AHS-002
+Stella,Among,11/09/2007,F,S1,,,AHS-003
+Bad,Date,31/02/2007,M,S1,,,AHS-004
+Bad,Class,14/03/2007,F,S9,,,AHS-005
+Dup,Number,14/03/2007,F,S1,,,AHS-001

@@ -92,6 +92,7 @@ type classInput struct {
 	evidence   []dbgen.SupportEvidenceRow
 	exercises  []dbgen.SupportExercisesRow
 	tries      []dbgen.SupportExerciseTriesRow
+	byOutcome  []dbgen.ExerciseOutcomeBestsRow // of the exercises whose questions practise outcomes of their own
 	activities []dbgen.SupportActivitiesRow
 	attempts   []dbgen.SupportAttemptsRow
 	// notGiven is the learners each activity was never given to.
@@ -167,6 +168,9 @@ func (h *Handler) classInputOf(ctx context.Context, id int64) (classInput, error
 	}
 	if in.tries, err = h.q.SupportExerciseTries(ctx, dbgen.SupportExerciseTriesParams{ExerciseIds: exercises, LearnerIds: learners}); err != nil {
 		return in, fmt.Errorf("tries: %w", err)
+	}
+	if in.byOutcome, err = h.q.ExerciseOutcomeBests(ctx, dbgen.ExerciseOutcomeBestsParams{ExerciseIds: exercises, LearnerIds: learners}); err != nil {
+		return in, fmt.Errorf("tries by outcome: %w", err)
 	}
 	if in.activities, err = h.q.SupportActivities(ctx, dbgen.SupportActivitiesParams{ClassLevelID: level, SubjectID: subject, SchoolID: school}); err != nil {
 		return in, fmt.Errorf("activities: %w", err)
@@ -272,16 +276,28 @@ func outcomeSupportOf(in classInput, per []LearnerSupport) ([]OutcomeSupport, Co
 // practiceGaps is which learners' practice on which outcome reads a gap, and the first exercise on each outcome.
 func practiceGaps(in classInput) (map[learnerOutcome]bool, map[int64]*Ref) {
 	outcomeOf, first := map[int64]int64{}, map[int64]*Ref{}
-	for _, e := range in.exercises {
-		if !e.OutcomeID.Valid {
-			continue
+	gaps := map[learnerOutcome]bool{}
+	apart := map[int64][]int64{} // the outcomes of an exercise whose questions practise their own
+	for _, b := range in.byOutcome {
+		if !slices.Contains(apart[b.ExerciseID], b.OutcomeID) {
+			apart[b.ExerciseID] = append(apart[b.ExerciseID], b.OutcomeID)
 		}
-		outcomeOf[e.ID] = e.OutcomeID.Int64
-		if first[e.OutcomeID.Int64] == nil {
-			first[e.OutcomeID.Int64] = &Ref{ID: e.ID, Title: e.Title, Kind: kindExercise}
+		if b.Best >= 0 && readingOf(1, int(b.Best)) == readingGap {
+			gaps[learnerOutcome{b.LearnerID, b.OutcomeID}] = true
 		}
 	}
-	gaps := map[learnerOutcome]bool{}
+	for _, e := range in.exercises {
+		outcomes := apart[e.ID]
+		if len(outcomes) == 0 && e.OutcomeID.Valid {
+			outcomes = []int64{e.OutcomeID.Int64}
+			outcomeOf[e.ID] = e.OutcomeID.Int64
+		}
+		for _, o := range outcomes {
+			if first[o] == nil {
+				first[o] = &Ref{ID: e.ID, Title: e.Title, Kind: kindExercise}
+			}
+		}
+	}
 	for _, t := range in.tries {
 		if o, ok := outcomeOf[t.ExerciseID]; ok && readingOf(int(t.Attempts), int(t.Best)) == readingGap {
 			gaps[learnerOutcome{t.LearnerID, o}] = true

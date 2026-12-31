@@ -1,0 +1,1066 @@
+# S2 Mathematics: the NCDC Lower Secondary Curriculum Mathematics Syllabus (2019, ISBN 978-9970-00-111-8), Senior Two
+# (pp. 29–41), imported as the official syllabus of the Lower Secondary framework (docs/curriculum-ncdc.md, N3). Each
+# topic keeps the syllabus's term, periods, theme (as its strand), competency and learning outcomes with their kinds and
+# printed pages; the suggested activities and assessment strategy are Maple's short summaries of the syllabus's own, and
+# each Activity of Integration and project is Maple's. What the book prints unevenly is kept as follows:
+#   - The detailed pages restart topic numbers within a theme; topics are numbered 1–13 as the programme planner (p. 14) does.
+#   - The planner calls topics 4 and 12 "indices and logarithms" and "indices, logarithms and surds"; their own pages, kept
+#     here, teach indices and surds only and have no outcome on logarithms.
+#   - Algebra 2's page prints the competency of Numerical Concept 1 (indices and standard form). It is kept as printed: the
+#     syllabus gives Algebra 2 no competency of its own, and Maple does not write one for NCDC.
+#   - The outcomes of Graphs and of Length and Area Properties are bulleted; they are lettered in the order printed.
+#   - Values and attitudes are printed as "v/a", read as v.
+# Pages are printed pages.
+level: Lower Secondary
+version: Framework 2019
+class: S2
+subject: Mathematics
+source: ncdc-lsc-mathematics-2019
+
+topics:
+  - code: s2-math-01
+    name: Mappings and Relations
+    term: 1
+    periods: 15
+    strand: Patterns and Algebra
+    pages: "29"
+    competency: The learner understands and uses arrow diagrams/mappings to represent relations and functions.
+    outcomes:
+      - {code: s2-math-01-a, kinds: [k, u], text: "Use arrow diagrams/mappings to represent relations and functions."}
+      - {code: s2-math-01-b, kinds: [k, u], text: "Identify domain and range of a mapping."}
+      - {code: s2-math-01-c, kinds: [u, s], text: "Describe and distinguish between function and non-function mapping."}
+    activities:
+      - Find everyday cases where one set is related to another and draw each as a mapping diagram.
+      - Compare several mapping diagrams and decide what makes some of them functions.
+    assessment:
+      - Give groups mapping diagrams and ask which are functions, with reasons.
+      - Watch how learners listen to and build on one another's reasons.
+    skills: [critical-thinking, communication, cooperation]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: Can the machine know what to charge?
+      situation: A trading centre is getting a machine that hires out bicycles. A customer presses the number of hours and the machine must show one price. The owner's price for x hours is found by multiplying x by 500 and adding 1,000 shillings, for 1 to 5 hours. The owner also wants the machine to name a customer's club from their name, using this list. Asha is in Football and Music, Ben in Football, Chebet in Drama and Dan in no club.
+      support: The owner's pricing rule for 1 to 5 hours and the list of four customers and their clubs.
+      tasks:
+        - Draw a mapping diagram from the hours to the prices and one from the customers to the clubs.
+        - Write the domain and the range of the hours-to-price mapping.
+        - Say which of the two mappings is a function, and explain what goes wrong if the machine uses the other one.
+      output: The two mapping diagrams and a short note to the owner saying which job the machine can do and why.
+      materials: Paper, a pencil and a ruler.
+      minutes: 60
+      evidence: [data_calculations, written_report]
+      outcomes: [s2-math-01-a, s2-math-01-b, s2-math-01-c]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Draws mappings from a real situation and decides which of them is a function.
+      teacher_notes: "Domain {1, 2, 3, 4, 5}; range {1,500, 2,000, 2,500, 3,000, 3,500}. Hours to price is a function: each hour has exactly one price. Customers to clubs is not: Asha has two arrows and Dan has none, so the machine could not give one answer for either. Either reason is enough for a sound explanation; both show full understanding."
+      grid:
+        relevance:
+          three: "Draws both mappings, gives the domain and range and answers the owner's question."
+          two: "Does two of the three parts."
+          one: "Lists the pairs without a mapping or an answer."
+        accuracy:
+          three: "Both diagrams, the domain, the range and the choice of function are correct."
+          two: "One of them is wrong."
+          one: "Most arrows or values are wrong."
+        coherence:
+          three: "The sets are labelled and the note refers to the arrows in the diagrams."
+          two: "Labels are missing or the reason is not linked to the diagrams."
+          one: "The diagrams and the note cannot be followed."
+        excellence: "Suggests a change to the club list that would make it a function, and says what would be lost."
+      criteria:
+        - name: Represents relations as mappings
+          outcome: s2-math-01-a
+          evidence: The two mapping diagrams
+          further_practice: The arrows do not match the rule or the list.
+          developing: One mapping is drawn correctly.
+          demonstrating: Both mappings are drawn correctly with labelled sets.
+        - name: Identifies domain and range
+          outcome: s2-math-01-b
+          evidence: The two sets written out
+          further_practice: The domain and the range are not told apart.
+          developing: One of the two sets is complete and correct.
+          demonstrating: The domain and the range are both complete and correct.
+        - name: Tells a function from other mappings
+          outcome: s2-math-01-c
+          evidence: The note to the owner
+          further_practice: The choice is a guess with no reason.
+          developing: The right mapping is chosen with an unclear reason.
+          demonstrating: The right mapping is chosen and the reason counts the arrows that leave each member of both sets.
+
+  - code: s2-math-02
+    name: Vectors and Translation
+    term: 1
+    periods: 15
+    strand: Patterns and Algebra
+    pages: "30"
+    competency: The learner understands the nature of vector, manipulate and represent them in order to define translation.
+    outcomes:
+      - {code: s2-math-02-a, kinds: [k, u, s], text: "Define translation with a vector."}
+      - {code: s2-math-02-b, kinds: [k, u], text: "Identify scalars and vectors."}
+      - {code: s2-math-02-c, kinds: [k, s], text: "Use vector notation."}
+      - {code: s2-math-02-d, kinds: [u, s], text: "Represent vectors both single and combined geometrically."}
+    activities:
+      - Sort quantities into those with size only and those with size and direction.
+      - Slide a shape on a coordinate grid without turning it and describe the slide with a vector.
+      - Find how to undo a translation and what two translations do one after the other, with diagrams.
+    assessment:
+      - Use a scale drawing to find the direction a swimmer must face to cross a flowing river straight.
+      - Ask for the vector that moves one shape to another, and the vector that moves it back.
+    skills: [critical-thinking, cooperation, mathematics-ict]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: Moving the seed bed
+      situation: A school garden is drawn on squared paper with 1 unit for 1 metre, east along the x-axis and north along the y-axis. The seed bed has corners A(1, 1), B(4, 1), C(4, 3) and D(1, 3). The gardener first asks for it to be moved 2 metres east and 3 metres north. The next day she asks for it to be moved again, 3 metres east and 1 metre south. The club leader says one move would have been enough.
+      support: The four corners, the two moves and this list for sorting. 25 kg of seed; 3 metres east; a wind of 10 km/h from the south; 12 metres of string.
+      tasks:
+        - Sort the four quantities in the list into scalars and vectors, giving a reason for each group.
+        - Write each move as a column vector, draw the bed in its three positions and give the corners after each move.
+        - Draw the two moves nose to tail, find the one vector that does both, and give the vector that would take the bed back to where it began.
+      output: A labelled drawing on squared paper with the vectors written beside it and a sentence that answers the club leader.
+      materials: Squared paper, a ruler and a pencil.
+      minutes: 60
+      evidence: [data_calculations, written_report]
+      outcomes: [s2-math-02-a, s2-math-02-b, s2-math-02-d]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [life-skills]
+      objective: Uses vectors to describe, combine and undo translations on a plan.
+      teacher_notes: "Scalars: 25 kg and 12 m of string. Vectors: 3 m east and the wind. The moves are (2, 3) and (3, −1) as columns. After the first the corners are (3, 4), (6, 4), (6, 6), (3, 6); after the second (6, 3), (9, 3), (9, 5), (6, 5). Together they are (5, 2); the way back is (−5, −2). The leader is right."
+      grid:
+        relevance:
+          three: "Sorts the list, draws both moves and gives the single vector and the way back."
+          two: "Does two of the three parts."
+          one: "Draws the bed without using vectors."
+        accuracy:
+          three: "The sorting, the vectors and all the corners are correct."
+          two: "One vector or one set of corners is wrong."
+          one: "Most corners or vectors are wrong."
+        coherence:
+          three: "The positions, corners and arrows are labelled and the answer to the leader uses the drawing."
+          two: "Labels are partly missing."
+          one: "The drawing cannot be followed."
+        excellence: "Shows that doing the two moves in the other order ends in the same place."
+      criteria:
+        - name: Tells scalars from vectors
+          outcome: s2-math-02-b
+          evidence: The sorted list
+          further_practice: The quantities are sorted by guesswork.
+          developing: Most are sorted correctly but the reason leaves out direction.
+          demonstrating: All four are sorted correctly because some have a direction and others have size only.
+        - name: Describes a translation with a vector
+          outcome: s2-math-02-a
+          evidence: The column vectors and the corners after each move
+          further_practice: East and north are mixed up or the shape changes.
+          developing: One move is written and drawn correctly.
+          demonstrating: Both moves are written as vectors and every corner is correct.
+        - name: Combines and undoes vectors
+          outcome: s2-math-02-d
+          evidence: The nose-to-tail drawing and the single vector
+          further_practice: The two moves are not combined.
+          developing: The single vector is found but not drawn, or the way back is wrong.
+          demonstrating: The single vector is drawn and correct, and the way back is its opposite.
+
+  - code: s2-math-03
+    name: Graphs
+    term: 1
+    periods: 15
+    strand: Data and Probability
+    pages: "31"
+    competency: The learner should plots, interprets and uses graphs to solve problems.
+    outcomes:
+      - {code: s2-math-03-a, kinds: [u], text: "Tabulate values from given relations."}
+      - {code: s2-math-03-b, kinds: [u, s], text: "Plot and draw lines through given points."}
+      - {code: s2-math-03-c, kinds: [u, s], text: "Choose and uses appropriate scales."}
+      - {code: s2-math-03-d, kinds: [u, s, v], text: "Draw, read and interpret the graph (e.g. Distance-Time and Speed-Time Graphs to estimate distance, speed and time)."}
+    activities:
+      - Draw conversion graphs for money and for temperature and use them both ways.
+      - Draw a distance–time graph for a long bus journey from its timetable.
+    assessment:
+      - Give a distance–time graph of a visit and ask how far, how long and how fast.
+      - Ask for the speed–time graph of the same journey.
+      - Watch how groups share out the plotting and check one another's points.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [integrity]
+    issues: [life-skills]
+    integration:
+      title: When will Nakato pass the borehole?
+      situation: Nakato cycles from home to the health centre to collect medicine for her grandmother. She leaves at 08.00 and rides at a steady 12 km/h for one hour to a trading centre. She rests there for 30 minutes, then takes 45 minutes to ride the last 12 km to the health centre. She waits 45 minutes for the medicine and rides home without stopping in 1 hour 30 minutes. Her brother wants to meet her at a borehole that is 18 km from home.
+      support: The times and distances of the journey.
+      tasks:
+        - Make a table of the time and Nakato's distance from home at each point where her journey changes.
+        - Choose scales and draw the distance–time graph of the whole journey.
+        - Use the graph to find when she passes the borehole each way, and her speed on the way home.
+      output: The table, the graph with its scales and labels, and a message to her brother with the two times.
+      materials: Graph paper, a ruler and a pencil.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s2-math-03-a, s2-math-03-c, s2-math-03-d]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [health, life-skills]
+      objective: Draws a distance–time graph of a real journey and reads times and a speed from it.
+      teacher_notes: "Points: 08.00, 0 km; 09.00, 12; 09.30, 12; 10.15, 24; 11.00, 24; 12.30, 0. She passes 18 km at about 09.52 going and 11.22 coming back. Accept readings within about 5 minutes. The speed home is 24 ÷ 1.5 = 16 km/h, the same as on the second part of the way out. Any even scales that fill most of the paper are suitable."
+      grid:
+        relevance:
+          three: "Gives the table, the graph, both times and the speed."
+          two: "Draws the graph but does not use it for all the answers."
+          one: "Works out single figures without a graph."
+        accuracy:
+          three: "Every point is plotted correctly and the times and speed are right."
+          two: "One point or one reading is wrong."
+          one: "The graph does not match the journey."
+        coherence:
+          three: "Even scales, labelled axes and a clear message."
+          two: "A label or a unit is missing."
+          one: "The scales are uneven or missing."
+        excellence: "Explains from the graph alone, by its steepness, on which part she rode slowest."
+      criteria:
+        - name: Tabulates the journey
+          outcome: s2-math-03-a
+          evidence: The table of times and distances
+          further_practice: Distances are not measured from home.
+          developing: Most rows are correct; a stop or the return is missing.
+          demonstrating: Every change in the journey is in the table with its time and distance from home.
+        - name: Chooses suitable scales
+          outcome: s2-math-03-c
+          evidence: The axes of the graph
+          further_practice: The scales are uneven.
+          developing: The scales are even but too small to read times well.
+          demonstrating: The scales are even, labelled and large enough to read to a few minutes.
+        - name: Reads and interprets the graph
+          outcome: s2-math-03-d
+          evidence: The graph, the two times and the speed
+          further_practice: The graph is not used, or the return is drawn moving away from home.
+          developing: The graph is correct but one time or the speed is wrong.
+          demonstrating: The graph, both times and the speed home are correct.
+
+  - code: s2-math-04
+    name: Numerical Concept 1 (Indices)
+    term: 1
+    periods: 15
+    strand: Numbers
+    pages: "32"
+    competency: The learner understands and uses indices and standard form.
+    outcomes:
+      - {code: s2-math-04-a, kinds: [u, s], text: "Give approximate answers to calculations."}
+      - {code: s2-math-04-b, kinds: [u, s], text: "Write numbers to a given number of significant figures."}
+      - {code: s2-math-04-c, kinds: [u, s], text: "Differentiate between significant figures and decimal places."}
+      - {code: s2-math-04-d, kinds: [u], text: "Express numbers in standard form."}
+      - {code: s2-math-04-e, kinds: [k], text: "Identify base number and index."}
+      - {code: s2-math-04-f, kinds: [k, u, s], text: "State and apply the laws of indices in calculations."}
+      - {code: s2-math-04-g, kinds: [k, u, s], text: "Use a calculator to find powers and roots."}
+    activities:
+      - Fold a strip of paper in half again and again and write the number of parts as a power of two.
+      - Explore powers on a calculator to find the rules for multiplying and dividing them, and how to undo a power.
+      - Write very large distances and counts in standard form.
+      - Compare rounding to significant figures, to decimal places and to the nearest hundred.
+    assessment:
+      - Ask how many millions make up a sum of money given in trillions.
+      - Give two learners' different answers for a power and ask who is right and why.
+      - Ask whether a rise in population written in full and in standard form is the same number.
+    skills: [critical-thinking, mathematics-ict, communication]
+    values: [honesty]
+    issues: [socio-economic, life-skills]
+    integration:
+      title: Is the milk still safe?
+      situation: In a science lesson about food safety, learners study a model of milk left out of the fridge. In the model one drop of milk starts with 32 bacteria and the number doubles every 20 minutes. The lesson says to treat the milk as unsafe once a drop holds more than one million bacteria. A family leaves milk on the table at 07.00 and wants to know about 10.00 and 13.00.
+      support: The starting number, the doubling time and the limit of one million.
+      tasks:
+        - Write 32 as a power of 2, and use the laws of indices to write the number of bacteria in a drop at 10.00 and at 13.00 as powers of 2.
+        - Use a calculator to find both numbers. Write the 13.00 number to 3 significant figures and in standard form.
+        - Find how many times as many bacteria there are at 13.00 as at 10.00, using indices, and find when the drop first passes one million.
+      output: A one-page answer with the powers, the numbers and advice to the family about the time by which the milk should be put away.
+      materials: Paper, a pencil and a calculator.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s2-math-04-b, s2-math-04-d, s2-math-04-f]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [health]
+      objective: Uses the laws of indices and standard form to follow a doubling quantity.
+      teacher_notes: "32 = 2^5. Three hours is 9 doublings: 2^5 × 2^9 = 2^14 = 16,384. Six hours is 18: 2^23 = 8,388,608, which is 8,390,000 to 3 significant figures and 8.39 × 10^6. The ratio is 2^23 ÷ 2^14 = 2^9 = 512. One million is first passed at 2^20 = 1,048,576, after 15 doublings, 5 hours: 12.00. This is a model for a mathematics lesson; real milk should be kept cold from the start."
+      grid:
+        relevance:
+          three: "Gives the powers, the rounded and standard form numbers, the comparison and advice."
+          two: "Does two of the three parts."
+          one: "Doubles a few times without reaching an answer."
+        accuracy:
+          three: "All powers, values and the time are correct."
+          two: "One value or the time is wrong."
+          one: "Powers are treated as multiplication, for example 2^5 as 10."
+        coherence:
+          three: "Each step shows which law of indices is used."
+          two: "Answers are right but steps are missing."
+          one: "Numbers are written without working."
+        excellence: "Explains why doubling makes the last hour matter far more than the first."
+      criteria:
+        - name: Applies the laws of indices
+          outcome: s2-math-04-f
+          evidence: The powers of 2 and the comparison
+          further_practice: Powers are multiplied as ordinary numbers.
+          developing: One power is right, or the values are found by repeated doubling only.
+          demonstrating: Both powers and the comparison are found with the laws of indices.
+        - name: Rounds to significant figures
+          outcome: s2-math-04-b
+          evidence: The 13.00 number to 3 significant figures
+          further_practice: Decimal places or digits are dropped instead.
+          developing: The right digits are kept but the size of the number changes.
+          demonstrating: The number is correctly rounded and keeps its size.
+        - name: Writes a number in standard form
+          outcome: s2-math-04-d
+          evidence: The 13.00 number in standard form
+          further_practice: No power of ten is used.
+          developing: The power of ten or the first number is wrong.
+          demonstrating: The number is correct, with one digit before the decimal point.
+
+  - code: s2-math-05
+    name: Inequalities and Regions
+    term: 2
+    periods: 12
+    strand: Patterns and Algebra
+    pages: "33"
+    competency: The learner represents and solves problems involving inequalities.
+    outcomes:
+      - {code: s2-math-05-a, kinds: [k, s], text: "Identify and use inequality symbols."}
+      - {code: s2-math-05-b, kinds: [u, s], text: "Illustrate inequalities on the number lines."}
+      - {code: s2-math-05-c, kinds: [u, s], text: "Solve linear inequalities in one unknown."}
+      - {code: s2-math-05-d, kinds: [k, u, s], text: "Represent linear inequalities graphically."}
+      - {code: s2-math-05-e, kinds: [u, s], text: "Form simple linear inequalities for regions on a graph."}
+    activities:
+      - Match inequalities in symbols with their pictures on a number line.
+      - Solve linear inequalities and show the answers on a number line.
+      - Play a grid game in which inequalities are the fences that keep chickens safe from foxes.
+    assessment:
+      - Ask learners to solve an inequality with the unknown on both sides and draw the answer.
+      - Ask for the inequalities that shut in a square around a given point.
+      - Watch how groups share the work and explain a boundary to one another.
+    skills: [critical-thinking, cooperation, communication]
+    values: [integrity, social-harmony]
+    issues: [environment, life-skills]
+    integration:
+      title: A fence for the school garden
+      situation: Goats keep eating the school's vegetables. The school has UGX 500,000 for a fence. Carrying the poles costs UGX 150,000 however many are bought, and each pole costs UGX 8,000. On a plan with 1 unit for 10 metres, the garden will be the four-sided region with corners at (1, 2), (5, 2), (5, 3) and (1, 7).
+      support: The money, the two costs and the four corners.
+      tasks:
+        - Write an inequality for the number of poles the school can buy, solve it and show the answer on a number line.
+        - Draw the garden on a grid and write the inequalities that describe the region inside the fence.
+        - A tap stands at (3, 5) and a store at (4, 3). Use your inequalities, not only the drawing, to say whether each is inside the garden, on the fence or outside.
+      output: The solved inequality, the labelled plan with its inequalities and a sentence about the tap and the store.
+      materials: Squared paper, a ruler and a pencil.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s2-math-05-c, s2-math-05-d, s2-math-05-e]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [environment, socio-economic]
+      objective: Solves an inequality from a budget and describes a region with inequalities.
+      teacher_notes: "150,000 + 8,000n ≤ 500,000 gives n ≤ 43.75, so at most 43 whole poles; the number line should show whole numbers up to 43. The region is x ≥ 1, x ≤ 5, y ≥ 2 and x + y ≤ 8. Accept < where the learner says the fence itself is not garden. The tap: 3 + 5 = 8, on the fence. The store: 4 + 3 = 7, inside."
+      grid:
+        relevance:
+          three: "Solves for the poles, describes the region and places the tap and the store."
+          two: "Does two of the three parts."
+          one: "Draws the garden without inequalities."
+        accuracy:
+          three: "The solution, all four inequalities and both checks are correct."
+          two: "One inequality or one check is wrong."
+          one: "Most signs or boundaries are wrong."
+        coherence:
+          three: "Each boundary on the plan is labelled with its inequality."
+          two: "Some boundaries are not labelled."
+          one: "The plan and the inequalities do not match."
+        excellence: "Explains why the answer on the number line is not simply rounded to the nearest whole number of poles."
+      criteria:
+        - name: Solves a linear inequality
+          outcome: s2-math-05-c
+          evidence: The inequality for the poles and its solution
+          further_practice: An equation is solved, or the carrying cost is left out.
+          developing: The inequality is solved but the answer is not a whole number of poles.
+          demonstrating: The inequality is correct and the answer is given as a whole number of poles the money can buy.
+        - name: Shows inequalities on a graph
+          outcome: s2-math-05-d
+          evidence: The plan of the garden
+          further_practice: The corners are plotted without the boundaries.
+          developing: Most boundaries are right or the wrong side is shown.
+          demonstrating: All four boundaries are drawn and the right side of each is shown.
+        - name: Forms inequalities for a region
+          outcome: s2-math-05-e
+          evidence: The four inequalities and the two checks
+          further_practice: The sides are named but not as inequalities.
+          developing: The upright and level sides are right; the sloping side is not.
+          demonstrating: All four inequalities are right and are used to place the tap and the store.
+
+  - code: s2-math-06
+    name: Algebra 2
+    term: 2
+    periods: 12
+    strand: Patterns and Algebra
+    pages: "34"
+    competency: The learner understands and uses indices and standard form.
+    outcomes:
+      - {code: s2-math-06-a, kinds: [k, u, s], text: "Recognise equivalent quadratic expressions."}
+      - {code: s2-math-06-b, kinds: [k, s], text: "Expand algebraic expressions."}
+      - {code: s2-math-06-c, kinds: [u], text: "Identify perfect squares."}
+      - {code: s2-math-06-d, kinds: [u, s], text: "Factorise quadratic expressions."}
+      - {code: s2-math-06-e, kinds: [k, s], text: "Solve quadratic equations where the quadratic expression can be factorised."}
+    activities:
+      - Find two numbers from their sum and product and link them to a quadratic equation.
+      - Use the area of a rectangle cut into four parts to multiply two brackets.
+      - Look for patterns in perfect squares and in the difference of two squares.
+      - Put values into a quadratic expression and notice when it is zero.
+    assessment:
+      - Ask pairs to pick the perfect squares from a list of quadratic expressions.
+      - Ask for a quick way to work out a difference of two squares without a calculator.
+      - Give quadratic equations that factorise and ask for both solutions.
+    skills: [critical-thinking, cooperation, mathematics-ict]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: Two plots at the market
+      situation: Two traders are offered plots beside the market, but the plan gives the sizes with a letter. Akello's plot is x metres wide and 5 metres longer than it is wide. Byaruhanga's plot is x + 2 metres wide and x + 3 metres long. Byaruhanga says his plot is bigger whatever x is. The market office then tells them that Akello's plot has an area of 84 square metres.
+      support: The sizes of the two plots in terms of x and the area of Akello's plot.
+      tasks:
+        - Write each plot's area as an expression and expand it. Use the two results to decide whether Byaruhanga is right.
+        - Use the area of 84 square metres to write a quadratic equation, and solve it by factorising.
+        - Give the length and width of both plots, and explain what you did with the second solution of the equation.
+      output: The two expanded expressions, the solved equation and the sizes of both plots with a sentence for the traders.
+      materials: Paper and a pencil.
+      minutes: 60
+      evidence: [data_calculations, written_report]
+      outcomes: [s2-math-06-b, s2-math-06-d, s2-math-06-e]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Expands, factorises and solves a quadratic that comes from the area of a plot.
+      teacher_notes: "Akello: x(x + 5) = x² + 5x. Byaruhanga: (x + 2)(x + 3) = x² + 5x + 6, always 6 m² more, so he is right. x² + 5x − 84 = 0 gives (x + 12)(x − 7) = 0, so x = 7 or −12; a width cannot be negative. Akello's plot is 7 m by 12 m (84 m²) and Byaruhanga's 9 m by 10 m (90 m²)."
+      grid:
+        relevance:
+          three: "Compares the plots, solves the equation and gives both sizes."
+          two: "Does two of the three parts."
+          one: "Tries numbers without using the expressions."
+        accuracy:
+          three: "Both expansions, the factors and all the sizes are correct."
+          two: "One expansion or one size is wrong."
+          one: "Most of the algebra is wrong."
+        coherence:
+          three: "Each step follows from the one before and the letters are explained."
+          two: "Steps are missing."
+          one: "Expressions appear without explanation."
+        excellence: "Checks the sizes by working out both areas and comparing them with the expressions."
+      criteria:
+        - name: Expands expressions
+          outcome: s2-math-06-b
+          evidence: The two expanded areas
+          further_practice: Only the first or the last terms are multiplied.
+          developing: One area is expanded correctly.
+          demonstrating: Both are expanded correctly and compared.
+        - name: Factorises a quadratic
+          outcome: s2-math-06-d
+          evidence: The factorised equation
+          further_practice: No factors are found.
+          developing: The factors have the right numbers with a wrong sign.
+          demonstrating: The factors are correct and checked by expanding.
+        - name: Solves and interprets a quadratic equation
+          outcome: s2-math-06-e
+          evidence: The two solutions and the sizes of the plots
+          further_practice: One value is guessed.
+          developing: Both solutions are found but it is not said why only one is used.
+          demonstrating: Both solutions are found, the one that cannot be a width is set aside with a reason and the sizes are right.
+
+  - code: s2-math-07
+    name: Similarities and Enlargement
+    term: 2
+    periods: 14
+    strand: Geometry and Measures
+    pages: "35"
+    competency: The learner understands and applies relationships between lengths, areas and volumes of similar shapes and objects.
+    outcomes:
+      - {code: s2-math-07-a, kinds: [u, s], text: "Identify similar figures."}
+      - {code: s2-math-07-b, kinds: [k, u], text: "State and use the properties of similar figures."}
+      - {code: s2-math-07-c, kinds: [k], text: "Define enlargement."}
+      - {code: s2-math-07-d, kinds: [k], text: "State the properties of enlargement to construct objects and images."}
+      - {code: s2-math-07-e, kinds: [u, s], text: "Understand and use the relationship between linear, area and volume scale factors."}
+    activities:
+      - Move an object nearer to and further from a lamp and watch its shadow change size.
+      - Enlarge shapes from different centres and by different scale factors and compare their areas.
+      - Build larger cubes and cuboids and compare their lengths, areas and volumes.
+    assessment:
+      - Ask for the height of a tree from its shadow and a learner's height and shadow.
+      - Ask how many people a large pot can serve when a similar small one serves one.
+      - Watch whether learners explain their scale factors to one another.
+    skills: [critical-thinking, creativity, communication]
+    values: [creativity]
+    issues: [socio-economic, life-skills]
+    integration:
+      title: A bigger pot for the school kitchen
+      situation: The school cook has a pot 20 cm tall and 24 cm wide that holds 4 litres. She wants a larger pot of exactly the same shape. A metalworker offers two. Pot P is 50 cm tall and 60 cm wide. Pot Q is 50 cm tall and 54 cm wide. The lid of the small pot uses 480 square centimetres of metal sheet. There are 120 learners at lunch and each takes half a litre of porridge.
+      support: The sizes of the three pots, the metal in the small lid, and the number of learners and their share.
+      tasks:
+        - Decide which of the two pots is similar to the small one and explain how you know.
+        - Find how much porridge that pot holds and how much metal its lid needs.
+        - Decide whether one potful is enough for the 120 learners.
+        - The metalworker's sign shows a triangle with corners (1, 1), (3, 1) and (1, 2). Draw it and its enlargement from the centre (0, 0) with the same scale factor as the pots.
+      output: Advice to the cook with the working, and the drawing of the sign and its enlargement.
+      materials: Squared paper, a ruler and a pencil.
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s2-math-07-b, s2-math-07-d, s2-math-07-e]
+      skills: [critical-thinking, creativity]
+      issues: [socio-economic, life-skills]
+      objective: Uses similarity and the scale factors for length, area and volume to choose a pot.
+      teacher_notes: "Pot P: 50 ÷ 20 = 60 ÷ 24 = 2.5. Pot Q: 54 ÷ 24 = 2.25, so it is not similar. P holds 4 × 2.5³ = 62.5 litres; its lid needs 480 × 2.5² = 3,000 cm². The learners need 60 litres, so one potful is just enough. The enlarged triangle has corners (2.5, 2.5), (7.5, 2.5) and (2.5, 5). The common error is to multiply 4 litres by 2.5."
+      grid:
+        relevance:
+          three: "Chooses a pot, finds its volume and lid, answers for the learners and draws the enlargement."
+          two: "Leaves out one part."
+          one: "Compares heights only."
+        accuracy:
+          three: "The scale factor, the volume, the area and the drawing are correct."
+          two: "One of them is wrong."
+          one: "The length scale factor is used for everything."
+        coherence:
+          three: "The working shows which scale factor is used each time and why."
+          two: "The scale factors are used without explanation."
+          one: "The numbers cannot be followed."
+        excellence: "Says what the cook should do if a few more learners come to lunch, using the numbers."
+      criteria:
+        - name: Uses the properties of similar figures
+          outcome: s2-math-07-b
+          evidence: The choice between the two pots
+          further_practice: The choice rests on height alone.
+          developing: Ratios are used but not for both pots.
+          demonstrating: Matching lengths are compared for both pots and the right one is chosen.
+        - name: Uses area and volume scale factors
+          outcome: s2-math-07-e
+          evidence: The volume and the metal for the lid
+          further_practice: Both are multiplied by the length scale factor.
+          developing: One of the two is correct.
+          demonstrating: The area uses the square and the volume the cube of the scale factor.
+        - name: Constructs an enlargement
+          outcome: s2-math-07-d
+          evidence: The drawing of the sign
+          further_practice: The image has another shape.
+          developing: The image has the right size but is not from the given centre.
+          demonstrating: Every corner of the image is in its right place.
+
+  - code: s2-math-08
+    name: Circle
+    term: 2
+    periods: 10
+    strand: Geometry and Measures
+    pages: "36"
+    competency: The learner understands, justifies and applies the formulae for the area and circumference of a circle.
+    outcomes:
+      - {code: s2-math-08-a, kinds: [k], text: "Identify various parts of the circle."}
+      - {code: s2-math-08-b, kinds: [u], text: "State and use the formulas for circumferences and area enclosed by a circle."}
+    activities:
+      - Measure round and across at least five circular objects, plot the results and find what they share.
+      - Find the smallest rectangular plate that will hold a circular cake.
+      - Use the formulas for everyday circles.
+    assessment:
+      - Ask groups to explain from pictures of a cut-up circle why its area is half the circumference times the radius.
+      - Listen to each group's report and how its members share it.
+    skills: [critical-thinking, cooperation, communication]
+    values: [respect]
+    issues: [environment, life-skills]
+    integration:
+      title: A fish pond with a fence
+      situation: The agriculture club is digging a round fish pond 7 metres across. For safety the pond needs a fence of wire right around its edge. Wire is sold only in rolls of 5 metres at UGX 18,000 a roll. The fisheries adviser says to put in no more than 4 fish for each square metre of water. A pipe will run straight across the pond through its centre.
+      support: The width of the pond, the price of a roll, the adviser's rule, and 22/7 for π.
+      tasks:
+        - Sketch the pond and label its centre, a radius, the diameter along the pipe and the circumference.
+        - Find the length of the fence, the number of rolls to buy and what they cost.
+        - Find the area of the water and the greatest number of fish the club should put in.
+      output: A labelled sketch and a short plan for the club with the cost of the wire and the number of fish.
+      materials: Paper, a pair of compasses, a ruler and a pencil.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s2-math-08-a, s2-math-08-b]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [environment, socio-economic]
+      objective: Uses the circumference and area of a circle to plan a pond.
+      teacher_notes: "Circumference = 22/7 × 7 = 22 m, so 5 rolls (4 give only 20 m), UGX 90,000. Area = 22/7 × 3.5 × 3.5 = 38.5 m², so at most 154 fish. The common error is to use 7 m as the radius, which gives 154 m² of water."
+      grid:
+        relevance:
+          three: "Gives the sketch, the cost of the fence and the number of fish."
+          two: "Leaves out one part."
+          one: "Works out one figure that does not answer the club."
+        accuracy:
+          three: "The circumference, the rolls, the cost, the area and the fish are correct."
+          two: "One of them is wrong."
+          one: "The formulas are mixed up."
+        coherence:
+          three: "The working names the formula used and gives units."
+          two: "Units are missing."
+          one: "The working cannot be followed."
+        excellence: "Suggests a fence a little way back from the edge and says how that changes the wire needed."
+      criteria:
+        - name: Names the parts of a circle
+          outcome: s2-math-08-a
+          evidence: The labelled sketch
+          further_practice: The radius and the diameter are mixed up.
+          developing: Two or three parts are labelled correctly.
+          demonstrating: All four parts are labelled correctly.
+        - name: Uses the formulas for a circle
+          outcome: s2-math-08-b
+          evidence: The fence, its cost, the area and the number of fish
+          further_practice: The formulas are mixed up or the diameter is used as the radius.
+          developing: One of the circumference and the area is correct.
+          demonstrating: Both are correct and are used for the rolls, the cost and the fish.
+
+  - code: s2-math-09
+    name: Rotation
+    term: 2
+    periods: 12
+    strand: Geometry and Measures
+    pages: "37"
+    competency: The learner understands and applies rotation as a transformation.
+    outcomes:
+      - {code: s2-math-09-a, kinds: [k, u, s], text: "Identify the order of rotational symmetry of plane figures."}
+      - {code: s2-math-09-b, kinds: [k, u], text: "Distinguish between clockwise and anti-clock wise rotation."}
+      - {code: s2-math-09-c, kinds: [k, u], text: "State properties of rotation as a transformation including congruence."}
+      - {code: s2-math-09-d, kinds: [u, s], text: "Determine the centre and angle of rotation."}
+      - {code: s2-math-09-e, kinds: [u, s, v], text: "Apply properties of rotation in the Cartesian plane."}
+    activities:
+      - Cut out regular polygons and count the ways each fits back into its outline as it turns.
+      - Look for capital letters with rotational symmetry.
+      - Turn a card shape about a point through a given angle, each way, and draw round it.
+      - Construct the centre of rotation from an object and its image.
+    assessment:
+      - Give a triangle on a grid and ask for its image after a quarter turn clockwise.
+      - Give an object and its image and ask for the centre and the angle.
+      - Watch pairs explain a turn to each other.
+    skills: [critical-thinking, creativity, cooperation]
+    values: [creativity]
+    issues: [life-skills]
+    integration:
+      title: A turning pattern for cloth
+      situation: A cloth printer makes a pattern by turning one triangle about the point (0, 0). The triangle has corners A(1, 1), B(4, 1) and C(4, 3). She prints it, turns it 90° anticlockwise and prints again until she is back at the start. On another cloth she finds an old print. A triangle with corners P(2, 1), Q(4, 1) and R(4, 2) was turned to P′(3, 4), Q′(3, 6) and R′(2, 6), but she has forgotten the point it was turned about.
+      support: The corners of the triangles.
+      tasks:
+        - Draw the whole pattern on a grid and give the corners of each print.
+        - Give the order of rotational symmetry of the finished pattern and say what stays the same about the triangle each time.
+        - Construct the centre of the turn on the old cloth and give its angle and direction.
+      output: The drawn pattern with its corners, and a note to the printer about the old cloth.
+      materials: Squared paper, tracing paper if there is any, a ruler, a pair of compasses and a protractor.
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s2-math-09-a, s2-math-09-d, s2-math-09-e]
+      skills: [critical-thinking, creativity]
+      issues: [socio-economic]
+      objective: Rotates a shape on a grid and finds the centre and angle of a rotation.
+      teacher_notes: "After 90° anticlockwise: (−1, 1), (−1, 4), (−3, 4). After 180°: (−1, −1), (−4, −1), (−4, −3). After 270°: (1, −1), (1, −4), (3, −4). The pattern has order 4; the lengths, angles and area do not change. On the old cloth the centre is (1, 3) and the turn is 90° anticlockwise, where the perpendicular bisectors of PP′ and QQ′ meet. Accept 270° clockwise."
+      grid:
+        relevance:
+          three: "Draws the pattern, gives its order and finds the centre and angle."
+          two: "Leaves out one part."
+          one: "Draws the triangle in other places without turning it."
+        accuracy:
+          three: "All corners, the order, the centre and the angle are correct."
+          two: "One print, or the centre, is wrong."
+          one: "Most prints are wrong."
+        coherence:
+          three: "The prints are labelled and the construction lines can be seen."
+          two: "Labels or construction lines are missing."
+          one: "The drawing cannot be followed."
+        excellence: "States the rule that turns (x, y) into its image after 90° anticlockwise and tests it."
+      criteria:
+        - name: Rotates a shape on the grid
+          outcome: s2-math-09-e
+          evidence: The pattern and its corners
+          further_practice: The triangle is slid or flipped.
+          developing: One or two of the prints are correct.
+          demonstrating: All three turned prints are correct.
+        - name: Finds rotational symmetry
+          outcome: s2-math-09-a
+          evidence: The order of the finished pattern
+          further_practice: No order is given, or it is a guess.
+          developing: The order is right without a reason.
+          demonstrating: The order is right and explained from the pattern.
+        - name: Determines the centre and angle
+          outcome: s2-math-09-d
+          evidence: The construction on the old cloth
+          further_practice: No centre is found.
+          developing: The centre is found but the angle or direction is wrong.
+          demonstrating: The centre, the angle and the direction are correct and constructed.
+
+  - code: s2-math-10
+    name: Length and Area Properties of Two-Dimensional Geometrical Figures
+    term: 3
+    periods: 15
+    strand: Geometry and Measures
+    pages: "38"
+    competency: The learner understands, justifies and applies area and perimeter formulae for different figures.
+    outcomes:
+      - {code: s2-math-10-a, kinds: [u], text: "Describe the length of two dimensional geometrical figures."}
+      - {code: s2-math-10-b, kinds: [k, u], text: "Develop, understand and state Pythagoras' theorem."}
+      - {code: s2-math-10-c, kinds: [u, s], text: "Apply Pythagoras' theorem to right angled and isosceles triangles."}
+      - {code: s2-math-10-d, kinds: [u, s], text: "Understands the meaning of area in two dimensional geometrical figures (triangles, rectangles)."}
+    activities:
+      - Fold a paper triangle to see how its area is related to a rectangle's.
+      - Arrange four equal right-angled triangles in a square in two ways to see why Pythagoras' theorem is true.
+    assessment:
+      - Ask for the longest pole that can lie on the floor of a square store.
+      - Ask for the pole and the cloth a tent needs from its measurements.
+      - Watch whether learners build on one another's ideas.
+    skills: [critical-thinking, creativity, communication]
+    values: [respect]
+    issues: [life-skills, socio-economic]
+    integration:
+      title: A roof for the goat house
+      situation: A family is building a goat house 8 metres wide and 10 metres long. The roof has two equal sloping sides that meet at the top along the middle, 3 metres above the tops of the walls. The two triangular ends under the roof will be closed with boards. Each iron sheet covers 2.5 square metres of roof once the overlaps are allowed for, and costs UGX 45,000. The builder guesses that the sloping edge is 4 metres, the same as half the width.
+      support: The measurements of the house and the roof, what a sheet covers and its price.
+      tasks:
+        - Draw a right-angled triangle with shorter sides 3 cm and 4 cm, draw a square on each side, and use the three areas to say what Pythagoras' theorem states.
+        - Find the length of the sloping edge of the roof and explain why the builder's guess cannot be right.
+        - Find the area of the roof, the number of sheets and their cost, and the area of boards for the two ends.
+      output: A labelled sketch of the roof and a list for the builder with the lengths, areas and cost.
+      materials: Squared paper, a ruler and a pencil.
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s2-math-10-b, s2-math-10-c, s2-math-10-d]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Uses Pythagoras' theorem and areas to plan and cost a roof.
+      teacher_notes: "Squares of 9, 16 and 25 cm². The sloping edge is √(4² + 3²) = 5 m; it must be longer than 4 m because it is the longest side of the right-angled triangle. Roof: 2 × 5 × 10 = 100 m², 40 sheets, UGX 1,800,000. Each end: ½ × 8 × 3 = 12 m², 24 m² of board in all."
+      grid:
+        relevance:
+          three: "States the theorem, finds the slope and costs the roof and the ends."
+          two: "Leaves out one part."
+          one: "Uses the floor area as the roof."
+        accuracy:
+          three: "The slope, both areas, the sheets and the cost are correct."
+          two: "One of them is wrong."
+          one: "The slope is guessed or added."
+        coherence:
+          three: "The sketch is labelled and each figure in the list can be traced to it."
+          two: "Labels or units are missing."
+          one: "The list has no working."
+        excellence: "Finds how the slope and the cost change if the roof is made lower, and says what else to think about."
+      criteria:
+        - name: States Pythagoras' theorem
+          outcome: s2-math-10-b
+          evidence: The three squares and the statement
+          further_practice: Side lengths are added.
+          developing: The areas are found but the theorem is not stated in general.
+          demonstrating: The areas are found and the theorem is stated for any right-angled triangle.
+        - name: Applies the theorem
+          outcome: s2-math-10-c
+          evidence: The sloping edge and the answer to the builder
+          further_practice: The whole width is used, or no right-angled triangle is seen.
+          developing: The right triangle is used with an error, or the guess is not answered.
+          demonstrating: The edge is correct and the builder's guess is answered with a reason.
+        - name: Finds areas of rectangles and triangles
+          outcome: s2-math-10-d
+          evidence: The areas of the roof and the ends
+          further_practice: The areas are of the wrong shapes.
+          developing: One of the two areas is correct.
+          demonstrating: Both areas are correct and used for the sheets, the cost and the boards.
+
+  - code: s2-math-11
+    name: Nets, Areas and Volumes of Solids
+    term: 3
+    periods: 15
+    strand: Geometry and Measures
+    pages: "39"
+    competency: The learner makes and draws 2D and 3D shapes, and explore their properties.
+    outcomes:
+      - {code: s2-math-11-a, kinds: [u, s], text: "Form nets of common solids."}
+      - {code: s2-math-11-b, kinds: [k], text: "Identify common solids and their properties including faces, edges and vertices."}
+      - {code: s2-math-11-c, kinds: [k], text: "State units of measures."}
+      - {code: s2-math-11-d, kinds: [u], text: "Convert units from one form to another."}
+      - {code: s2-math-11-e, kinds: [u, s], text: "Calculate surface areas of three-dimensional figures."}
+      - {code: s2-math-11-f, kinds: [u, s], text: "Calculate the volume of cubes and cuboids."}
+    activities:
+      - Count the faces, edges and vertices of cardboard packages and open them out to find their nets.
+      - Draw as many different nets as possible for a cube, a cuboid and a square-based pyramid.
+      - Build frames of solids from equal strips and count the strips each needs.
+      - Find every cuboid that can be made from 24 unit cubes.
+    assessment:
+      - Ask for a net of a tent with a pyramid roof and the cloth it needs.
+      - Notice learners who ask whether the tent has a floor; they are thinking mathematically.
+    skills: [critical-thinking, creativity, cooperation]
+    values: [creativity]
+    issues: [environment, socio-economic]
+    integration:
+      title: Less card for the same soap
+      situation: A women's group makes bars of soap that measure 8 cm by 5 cm by 3 cm. They pack 24 bars in a closed carton with no space left. Their carton now is 24 cm by 20 cm by 6 cm. A member suggests a carton 16 cm by 15 cm by 12 cm. Card costs UGX 5,000 a square metre, and the group sells 1,000 cartons a year.
+      support: The size of a bar, the two cartons and the price of card. Leave out the flaps that hold a carton together.
+      tasks:
+        - Show that each carton holds exactly 24 bars, and give its number of faces, edges and vertices.
+        - Draw a net of the suggested carton to scale with its measurements.
+        - Find the card each carton uses in square centimetres and in square metres, and what the group would save in a year by changing.
+      output: The net and advice to the group with the areas, the saving and which carton you would choose.
+      materials: Squared paper, a ruler, a pencil and scissors; a small box to open out if there is one.
+      minutes: 80
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s2-math-11-a, s2-math-11-d, s2-math-11-e, s2-math-11-f]
+      skills: [critical-thinking, creativity]
+      issues: [environment, socio-economic]
+      objective: Uses nets, volume and surface area to compare two packages.
+      teacher_notes: "A bar is 120 cm³ and both cartons are 2,880 cm³. The bars also fit: 3 × 4 × 2 in the first and 2 × 3 × 4 in the second. Each has 6 faces, 12 edges and 8 vertices. Card: 2(480 + 144 + 120) = 1,488 cm² = 0.1488 m²; 2(240 + 192 + 180) = 1,224 cm² = 0.1224 m². The saving is 264 cm² = 0.0264 m² a carton, UGX 132, so UGX 132,000 a year. The common error is to divide by 100 to change square centimetres to square metres."
+      grid:
+        relevance:
+          three: "Checks both cartons, draws the net, finds the saving and gives advice."
+          two: "Leaves out one part."
+          one: "Compares the cartons by looks."
+        accuracy:
+          three: "The volumes, both areas, the change of units and the saving are correct."
+          two: "One of them is wrong."
+          one: "Volume and area are mixed up."
+        coherence:
+          three: "The net is labelled and each area can be traced to its faces."
+          two: "Some faces or units are not shown."
+          one: "The working cannot be followed."
+        excellence: "Finds another carton for 24 bars and compares its card with these two."
+      criteria:
+        - name: Draws a net
+          outcome: s2-math-11-a
+          evidence: The net of the suggested carton
+          further_practice: The faces would not fold into a box.
+          developing: The net folds but a face has the wrong size.
+          demonstrating: The net folds into the carton and every face has the right size.
+        - name: Finds volume
+          outcome: s2-math-11-f
+          evidence: The check that each carton holds 24 bars
+          further_practice: Volume is not used.
+          developing: One volume is right, or the fit of the bars is not checked.
+          demonstrating: Both volumes are right and the bars are shown to fit.
+        - name: Calculates surface area
+          outcome: s2-math-11-e
+          evidence: The card each carton uses
+          further_practice: Only some faces are counted.
+          developing: One carton's area is correct.
+          demonstrating: Both areas are correct.
+        - name: Converts units of area
+          outcome: s2-math-11-d
+          evidence: The areas in square metres and the saving
+          further_practice: No conversion is made.
+          developing: The conversion for length is used for area.
+          demonstrating: Square centimetres are changed to square metres correctly and used for the saving.
+
+  - code: s2-math-12
+    name: Numerical Concept 2 (Surds)
+    term: 3
+    periods: 15
+    strand: Numbers
+    pages: "40"
+    competency: The learner manipulates surds.
+    outcomes:
+      - {code: s2-math-12-a, kinds: [k, u], text: "Use surds to represent roots that cannot be represented exactly as decimals."}
+      - {code: s2-math-12-b, kinds: [u, s, v], text: "Manipulate and simplify expressions with surds."}
+    activities:
+      - Find the diagonals of squares and rectangles with Pythagoras' theorem and see which are whole numbers.
+      - Fold a sheet of paper in half, compare the two shapes and find the ratio of its sides.
+      - Find the perimeter of a shape folded from a sheet of paper.
+    assessment:
+      - Ask for the missing sides of right-angled triangles, left as surds.
+      - Give a list of expressions with surds to simplify and put in order.
+      - Watch how groups test one another's answers.
+    skills: [critical-thinking, communication, mathematics-ict]
+    values: [respect]
+    issues: [life-skills]
+    integration:
+      title: Three square plots along the road
+      situation: Three square plots stand side by side along a straight road, each with one side on the road. Their areas are 18, 32 and 50 square metres. The owner wants one straight fence along the road past all three. He says, "Together the plots are 100 square metres, and the root of 100 is 10, so I need 10 metres of fence." The hardware shop asks for the length as a decimal, but the surveyor wants it exactly.
+      support: The areas of the three plots and what the owner says.
+      tasks:
+        - Write the side of each plot exactly as a surd in its simplest form, and explain why a decimal cannot give it exactly.
+        - Find the exact length of the fence along the road, and its length to one decimal place for the shop.
+        - Explain to the owner what is wrong with his reasoning, using a sketch or a smaller example.
+      output: A page with the exact working for the surveyor, the decimal for the shop and an explanation for the owner.
+      materials: Paper, a pencil, a ruler and a calculator.
+      minutes: 60
+      evidence: [data_calculations, written_report]
+      outcomes: [s2-math-12-a, s2-math-12-b]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Simplifies and adds surds to find an exact length.
+      teacher_notes: "The sides are √18 = 3√2, √32 = 4√2 and √50 = 5√2 metres. The fence is 12√2 m, about 17.0 m. √2 has a decimal that never ends or repeats, so any decimal is an approximation. The owner adds areas before taking the root: √18 + √32 + √50 is not √100. A smaller example: √9 + √16 = 7 but √25 = 5."
+      grid:
+        relevance:
+          three: "Gives the exact sides, both forms of the length and an answer to the owner."
+          two: "Leaves out one part."
+          one: "Works in decimals only."
+        accuracy:
+          three: "All surds, the sum and the decimal are correct."
+          two: "One of them is wrong."
+          one: "The numbers under the roots are added."
+        coherence:
+          three: "Each surd is simplified step by step and the explanation is clear."
+          two: "Steps are missing."
+          one: "The working cannot be followed."
+        excellence: "Checks a surd by squaring it back to the area, or finds the fence right round one plot exactly."
+      criteria:
+        - name: Uses surds for exact roots
+          outcome: s2-math-12-a
+          evidence: The sides of the plots and the reason for using surds
+          further_practice: Rounded decimals are given as exact.
+          developing: Surds are written but the reason is missing.
+          demonstrating: The sides are written as surds and the reason a decimal is not exact is given.
+        - name: Simplifies and adds surds
+          outcome: s2-math-12-b
+          evidence: The exact length of the fence and the answer to the owner
+          further_practice: The numbers under the roots are added.
+          developing: The surds are simplified but not added correctly.
+          demonstrating: The surds are simplified and added correctly and the owner's error is explained.
+
+  - code: s2-math-13
+    name: Set Theory
+    term: 3
+    periods: 15
+    strand: Data and Probability
+    pages: "41"
+    competency: The learner uses sets to solve problems.
+    outcomes:
+      - {code: s2-math-13-a, kinds: [k, u], text: "Describe a set and identifies elements of a set."}
+      - {code: s2-math-13-b, kinds: [k], text: "Identify different types of sets and their symbols (empty set, universal set, equal set, complement set, disjoint set, intersection set, union set, subset)."}
+      - {code: s2-math-13-c, kinds: [u, s], text: "Determine the number of elements in a set."}
+      - {code: s2-math-13-d, kinds: [k, u, s], text: "Represent and show different operations on sets by shading the different regions in a Venn diagram."}
+      - {code: s2-math-13-e, kinds: [u, s, v], text: "Apply sets in practical situations using two and three sets."}
+    activities:
+      - Learn and practise the notation for sets.
+      - Draw and read diagrams that show how sets are related, and use them for real questions.
+    assessment:
+      - Give two sets of numbers and ask for their sizes, their Venn diagram and their union.
+      - Use the meals served at a party to find how many guests had both dishes.
+      - Ask for the most learners who could belong to all three of a school's clubs.
+    skills: [critical-thinking, communication, cooperation]
+    values: [respect, social-harmony]
+    issues: [life-skills, citizenship]
+    integration:
+      title: How should the school send its lessons home?
+      situation: A school wants to send revision lessons home in the holidays and can pay for two ways of doing it. It asked 80 learners what they have at home. 45 have a radio, 38 a television and 30 a phone with internet. 18 have a radio and a television, 12 a television and a phone, and 14 a radio and a phone. 6 have all three.
+      support: The results of the survey of 80 learners.
+      tasks:
+        - Draw a Venn diagram with three sets and fill in the number in every region.
+        - Find how many learners have none of the three.
+        - Find how many learners each pair of ways would reach, and shade the region for the pair you would choose.
+      output: The Venn diagram and a short recommendation to the headteacher that also says what to do for learners neither way reaches.
+      materials: Paper, a pair of compasses and a pencil.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [s2-math-13-c, s2-math-13-d, s2-math-13-e]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic, life-skills]
+      objective: Uses a Venn diagram with three sets to support a decision.
+      teacher_notes: "Fill in from the middle: all three 6; radio and television only 12; television and phone only 6; radio and phone only 8; radio only 19; television only 14; phone only 10. That is 75, so 5 have none. Radio or television reaches 65, radio or phone 61, television or phone 56. Radio and television reach the most, leaving 15 learners: the 10 with only a phone and the 5 with nothing. Accept another pair argued well on cost or on what a learner can do with it."
+      grid:
+        relevance:
+          three: "Fills in the diagram, compares the pairs and recommends one, with a thought for those left out."
+          two: "Leaves out one part."
+          one: "Adds the totals without a diagram."
+        accuracy:
+          three: "Every region and all three totals are correct."
+          two: "One region or one total is wrong."
+          one: "Learners are counted more than once."
+        coherence:
+          three: "The sets are labelled and the recommendation uses numbers from the diagram."
+          two: "The recommendation does not point to the diagram."
+          one: "The diagram cannot be read."
+        excellence: "Points out what the survey does not say, such as whether the radio works or who else uses the phone."
+      criteria:
+        - name: Finds the number in a set
+          outcome: s2-math-13-c
+          evidence: The number with none and the totals for the pairs
+          further_practice: The survey's totals are simply added.
+          developing: Some totals are right; some learners are counted twice.
+          demonstrating: The number with none and all three totals are correct.
+        - name: Represents sets in a Venn diagram
+          outcome: s2-math-13-d
+          evidence: The filled and shaded diagram
+          further_practice: The survey's numbers are written straight into the regions.
+          developing: The middle is right but some regions are not reduced.
+          demonstrating: Every region is right and the chosen pair is shaded.
+        - name: Uses sets to decide
+          outcome: s2-math-13-e
+          evidence: The recommendation
+          further_practice: A choice is made without the numbers.
+          developing: The numbers are used but nobody left out is mentioned.
+          demonstrating: The choice follows from the numbers and says what to do for those left out.
+
+projects:
+  - code: s2-math-project-1
+    title: A package for a local product
+    driving_question: "How can we pack a local product well while using as little card as we can?"
+    type: technology_design
+    problem: Small producers often sell without packaging or in boxes that waste card. Choose a local product, design a box that fits it, make it and show what it costs.
+    background: A net is a flat shape that folds into a solid. Boxes with the same volume can use very different amounts of card, and flaps need card too.
+    delivers: A labelled net to scale, a finished box, a costing and a reflection.
+    materials: Used card or manila paper, a ruler, scissors, glue and the product or its measurements.
+    weeks: 4
+    objectives:
+      - Measure a local product and decide how many a box should hold.
+      - Compare at least three possible boxes by the card each needs.
+      - Draw the net of the best one with its flaps, and make it.
+      - Cost the card for 100 boxes and test the box with the product.
+    safety: Cut away from the body and keep scissors closed when they are not in use. Use clean card if the box will touch food.
+    reflection: What did your first box teach you that the drawing did not?
+    topics: [s2-math-10, s2-math-11]
+    outcomes: [s2-math-10-d, s2-math-11-a, s2-math-11-e]
+    skills: [creativity, critical-thinking, cooperation]
+    issues: [environment, socio-economic]
+    objective: Designs, makes and costs a box and shows that it uses card well.
+    teacher_notes: Groups make one box; each learner compares at least one box of their own and keeps their own working. Used card is as good as new.
+    milestones:
+      - {title: "Find out", description: "Choose the product, measure it and note how it is sold now.", evidence: research_notes}
+      - {title: "Compare", description: "Work out the card for three possible boxes and choose one.", evidence: data_calculations}
+      - {title: "Design and make", description: "Draw the net with its flaps, make the box and test it.", evidence: design_description}
+      - {title: "Present", description: "Show the box, its cost and what you would change.", evidence: presentation_notes}
+    criteria:
+      - name: Works with area
+        outcome: s2-math-10-d
+        evidence: The comparison of three boxes
+        further_practice: Areas are missing or of the wrong shapes.
+        developing: The areas of some faces are correct.
+        demonstrating: The areas of all the faces and flaps are correct.
+      - name: Forms a net
+        outcome: s2-math-11-a
+        evidence: The net and the finished box
+        further_practice: The net does not fold into the box.
+        developing: The net folds but does not fit the product well.
+        demonstrating: The net folds into a box that fits the product.
+      - name: Uses surface area to choose
+        outcome: s2-math-11-e
+        evidence: The choice of box and the costing
+        further_practice: The choice is not based on the card used.
+        developing: Surface areas are found but not used for the choice or the cost.
+        demonstrating: Surface areas are correct and used for both the choice and the cost.
+
+  - code: s2-math-project-2
+    title: Getting to school
+    driving_question: "How do learners in our class get to school, and which part of the journey costs them the most time?"
+    type: research
+    problem: Learners arrive late for many different reasons. Find out how the class travels, show some journeys on graphs and suggest one change that would help.
+    background: A distance–time graph is level when a person is waiting and steeper when they move faster. A Venn diagram can show learners who use more than one way of travelling.
+    delivers: A data sheet, a Venn diagram, at least two distance–time graphs, a short report with one suggestion and a reflection.
+    materials: A survey sheet, graph paper, a ruler and a watch or phone clock.
+    weeks: 3
+    objectives:
+      - Ask at least fifteen classmates how they travel, including those who use more than one way.
+      - Show the results in a Venn diagram.
+      - Record two journeys in stages and draw their distance–time graphs.
+      - Say where the time goes and suggest one change.
+    safety: Record your own journey only when it is safe to stop, and never write on the road. Use no names in the report, and let anyone choose not to answer.
+    reflection: What did the graph show about a journey that the total time did not?
+    topics: [s2-math-03, s2-math-13]
+    outcomes: [s2-math-03-d, s2-math-13-e]
+    skills: [communication, critical-thinking, mathematics-ict]
+    issues: [life-skills, citizenship]
+    objective: Uses sets and distance–time graphs to describe journeys and support a suggestion.
+    teacher_notes: Each learner draws their own graphs. Distances may be estimated in steps or minutes of walking. Do not let the report compare families' means.
+    milestones:
+      - {title: "Plan the survey", description: "Write the questions and agree how to keep answers private.", evidence: research_notes}
+      - {title: "Collect", description: "Ask classmates and record two journeys in stages.", evidence: observation_records}
+      - {title: "Work out and draw", description: "Draw the Venn diagram and the distance–time graphs.", evidence: data_calculations}
+      - {title: "Present", description: "Present what you found and your suggestion.", evidence: presentation_notes}
+    criteria:
+      - name: Draws and interprets distance–time graphs
+        outcome: s2-math-03-d
+        evidence: The two graphs and what is said about them
+        further_practice: The graphs do not match the journeys.
+        developing: The graphs are correct but little is read from them.
+        demonstrating: The graphs are correct and show where the time goes.
+      - name: Uses sets on a real question
+        outcome: s2-math-13-e
+        evidence: The Venn diagram and the suggestion
+        further_practice: Learners who travel in two ways are counted twice.
+        developing: The diagram is correct but is not used.
+        demonstrating: The diagram is correct and supports the suggestion.

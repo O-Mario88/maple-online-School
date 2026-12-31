@@ -30,7 +30,7 @@ export function LessonSettingsPanel({ c, b, buttons = true }: { c: CourseBuilder
         <Text style={styles.headTitle} numberOfLines={1} accessibilityRole="header">
           Lesson Settings
         </Text>
-        <Pressable style={styles.addBtn} onPress={() => b.addBlock('pdf')} accessibilityRole="button" accessibilityLabel="Add a resource to this lesson">
+        <Pressable style={styles.addBtn} onPress={() => b.addBlock('pdf')} accessibilityRole="button" accessibilityHint="Adds it to this lesson">
           <Icon name="plus" size={10} color={BLUE} />
           <Text style={styles.addText}>Add Resource</Text>
         </Pressable>

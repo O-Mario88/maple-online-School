@@ -12,6 +12,7 @@ import type { CourseBuilder } from '@/mock/teacher-course';
 
 import { BlockPalette, LessonContent } from './BlocksPanel';
 import { CourseHeader, CourseHeaderPhone, StructurePanel } from './CourseTop';
+import { lessonPreview } from './course-data';
 import { CourseSection } from './CourseSections';
 import { LessonSettingsPanel, NotesTab, QuizTab } from './LessonPanels';
 import { type Builder, type LessonTab, useCourseBuilder } from './useCourseBuilder';
@@ -57,7 +58,7 @@ function LessonEditor({ c, b }: { c: CourseBuilder; b: Builder }) {
           label="Lesson actions"
           width={180}
           items={[
-            { label: 'Preview as a learner', icon: 'eye', onPress: () => go('/learn/lesson') },
+            { label: 'Preview as a learner', icon: 'eye', onPress: () => go(lessonPreview(c.preview, cur.lesson.id)) },
             { label: 'Duplicate lesson', icon: 'grid', onPress: b.duplicateLesson },
             { label: 'Lesson settings', icon: 'settings', onPress: () => b.setTab('settings') },
           ]}>
@@ -87,7 +88,7 @@ function LessonEditor({ c, b }: { c: CourseBuilder; b: Builder }) {
               <Icon name="video" size={13} color={INK} />
               <Text style={styles.sectionTitle}>Video Lesson</Text>
             </View>
-            <VideoPlayer frame={b.video.frame} b={b} player={player} />
+            <VideoPlayer frame={b.video.frame} preview={c.preview} b={b} player={player} />
           </View>
           <View style={styles.flex}>
             <Timestamps b={b} player={player} />
@@ -207,7 +208,7 @@ export function CoursePhone({ c, me, live }: { c: CourseBuilder; me: TeacherMe; 
   );
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView contentContainerStyle={styles.phone}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phone}>
         <CourseHeaderPhone c={c} b={b} />
         <View style={styles.pTabs} accessibilityRole="tablist">
           {PHONE_TABS.map((t) => {
@@ -222,7 +223,7 @@ export function CoursePhone({ c, me, live }: { c: CourseBuilder; me: TeacherMe; 
         </View>
         {tab === 'content' ? (
           <>
-            <VideoPlayer frame={b.video.frame} b={b} player={player} compact />
+            <VideoPlayer frame={b.video.frame} preview={c.preview} b={b} player={player} compact />
             <View style={styles.pHead}>
               <Text style={styles.pHeadTitle}>Lesson Content</Text>
               <Pressable onPress={() => toggle('settings')} accessibilityRole="button" accessibilityLabel="Edit lesson" hitSlop={8}>

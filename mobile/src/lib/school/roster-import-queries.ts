@@ -9,6 +9,8 @@ import { useMemo } from 'react';
 import { api, API_URL, session } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 
+import { learnersKey } from './learners';
+
 const LOAD_FAILED = 'Could not load the roster.';
 const SEND_FAILED = 'That didn’t go through. Please try again.';
 
@@ -57,7 +59,8 @@ const detailOf = (data: unknown) => (data as { detail?: string } | undefined)?.d
 export function useRosterActions(school: number): RosterActions {
   const client = useQueryClient();
   return useMemo<RosterActions>(() => {
-    const reload = () => client.invalidateQueries({ queryKey: key(school) });
+    // An import adds learners to the school's list too (lib/school/learners).
+    const reload = () => Promise.all([client.invalidateQueries({ queryKey: key(school) }), client.invalidateQueries({ queryKey: learnersKey(school) })]);
     // Runs a call; a refusal or a network failure becomes the words to show, success the API's (or done).
     const run = async (call: () => Promise<Sent>, done: string): Promise<Outcome> => {
       try {

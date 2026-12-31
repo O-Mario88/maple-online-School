@@ -86,6 +86,15 @@ func TestAPublishedCardIsSignedAndAnyoneCanCheckIt(t *testing.T) {
 	if c["published"] != true || !strings.HasPrefix(id, "MLP-") || !strings.Contains(c["verify_path"].(string), id) {
 		t.Fatalf("Amy's published card: %v", c)
 	}
+	const primary = "Maple's primary scale, not a national one"
+	if c["scale"] != primary {
+		t.Errorf("the card says whose scale its grades are on: %v", c["scale"])
+	}
+	// The school's own scale, in use from next term, does not rename the grades a card was signed with.
+	ownScale(t, s, "Our Scale", true)
+	if c := s.call(t, s.head, http.MethodGet, fmt.Sprintf("cards/%d/?term=%d&class=%d", s.amy, s.term, s.class), nil, http.StatusOK); c["scale"] != primary {
+		t.Errorf("as signed: %v", c["scale"])
+	}
 	teacher, head := c["teacher"].(map[string]any), c["head"].(map[string]any)
 	if teacher["name"] == "" || teacher["date"] == "" || !strings.HasPrefix(teacher["signature"].(string), "/media/") {
 		t.Fatalf("the class teacher's signature: %v", teacher)
@@ -111,7 +120,7 @@ func TestAPublishedCardIsSignedAndAnyoneCanCheckIt(t *testing.T) {
 		return out
 	}
 	got := check(strings.ToLower(id), http.StatusOK) // as typed, whatever the case
-	if got["valid"] != true || got["learner"] == "" || got["average"] != 88.0 || !strings.HasPrefix(got["school"].(string), "Report Card School") || len(list(t, got["subjects"])) != 2 {
+	if got["valid"] != true || got["learner"] == "" || got["average"] != 88.0 || got["scale"] != primary || !strings.HasPrefix(got["school"].(string), "Report Card School") || len(list(t, got["subjects"])) != 2 {
 		t.Fatalf("anyone checks the card: %v", got)
 	}
 	if _, ok := got["comment"]; ok {

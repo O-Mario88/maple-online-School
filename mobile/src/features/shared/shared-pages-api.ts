@@ -43,22 +43,8 @@ export interface ApiSharedConcernsResponse {
   reports: ApiConcernReport[];
 }
 
-export interface ApiClassroomChatMessage {
-  id: number;
-  sender_name: string;
-  body: string;
-  created_at: string;
-}
-
-export interface ApiSharedClassroomResponse {
-  slug: string;
-  room: Record<string, unknown>;
-  live_messages: ApiClassroomChatMessage[];
-}
-
 const CHECKOUT_KEY = ['shared', 'checkout'] as const;
 const CONCERNS_KEY = ['shared', 'concerns'] as const;
-const classroomKey = (slug: string) => ['shared', 'classroom', slug] as const;
 
 async function authFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {
@@ -77,28 +63,6 @@ async function authFetch<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(msg);
   }
   return (await res.json()) as T;
-}
-
-export function resolveSharedAssets<T>(value: T, apiUrl: string): T {
-  const base = apiUrl.replace(/\/+$/, '');
-  const walk = (node: unknown): unknown => {
-    if (typeof node === 'string') {
-      if (node.startsWith('/api/v1/site/assets/')) {
-        return { uri: `${base}${node}` };
-      }
-      return node;
-    }
-    if (Array.isArray(node)) return node.map(walk);
-    if (node !== null && typeof node === 'object') {
-      const out: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
-        out[k] = walk(v);
-      }
-      return out;
-    }
-    return node;
-  };
-  return walk(value) as T;
 }
 
 export function useSharedCheckout() {
@@ -146,27 +110,6 @@ export function useSubmitSharedConcern() {
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: CONCERNS_KEY });
-    },
-  });
-}
-
-export function useSharedClassroom(slug: string) {
-  return useQuery<ApiSharedClassroomResponse>({
-    queryKey: classroomKey(slug),
-    queryFn: () => authFetch<ApiSharedClassroomResponse>(`/api/v1/shared/classroom/${encodeURIComponent(slug || 'fractions-live')}/`),
-  });
-}
-
-export function usePostClassroomChat(slug: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: string) =>
-      authFetch<ApiClassroomChatMessage>(`/api/v1/shared/classroom/${encodeURIComponent(slug)}/chat/`, {
-        method: 'POST',
-        body: JSON.stringify({ body }),
-      }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: classroomKey(slug) });
     },
   });
 }

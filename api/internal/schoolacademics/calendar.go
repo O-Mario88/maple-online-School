@@ -11,6 +11,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolterm"
 )
 
 // Campuses, academic years and terms.
@@ -277,9 +279,11 @@ type termRow struct {
 	id, year   int64
 	name       string
 	start, end time.Time
+	running    bool
+	closed     bool
 }
 
-// checkTerm checks a term sits inside its year, which must be the school's.
+// checkTerm checks a term sits inside its year, which must be the school's, and shares no day with another term.
 func checkTerm(ctx context.Context, tx pgx.Tx, school int64, t termRow) error {
 	var from, to time.Time
 	err := tx.QueryRow(ctx, `SELECT start_date, end_date FROM school_academic_years WHERE id = $1 AND institution_id = $2`, t.year, school).Scan(&from, &to)
@@ -291,6 +295,13 @@ func checkTerm(ctx context.Context, tx pgx.Tx, school int64, t termRow) error {
 	}
 	if t.start.Before(from) || t.end.After(to) {
 		return invalid("A term sits inside its academic year (%s to %s). Change the year's dates first.", from.Format(time.DateOnly), to.Format(time.DateOnly))
+	}
+	other, err := schoolterm.Overlap(ctx, tx, school, t.id, t.start, t.end)
+	if err != nil {
+		return err
+	}
+	if other != "" {
+		return invalid("%s already covers some of those days. A school runs one term at a time.", other)
 	}
 	return nil
 }
@@ -373,7 +384,15 @@ func (h *Handler) addTerm(r *http.Request, tx pgx.Tx, school, _ int64) (int64, e
 			return 0, err
 		}
 	}
-	if in.IsCurrent != nil && *in.IsCurrent {
+	current := in.IsCurrent != nil && *in.IsCurrent
+	if !current {
+		// A school whose last term is closed, with none to follow it, was waiting for this one.
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM scheduling_academicterm WHERE institution_id = $1 AND is_active AND closed_at IS NOT NULL AND start_date < $2)`,
+			school, t.start).Scan(&current); err != nil {
+			return 0, fmt.Errorf("the term that is running: %w", err)
+		}
+	}
+	if current {
 		if err := makeCurrent(ctx, tx, school, t); err != nil {
 			return 0, err
 		}
@@ -383,18 +402,16 @@ func (h *Handler) addTerm(r *http.Request, tx pgx.Tx, school, _ int64) (int64, e
 
 func (h *Handler) editTerm(r *http.Request, tx pgx.Tx, school, _ int64) (int64, error) {
 	ctx := r.Context()
-	t := termRow{id: positive(chi.URLParam(r, "id"))}
 	var in termInput
 	if err := decode(r, &in); err != nil {
 		return 0, err
 	}
-	err := tx.QueryRow(ctx, `SELECT name, start_date, end_date, COALESCE(academic_year_id, 0) FROM scheduling_academicterm
-		WHERE id = $1 AND institution_id = $2 FOR UPDATE`, t.id, school).Scan(&t.name, &t.start, &t.end, &t.year)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, errNotFound
-	}
+	t, err := findTerm(ctx, tx, school, positive(chi.URLParam(r, "id")), " FOR UPDATE")
 	if err != nil {
-		return 0, fmt.Errorf("term: %w", err)
+		return 0, err
+	}
+	if t.closed {
+		return 0, refusal{http.StatusConflict, "term_closed", t.name + " is closed, so it can't be changed."}
 	}
 	if in.Name != nil {
 		if t.name, err = cleanName(*in.Name, "the term", 100); err != nil {

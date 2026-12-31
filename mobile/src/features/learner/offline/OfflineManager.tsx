@@ -166,12 +166,12 @@ export function OfflineManager() {
                     placeholder="e.g. Grace's Android Tablet"
                     placeholderTextColor={MUTED}
                   />
-                  <Pressable
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: platform === 'android' }}
                     style={[styles.chip, platform === 'android' && styles.chipOn]}
                     onPress={() => setPlatform('android')}>
                     <Text style={[styles.chipText, platform === 'android' && styles.chipTextOn]}>Android</Text>
                   </Pressable>
-                  <Pressable
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: platform === 'ios' }}
                     style={[styles.chip, platform === 'ios' && styles.chipOn]}
                     onPress={() => setPlatform('ios')}>
                     <Text style={[styles.chipText, platform === 'ios' && styles.chipTextOn]}>iPhone / iPad</Text>
@@ -201,7 +201,7 @@ export function OfflineManager() {
                     deviceList.map((d) => {
                       const on = effectiveDeviceId === d.id;
                       return (
-                        <Pressable
+                        <Pressable accessibilityRole="button" accessibilityState={{ selected: on }}
                           key={d.id}
                           style={[styles.deviceCard, on && styles.deviceCardOn]}
                           onPress={() => setSelectedDeviceId(d.id)}>

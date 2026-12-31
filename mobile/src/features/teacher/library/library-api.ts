@@ -2,11 +2,12 @@
  * API calls for Teach › Library (/teach/library), the teacher's Resource Library on the Go API:
  * - GET /api/v1/teacher/library/ at a folder, collection, section or the trash
  * - POST folders/, collections/ and files/ (multipart upload); GET colleagues/
- * - files/{id}/: DELETE (trash), restore/, open/, download/, favorite/ (PUT, DELETE), shares/ (PUT)
+ * - files/{id}/: DELETE (trash), restore/, open/, download/, favorite/ (PUT, DELETE), shares/ (PUT), versions/ (POST), versions/{n}/open/
  */
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
+import { paperFields, type PaperUpload } from '@/features/teacher/papers/paper-upload';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 
@@ -53,6 +54,8 @@ export interface LibraryUpload {
   thumbnail?: { blob: Blob; name: string } | null;
   folder?: number;
   collection?: number;
+  /** Which past paper it is and whom it is for, for one that goes to learners. */
+  paper?: PaperUpload;
 }
 
 /** The library's calls; each refreshes the page once it is done and throws the API's reason when it fails. */
@@ -87,6 +90,7 @@ export function useLibraryActions() {
       form.append('content_type', u.contentType);
       if (u.folder !== undefined) form.append('folder_id', String(u.folder));
       if (u.collection !== undefined) form.append('collection_id', String(u.collection));
+      if (u.paper) Object.entries(paperFields(u.paper)).forEach(([name, value]) => form.append(name, value));
       form.append('file', u.file.blob, u.file.name);
       if (u.thumbnail) form.append('thumbnail', u.thumbnail.blob, u.thumbnail.name);
       const { data, error } = await api.POST('/api/v1/teacher/library/files/', {
@@ -156,7 +160,30 @@ export function useLibraryActions() {
     [refresh],
   );
 
-  return { createFolder, createCollection, upload, link, setFavorite, trash, restore, share };
+  const addVersion = useCallback(
+    async (id: string, v: { file: { blob: Blob; name: string }; whatChanged: string; openInWork: boolean }) => {
+      const form = new FormData();
+      form.append('what_changed', v.whatChanged);
+      form.append('open_in_work', String(v.openInWork));
+      form.append('file', v.file.blob, v.file.name);
+      const { error } = await api.POST('/api/v1/teacher/library/files/{id}/versions/', {
+        params: { path: { id } },
+        body: form as never,
+        bodySerializer: (body: unknown) => body as FormData,
+      });
+      if (error) throw new Error(problem(error, 'Could not add that version.'));
+      await refresh();
+    },
+    [refresh],
+  );
+
+  const versionLink = useCallback(async (id: string, version: number) => {
+    const { data, error } = await api.POST('/api/v1/teacher/library/files/{id}/versions/{version}/open/', { params: { path: { id, version } } });
+    if (error || !data) throw new Error(problem(error, 'Could not open that version.'));
+    return data.url;
+  }, []);
+
+  return { createFolder, createCollection, upload, link, setFavorite, trash, restore, share, addVersion, versionLink };
 }
 
 export function useLibraryColleagues(enabled: boolean) {

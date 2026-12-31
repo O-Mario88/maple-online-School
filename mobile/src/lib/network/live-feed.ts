@@ -26,10 +26,13 @@ export function feedRoleOf(portal: string): FeedRole {
 const LEARNING_SPACE_KINDS: readonly string[] = ['question', 'project'];
 const LEARNING_SPACE_SCOPES: readonly string[] = ['class', 'school_level'];
 
-/** The posts a role's home feed shows; a learner's learning-space posts stay in their learning space. */
+/**
+ * The posts a role's home feed shows; a learner's learning-space posts stay in their learning space. What a learner
+ * wrote is always here, its writer's own included: the learning space has no place for it.
+ */
 export function homePosts(role: FeedRole, posts: readonly ApiNetPost[]): ApiNetPost[] {
   if (role !== 'learner') return [...posts];
-  return posts.filter((p) => !LEARNING_SPACE_KINDS.includes(p.kind) && !LEARNING_SPACE_SCOPES.includes(p.scope));
+  return posts.filter((p) => !LEARNING_SPACE_KINDS.includes(p.kind) && (p.author.role === 'student' || !LEARNING_SPACE_SCOPES.includes(p.scope)));
 }
 
 const HASHTAG = /#[A-Za-z][A-Za-z0-9_]*/g;

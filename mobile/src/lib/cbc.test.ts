@@ -1,4 +1,4 @@
-import { achievementLevel, domainOf, GENERIC_SKILLS, identifierFor, LEARNING_OUTCOMES, raceTotal, VALUES } from './cbc';
+import { achievementLevel, domainOf, GENERIC_SKILLS, identifierFor, LEARNING_OUTCOMES, markBands, raceTotal, VALUES } from './cbc';
 
 describe('identifierFor', () => {
   it('turns a score into the 1–3 identifier and its descriptor', () => {
@@ -54,4 +54,17 @@ describe('framework lists', () => {
     expect(VALUES).toHaveLength(8);
     expect(LEARNING_OUTCOMES).toHaveLength(4);
   });
+});
+
+it('says what each whole mark shows, and leaves out a level no mark reaches', () => {
+  expect(markBands(8)).toEqual([
+    { from: 7, to: 8, label: 'Outstanding' },
+    { from: 4, to: 6, label: 'Moderate' },
+    { from: 0, to: 3, label: 'Basic' },
+  ]);
+  expect(markBands(1)).toEqual([
+    { from: 1, to: 1, label: 'Outstanding' },
+    { from: 0, to: 0, label: 'Basic' },
+  ]);
+  expect(markBands(0)).toEqual([]);
 });

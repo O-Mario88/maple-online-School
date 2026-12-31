@@ -343,7 +343,7 @@ FROM accounts_user u
 JOIN teacher_applications ta ON ta.user_id = u.id AND ta.status = 'approved'
 WHERE u.role = 'teacher' AND u.is_active AND u.verified_at IS NOT NULL
   AND EXISTS (SELECT 1 FROM jsonb_array_elements_text(COALESCE(ta.answers -> 'subjects', '[]'::jsonb)) s
-              WHERE lower(btrim(s)) = lower(btrim($1::text)))
+              WHERE subject_family(s) = subject_family($1::text))
   AND ($2::bigint IS NULL OR u.id = $2)
 ORDER BY full_name, u.id
 `
@@ -364,7 +364,7 @@ type QualifiedContentTeachersRow struct {
 // out from the coverage matrix (coverage.sql); these queries keep the tasks. Where a task stands is read from the
 // library item that answers it and that item's academic review (6c), never stored here.
 // Teachers Maple approved to teach whose application lists the subject, with their levels and open tasks; one of them
-// when user_id is given.
+// when user_id is given. A subject counts under any of its boards' names (Principal Mathematics is Mathematics).
 func (q *Queries) QualifiedContentTeachers(ctx context.Context, arg QualifiedContentTeachersParams) ([]QualifiedContentTeachersRow, error) {
 	rows, err := q.db.Query(ctx, qualifiedContentTeachers, arg.SubjectName, arg.UserID)
 	if err != nil {

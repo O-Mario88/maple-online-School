@@ -3,23 +3,19 @@ package command_test
 import (
 	"context"
 	"fmt"
+	"math/rand/v2"
 	"net/http"
-	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
 const trustQueuePath = "/api/v1/command/trust-queue/"
 
-// screeningsMade numbers the test's screened applications so their refs differ.
-var screeningsMade atomic.Int64
-
 // screening adds a screened application for the test and answers its ref.
 func screening(t *testing.T, w *testkit.World, name, checks, safeguarding, status string) string {
 	t.Helper()
-	ref := fmt.Sprintf("APP-9%03d-%05d", time.Now().Unix()%1000, screeningsMade.Add(1)%100000)
+	ref := fmt.Sprintf("APP-9%03d-%05d", rand.IntN(1_000), rand.IntN(100_000))
 	sample(t, w, `INSERT INTO command_teacher_screenings (ref, name, country, flag, subjects, level, checks, score, safeguarding, status, submitted_at, position)
 		VALUES ($1, $2, 'Uganda', 'UG', 'Mathematics', 'Primary, Lower Sec', $3::jsonb, 88, $4, $5, '2026-10-18T07:24:00Z', 9999)`,
 		`DELETE FROM command_teacher_screenings WHERE ref = $1`, ref, name, checks, safeguarding, status)
@@ -98,14 +94,21 @@ func TestTheQueueListsScreenedApplicationsThenMapleOnesAndCountsTheTabs(t *testi
 		t.Fatalf("Maple application: %v", m)
 	}
 	checks := m["checks"].([]any)
-	if checks[0].(map[string]any)["state"] != "ok" || checks[1].(map[string]any)["state"] != "fail" || checks[2].(map[string]any)["state"] != "warn" {
+	if checks[0].(map[string]any)["state"] != "warn" || checks[0].(map[string]any)["label"] != "Government ID not checked yet" || checks[1].(map[string]any)["state"] != "fail" || checks[2].(map[string]any)["state"] != "warn" {
 		t.Fatalf("a Maple application's checks are its documents: %v", checks)
 	}
 	if m["photo"] != fmt.Sprintf("/photo-%d", teacher) || a["photo"] != nil {
 		t.Fatalf("a Maple applicant's own photo, and none for a screened one without: %v %v", m["photo"], a["photo"])
 	}
-	if m["documents"].([]any)[0].(map[string]any)["stored"] != true {
-		t.Fatalf("a Maple application's documents are stored: %v", m["documents"])
+	if doc := m["documents"].([]any)[0].(map[string]any); doc["stored"] != true || doc["opened"] != false {
+		t.Fatalf("a Maple application's documents are stored, and not yet opened: %v", m["documents"])
+	}
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE teacher_application_documents SET opened_at = now(), opened_by = $2 WHERE user_id = $1`, teacher, admin); err != nil {
+		t.Fatal(err)
+	}
+	seen := applicationOn(queuePage(t, w, admin), fmt.Sprintf("TA-%06d", teacher))
+	if check := seen["checks"].([]any)[0].(map[string]any); check["state"] != "ok" || check["label"] != "Government ID" || seen["documents"].([]any)[0].(map[string]any)["opened"] != true {
+		t.Fatalf("once an administrator has opened it: %v %v", seen["checks"], seen["documents"])
 	}
 	f := page["figures"].(map[string]any)
 	for key, more := range map[string]float64{"total": 4, "ready": 1, "review": 2, "flagged": 1} {

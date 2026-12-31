@@ -17,12 +17,15 @@ import type { MockData } from '@/mock';
 import type { Leadership, LeadershipActions } from './leadership';
 import { useSampleStructure } from './sample';
 import { type LevelChoice, startLevel, type Structure, type StructureLive, type TabKey, TABS, TEMPLATE_ROW, tiles as tilesOf, type Unit, UNITS } from './structure';
+import { CloseTermBox } from './CloseTermBox';
+import { MoveUpBox } from './MoveUpBox';
 import { CampusForm, StreamForm, TermForm, YearForm } from './StructureForms';
 import { FrameworkForm, ScaleForm } from './StructureGradingForms';
 import { ClassSheet, StructureLeadership } from './StructureLeadership';
 import { StructureMatrix } from './StructureMatrix';
 import { Tiles, TabRow } from './StructureParts';
 import { CalendarCard, GradingCard } from './StructureRail';
+import { SubjectClassBox } from './SubjectClassBox';
 import { SubjectForm } from './StructureSubjectForm';
 import { CalendarTab, CompetenciesTab, OverviewTab, ScalesTab, StreamsTab } from './StructureTabs';
 
@@ -85,7 +88,7 @@ interface BodyProps {
   sheets?: ReactNode;
 }
 
-type Open = { unit: Unit; id: number } | { subject: number } | 'menu' | null;
+type Open = { unit: Unit; id: number } | { subject: number } | { subjectClass: number } | 'menu' | 'closing' | 'moving' | null;
 
 export function StructureBody({ me, s, live, phone, leadership, actions, sheets }: BodyProps) {
   const { width } = useWindowDimensions();
@@ -126,7 +129,9 @@ export function StructureBody({ me, s, live, phone, leadership, actions, sheets 
   );
   const unit = open && typeof open === 'object' && 'unit' in open ? open : null;
   const subject = open && typeof open === 'object' && 'subject' in open ? open.subject : null;
+  const subjectClass = open && typeof open === 'object' && 'subjectClass' in open ? open.subjectClass : null;
   const Form = unit ? FORMS[unit.unit] : null;
+  const running = s.terms.find((t) => t.status === 'active');
   const named = unit ? UNITS.find((u) => u.key === unit.unit)?.label : '';
   return (
     <StructureFrame me={me} phone={phone} place={mainCampus ? `${s.school.name} · ${mainCampus}` : s.school.name} subtitle={structureSubtitle(s.school.authority)} right={right}>
@@ -139,13 +144,13 @@ export function StructureBody({ me, s, live, phone, leadership, actions, sheets 
           <TabRow tab={tab} onTab={setTab} />
           {tab === 'overview' ? <OverviewTab s={s} /> : null}
           {tab === 'calendar' ? <CalendarTab s={s} onOpen={openUnit} today={today} /> : null}
-          {tab === 'streams' ? <StreamsTab s={s} onOpen={openUnit} phone={room === 'phone'} /> : null}
+          {tab === 'streams' ? <StreamsTab s={s} onOpen={openUnit} onSubjectClass={(id) => setOpen({ subjectClass: id })} phone={room === 'phone'} /> : null}
           {tab === 'matrix' ? <StructureMatrix s={s} level={level} onLevel={setLevel} onMap={() => setOpen({ subject: 0 })} onSubject={(id) => setOpen({ subject: id })} phone={room === 'phone'} /> : null}
           {tab === 'scales' ? <ScalesTab s={s} onOpen={openUnit} /> : null}
           {tab === 'competencies' ? <CompetenciesTab s={s} onOpen={openUnit} /> : null}
         </Card>
         <View style={[st.rail, room === 'wide' && st.side]}>
-          <CalendarCard s={s} today={today} />
+          <CalendarCard s={s} today={today} onCloseTerm={() => setOpen('closing')} moving={live.yearMove} onMoveUp={() => setOpen('moving')} />
           <GradingCard s={s} level={level} />
         </View>
       </View>
@@ -164,6 +169,9 @@ export function StructureBody({ me, s, live, phone, leadership, actions, sheets 
       <FormSheet visible={subject !== null} title={subject ? 'Subject' : 'Map Subject'} onClose={close}>
         {subject !== null ? <SubjectForm key={subject} s={s} level={level} id={subject} live={live} onClose={close} /> : null}
       </FormSheet>
+      {subjectClass !== null ? <SubjectClassBox key={subjectClass} s={s} id={subjectClass} live={live} onClose={close} /> : null}
+      {open === 'moving' && live.yearMove ? <MoveUpBox year={live.yearMove} live={live} onClose={close} /> : null}
+      {open === 'closing' && running ? <CloseTermBox s={s} term={running} live={live} onClose={close} /> : null}
     </StructureFrame>
   );
 }

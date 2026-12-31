@@ -17,8 +17,10 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/messages"
 )
 
 const (
@@ -41,15 +43,19 @@ type Page struct {
 	// Its newest recording; none when it hasn't been recorded.
 	Recording *Recording `json:"recording"`
 	// The live class it waits for, when it hasn't been recorded yet.
-	Live          *Live      `json:"live"`
-	Place         Place      `json:"place"`
-	Saved         bool       `json:"saved"`
-	Objectives    []string   `json:"objectives"`
-	Chapters      []Chapter  `json:"chapters"`
-	Transcript    []Line     `json:"transcript"`
+	Live       *Live     `json:"live"`
+	Place      Place     `json:"place"`
+	Saved      bool      `json:"saved"`
+	Objectives []string  `json:"objectives"`
+	Chapters   []Chapter `json:"chapters"`
+	Transcript []Line    `json:"transcript"`
+	// The questions the teacher put at moments of the recording.
+	Prompts       []Prompt   `json:"prompts"`
 	Notes         []string   `json:"notes"`
 	Next          *Next      `json:"next"`
+	InCourse      *InCourse  `json:"in_course"`
 	Check         *Check     `json:"check"`
+	Exercises     []Exercise `json:"exercises"`
 	Activities    []Activity `json:"activities"`
 	PracticePaper *int64     `json:"practice_paper"`
 	Quiz          *int64     `json:"quiz"`
@@ -81,7 +87,24 @@ type Line struct {
 	Text string `json:"text"`
 }
 
-// Next is the class's next lesson: its topic (else the class) and its recording's length, where it has one.
+// InCourse is the lesson's place among its class's lessons, in the course page's order: the N-th Of them, with the
+// lessons either side.
+type InCourse struct {
+	Class    int64  `json:"class"`
+	Title    string `json:"title"`
+	N        int    `json:"n"`
+	Of       int    `json:"of"`
+	Previous *Step  `json:"previous"`
+	Next     *Step  `json:"next"`
+}
+
+// Step is a lesson to go to.
+type Step struct {
+	ID    int64  `json:"id"`
+	Title string `json:"title"`
+}
+
+// Next is the course's next lesson: its topic (else the class) and its recording's length, where it has one.
 type Next struct {
 	ID      int64  `json:"id"`
 	Title   string `json:"title"`
@@ -102,7 +125,21 @@ type Result struct {
 	Note    string `json:"note"`
 }
 
-// Activity is one thing the lesson asks of the learner: watch, notes, check, practice or quiz; practice is
+// Exercise is one to do after the lesson, opened in its subject (SubjectKey): those the teacher placed after it, or some
+// from the end of its sub-topic where they placed none. Best is the learner's best checked score, null before one.
+type Exercise struct {
+	ID         int64  `json:"id"`
+	Title      string `json:"title"`
+	SubjectKey string `json:"subject_key"`
+	Difficulty string `json:"difficulty"`
+	Questions  int64  `json:"questions"`
+	Attempts   int64  `json:"attempts"`
+	Best       *int   `json:"best"`
+	// Placed is whether the teacher put it after this lesson.
+	Placed bool `json:"placed"`
+}
+
+// Activity is one thing the lesson asks of the learner: watch, notes, check, exercise, practice or quiz; practice is
 // done once the learner finishes its practice paper.
 type Activity struct {
 	Key  string `json:"key"`
@@ -111,11 +148,13 @@ type Activity struct {
 
 type Handler struct {
 	pool        *pgxpool.Pool
+	gate        *access.Gate
+	writer      messages.TeacherWriter
 	requireUser func(http.Handler) http.Handler
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
-	return &Handler{pool: pool, requireUser: requireUser}
+	return &Handler{pool: pool, gate: access.NewGate(pool), writer: messages.NewPostgresStore(pool), requireUser: requireUser}
 }
 
 func (h *Handler) Mount(r chi.Router) {
@@ -123,7 +162,11 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathLesson, h.get)
 		r.Post(pathLesson+"{id}/check/", h.answer)
+		r.Put(pathLesson+"{id}/prompts/{prompt}/", h.reply)
+		r.Get(classQuestionsPath, h.classQuestions)
+		r.Put(classQuestionsPath+"{question}/", h.answerClass)
 		r.Put(pathLesson+"{id}/notes-read/", h.notesRead)
+		r.With(identity.RateLimit(messages.FaultsAMinute, time.Minute)).Post(pathLesson+"{id}/video-fault/", h.videoFault)
 		r.Put(pathLesson+"{id}/saved/", h.save)
 		r.Delete(pathLesson+"{id}/saved/", h.unsave)
 	})
@@ -167,6 +210,10 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	}
 	if !found {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "There's no such lesson in your classes.")
+		return
+	}
+	// A lesson with nothing to watch yet uses none of the plan.
+	if page.Recording != nil && !h.gate.Admit(w, r, access.KindLesson, page.ID) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, page)

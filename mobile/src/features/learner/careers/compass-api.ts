@@ -10,6 +10,8 @@ import { latestSave } from '@/lib/api/latest-save';
 import type { components } from '@/lib/api/schema';
 import { toast } from '@/lib/toast';
 
+import { eventsAnswered } from './saved';
+
 type Compass = components['schemas']['CareerCompass'];
 type Mine = components['schemas']['CompassMine'];
 
@@ -42,8 +44,12 @@ export function useSaveCompass(): (mine: Mine) => void {
     () =>
       latestSave(
         async (body: Mine) => {
-          const { data, error } = await api.PUT('/api/v1/learner/careers/mine/', { body });
-          if (error || !data) throw new Error(problem(error, SAVE_FAILED));
+          const { data, error } = await api.PUT('/api/v1/learner/careers/mine/', { body }).catch(() => ({ data: undefined, error: undefined }));
+          if (error || !data) {
+            eventsAnswered(body.registrations, false);
+            throw new Error(problem(error, SAVE_FAILED));
+          }
+          eventsAnswered(body.registrations, true);
           client.setQueryData<Compass>(COMPASS_KEY, (old) => (old ? { ...old, mine: data } : old));
         },
         (e) => toast(e instanceof Error ? e.message : SAVE_FAILED),

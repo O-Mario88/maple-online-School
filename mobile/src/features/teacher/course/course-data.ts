@@ -4,9 +4,10 @@
  * types and choices) and its block pictures live here, so real builds never read the sample module.
  */
 import { Maple } from '@/constants/maple';
-import { fileSize } from '@/features/teacher/library/library-data';
+import { fileSize } from '@/lib/format/file-size';
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
+import type { TeacherDest } from '@/lib/teacher-home';
 import type { BlockKind, BuilderLesson, BuilderModule, BuilderSection, ContentBlock, CourseBuilder, Mark } from '@/mock/teacher-course';
 
 import { iconArt, type Picture } from '@/components/picture';
@@ -130,6 +131,12 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** "12:35", as the design writes a video's length. */
 export const videoLength = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
+/** Where a lesson opens as a learner sees it: the course's own lesson, or the sample's in the design. */
+export function lessonPreview(coursePreview: TeacherDest, lesson: string | number | undefined): TeacherDest {
+  const course = typeof coursePreview === 'string' ? /[?&]course=(\d+)/.exec(coursePreview)?.[1] : undefined;
+  return course && lesson !== undefined ? (`/learn/lesson?id=${lesson}&course=${course}` as TeacherDest) : '/learn/lesson';
+}
+
 export const moduleKey = (id: number): string => `m${id}`;
 
 /** The Price, Access and Who can enrol choices, with the course's own price where it has one. */
@@ -239,7 +246,7 @@ export function courseFromApi(c: ApiCourse, cover: CoursePicture): CourseBuilder
       completion: COMPLETION_ROWS.map((r) => ({ label: r.label, options: [...r.options] })),
       checks: checksFromApi(c.checks),
     },
-    preview: '/learn/course',
+    preview: `/learn/course?course=${c.id}`,
   };
 }
 

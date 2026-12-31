@@ -67,3 +67,19 @@ WHERE e.student_id = $1 AND e.status = 'active' AND c.institution_id IS NOT NULL
 -- name: RecordB2CLiveAttendance :exec
 INSERT INTO b2c_live_attendance (user_id, kind, class_id) VALUES ($1, $2, $3)
 ON CONFLICT DO NOTHING;
+
+-- name: LockFreeMonth :exec
+-- Serialises a learner's opens so two at once can't both take the month's last free one.
+SELECT pg_advisory_xact_lock(hashtextextended('free-month:' || sqlc.arg(user_id)::bigint::text, 0));
+
+-- name: FreeOpensInMonth :many
+SELECT kind, item FROM access_free_opens WHERE user_id = $1 AND month = $2 ORDER BY opened_at, item;
+
+-- name: RecordFreeOpen :exec
+INSERT INTO access_free_opens (user_id, month, kind, item) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING;
+
+-- name: PapersSetFor :many
+-- The papers the learner's teachers set them: school work, which no plan closes.
+SELECT DISTINCT a.practice_paper_id::bigint AS paper FROM assessments_assessment a
+JOIN learner_work(ARRAY[sqlc.arg(user_id)::bigint]) w ON w.assessment_id = a.id
+WHERE a.practice_paper_id IS NOT NULL AND a.is_published ORDER BY 1;

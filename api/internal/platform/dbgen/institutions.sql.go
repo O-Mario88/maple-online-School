@@ -39,6 +39,25 @@ func (q *Queries) AddMembership(ctx context.Context, arg AddMembershipParams) (i
 	return id, err
 }
 
+const askMapleToCheckSchool = `-- name: AskMapleToCheckSchool :exec
+INSERT INTO inbox_notifications (user_id, kind, title, body, link)
+SELECT u.id, 'school_to_check', $1::text, $2::text, $3::text
+FROM accounts_user u WHERE u.role = 'admin' AND u.is_active
+FOR KEY SHARE OF u
+`
+
+type AskMapleToCheckSchoolParams struct {
+	Title string
+	Body  string
+	Link  string
+}
+
+// Every active Maple admin is told of a new school to check, with a link to its founder, whom the check is made from.
+func (q *Queries) AskMapleToCheckSchool(ctx context.Context, arg AskMapleToCheckSchoolParams) error {
+	_, err := q.db.Exec(ctx, askMapleToCheckSchool, arg.Title, arg.Body, arg.Link)
+	return err
+}
+
 const countActiveLeaders = `-- name: CountActiveLeaders :one
 SELECT count(*) FROM institutions_institutionmembership
 WHERE institution_id = $1 AND status = 'active' AND role = ANY($2::text[])

@@ -330,7 +330,7 @@ export interface WorkingLine {
 export interface SubmissionView {
   readonly attempt: number;
   readonly understanding: { readonly question: string; readonly answer: string };
-  readonly plan: { readonly strategy: string; readonly why: string; readonly prediction: string; readonly changes: number; readonly conclusion: string };
+  readonly plan: { readonly strategy: string; readonly why: string; readonly steps: readonly string[]; readonly prediction: string; readonly changes: number; readonly conclusion: string };
   readonly working: {
     readonly table: { readonly columns: readonly string[]; readonly rows: readonly (readonly string[])[] } | null;
     readonly lines: readonly WorkingLine[];
@@ -338,7 +338,7 @@ export interface SubmissionView {
   };
   readonly reflection: { readonly prompt: string; readonly answer: string; readonly assumptions: string };
   readonly partTwo: { readonly change: string; readonly answers: readonly { readonly prompt: string; readonly answer: string }[] } | null;
-  readonly evidence: readonly { readonly id: string; readonly kind: 'image' | 'doc'; readonly title: string; readonly meta: string }[];
+  readonly evidence: readonly { readonly id: string; readonly kind: 'image' | 'doc'; readonly title: string; readonly meta: string; /** Where it opens on the Go API; '' for a sample, which does not. */ readonly path: string }[];
 }
 
 export interface AssessmentView {
@@ -349,7 +349,7 @@ export interface AssessmentView {
   readonly criteria: readonly (MarkedCriterion & { readonly suggested: number | null })[];
   readonly feedback: string;
   readonly assessedBy: string;
-  readonly observations: { readonly strengths: readonly string[]; readonly difficulties: readonly string[]; readonly interventions: readonly string[] } | null;
+  readonly observations: { readonly strengths: readonly string[]; readonly difficulties: readonly string[]; readonly interventions: readonly string[]; /** What the suggestion could not judge, for the teacher to look at. The sample has none. */ readonly checks?: readonly string[] } | null;
   /** On real data, the records a correction of this assessment recalculates today. The sample lists the design's ten. */
   readonly affected?: readonly string[];
 }
@@ -529,6 +529,8 @@ export interface AssessInput {
   readonly feedback: string;
   /** Released to the learner as assessed, or sent back to be improved. */
   readonly outcome: 'assessed' | 'returned';
+  /** The teacher set the suggestion aside and marked the work themselves. */
+  readonly rejected?: boolean;
 }
 
 export interface FollowUpInput {
@@ -579,4 +581,10 @@ export interface MarkingActions {
 export function nextMark(mark: WorkingLine['mark']): WorkingLine['mark'] {
   if (mark === null) return 'tick';
   return mark === 'tick' ? 'cross' : null;
+}
+
+/** The learner's plan as the teacher reads it: the strategy chosen and why, each step, and what they expected to find. */
+export function planText({ strategy, why, steps, prediction }: SubmissionView['plan']): string {
+  const listed = steps.filter((s) => s.trim()).map((s, i) => `${i + 1}. ${s.trim()}`);
+  return [strategy && `Strategy chosen: ${strategy}`, why, listed.join('\n'), prediction && `Expected answer: ${prediction}`].filter(Boolean).join('\n');
 }

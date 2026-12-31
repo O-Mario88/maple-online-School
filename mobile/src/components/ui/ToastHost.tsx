@@ -1,18 +1,26 @@
 import { useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { useKeyboardHeight } from '@/lib/keyboard-height';
 import { currentToast, subscribeToast } from '@/lib/toast';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
-/** Shows the app-wide toast above everything; mounted once in the root layout. */
+import { OverEverything } from './OverEverything';
+
+const ABOVE_KEYBOARD = 16;
+
+/** Shows the app-wide toast above everything, the iPhone's keyboard and pop-ups included; mounted once in the root layout. */
 export function ToastHost() {
   const text = useSyncExternalStore(subscribeToast, currentToast, currentToast);
+  const keyboard = useKeyboardHeight();
   if (!text) return null;
   return (
-    <View style={styles.wrap} pointerEvents="none" accessibilityLiveRegion="polite">
-      <Text style={styles.text}>{text}</Text>
-    </View>
+    <OverEverything>
+      <View style={[styles.wrap, keyboard > 0 && { bottom: keyboard + ABOVE_KEYBOARD }]} pointerEvents="none" accessibilityLiveRegion="polite">
+        <Text style={styles.text}>{text}</Text>
+      </View>
+    </OverEverything>
   );
 }
 

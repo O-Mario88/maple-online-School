@@ -121,7 +121,7 @@ export const help = [
   {
     topic: 'Safety',
     articles: [
-      { title: 'Report a concern', answer: 'Signed-in users can report a message, a person or content from the flag button. A trained person reads every report within 24 hours, and safety reports go first.' },
+      { title: 'Report a concern', answer: 'Signed-in users can report a message, a person or content from the flag button. A trained person reads every report within 24 hours, and safety reports go first.', href: '/report-concern' },
       { title: 'How we protect children', answer: 'Chats are moderated, phone numbers and emails are hidden, and learners under 18 need a parent or guardian to approve their account.', href: '/guardian-consent' },
       { title: 'Privacy for parents', answer: 'Parents can see, download or delete their child’s data at any time. We never sell personal data.', href: '/privacy' },
     ],
@@ -717,7 +717,7 @@ export const parentDigest = {
     { value: '3', label: 'Competencies Mastered', icon: 'sparkle' as const, tint: Maple.warning },
     { value: '6', label: 'Subjects Active', icon: 'star' as const, tint: Maple.warning },
   ],
-  quote: { text: 'Good work. Look at the outcomes still developing and practise them again.', by: 'Ms. Achieng, on Linear Algebra: Activity of Integration' },
+  quote: { text: 'Good work. Look at the outcomes still developing and practise them again.', by: 'Ms. Achieng, on Is the radio mast in a safe place?' },
   attendance: [
     { day: 'Mon', date: 'Nov 2', present: true },
     { day: 'Tue', date: 'Nov 3', present: true },
@@ -726,9 +726,9 @@ export const parentDigest = {
     { day: 'Fri', date: 'Nov 6', present: true },
   ],
   competencies: [
-    { title: 'Solve simultaneous linear equations', detail: 'Linear Algebra', icon: 'chart' as const, tint: Maple.blue },
-    { title: 'Draw and read straight-line graphs', detail: 'Linear Algebra', icon: 'chart' as const, tint: Maple.blue },
-    { title: 'Find the areas of plane shapes', detail: 'Geometry & Mensuration', icon: 'chart' as const, tint: Maple.blue },
+    { title: 'Read and uses calculators to find values of trigonometric functions.', detail: 'Trigonometry 1', icon: 'chart' as const, tint: Maple.blue },
+    { title: 'Use sine, cosine and tangent in calculating lengths of sides and angles of right-angled triangles.', detail: 'Trigonometry 1', icon: 'chart' as const, tint: Maple.blue },
+    { title: 'Estimate measures of location and dispersion for grouped data.', detail: 'Data Collection and Display', icon: 'chart' as const, tint: Maple.blue },
   ],
   voice: {
     teacher: 'Ms. Achieng',

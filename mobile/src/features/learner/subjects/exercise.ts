@@ -25,6 +25,16 @@ export interface AnswerDraft {
 }
 export type Drafts = Readonly<Record<string, AnswerDraft>>;
 
+/** The answers of an unchecked try as the page and the device keep them: one text, '' before the first. */
+export function draftsFrom(written: string): Drafts {
+  try {
+    const drafts: unknown = JSON.parse(written || '{}');
+    return typeof drafts === 'object' && drafts !== null ? (drafts as Drafts) : {};
+  } catch {
+    return {};
+  }
+}
+
 export const DIFFICULTY: Readonly<Record<Difficulty, string>> = { foundation: 'Foundation', standard: 'Standard', advanced: 'Advanced' };
 
 /** How a try reads once marked; check until every written answer has the learner's word on it. */
@@ -41,8 +51,12 @@ export const SELF_CHECKS = Object.keys(SELF_CHECK_LABELS) as SelfCheck[];
 const WRITTEN: readonly QuestionType[] = ['structured', 'written_explanation', 'problem_solving', 'data_interpretation', 'practical_observation'];
 export const isWritten = (type: QuestionType): boolean => WRITTEN.includes(type);
 
+/** A number whose thousands are set apart with commas or spaces: 8,000 or 1 250 000.5. */
+const GROUPED = /^[+-]?\d{1,3}([, ]\d{3})+(\.\d+)?$/;
+
 function numberOf(raw: string | undefined): number | null {
-  const text = (raw ?? '').trim();
+  const typed = (raw ?? '').trim();
+  const text = GROUPED.test(typed) ? typed.replace(/[, ]/g, '') : typed;
   if (!text) return null;
   const n = Number(text);
   return Number.isFinite(n) ? n : null;

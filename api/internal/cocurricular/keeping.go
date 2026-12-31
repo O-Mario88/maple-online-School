@@ -5,11 +5,13 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
-	"github.com/jackc/pgx/v5/pgtype"
-
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolterm"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // What a patron keeps for an activity: its members, meetings, records, roster and field visit.
@@ -90,7 +92,10 @@ func (h *Handler) addMember(w http.ResponseWriter, r *http.Request) {
 		if err == nil && n == 0 {
 			err = bad("That learner is already a member.")
 		}
-		return 0, err
+		if err != nil {
+			return 0, err
+		}
+		return 0, tellLearner(ctx, q, in.LearnerID, "You are in "+a.Name, "Your school placed you in it. Open your portfolio to see it.")
 	})
 }
 
@@ -180,6 +185,9 @@ func (h *Handler) saveMeeting(w http.ResponseWriter, r *http.Request, status int
 		if err != nil {
 			return 0, err
 		}
+		if schoolday.DaysSince(date.Time, time.Now()) < 0 {
+			return 0, bad("That meeting hasn't happened yet. Take attendance on the day, or after it.")
+		}
 		note := strings.TrimSpace(in.Note)
 		if utf8.RuneCountInString(note) > maxNote {
 			return 0, bad("Keep the note to %d characters.", maxNote)
@@ -242,14 +250,24 @@ func (h *Handler) saveRecord(w http.ResponseWriter, r *http.Request) {
 		if !slices.ContainsFunc(schoolTerms, func(t dbgen.CoTermsRow) bool { return t.ID == in.TermID }) {
 			return 0, bad("Choose one of the school's terms.")
 		}
+		if err := schoolterm.Open(ctx, q, in.TermID); err != nil {
+			return 0, err
+		}
 		var leadership pgtype.Text
 		if in.Leadership != nil && *in.Leadership != "" {
 			leadership = pgtype.Text{String: *in.Leadership, Valid: true}
 		}
-		return in.TermID, q.SaveCoRecord(ctx, dbgen.SaveCoRecordParams{ActivityID: a.ID, LearnerID: learner, TermID: in.TermID,
+		written, err := q.HasCoRecord(ctx, dbgen.HasCoRecordParams{ActivityID: a.ID, LearnerID: learner, TermID: in.TermID})
+		if err != nil {
+			return 0, err
+		}
+		if err := q.SaveCoRecord(ctx, dbgen.SaveCoRecordParams{ActivityID: a.ID, LearnerID: learner, TermID: in.TermID,
 			Attendance: in.Attendance, Participation: in.Participation, Interest: in.Interest, Teamwork: in.Teamwork,
 			Initiative: in.Initiative, Leadership: leadership, Skills: in.Skills, Conduct: in.Conduct,
-			Comment: strings.TrimSpace(in.Comment), AssessedBy: user8(user)})
+			Comment: strings.TrimSpace(in.Comment), AssessedBy: user8(user)}); err != nil || written {
+			return in.TermID, err
+		}
+		return in.TermID, tellLearner(ctx, q, learner, "Your record in "+a.Name+" is written", "Open your portfolio to read how you did this term.")
 	})
 }
 

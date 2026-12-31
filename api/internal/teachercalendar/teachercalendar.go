@@ -25,6 +25,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/schooltimetable"
 )
 
 const (
@@ -38,6 +39,9 @@ const (
 	defaultDailyHours  = "8:00 AM – 8:00 PM"
 	defaultBufferMins  = 5
 	maxUpcoming        = 5
+
+	// sourceTimetable marks a lesson of the school's timetable, which its leaders keep.
+	sourceTimetable = "timetable"
 )
 
 var (
@@ -51,7 +55,8 @@ var (
 		"school": true, "tutoring": true, "instant": true,
 		"tasks": true, "content": true, "external": true,
 	}
-	// sessionCategories are the events with people that Upcoming Sessions lists.
+	// sessionCategories are the events with people that Upcoming Sessions lists, but for the lessons of the school's
+	// timetable: a full week of them would leave no room for the sessions to join.
 	sessionCategories = map[string]bool{"school": true, "tutoring": true, "external": true}
 	// validIcon is an icon's name, or none for the category's own.
 	validIcon = regexp.MustCompile(`^[A-Za-z]{0,30}$`)
@@ -67,6 +72,8 @@ type CalendarResponse struct {
 	Upcoming       []UpcomingEvent `json:"upcoming"`
 	MeetingLinks   []MeetingLink   `json:"meeting_links"`
 	RecurringRules []RecurringRule `json:"recurring_rules"`
+	// Classes are the teacher's own, for which a live class can be planned.
+	Classes []Class `json:"classes"`
 }
 
 type Settings struct {
@@ -91,6 +98,8 @@ type Event struct {
 	MeetingLink     string    `json:"meeting_link"`
 	// Icon is the one the event was saved with; empty means its category's.
 	Icon string `json:"icon"`
+	// Live is the live class the event is; nil for any other.
+	Live *LiveClass `json:"live"`
 }
 
 type UpcomingEvent struct {
@@ -422,7 +431,7 @@ func (h *Handler) buildCalendar(ctx context.Context, teacherID int64, now, weekS
 		}
 	}
 	for _, ev := range upEvents {
-		if !ev.StartsAt.Before(now) && sessionCategories[ev.Category] {
+		if !ev.StartsAt.Before(now) && sessionCategories[ev.Category] && ev.Source != sourceTimetable {
 			upcoming = append(upcoming, UpcomingEvent{
 				ID:              ev.ID,
 				Title:           ev.Title,
@@ -488,7 +497,16 @@ func (h *Handler) buildCalendar(ctx context.Context, teacherID int64, now, weekS
 		}
 	}
 
+	classes, err := h.classes(ctx, teacherID)
+	if err != nil {
+		return CalendarResponse{}, err
+	}
+	if err := h.describeLive(ctx, events); err != nil {
+		return CalendarResponse{}, err
+	}
+
 	return CalendarResponse{
+		Classes:        classes,
 		WeekStart:      weekStart.Format("2006-01-02"),
 		Today:          now.Format("2006-01-02"),
 		Settings:       settings,
@@ -497,6 +515,22 @@ func (h *Handler) buildCalendar(ctx context.Context, teacherID int64, now, weekS
 		MeetingLinks:   links,
 		RecurringRules: rules,
 	}, nil
+}
+
+// Taken is what the teacher's own calendar has between from and to, or "" when it is free. The lessons of the school's
+// timetable are left out, since a live class may be one of them; except is the event being moved.
+func Taken(ctx context.Context, pool *pgxpool.Pool, teacher int64, from, to time.Time, except string) (string, error) {
+	h := &Handler{pool: pool}
+	events, err := h.weekEvents(ctx, dbgen.New(pool), teacher, mondayOf(from))
+	if err != nil {
+		return "", err
+	}
+	for _, e := range events {
+		if e.Source != sourceTimetable && e.ID != except && from.Before(e.StartsAt.Add(time.Duration(e.DurationMinutes)*time.Minute)) && to.After(e.StartsAt) {
+			return e.Title, nil
+		}
+	}
+	return "", nil
 }
 
 func (h *Handler) weekEvents(ctx context.Context, q *dbgen.Queries, teacherID int64, weekStart time.Time) ([]Event, error) {
@@ -575,6 +609,15 @@ func (h *Handler) weekEvents(ctx context.Context, q *dbgen.Queries, teacherID in
 		})
 	}
 
+	// 3. The lessons on the timetable of the teacher's school, with those they cover that week.
+	lessons, err := schooltimetable.TeacherWeek(ctx, h.pool, teacherID, weekStart)
+	if err != nil {
+		return nil, err
+	}
+	for _, l := range lessons {
+		out = append(out, timetableEvent(l))
+	}
+
 	slices.SortStableFunc(out, func(a, b Event) int {
 		if !a.StartsAt.Equal(b.StartsAt) {
 			if a.StartsAt.Before(b.StartsAt) {
@@ -585,4 +628,28 @@ func (h *Handler) weekEvents(ctx context.Context, q *dbgen.Queries, teacherID in
 		return strings.Compare(a.ID, b.ID)
 	})
 	return out, nil
+}
+
+// timetableEvent is a lesson of the school's timetable on the calendar: where and for whom under its name.
+func timetableEvent(l schooltimetable.DatedLesson) Event {
+	under := []string{}
+	if l.Class != l.Name {
+		under = append(under, l.Class)
+	}
+	if l.Room != "" {
+		under = append(under, l.Room)
+	}
+	if l.Cover {
+		under = append(under, "Cover")
+	}
+	return Event{
+		ID:              fmt.Sprintf("%s:%d:%s", sourceTimetable, l.ID, l.Date.Format(time.DateOnly)),
+		Source:          sourceTimetable,
+		Title:           l.Name,
+		Subtitle:        strings.Join(under, " · "),
+		Category:        "school",
+		StartsAt:        time.Date(l.Date.Year(), l.Date.Month(), l.Date.Day(), l.Start/60, l.Start%60, 0, 0, kampala),
+		DurationMinutes: l.End - l.Start,
+		Weekly:          !l.Cover,
+	}
 }

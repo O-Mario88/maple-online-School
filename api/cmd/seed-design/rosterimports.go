@@ -159,7 +159,8 @@ func (s *rosterSeed) readRows(rows []rosterSampleRow) (map[string]int, error) {
 			return nil, fmt.Errorf("roster row %d: status %q", row.N, row.Status)
 		}
 		p := rosterimport.PersonFrom(s.mapping, raw, nil)
-		if got := p.Status(want == rosterimport.StatusDuplicate); got != want {
+		problems := p.Problems(rosterimport.AudienceStudents, rosterimport.ClassNames{}, time.Now())
+		if got := p.Status(want == rosterimport.StatusDuplicate, problems); got != want {
 			return nil, fmt.Errorf("roster row %d is %q in the design but Maple reads it as %q", row.N, want, got)
 		}
 		if want == rosterimport.StatusDuplicate {

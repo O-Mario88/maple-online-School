@@ -23,7 +23,7 @@ const treasuryPath = "/api/v1/command/treasury/"
 
 // settlementClearing is the clearing account each payment rail settles out of.
 var settlementClearing = map[string]string{
-	"mtn_momo": ledger.MobileMoneyClearing, "airtel_money": ledger.MobileMoneyClearing, "card": ledger.CardClearing,
+	"mtn_momo": ledger.MobileMoneyClearing, "airtel_money": ledger.MobileMoneyClearing, "mpesa": ledger.MobileMoneyClearing, "card": ledger.CardClearing,
 }
 
 func (h *Handler) mountTreasury(r chi.Router) {

@@ -105,6 +105,42 @@ func (q *Queries) HasProfilePhoto(ctx context.Context, userID int64) (bool, erro
 	return exists, err
 }
 
+const openTeacherApplicationDocument = `-- name: OpenTeacherApplicationDocument :one
+UPDATE teacher_application_documents SET opened_at = COALESCE(opened_at, now()), opened_by = COALESCE(opened_by, $1::bigint)
+WHERE id = $2 AND user_id = $3
+RETURNING id, kind, file_name, content_type, size_bytes, created_at
+`
+
+type OpenTeacherApplicationDocumentParams struct {
+	Admin  int64
+	ID     pgtype.UUID
+	UserID int64
+}
+
+type OpenTeacherApplicationDocumentRow struct {
+	ID          pgtype.UUID
+	Kind        string
+	FileName    string
+	ContentType string
+	SizeBytes   int32
+	CreatedAt   pgtype.Timestamptz
+}
+
+// An administrator opens a paper of somebody's application; the first opening is kept, with who made it.
+func (q *Queries) OpenTeacherApplicationDocument(ctx context.Context, arg OpenTeacherApplicationDocumentParams) (OpenTeacherApplicationDocumentRow, error) {
+	row := q.db.QueryRow(ctx, openTeacherApplicationDocument, arg.Admin, arg.ID, arg.UserID)
+	var i OpenTeacherApplicationDocumentRow
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.FileName,
+		&i.ContentType,
+		&i.SizeBytes,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const saveTeacherApplication = `-- name: SaveTeacherApplication :execrows
 INSERT INTO teacher_applications (user_id, answers) VALUES ($1, $2)
 ON CONFLICT (user_id) DO UPDATE SET answers = EXCLUDED.answers, status = 'draft', decided_at = NULL,
@@ -324,4 +360,44 @@ func (q *Queries) TeacherApplicationQueue(ctx context.Context, status string) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const unknownTeachingSubjects = `-- name: UnknownTeachingSubjects :many
+SELECT given.title::text AS title FROM unnest($1::text[]) AS given(title)
+WHERE NOT EXISTS (SELECT 1 FROM curriculum_subject s WHERE subject_family(s.name) = subject_family(given.title))
+ORDER BY given.title
+`
+
+// Which of the names are no subject of a curriculum Maple teaches, under any of its boards' names.
+func (q *Queries) UnknownTeachingSubjects(ctx context.Context, names []string) ([]string, error) {
+	rows, err := q.db.Query(ctx, unknownTeachingSubjects, names)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var title string
+		if err := rows.Scan(&title); err != nil {
+			return nil, err
+		}
+		items = append(items, title)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const unopenedApplicationPapers = `-- name: UnopenedApplicationPapers :one
+SELECT count(*)::int FROM teacher_application_documents
+WHERE user_id = $1 AND kind IN ('government_id', 'academic') AND opened_at IS NULL
+`
+
+// How many of the papers that prove who an applicant is and what they studied nobody has opened.
+func (q *Queries) UnopenedApplicationPapers(ctx context.Context, userID int64) (int32, error) {
+	row := q.db.QueryRow(ctx, unopenedApplicationPapers, userID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
 }

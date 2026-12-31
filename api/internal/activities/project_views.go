@@ -26,16 +26,20 @@ type Milestone struct {
 // ProjectBrief is a project's brief and milestones.
 type ProjectBrief struct {
 	// DrivingQuestion is the open question the project answers, or "" if the teacher has not written one.
-	DrivingQuestion  string      `json:"driving_question"`
-	Type             string      `json:"type"`
-	Grouping         string      `json:"grouping"`
-	GroupSize        *int16      `json:"group_size"`
-	Objectives       []string    `json:"objectives"`
-	Weeks            *int16      `json:"weeks"`
-	Safety           string      `json:"safety"`
-	ReflectionPrompt string      `json:"reflection_prompt"`
-	ProposalRequired bool        `json:"proposal_required"`
-	Milestones       []Milestone `json:"milestones"`
+	DrivingQuestion  string   `json:"driving_question"`
+	Type             string   `json:"type"`
+	Grouping         string   `json:"grouping"`
+	GroupSize        *int16   `json:"group_size"`
+	Objectives       []string `json:"objectives"`
+	Weeks            *int16   `json:"weeks"`
+	Safety           string   `json:"safety"`
+	ReflectionPrompt string   `json:"reflection_prompt"`
+	ProposalRequired bool     `json:"proposal_required"`
+	// DefenceQuestion is what every member answers for themselves once the final report is in; "" asks for no defence.
+	DefenceQuestion string `json:"defence_question"`
+	// FirstQuestion is what every member of a group answers alone before they see the team's work; "" asks nothing.
+	FirstQuestion string      `json:"first_question"`
+	Milestones    []Milestone `json:"milestones"`
 }
 
 // ProjectSummary is a project in a subject's list, with the learner's team status ("" before they have a team) and
@@ -66,6 +70,13 @@ type TeamMember struct {
 	Contribution   string   `json:"contribution"`
 	AttemptStatus  string   `json:"attempt_status"`
 	Attempt        *Attempt `json:"attempt"`
+	// Defences are the member's own, the latest hand-in's first. Staff only: null for a learner.
+	Defences []Defence `json:"defences"`
+	// OwnPart is whether the member has given something of their own to assess (ownPart). Staff only: null for a learner.
+	OwnPart *bool `json:"own_part"`
+	// FirstAnswer is what the member answered alone before the team worked together. Staff only: null for a learner, and
+	// for a member who gave none.
+	FirstAnswer *FirstAnswer `json:"first_answer"`
 }
 
 // Proposal is a team's proposal.
@@ -86,6 +97,16 @@ type MilestoneWork struct {
 	SavedBy     string     `json:"saved_by"`
 	SavedAt     time.Time  `json:"saved_at"`
 	SubmittedAt *time.Time `json:"submitted_at"`
+	// Versions are the milestone as the team handed it in each time, the first one first.
+	Versions []WorkVersion `json:"versions"`
+}
+
+// WorkVersion is a milestone or final report as the team handed it in. HandedInBy is "" where it was not recorded.
+type WorkVersion struct {
+	Version    int32     `json:"version"`
+	Text       string    `json:"text"`
+	HandedInBy string    `json:"handed_in_by"`
+	HandedInAt time.Time `json:"handed_in_at"`
 }
 
 // JournalEntry is an entry in a team's project journal.
@@ -122,6 +143,8 @@ type Team struct {
 	FinalReport      string          `json:"final_report"`
 	FinalSubmittedAt *time.Time      `json:"final_submitted_at"`
 	FinalSubmissions int32           `json:"final_submissions"`
+	// FinalVersions are the final report as the team handed it in each time, the first one first.
+	FinalVersions []WorkVersion `json:"final_versions"`
 }
 
 // ProjectView is a project as a learner opens it: the project, their team (null before they have one) and their
@@ -132,12 +155,26 @@ type ProjectView struct {
 	Activity  Activity `json:"activity"`
 	Team      *Team    `json:"team"`
 	Attempt   *Attempt `json:"attempt"`
+	// Defence is the learner's own defence of the final report as last handed in, or null.
+	Defence *Defence `json:"defence"`
+	// ContributionQuestions are the learner's own questions about who did what. No other member is told of them.
+	ContributionQuestions []ContributionQuestion `json:"contribution_questions"`
+	// FirstAnswer is the learner's own answer to the project's first question, or null.
+	FirstAnswer *FirstAnswer `json:"first_answer"`
+	// FirstAnswerDue is whether they still owe it. While they do, the team is given without anything it wrote.
+	FirstAnswerDue bool `json:"first_answer_due"`
 }
 
 // StaffTeam is a team as a teacher reviews it, beside the project.
 type StaffTeam struct {
 	Team
 	Activity Activity `json:"activity"`
+	// Marks are the marks the team shares, as they stand; empty until one is given.
+	Marks []TeamMark `json:"marks"`
+	// ContributionQuestions are what members have asked about who did what, the first one first.
+	ContributionQuestions []ContributionQuestion `json:"contribution_questions"`
+	// RoleChanges are the changes to who does which part, the first one first.
+	RoleChanges []RoleChange `json:"role_changes"`
 }
 
 // WaitingTeam is a team waiting for a teacher, and what for.
@@ -206,6 +243,7 @@ func loadBrief(ctx context.Context, q *dbgen.Queries, id int64) (*ProjectBrief, 
 	}
 	out := &ProjectBrief{DrivingQuestion: b.DrivingQuestion, Type: b.ProjectType, Grouping: b.Grouping, GroupSize: int16Ptr(b.GroupSize), Objectives: b.Objectives,
 		Weeks: int16Ptr(b.Weeks), Safety: b.Safety, ReflectionPrompt: b.ReflectionPrompt, ProposalRequired: b.ProposalRequired,
+		DefenceQuestion: b.DefenceQuestion, FirstQuestion: b.FirstQuestion,
 		Milestones: make([]Milestone, 0, len(rows))}
 	for _, m := range rows {
 		out.Milestones = append(out.Milestones, Milestone{ID: m.ID, Position: m.Position, Title: m.Title, Description: m.Description,
@@ -234,6 +272,9 @@ func loadTeam(ctx context.Context, q *dbgen.Queries, id int64, staff bool) (Team
 	if out.Work, err = loadWork(ctx, q, id); err != nil {
 		return Team{}, err
 	}
+	if err := loadVersions(ctx, q, id, &out); err != nil {
+		return Team{}, err
+	}
 	if out.Journal, err = loadJournal(ctx, q, id); err != nil {
 		return Team{}, err
 	}
@@ -247,6 +288,12 @@ func loadMembers(ctx context.Context, q *dbgen.Queries, team int64, staff bool) 
 	rows, err := q.TeamMembers(ctx, team)
 	if err != nil {
 		return nil, fmt.Errorf("team members: %w", err)
+	}
+	var alone map[int64]FirstAnswer
+	if staff {
+		if alone, err = firstAnswers(ctx, q, team); err != nil {
+			return nil, err
+		}
 	}
 	out := make([]TeamMember, 0, len(rows))
 	for _, m := range rows {
@@ -262,6 +309,12 @@ func loadMembers(ctx context.Context, q *dbgen.Queries, team int64, staff bool) 
 				return nil, err
 			}
 			member.Attempt = &work
+			if given, ok := alone[m.LearnerID]; ok {
+				member.FirstAnswer = &given
+			}
+			if member.Defences, err = memberDefences(ctx, q, team, m.LearnerID); err != nil {
+				return nil, err
+			}
 		}
 		out = append(out, member)
 	}
@@ -276,9 +329,33 @@ func loadWork(ctx context.Context, q *dbgen.Queries, team int64) ([]MilestoneWor
 	out := make([]MilestoneWork, 0, len(rows))
 	for _, w := range rows {
 		out = append(out, MilestoneWork{MilestoneID: w.MilestoneID, Status: w.Status, Evidence: w.Evidence, SavedBy: w.SavedByName,
-			SavedAt: w.SavedAt.Time, SubmittedAt: timePtr(w.SubmittedAt)})
+			SavedAt: w.SavedAt.Time, SubmittedAt: timePtr(w.SubmittedAt), Versions: []WorkVersion{}})
 	}
 	return out, nil
+}
+
+// loadVersions puts every version a team handed in beside the work it is of.
+func loadVersions(ctx context.Context, q *dbgen.Queries, team int64, out *Team) error {
+	rows, err := q.WorkVersionsOf(ctx, team)
+	if err != nil {
+		return fmt.Errorf("work versions: %w", err)
+	}
+	out.FinalVersions = []WorkVersion{}
+	at := make(map[int64]int, len(out.Work))
+	for i, w := range out.Work {
+		at[w.MilestoneID] = i
+	}
+	for _, r := range rows {
+		v := WorkVersion{Version: r.Version, Text: r.Body, HandedInBy: r.HandedInByName, HandedInAt: r.HandedInAt.Time}
+		if !r.MilestoneID.Valid {
+			out.FinalVersions = append(out.FinalVersions, v)
+			continue
+		}
+		if i, ok := at[r.MilestoneID.Int64]; ok {
+			out.Work[i].Versions = append(out.Work[i].Versions, v)
+		}
+	}
+	return nil
 }
 
 func loadJournal(ctx context.Context, q *dbgen.Queries, team int64) ([]JournalEntry, error) {

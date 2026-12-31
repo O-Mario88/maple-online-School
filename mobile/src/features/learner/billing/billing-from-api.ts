@@ -5,7 +5,7 @@
  */
 import { iconArt, type Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
-import type { Cycle } from '@/lib/billing';
+import { CYCLE_OF } from '@/lib/billing';
 import { dayMonthYear } from '@/lib/format/dates';
 import type { ApiStudyCredits } from '@/lib/study-credits/queries';
 
@@ -28,7 +28,7 @@ export interface BillingInput {
   purchases: readonly ApiPurchase[];
 }
 
-const CYCLE_OF: Readonly<Record<string, Cycle>> = { Monthly: 'monthly', Termly: 'term', Annual: 'annual' };
+const STANDING: Readonly<Record<ApiAccess['phase'], Hub['current']['standing']>> = { paid: 'paid', trial: 'trial', locked: 'ended' };
 /** The design draws its icons as tiles (mock/icon-art.ts), not the reference's cropped images. */
 const PLAN_ICON: Readonly<Record<string, Picture>> = { basic: iconArt('book', 'slate'), pro: iconArt('bolt', 'blue'), premium: iconArt('crown', 'amber') };
 const ICONS: Hub['icons'] = {
@@ -60,13 +60,17 @@ export function billingFromApi(input: BillingInput): Hub {
     icon: PLAN_ICON[p.tier] ?? picture(p.icon_url),
     features: p.features,
   }));
-  const held = site.plans.find((p) => p.id === access.plan) ?? site.plans.find((p) => p.popular) ?? site.plans[0];
-  const renews = access.renews_on ?? access.paid_until ?? access.trial_ends;
+  // A pass counts as theirs while its paid days last. The free month opens everything, so it lists the top plan's.
+  const standing = STANDING[access.phase];
+  const held = standing === 'trial' ? undefined : site.plans.find((p) => p.id === access.plan);
+  const opens = standing === 'trial' ? site.plans.at(-1) : standing === 'paid' ? held : undefined;
+  const renews = held ? (access.renews_on ?? access.paid_until ?? access.trial_ends) : access.trial_ends;
   const methods: Method[] = input.methods.map((m) => ({ id: m.id, kind: m.kind, label: m.label, sub: m.sub, logo: picture(site.logos[m.kind]), primary: m.primary }));
   const purchases: PurchaseRow[] = input.purchases.map((p) => ({
     id: p.id,
     title: p.title,
-    amount: p.amount_ugx,
+    amount: p.amount,
+    currency: p.currency,
     date: kampalaDay(p.date),
     method: p.method,
     icon: PURCHASE_ICON[p.kind],
@@ -76,13 +80,14 @@ export function billingFromApi(input: BillingInput): Hub {
     today: dayMonthYear(input.now),
     current: {
       plan: held?.id ?? '',
+      standing,
       cycle: CYCLE_OF[access.billing ?? 'Monthly'] ?? 'monthly',
       renews: kampalaDay(renews),
       autoRenew: access.auto_renew ?? false,
-      next: access.next_plan && access.next_billing ? { plan: access.next_plan, cycle: CYCLE_OF[access.next_billing] ?? 'monthly' } : null,
+      next: standing === 'paid' && access.next_plan && access.next_billing ? { plan: access.next_plan, cycle: CYCLE_OF[access.next_billing] ?? 'monthly' } : null,
     },
     plans,
-    included: held?.included ?? [],
+    included: opens?.included ?? [],
     credits: { balance: credits.balance_ugx, cap: credits.balance_cap_ugx, packs: site.packs.map((amount) => ({ amount })) },
     methods,
     purchases,

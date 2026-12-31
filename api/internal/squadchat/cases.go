@@ -14,6 +14,7 @@ import (
 const (
 	CaseReport = "report"
 	CaseLink   = "link"
+	CaseFile   = "file"
 	CaseStaff  = "staff"
 )
 
@@ -49,7 +50,7 @@ func TellModerators(ctx context.Context, tx pgx.Tx, squad int64, title, body str
 		return 0, fmt.Errorf("find the squad's moderators: %w", err)
 	}
 	for _, person := range people {
-		if err := inbox.Notify(ctx, dbgen.New(tx), person, inbox.Note{Kind: "squad_report", Title: title, Body: body, Link: "/teach"}); err != nil {
+		if err := inbox.Notify(ctx, dbgen.New(tx), person, inbox.Note{Kind: "squad_report", Title: title, Body: body, Link: "/teach/squads?tab=moderation"}); err != nil {
 			return 0, err
 		}
 	}
@@ -59,12 +60,16 @@ func TellModerators(ctx context.Context, tx pgx.Tx, squad int64, title, body str
 // HoldLink keeps a message with a link from the squad until a moderator has looked at it, and tells them. The
 // notice carries neither the message nor who wrote it.
 func HoldLink(ctx context.Context, tx pgx.Tx, squad, message int64) error {
+	return hold(ctx, tx, squad, message, CaseLink, "A link waits for you in a study squad")
+}
+
+func hold(ctx context.Context, tx pgx.Tx, squad, message int64, kind, title string) error {
 	if _, err := tx.Exec(ctx, `UPDATE study_squad_messages SET held_at = now() WHERE id = $1`, message); err != nil {
 		return fmt.Errorf("hold the message: %w", err)
 	}
-	if _, err := OpenCase(ctx, tx, squad, &message, CaseLink); err != nil {
+	if _, err := OpenCase(ctx, tx, squad, &message, kind); err != nil {
 		return err
 	}
-	_, err := TellModerators(ctx, tx, squad, "A link waits for you in a study squad", "Keep it or remove it: the squad sees it once you have looked.")
+	_, err := TellModerators(ctx, tx, squad, title, "Keep it or remove it: the squad sees it once you have looked.")
 	return err
 }

@@ -116,7 +116,7 @@ export function FolderRail({ threads, folder, onFolder, marks, me, horizontal = 
     );
   }
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.rail} accessibilityRole="tablist">
+    <ScrollView automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={styles.rail} accessibilityRole="tablist">
       {items}
     </ScrollView>
   );
@@ -199,7 +199,7 @@ export function ConversationList({
       ) : inline ? (
         <View style={styles.rows}>{rows}</View>
       ) : (
-        <ScrollView style={styles.flex} contentContainerStyle={styles.rows} showsVerticalScrollIndicator={false}>
+        <ScrollView automaticallyAdjustKeyboardInsets style={styles.flex} contentContainerStyle={styles.rows} showsVerticalScrollIndicator={false}>
           {rows}
         </ScrollView>
       )}

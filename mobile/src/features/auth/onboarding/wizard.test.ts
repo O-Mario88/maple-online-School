@@ -2,7 +2,7 @@ import type { components } from '@/lib/api/schema';
 
 import { onboardingWizard } from '@/mock/public';
 
-import { chipPage, choiceOf, electiveNote, flagOf, subjectsOnMove, toggleSubject, withTimeZone, wizardFromApi, wizardFromSample } from './wizard';
+import { chipPage, choiceOf, electiveNote, electiveRefusal, flagOf, subjectsOnMove, toggleSubject, withTimeZone, wizardFromApi, wizardFromSample } from './wizard';
 
 type SetupPage = components['schemas']['SetupPage'];
 type Programme = components['schemas']['Programme'];
@@ -39,6 +39,7 @@ const page = (extra: Partial<SetupPage> = {}): SetupPage => ({
   countries: [{ code: 'UG', name: 'Uganda' }],
   home_countries: [{ code: 'UG', name: 'Uganda' }, { code: 'KE', name: 'Kenya' }],
   school_offerings: [],
+  school_class: null,
   arranged_alternatives: [],
   ...extra,
 });
@@ -66,6 +67,15 @@ describe('the set-up wizard from the API', () => {
 
   it('opens on the first class with nothing ticked until the account saves a set-up', () => {
     expect(wizardFromApi(page(), [uganda]).start).toEqual({ country: 0, curriculum: 0, cls: 0, subjects: [] });
+  });
+
+  it("opens on the class a learner's school put them in, or on the school's curriculum while they are in none", () => {
+    const kenya: Programme = { ...uganda, country: 'KE', tracks: uganda.tracks.map((t) => ({ ...t, id: 2, name: 'Kenya CBE' })) };
+    const both = { countries: [{ code: 'KE', name: 'Kenya' }, { code: 'UG', name: 'Uganda' }], home_countries: [{ code: 'KE', name: 'Kenya' }, { code: 'UG', name: 'Uganda' }] };
+    const at = (class_level_id: number | null) => wizardFromApi(page({ ...both, school_class: { school: 'Acceptance High School', track_id: 1, class_level_id, class_name: '' } }), [kenya, uganda]).start;
+    expect(at(10)).toEqual({ country: 1, curriculum: 1, cls: 1, subjects: [] });
+    expect(at(null)).toEqual({ country: 1, curriculum: 1, cls: 0, subjects: [] });
+    expect(wizardFromApi(page(both), [kenya, uganda]).start).toEqual({ country: 0, curriculum: 0, cls: 0, subjects: [] });
   });
 
   it('opens on the saved set-up', () => {
@@ -148,6 +158,14 @@ describe("a learner's subjects where the class has CBC rules", () => {
     expect(toggleSubject(s1(), ['English', 'Biology', 'French'], 'French')).toEqual(['English', 'Biology']);
     expect(toggleSubject(s3(), ['English', 'French', 'ICT'], 'Art')).toEqual(['English', 'French', 'ICT']);
     expect(toggleSubject(s3(), ['English', 'French'], 'Art')).toEqual(['English', 'French', 'Art']);
+  });
+
+  it('says why one more elective changes nothing once the most are chosen', () => {
+    expect(electiveRefusal(s3(), ['English', 'French', 'ICT'], 'Art')).toBe('You can choose at most 2 electives. Untick one first.');
+    expect(electiveRefusal(s3(), ['English', 'French'], 'Art')).toBeNull();
+    expect(electiveRefusal(s3(), ['English', 'French', 'ICT'], 'ICT')).toBeNull();
+    expect(electiveRefusal(s1(), ['English', 'Biology', 'French'], 'ICT')).toBeNull();
+    expect(electiveRefusal(s1(), ['English', 'Biology', 'French'], 'English')).toBeNull();
   });
 
   it('says what is included and how many electives to choose', () => {

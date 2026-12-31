@@ -17,6 +17,13 @@ VALUES (sqlc.arg(name), '#B4402A', '#ffffff', sqlc.arg(country_code), sqlc.arg(c
   sqlc.arg(school_level), false, CASE WHEN sqlc.arg(verified)::boolean THEN now() END, sqlc.narg(verified_by))
 RETURNING id;
 
+-- name: AskMapleToCheckSchool :exec
+-- Every active Maple admin is told of a new school to check, with a link to its founder, whom the check is made from.
+INSERT INTO inbox_notifications (user_id, kind, title, body, link)
+SELECT u.id, 'school_to_check', sqlc.arg(title)::text, sqlc.arg(body)::text, sqlc.arg(link)::text
+FROM accounts_user u WHERE u.role = 'admin' AND u.is_active
+FOR KEY SHARE OF u;
+
 -- name: UpdateSchool :exec
 UPDATE institutions_institution
 SET name = COALESCE(sqlc.narg(name), name),

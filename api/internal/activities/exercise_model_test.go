@@ -106,6 +106,15 @@ func TestMarkExerciseMarksWhatHasOneRightAnswer(t *testing.T) {
 	}
 }
 
+// 8,000, 8 000 and 8000 are one answer; a list of numbers is not one number.
+func TestAShortAnswersThousandsMayBeSetApart(t *testing.T) {
+	for given, want := range map[string]string{"UGX 8,000": "ugx 8000", "1 250 000.5": "1250000.5", "8000.": "8000", "2, 4, 6": "2, 4, 6", "12,5": "12,5", "3,4000": "3,4000"} {
+		if got := normalise(given); got != want {
+			t.Errorf("%q reads as %q, want %q", given, got, want)
+		}
+	}
+}
+
 func TestMarkExerciseNeedsEveryQuestionAnswered(t *testing.T) {
 	qs := fractionQuestions()
 	full := map[string]Answer{"1": {Choice: ptr(0)}, "2": {Text: "x"}, "3": {Number: ptr(1.0)}, "4": {Matches: []string{"0.25", "0.5"}}, "5": {Text: "y"}}
@@ -160,5 +169,41 @@ func TestCheckQuestionKeepsFoundationAndAppliedQuestions(t *testing.T) {
 	}
 	if _, err := checkQuestion(calc("tricky", "")); err == nil {
 		t.Error("an unknown style is refused")
+	}
+}
+
+func TestAnExerciseAsksForOneThoughtOnlyNowAndThen(t *testing.T) {
+	marked := func(wrong ...int64) []Result {
+		out := []Result{}
+		for _, q := range fractionQuestions() {
+			r := Result{Question: q.ID, Max: q.Marks}
+			if q.ID != 5 {
+				r.Correct = ptr(true)
+				for _, id := range wrong {
+					if id == q.ID {
+						r.Correct = ptr(false)
+					}
+				}
+			}
+			out = append(out, r)
+		}
+		return out
+	}
+	for name, c := range map[string]struct {
+		results []Result
+		attempt int64
+		want    ExerciseAsk
+	}{
+		"the wrong answer worth most is the one to correct": {marked(1, 3), 1, ExerciseAsk{Question: 3, Kind: AskCorrect}},
+		"all right, so explain the one worth most":          {marked(), 1, ExerciseAsk{Question: 3, Kind: AskExplain}},
+		"the next two tries ask nothing":                    {marked(1), 2, ExerciseAsk{}},
+		"and the third":                                     {marked(1), 3, ExerciseAsk{}},
+		"then it asks again":                                {marked(1), 4, ExerciseAsk{Question: 1, Kind: AskCorrect}},
+		"a very short exercise never asks":                  {marked(1)[:2], 1, ExerciseAsk{}},
+		"written answers are compared, not asked about":     {[]Result{{Question: 5}, {Question: 6}, {Question: 7}}, 1, ExerciseAsk{}},
+	} {
+		if got := AskAfter(c.results, c.attempt); got != c.want {
+			t.Errorf("%s: got %+v, want %+v", name, got, c.want)
+		}
 	}
 }

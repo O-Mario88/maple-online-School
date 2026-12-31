@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { iconArt, Image } from '@/components/picture';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -11,7 +11,9 @@ import { ProjectAssessment } from '@/features/learner/projects/ProjectAssessment
 import { ProjectDetail } from '@/features/learner/projects/ProjectDetail';
 import { ProjectList, StatCards } from '@/features/learner/projects/ProjectList';
 import { type Page, type ProjectsState, useProjects } from '@/features/learner/projects/useProjects';
-import { adaptProjectsPage, useLearnerProjects, useProposeLearnerProject } from '@/features/learner/records-api';
+import { setProjects, withFull } from '@/features/learner/projects/projects-live';
+import { adaptProjectsPage, learnerAssetSource, useLearnerProjectBoard, useProposeLearnerProject } from '@/features/learner/records-api';
+import { useLearnerProject, useLearnerProjects } from '@/features/learner/subjects/project-api';
 import { mockData } from '@/lib/mock';
 import { Maple, Space } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -185,18 +187,30 @@ function Phone({ page, s, onNew }: { page: Page; s: ProjectsState; onNew: () => 
   );
 }
 
+const SET_PICTURE = '/api/v1/site/assets/learner/assign-hero-blueprint.png';
+
+/** The learner's board with the projects set in their subjects, which have no pictures of their own. */
+function withSet(page: Page, items: Parameters<typeof setProjects>[0]): Page {
+  const pictures = { thumb: iconArt('folder', 'blue') as unknown as number, hero: learnerAssetSource(SET_PICTURE) as unknown as number };
+  const set = setProjects(items, page.projects.length).map((p) => ({ ...p, ...pictures }));
+  return { ...page, projects: [...page.projects, ...set], subjects: [...new Set([...page.subjects, ...set.map((p) => p.subject)])] };
+}
+
 function LiveProjectsDesign() {
-  const query = useLearnerProjects();
+  const query = useLearnerProjectBoard();
+  const set = useLearnerProjects();
   const propose = useProposeLearnerProject();
   const [newOpen, setNewOpen] = useState(false);
-  const page = useMemo(() => (query.data ? adaptProjectsPage(query.data) : null), [query.data]);
+  const page = useMemo(() => (query.data && !set.isPending ? withSet(adaptProjectsPage(query.data), set.data ?? []) : null), [query.data, set.data, set.isPending]);
 
-  if (query.isPending && !page) return <View style={styles.stateWrap}><Loading label="Loading projects" /></View>;
-  if (query.isError || !page) {
+  if (query.isPending || set.isPending) return <View style={styles.stateWrap}><Loading label="Loading projects" /></View>;
+  // Without either list the page would say nothing is set when something may be.
+  const failed = query.error ?? set.error;
+  if (failed || !page) {
     return (
       <View style={styles.stateWrap}>
-        <ErrorText message={query.error?.message ?? 'Could not load projects.'} />
-        <Button label="Try again" onPress={() => void query.refetch()} />
+        <ErrorText message={failed?.message ?? 'Could not load projects.'} />
+        <Button label="Try again" onPress={() => void Promise.all([query.refetch(), set.refetch()])} />
       </View>
     );
   }
@@ -231,7 +245,10 @@ export default function ProjectsScreen() {
 function ProjectsView({ page, onPropose }: { page: Page; onPropose?: (title: string, subject: string) => void }) {
   // The Assignments page opens one project by its address.
   const { project } = useLocalSearchParams<{ project?: string }>();
-  const s = useProjects(page, project);
+  const list = useProjects(page, project);
+  const work = list.open.work;
+  const full = useLearnerProject(work?.key ?? '', work?.project ?? 0, work !== undefined);
+  const s: ProjectsState = work ? { ...list, open: withFull(list.open, full.data) } : list;
   const { wide } = useShell();
   const [newOpen, setNewOpen] = useState(false);
   return (

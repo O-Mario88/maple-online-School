@@ -22,6 +22,7 @@ import {
   statusOf,
   totalOf,
   workloadOf,
+  planText,
 } from './marking-page';
 
 const row = (over: Partial<QueueRow>): QueueRow => ({ id: 'a', name: 'Daniel Okello', face: null, status: 'assessed', score: 16, max: 20, submitted: '2026-12-24', ...over });
@@ -247,4 +248,10 @@ describe('the days of a follow-up plan', () => {
     expect(planDaysProblem({ ...days, retention: '2026-12-29' }, true)).toBe(order);
     expect(planDaysProblem({ ...days, reassessment: '', retention: '2026-12-28' }, false)).toBe(order);
   });
+});
+
+it('reads a plan with its strategy, steps and expectation, leaving out what was not written (audit A31)', () => {
+  const plan = { strategy: 'Make a table', why: 'It compares them.', steps: ['Cost per bag.', ' '], prediction: 'Beans may win.', changes: 0, conclusion: '' };
+  expect(planText(plan)).toBe('Strategy chosen: Make a table\nIt compares them.\n1. Cost per bag.\nExpected answer: Beans may win.');
+  expect(planText({ ...plan, strategy: '', why: 'A table.', steps: [], prediction: '' })).toBe('A table.');
 });

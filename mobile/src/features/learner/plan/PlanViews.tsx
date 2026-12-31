@@ -21,6 +21,8 @@ import { ScheduleTab } from './PlanSchedule';
 import { SubjectsTab } from './PlanSubjects';
 import {
   levelFor,
+  NOT_ASSESSED,
+  standing,
   overallProgress,
   type PlanTab,
   planTabFromLink,
@@ -54,6 +56,7 @@ const LEVEL_TONE: Readonly<Record<SubjectLevel, { fg: string; bg: string }>> = {
   Strong: { fg: Maple.blue, bg: Maple.blueSelected },
   Good: { fg: Maple.successText, bg: Maple.successSoft },
   Developing: { fg: Maple.warningText, bg: Maple.warningSoft },
+  [NOT_ASSESSED]: { fg: Maple.muted, bg: Maple.canvas },
 };
 const AMBER = Maple.warning;
 
@@ -74,7 +77,17 @@ export function usePlan(plan: Plan, lessons: readonly VideoLessonItem[], startTa
   const [weeks, setWeeks] = useState(plan.weeks);
   const [style, setStyle] = useState(plan.style);
   const [focus, setFocus] = useState(plan.focus);
-  const [adjusting, setAdjusting] = useState(false);
+  const [adjusting, setOpen] = useState(false);
+  // The plan's settings when the sheet opened, put back when it closes without saving.
+  const [opened, setOpened] = useState({ goal: plan.goal, target: plan.target, weeks: plan.weeks, style: plan.style });
+  const setAdjusting = (open: boolean) => {
+    setOpen(open);
+    if (open) return setOpened({ goal, target, weeks, style });
+    setGoal(opened.goal);
+    setTarget(opened.target);
+    setWeeks(opened.weeks);
+    setStyle(opened.style);
+  };
   const [goals, setGoals] = useState(plan.milestones);
   const [sessions, setSessions] = useState<readonly Session[]>(plan.sessions);
   const [subjects, setSubjects] = useState(plan.subjects);
@@ -129,15 +142,18 @@ export function usePlan(plan: Plan, lessons: readonly VideoLessonItem[], startTa
     subjects,
     addSubject: (name: string) => {
       if (subjects.some((x) => x.name === name)) return;
-      const next = [...subjects, { name, icon: 'book' as IconName, tint: Maple.secondary, progress: 0, next: 'First lesson' }];
+      const next = [...subjects, { name, icon: 'book' as IconName, tint: Maple.secondary, progress: 0, evidence: null, next: 'First lesson' }];
       setSubjects(next);
       keep({ subjects: next });
       toast(`${name} added to your plan.`);
     },
     save: () => {
-      setAdjusting(false);
-      keep({});
-      toast('Your plan is updated.');
+      setOpen(false);
+      // A shorter plan ends sooner, so a milestone set after its last week moves to that week.
+      const milestones = goals.map((g) => (g.week > weeks ? { ...g, week: weeks } : g));
+      setGoals(milestones);
+      keep({ milestones });
+      toast('Your personalized learning plan is updated.');
     },
     openSubject: (name: string) => router.push(`/learn/lessons?subject=${encodeURIComponent(name)}` as Href),
     openLesson: (l: VideoLessonItem) => router.push(`/learn/lesson?id=${l.id}` as Href),
@@ -299,8 +315,8 @@ function Journey({ p, phone = false }: { p: P; phone?: boolean }) {
 }
 
 function SubjectRow({ p, x, phone }: { p: P; x: Plan['subjects'][number]; phone: boolean }) {
-  const level = levelFor(x.progress);
-  const action = subjectAction(x.progress);
+  const level = levelFor(standing(x));
+  const action = subjectAction(standing(x));
   const tone = LEVEL_TONE[level];
   const pct = Math.round(x.progress * 100);
   const button = (
@@ -616,7 +632,7 @@ export function PlanPhone({ plan, lessons, avatar, tab }: PlanProps) {
   const p = usePlan(plan, lessons, tab);
   return (
     <View style={s.phoneRoot}>
-      <ScrollView contentContainerStyle={s.phone}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={s.phone}>
         <View style={s.headP}>
           <View style={[s.headIcon, s.headIconP]}>
             <Icon name="sparkle" size={22} color={Maple.blue} />

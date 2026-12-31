@@ -3,6 +3,7 @@ package mastery
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -16,6 +17,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerview"
+	"github.com/O-Mario88/maple-online-School/api/internal/nextsteps"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
@@ -36,11 +38,18 @@ type Handler struct {
 	client   *Client
 	auth     func(http.Handler) http.Handler
 	userFrom func(context.Context) identity.User
+	steps    nextsteps.Reader
 }
 
 // NewHandler creates the authoritative mastery HTTP module.
 func NewHandler(pool *pgxpool.Pool, client *Client, auth func(http.Handler) http.Handler) *Handler {
 	return &Handler{pool: pool, client: client, auth: auth, userFrom: identity.UserFrom}
+}
+
+// WithNextSteps has the Skill Tree recommend what the learner's plan and Progress do, in place of a list of its own.
+func (h *Handler) WithNextSteps(read nextsteps.Reader) *Handler {
+	h.steps = read
+	return h
 }
 
 // Mount registers all mastery intelligence routes behind Maple's auth middleware.
@@ -146,10 +155,18 @@ func (h *Handler) gatherAuthoritativeSnapshot(ctx context.Context, user identity
 	if req.Assignments, err = h.learnerAssignments(ctx, req.LearnerID, user.ID, topics, byTopic); err != nil {
 		return req, err
 	}
+	activities, err := h.learnerActivities(ctx, req.LearnerID, user.ID, topics, byTopic)
+	if err != nil {
+		return req, err
+	}
+	req.Assignments = append(req.Assignments, activities...)
 	if req.Exercises, err = h.learnerExercises(ctx, req.LearnerID, user.ID, topics, byTopic); err != nil {
 		return req, err
 	}
 	if req.PastPapers, err = h.learnerPastPapers(ctx, req.LearnerID, user.ID, topics, byTopic); err != nil {
+		return req, err
+	}
+	if req.Practicals, err = h.learnerOutcomes(ctx, req.LearnerID, user.ID, topics, byTopic); err != nil {
 		return req, err
 	}
 	return req, nil
@@ -169,17 +186,18 @@ func (h *Handler) serveOwnMastery(w http.ResponseWriter, r *http.Request, subjec
 		httpx.WriteError(w, http.StatusUnauthorized, "unauthorized", "Sign in required.")
 		return
 	}
-	h.serveLearnerMastery(w, r, user, subjectFilter, 0)
+	h.serveLearnerMastery(w, r, learnerview.View{Learner: user}, subjectFilter)
 }
 
 // viewedMastery is a learner's Skill Tree mastery read by their class teacher or verified parent (learnerview).
 func (h *Handler) viewedMastery(w http.ResponseWriter, r *http.Request) {
 	if v, ok := learnerview.FromRequest(w, r, h.pool); ok {
-		h.serveLearnerMastery(w, r, v.Learner, "", v.TaughtBy)
+		h.serveLearnerMastery(w, r, v, "")
 	}
 }
 
-func (h *Handler) serveLearnerMastery(w http.ResponseWriter, r *http.Request, user identity.User, subjectFilter string, taughtBy int64) {
+func (h *Handler) serveLearnerMastery(w http.ResponseWriter, r *http.Request, v learnerview.View, subjectFilter string) {
+	user, taughtBy := v.Learner, v.TaughtBy
 	req, err := h.gatherAuthoritativeSnapshot(r.Context(), user, subjectFilter, taughtBy)
 	if err != nil {
 		slog.Error("mastery gather snapshot failed", "err", err)
@@ -192,6 +210,7 @@ func (h *Handler) serveLearnerMastery(w http.ResponseWriter, r *http.Request, us
 		// §35 & PY-04: Graceful fallback — never fail the page when Python is temporarily unavailable.
 		slog.Warn("python mastery engine unavailable; serving cached fallback", "err", pyErr)
 		cached := h.cachedFallback(r.Context(), user.ID, req, taughtBy != 0)
+		h.recommend(r.Context(), v, cached)
 		httpx.WriteJSON(w, http.StatusOK, cached)
 		return
 	}
@@ -199,6 +218,7 @@ func (h *Handler) serveLearnerMastery(w http.ResponseWriter, r *http.Request, us
 	out["analytics_engine"] = "python-live"
 	out["analytics_pending"] = false
 	h.persistSnapshots(r.Context(), user.ID, out)
+	h.recommend(r.Context(), v, out)
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
@@ -255,54 +275,92 @@ func (h *Handler) cachedFallback(ctx context.Context, learnerID int64, req Evalu
 	}
 }
 
+// persistSnapshots keeps what a page has just worked out. The page shows it either way.
 func (h *Handler) persistSnapshots(ctx context.Context, learnerID int64, out map[string]any) {
-	persistSkillSnapshots(ctx, h.pool, learnerID, out)
+	if h.pool == nil || learnerID <= 0 {
+		return
+	}
+	if err := keepSkillSnapshots(ctx, h.pool, learnerID, out); err != nil {
+		slog.Error("mastery: keep the learner's Skill Tree", "learner", learnerID, "err", err)
+	}
 }
 
-func persistSkillSnapshots(ctx context.Context, pool *pgxpool.Pool, learnerID int64, out map[string]any) {
-	if pool == nil || learnerID <= 0 || out == nil {
-		return
-	}
-	rawSkills, ok := out["skills"].([]any)
-	if !ok {
-		return
-	}
-	for _, item := range rawSkills {
-		m, ok := item.(map[string]any)
-		if !ok {
-			continue
+// keepChangeSQL keeps how a skill's mastery moves from what is stored, when it does. The change came when the learner
+// did the work behind it, if that is later than the last calculation (or is the first one, which may read work of long
+// ago), and otherwise now: a mark given late, a correction or another policy.
+const keepChangeSQL = `
+	INSERT INTO learner_mastery_history (learner_id, skill_code, previous_score, updated_score, previous_status, updated_status, policy_version, recorded_at)
+	SELECT $1, $2, was.weighted_mastery_score, new.score, was.status, new.status, $5,
+	       CASE WHEN new.evidence_at < now() AND (was.calculated_at IS NULL OR new.evidence_at > was.calculated_at) THEN new.evidence_at ELSE now() END
+	FROM (SELECT $3::numeric(6,3) AS score, $4::text AS status, $6::timestamptz AS evidence_at) new
+	LEFT JOIN learner_skill_mastery was ON was.learner_id = $1 AND was.skill_code = $2
+	WHERE (was.status, was.weighted_mastery_score) IS DISTINCT FROM (new.status, new.score)
+	  AND NOT (was.learner_id IS NULL AND new.status = 'not_yet_assessed')`
+
+const keepSkillSQL = `
+	INSERT INTO learner_skill_mastery (
+		learner_id, skill_code, subject_key, weighted_mastery_score, status,
+		evidence_sufficiency, calculation_explanation, recommended_next_action,
+		source_evidence_json, score_so_far, calculated_at
+	) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, now())
+	ON CONFLICT (learner_id, skill_code) DO UPDATE SET
+		weighted_mastery_score  = EXCLUDED.weighted_mastery_score,
+		status                  = EXCLUDED.status,
+		evidence_sufficiency    = EXCLUDED.evidence_sufficiency,
+		calculation_explanation = EXCLUDED.calculation_explanation,
+		recommended_next_action = EXCLUDED.recommended_next_action,
+		source_evidence_json    = EXCLUDED.source_evidence_json,
+		score_so_far            = EXCLUDED.score_so_far,
+		calculation_revision    = learner_skill_mastery.calculation_revision + 1,
+		calculated_at           = now()`
+
+// keepSkillSnapshots keeps each skill Python answered with for the learner, what changed and the gaps it found, all of it
+// or none.
+func keepSkillSnapshots(ctx context.Context, pool *pgxpool.Pool, learnerID int64, out map[string]any) error {
+	skills, _ := out["skills"].([]any)
+	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		// A page and the dispatcher may work the same learner out at once: one change is kept once.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('learner-mastery'), hashint8($1))`, learnerID); err != nil {
+			return fmt.Errorf("wait for the learner's turn: %w", err)
 		}
-		code, _ := m["skill_id"].(string)
-		subKey, _ := m["subject_key"].(string)
-		status, _ := m["status"].(string)
-		suff, _ := m["evidence_sufficiency"].(string)
-		expl, _ := m["calculation_explanation"].(string)
-		nextAct, _ := m["recommended_next_action"].(string)
-		if code == "" {
-			continue
+		codes := make([]string, 0, len(skills))
+		for _, item := range skills {
+			m, _ := item.(map[string]any)
+			text := func(key string) string {
+				s, _ := m[key].(string)
+				return s
+			}
+			code := text("skill_id")
+			if code == "" {
+				continue
+			}
+			var score, soFar *float64
+			if v, ok := m["weighted_mastery_score"].(float64); ok {
+				score = &v
+			}
+			if v, ok := m["score_so_far"].(float64); ok {
+				soFar = &v
+			}
+			codes = append(codes, code)
+			var evidenceAt *time.Time
+			if at, err := time.Parse(time.RFC3339, text("latest_evidence_date")); err == nil {
+				evidenceAt = &at
+			}
+			policy, _ := m["policy_version"].(float64)
+			if _, err := tx.Exec(ctx, keepChangeSQL, learnerID, code, score, text("status"), max(1, int(policy)), evidenceAt); err != nil {
+				return fmt.Errorf("keep how skill %s changed: %w", code, err)
+			}
+			sources, err := json.Marshal(m["source_evidence_ids"])
+			if err != nil {
+				return fmt.Errorf("sources of skill %s: %w", code, err)
+			}
+			if _, err := tx.Exec(ctx, keepSkillSQL, learnerID, code, text("subject_key"), score, text("status"), text("evidence_sufficiency"),
+				text("calculation_explanation"), text("recommended_next_action"), string(sources), soFar); err != nil {
+				return fmt.Errorf("keep skill %s: %w", code, err)
+			}
 		}
-		var score *float64
-		if v, ok := m["weighted_mastery_score"].(float64); ok {
-			score = &v
-		}
-		srcJSON, _ := json.Marshal(m["source_evidence_ids"])
-		_, _ = pool.Exec(ctx, `
-			INSERT INTO learner_skill_mastery (
-				learner_id, skill_code, subject_key, weighted_mastery_score, status,
-				evidence_sufficiency, calculation_explanation, recommended_next_action,
-				source_evidence_json, calculated_at
-			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, now())
-			ON CONFLICT (learner_id, skill_code) DO UPDATE SET
-				weighted_mastery_score  = EXCLUDED.weighted_mastery_score,
-				status                  = EXCLUDED.status,
-				evidence_sufficiency    = EXCLUDED.evidence_sufficiency,
-				calculation_explanation = EXCLUDED.calculation_explanation,
-				recommended_next_action = EXCLUDED.recommended_next_action,
-				source_evidence_json    = EXCLUDED.source_evidence_json,
-				calculation_revision    = learner_skill_mastery.calculation_revision + 1,
-				calculated_at           = now()
-		`, learnerID, code, subKey, score, status, suff, expl, nextAct, string(srcJSON))
-	}
+		return keepGaps(ctx, tx, learnerID, codes, out)
+	})
 }
 
 func (h *Handler) getPolicies(w http.ResponseWriter, r *http.Request) {
@@ -383,23 +441,23 @@ func (h *Handler) teacherMastery(w http.ResponseWriter, r *http.Request) {
 		if role == "admin" || role == "super_admin" {
 			rows, err = h.pool.Query(ctxOrBg(r.Context()), `
 				SELECT lsm.skill_code, lsm.subject_key,
-				       COUNT(*) AS learner_count,
+				       COUNT(COALESCE(lsm.weighted_mastery_score, lsm.score_so_far)) AS learner_count,
 				       COUNT(*) FILTER (WHERE lsm.status = 'mastered') AS mastered_count,
 				       COUNT(*) FILTER (WHERE lsm.status IN ('getting_started','foundational','developing')) AS support_needed_count,
-				       COALESCE(ROUND(AVG(lsm.weighted_mastery_score)::numeric, 1), 0)::float8 AS avg_mastery
+				       ROUND(AVG(lsm.weighted_mastery_score)::numeric, 1)::float8 AS avg_mastery
 				FROM learner_skill_mastery lsm
 				GROUP BY lsm.skill_code, lsm.subject_key
-				ORDER BY avg_mastery ASC
+				ORDER BY avg_mastery ASC NULLS LAST, lsm.skill_code
 				LIMIT 50
 			`)
 		} else {
 			// §68: strictly the learners in this teacher's classes, and for a school leader the learners of their schools.
 			rows, err = h.pool.Query(ctxOrBg(r.Context()), `
 				SELECT lsm.skill_code, lsm.subject_key,
-				       COUNT(*) AS learner_count,
+				       COUNT(COALESCE(lsm.weighted_mastery_score, lsm.score_so_far)) AS learner_count,
 				       COUNT(*) FILTER (WHERE lsm.status = 'mastered') AS mastered_count,
 				       COUNT(*) FILTER (WHERE lsm.status IN ('getting_started','foundational','developing')) AS support_needed_count,
-				       COALESCE(ROUND(AVG(lsm.weighted_mastery_score)::numeric, 1), 0)::float8 AS avg_mastery
+				       ROUND(AVG(lsm.weighted_mastery_score)::numeric, 1)::float8 AS avg_mastery
 				FROM learner_skill_mastery lsm
 				WHERE lsm.learner_id IN (
 					SELECT e.student_id FROM classes_classenrollment e
@@ -411,7 +469,7 @@ func (h *Handler) teacherMastery(w http.ResponseWriter, r *http.Request) {
 					WHERE lead.user_id = $1 AND lead.status = 'active' AND lead.role = ANY($2::text[])
 					  AND s.role = 'student' AND s.status = 'active')
 				GROUP BY lsm.skill_code, lsm.subject_key
-				ORDER BY avg_mastery ASC
+				ORDER BY avg_mastery ASC NULLS LAST, lsm.skill_code
 				LIMIT 50
 			`, user.ID, roles.Leaders)
 		}
@@ -420,7 +478,7 @@ func (h *Handler) teacherMastery(w http.ResponseWriter, r *http.Request) {
 			for rows.Next() {
 				var skillCode, subKey string
 				var total, mastered, support int
-				var avg float64
+				var avg *float64 // nil while nobody's work has settled a score: never 0
 				if rows.Scan(&skillCode, &subKey, &total, &mastered, &support, &avg) == nil {
 					rowsOut = append(rowsOut, map[string]any{
 						"skill_code":           skillCode,

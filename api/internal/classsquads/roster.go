@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -160,26 +161,8 @@ func (h *Handler) createGroups(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		var rules string
-		if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT rules FROM study_squads WHERE class_id = $1 AND rules <> '' ORDER BY id DESC LIMIT 1), $2)`,
-			c.class, UsualRules).Scan(&rules); err != nil {
-			return fmt.Errorf("read the class's rules: %w", err)
-		}
 		for _, g := range in.Groups {
-			var topic string
-			var outcomes []int64
-			if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT name FROM curriculum_topic WHERE id = $1), ''),
-				COALESCE((SELECT array_agg(id ORDER BY position, id) FROM curriculum_topiccompetency WHERE topic_id = $1), '{}')::bigint[]`, g.Topic).
-				Scan(&topic, &outcomes); err != nil {
-				return fmt.Errorf("read a group's topic: %w", err)
-			}
-			squad := NewSquad{Class: c.class, Topic: g.Topic, Outcomes: outcomes, Learners: g.Learners, Settings: Settings{
-				Name: g.Name, Objective: "Every learner can work on " + topic + " alone.", Max: in.Max,
-				Starts: time.Now().In(eastAfrica).Format(time.DateOnly), Rules: rules, GroupWork: true}.trimmed()}
-			if why := squad.problem(); why != "" {
-				return invalid(why)
-			}
-			sq, err := makeIn(ctx, tx, c, teacher, squad)
+			sq, err := shareOut(ctx, tx, c, teacher, g.Topic, g.Name, in.Max, g.Learners)
 			if err != nil {
 				return err
 			}
@@ -192,4 +175,64 @@ func (h *Handler) createGroups(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"squad_ids": made})
+}
+
+// shareOut makes a squad of the class on a topic: it works towards all the topic's outcomes, starts today and has the
+// class's usual rules.
+func shareOut(ctx context.Context, tx pgx.Tx, c taught, teacher, topicID int64, name string, most int, learners []int64) (squadRef, error) {
+	var rules, topic string
+	var outcomes []int64
+	if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT rules FROM study_squads WHERE class_id = $1 AND rules <> '' ORDER BY id DESC LIMIT 1), $2),
+		COALESCE((SELECT name FROM curriculum_topic WHERE id = $3), ''),
+		COALESCE((SELECT array_agg(id ORDER BY position, id) FROM curriculum_topiccompetency WHERE topic_id = $3), '{}')::bigint[]`,
+		c.class, UsualRules, topicID).Scan(&rules, &topic, &outcomes); err != nil {
+		return squadRef{}, fmt.Errorf("read the squad's rules and topic: %w", err)
+	}
+	squad := NewSquad{Class: c.class, Topic: topicID, Outcomes: outcomes, Learners: learners, Settings: Settings{
+		Name: name, Objective: "Every learner can work on " + topic + " alone.", Max: most,
+		Starts: time.Now().In(eastAfrica).Format(time.DateOnly), Rules: rules, GroupWork: true}.trimmed()}
+	if why := squad.problem(); why != "" {
+		return squadRef{}, invalid(why)
+	}
+	return makeIn(ctx, tx, c, teacher, squad)
+}
+
+// Group puts learners together on a topic of a class this teacher teaches, in the caller's transaction: in the class's
+// running squad of that name, or in a new one.
+func Group(ctx context.Context, tx pgx.Tx, teacher, class, topic int64, name string, learners []int64) error {
+	c, err := classTaughtBy(ctx, tx, class, teacher)
+	if err != nil {
+		return err
+	}
+	var running int64
+	err = tx.QueryRow(ctx, `SELECT id FROM study_squads WHERE class_id = $1 AND ended_at IS NULL AND lower(name) = lower($2)`,
+		class, strings.Join(strings.Fields(name), " ")).Scan(&running)
+	if errors.Is(err, pgx.ErrNoRows) {
+		_, err = shareOut(ctx, tx, c, teacher, topic, name, max(len(learners), squadMax), learners)
+		return err
+	}
+	if err != nil {
+		return fmt.Errorf("find the squad: %w", err)
+	}
+	sq, _, err := teachersSquad(ctx, tx, running, teacher)
+	if err != nil {
+		return err
+	}
+	return joinSquad(ctx, tx, sq, teacher, learners)
+}
+
+// Refused is the status and the teacher's words of a squad that couldn't be made; ok is false for any other failure.
+func Refused(err error) (status int, why string, ok bool) {
+	var r refused
+	switch {
+	case errors.As(err, &r):
+		return r.status, r.why, true
+	case errors.Is(err, errNoSubject):
+		return http.StatusConflict, "This class has no subject yet, so it can't have a support group.", true
+	case errors.Is(err, errNotInClass):
+		return http.StatusBadRequest, "One or more students are not in this class.", true
+	case errors.Is(err, errNotFound):
+		return http.StatusNotFound, "Not found.", true
+	}
+	return 0, "", false
 }

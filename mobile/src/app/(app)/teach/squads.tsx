@@ -11,15 +11,17 @@ import { mockData } from '@/lib/mock';
 type Sample = NonNullable<ReturnType<typeof mockData>>;
 
 /** The design build draws the sample: the Senior 1 East Mathematics squads of Edwin's mockups. */
-function DesignSquads({ sample, tab, squad }: { sample: Sample; tab?: string; squad?: string }) {
+function DesignSquads({ sample, tab, squad, plan }: { sample: Sample; tab?: string; squad?: string; plan?: string }) {
   const { view, actions } = useSampleSquads(sample.teacher.studySquads, squad ?? null);
-  return <SquadsPage key={tab} view={view} actions={actions} startTab={tabOf(tab)} startRoomTab={roomTabOf(tab)} />;
+  return <SquadsPage key={tab} view={view} actions={actions} startTab={tabOf(tab)} startRoomTab={roomTabOf(tab)} plan={plan ?? null} />;
 }
+
+const idOf = (raw: string | undefined): number | null => (/^\d+$/.test(raw ?? '') ? Number(raw) : null);
 
 /** Study Squads, to Edwin's design of 24 December 2026. A real build reads the Go API, and does not serve it until its screens are approved (lib/unbuilt.ts). */
 export default function StudySquadsScreen() {
   const mock = useMemo(() => mockData(), []);
-  const { tab, squad } = useLocalSearchParams<{ tab?: string; squad?: string }>();
-  if (mock) return <DesignSquads sample={mock} tab={tab} squad={squad} />;
-  return <LiveSquads squad={/^\d+$/.test(squad ?? '') ? Number(squad) : null} tab={tab} />;
+  const { tab, squad, plan } = useLocalSearchParams<{ tab?: string; squad?: string; plan?: string }>();
+  if (mock) return <DesignSquads sample={mock} tab={tab} squad={squad} plan={plan} />;
+  return <LiveSquads squad={idOf(squad)} tab={tab} plan={idOf(plan)} />;
 }

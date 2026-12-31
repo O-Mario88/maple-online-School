@@ -27,6 +27,9 @@ export interface PageQuery {
   subject?: number;
 }
 
+/** Added to what a save says when a changed mark took the class’s approvals back. */
+export const REOPENED = ' The approvals for this class are needed again.';
+
 /** Which marks an action is about: a class's subject in a term. */
 export interface Where {
   term: number;
@@ -34,10 +37,17 @@ export interface Where {
   subject: number;
 }
 
+/** The card's new edition, and the learner's place in class before and after. */
+export type Corrected = components['schemas']['ReportCardCorrected'];
+
 export interface ReportCardsActions {
-  saveMark: (where: Where, mark: { student: number; mark: number; comment?: string }) => Promise<Answer<unknown>>;
-  moderate: (where: Where, change: { student: number; mark: number; reason: string }) => Promise<Answer<unknown>>;
-  importCsv: (where: Where, csv: string) => Promise<Answer<{ saved: number }>>;
+  saveMark: (where: Where, mark: { student: number; mark: number; comment?: string }) => Promise<Answer<{ reopened: boolean }>>;
+  moderate: (where: Where, change: { student: number; mark: number; reason: string }) => Promise<Answer<{ reopened: boolean }>>;
+  /** What a corrected mark would do to the published card, before it is published. */
+  previewCorrection: (where: Where, change: { student: number; mark: number }) => Promise<Answer<Corrected>>;
+  /** Changes a mark on a published card, which Maple signs again as its next edition. */
+  correct: (where: Where, change: { student: number; mark: number; reason: string }) => Promise<Answer<Corrected>>;
+  importCsv: (where: Where, csv: string) => Promise<Answer<{ saved: number; reopened: boolean }>>;
   exportCsv: (where: Where) => Promise<Answer<string>>;
   signOff: (where: { term: number; class: number }, step: Step) => Promise<Answer<unknown>>;
   publish: (where: { term: number; class: number }) => Promise<Answer<{ published: number }>>;
@@ -88,6 +98,8 @@ export function useReportCardsActions(school: number): ReportCardsActions {
     return {
       saveMark: (where, mark) => done(api.PUT('/api/v1/schools/{school}/report-cards/marks/', { params: { path }, body: { ...where, marks: [mark] } })),
       moderate: (where, change) => done(api.POST('/api/v1/schools/{school}/report-cards/moderations/', { params: { path }, body: { ...where, ...change } })),
+      previewCorrection: (where, change) => done(api.POST('/api/v1/schools/{school}/report-cards/corrections/', { params: { path }, body: { ...where, ...change, preview: true } }), false),
+      correct: (where, change) => done(api.POST('/api/v1/schools/{school}/report-cards/corrections/', { params: { path }, body: { ...where, ...change } })),
       importCsv: (where, csv) => done(api.POST('/api/v1/schools/{school}/report-cards/marks/import/', { params: { path }, body: { ...where, csv } })),
       exportCsv: (where) => done<string>(api.GET('/api/v1/schools/{school}/report-cards/marks.csv', { params: { path, query: where }, parseAs: 'text' }) as never, false),
       signOff: (where, step) => done(api.POST('/api/v1/schools/{school}/report-cards/signoffs/', { params: { path }, body: { ...where, step } })),

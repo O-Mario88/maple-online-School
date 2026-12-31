@@ -236,6 +236,7 @@ export const s = StyleSheet.create({
   },
   tableControls: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
     paddingVertical: 6,
@@ -490,6 +491,14 @@ export const s = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '800',
     color: INK,
+  },
+  noRecording: {
+    backgroundColor: Maple.blueSoft,
+    borderRadius: 9,
+    padding: 12,
+    fontSize: 11.5,
+    lineHeight: 17,
+    color: BODY,
   },
   videoBox: {
     height: 126,

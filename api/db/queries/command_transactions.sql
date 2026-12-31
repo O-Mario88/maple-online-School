@@ -47,9 +47,11 @@ SELECT * FROM maple_payments WHERE gateway = @gateway AND gateway_ref = @gateway
 -- name: AddMaplePayment :one
 -- A payment recorded on the page (money received outside the gateways) or confirmed by a provider.
 INSERT INTO maple_payments (reference, at, customer, customer_kind, customer_ref, email, photo_key, type, provider, gateway,
-                            gateway_ref, method, phone, amount_ugx, status, settled, subscription_id, recorded_by)
+                            gateway_ref, method, phone, amount_ugx, status, settled, subscription_id, recorded_by,
+                            charged_currency, charged_minor)
 VALUES (@reference, @at, @customer, @customer_kind, @customer_ref, @email, @photo_key, @type, @provider, @gateway,
-        sqlc.narg(gateway_ref), @method, @phone, @amount_ugx, @status, @settled, sqlc.narg(subscription_id), sqlc.narg(recorded_by))
+        sqlc.narg(gateway_ref), @method, @phone, @amount_ugx, @status, @settled, sqlc.narg(subscription_id), sqlc.narg(recorded_by),
+        COALESCE(sqlc.narg(charged_currency)::text, 'UGX'), sqlc.narg(charged_minor))
 ON CONFLICT (reference) DO NOTHING
 RETURNING id;
 

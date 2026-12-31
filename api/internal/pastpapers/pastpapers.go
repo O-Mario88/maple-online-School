@@ -53,6 +53,10 @@ func (s *PostgresStore) Page(ctx context.Context, board, subject string, year in
 	if err != nil {
 		return Page{}, err
 	}
+	if row.PaperLabel == "sample" {
+		// Its name reads as an examining body's paper, so the page says it is not one.
+		words.Sub = "A sample paper for practice. Not an official examination paper."
+	}
 	return Page{Paper: paper, Sub: words.Sub, HeroURL: assetURL(words.Photo), Benefits: orEmpty(words.Benefits)}, nil
 }
 

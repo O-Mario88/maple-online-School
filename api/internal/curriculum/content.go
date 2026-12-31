@@ -265,9 +265,11 @@ type ContentQueue struct {
 }
 
 type ContentQueueSubject struct {
-	ID   int64        `json:"id"`
-	Name string       `json:"name"`
-	Gaps []ContentGap `json:"gaps"`
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+	// Topics is how many the curriculum has for the class; with none recorded there is nothing to find gaps in.
+	Topics int          `json:"topics"`
+	Gaps   []ContentGap `json:"gaps"`
 }
 
 // ContentGap is a topic's kind that needs work, with the outcomes it leaves uncovered and the task working on it.

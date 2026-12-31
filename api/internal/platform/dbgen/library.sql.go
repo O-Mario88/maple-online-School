@@ -128,6 +128,31 @@ func (q *Queries) AddLibraryNote(ctx context.Context, arg AddLibraryNoteParams) 
 	return i, err
 }
 
+const addPageTime = `-- name: AddPageTime :exec
+INSERT INTO library_page_reads (student_id, item_id, edition, page, seconds)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (student_id, item_id, edition, page) DO UPDATE SET seconds = library_page_reads.seconds + EXCLUDED.seconds
+`
+
+type AddPageTimeParams struct {
+	StudentID int64
+	ItemID    pgtype.UUID
+	Edition   string
+	Page      int32
+	Seconds   int32
+}
+
+func (q *Queries) AddPageTime(ctx context.Context, arg AddPageTimeParams) error {
+	_, err := q.db.Exec(ctx, addPageTime,
+		arg.StudentID,
+		arg.ItemID,
+		arg.Edition,
+		arg.Page,
+		arg.Seconds,
+	)
+	return err
+}
+
 const archiveLibraryItem = `-- name: ArchiveLibraryItem :exec
 UPDATE resources_contentitem SET archived_at = now(), publication_status = 'archived', updated_at = now()
 WHERE id = $1
@@ -178,7 +203,12 @@ func (q *Queries) AssignItemToClass(ctx context.Context, arg AssignItemToClassPa
 }
 
 const assignedReading = `-- name: AssignedReading :many
-SELECT a.id, a.student_id, a.assignment_type, a.note, a.due_date, a.target_class_id,
+SELECT a.id, a.student_id, a.note, a.due_date, a.target_class_id,
+       -- Reading set as study is as required as the teacher made that study.
+       (a.assignment_type = 'required' OR EXISTS (
+           SELECT 1 FROM study_recommendation_recipients sr JOIN study_recommendations st ON st.id = sr.recommendation_id
+           WHERE sr.learner_id = a.student_id AND st.content_item_id = a.content_item_id AND st.status = 'active' AND st.required
+             AND sr.state <> 'removed'))::boolean AS required,
        i.id AS item_id, i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file,
        COALESCE(e.completion_percentage, 0)::numeric AS completion, COALESCE(e.is_completed, false)::boolean AS is_completed
 FROM resources_contentassignment a
@@ -189,19 +219,19 @@ ORDER BY COALESCE(e.is_completed, false), a.due_date NULLS LAST, i.title
 `
 
 type AssignedReadingRow struct {
-	ID             pgtype.UUID
-	StudentID      int64
-	AssignmentType string
-	Note           string
-	DueDate        pgtype.Timestamptz
-	TargetClassID  pgtype.Int8
-	ItemID         pgtype.UUID
-	Title          string
-	ContentType    string
-	ExternalUrl    string
-	HasFile        bool
-	Completion     pgtype.Numeric
-	IsCompleted    bool
+	ID            pgtype.UUID
+	StudentID     int64
+	Note          string
+	DueDate       pgtype.Timestamptz
+	TargetClassID pgtype.Int8
+	Required      bool
+	ItemID        pgtype.UUID
+	Title         string
+	ContentType   string
+	ExternalUrl   string
+	HasFile       bool
+	Completion    pgtype.Numeric
+	IsCompleted   bool
 }
 
 // Active reading assigned to these learners, with each one's progress.
@@ -217,10 +247,10 @@ func (q *Queries) AssignedReading(ctx context.Context, learnerIds []int64) ([]As
 		if err := rows.Scan(
 			&i.ID,
 			&i.StudentID,
-			&i.AssignmentType,
 			&i.Note,
 			&i.DueDate,
 			&i.TargetClassID,
+			&i.Required,
 			&i.ItemID,
 			&i.Title,
 			&i.ContentType,
@@ -239,11 +269,30 @@ func (q *Queries) AssignedReading(ctx context.Context, learnerIds []int64) ([]As
 	return items, nil
 }
 
+const bookFile = `-- name: BookFile :one
+SELECT storage_key, sha256, page_count FROM library_files WHERE item_id = $1 AND content_type = 'application/pdf'
+`
+
+type BookFileRow struct {
+	StorageKey string
+	Sha256     string
+	PageCount  pgtype.Int4
+}
+
+// The PDF an item opens, with its pages once they were counted.
+func (q *Queries) BookFile(ctx context.Context, itemID pgtype.UUID) (BookFileRow, error) {
+	row := q.db.QueryRow(ctx, bookFile, itemID)
+	var i BookFileRow
+	err := row.Scan(&i.StorageKey, &i.Sha256, &i.PageCount)
+	return i, err
+}
+
 const classReadingList = `-- name: ClassReadingList :many
 SELECT i.id, i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file,
        min(a.due_date)::timestamptz AS due_date, COALESCE(bool_or(a.assignment_type = 'required'), false)::boolean AS required,
        count(DISTINCT a.student_id) AS assigned,
-       count(DISTINCT e.student_id) FILTER (WHERE e.is_completed) AS completed
+       count(DISTINCT e.student_id) FILTER (WHERE e.is_completed) AS completed,
+       count(DISTINCT e.student_id) FILTER (WHERE e.is_completed AND e.completion_basis = 'said') AS said
 FROM resources_contentvisibilityrule r
 JOIN resources_contentitem i ON i.id = r.content_item_id AND i.archived_at IS NULL
 LEFT JOIN resources_contentassignment a ON a.content_item_id = i.id AND a.target_class_id = r.target_class_id AND a.is_active
@@ -263,6 +312,7 @@ type ClassReadingListRow struct {
 	Required    bool
 	Assigned    int64
 	Completed   int64
+	Said        int64
 }
 
 // Items shared with a class, with how many of its students have finished.
@@ -285,6 +335,7 @@ func (q *Queries) ClassReadingList(ctx context.Context, targetClassID pgtype.Int
 			&i.Required,
 			&i.Assigned,
 			&i.Completed,
+			&i.Said,
 		); err != nil {
 			return nil, err
 		}
@@ -308,7 +359,13 @@ WHERE e.student_id = $1 AND NOT e.is_completed AND i.archived_at IS NULL AND i.c
              OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY($2::bigint[]))
              OR (i.visibility_scope = 'class' AND EXISTS (
                    SELECT 1 FROM resources_contentvisibilityrule r
-                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY($3::bigint[]))))))
+                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY($3::bigint[])))
+             -- A teacher's own book opens for the learner they set it for, on the terms it opens under (GetLibraryItem).
+             OR EXISTS (SELECT 1 FROM study_recommendation_recipients sr
+                        JOIN study_recommendations st ON st.id = sr.recommendation_id AND st.status = 'active'
+                        JOIN classes_class sc ON sc.teacher_id = st.author_id
+                        JOIN classes_classenrollment se ON se.enrolled_class_id = sc.id AND se.student_id = sr.learner_id AND se.status = 'active'
+                        WHERE st.content_item_id = i.id AND sr.learner_id = $1 AND sr.state <> 'removed'))))
 ORDER BY e.last_accessed DESC NULLS LAST
 LIMIT 20
 `
@@ -424,6 +481,78 @@ func (q *Queries) CountLibraryItems(ctx context.Context, arg CountLibraryItemsPa
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const countLibrarySubjects = `-- name: CountLibrarySubjects :many
+SELECT i.class_level_id::bigint AS level_id, i.subject_id::bigint AS subject_id, i.content_type, count(*) AS items
+FROM (SELECT DISTINCT unnest($1::bigint[]) AS level_id, unnest($2::bigint[]) AS subject_id) place
+JOIN resources_contentitem i ON i.class_level_id = place.level_id AND i.subject_id = place.subject_id
+WHERE (i.uploaded_by_id = $3
+       OR i.owner_institution_id = ANY($4::bigint[])
+       OR ($5::boolean AND i.visibility_scope = 'global')
+       OR (i.publication_status = 'published' AND (
+             i.visibility_scope = 'global'
+             OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY($6::bigint[]))
+             OR (i.visibility_scope = 'class' AND EXISTS (
+                   SELECT 1 FROM resources_contentvisibilityrule r
+                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY($7::bigint[]))))))
+  AND i.archived_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM library_files nf WHERE nf.item_id = i.id AND nf.content_type <> 'application/pdf')
+  AND ($8::boolean OR i.content_type <> 'teacher_guide')
+GROUP BY 1, 2, 3
+`
+
+type CountLibrarySubjectsParams struct {
+	LevelIds      []int64
+	SubjectIds    []int64
+	ViewerID      int64
+	LeaderSchools []int64
+	IsAdmin       bool
+	MemberSchools []int64
+	ClassIds      []int64
+	SeesGuides    bool
+}
+
+type CountLibrarySubjectsRow struct {
+	LevelID     int64
+	SubjectID   int64
+	ContentType string
+	Items       int64
+}
+
+// What the viewer may see in each subject of a class level, by content type: the same rules as the list.
+func (q *Queries) CountLibrarySubjects(ctx context.Context, arg CountLibrarySubjectsParams) ([]CountLibrarySubjectsRow, error) {
+	rows, err := q.db.Query(ctx, countLibrarySubjects,
+		arg.LevelIds,
+		arg.SubjectIds,
+		arg.ViewerID,
+		arg.LeaderSchools,
+		arg.IsAdmin,
+		arg.MemberSchools,
+		arg.ClassIds,
+		arg.SeesGuides,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountLibrarySubjectsRow{}
+	for rows.Next() {
+		var i CountLibrarySubjectsRow
+		if err := rows.Scan(
+			&i.LevelID,
+			&i.SubjectID,
+			&i.ContentType,
+			&i.Items,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const createLibraryItem = `-- name: CreateLibraryItem :one
@@ -618,6 +747,7 @@ const editLibraryNote = `-- name: EditLibraryNote :one
 UPDATE library_notes n SET body = $1, updated_at = now()
 FROM resources_contentitem i
 WHERE n.id = $2 AND n.user_id = $3 AND i.id = n.item_id AND i.archived_at IS NULL
+  AND ($4::text IS NULL OR n.body = $4::text)
 RETURNING n.id, n.page, n.body, n.created_at, n.updated_at
 `
 
@@ -625,6 +755,7 @@ type EditLibraryNoteParams struct {
 	Body   string
 	ID     pgtype.UUID
 	UserID int64
+	Was    pgtype.Text
 }
 
 type EditLibraryNoteRow struct {
@@ -635,9 +766,14 @@ type EditLibraryNoteRow struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
-// A person's own note with new words, in a book still in the library.
+// A person's own note with new words, in a book still in the library; none when it no longer says what they opened.
 func (q *Queries) EditLibraryNote(ctx context.Context, arg EditLibraryNoteParams) (EditLibraryNoteRow, error) {
-	row := q.db.QueryRow(ctx, editLibraryNote, arg.Body, arg.ID, arg.UserID)
+	row := q.db.QueryRow(ctx, editLibraryNote,
+		arg.Body,
+		arg.ID,
+		arg.UserID,
+		arg.Was,
+	)
 	var i EditLibraryNoteRow
 	err := row.Scan(
 		&i.ID,
@@ -673,7 +809,13 @@ WHERE i.id = $1 AND i.archived_at IS NULL
              OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY($6::bigint[]))
              OR (i.visibility_scope = 'class' AND EXISTS (
                    SELECT 1 FROM resources_contentvisibilityrule r
-                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY($7::bigint[]))))))
+                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY($7::bigint[])))
+             -- Study a teacher set for this learner opens for them while it stands and that teacher still teaches them.
+             OR EXISTS (SELECT 1 FROM study_recommendation_recipients sr
+                        JOIN study_recommendations st ON st.id = sr.recommendation_id AND st.status = 'active'
+                        JOIN classes_class sc ON sc.teacher_id = st.author_id
+                        JOIN classes_classenrollment se ON se.enrolled_class_id = sc.id AND se.student_id = sr.learner_id AND se.status = 'active'
+                        WHERE st.content_item_id = i.id AND sr.learner_id = $3 AND sr.state <> 'removed'))))
 `
 
 type GetLibraryItemParams struct {
@@ -761,7 +903,7 @@ func (q *Queries) GetLibraryItem(ctx context.Context, arg GetLibraryItemParams) 
 
 const learnerItemProgress = `-- name: LearnerItemProgress :one
 SELECT view_count, active_time_seconds, completion_percentage, last_position, is_completed, status,
-       first_accessed, last_accessed, completed_at
+       first_accessed, last_accessed, completed_at, completion_basis
 FROM resources_contentengagement
 WHERE student_id = $1 AND content_item_id = $2
 `
@@ -781,6 +923,7 @@ type LearnerItemProgressRow struct {
 	FirstAccessed        pgtype.Timestamptz
 	LastAccessed         pgtype.Timestamptz
 	CompletedAt          pgtype.Timestamptz
+	CompletionBasis      string
 }
 
 // One learner's progress on one item; no row when they never opened it.
@@ -797,6 +940,7 @@ func (q *Queries) LearnerItemProgress(ctx context.Context, arg LearnerItemProgre
 		&i.FirstAccessed,
 		&i.LastAccessed,
 		&i.CompletedAt,
+		&i.CompletionBasis,
 	)
 	return i, err
 }
@@ -884,6 +1028,37 @@ func (q *Queries) LibraryFile(ctx context.Context, itemID pgtype.UUID) (LibraryF
 	return i, err
 }
 
+const libraryFileVersion = `-- name: LibraryFileVersion :one
+SELECT f.content_type, f.size_bytes, f.sha256, f.storage_key
+FROM library_file_versions f JOIN resources_contentitem i ON i.id = f.item_id AND i.archived_at IS NULL
+WHERE f.item_id = $1 AND f.version = $2
+`
+
+type LibraryFileVersionParams struct {
+	ItemID  pgtype.UUID
+	Version int32
+}
+
+type LibraryFileVersionRow struct {
+	ContentType string
+	SizeBytes   int32
+	Sha256      string
+	StorageKey  string
+}
+
+// An earlier version of an item's file, kept for work that still opens it.
+func (q *Queries) LibraryFileVersion(ctx context.Context, arg LibraryFileVersionParams) (LibraryFileVersionRow, error) {
+	row := q.db.QueryRow(ctx, libraryFileVersion, arg.ItemID, arg.Version)
+	var i LibraryFileVersionRow
+	err := row.Scan(
+		&i.ContentType,
+		&i.SizeBytes,
+		&i.Sha256,
+		&i.StorageKey,
+	)
+	return i, err
+}
+
 const libraryHighlights = `-- name: LibraryHighlights :many
 SELECT id, page, quote, color, rects, created_at FROM library_highlights
 WHERE user_id = $1 AND item_id = $2
@@ -932,6 +1107,24 @@ func (q *Queries) LibraryHighlights(ctx context.Context, arg LibraryHighlightsPa
 		return nil, err
 	}
 	return items, nil
+}
+
+const libraryNoteBody = `-- name: LibraryNoteBody :one
+SELECT n.body FROM library_notes n JOIN resources_contentitem i ON i.id = n.item_id
+WHERE n.id = $1 AND n.user_id = $2 AND i.archived_at IS NULL
+`
+
+type LibraryNoteBodyParams struct {
+	ID     pgtype.UUID
+	UserID int64
+}
+
+// What a person's own note says now, in a book still in the library.
+func (q *Queries) LibraryNoteBody(ctx context.Context, arg LibraryNoteBodyParams) (string, error) {
+	row := q.db.QueryRow(ctx, libraryNoteBody, arg.ID, arg.UserID)
+	var body string
+	err := row.Scan(&body)
+	return body, err
 }
 
 const libraryNotes = `-- name: LibraryNotes :many
@@ -1134,6 +1327,34 @@ func (q *Queries) ListLibraryItems(ctx context.Context, arg ListLibraryItemsPara
 	return items, nil
 }
 
+const lockProgress = `-- name: LockProgress :one
+
+SELECT last_position, is_completed, GREATEST(EXTRACT(EPOCH FROM now() - COALESCE(last_accessed, now())), 0)::float8 AS seconds
+FROM resources_contentengagement
+WHERE student_id = $1 AND content_item_id = $2
+FOR UPDATE
+`
+
+type LockProgressParams struct {
+	StudentID int64
+	ItemID    pgtype.UUID
+}
+
+type LockProgressRow struct {
+	LastPosition int32
+	IsCompleted  bool
+	Seconds      float64
+}
+
+// ---- progress (playbook: "Continue Reading/Watching") ---------------------------
+// Where the learner was on the item, and the seconds since, for the reading the next report ends.
+func (q *Queries) LockProgress(ctx context.Context, arg LockProgressParams) (LockProgressRow, error) {
+	row := q.db.QueryRow(ctx, lockProgress, arg.StudentID, arg.ItemID)
+	var i LockProgressRow
+	err := row.Scan(&i.LastPosition, &i.IsCompleted, &i.Seconds)
+	return i, err
+}
+
 const logLibraryChange = `-- name: LogLibraryChange :exec
 INSERT INTO resources_contentauditlog (id, action, old_value, new_value, notes, timestamp, content_item_id, performed_by_id)
 VALUES (gen_random_uuid(), $1, $2, $3, $4, now(),
@@ -1199,6 +1420,31 @@ func (q *Queries) MemberSchoolIDs(ctx context.Context, userID int64) ([]int64, e
 	return items, nil
 }
 
+const pagesRead = `-- name: PagesRead :one
+SELECT count(*)::int FROM library_page_reads
+WHERE student_id = $1 AND item_id = $2 AND edition = $3 AND seconds >= $4::int
+`
+
+type PagesReadParams struct {
+	StudentID int64
+	ItemID    pgtype.UUID
+	Edition   string
+	Least     int32
+}
+
+// The pages of one edition a learner stayed on long enough to have read.
+func (q *Queries) PagesRead(ctx context.Context, arg PagesReadParams) (int32, error) {
+	row := q.db.QueryRow(ctx, pagesRead,
+		arg.StudentID,
+		arg.ItemID,
+		arg.Edition,
+		arg.Least,
+	)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const promoteItemToClass = `-- name: PromoteItemToClass :exec
 UPDATE resources_contentitem SET visibility_scope = 'class', updated_at = now()
 WHERE id = $1 AND visibility_scope = 'private'
@@ -1212,10 +1458,11 @@ func (q *Queries) PromoteItemToClass(ctx context.Context, id pgtype.UUID) error 
 
 const saveLibraryFile = `-- name: SaveLibraryFile :exec
 
-INSERT INTO library_files (item_id, content_type, size_bytes, sha256, storage_key, uploaded_by)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO library_files (item_id, content_type, size_bytes, sha256, storage_key, uploaded_by, page_count)
+VALUES ($1, $2, $3, $4, $5, $6, $7::int)
 ON CONFLICT (item_id) DO UPDATE SET content_type = EXCLUDED.content_type, size_bytes = EXCLUDED.size_bytes,
-    sha256 = EXCLUDED.sha256, storage_key = EXCLUDED.storage_key, uploaded_by = EXCLUDED.uploaded_by, created_at = now()
+    sha256 = EXCLUDED.sha256, storage_key = EXCLUDED.storage_key, uploaded_by = EXCLUDED.uploaded_by, created_at = now(),
+    page_count = EXCLUDED.page_count
 `
 
 type SaveLibraryFileParams struct {
@@ -1225,6 +1472,7 @@ type SaveLibraryFileParams struct {
 	Sha256      string
 	StorageKey  string
 	UploadedBy  int64
+	PageCount   int32
 }
 
 // ---- files Maple holds ------------------------------------------------------------
@@ -1237,22 +1485,23 @@ func (q *Queries) SaveLibraryFile(ctx context.Context, arg SaveLibraryFileParams
 		arg.Sha256,
 		arg.StorageKey,
 		arg.UploadedBy,
+		arg.PageCount,
 	)
 	return err
 }
 
 const saveProgress = `-- name: SaveProgress :one
-
 INSERT INTO resources_contentengagement (
     id, view_count, active_time_seconds, completion_percentage, last_position, is_completed,
-    first_accessed, last_accessed, content_item_id, student_id, completed_at, status)
+    first_accessed, last_accessed, content_item_id, student_id, completed_at, status, completion_basis)
 VALUES (
     gen_random_uuid(), 1, $1, $2, $3,
     $2::numeric >= 95, now(), now(), $4, $5,
     CASE WHEN $2::numeric >= 95 THEN now() END,
-    CASE WHEN $2::numeric >= 95 THEN 'completed' WHEN $2::numeric > 0 THEN 'in_progress' ELSE 'started' END)
+    CASE WHEN $2::numeric >= 95 THEN 'completed' WHEN $2::numeric > 0 THEN 'in_progress' ELSE 'started' END,
+    CASE WHEN $2::numeric >= 95 THEN $6::text ELSE '' END)
 ON CONFLICT (student_id, content_item_id) DO UPDATE SET
-    view_count = resources_contentengagement.view_count + CASE WHEN $6::boolean THEN 1 ELSE 0 END,
+    view_count = resources_contentengagement.view_count + CASE WHEN $7::boolean THEN 1 ELSE 0 END,
     active_time_seconds = resources_contentengagement.active_time_seconds + EXCLUDED.active_time_seconds,
     completion_percentage = GREATEST(resources_contentengagement.completion_percentage, EXCLUDED.completion_percentage),
     last_position = EXCLUDED.last_position,
@@ -1261,9 +1510,12 @@ ON CONFLICT (student_id, content_item_id) DO UPDATE SET
     completed_at = COALESCE(resources_contentengagement.completed_at, EXCLUDED.completed_at),
     status = CASE WHEN resources_contentengagement.is_completed OR EXCLUDED.is_completed THEN 'completed'
                   WHEN GREATEST(resources_contentengagement.completion_percentage, EXCLUDED.completion_percentage) > 0 THEN 'in_progress'
-                  ELSE 'started' END
+                  ELSE 'started' END,
+    completion_basis = CASE WHEN resources_contentengagement.completion_basis = 'pages' THEN 'pages'
+                            WHEN EXCLUDED.is_completed THEN EXCLUDED.completion_basis
+                            ELSE resources_contentengagement.completion_basis END
 RETURNING view_count, active_time_seconds, completion_percentage, last_position, is_completed, status,
-          first_accessed, last_accessed, completed_at
+          first_accessed, last_accessed, completed_at, completion_basis
 `
 
 type SaveProgressParams struct {
@@ -1272,6 +1524,7 @@ type SaveProgressParams struct {
 	Position      int32
 	ItemID        pgtype.UUID
 	StudentID     int64
+	Basis         string
 	NewVisit      bool
 }
 
@@ -1285,11 +1538,11 @@ type SaveProgressRow struct {
 	FirstAccessed        pgtype.Timestamptz
 	LastAccessed         pgtype.Timestamptz
 	CompletedAt          pgtype.Timestamptz
+	CompletionBasis      string
 }
 
-// ---- progress (playbook: "Continue Reading/Watching") ---------------------------
 // One row per student per item. Completion never goes backwards, and an
-// item counts as finished at 95%.
+// item counts as finished at 95%. basis is what finishing it rests on.
 func (q *Queries) SaveProgress(ctx context.Context, arg SaveProgressParams) (SaveProgressRow, error) {
 	row := q.db.QueryRow(ctx, saveProgress,
 		arg.ActiveSeconds,
@@ -1297,6 +1550,7 @@ func (q *Queries) SaveProgress(ctx context.Context, arg SaveProgressParams) (Sav
 		arg.Position,
 		arg.ItemID,
 		arg.StudentID,
+		arg.Basis,
 		arg.NewVisit,
 	)
 	var i SaveProgressRow
@@ -1310,8 +1564,25 @@ func (q *Queries) SaveProgress(ctx context.Context, arg SaveProgressParams) (Sav
 		&i.FirstAccessed,
 		&i.LastAccessed,
 		&i.CompletedAt,
+		&i.CompletionBasis,
 	)
 	return i, err
+}
+
+const setBookPages = `-- name: SetBookPages :exec
+UPDATE library_files SET page_count = $1::int WHERE item_id = $2 AND sha256 = $3
+`
+
+type SetBookPagesParams struct {
+	Pages   int32
+	ItemID  pgtype.UUID
+	Edition string
+}
+
+// The pages counted in one edition of an item's file.
+func (q *Queries) SetBookPages(ctx context.Context, arg SetBookPagesParams) error {
+	_, err := q.db.Exec(ctx, setBookPages, arg.Pages, arg.ItemID, arg.Edition)
+	return err
 }
 
 const shareItemWithClass = `-- name: ShareItemWithClass :exec

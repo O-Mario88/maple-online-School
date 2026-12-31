@@ -99,7 +99,7 @@ export function ProjectAssessment({ page, p, onClose }: { page: Page; p: Project
           </View>
         </>
       ) : (
-        <Text style={styles.empty}>{p.status === 'upcoming' ? 'Not assessed yet. Your teacher scores RACE when you submit.' : 'Your teacher will score RACE when you submit this project.'}</Text>
+        <Text style={styles.empty}>{p.work ? (p.status === 'completed' ? 'Your teacher has marked this project. Open your work to read what they wrote.' : 'Your teacher marks this project against its own criteria once you hand it in.') : p.status === 'upcoming' ? 'Not assessed yet. Your teacher scores RACE when you submit.' : 'Your teacher will score RACE when you submit this project.'}</Text>
       )}
       {c ? (
         <>

@@ -60,7 +60,7 @@ function Form({ ask, onClose }: { ask: FormAsk; onClose: () => void }) {
               <Icon name="close" size={22} color={NAVY} />
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
             {ask.body ? <Text style={styles.body}>{ask.body}</Text> : null}
             {ask.fields.map((f) => (
               <View key={f.key} style={styles.field}>

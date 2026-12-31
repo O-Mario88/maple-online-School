@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/pdfdoc"
 )
 
 const familyPath = "/api/v1/family/report-cards/"
@@ -38,7 +39,7 @@ func (h *Handler) familyPDF(w http.ResponseWriter, r *http.Request) {
 		answer(w, "family card", err)
 		return
 	}
-	writePDF(w, c)
+	writePDF(w, c, h.appURL)
 }
 
 // issuedCard is a published card as the school issued it, whatever class the learner is in now.
@@ -48,7 +49,7 @@ func (h *Handler) issuedCard(ctx context.Context, tx pgx.Tx, id, reader int64) (
 	var position, size, class *int64
 	err := tx.QueryRow(ctx, `
 		SELECT r.student_id, u.full_name, COALESCE(sp.student_id_number, ''), i.name, COALESCE(`+cardClass+`, ''), t.name,
-		       c.id, t.id, i.id, extract(year FROM t.start_date)::int, r.overall_score::float8, COALESCE(r.overall_grade_letter, ''),
+		       c.id, t.id, i.id, `+TermYear+`, r.overall_score::float8, COALESCE(r.overall_grade_letter, ''),
 		       r.position, r.class_size
 		FROM grading_reportcard r
 		JOIN accounts_user u ON u.id = r.student_id
@@ -80,7 +81,7 @@ func (h *Handler) issuedCard(ctx context.Context, tx pgx.Tx, id, reader int64) (
 	if class != nil {
 		c.ClassID = *class
 	}
-	if c.Subjects, err = issuedSubjects(ctx, tx, c.Student, c.TermID, c.ClassID); err != nil {
+	if c.Subjects, err = issuedSubjects(ctx, tx, c.Student, c.TermID); err != nil {
 		return cardJSON{}, err
 	}
 	out := c.json()
@@ -90,8 +91,36 @@ func (h *Handler) issuedCard(ctx context.Context, tx pgx.Tx, id, reader int64) (
 	return out, h.signers(ctx, tx, &out, c.SchoolID, c.ClassID, c.TermID)
 }
 
-// issuedSubjects are the learner's marks for the term, in the class the card is for.
-func issuedSubjects(ctx context.Context, tx pgx.Tx, student, term, class int64) ([]cardSubject, error) {
+// PublishedCard is a card the school has published, ready to add to a document.
+type PublishedCard struct{ card cardJSON }
+
+// Draw writes the card from the document's current line down; app is the address its QR code opens.
+func (c PublishedCard) Draw(p *pdfdoc.Pages, app string) { drawCard(p, c.card, app) }
+
+// Published is every card a school has published for a learner, the oldest term first, as it was issued.
+func Published(ctx context.Context, tx pgx.Tx, school, learner int64) ([]PublishedCard, error) {
+	rows, err := tx.Query(ctx, `SELECT r.id FROM grading_reportcard r JOIN scheduling_academicterm t ON t.id = r.term_id
+		WHERE r.institution_id = $1 AND r.student_id = $2 AND r.is_published ORDER BY t.start_date, r.id`, school, learner)
+	if err != nil {
+		return nil, fmt.Errorf("the learner's cards: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return nil, fmt.Errorf("the learner's cards: %w", err)
+	}
+	out := make([]PublishedCard, 0, len(ids))
+	for _, id := range ids {
+		c, err := (&Handler{}).issuedCard(ctx, tx, id, learner)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, PublishedCard{c})
+	}
+	return out, nil
+}
+
+// issuedSubjects are the learner's marks for the term in every subject.
+func issuedSubjects(ctx context.Context, tx pgx.Tx, student, term int64) ([]cardSubject, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT COALESCE(sj.name, NULLIF(isub.custom_name, ''), cs.name, c.title), g.total_score::float8, COALESCE(g.grade_letter, ''),
 		       COALESCE(g.teacher_remarks, '')
@@ -100,8 +129,8 @@ func issuedSubjects(ctx context.Context, tx pgx.Tx, student, term, class int64) 
 		LEFT JOIN curriculum_subject sj ON sj.id = g.subject_id
 		LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
 		LEFT JOIN curriculum_subject cs ON cs.id = isub.subject_id
-		WHERE g.student_id = $1 AND g.term_id = $2 AND g.total_score IS NOT NULL AND (g.subject_id IS NULL OR g.assigned_class_id = $3)
-		ORDER BY 1, g.id`, student, term, class)
+		WHERE g.student_id = $1 AND g.term_id = $2 AND g.total_score IS NOT NULL
+		ORDER BY 1, g.id`, student, term)
 	if err != nil {
 		return nil, fmt.Errorf("the card's subjects: %w", err)
 	}

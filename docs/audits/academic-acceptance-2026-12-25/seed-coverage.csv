@@ -1,0 +1,40 @@
+table,records,state
+classes_class,112,has records
+classes_classenrollment,648,has records
+institutions_institutionmembership,7764,has records
+scheduling_academicterm,12,has records
+curriculum_topic,92,has records
+learning_outcomes,,no such table under this name
+learning_activities,231,has records
+activity_attempts,117,has records
+activity_follow_ups,11,has records
+assessments_assessment,196,has records
+assessments_submission,678,has records
+practice_papers,6,has records
+practice_questions,44,has records
+practice_attempts,12,has records
+exercises,72,has records
+project_teams,6,has records
+project_milestones,77,has records
+study_squads,14,has records
+resources_contentitem,81,has records
+resources_contentassignment,17,has records
+library_files,39,has records
+teacher_courses,3,has records
+lessons_lesson,155,has records
+live_sessions_livesession,119,has records
+grading_subjectgrade,108,has records
+grading_reportcard,15,has records
+parent_portal_parentstudentlink,52,has records
+counselling_sessions,1,has records
+counselling_referrals,,no such table under this name
+teacher_cohorts,4,has records
+inbox_notifications,459,has records
+msg_threads,9,has records
+net_posts,35,has records
+tutor_bookings,957,has records
+access_subscriptions,59,has records
+co_curricular_activities,1,has records
+schemes_of_work,1,has records
+lesson_plans,1,has records
+offline_devices,0,EMPTY: pages that read it were only seen empty

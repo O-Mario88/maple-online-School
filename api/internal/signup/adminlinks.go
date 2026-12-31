@@ -52,8 +52,9 @@ func (a AdminLinks) SendFounderVerified(ctx context.Context, user int64) error {
 		return fmt.Errorf("account %d: %w", user, err)
 	}
 	return a.Mail.Send(ctx, Message{To: acct.Email, Subject: "Maple has verified your school account", Body: fmt.Sprintf(
-		"Hi %s,\n\nMaple has checked your school account. You can now set up your school, and a school you lead can "+
-			"invite its staff:\n\n%s/admin/onboarding\n", acct.FullName, a.AppURL)})
+		"Hi %s,\n\nMaple has checked your school account. A school you already lead can now invite its staff. If "+
+			"you have still to set yours up, you can do that now, and Maple will check it before it invites its staff:\n\n"+
+			"%s/admin/onboarding\n", acct.FullName, a.AppURL)})
 }
 
 // activation is the email that confirms a new account's address.
@@ -62,4 +63,12 @@ func activation(acct Account, appURL string, links Signer, now time.Time) Messag
 	return Message{To: acct.Email, Subject: "Activate your Maple Online School account", Body: fmt.Sprintf(
 		"Hi %s,\n\nWelcome to Maple Online School. Activate your account by opening this link within 7 days:\n\n%s\n\n"+
 			"If you didn't sign up, ignore this email.\n", acct.FullName, link)}
+}
+
+// parentActivation is a new parent's activation email: it also says how to link their child, since the link may open
+// on another device than the one they typed the code on. The code itself stays on the card.
+func parentActivation(acct Account, appURL string, links Signer, now time.Time) Message {
+	m := activation(acct, appURL, links, now)
+	m.Body += fmt.Sprintf("\nOnce you have signed in, link your child with the code on their Parent Claim card:\n\n%s/claim-child\n", appURL)
+	return m
 }

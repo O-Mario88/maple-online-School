@@ -24,6 +24,10 @@ type ExerciseSummary struct {
 	Questions  int64  `json:"questions"`
 	Attempts   int64  `json:"attempts"`
 	Best       *int   `json:"best"`
+	// Lesson is the lesson it was placed after; null at the end of its topic.
+	Lesson *int64 `json:"lesson"`
+	// Origin is who made it, Maple or the learner's school; the pages don't say it.
+	Origin string `json:"-"`
 }
 
 // ExerciseRow is an exercise in the teacher's list, with how learners use it: the average of each learner's latest
@@ -69,6 +73,8 @@ type Exercise struct {
 	Tried        bool               `json:"tried"`
 	UpdatedAt    time.Time          `json:"updated_at"`
 	PublishedAt  *time.Time         `json:"published_at"`
+	LessonID     *int64             `json:"lesson_id"`
+	LessonTitle  string             `json:"lesson_title"`
 	Questions    []ExerciseQuestion `json:"questions"`
 }
 
@@ -124,6 +130,9 @@ type ExerciseAttempt struct {
 	Percent     int               `json:"percent"`
 	Status      string            `json:"status"`
 	SubmittedAt time.Time         `json:"submitted_at"`
+	// Ask is the one question to think again about, null on most tries; Thought is what the learner wrote about it.
+	Ask     *ExerciseAsk `json:"ask"`
+	Thought string       `json:"thought"`
 }
 
 // ExercisePractice is GET …/exercises/{id}/ for a learner: the exercise, their latest try, how many they made and
@@ -155,7 +164,7 @@ func int8Ptr(v pgtype.Int8) *int64 {
 func questionFrom(row dbgen.ExerciseQuestion) (ExerciseQuestion, error) {
 	q := ExerciseQuestion{ID: row.ID, QuestionInput: QuestionInput{Type: row.Type, Style: row.Style, Prompt: row.Prompt, Stimulus: row.Stimulus,
 		Options: row.Options, Accepted: row.Accepted, Tolerance: row.Tolerance, Unit: row.Unit, ModelAnswer: row.ModelAnswer,
-		Explanation: row.Explanation, Marks: int(row.Marks), Pairs: []Pair{}}}
+		Explanation: row.Explanation, Marks: int(row.Marks), OutcomeID: int8Ptr(row.OutcomeID), Pairs: []Pair{}}}
 	if row.Answer.Valid {
 		n := int(row.Answer.Int16)
 		q.Answer = &n
@@ -215,7 +224,10 @@ func maxScoreOf(qs []ExerciseQuestion) int {
 
 // attemptView reads a stored try; a written question's marks come from the learner's self-check.
 func attemptView(row dbgen.ExerciseAttempt) (ExerciseAttempt, error) {
-	out := ExerciseAttempt{ID: row.ID, Score: int(row.Score), MaxScore: int(row.MaxScore), SubmittedAt: row.SubmittedAt.Time}
+	out := ExerciseAttempt{ID: row.ID, Score: int(row.Score), MaxScore: int(row.MaxScore), SubmittedAt: row.SubmittedAt.Time, Thought: row.Thought}
+	if row.AskQuestion.Valid {
+		out.Ask = &ExerciseAsk{Question: row.AskQuestion.Int64, Kind: row.AskKind}
+	}
 	if err := json.Unmarshal(row.Answers, &out.Answers); err != nil {
 		return out, fmt.Errorf("attempt answers: %w", err)
 	}

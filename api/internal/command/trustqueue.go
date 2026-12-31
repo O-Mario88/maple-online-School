@@ -36,6 +36,8 @@ type QueueDocument struct {
 	File  string `json:"file"`
 	// Stored says whether Maple keeps the file; screened applications kept only their checks.
 	Stored bool `json:"stored"`
+	// Opened says a Maple administrator has opened a stored file.
+	Opened bool `json:"opened"`
 }
 
 type QueueDecision struct {
@@ -232,13 +234,18 @@ var mapleDocumentTitles = map[string]string{
 	"government_id": "National ID / Passport", "academic": "Academic Certificates", "teaching_license": "Teaching License (if required)", "other": "Other Document",
 }
 
-// documentChecks are an application made on Maple's checks: the documents a person must look at, and any missing.
+// documentChecks are an application made on Maple's checks: the documents a person must look at, and any missing. kinds
+// says for each kind sent whether all of it has been opened: a paper nobody has looked at isn't a check passed.
 func documentChecks(kinds map[string]bool) []ScreeningCheck {
 	check := func(kind, present, missing, missingState string) ScreeningCheck {
-		if kinds[kind] {
-			return ScreeningCheck{Label: present, State: "ok"}
+		opened, sent := kinds[kind]
+		switch {
+		case !sent:
+			return ScreeningCheck{Label: missing, State: missingState}
+		case !opened:
+			return ScreeningCheck{Label: present + " not checked yet", State: "warn"}
 		}
-		return ScreeningCheck{Label: missing, State: missingState}
+		return ScreeningCheck{Label: present, State: "ok"}
 	}
 	return []ScreeningCheck{
 		check("government_id", "Government ID", "No government ID", "fail"),
@@ -272,11 +279,12 @@ func mapleApplications(ctx context.Context, q *dbgen.Queries) ([]QueueApplicatio
 	docsOf := map[int64][]QueueDocument{}
 	kindsOf := map[int64]map[string]bool{}
 	for _, d := range docs {
-		docsOf[d.UserID] = append(docsOf[d.UserID], QueueDocument{Title: mapleDocumentTitles[d.Kind], File: d.FileName, Stored: true})
+		docsOf[d.UserID] = append(docsOf[d.UserID], QueueDocument{Title: mapleDocumentTitles[d.Kind], File: d.FileName, Stored: true, Opened: d.Opened})
 		if kindsOf[d.UserID] == nil {
 			kindsOf[d.UserID] = map[string]bool{}
 		}
-		kindsOf[d.UserID][d.Kind] = true
+		before, sent := kindsOf[d.UserID][d.Kind]
+		kindsOf[d.UserID][d.Kind] = d.Opened && (before || !sent)
 	}
 	out := make([]QueueApplication, 0, len(rows))
 	for _, a := range rows {

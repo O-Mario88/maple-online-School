@@ -5,6 +5,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { Linking } from 'react-native';
 
 const mockApi = { GET: jest.fn(), POST: jest.fn(), PUT: jest.fn(), PATCH: jest.fn(), DELETE: jest.fn() };
 // Read when a call is made, not when the module is mocked: the mock is hoisted above mockApi.
@@ -35,10 +36,13 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
   [`${ROOT}cases/`]: { cases: [] },
   [`${ROOT}tasks/`]: { tasks: [] },
   [`${ROOT}log/`]: { events: [] },
+  [`${ROOT}sessions/`]: { sessions: [] },
   [`${ROOT}roster/`]: { class_id: 49, learners: [], topics: [{ id: 11, name: 'Fractions', term: 1, outcomes: [] }], co_moderators: [], rules: '' },
   [`${ROOT}{squad}/`]: { id: 7, outcomes: [], settings, members: [], messages: [] },
   [`${ROOT}{squad}/resources/`]: { resources: [], library: [] },
   [`${ROOT}{squad}/progress/`]: { learners: [] },
+  [`${ROOT}{squad}/invitations/`]: { invitations: [] },
+  [`${ROOT}{squad}/requests/`]: { requests: [] },
 };
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -66,6 +70,52 @@ describe('the Study Squads page on the Go API', () => {
   it('opens on the first class, and on the class of the squad its address names', async () => {
     expect((await ready())().view.className).toBe('Senior 1 East');
     expect((await ready(8))().view.className).toBe('Senior 2');
+  });
+
+  it('shows the class’s next study session and opens its call, or says there is none', async () => {
+    const session = (id: number, starts_at: string) => ({ id, title: `Session ${id}`, starts_at, way: 'call' });
+    const planned = squads.map((q) => ({ ...q, next_session: q.id === 8 ? session(1, '2026-12-26T12:00:00Z') : session(2, '2026-12-27T12:00:00Z') }));
+    mockApi.GET.mockImplementation(async (path: string) => ({ data: path === ROOT ? { squads: planned, classes } : ANSWERS[path] }));
+    const page = await ready();
+    expect(page().view.upcoming).toEqual({ title: 'Session 2', squad: '7', when: expect.stringMatching(/3:00 PM EAT$/), call: true });
+
+    mockApi.POST.mockResolvedValue({ data: { link: 'https://teams.microsoft.com/l/x' } });
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await act(async () => page().actions.startSession());
+    expect(mockApi.POST).toHaveBeenCalledWith(`${ROOT}{squad}/sessions/{session}/join/`, { params: { path: { squad: 7, session: 2 } } });
+    expect(open).toHaveBeenCalledWith('https://teams.microsoft.com/l/x');
+
+    mockApi.GET.mockImplementation(async (path: string) => ({ data: ANSWERS[path] }));
+    await expect((await ready())().actions.startSession()).rejects.toThrow('No study session is planned for this class.');
+  });
+
+  it('plans a session on the squad’s own question, and says when learners have something else then', async () => {
+    const page = await ready();
+    const session = { squad: '7', skill: 'Percentage profit', question: ' Why? ', start: { day: '2027-01-04', time: '16:00' }, minutes: 40, closes: { day: '2027-01-05', time: '18:00' }, call: false, link: 'left over', lobby: true, leader: '' };
+    mockApi.POST.mockResolvedValueOnce({ error: { code: 'session_clash', detail: '1 learner has a class.' } });
+    await expect(page().actions.planSession(session, false)).rejects.toMatchObject({ message: '1 learner has a class.', code: 'session_clash' });
+
+    await act(async () => page().actions.planSession(session, true));
+    expect(mockApi.POST).toHaveBeenLastCalledWith(`${ROOT}{squad}/sessions/`, {
+      params: { path: { squad: 7 } },
+      body: { title: 'Percentage profit', question: 'Why?', starts_at: '2027-01-04T13:00:00.000Z', minutes: 40, respond_by: '2027-01-05T15:00:00.000Z', facilitator_id: null, anyway: true },
+    });
+  });
+
+  it('moves a call with the link it has, so that it stays a call', async () => {
+    const page = await ready();
+    const times = { start: { day: '2027-01-04', time: '16:00' }, minutes: 30, closes: { day: '2027-01-05', time: '18:00' } };
+    mockApi.POST.mockResolvedValueOnce({ data: { link: 'https://teams.microsoft.com/l/x' } });
+    await act(async () => page().actions.moveSession({ ...times, id: '6', squad: '7', title: '', question: '', call: true, answered: [], notYet: [] }, times, false));
+    expect(mockApi.POST).toHaveBeenLastCalledWith(`${ROOT}{squad}/sessions/{session}/move/`, {
+      params: { path: { squad: 7, session: 6 } },
+      body: { starts_at: '2027-01-04T13:00:00.000Z', minutes: 30, respond_by: '2027-01-05T15:00:00.000Z', anyway: false, meeting_link: 'https://teams.microsoft.com/l/x', lobby_checked: true },
+    });
+  });
+
+  it('opens on the class of the squad a session is to be planned for', async () => {
+    const hook = await renderHook(() => useLiveSquads(null, 8), { wrapper });
+    await waitFor(() => expect(hook.result.current).toMatchObject({ state: 'ready', view: { className: 'Senior 2', room: null } }));
   });
 
   it('asks for the roster only of a class the caller teaches', async () => {
@@ -123,5 +173,20 @@ describe('the Study Squads page on the Go API', () => {
     const hook = await renderHook(() => useLiveSquads(), { wrapper });
 
     await waitFor(() => expect(hook.result.current).toMatchObject({ state: 'failed', message: 'Try later.' }));
+  });
+
+  it('asks learners into the squad that is open', async () => {
+    const page = await ready(7);
+    mockApi.POST.mockResolvedValue({ data: { invitations: [] } });
+    await act(() => page().actions.room.invite({ learners: ['3', '9'], purpose: 'Percentages.', instead: 'Alone, on My Plan.', by: '2027-01-06' }));
+
+    expect(mockApi.POST).toHaveBeenCalledWith(`${ROOT}{squad}/invitations/`, { params: { path: { squad: 7 } }, body: { learner_ids: [3, 9], purpose: 'Percentages.', alternative: 'Alone, on My Plan.', respond_by: '2027-01-06' } });
+  });
+
+  it('opens a squad for a school leader, who does not read whom the teacher asked in', async () => {
+    mockApi.GET.mockImplementation(async (path: string) => (path === `${ROOT}{squad}/invitations/` ? { error: { detail: 'Not found.', code: 'not_found' } } : { data: ANSWERS[path] }));
+    const page = await ready(7);
+
+    await waitFor(() => expect(page().view.room?.invited).toEqual([]));
   });
 });

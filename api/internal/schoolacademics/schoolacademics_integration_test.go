@@ -38,6 +38,8 @@ func newWorld(t *testing.T) world {
 		for _, s := range []int64{w.school, w.other} {
 			for _, q := range []string{
 				`DELETE FROM classes_classenrollment WHERE enrolled_class_id IN (SELECT id FROM classes_class WHERE institution_id = $1)`,
+				`DELETE FROM grading_subjectgrade WHERE assigned_class_id IN (SELECT id FROM classes_class WHERE institution_id = $1)`,
+				`DELETE FROM attendance_dailyregister WHERE institution_id = $1`,
 				`DELETE FROM classes_class WHERE institution_id = $1`,
 				`DELETE FROM scheduling_academicterm WHERE institution_id = $1`,
 				`DELETE FROM school_subject_offerings WHERE institution_id = $1`,

@@ -33,6 +33,29 @@ func (q *Queries) AddMessage(ctx context.Context, arg AddMessageParams) (AddMess
 	return i, err
 }
 
+const addMessageFile = `-- name: AddMessageFile :execrows
+INSERT INTO msg_message_files (message_id, media_id, name)
+SELECT m.id, mf.id, $1
+FROM msg_messages m JOIN media_files mf ON mf.owner_id = m.author_id
+WHERE m.id = $2 AND mf.id = $3::uuid
+  AND (mf.content_type = 'application/pdf' OR mf.content_type LIKE 'image/%')
+`
+
+type AddMessageFileParams struct {
+	Name      string
+	MessageID int64
+	MediaID   pgtype.UUID
+}
+
+// Keeps the file sent with a message: a PDF or a picture its writer uploaded, or nothing.
+func (q *Queries) AddMessageFile(ctx context.Context, arg AddMessageFileParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addMessageFile, arg.Name, arg.MessageID, arg.MediaID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const countThreadsFor = `-- name: CountThreadsFor :one
 SELECT count(*) FROM msg_threads t
 WHERE (t.staff_id = $1::bigint AND (t.kind = 'direct' OR EXISTS (
@@ -48,7 +71,7 @@ WHERE (t.staff_id = $1::bigint AND (t.kind = 'direct' OR EXISTS (
          SELECT 1 FROM parent_portal_parentstudentlink l
          JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
          JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
-         WHERE pp.user_id = $1::bigint AND sp.user_id = t.student_id AND l.consent_status <> 'revoked')))
+         WHERE pp.user_id = $1::bigint AND sp.user_id = t.student_id AND l.consent_status NOT IN ('revoked', 'declined'))))
 `
 
 type CountThreadsForParams struct {
@@ -236,7 +259,7 @@ SELECT EXISTS (SELECT 1 FROM parent_portal_parentstudentlink l
                JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
                JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
                WHERE pp.user_id = $1::bigint AND sp.user_id = $2::bigint
-                 AND l.consent_status <> 'revoked')
+                 AND l.consent_status NOT IN ('revoked', 'declined'))
 `
 
 type IsLinkedParentParams struct {
@@ -244,7 +267,7 @@ type IsLinkedParentParams struct {
 	Student int64
 }
 
-// Any parent linked to the learner, confirmed or not (a revoked link doesn't count): they read every direct
+// Any parent linked to the learner, confirmed or still waiting (one the school turned down or ended doesn't count): they read every direct
 // conversation between their child and a teacher (Edwin, 18 Dec 2026).
 func (q *Queries) IsLinkedParent(ctx context.Context, arg IsLinkedParentParams) (bool, error) {
 	row := q.db.QueryRow(ctx, isLinkedParent, arg.Parent, arg.Student)
@@ -259,7 +282,7 @@ FROM parent_portal_parentstudentlink l
 JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
 JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
 JOIN accounts_user u ON u.id = sp.user_id
-WHERE pp.user_id = $1::bigint AND l.consent_status <> 'revoked'
+WHERE pp.user_id = $1::bigint AND l.consent_status NOT IN ('revoked', 'declined')
 ORDER BY 2, 1
 `
 
@@ -293,7 +316,7 @@ SELECT DISTINCT pp.user_id::bigint AS parent_id
 FROM parent_portal_parentstudentlink l
 JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
 JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
-WHERE sp.user_id = $1::bigint AND l.consent_status <> 'revoked'
+WHERE sp.user_id = $1::bigint AND l.consent_status NOT IN ('revoked', 'declined')
 ORDER BY 1
 `
 
@@ -525,8 +548,11 @@ func (q *Queries) TeachesStudent(ctx context.Context, arg TeachesStudentParams) 
 }
 
 const threadMessages = `-- name: ThreadMessages :many
-SELECT m.id, m.author_id, u.full_name AS author_name, m.body, m.created_at
+SELECT m.id, m.author_id, u.full_name AS author_name, m.body, m.created_at,
+       COALESCE(f.media_id::text, '')::text AS file_id, COALESCE(f.name, '')::text AS file_name, COALESCE(mf.size_bytes, 0)::int AS file_bytes
 FROM msg_messages m JOIN accounts_user u ON u.id = m.author_id
+LEFT JOIN msg_message_files f ON f.message_id = m.id
+LEFT JOIN media_files mf ON mf.id = f.media_id
 WHERE m.thread_id = $1
 ORDER BY m.created_at, m.id
 `
@@ -537,6 +563,9 @@ type ThreadMessagesRow struct {
 	AuthorName string
 	Body       string
 	CreatedAt  pgtype.Timestamptz
+	FileID     string
+	FileName   string
+	FileBytes  int32
 }
 
 func (q *Queries) ThreadMessages(ctx context.Context, threadID int64) ([]ThreadMessagesRow, error) {
@@ -554,6 +583,9 @@ func (q *Queries) ThreadMessages(ctx context.Context, threadID int64) ([]ThreadM
 			&i.AuthorName,
 			&i.Body,
 			&i.CreatedAt,
+			&i.FileID,
+			&i.FileName,
+			&i.FileBytes,
 		); err != nil {
 			return nil, err
 		}
@@ -604,7 +636,7 @@ WHERE (t.staff_id = $1::bigint AND (t.kind = 'direct' OR EXISTS (
          SELECT 1 FROM parent_portal_parentstudentlink l
          JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
          JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
-         WHERE pp.user_id = $1::bigint AND sp.user_id = t.student_id AND l.consent_status <> 'revoked')))
+         WHERE pp.user_id = $1::bigint AND sp.user_id = t.student_id AND l.consent_status NOT IN ('revoked', 'declined'))))
 ORDER BY t.last_message_at DESC, t.id DESC
 LIMIT $5 OFFSET $4
 `

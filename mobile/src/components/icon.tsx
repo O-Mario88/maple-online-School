@@ -103,6 +103,7 @@ import ListFilterGlyph from 'lucide-react-native/icons/list-filter';
 import ListOrderedGlyph from 'lucide-react-native/icons/list-ordered';
 import LockGlyph from 'lucide-react-native/icons/lock';
 import LogOutGlyph from 'lucide-react-native/icons/log-out';
+import UnlinkGlyph from 'lucide-react-native/icons/unlink';
 import MailGlyph from 'lucide-react-native/icons/mail';
 import MapGlyph from 'lucide-react-native/icons/map';
 import MapPinGlyph from 'lucide-react-native/icons/map-pin';
@@ -251,6 +252,7 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   chevronUp: { glyph: ChevronUpGlyph },
   swap: { glyph: ArrowLeftRightGlyph },
   logout: { glyph: LogOutGlyph },
+  unlink: { glyph: UnlinkGlyph },
   sparkle: { glyph: SparklesGlyph },
   cloud: { glyph: CloudCheckGlyph },
   live: { glyph: RadioGlyph },

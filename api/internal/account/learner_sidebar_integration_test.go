@@ -85,6 +85,45 @@ func TestLearnerWorkspacesListIndependentLearningAndTheirSchoolsOnly(t *testing.
 	}
 }
 
+// The switcher offers school work and own study to a learner who has both, and names the class at each school.
+func TestLearnerWorkspacesSayWhetherTheyStudyOnTheirOwnAndTheirClass(t *testing.T) {
+	w := accountWorld(t)
+	ctx := context.Background()
+	learner, a, _ := schoolLearner(t, w)
+	read := func() (bool, map[int64]string) {
+		code, body := w.Call(learner, http.MethodGet, learnerWorkspaces, nil)
+		if code != http.StatusOK {
+			t.Fatalf("workspaces = %d %v", code, body)
+		}
+		levels := map[int64]string{}
+		for _, raw := range body["schools"].([]any) {
+			s := raw.(map[string]any)
+			levels[int64(s["id"].(float64))] = s["level"].(string)
+		}
+		return body["own_study"].(bool), levels
+	}
+	var level int64
+	var name string
+	if err := w.Pool.QueryRow(ctx, `SELECT l.id, l.name FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id
+		JOIN curriculum_classlevel l ON l.id = c.class_level_id WHERE e.student_id = $1 AND c.institution_id = $2 AND e.status = 'active' LIMIT 1`, learner, a).Scan(&level, &name); err != nil {
+		t.Fatal(err)
+	}
+	own, levels := read()
+	if own || levels[a] != name {
+		t.Fatalf("before any set-up: own study %v, class %q, want false and %q", own, levels[a], name)
+	}
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO account_setups (account_id, track_id, class_level_id)
+		SELECT $1, e.track_id, c.id FROM curriculum_classlevel c JOIN curriculum_educationlevel e ON e.id = c.level_id WHERE c.id = $2`, learner, level); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM account_setups WHERE account_id = $1`, learner)
+	})
+	if own, _ = read(); !own {
+		t.Error("a learner with a set-up of their own has own study")
+	}
+}
+
 func TestLearnerSidebarAnswersForTheChosenContextOnly(t *testing.T) {
 	w := accountWorld(t)
 	learner, a, b := schoolLearner(t, w)

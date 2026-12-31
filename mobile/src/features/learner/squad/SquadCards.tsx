@@ -4,11 +4,12 @@ import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { PageButton } from '@/features/learner/activity/parts';
 import { Bar } from '@/features/learner/dashboard/DashParts';
 import type { IconName } from '@/lib/icons';
 
 import { Face } from './SquadChat';
-import { resourceHref, type Room, type SquadState, type SquadTab, TABS } from './useSquad';
+import { NOBODY_MODERATES, resourceHref, type Room, type Notice, type SquadState, type SquadTab, TABS } from './useSquad';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Palette } from '@/constants/palette';
@@ -20,6 +21,8 @@ const BODY = Maple.body;
 const BLUE = Maple.blue;
 const GREEN = Maple.successText;
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+/** What a screen reader says of each day of the streak. */
+const DAY_WORDS = { done: 'done', today: 'today, not yet', missed: 'missed', next: 'still to come' } as const;
 const TAB_ICON: Record<SquadTab, IconName> = { Overview: 'grid', Chat: 'chat', 'Study Sessions': 'calendar', Resources: 'folder', Tasks: 'check', Members: 'people', Settings: 'settings', 'Discover Squads': 'search' };
 
 export const invite = (s: SquadState) =>
@@ -41,7 +44,7 @@ export function Hero({ room, s, phone = false }: { room: Room; s: SquadState; ph
   const [menu, setMenu] = useState(false);
   return (
     <View style={[styles.hero, phone && styles.heroP]}>
-      {phone ? null : <Image source={room.icons.hero} style={styles.fill} contentFit="cover" contentPosition="right" accessibilityLabel="A group of learners on a mountain top with a flag" />}
+      {phone ? null : <Image source={room.icons.hero} style={[styles.fill, styles.heroImage]} contentFit="cover" contentPosition="right" accessibilityLabel="A group of learners on a mountain top with a flag" />}
       <View style={styles.heroRow}>
         <View style={[styles.heroIcon, phone && styles.heroIconP]}>
           <Icon name="people" size={phone ? 22 : 30} color={Maple.surface} />
@@ -88,6 +91,17 @@ export function Hero({ room, s, phone = false }: { room: Room; s: SquadState; ph
                     accessibilityRole="menuitem">
                     <Text style={styles.menuText}>Report a problem</Text>
                   </Pressable>
+                  {s.canLeave ? (
+                    <Pressable
+                      style={styles.menuItem}
+                      onPress={() => {
+                        setMenu(false);
+                        s.askToLeave(true);
+                      }}
+                      accessibilityRole="menuitem">
+                      <Text style={styles.menuText}>Leave the squad</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               ) : null}
             </View>
@@ -151,7 +165,7 @@ export function GoalCard({ room, s, phone = false }: { room: Room; s: SquadState
         </View>
         <View style={styles.daysLeft}>
           <Icon name="calendar" size={12} color={Maple.blue} />
-          <Text style={styles.daysLeftText}>{`${g.daysLeft} days left`}</Text>
+          <Text style={styles.daysLeftText}>{g.daysLeft === 1 ? '1 day left' : `${g.daysLeft} days left`}</Text>
         </View>
       </View>
       <View style={styles.goalBarRow}>
@@ -176,14 +190,14 @@ export function GoalCard({ room, s, phone = false }: { room: Room; s: SquadState
         <Text style={[styles.goalMine, phone && styles.flex]}>
           {"You've done "}
           <Text style={styles.bold}>{g.mine}</Text>
-          {phone ? ' questions this week!' : ' questions this week. Keep going!'}
+          {` question${g.mine === 1 ? '' : 's'} this week${phone ? '!' : '. Keep going!'}`}
         </Text>
         {phone ? (
-          <Pressable onPress={() => router.push('/learn/paper')} accessibilityRole="link" accessibilityLabel="Add practice" hitSlop={8}>
+          <Pressable onPress={s.practise} accessibilityRole="link" accessibilityLabel="Add practice" hitSlop={8}>
             <Icon name="chevronRight" size={16} color={BLUE} />
           </Pressable>
         ) : (
-          <Pressable style={styles.primary} onPress={() => router.push('/learn/paper')} accessibilityRole="button">
+          <Pressable style={styles.primary} onPress={s.practise} accessibilityRole="button">
             <Text style={styles.primaryText}>Add Practice</Text>
           </Pressable>
         )}
@@ -201,8 +215,8 @@ export function StreakCard({ room, s }: { room: Room; s: SquadState }) {
         <Image decorative source={room.icons.flame} style={styles.flame} contentFit="contain" />
         <View style={styles.flex}>
           <Text style={styles.goalTitle}>Squad Streak</Text>
-          <Text style={styles.streakDays}>{`${s.squad.streak.days} days`}</Text>
-          <Text style={styles.streakSub}>Great consistency, squad!</Text>
+          <Text style={styles.streakDays}>{s.squad.streak.days === 1 ? '1 day' : `${s.squad.streak.days} days`}</Text>
+          <Text style={styles.streakSub}>{s.squad.streak.days > 0 ? 'Great consistency, squad!' : 'Practise together to start one.'}</Text>
         </View>
         <Pressable style={styles.chev} onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityLabel="How the streak works" accessibilityState={{ expanded: open }}>
           <Icon name={open ? 'chevronDown' : 'chevronRight'} size={15} color={BLUE} />
@@ -211,8 +225,8 @@ export function StreakCard({ room, s }: { room: Room; s: SquadState }) {
       {open ? <Text style={styles.streakHelp}>{`The streak grows each day at least half the squad practises. ${done} days done this week; today still counts until midnight.`}</Text> : null}
       <View style={styles.week}>
         {s.squad.streak.week.map((d, i) => (
-          <View key={DAYS[i]} style={styles.day} accessibilityLabel={`${DAYS[i]}: ${d === 'done' ? 'done' : d === 'today' ? 'today, not yet' : 'still to come'}`}>
-            <View style={[styles.dayDot, d === 'done' && styles.dayDone, d === 'today' && styles.dayToday]}>{d === 'next' ? null : <Icon name="check" size={11} color={d === 'done' ? Maple.surface : Maple.blue} />}</View>
+          <View key={DAYS[i]} style={styles.day} accessibilityLabel={`${DAYS[i]}: ${DAY_WORDS[d]}`}>
+            <View style={[styles.dayDot, d === 'done' && styles.dayDone, d === 'today' && styles.dayToday]}>{d === 'next' || d === 'missed' ? null : <Icon name="check" size={11} color={d === 'done' ? Maple.surface : Maple.blue} />}</View>
             <Text style={styles.dayName}>{DAYS[i]}</Text>
           </View>
         ))}
@@ -258,9 +272,9 @@ export function Leaderboard({ room, s, limit }: { room: Room; s: SquadState; lim
         {rows.map((r) => {
           const me = r.id === s.me;
           return (
-            <View key={r.id} style={[styles.rankRow, me && styles.rankMe]} accessibilityLabel={`${r.rank}. ${r.name}${me ? ' (you)' : ''}: ${r.score} questions`}>
+            <View key={r.id} style={[styles.rankRow, me && styles.rankMe]} accessibilityLabel={`${r.rank === null ? '' : `${r.rank}. `}${r.name}${me ? ' (you)' : ''}: ${r.score} questions`}>
               <View style={styles.rank}>
-                {r.rank === 1 ? <Image decorative source={room.icons.medal} style={styles.medal} contentFit="contain" /> : r.rank === 3 ? <Image decorative source={room.icons.crown} style={styles.crown} contentFit="contain" /> : <Text style={[styles.rankText, me && styles.blue]}>{r.rank}</Text>}
+                {r.rank === 1 && s.board.length > 1 ? <Image decorative source={room.icons.medal} style={styles.medal} contentFit="contain" /> : r.rank === 3 ? <Image decorative source={room.icons.crown} style={styles.crown} contentFit="contain" /> : <Text style={[styles.rankText, me && styles.blue]}>{r.rank ?? '–'}</Text>}
               </View>
               <Face s={s} id={r.id} size={28} />
               <Text style={[styles.rankName, me && styles.rankNameMe]}>{me ? `${r.name} (You)` : r.name}</Text>
@@ -282,8 +296,8 @@ export function Sessions({ room, s, limit }: { room: Room; s: SquadState; limit?
         <View key={x.id} style={[styles.session, i > 0 && styles.divider]}>
           <Image decorative source={x.icon} style={styles.sessionIcon} contentFit="contain" />
           <View style={styles.flex}>
-            <Text style={styles.when}>{x.when}</Text>
-            <Text style={styles.sessionTitle}>{x.title}</Text>
+            <Text style={styles.when}>{x.way === 'written' ? `${x.when} · in writing` : x.when}</Text>
+            <Text style={styles.sessionTitle}>{x.question || x.title}</Text>
             <View style={styles.going}>
               <View style={styles.faces}>
                 {x.going.map((id, k) => (
@@ -293,13 +307,12 @@ export function Sessions({ room, s, limit }: { room: Room; s: SquadState; limit?
                 ))}
               </View>
               <Text style={styles.goingText}>{`${x.count} going`}</Text>
-              <View style={styles.flex} />
           {x.live ? (
-            <Pressable style={styles.join} onPress={() => router.push('/learn/live-room')} accessibilityRole="button" accessibilityLabel={`Join ${x.title}`}>
-              <Text style={styles.primaryText}>Join</Text>
+            <Pressable style={styles.join} onPress={() => void s.join(x)} accessibilityRole="button" accessibilityLabel={`${x.call === false ? 'Answer' : 'Join'} ${x.title}`}>
+              <Text style={styles.primaryText}>{x.call === false ? 'Answer' : 'Join'}</Text>
             </Pressable>
           ) : (
-            <Pressable style={[styles.remind, s.reminded(x.id) && styles.remindOn]} onPress={() => s.remind(x.id, x.title)} accessibilityRole="button" accessibilityState={{ selected: s.reminded(x.id) }}>
+            <Pressable style={[styles.remind, s.reminded(x.id) && styles.remindOn]} onPress={() => void s.remind(x)} accessibilityRole="button" accessibilityState={{ selected: s.reminded(x.id) }}>
               <Text style={styles.remindText}>{s.reminded(x.id) ? 'Reminder set' : 'Remind Me'}</Text>
             </Pressable>
           )}
@@ -357,7 +370,7 @@ export function Tasks({ s }: { s: SquadState }) {
               <View style={[styles.box, on && styles.boxOn]}>{on ? <Icon name="check" size={12} color={Maple.surface} /> : null}</View>
               <View style={styles.flex}>
                 <Text style={[styles.taskTitle, on && styles.taskDone]}>{t.title}</Text>
-                <Text style={styles.resMeta}>{`${t.who} • ${on ? 'Done' : `Due ${t.due}`}`}</Text>
+                <Text style={styles.resMeta}>{[t.who, on ? 'Done' : t.due && `Due ${t.due}`].filter(Boolean).join(' • ')}</Text>
               </View>
             </Pressable>
           );
@@ -370,35 +383,36 @@ export function Tasks({ s }: { s: SquadState }) {
 export function Members({ s }: { s: SquadState }) {
   return (
     <View style={[styles.card, styles.pad]}>
-      <CardHead title={`Members (${s.members.length} of 8)`} right={s.canInvite ? <Pill label="Invite" onPress={() => invite(s)} /> : undefined} />
+      <CardHead title={`Members (${s.members.length} of ${s.squad.max ?? 8})`} right={s.canInvite ? <Pill label="Invite" onPress={() => invite(s)} /> : undefined} />
       <View style={styles.memberGrid}>
         {s.members.map((m) => (
           <View key={m.id} style={styles.member}>
             <Face s={s} id={m.id} size={44} />
             <Text style={styles.memberName}>{m.id === s.me ? `${m.name} (You)` : m.name}</Text>
-            <Text style={styles.resMeta}>{`${m.scores.week} questions this week`}</Text>
+            {s.squad.roles?.[m.id] ? <Text style={styles.resMeta}>{s.squad.roles[m.id]}</Text> : null}
+            {s.squad.offBoard?.includes(m.id) ? null : <Text style={styles.resMeta}>{`${m.scores.week} questions this week`}</Text>}
           </View>
         ))}
       </View>
-      <Text style={styles.small}>{`Squads hold 5 to 8 learners. ${s.squad.moderator} is the teacher moderator.`}</Text>
+      <Text style={styles.small}>{[s.squad.max ? `This squad holds up to ${s.squad.max} learners.` : 'Squads hold 5 to 8 learners.', s.squad.moderator && `${s.squad.moderator} is the teacher moderator.`].filter(Boolean).join(' ')}</Text>
+      {s.canLeave ? <PageButton look="quiet" label="Leave the squad" onPress={() => s.askToLeave(true)} /> : null}
     </View>
   );
 }
 
 export function Settings({ s }: { s: SquadState }) {
-  const [on, setOn] = useState<readonly string[]>(['chat', 'sessions']);
-  const rows = [
-    { key: 'chat', label: 'New chat messages', hint: 'A quiet badge, no sound after 8 PM' },
-    { key: 'sessions', label: 'Study session reminders', hint: '15 minutes before each session' },
+  const rows: readonly { key: Notice; label: string; hint: string }[] = [
+    { key: 'chat', label: 'New chat messages', hint: s.real ? 'One quiet badge until you read them' : 'A quiet badge, no sound after 8 PM' },
+    { key: 'sessions', label: 'Study session reminders', hint: s.real ? '15 minutes before each session you ask to be reminded of' : '15 minutes before each session' },
     { key: 'goal', label: 'Weekly goal summary', hint: 'Every Sunday evening' },
   ];
   return (
     <View style={[styles.card, styles.pad]}>
       <CardHead title="Squad Settings" />
       {rows.map((r) => {
-        const v = on.includes(r.key);
+        const v = s.notice(r.key);
         return (
-          <Pressable key={r.key} style={styles.setting} onPress={() => setOn((x) => (v ? x.filter((k) => k !== r.key) : [...x, r.key]))} accessibilityRole="switch" accessibilityState={{ checked: v }}>
+          <Pressable key={r.key} style={styles.setting} onPress={() => void s.setNotice(r.key)} accessibilityRole="switch" accessibilityState={{ checked: v }}>
             <View style={styles.flex}>
               <Text style={styles.taskTitle}>{r.label}</Text>
               <Text style={styles.resMeta}>{r.hint}</Text>
@@ -411,7 +425,7 @@ export function Settings({ s }: { s: SquadState }) {
       })}
       <View style={styles.safety}>
         <Icon name="shield" size={16} color={GREEN} />
-        <Text style={styles.safetyText}>{`Chat is moderated by ${s.squad.moderator}. Phone numbers, email addresses, outside links and unkind words are held back before they are posted.`}</Text>
+        <Text style={styles.safetyText}>{`${s.squad.moderator ? `Chat is moderated by ${s.squad.moderator}.` : NOBODY_MODERATES} Phone numbers, email addresses, outside links and unkind words are held back before they are posted.`}</Text>
       </View>
       {s.canInvite ? <Text style={styles.small}>{`Join code: ${s.squad.code}`}</Text> : null}
     </View>
@@ -425,7 +439,9 @@ const styles = StyleSheet.create({
   blue: { color: BLUE },
   gold: { color: Palette.orange700 },
   small: { fontSize: 11, color: BODY },
-  hero: { height: 136, justifyContent: 'center', paddingHorizontal: 22, borderTopLeftRadius: 10, borderTopRightRadius: 10, backgroundColor: Maple.navy, overflow: 'hidden' },
+  hero: { height: 136, justifyContent: 'center', paddingHorizontal: 22, borderTopLeftRadius: 10, borderTopRightRadius: 10, backgroundColor: Maple.navy, zIndex: 1 },
+  // The picture is cut to the corners, not the hero: its options open below it.
+  heroImage: { borderTopLeftRadius: 10, borderTopRightRadius: 10 },
   heroP: { height: 'auto', gap: 14, padding: 14, borderRadius: 12 },
   heroRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 18 },
   heroIcon: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: Maple.blue },
@@ -512,10 +528,11 @@ const styles = StyleSheet.create({
   sessionIcon: { width: 28, height: 28, alignSelf: 'flex-start' },
   when: { fontSize: 10.5, color: BODY },
   sessionTitle: { marginTop: 3, fontSize: 12, fontWeight: '600', color: INK },
-  going: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  // The button goes under the faces where the card is too narrow for both.
+  going: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 6 },
   goingText: { fontSize: 11, color: BODY },
-  join: { height: 30, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 6, backgroundColor: Maple.blue },
-  remind: { height: 30, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: Maple.blueLine },
+  join: { marginLeft: 'auto', height: 30, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 6, backgroundColor: Maple.blue },
+  remind: { marginLeft: 'auto', height: 30, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: Maple.blueLine },
   remindOn: { backgroundColor: Maple.blueSoft },
   remindText: { fontSize: 11.5, fontWeight: '600', color: BLUE },
   pill: { paddingHorizontal: 6, paddingVertical: 3, borderRadius: 5, backgroundColor: Maple.blueSoft },

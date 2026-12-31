@@ -8,14 +8,17 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/yearend"
 )
 
 type termJSON struct {
-	ID     int64  `json:"id"`
-	Name   string `json:"name"`
-	Start  string `json:"start"`
-	End    string `json:"end"`
-	Active bool   `json:"active"`
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	Start string `json:"start"`
+	End   string `json:"end"`
+	// Year is the academic year the school put the term in.
+	Year   int  `json:"year"`
+	Active bool `json:"active"`
 }
 
 type classJSON struct {
@@ -48,6 +51,8 @@ type learnerJSON struct {
 	Moderated bool     `json:"moderated"`
 	// Published is whether the learner's card for the term is published, which locks their marks.
 	Published bool `json:"published"`
+	// Proposed is the mark the term's own marked work gives, for the teacher to confirm or change; nil with no work.
+	Proposed *yearend.Proposal `json:"proposed"`
 }
 
 type countsJSON struct {
@@ -75,6 +80,8 @@ type pageJSON struct {
 	Activity []activityJSON `json:"activity"`
 	// CanMark is whether the viewer may enter the subject's marks.
 	CanMark bool `json:"can_mark"`
+	// CanCorrect is whether the viewer may correct a mark on a published card.
+	CanCorrect bool `json:"can_correct"`
 }
 
 // page is GET /: the class's learners and their marks in a subject this term, with the pickers' choices.
@@ -118,7 +125,11 @@ func (v viewer) fill(ctx context.Context, tx pgx.Tx, out *pageJSON, termID, clas
 	if out.Subjects, err = subjects(ctx, tx, out.Class.ID, out.Term.ID); err != nil {
 		return err
 	}
-	done, err := signedSteps(ctx, tx, out.Class.ID, out.Term.ID)
+	signs, err := signedFor(ctx, tx, out.Class.ID)
+	if err != nil {
+		return err
+	}
+	done, err := signedSteps(ctx, tx, signs, out.Term.ID)
 	if err != nil {
 		return err
 	}
@@ -127,7 +138,7 @@ func (v viewer) fill(ctx context.Context, tx pgx.Tx, out *pageJSON, termID, clas
 			out.Signoffs = append(out.Signoffs, *done[s])
 		}
 	}
-	if out.Activity, err = activity(ctx, tx, out.Class, out.Term.ID, out.Subjects); err != nil {
+	if out.Activity, err = activity(ctx, tx, out.Class, signs, out.Term.ID, out.Subjects); err != nil {
 		return err
 	}
 	out.Counts.Subjects = len(out.Subjects)
@@ -137,7 +148,7 @@ func (v viewer) fill(ctx context.Context, tx pgx.Tx, out *pageJSON, termID, clas
 	if out.Subject == nil {
 		return nil
 	}
-	out.CanMark = role.marks(out.Subject.ID)
+	out.CanMark, out.CanCorrect = role.marks(out.Subject.ID), v.is(approvers)
 	graded, err := scaleFor(ctx, tx, out.Class.ID)
 	if err != nil {
 		return err
@@ -145,8 +156,15 @@ func (v viewer) fill(ctx context.Context, tx pgx.Tx, out *pageJSON, termID, clas
 	if out.Learners, err = learners(ctx, tx, out.Class.ID, out.Term.ID, out.Subject.ID, graded); err != nil {
 		return err
 	}
+	proposed, err := yearend.TermProposals(ctx, tx, yearend.TermScope{School: v.school, Class: out.Class.ID, Term: out.Term.ID, Subject: out.Subject.ID})
+	if err != nil {
+		return err
+	}
 	out.Counts.Learners = len(out.Learners)
-	for _, l := range out.Learners {
+	for i, l := range out.Learners {
+		if p, ok := proposed[l.ID]; ok {
+			out.Learners[i].Proposed = &p
+		}
 		switch l.Status {
 		case statusSubmitted:
 			out.Counts.Submitted++
@@ -162,7 +180,7 @@ func (v viewer) fill(ctx context.Context, tx pgx.Tx, out *pageJSON, termID, clas
 // published marks each learner whose card for the term is published and counts the cards, and those signed.
 func published(ctx context.Context, tx pgx.Tx, out *pageJSON) error {
 	rows, err := tx.Query(ctx, `SELECT rc.student_id, COALESCE(rc.passport, '') <> '' FROM grading_reportcard rc
-		JOIN classes_classenrollment e ON e.student_id = rc.student_id AND e.enrolled_class_id = $1 AND e.status = 'active'
+		JOIN `+members+` e ON e.student_id = rc.student_id
 		WHERE rc.term_id = $2 AND rc.is_published`, out.Class.ID, out.Term.ID)
 	if err != nil {
 		return fmt.Errorf("the published cards: %w", err)
@@ -191,14 +209,14 @@ func published(ctx context.Context, tx pgx.Tx, out *pageJSON) error {
 }
 
 func terms(ctx context.Context, tx pgx.Tx, school int64) ([]termJSON, error) {
-	rows, err := tx.Query(ctx, `SELECT id, name, start_date::text, end_date::text, is_active FROM scheduling_academicterm
-		WHERE institution_id = $1 ORDER BY start_date DESC, id DESC`, school)
+	rows, err := tx.Query(ctx, `SELECT t.id, t.name, t.start_date::text, t.end_date::text, `+TermYear+`, t.is_active FROM scheduling_academicterm t
+		WHERE t.institution_id = $1 ORDER BY t.start_date DESC, t.id DESC`, school)
 	if err != nil {
 		return nil, fmt.Errorf("the terms: %w", err)
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (termJSON, error) {
 		var t termJSON
-		return t, row.Scan(&t.ID, &t.Name, &t.Start, &t.End, &t.Active)
+		return t, row.Scan(&t.ID, &t.Name, &t.Start, &t.End, &t.Year, &t.Active)
 	})
 }
 
@@ -241,8 +259,8 @@ func (v viewer) classes(ctx context.Context, tx pgx.Tx, term int64) ([]classJSON
 	})
 }
 
-// pickClass is the class asked for, else the one with the most marks this term, else the most lessons, else the
-// first. A class the viewer can't see is refused.
+// pickClass is the class asked for, else the one whose learners have the most marks this term, else a stream, else the one
+// with the most lessons, else the first. A class the viewer can't see is refused.
 func pickClass(ctx context.Context, tx pgx.Tx, all []classJSON, id, term int64) (*classJSON, error) {
 	if len(all) == 0 {
 		if id != 0 {
@@ -262,7 +280,10 @@ func pickClass(ctx context.Context, tx pgx.Tx, all []classJSON, id, term int64) 
 	}
 	var best int64
 	if err := tx.QueryRow(ctx, `SELECT c FROM unnest($1::bigint[]) WITH ORDINALITY AS u(c, n)
-		ORDER BY (SELECT count(*) FROM grading_subjectgrade g WHERE g.assigned_class_id = c AND g.term_id = $2) DESC,
+		ORDER BY (SELECT count(*) FROM grading_subjectgrade g WHERE g.term_id = $2 AND (g.assigned_class_id = c OR EXISTS (
+		    SELECT 1 FROM classes_class k JOIN classes_classenrollment e ON e.enrolled_class_id = k.id AND e.status = 'active'
+		    WHERE k.id = c AND k.is_stream AND e.student_id = g.student_id))) DESC,
+		  (SELECT is_stream FROM classes_class k WHERE k.id = c) DESC,
 		  (SELECT count(*) FROM scheduling_timetableslot t WHERE t.assigned_class_id = c AND t.term_id = $2 AND t.is_active) DESC, n
 		LIMIT 1`, ids, term).Scan(&best); err != nil {
 		return nil, fmt.Errorf("the busiest class: %w", err)
@@ -301,46 +322,15 @@ func pickSubject(ctx context.Context, tx pgx.Tx, all []subjectJSON, id, class, t
 	return &all[0], nil
 }
 
-// subjects are those taught to the class this term on its timetable, or already marked, each under the name the
-// timetable gives it (Integrated Science is Science where the school calls it that).
-func subjects(ctx context.Context, tx pgx.Tx, class, term int64) ([]subjectJSON, error) {
-	rows, err := tx.Query(ctx, `SELECT s.id, coalesce((SELECT t.label FROM scheduling_timetableslot t
-		    WHERE t.assigned_class_id = $1 AND t.term_id = $2 AND t.subject_id = s.id AND t.label <> '' AND t.is_active
-		    GROUP BY t.label ORDER BY count(*) DESC, t.label LIMIT 1), s.name) AS name
-		FROM curriculum_subject s
-		WHERE s.id IN (SELECT subject_id FROM scheduling_timetableslot WHERE assigned_class_id = $1 AND term_id = $2 AND is_active)
-		   OR s.id IN (SELECT subject_id FROM grading_subjectgrade WHERE assigned_class_id = $1 AND term_id = $2)
-		ORDER BY 2, 1`, class, term)
-	if err != nil {
-		return nil, fmt.Errorf("the class's subjects: %w", err)
-	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (subjectJSON, error) {
-		var s subjectJSON
-		return s, row.Scan(&s.ID, &s.Name)
-	})
-}
-
-// isPrimary is whether the class is at a primary level, where Maple's primary scale grades a school without its own.
-func isPrimary(ctx context.Context, tx pgx.Tx, class int64) (bool, error) {
-	var primary bool
-	err := tx.QueryRow(ctx, `SELECT coalesce(el.name ILIKE 'primary%', false) FROM classes_class c
-		LEFT JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
-		LEFT JOIN curriculum_educationlevel el ON el.id = cl.level_id WHERE c.id = $1`, class).Scan(&primary)
-	if err != nil {
-		return false, fmt.Errorf("the class's level: %w", err)
-	}
-	return primary, nil
-}
-
-// learners are the class's learners, by admission number, with their mark in the subject this term.
+// learners are the class's learners who take the subject, by admission number, with their mark in it this term.
 func learners(ctx context.Context, tx pgx.Tx, class, term, subject int64, graded scale) ([]learnerJSON, error) {
 	rows, err := tx.Query(ctx, `SELECT u.id, u.full_name, coalesce(sp.student_id_number, ''), g.total_score::float8,
 		  coalesce(g.teacher_remarks, ''), EXISTS (SELECT 1 FROM school_report_moderations m WHERE m.mark_id = g.id)
-		FROM classes_classenrollment e
-		JOIN accounts_user u ON u.id = e.student_id
+		FROM `+taken+` k
+		JOIN accounts_user u ON u.id = k.student_id
 		LEFT JOIN accounts_studentprofile sp ON sp.user_id = u.id
-		LEFT JOIN grading_subjectgrade g ON g.student_id = u.id AND g.assigned_class_id = $1 AND g.term_id = $2 AND g.subject_id = $3
-		WHERE e.enrolled_class_id = $1 AND e.status = 'active'
+		LEFT JOIN grading_subjectgrade g ON g.student_id = u.id AND g.assigned_class_id = k.home AND g.term_id = $2 AND g.subject_id = k.subject_id
+		WHERE k.subject_id = $3
 		ORDER BY nullif(sp.student_id_number, '') NULLS LAST, u.full_name, u.id`, class, term, subject)
 	if err != nil {
 		return nil, fmt.Errorf("the class's learners: %w", err)

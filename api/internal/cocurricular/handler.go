@@ -12,11 +12,11 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolterm"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
-
-	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 )
 
 const (
@@ -77,6 +77,9 @@ func (h *Handler) Mount(r chi.Router) {
 }
 
 func writeError(w http.ResponseWriter, err error) {
+	if schoolterm.Refused(w, err) {
+		return
+	}
 	var b errBad
 	switch {
 	case errors.As(err, &b):

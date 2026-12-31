@@ -23,6 +23,25 @@ export function useLearnerCourse(classId: number | null) {
   });
 }
 
+/** Why a course isn't open to this learner (its price, or who it is for): asking again won't open it. */
+export class NotOpenError extends Error {}
+
+const NOT_OPEN = [402, 403, 404];
+
+/** A course a teacher published (GET /api/v1/learner/teacher-courses/{id}/), as the learner takes it. */
+export function useTeacherCourse(course: number) {
+  return useQuery({
+    queryKey: ['learner', 'teacher-course', course],
+    queryFn: async () => {
+      const { data, error, response } = await api.GET('/api/v1/learner/teacher-courses/{id}/', { params: { path: { id: course } } });
+      if (NOT_OPEN.includes(response.status)) throw new NotOpenError(problem(error, 'This subject is not open to you.'));
+      if (error || !data) throw new Error(problem(error, 'Could not load this subject.'));
+      return data;
+    },
+    retry: (count, error) => !(error instanceof NotOpenError) && count < 2,
+  });
+}
+
 /** Joins the study squad of the learner's class (POST /api/v1/learner/course/squad/), then reloads the course. */
 export function useJoinCourseSquad() {
   const client = useQueryClient();

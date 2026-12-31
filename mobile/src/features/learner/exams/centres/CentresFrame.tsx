@@ -15,7 +15,7 @@ export function Frame({ phone, children }: { phone?: boolean; children: ReactNod
       </LightFrame>
     );
   return (
-    <ScrollView style={s.root} contentContainerStyle={[s.page, s.phone]}>
+    <ScrollView automaticallyAdjustKeyboardInsets style={s.root} contentContainerStyle={[s.page, s.phone]}>
       {children}
     </ScrollView>
   );
@@ -31,7 +31,7 @@ export function Crumbs({ live, here }: { live?: { onHome?: () => void; onExams?:
         <Icon name="home" size={18} color={L.ink} />
       </Tap>
       <Then />
-      <Tap label={live?.onDiscover ? 'Discover exam centres' : 'National exam registration'} onPress={() => (live?.onDiscover ?? live?.onExams)?.()} hoverStyle={s.hover}>
+      <Tap onPress={() => (live?.onDiscover ?? live?.onExams)?.()} hoverStyle={s.hover}>
         <Text style={s.small}>Exam Centres</Text>
       </Tap>
       <Then />

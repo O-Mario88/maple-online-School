@@ -1,7 +1,7 @@
 /** A practice paper from the API becomes the exam simulator's exam, named, laid out and picked up as the API says. */
 import type { components } from '@/lib/api/schema';
 
-import { examFromPaper, paperToOpen } from './live-exam';
+import { asMock, examFromPaper, openedAt, paperToOpen } from './live-exam';
 
 type ApiPaper = components['schemas']['PracticePaper'];
 type ApiSolution = components['schemas']['PracticeSolution'];
@@ -14,6 +14,8 @@ const question = (n: number, figure: string | null = null): ApiPaper['questions'
   options: ['7 cm', '8 cm', '10 cm', '12 cm'],
   domain: n % 2 ? 'knowledge' : 'skills',
   topic: { title: 'Pythagoras’ Theorem', meta: 'S2 Mathematics' },
+  kind: 'choice',
+  marks: 1,
   solution: solution(),
 });
 
@@ -24,6 +26,7 @@ function solution(walkthrough: ApiSolution['walkthrough'] = null): ApiSolution {
     steps: [{ label: 'Use Pythagoras’ theorem:', math: 'AC² = AB² + BC²' }],
     scheme: { award: 'B1', answer: 'AC = 10 cm', notes: ['Units required.'] },
     walkthrough,
+    guide: [],
   };
 }
 
@@ -50,6 +53,10 @@ const PAPER: ApiPaper = {
   teacher: null,
   video_url: null,
   resume: null,
+  set: null,
+  label: 'unclassified',
+  source: '',
+  permitted_use: 'unrecorded',
 };
 
 /** The design's paper: under its curriculum, with three sections, a filmed walkthrough and a sitting left part-way. */
@@ -66,11 +73,22 @@ const DESCRIBED: ApiPaper = {
   teacher: 'Ms. Nakato',
   video_url: '/api/v1/site/assets/practice/exam-video.jpg',
   questions: [question(1), { ...question(2), solution: solution({ seconds: 134, caption: 'So AC squared.', board: true }) }],
-  resume: { current: 2, answers: { '1': 2 }, flagged: [1], seconds_left: 5325 },
+  resume: { mode: 'practice', current: 2, answers: { '1': 2 }, written: {}, flagged: [1], seconds_left: 5325 },
 };
 
 describe('examFromPaper', () => {
   const exam = examFromPaper(PAPER, 'https://api.maple.test');
+
+  it('calls the scheme official only on a paper recorded as UNEB’s own', () => {
+    expect(exam.official).toBeUndefined();
+    expect(examFromPaper({ ...PAPER, label: 'sample' }, '').official).toBeUndefined();
+    expect(examFromPaper({ ...PAPER, label: 'official_uneb' }, '').official).toBe(true);
+  });
+
+  it('carries the day a timed paper’s solutions open, for the panel that keeps them back', () => {
+    expect(asMock(exam, 60, '2027-01-16').opensOn).toBe('2027-01-16');
+    expect(asMock(exam, 60).opensOn).toBeUndefined();
+  });
 
   it('names the paper the way the design does, on desktop and phone', () => {
     expect(exam.id).toBe('7');
@@ -172,5 +190,19 @@ describe('paperToOpen', () => {
 
   it('opens nothing when there are no papers', () => {
     expect(paperToOpen(undefined, [])).toBeNull();
+  });
+});
+
+describe('a paper opened from a link to one of its questions', () => {
+  it('starts on that question and keeps the answers already given', () => {
+    const exam = examFromPaper(PAPER, 'http://api.test');
+    const begun = { ...exam, start: { current: 1, answers: { 1: 2 }, flagged: [1] } };
+    const last = exam.questions[exam.questions.length - 1].n;
+    expect(openedAt(begun, String(last)).start).toEqual({ current: last, answers: { 1: 2 }, flagged: [1] });
+  });
+
+  it('opens as usual where the link names no question the paper has', () => {
+    const exam = examFromPaper(PAPER, 'http://api.test');
+    for (const wrong of [undefined, '', '0', '999', 'b', ['1']]) expect(openedAt(exam, wrong)).toBe(exam);
   });
 });

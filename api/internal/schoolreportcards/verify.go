@@ -28,6 +28,8 @@ var errNoCard = refusal{status: http.StatusNotFound, code: "not_found", detail: 
 type checkJSON struct {
 	Valid        bool   `json:"valid"`
 	Verification string `json:"verification"`
+	// Replaced is the day a corrected card took this one's place, absent while this is the card in force.
+	Replaced string `json:"replaced,omitempty"`
 	*passport
 }
 
@@ -39,9 +41,11 @@ func (h *Handler) verify(w http.ResponseWriter, r *http.Request) {
 		answer(w, "verify", errNoCard)
 		return
 	}
-	var body, signature string
-	err := h.pool.QueryRow(r.Context(), `SELECT passport, signature FROM grading_reportcard
-		WHERE verification_id = $1 AND is_published AND passport IS NOT NULL AND signature IS NOT NULL`, id).Scan(&body, &signature)
+	var body, signature, replaced string
+	err := h.pool.QueryRow(r.Context(), `SELECT passport, signature, '' FROM grading_reportcard
+		WHERE verification_id = $1 AND is_published AND passport IS NOT NULL AND signature IS NOT NULL
+		UNION ALL SELECT passport, signature, (replaced_at AT TIME ZONE 'Africa/Kampala')::date::text
+		FROM school_report_card_editions WHERE verification_id = $1`, id).Scan(&body, &signature, &replaced)
 	if err == pgx.ErrNoRows {
 		answer(w, "verify", errNoCard)
 		return
@@ -54,7 +58,7 @@ func (h *Handler) verify(w http.ResponseWriter, r *http.Request) {
 	if h.holds([]byte(body), signature) {
 		var p passport
 		if err := json.Unmarshal([]byte(body), &p); err == nil && p.Verification == id {
-			out.Valid, out.passport = true, &p
+			out.Valid, out.Replaced, out.passport = true, replaced, &p
 		}
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)

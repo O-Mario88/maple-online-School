@@ -104,13 +104,15 @@ describe('the activity log', () => {
     expect(findEvents(view.log, view.squads, { ...EVERY, newestFirst: false }, view.today)[0].at < '2026-12-19').toBe(true);
   });
 
-  it('exports no learner’s name and no reason', () => {
+  it('exports who did each thing, learners too, and no reason', () => {
     const rows = logRows(findEvents(view.log, view.squads, EVERY, view.today), view.squads);
     const words = JSON.stringify(rows);
 
-    expect(rows[2]).toEqual(['24 Dec 2026 · 10:32 AM EAT', 'File shared', 'Business Arithmetic', 'A learner']);
+    expect(rows[2]).toEqual(['24 Dec 2026 · 10:32 AM EAT', 'File shared', 'Business Arithmetic', view.log.find((e) => e.kind === 'file_shared')!.by.name]);
+    expect(rows[2][3]).not.toBe('A learner');
     expect(rows[3][3]).toBe('Mr Daniel Kato');
-    for (const said of ['Joel', 'Grace', 'Amina', 'learner report']) expect(words).not.toContain(said);
+    for (const why of view.log.map((e) => e.reason).filter(Boolean)) expect(words).not.toContain(why);
+    expect(words).not.toContain('learner report');
   });
 
   it('shows three page numbers around the open one', () => {

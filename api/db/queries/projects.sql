@@ -3,13 +3,15 @@
 
 -- name: UpsertProjectBrief :exec
 INSERT INTO project_briefs (activity_id, project_type, grouping, group_size, objectives, weeks, safety, reflection_prompt, proposal_required,
-    driving_question)
+    driving_question, defence_question, first_question)
 VALUES (sqlc.arg(activity_id), sqlc.arg(project_type), sqlc.arg(grouping), sqlc.narg(group_size), sqlc.arg(objectives),
-    sqlc.narg(weeks), sqlc.arg(safety), sqlc.arg(reflection_prompt), sqlc.arg(proposal_required), sqlc.arg(driving_question))
+    sqlc.narg(weeks), sqlc.arg(safety), sqlc.arg(reflection_prompt), sqlc.arg(proposal_required), sqlc.arg(driving_question),
+    sqlc.arg(defence_question), sqlc.arg(first_question))
 ON CONFLICT (activity_id) DO UPDATE SET project_type = EXCLUDED.project_type, grouping = EXCLUDED.grouping,
     group_size = EXCLUDED.group_size, objectives = EXCLUDED.objectives, weeks = EXCLUDED.weeks, safety = EXCLUDED.safety,
     reflection_prompt = EXCLUDED.reflection_prompt, proposal_required = EXCLUDED.proposal_required,
-    driving_question = EXCLUDED.driving_question;
+    driving_question = EXCLUDED.driving_question, defence_question = EXCLUDED.defence_question,
+    first_question = EXCLUDED.first_question;
 
 -- name: ProjectBriefOf :one
 SELECT * FROM project_briefs WHERE activity_id = $1;
@@ -56,9 +58,32 @@ RETURNING id;
 INSERT INTO project_team_members (team_id, learner_id, attempt_id, responsibility)
 VALUES (sqlc.arg(team_id), sqlc.arg(learner_id), sqlc.arg(attempt_id), sqlc.arg(responsibility));
 
--- name: SetMemberResponsibility :exec
-UPDATE project_team_members SET responsibility = sqlc.arg(responsibility)
-WHERE team_id = sqlc.arg(team_id) AND learner_id = sqlc.arg(learner_id);
+-- name: SetMemberResponsibility :execrows
+-- Changes a member's part and records what it was; one that is already so is left alone. The caller holds the team.
+WITH was AS (
+    SELECT m.team_id, m.learner_id, m.responsibility FROM project_team_members m
+    WHERE m.team_id = sqlc.arg(team_id) AND m.learner_id = sqlc.arg(learner_id) AND m.responsibility <> sqlc.arg(responsibility)
+), changed AS (
+    UPDATE project_team_members m SET responsibility = sqlc.arg(responsibility) FROM was
+    WHERE m.team_id = was.team_id AND m.learner_id = was.learner_id
+)
+INSERT INTO project_role_changes (team_id, learner_id, was, became, changed_by)
+SELECT was.team_id, was.learner_id, was.responsibility, sqlc.arg(responsibility), sqlc.arg(changed_by)::bigint FROM was;
+
+-- name: RoleChangesOf :many
+SELECT c.learner_id, u.full_name::text AS name, c.was, c.became, c.changed_at, COALESCE(b.full_name, '')::text AS changed_by_name
+FROM project_role_changes c
+JOIN accounts_user u ON u.id = c.learner_id
+LEFT JOIN accounts_user b ON b.id = c.changed_by
+WHERE c.team_id = $1
+ORDER BY c.id;
+
+-- name: FirstAnswersOf :many
+SELECT learner_id, body, given_at FROM project_first_answers WHERE team_id = $1;
+
+-- name: GiveFirstAnswer :execrows
+INSERT INTO project_first_answers (team_id, learner_id, body) VALUES (sqlc.arg(team_id), sqlc.arg(learner_id), sqlc.arg(body))
+ON CONFLICT (team_id, learner_id) DO NOTHING;
 
 -- name: RemoveTeamMember :exec
 -- Removing a member removes their attempt, which removes their membership.
@@ -123,9 +148,40 @@ UPDATE activity_attempts SET status = sqlc.arg(status), saved_at = now(),
 WHERE id IN (SELECT attempt_id FROM project_team_members WHERE team_id = sqlc.arg(team_id));
 
 -- name: AllMembersAssessed :one
+-- Whether nobody in the team is left to assess. A member of a group who gave nothing of their own, and whose teacher
+-- recorded why, is not waited for: there is nothing to assess them on.
 SELECT (NOT EXISTS (
-    SELECT 1 FROM project_team_members m JOIN activity_attempts at ON at.id = m.attempt_id
-    WHERE m.team_id = $1 AND at.status <> 'assessed'))::bool;
+    SELECT 1 FROM project_team_members m
+    JOIN activity_attempts at ON at.id = m.attempt_id
+    JOIN project_teams t ON t.id = m.team_id
+    JOIN project_briefs b ON b.activity_id = t.activity_id
+    WHERE m.team_id = $1 AND at.status <> 'assessed'
+      AND NOT (b.grouping = 'group' AND m.contribution = '' AND at.reflection = ''
+               AND EXISTS (SELECT 1 FROM project_defences d WHERE d.team_id = t.id AND d.learner_id = m.learner_id
+                             AND d.submission = t.final_submissions AND d.mode = 'not_given'))))::bool;
+
+-- name: ReopenTeam :exec
+-- A finished team waits for its teacher again when a member who had given nothing of their own does so late.
+UPDATE project_teams SET status = 'final_submitted', updated_at = now() WHERE id = $1 AND status = 'completed';
+
+-- name: KeepMilestoneVersion :exec
+-- The milestone as the team hands it in. It is handed in again only after its teacher asked for more.
+INSERT INTO project_work_versions (team_id, milestone_id, version, body, handed_in_by)
+SELECT sqlc.arg(team_id)::bigint, sqlc.arg(milestone_id)::bigint,
+       1 + (SELECT count(*) FROM project_reviews r WHERE r.team_id = sqlc.arg(team_id)::bigint
+              AND r.milestone_id = sqlc.arg(milestone_id)::bigint AND r.decision = 'needs_work'),
+       sqlc.arg(body)::text, sqlc.arg(handed_in_by)::bigint;
+
+-- name: KeepFinalVersion :exec
+-- The final report as the team has just handed it in.
+INSERT INTO project_work_versions (team_id, version, body, handed_in_by)
+SELECT t.id, t.final_submissions, t.final_report, sqlc.arg(handed_in_by)::bigint FROM project_teams t WHERE t.id = sqlc.arg(team_id);
+
+-- name: WorkVersionsOf :many
+SELECT v.milestone_id, v.version, v.body, v.handed_in_at, COALESCE(u.full_name, '')::text AS handed_in_by_name
+FROM project_work_versions v LEFT JOIN accounts_user u ON u.id = v.handed_in_by
+WHERE v.team_id = $1
+ORDER BY v.milestone_id, v.version;
 
 -- name: TeamOfAttempt :one
 SELECT team_id FROM project_team_members WHERE attempt_id = $1;
@@ -136,7 +192,7 @@ FROM project_milestone_work w LEFT JOIN accounts_user u ON u.id = w.saved_by
 WHERE w.team_id = $1;
 
 -- name: LockMilestoneWork :one
-SELECT status FROM project_milestone_work WHERE team_id = sqlc.arg(team_id) AND milestone_id = sqlc.arg(milestone_id) FOR UPDATE;
+SELECT status, evidence FROM project_milestone_work WHERE team_id = sqlc.arg(team_id) AND milestone_id = sqlc.arg(milestone_id) FOR UPDATE;
 
 -- name: SaveMilestoneWork :exec
 INSERT INTO project_milestone_work (team_id, milestone_id, evidence, saved_by)
@@ -172,29 +228,19 @@ SELECT m.attempt_id, sqlc.arg(assessor_id), 'returned', sqlc.arg(feedback)
 FROM project_team_members m WHERE m.team_id = sqlc.arg(team_id);
 
 -- name: MayReviewTeam :one
--- A teacher reviews a team when a member is active in one of their schools and the project is Maple's or that school's,
--- or, for Maple's project, when they set an independent member work in its subject and class.
+-- A team's work is for the teacher who created or set its project, while they teach at the school, and nobody else
+-- (Edwin, 30 Dec 2026).
 SELECT EXISTS (
     SELECT 1 FROM project_teams t
     JOIN learning_activities a ON a.id = t.activity_id
-    WHERE t.id = sqlc.arg(id)
-      AND (EXISTS (SELECT 1 FROM project_team_members m
-                   JOIN institutions_institutionmembership lm ON lm.user_id = m.learner_id AND lm.status = 'active'
-                   WHERE m.team_id = t.id AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
-                     AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
-           OR (a.origin = 'maple' AND EXISTS (
-              SELECT 1 FROM project_team_members im
-              WHERE im.team_id = t.id
-                AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership lm WHERE lm.user_id = im.learner_id AND lm.status = 'active')
-                AND EXISTS (SELECT 1 FROM assessments_submission sub
-                            JOIN assessments_assessment asm ON asm.id = sub.assessment_id
-                            JOIN curriculum_topic tp ON tp.id = asm.topic_id
-                            WHERE sub.student_id = im.learner_id AND asm.created_by_id = sqlc.arg(assessor)::bigint
-                              AND tp.subject_id = a.subject_id AND tp.class_level_id = a.class_level_id)))))::bool;
+    WHERE t.id = sqlc.arg(id) AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
+      AND EXISTS (SELECT 1 FROM project_team_members m
+                  WHERE m.team_id = t.id AND marks_project_of(sqlc.arg(teacher)::bigint, a.id, m.learner_id)))::bool;
 
 -- name: TeamsWaiting :many
--- Teams waiting for a teacher: a proposal to approve, milestones to review, or a final report to assess, oldest first.
-SELECT t.id, t.name, t.status, a.id AS activity_id, a.title, cl.name::text AS class_name, s.name::text AS subject_name,
+-- Teams waiting for the teacher who created or set their project: a proposal to approve, milestones to review, or a final
+-- report to assess, oldest first.
+SELECT t.id, t.name, t.status, a.id AS activity_id, a.title, a.due_at, cl.name::text AS class_name, s.name::text AS subject_name,
        coalesce((SELECT string_agg(u.full_name, ', ' ORDER BY u.full_name) FROM project_team_members m
                  JOIN accounts_user u ON u.id = m.learner_id WHERE m.team_id = t.id), '')::text AS members,
        (SELECT count(*) FROM project_milestone_work w WHERE w.team_id = t.id AND w.status = 'submitted')::int AS milestones_waiting,
@@ -207,19 +253,9 @@ JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 WHERE (t.status IN ('proposal_submitted', 'final_submitted')
        OR EXISTS (SELECT 1 FROM project_milestone_work w WHERE w.team_id = t.id AND w.status = 'submitted'))
-  AND (EXISTS (SELECT 1 FROM project_team_members m
-               JOIN institutions_institutionmembership lm ON lm.user_id = m.learner_id AND lm.status = 'active'
-               WHERE m.team_id = t.id AND lm.institution_id = ANY(sqlc.arg(schools)::bigint[])
-                 AND (a.origin = 'maple' OR a.institution_id = lm.institution_id))
-       OR (a.origin = 'maple' AND EXISTS (
-          SELECT 1 FROM project_team_members im
-          WHERE im.team_id = t.id
-            AND NOT EXISTS (SELECT 1 FROM institutions_institutionmembership lm WHERE lm.user_id = im.learner_id AND lm.status = 'active')
-            AND EXISTS (SELECT 1 FROM assessments_submission sub
-                        JOIN assessments_assessment asm ON asm.id = sub.assessment_id
-                        JOIN curriculum_topic tp ON tp.id = asm.topic_id
-                        WHERE sub.student_id = im.learner_id AND asm.created_by_id = sqlc.arg(assessor)::bigint
-                          AND tp.subject_id = a.subject_id AND tp.class_level_id = a.class_level_id))))
+  AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
+  AND EXISTS (SELECT 1 FROM project_team_members m
+              WHERE m.team_id = t.id AND marks_project_of(sqlc.arg(teacher)::bigint, a.id, m.learner_id))
 ORDER BY waiting_since, t.id
 LIMIT 200;
 
@@ -272,3 +308,48 @@ INSERT INTO study_squad_events (squad_id, actor_id, kind, reason)
 SELECT k.squad_id, sqlc.narg(actor_id)::bigint, sqlc.arg(kind)::text, left(a.title, 300)
 FROM study_squad_projects k JOIN learning_activities a ON a.id = k.activity_id
 WHERE k.team_id = sqlc.arg(team_id)::bigint;
+
+-- name: AddDefence :execrows
+-- Keeps a member's defence of a hand-in; one that is in stands, and only a record that none was given gives way.
+INSERT INTO project_defences (team_id, learner_id, submission, question, mode, answer, recorded_by)
+VALUES (sqlc.arg(team_id), sqlc.arg(learner_id), sqlc.arg(submission), sqlc.arg(question), sqlc.arg(mode), sqlc.arg(answer),
+    sqlc.narg(recorded_by))
+ON CONFLICT (team_id, learner_id, submission) DO UPDATE SET question = EXCLUDED.question, mode = EXCLUDED.mode,
+    answer = EXCLUDED.answer, recorded_by = EXCLUDED.recorded_by, created_at = now()
+WHERE project_defences.mode = 'not_given';
+
+-- name: DefencesOf :many
+-- A member's defences, the latest hand-in's first, with who heard a spoken one.
+SELECT d.submission, d.question, d.mode, d.answer, d.created_at, COALESCE(u.full_name, '')::text AS recorded_by_name
+FROM project_defences d
+LEFT JOIN accounts_user u ON u.id = d.recorded_by
+WHERE d.team_id = sqlc.arg(team_id) AND d.learner_id = sqlc.arg(learner_id)
+ORDER BY d.submission DESC;
+
+-- name: ProjectMarkers :many
+-- Who marks a learner's work on a project: whoever created or set it, else the learner's own teachers of its subject.
+SELECT u.id FROM accounts_user u
+WHERE u.id IN (SELECT a.created_by FROM learning_activities a WHERE a.id = sqlc.arg(activity_id)
+               UNION SELECT p.set_by FROM project_settings p WHERE p.activity_id = sqlc.arg(activity_id)
+               UNION SELECT c.teacher_id FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id
+                     WHERE e.student_id = sqlc.arg(learner_id) AND e.status = 'active'
+               UNION SELECT t.teacher_id FROM classes_classenrollment e JOIN scheduling_timetableslot t ON t.assigned_class_id = e.enrolled_class_id
+                     WHERE e.student_id = sqlc.arg(learner_id) AND e.status = 'active' AND t.is_active)
+  AND marks_project_of(u.id, sqlc.arg(activity_id), sqlc.arg(learner_id))
+ORDER BY u.id;
+
+-- name: ProjectToSet :one
+-- A published project Maple wrote and the class to set it for, where the class is one the teacher teaches its subject.
+SELECT c.id, c.title, c.institution_id FROM classes_class c
+JOIN learning_activities a ON a.id = sqlc.arg(activity_id)
+WHERE c.id = sqlc.arg(class_id) AND c.class_level_id = a.class_level_id AND c.institution_id = ANY(sqlc.arg(schools)::bigint[])
+  AND teaches_class_subject(sqlc.arg(teacher)::bigint, c.id, a.subject_id);
+
+-- name: SetProject :one
+-- Sets a Maple project for a class. The teacher who set it first keeps it while they work at the school; no row is another
+-- teacher's.
+INSERT INTO project_settings AS p (activity_id, class_id, set_by) VALUES (sqlc.arg(activity_id), sqlc.arg(class_id), sqlc.arg(set_by))
+ON CONFLICT (activity_id, class_id) DO UPDATE SET set_by = EXCLUDED.set_by,
+    set_at = CASE WHEN p.set_by = EXCLUDED.set_by THEN p.set_at ELSE now() END
+WHERE p.set_by = EXCLUDED.set_by OR NOT works_at(p.set_by, (SELECT c.institution_id FROM classes_class c WHERE c.id = p.class_id))
+RETURNING p.set_at;

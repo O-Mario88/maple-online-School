@@ -1,7 +1,7 @@
 /**
  * Create Assignment for an exercise (`/teach/assignments/new?type=exercise`, docs/curriculum-cbc.md phase 5d): the
- * class and subject from Maple's programme, the topic and the one learning outcome it practises, its difficulty, and
- * up to 20 questions with their answer keys. A draft keeps what is there so far; publishing needs the outcome and a
+ * class and subject from Maple's programme, where it goes (after a lesson or a sub-topic), the topic and the one learning
+ * outcome it practises, its difficulty, and up to 20 questions with their answer keys. A draft keeps what is there so far; publishing needs the outcome and a
  * question. Once a learner has tried it, it can only be archived. `&exercise=ID` reopens one.
  */
 import { type Href, router } from 'expo-router';
@@ -16,8 +16,9 @@ import { toast } from '@/lib/toast';
 
 import { useTopicOutcomes } from './activities-api';
 import { levelOfClass, SubjectPick, useSchoolChoice } from './ActivityBuilder';
-import { DIFFICULTIES, DIFFICULTY_LABELS, emptyExerciseForm, exerciseFromSaved, exerciseProblems, MAX_QUESTIONS, toExerciseInput, type Difficulty, type ExerciseForm, type StaffExercise } from './exercise-form';
-import { useExerciseWriting, useStaffExercise } from './exercises-api';
+import { DIFFICULTIES, DIFFICULTY_LABELS, emptyExerciseForm, exerciseFromSaved, exerciseProblems, MAX_QUESTIONS, toExerciseInput, topicChoice, untied, type Difficulty, type ExerciseForm, type StaffExercise } from './exercise-form';
+import { ExercisePlaceCard } from './ExercisePlaceCard';
+import { useExercisePlaces, useExerciseWriting, useStaffExercise } from './exercises-api';
 import { Pick } from './FormParts';
 import { QuestionList } from './QuestionEditor';
 
@@ -90,7 +91,7 @@ function ExerciseEditor({ saved }: { saved: StaffExercise | null }) {
         {school.options.length > 0 ? (
           <Pick title="School">
             {school.options.map((s) => (
-              <Chip key={s.id} label={s.name} selected={school.id === s.id} onPress={() => school.setId(s.id)} />
+              <Chip key={s.id} label={s.name} selected={school.id === s.id} onPress={() => { school.setId(s.id); set({ lesson: null }); }} />
             ))}
           </Pick>
         ) : null}
@@ -103,17 +104,18 @@ function ExerciseEditor({ saved }: { saved: StaffExercise | null }) {
         {level ? (
           <Pick title="Class">
             {level.classes.map((c) => (
-              <Chip key={c.id} label={c.name} selected={form.classLevel === c.id} onPress={() => set({ classLevel: c.id, subject: null, topic: null, outcome: null })} />
+              <Chip key={c.id} label={c.name} selected={form.classLevel === c.id} onPress={() => set({ classLevel: c.id, subject: null, lesson: null, topic: null, outcome: null, questions: untied(form.questions) })} />
             ))}
           </Pick>
         ) : null}
-        <SubjectPick level={level} form={form} onPick={(subject) => set({ subject, topic: null, outcome: null })} />
+        <SubjectPick level={level} form={form} onPick={(subject) => set({ subject, lesson: null, topic: null, outcome: null, questions: untied(form.questions) })} />
       </Card>
       <Card title="The exercise" icon="edit">
         <Field label="Title" value={form.title} onChangeText={(title) => set({ title })} maxLength={200} placeholder="e.g. Comparing fractions" />
         <Field label="Instructions" hint="Optional: what learners do, shown above the questions." value={form.instructions} onChangeText={(instructions) => set({ instructions })} multiline maxLength={2000} />
         <Segmented<Difficulty> label="Difficulty" options={DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABELS[d] }))} value={form.difficulty} onChange={(difficulty) => set({ difficulty })} />
       </Card>
+      <ExercisePlaceCard form={form} school={school.id} savedLesson={saved?.lesson_id ? { id: saved.lesson_id, title: saved.lesson_title } : null} set={set} />
       <OutcomeCard form={form} set={set} />
       <Card title="Questions" icon="list" subtitle={`Up to ${MAX_QUESTIONS}. Learners see the answers, model answers and explanations only after they check their work.`}>
         <QuestionList questions={form.questions} onChange={(questions) => set({ questions })} />
@@ -136,6 +138,7 @@ function ExerciseEditor({ saved }: { saved: StaffExercise | null }) {
 
 function OutcomeCard({ form, set }: { form: ExerciseForm; set: (patch: Partial<ExerciseForm>) => void }) {
   const topics = useTopics(form.classLevel, form.subject);
+  const places = useExercisePlaces(form.classLevel, form.subject);
   const { outcomes, loading } = useTopicOutcomes(form.topic === null ? [] : [form.topic]);
   return (
     <Card title="Topic and outcome" icon="target" subtitle="Outcomes come from Maple’s curriculum and are awaiting verification against the NCDC syllabus.">
@@ -145,7 +148,7 @@ function OutcomeCard({ form, set }: { form: ExerciseForm; set: (patch: Partial<E
       {(topics.data ?? []).length > 0 ? (
         <Pick title="Topic it practises">
           {(topics.data ?? []).map((t) => (
-            <Chip key={t.id} label={t.name} selected={form.topic === t.id} onPress={() => set({ topic: t.id, outcome: null })} />
+            <Chip key={t.id} label={topicChoice(t, places.data, form.spot)} selected={form.topic === t.id} onPress={() => set({ topic: t.id, outcome: null, questions: untied(form.questions) })} />
           ))}
         </Pick>
       ) : null}

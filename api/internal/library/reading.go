@@ -49,7 +49,7 @@ func (h *Handler) classToRun(w http.ResponseWriter, r *http.Request, v Viewer, c
 		return 0, false
 	}
 	if !v.runsClass(school, teacher) {
-		forbidden(w, "Only the class's teacher or the school's leaders manage its reading list.")
+		forbidden(w, "Only the class's teacher or the school's leaders look after what it reads.")
 		return 0, false
 	}
 	return school, true

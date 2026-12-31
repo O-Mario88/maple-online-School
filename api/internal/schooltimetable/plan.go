@@ -180,7 +180,7 @@ func placeNeeded(ctx context.Context, tx pgx.Tx, school int64, wk *schoolWeek, c
 		teacher = classTeacher
 	}
 	for range n {
-		l, err := place(wk.all, wk.day, lesson{Class: class, Subject: q.Subject, Label: q.Label, Teacher: teacher, Room: usualRoom(wk.all, class.ID, q)}, 0, 0, nil)
+		l, err := wk.place(lesson{Class: class, Subject: q.Subject, Label: q.Label, Teacher: teacher, Room: usualRoom(wk.all, class.ID, q)}, 0, 0, nil)
 		if err != nil {
 			return out, err
 		}
@@ -213,7 +213,7 @@ func (h *Handler) schedule(w http.ResponseWriter, r *http.Request) {
 				}
 				return in.Subject == 0 && q.Label == in.Label
 			})
-			if i < 0 || reqs[i].Periods-scheduled(wk.all, class.ID, reqs[i]) <= 0 {
+			if i < 0 || reqs[i].Periods-wk.placed(class.ID, reqs[i]) <= 0 {
 				return invalid("That subject has no periods left to place for the class.")
 			}
 			out, err = placeNeeded(r.Context(), tx, v.school, &wk, class, classTeacher, reqs[i], 1)
@@ -237,7 +237,11 @@ func planning(ctx context.Context, tx pgx.Tx, school int64, in placeIn) (schoolW
 	if err != nil {
 		return wk, class, nil, nil, err
 	}
-	reqs, err := requirements(ctx, tx, class.ID)
+	takes, err := taken(ctx, tx, school, class.ID)
+	if err != nil {
+		return wk, class, nil, nil, err
+	}
+	reqs, err := needs(ctx, tx, class.ID, takes)
 	return wk, class, teacher, reqs, err
 }
 
@@ -256,7 +260,7 @@ func (h *Handler) autoSchedule(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			for _, q := range reqs {
-				need := q.Periods - scheduled(wk.all, class.ID, q)
+				need := q.Periods - wk.placed(class.ID, q)
 				if need <= 0 {
 					continue
 				}
@@ -292,7 +296,7 @@ func (h *Handler) resolve(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				return err
 			}
-			i := slices.IndexFunc(conflicts(wk.all), func(c conflictJSON) bool { return c.Lesson.ID == l.ID })
+			i := slices.IndexFunc(wk.conflicts(), func(c conflictJSON) bool { return c.Lesson.ID == l.ID })
 			if i < 0 {
 				return errNoConflict
 			}
@@ -301,7 +305,7 @@ func (h *Handler) resolve(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			options := roomsLike(rs, l.Room)
-			if out, err = place(wk.all, wk.day, l, l.Day, l.Start, options); err != nil {
+			if out, err = wk.place(l, l.Day, l.Start, options); err != nil {
 				return err
 			}
 			out, err = stored(r.Context(), tx, v.school, wk.term, out)

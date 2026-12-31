@@ -91,8 +91,8 @@ const mockPayload: ApiParentAcademicsResponse = {
     voice: '',
     voice_seconds: 0,
   },
-  report_card: { id: 10, title: 'Term 1 Report Card', year: 'Academic Year 2026', status: 'Published', date: '15 Sept 2026', size: '2.0 MB', file: '/api/v1/family/academics/report-cards/10/download/' },
-  past_reports: [{ id: 11, term: 'Term 3, 2025', size: '2.1 MB', file: '/api/v1/family/academics/report-cards/11/download/' }],
+  report_card: { id: 10, title: 'Term 1 Report Card', year: 'Academic Year 2026', status: 'Published', date: '15 Sept 2026', size: '2.0 MB', file: '/api/v1/family/report-cards/10.pdf' },
+  past_reports: [{ id: 11, term: 'Term 3, 2025', size: '2.1 MB', file: '/api/v1/family/report-cards/11.pdf' }],
 };
 
 function renderLive() {
@@ -109,6 +109,7 @@ function renderLive() {
 describe('LiveParentAcademics', () => {
   beforeEach(() => {
     mockFetch.mockReset();
+    mockGet.mockReset().mockResolvedValue({ data: { child: 'Daniel', results: [] } });
     mockSave.mockReset();
     (router.push as jest.Mock).mockClear();
   });
@@ -118,7 +119,7 @@ describe('LiveParentAcademics', () => {
     mockFetch.mockImplementation(async (req: Request) => {
       const url = req.url;
       calls.push(url);
-      if (url.includes('/report-cards/10/download/')) {
+      if (url.includes('/report-cards/10.pdf')) {
         return {
           ok: true,
           status: 200,
@@ -141,9 +142,23 @@ describe('LiveParentAcademics', () => {
     await fireEvent.press(screen.getByText('Download Report Card'));
 
     await waitFor(() => {
-      expect(calls.some((u) => u.includes('/api/v1/family/academics/report-cards/10/download/'))).toBe(true);
+      expect(calls.some((u) => u.includes('/api/v1/family/report-cards/10.pdf'))).toBe(true);
     });
-    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('term-1-report-card.txt', expect.anything(), 'text/plain'));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('term-1-report-card.pdf', expect.anything(), 'application/pdf'));
+  });
+
+  // Fault A25: what the teachers set, and how to help with it, was shown on no page.
+  it('shows how to help with what was set on the Overview, for the child who is open', async () => {
+    mockFetch.mockImplementation(async () => ({ ok: true, status: 200, json: async () => mockPayload }) as Response);
+    const set = { id: 7, subject: 'Mathematics', skill: 'Profit', resource_kind: 'exercise', resource_title: 'Profit and Loss Exercise', effort_minutes: 10, due_on: '2030-01-01', home_action: 'Ask about one thing you sold.', teacher: 'Tessa Nakimuli', actions: [] };
+    mockGet.mockResolvedValue({ data: { child: 'Daniel', results: [set] } });
+    await renderLive();
+
+    expect(await screen.findByText('How you can help Daniel this week')).toBeTruthy();
+    expect(screen.getByText('Ask about one thing you sold.')).toBeTruthy();
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/parent/children/{id}/study-support/', { params: { path: { id: 5 } } });
+    await fireEvent.press(screen.getByRole('tab', { name: 'Assignments' }));
+    expect(screen.queryByText('How you can help Daniel this week')).toBeNull();
   });
 
   // Audit finding F-015: the page opens the child's own work, and never a learner's page a parent can't use.
@@ -165,7 +180,7 @@ describe('LiveParentAcademics', () => {
 
     expect(await screen.findByText('No earlier report cards on Maple.')).toBeTruthy();
     expect(screen.getByText('No teacher has written yet.')).toBeTruthy();
-    expect(screen.getByLabelText('Mathematics: 60%')).toBeTruthy();
+    expect(screen.getByText('60%')).toBeTruthy();
     expect(screen.queryByLabelText('Marked script with the teacher\'s notes')).toBeNull();
     await fireEvent.press(screen.getByText('Download Report Card'));
     expect(mockSave).not.toHaveBeenCalled();
@@ -174,7 +189,7 @@ describe('LiveParentAcademics', () => {
     expect(await screen.findByText('What the teacher said')).toBeTruthy();
     expect(screen.getByText('Marked by')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Close'));
-    await fireEvent.press(screen.getByLabelText(/^Next worksheet/));
+    await fireEvent.press(screen.getByText('Next worksheet'));
     expect(await screen.findByText('Show your working.')).toBeTruthy();
     expect(router.push).not.toHaveBeenCalled();
   });

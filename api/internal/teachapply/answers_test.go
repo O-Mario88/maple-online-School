@@ -64,7 +64,8 @@ func TestOnlyACompleteApplicationIsReady(t *testing.T) {
 		photo bool
 		want  string
 	}{
-		"no phone":                    {func(a *Answers) { a.Phone = "" }, docs, true, "phone number"},
+		"no phone":                    {func(a *Answers) { a.Phone = "" }, docs, true, "your phone number"},
+		"a number with no code":       {func(a *Answers) { a.DialCode = "" }, docs, true, "your phone number's dialling code"},
 		"no subjects":                 {func(a *Answers) { a.Subjects = nil }, docs, true, "subjects"},
 		"no teaching mode":            {func(a *Answers) { a.Modes = nil }, docs, true, "how you'll teach"},
 		"other language unnamed":      {func(a *Answers) { a.Languages = []string{"other"} }, docs, true, "other language"},

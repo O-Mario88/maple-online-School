@@ -131,7 +131,9 @@ func (h *Handler) counts(ctx context.Context, v viewer, out *pageView) error {
 	if err != nil {
 		return err
 	}
-	if err := h.pool.QueryRow(ctx, `SELECT COALESCE(sum(size_bytes), 0)::bigint FROM library_files lf WHERE lf.uploaded_by = $1
+	if err := h.pool.QueryRow(ctx, `SELECT COALESCE(sum(size_bytes), 0)::bigint FROM (
+			SELECT item_id, uploaded_by, size_bytes FROM library_files UNION ALL SELECT item_id, uploaded_by, size_bytes FROM library_file_versions) lf
+		WHERE lf.uploaded_by = $1
 		AND NOT EXISTS (SELECT 1 FROM school_library_items si WHERE si.item_id = lf.item_id)`, v.id).Scan(&out.Storage.UsedBytes); err != nil {
 		return err
 	}
@@ -324,6 +326,9 @@ type selected struct {
 	Shared       []person `json:"shared"`
 	CanManage    bool     `json:"can_manage"`
 	Archived     bool     `json:"archived"`
+	// Versions are newest first.
+	Versions []version `json:"versions"`
+	UsedIn   usedIn    `json:"used_in"`
 }
 
 // selected is the file shown on the right: the one asked for, else the one the teacher opened last,
@@ -356,13 +361,17 @@ func (h *Handler) selected(ctx context.Context, v viewer, out *pageView, pick st
 	s := &selected{file: found[0], TypeLabel: typeLabel(found[0].ContentType)}
 	var owner int64
 	if err := h.pool.QueryRow(ctx, `SELECT i.description, i.uploaded_by_id, i.archived_at IS NOT NULL,
-		COALESCE(d.subject, ''), COALESCE(d.level, ''), COALESCE(d.tags, '{}'), COALESCE(d.preview_lines, '{}')
-		FROM resources_contentitem i LEFT JOIN teacher_library_item_details d ON d.item_id = i.id WHERE i.id = $1::uuid`, id).
+		COALESCE(NULLIF(d.subject, ''), s.name, ''), COALESCE(NULLIF(d.level, ''), l.name, ''), COALESCE(d.tags, '{}'), COALESCE(d.preview_lines, '{}')
+		FROM resources_contentitem i LEFT JOIN teacher_library_item_details d ON d.item_id = i.id
+		LEFT JOIN curriculum_subject s ON s.id = i.subject_id LEFT JOIN curriculum_classlevel l ON l.id = i.class_level_id WHERE i.id = $1::uuid`, id).
 		Scan(&s.Description, &owner, &s.Archived, &s.Subject, &s.Level, &s.Tags, &s.PreviewLines); err != nil {
 		return nil, err
 	}
 	s.CanManage = owner == v.id
 	if s.Shared, err = h.sharedWith(ctx, id, owner); err != nil {
+		return nil, err
+	}
+	if s.Versions, s.UsedIn, err = h.versions(ctx, id, owner); err != nil {
 		return nil, err
 	}
 	return s, nil

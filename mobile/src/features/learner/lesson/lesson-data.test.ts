@@ -6,7 +6,7 @@
  */
 import type { components } from '@/lib/api/schema';
 
-import { clock, lessonFromApi } from './lesson-data';
+import { clock, lessonFromApi, secondsNamed } from './lesson-data';
 
 type LearnerLesson = components['schemas']['LearnerLesson'];
 
@@ -29,9 +29,15 @@ const lesson = (over: Partial<LearnerLesson> = {}): LearnerLesson => ({
     { at: 100, title: 'Half and square' },
   ],
   transcript: [{ at: 12, text: 'Today we turn any quadratic into a perfect square.' }],
+  prompts: [],
   notes: ['Halve the number in front of x, then square it.'],
   next: { id: 4, title: 'Solving Quadratic Equations', topic: 'Quadratic Expressions', seconds: 760 },
+  in_course: { class: 12, title: 'Mathematics S3', n: 2, of: 3, previous: { id: 2, title: 'Expanding' }, next: { id: 4, title: 'Solving Quadratic Equations' } },
   check: { question: 'Complete the square: x² + 10x + ___', options: ['5', '10', '25', '100'], result: null },
+  exercises: [
+    { id: 7, title: 'Squares', subject_key: 'class-9', difficulty: 'foundation', questions: 1, attempts: 0, best: null, placed: true },
+    { id: 8, title: 'Harder squares', subject_key: 'class-9', difficulty: 'advanced', questions: 5, attempts: 2, best: 80, placed: true },
+  ],
   activities: [
     { key: 'watch', done: true },
     { key: 'notes', done: true },
@@ -75,6 +81,14 @@ describe('the video', () => {
 
   test('a lesson watched to the end starts again from the beginning', () => {
     expect(lessonFromApi(lesson({ place: { seconds: 1080, done: true } })).play).toMatchObject({ start: 0 });
+  });
+
+  it('starts at the minute a link names, wherever the learner left it, and never past the end', () => {
+    const left = lesson({ place: { seconds: 300, done: false } });
+    expect(lessonFromApi(left, undefined, 540).play).toMatchObject({ start: 540 });
+    expect(lessonFromApi(left, undefined, 9000).play).toMatchObject({ start: 1080 });
+    expect(secondsNamed('540')).toBe(540);
+    for (const wrong of [undefined, '', '-5', '1.5', 'abc', ['5']]) expect(secondsNamed(wrong)).toBeUndefined();
   });
 
   test("with no recording, the lesson's live class is joined instead, and there is no length", () => {
@@ -131,6 +145,13 @@ describe('continue learning', () => {
     });
   });
 
+  test('its place in the course, with the lessons either side and the course to go back to', () => {
+    expect(lessonFromApi(lesson()).course).toEqual({
+      title: 'Mathematics S3', n: 2, of: 3, href: { pathname: '/learn/course', params: { id: '12' } },
+      previous: { title: 'Expanding', href: { pathname: '/learn/lesson', params: { id: '2' } } },
+      next: { title: 'Solving Quadratic Equations', href: { pathname: '/learn/lesson', params: { id: '4' } } },
+    });
+  });
   test('no length for a next lesson not yet recorded, and none after the last lesson', () => {
     expect(lessonFromApi(lesson({ next: { id: 4, title: 'Solving', topic: 'S3 Maths', seconds: null } })).next?.length).toBeUndefined();
     expect(lessonFromApi(lesson({ next: null })).next).toBeNull();
@@ -158,5 +179,14 @@ describe('the quick check and progress', () => {
 describe('clock', () => {
   test('minutes and seconds, with hours past an hour', () => {
     expect([clock(0), clock(760), clock(3900)]).toEqual(['0:00', '12:40', '1:05:00']);
+  });
+
+  it('lists the exercises after the lesson, each opening in its subject', () => {
+    const page = lessonFromApi(lesson());
+    expect(page.exercises?.map((e) => [e.title, e.detail, e.standing])).toEqual([
+      ['Squares', '1 question · Foundation', 'Not tried yet'],
+      ['Harder squares', '5 questions · Advanced', 'Best 80%'],
+    ]);
+    expect(page.exercises?.[0].href).toEqual({ pathname: '/learn/subjects/[key]', params: { key: 'class-9', tab: 'exercises', exercise: '7' } });
   });
 });

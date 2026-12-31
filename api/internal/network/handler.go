@@ -80,7 +80,7 @@ func (h *Handler) Mount(r chi.Router) {
 			r.Get("/api/v1/network/applications/{id}/documents/{key}/", h.openFile)
 		}
 		r.Group(func(r chi.Router) {
-			r.Use(httpx.RateLimit(writeLimit, time.Minute))
+			r.Use(identity.RateLimit(writeLimit, time.Minute))
 			r.Put("/api/v1/network/schools/{id}/save/", h.save(true))
 			r.Delete("/api/v1/network/schools/{id}/save/", h.save(false))
 			r.Post("/api/v1/network/schools/{id}/applications/", h.start)

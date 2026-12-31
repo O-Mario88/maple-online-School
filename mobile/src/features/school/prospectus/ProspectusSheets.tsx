@@ -192,10 +192,14 @@ export function FacilitiesSheet({ facilities, onOpen, onClose }: { facilities: r
 
 function ListEditor({ label, placeholder, items, onChange }: { label: string; placeholder: string; items: readonly string[]; onChange: (next: string[]) => void }) {
   const [text, setText] = useState('');
+  const [problem, setProblem] = useState('');
   const add = () => {
     const name = text.trim();
-    if (name && !items.some((x) => x.toLowerCase() === name.toLowerCase())) onChange(putAt(items, null, name));
+    if (!name) return setProblem('Write a name first, then add it.');
+    setProblem('');
     setText('');
+    if (items.some((x) => x.toLowerCase() === name.toLowerCase())) return setProblem(`${name} is already there.`);
+    return onChange(putAt(items, null, name));
   };
   return (
     <>
@@ -211,6 +215,7 @@ function ListEditor({ label, placeholder, items, onChange }: { label: string; pl
       <FormRow>
         <Input label={`Add to your ${label.toLowerCase()}`} value={text} onChangeText={setText} onSubmitEditing={add} submitBehavior="submit" maxLength={60} placeholder={placeholder} />
       </FormRow>
+      <FormMessage text={problem} />
       <OutlineButton label={`Add to ${label.toLowerCase()}`} onPress={add} />
     </>
   );

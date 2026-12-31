@@ -1,10 +1,10 @@
 import type { components } from '@/lib/api/schema';
 
-import { errorsCsv, importHistory, rosterDesign, templateCsv } from './roster-import';
+import { errorsCsv, importHistory, needsReview, rosterDesign, statusLabel, templateCsv } from './roster-import';
 
 type Page = components['schemas']['RosterPage'];
 
-const row = (n: number, first: string, status: 'ready' | 'missing_email' | 'duplicate', email = `${first.toLowerCase()}@gmail.com`) => ({
+const row = (n: number, first: string, status: 'ready' | 'missing_email' | 'check' | 'duplicate', email = `${first.toLowerCase()}@gmail.com`) => ({
   n,
   first,
   last: 'Okello',
@@ -15,6 +15,7 @@ const row = (n: number, first: string, status: 'ready' | 'missing_email' | 'dupl
   email,
   admission: '',
   status,
+  problems: [],
 });
 
 const PAGE: Page = {
@@ -45,6 +46,18 @@ const PAGE: Page = {
 };
 
 const NOW = new Date(2026, 11, 9, 15, 0);
+
+it('says what to put right in a row, in its cell and in the saved list', () => {
+  const problems = [
+    { field: 'Date of Birth', why: '31/02/2007 is not a date. Write it like 2014-09-14.' },
+    { field: 'Class / Grade', why: 'There is no class called S9.' },
+  ];
+  const page: Page = { ...PAGE, open: { ...PAGE.open!, rows: [{ ...row(1, 'Moses', 'check'), problems }] } };
+  const [moses] = rosterDesign(page, NOW).roster.rows;
+  expect(statusLabel(moses)).toBe('Check birth date, class');
+  expect(needsReview(moses)).toBe(true);
+  expect(errorsCsv([moses])).toContain('31/02/2007 is not a date. Write it like 2014-09-14. There is no class called S9.');
+});
 
 describe('the Roster Manager as the design draws it', () => {
   const d = rosterDesign(PAGE, NOW);

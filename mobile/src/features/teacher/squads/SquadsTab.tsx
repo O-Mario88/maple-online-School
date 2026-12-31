@@ -131,7 +131,7 @@ function Upcoming({ s }: { s: SquadsPageState }) {
             <Text style={ui.quiet}>{`${squadOf(s.view.squads, next.squad)?.name ?? ''} · ${next.when}`}</Text>
           </View>
         </View>
-        <PageButton look="quiet" icon="playLine" label="Start session" onPress={start} />
+        {next.call ? <PageButton look="quiet" icon="playLine" label="Start session" onPress={start} /> : null}
       </View>
     </PageCard>
   );
@@ -140,7 +140,7 @@ function Upcoming({ s }: { s: SquadsPageState }) {
 function ReviewRow({ s, item }: { s: SquadsPageState; item: ModerationCase }) {
   const squad = squadNameOf(s.view.squads, item);
   return (
-    <ListRow says={`Review: ${CASE_LABEL[item.kind]}, ${squad}`} on={false} onPress={() => s.openCase(item.id)} tile={<CaseTile kind={item.kind} />} aside={<Icon name="chevronRight" size={18} color={Maple.secondary} />}>
+    <ListRow hint="Opens it to review" on={false} onPress={() => s.openCase(item.id)} tile={<CaseTile kind={item.kind} />} aside={<Icon name="chevronRight" size={18} color={Maple.secondary} />}>
       <Text style={ui.strong}>{CASE_LABEL[item.kind]}</Text>
       <Text style={ui.quiet}>{`${squad} · ${item.ago}`}</Text>
     </ListRow>

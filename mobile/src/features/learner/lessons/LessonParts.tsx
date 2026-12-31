@@ -108,7 +108,7 @@ export function LessonMenu({ l, later, downloaded, onLater, onDownload }: { l: V
   };
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`More for ${l.title}`}>
+      <Pressable onPress={() => setOpen(true)} hitSlop={10} style={s.moreButton} accessibilityRole="button" accessibilityLabel={`More for ${l.title}`}>
         <Icon name="more" size={18} color={L.ink} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
@@ -149,6 +149,8 @@ const s = StyleSheet.create({
   pickerC: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: L.white },
   pickerTextC: { fontSize: 13, color: L.ink },
   pickerValue: { fontWeight: '600' },
+  // hitSlop does nothing in a browser, so the button is made big enough to hit without moving what is around it.
+  moreButton: { padding: 4, margin: -4 },
   scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: Overlay.tint0B1A3FA35 },
   sheet: { width: '100%', maxWidth: 360, gap: 4, padding: 16, borderRadius: 16, backgroundColor: L.white },
   sheetTitle: { marginBottom: 6, fontSize: 16, fontWeight: '600', color: L.navy },

@@ -57,6 +57,8 @@ type ThreadMessage struct {
 	Text    string    `json:"text"`
 	State   string    `json:"state"`
 	Flagged bool      `json:"flagged"`
+	// File is the working sent with it, which a moderator reads before the squad may; null for none.
+	File *squadchat.Attached `json:"file"`
 }
 
 // Case is one thing a moderator decides: a message learners reported (or the squad itself, with no message), one
@@ -145,7 +147,8 @@ func (s *store) withThreads(ctx context.Context, cases []Case) ([]Case, error) {
 	}
 	rows, err := s.pool.Query(ctx, `
 		SELECT k.id, g.id, g.sender_user_id, COALESCE(NULLIF(u.full_name, ''), mm.display_name, 'Learner'), COALESCE(NULLIF(mm.avatar_asset, ''), $3 || NULLIF(u.photo_key, ''), ''),
-		       g.from_staff, g.created_at, g.body, `+stateOf+`, k.message_id IS NOT NULL AND g.id = k.message_id
+		       g.from_staff, g.created_at, g.body, `+stateOf+`, k.message_id IS NOT NULL AND g.id = k.message_id,
+		       COALESCE((SELECT f.name FROM study_squad_message_files f WHERE f.message_id = g.id), '')
 		  FROM study_squad_cases k
 		  LEFT JOIN study_squad_messages about ON about.id = k.message_id
 		  CROSS JOIN LATERAL (
@@ -162,7 +165,12 @@ func (s *store) withThreads(ctx context.Context, cases []Case) ([]Case, error) {
 	}
 	var id int64
 	var m ThreadMessage
-	if _, err := pgx.ForEachRow(rows, []any{&id, &m.ID, &m.Learner, &m.Name, &m.Photo, &m.Staff, &m.Sent, &m.Text, &m.State, &m.Flagged}, func() error {
+	var file string
+	if _, err := pgx.ForEachRow(rows, []any{&id, &m.ID, &m.Learner, &m.Name, &m.Photo, &m.Staff, &m.Sent, &m.Text, &m.State, &m.Flagged, &file}, func() error {
+		m.File = nil
+		if file != "" {
+			m.File = &squadchat.Attached{Name: file, Path: messageFilePath(cases[at[id]].Squad, m.ID)}
+		}
 		cases[at[id]].Thread = append(cases[at[id]].Thread, m)
 		return nil
 	}); err != nil {
@@ -231,7 +239,7 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request) {
 			id).Scan(&c.message, &c.escalated, &c.decided); err != nil {
 			return fmt.Errorf("read the case: %w", err)
 		}
-		sq, err := h.store.everLookedAfter(r.Context(), staff, squad)
+		sq, err := everLookedAfter(r.Context(), tx, staff, squad)
 		if err != nil {
 			return err
 		}
@@ -355,7 +363,7 @@ func leadsOf(ctx context.Context, tx pgx.Tx, school, without int64) ([]int64, er
 func tellLeads(ctx context.Context, tx pgx.Tx, leads []int64, body string) error {
 	for _, lead := range leads {
 		if err := inbox.Notify(ctx, dbgen.New(tx), lead, inbox.Note{Kind: "squad_escalated", Title: "A study squad case needs your decision",
-			Body: body, Link: "/admin"}); err != nil {
+			Body: body, Link: "/teach/squads?tab=moderation"}); err != nil {
 			return err
 		}
 	}
@@ -373,7 +381,10 @@ func lockSquad(ctx context.Context, tx pgx.Tx, squad int64) error {
 // done answers a change that sends nothing back.
 func (h *Handler) done(w http.ResponseWriter, err error) {
 	var no refused
+	var turned squadchat.Refused
 	switch {
+	case errors.As(err, &turned):
+		httpx.WriteError(w, turned.Status, turned.Code, turned.Why)
 	case errors.As(err, &no):
 		httpx.WriteError(w, no.status, no.code, no.why)
 	case errors.Is(err, errNotFound):

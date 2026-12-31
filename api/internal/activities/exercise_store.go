@@ -10,16 +10,19 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/masteryqueue"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
 
-// listExercises is the exercises the person writes for: their schools', and Maple's for a platform admin.
+// listExercises is the exercises the person may open: those they wrote or whose class they teach, every one of a school
+// they lead, and Maple's for a platform admin.
 func (s *store) listExercises(ctx context.Context, user identity.User) ([]ExerciseRow, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, leads, err := teachesAndLeads(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := dbgen.New(s.pool).StaffExercises(ctx, dbgen.StaffExercisesParams{Schools: schools, PlatformAdmin: user.Role == platformAdminRole})
+	rows, err := dbgen.New(s.pool).StaffExercises(ctx, dbgen.StaffExercisesParams{Schools: schools, Leads: leads, Person: user.ID, PlatformAdmin: user.Role == platformAdminRole})
 	if err != nil {
 		return nil, fmt.Errorf("staff exercises: %w", err)
 	}
@@ -53,12 +56,13 @@ func checkExerciseCurriculum(ctx context.Context, q *dbgen.Queries, in ExerciseI
 	if err != nil || n != 1 {
 		return 0, orBad(err, "Choose a topic of the class's subject.")
 	}
-	if in.OutcomeID == nil {
+	outcomes := outcomesOf(in)
+	if len(outcomes) == 0 {
 		return fit.VersionID, nil
 	}
-	n, err = q.CountActivityCompetenciesFit(ctx, dbgen.CountActivityCompetenciesFitParams{Ids: []int64{*in.OutcomeID}, TopicIds: topics})
-	if err != nil || n != 1 {
-		return 0, orBad(err, "Choose a learning outcome of the exercise's topic.")
+	n, err = q.CountActivityCompetenciesFit(ctx, dbgen.CountActivityCompetenciesFitParams{Ids: outcomes, TopicIds: topics})
+	if err != nil || n != int64(len(outcomes)) {
+		return 0, orBad(err, "Choose learning outcomes of the exercise's topic.")
 	}
 	return fit.VersionID, nil
 }
@@ -82,7 +86,7 @@ func writeQuestions(ctx context.Context, q *dbgen.Queries, id int64, qs []Questi
 		}
 		row := dbgen.InsertExerciseQuestionParams{ExerciseID: id, Position: int16(i + 1), Type: in.Type, Style: in.Style, Prompt: in.Prompt, Stimulus: in.Stimulus,
 			Options: in.Options, Pairs: pairs, Accepted: in.Accepted, Tolerance: in.Tolerance, Unit: in.Unit, ModelAnswer: in.ModelAnswer,
-			Explanation: in.Explanation, Marks: int16(in.Marks)}
+			Explanation: in.Explanation, Marks: int16(in.Marks), OutcomeID: pgInt8(in.OutcomeID)}
 		if in.Answer != nil {
 			row.Answer = pgtype.Int2{Int16: int16(*in.Answer), Valid: true}
 		}
@@ -112,7 +116,7 @@ func loadExercise(ctx context.Context, q *dbgen.Queries, id int64) (Exercise, er
 		SubjectID: row.SubjectID, SubjectName: row.SubjectName, TopicID: row.TopicID, TopicName: row.TopicName, OutcomeID: int8Ptr(row.OutcomeID),
 		Outcome: row.Outcome, Difficulty: row.Difficulty, Origin: row.Origin, SchoolID: int8Ptr(row.InstitutionID), SchoolName: row.SchoolName,
 		Status: row.Status, AuthorName: row.AuthorName, Tried: row.Tried, UpdatedAt: row.UpdatedAt.Time, PublishedAt: timePtr(row.PublishedAt),
-		Questions: qs}, nil
+		LessonID: int8Ptr(row.LessonID), LessonTitle: row.LessonTitle, Questions: qs}, nil
 }
 
 // createExercise writes a new exercise and its questions.
@@ -128,10 +132,13 @@ func (s *store) createExercise(ctx context.Context, user identity.User, in Exerc
 		if err != nil {
 			return err
 		}
+		if err := checkLesson(ctx, q, user, in, who); err != nil {
+			return err
+		}
 		id, err := q.InsertExercise(ctx, dbgen.InsertExerciseParams{Title: in.Title, Instructions: in.Instructions, CurriculumVersionID: version,
 			ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TopicID: in.TopicID, OutcomeID: pgInt8(in.OutcomeID), Difficulty: in.Difficulty,
 			Origin: who.origin, InstitutionID: pgtype.Int8{Int64: who.school, Valid: who.origin == "school"}, Status: exerciseStatus(in),
-			CreatedBy: pgtype.Int8{Int64: user.ID, Valid: true}})
+			CreatedBy: pgtype.Int8{Int64: user.ID, Valid: true}, LessonID: pgInt8(in.LessonID)})
 		if err != nil {
 			return fmt.Errorf("create exercise: %w", err)
 		}
@@ -145,7 +152,7 @@ func (s *store) createExercise(ctx context.Context, user identity.User, in Exerc
 }
 
 // lockManagedExercise locks an exercise the person writes for; another's is not found.
-func (s *store) lockManagedExercise(ctx context.Context, q *dbgen.Queries, user identity.User, id int64) (dbgen.LockExerciseRow, error) {
+func lockManagedExercise(ctx context.Context, q *dbgen.Queries, user identity.User, id int64) (dbgen.LockExerciseRow, error) {
 	cur, err := q.LockExercise(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return cur, errNotFound
@@ -153,7 +160,7 @@ func (s *store) lockManagedExercise(ctx context.Context, q *dbgen.Queries, user 
 	if err != nil {
 		return cur, fmt.Errorf("lock exercise: %w", err)
 	}
-	ok, err := s.mayManage(ctx, user, cur.Origin, cur.InstitutionID)
+	ok, err := mayManageExercise(ctx, q, user, id, cur.Origin)
 	if err != nil {
 		return cur, err
 	}
@@ -170,7 +177,7 @@ func (s *store) getExercise(ctx context.Context, user identity.User, id int64) (
 	if err != nil {
 		return out, err
 	}
-	ok, err := s.mayManage(ctx, user, out.Origin, pgInt8(out.SchoolID))
+	ok, err := mayManageExercise(ctx, q, user, id, out.Origin)
 	if err != nil {
 		return Exercise{}, err
 	}
@@ -185,7 +192,7 @@ func (s *store) replaceExercise(ctx context.Context, user identity.User, id int6
 	var out Exercise
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		cur, err := s.lockManagedExercise(ctx, q, user, id)
+		cur, err := lockManagedExercise(ctx, q, user, id)
 		if err != nil {
 			return err
 		}
@@ -196,9 +203,12 @@ func (s *store) replaceExercise(ctx context.Context, user identity.User, id int6
 		if err != nil {
 			return err
 		}
+		if err := checkLesson(ctx, q, user, in, owner{cur.Origin, cur.InstitutionID.Int64}); err != nil {
+			return err
+		}
 		if err := q.UpdateExercise(ctx, dbgen.UpdateExerciseParams{Title: in.Title, Instructions: in.Instructions, CurriculumVersionID: version,
 			ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TopicID: in.TopicID, OutcomeID: pgInt8(in.OutcomeID), Difficulty: in.Difficulty,
-			Status: exerciseStatus(in), ID: id}); err != nil {
+			Status: exerciseStatus(in), LessonID: pgInt8(in.LessonID), ID: id}); err != nil {
 			return fmt.Errorf("update exercise: %w", err)
 		}
 		if err := writeQuestions(ctx, q, id, in.Questions); err != nil {
@@ -215,7 +225,7 @@ func (s *store) archiveExercise(ctx context.Context, user identity.User, id int6
 	var out Exercise
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if _, err := s.lockManagedExercise(ctx, q, user, id); err != nil {
+		if _, err := lockManagedExercise(ctx, q, user, id); err != nil {
 			return err
 		}
 		if err := q.ArchiveExercise(ctx, id); err != nil {
@@ -230,7 +240,7 @@ func (s *store) archiveExercise(ctx context.Context, user identity.User, id int6
 
 // exercisesFor is the subject's exercises the learner may see, on one topic when topic is set.
 func (s *store) exercisesFor(ctx context.Context, p Place, topic *int64) ([]ExerciseSummary, error) {
-	schools, err := s.learnerSchools(ctx, p.Learner)
+	schools, err := learnerSchools(ctx, dbgen.New(s.pool), p.Learner)
 	if err != nil {
 		return nil, err
 	}
@@ -241,15 +251,16 @@ func (s *store) exercisesFor(ctx context.Context, p Place, topic *int64) ([]Exer
 	}
 	out := make([]ExerciseSummary, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, ExerciseSummary{ID: r.ID, Title: r.Title, Topic: r.TopicID, TopicName: r.TopicName, Outcome: r.Outcome,
-			Difficulty: r.Difficulty, Status: r.Status, Questions: r.Questions, Attempts: r.Attempts, Best: orNone(r.Best)})
+		out = append(out, ExerciseSummary{Origin: r.Origin, ID: r.ID, Title: r.Title, Topic: r.TopicID, TopicName: r.TopicName, Outcome: r.Outcome,
+			Difficulty: r.Difficulty, Status: r.Status, Questions: r.Questions, Attempts: r.Attempts, Best: orNone(r.Best),
+			Lesson: int8Ptr(r.LessonID)})
 	}
 	return out, nil
 }
 
 // mayPractise says whether the learner may open the exercise in this subject.
-func (s *store) mayPractise(ctx context.Context, q *dbgen.Queries, p Place, id int64) error {
-	schools, err := s.learnerSchools(ctx, p.Learner)
+func mayPractise(ctx context.Context, q *dbgen.Queries, p Place, id int64) error {
+	schools, err := learnerSchools(ctx, q, p.Learner)
 	if err != nil {
 		return err
 	}
@@ -267,7 +278,7 @@ func (s *store) mayPractise(ctx context.Context, q *dbgen.Queries, p Place, id i
 // practice is the exercise as the learner practises it, with their latest try.
 func (s *store) practice(ctx context.Context, p Place, id int64) (ExercisePractice, error) {
 	q := dbgen.New(s.pool)
-	if err := s.mayPractise(ctx, q, p, id); err != nil {
+	if err := mayPractise(ctx, q, p, id); err != nil {
 		return ExercisePractice{}, err
 	}
 	return practiceView(ctx, q, p, id)
@@ -304,22 +315,30 @@ func practiceView(ctx context.Context, q *dbgen.Queries, p Place, id int64) (Exe
 	return out, nil
 }
 
-// tryExercise marks the learner's answers and keeps the try.
+// tryExercise marks the learner's answers and keeps the try. A try is what finishes an exercise a teacher set.
 func (s *store) tryExercise(ctx context.Context, p Place, id int64, answers map[string]Answer) (ExercisePractice, error) {
-	q := dbgen.New(s.pool)
-	if err := s.mayPractise(ctx, q, p, id); err != nil {
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return s.keepTry(ctx, tx, p, id, answers) })
+	if err != nil {
 		return ExercisePractice{}, err
+	}
+	return practiceView(ctx, dbgen.New(s.pool), p, id)
+}
+
+func (s *store) keepTry(ctx context.Context, tx pgx.Tx, p Place, id int64, answers map[string]Answer) error {
+	q := dbgen.New(tx)
+	if err := mayPractise(ctx, q, p, id); err != nil {
+		return err
 	}
 	ex, err := loadExercise(ctx, q, id)
 	if err != nil {
-		return ExercisePractice{}, err
+		return err
 	}
 	if ex.Status != "published" || len(ex.Questions) == 0 {
-		return ExercisePractice{}, bad("This exercise has been archived, so it takes no new tries.")
+		return bad("This exercise has been archived, so it takes no new tries.")
 	}
 	results, err := MarkExercise(ex.Questions, answers)
 	if err != nil {
-		return ExercisePractice{}, err
+		return err
 	}
 	kept := make(map[string]Answer, len(ex.Questions))
 	for _, qq := range ex.Questions {
@@ -328,31 +347,45 @@ func (s *store) tryExercise(ctx context.Context, p Place, id int64, answers map[
 	score, checked := ExerciseScore(ex.Questions, results, nil)
 	answersJSON, err := json.Marshal(kept)
 	if err != nil {
-		return ExercisePractice{}, fmt.Errorf("answers: %w", err)
+		return fmt.Errorf("answers: %w", err)
 	}
 	resultsJSON, err := json.Marshal(results)
 	if err != nil {
-		return ExercisePractice{}, fmt.Errorf("results: %w", err)
+		return fmt.Errorf("results: %w", err)
 	}
-	if err := q.InsertExerciseAttempt(ctx, dbgen.InsertExerciseAttemptParams{ExerciseID: id, LearnerID: p.Learner, Answers: answersJSON,
-		Results: resultsJSON, Score: int16(score), MaxScore: int16(maxScoreOf(ex.Questions)), Checked: checked}); err != nil {
-		return ExercisePractice{}, fmt.Errorf("insert attempt: %w", err)
+	stats, err := q.ExerciseAttemptStats(ctx, dbgen.ExerciseAttemptStatsParams{ExerciseID: id, LearnerID: p.Learner})
+	if err != nil {
+		return fmt.Errorf("attempt stats: %w", err)
 	}
-	return practiceView(ctx, q, p, id)
+	ask := AskAfter(results, stats.Attempts+1)
+	diagnostic, err := studyrecs.ExerciseTried(ctx, tx, p.Learner, id)
+	if err != nil {
+		return err
+	}
+	attempt, err := q.InsertExerciseAttempt(ctx, dbgen.InsertExerciseAttemptParams{ExerciseID: id, LearnerID: p.Learner, Answers: answersJSON,
+		Results: resultsJSON, Score: int16(score), MaxScore: int16(maxScoreOf(ex.Questions)), Checked: checked,
+		AskQuestion: pgtype.Int8{Int64: ask.Question, Valid: ask.Kind != ""}, AskKind: ask.Kind, Diagnostic: diagnostic && stats.Attempts == 0})
+	if err != nil {
+		return fmt.Errorf("insert attempt: %w", err)
+	}
+	if err := masteryqueue.Changed(ctx, tx, p.Learner); err != nil {
+		return err
+	}
+	return saveOutcomeMarks(ctx, q, attempt, marksByOutcome(ex.Questions, results, nil, ex.OutcomeID))
 }
 
 // selfCheck records how close the learner's written answers on their latest try came to the model answers.
 func (s *store) selfCheck(ctx context.Context, p Place, id int64, checks map[string]string) (ExercisePractice, error) {
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		if err := s.mayPractise(ctx, q, p, id); err != nil {
+		if err := mayPractise(ctx, q, p, id); err != nil {
 			return err
 		}
-		qs, err := loadQuestions(ctx, q, id)
+		ex, err := loadExercise(ctx, q, id)
 		if err != nil {
 			return err
 		}
-		if err := CheckSelfChecks(qs, checks); err != nil {
+		if err := CheckSelfChecks(ex.Questions, checks); err != nil {
 			return err
 		}
 		row, err := q.LockLatestExerciseAttempt(ctx, dbgen.LockLatestExerciseAttemptParams{ExerciseID: id, LearnerID: p.Learner})
@@ -373,7 +406,7 @@ func (s *store) selfCheck(ctx context.Context, p Place, id int64, checks map[str
 		for k, v := range checks {
 			merged[k] = v
 		}
-		score, checked := ExerciseScore(qs, results, merged)
+		score, checked := ExerciseScore(ex.Questions, results, merged)
 		saved, err := json.Marshal(merged)
 		if err != nil {
 			return fmt.Errorf("self-checks: %w", err)
@@ -381,7 +414,10 @@ func (s *store) selfCheck(ctx context.Context, p Place, id int64, checks map[str
 		if err := q.SaveExerciseSelfChecks(ctx, dbgen.SaveExerciseSelfChecksParams{SelfChecks: saved, Score: int16(score), Checked: checked, ID: row.ID}); err != nil {
 			return fmt.Errorf("save self-checks: %w", err)
 		}
-		return nil
+		if err := masteryqueue.Changed(ctx, tx, p.Learner); err != nil {
+			return err
+		}
+		return saveOutcomeMarks(ctx, q, row.ID, marksByOutcome(ex.Questions, results, merged, ex.OutcomeID))
 	})
 	if err != nil {
 		return ExercisePractice{}, err

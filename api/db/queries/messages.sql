@@ -119,7 +119,7 @@ WHERE (t.staff_id = sqlc.arg(viewer)::bigint AND (t.kind = 'direct' OR EXISTS (
          SELECT 1 FROM parent_portal_parentstudentlink l
          JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
          JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
-         WHERE pp.user_id = sqlc.arg(viewer)::bigint AND sp.user_id = t.student_id AND l.consent_status <> 'revoked')))
+         WHERE pp.user_id = sqlc.arg(viewer)::bigint AND sp.user_id = t.student_id AND l.consent_status NOT IN ('revoked', 'declined'))))
 ORDER BY t.last_message_at DESC, t.id DESC
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 
@@ -138,13 +138,24 @@ WHERE (t.staff_id = sqlc.arg(viewer)::bigint AND (t.kind = 'direct' OR EXISTS (
          SELECT 1 FROM parent_portal_parentstudentlink l
          JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
          JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
-         WHERE pp.user_id = sqlc.arg(viewer)::bigint AND sp.user_id = t.student_id AND l.consent_status <> 'revoked')));
+         WHERE pp.user_id = sqlc.arg(viewer)::bigint AND sp.user_id = t.student_id AND l.consent_status NOT IN ('revoked', 'declined'))));
 
 -- name: ThreadMessages :many
-SELECT m.id, m.author_id, u.full_name AS author_name, m.body, m.created_at
+SELECT m.id, m.author_id, u.full_name AS author_name, m.body, m.created_at,
+       COALESCE(f.media_id::text, '')::text AS file_id, COALESCE(f.name, '')::text AS file_name, COALESCE(mf.size_bytes, 0)::int AS file_bytes
 FROM msg_messages m JOIN accounts_user u ON u.id = m.author_id
+LEFT JOIN msg_message_files f ON f.message_id = m.id
+LEFT JOIN media_files mf ON mf.id = f.media_id
 WHERE m.thread_id = $1
 ORDER BY m.created_at, m.id;
+
+-- name: AddMessageFile :execrows
+-- Keeps the file sent with a message: a PDF or a picture its writer uploaded, or nothing.
+INSERT INTO msg_message_files (message_id, media_id, name)
+SELECT m.id, mf.id, sqlc.arg(name)
+FROM msg_messages m JOIN media_files mf ON mf.owner_id = m.author_id
+WHERE m.id = sqlc.arg(message_id) AND mf.id = sqlc.arg(media_id)::uuid
+  AND (mf.content_type = 'application/pdf' OR mf.content_type LIKE 'image/%');
 
 -- name: MessageContacts :many
 -- Staff a learner's family can write to: their teachers and their school's leaders, each person once, as their
@@ -194,13 +205,13 @@ WHERE u.is_active
 ORDER BY u.id, c.id NULLS LAST;
 
 -- name: IsLinkedParent :one
--- Any parent linked to the learner, confirmed or not (a revoked link doesn't count): they read every direct
+-- Any parent linked to the learner, confirmed or still waiting (one the school turned down or ended doesn't count): they read every direct
 -- conversation between their child and a teacher (Edwin, 18 Dec 2026).
 SELECT EXISTS (SELECT 1 FROM parent_portal_parentstudentlink l
                JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
                JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
                WHERE pp.user_id = sqlc.arg(parent)::bigint AND sp.user_id = sqlc.arg(student)::bigint
-                 AND l.consent_status <> 'revoked');
+                 AND l.consent_status NOT IN ('revoked', 'declined'));
 
 -- name: LinkedChildren :many
 SELECT DISTINCT sp.user_id::bigint AS student_id, u.full_name
@@ -208,7 +219,7 @@ FROM parent_portal_parentstudentlink l
 JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
 JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
 JOIN accounts_user u ON u.id = sp.user_id
-WHERE pp.user_id = sqlc.arg(parent)::bigint AND l.consent_status <> 'revoked'
+WHERE pp.user_id = sqlc.arg(parent)::bigint AND l.consent_status NOT IN ('revoked', 'declined')
 ORDER BY 2, 1;
 
 -- name: LinkedParents :many
@@ -216,7 +227,7 @@ SELECT DISTINCT pp.user_id::bigint AS parent_id
 FROM parent_portal_parentstudentlink l
 JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
 JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
-WHERE sp.user_id = sqlc.arg(student)::bigint AND l.consent_status <> 'revoked'
+WHERE sp.user_id = sqlc.arg(student)::bigint AND l.consent_status NOT IN ('revoked', 'declined')
 ORDER BY 1;
 
 -- name: PageTeacher :one

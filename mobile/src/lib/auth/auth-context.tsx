@@ -4,8 +4,12 @@ import { type ReactNode, useCallback, useContext, useEffect, useMemo, useState }
 
 import { guestEnabled } from '@/lib/access/guest';
 import { api, type Me, onSignedOut, session } from '@/lib/api/client';
+import { forgetAfterSignIn, signInRanOut, whoRanOut } from '@/lib/auth/after-sign-in';
 import { createAppContext } from '@/lib/dev-context';
+import { setLearnerContext } from '@/lib/learner-context';
 import { DESIGN_DATA, mockApi } from '@/lib/mock';
+import { anyUnsent, clearUnsent } from '@/lib/work/unsent';
+import { openUnsent } from '@/lib/work/unsent-shared';
 import { startingSession } from '@/lib/landing';
 import type { TokenPair } from './session';
 
@@ -48,6 +52,14 @@ function rememberedGuest(): boolean {
   }
 }
 
+async function loadMe(): Promise<Me> {
+  const { data, error } = await api.GET('/api/v1/auth/me/');
+  if (error || !data) {
+    throw new Error(error?.detail ?? 'Could not load your account.');
+  }
+  return data;
+}
+
 interface AuthProviderProps {
   children: ReactNode;
 }
@@ -67,10 +79,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const start = startingSession(ok, mock !== null);
       if (mock && start.signInDemo) await session.signIn(mock.shared.getActiveDemoAccount().email, 'demo1234');
       if (!active) return;
+      if (!ok && !mock && session.ranOut()) signInRanOut({ kept: anyUnsent() });
       setDemo(start.session === 'demo');
       setStatus(start.session === 'signedOut' ? 'signedOut' : 'signedIn');
     });
     const unsubscribe = onSignedOut(() => {
+      const person = queryClient.getQueryData<Me>(['me'])?.id;
+      signInRanOut({ person, kept: anyUnsent(person) });
       queryClient.clear();
       setDemo(false);
       setStatus('signedOut');
@@ -82,7 +97,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [queryClient]);
 
   const signedIn = useCallback(async () => {
+    openUnsent();
+    // The person before may have been studying on their own; this one starts where the switcher starts them.
+    setLearnerContext(null);
     await queryClient.invalidateQueries({ queryKey: ['me'] });
+    // Someone else signing in where a person's sign-in ran out starts at their own home, not on that person's page.
+    const before = whoRanOut();
+    if (before !== undefined) {
+      const me = await queryClient.fetchQuery({ queryKey: ['me'], queryFn: loadMe }).catch(() => null);
+      if (me?.id !== before) forgetAfterSignIn();
+    }
     setJoinedFromGuest(guest);
     setGuest(false);
     setDemo(false);
@@ -103,6 +127,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // Online now ends at once rather than when the reports stop (lib/presence.ts).
     await api.DELETE('/api/v1/presence/').catch(() => undefined);
     await session.signOut();
+    // Work kept on the device goes too: the next person at a shared one never sees it.
+    clearUnsent();
+    forgetAfterSignIn();
     queryClient.clear();
     setGuest(false);
     setJoinedFromGuest(false);
@@ -152,13 +179,7 @@ export function useOptionalMe(): Me | undefined {
     {
       queryKey: ['me'],
       enabled: Boolean(client && auth?.status === 'signedIn'),
-      queryFn: async (): Promise<Me> => {
-        const { data, error } = await api.GET('/api/v1/auth/me/');
-        if (error || !data) {
-          throw new Error(error?.detail ?? 'Could not load your account.');
-        }
-        return data;
-      },
+      queryFn: loadMe,
     },
     client ?? FALLBACK_QUERY_CLIENT,
   );
@@ -171,12 +192,6 @@ export function useMe() {
   return useQuery({
     queryKey: ['me'],
     enabled: status === 'signedIn',
-    queryFn: async (): Promise<Me> => {
-      const { data, error } = await api.GET('/api/v1/auth/me/');
-      if (error || !data) {
-        throw new Error(error?.detail ?? 'Could not load your account.');
-      }
-      return data;
-    },
+    queryFn: loadMe,
   });
 }

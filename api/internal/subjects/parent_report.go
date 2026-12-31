@@ -102,7 +102,7 @@ func (h *Handler) childReport(ctx context.Context, c dbgen.ApprovedChildrenRow) 
 	}
 	page := overviewOf(lib.Context, in)
 	return ChildReport{Learner: Person{ID: c.UserID, Name: c.FullName}, Context: page.Context, Curriculum: page.Curriculum,
-		Subjects: page.Subjects, ToDo: page.ToDo, Work: childWorkOf(in), Feedback: page.Feedback, Support: page.Recommendations}, nil
+		Subjects: page.Subjects, ToDo: page.ToDo, Work: childWorkOf(in), Feedback: page.Feedback, Support: needsHelp(page.Recommendations)}, nil
 }
 
 // childWorkOf is the child's work that reached a teacher: what waits for them first, by due date, then what they
@@ -150,4 +150,9 @@ func workState(v view, a dbgen.ProgressActivitiesRow, in progressInput) string {
 		return workHandedIn
 	}
 	return ""
+}
+
+// needsHelp is the recommendations that ask for support, leaving out harder work on what the child has shown.
+func needsHelp(recs []Recommendation) []Recommendation {
+	return slices.DeleteFunc(slices.Clone(recs), func(r Recommendation) bool { return r.Reason == reasonGoFurther })
 }

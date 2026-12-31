@@ -54,7 +54,7 @@ export function KpiCard({ label, icon, tone, now, before, value }: { label: stri
           {c ? (
             <View style={[s.delta, { backgroundColor: c.up ? Maple.successSoft : Maple.errorSoft }]} accessibilityLabel={`${c.up ? 'Up' : 'Down'} ${c.pct}% on last term`}>
               <Icon name={c.up ? 'arrowUp' : 'arrowDown'} size={11} color={c.up ? GREEN : RED} />
-              <Text style={[s.deltaText, { color: c.up ? GREEN : RED }]}>{`${c.pct}%`}</Text>
+              <Text style={[s.deltaText, { color: c.up ? Maple.successText : RED }]}>{`${c.pct}%`}</Text>
             </View>
           ) : null}
         </View>

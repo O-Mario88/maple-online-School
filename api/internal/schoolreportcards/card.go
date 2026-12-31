@@ -43,24 +43,30 @@ type cardSubjectJSON struct {
 
 // cardJSON is the design's Report Card Preview: before publishing, the term as it stands; after, the card as issued.
 type cardJSON struct {
-	School       string            `json:"school"`
-	Title        string            `json:"title"`
-	Year         int               `json:"year"`
-	Learner      personJSON        `json:"learner"`
-	Class        string            `json:"class"`
-	Term         string            `json:"term"`
-	Subjects     []cardSubjectJSON `json:"subjects"`
-	Average      float64           `json:"average"`
-	Grade        string            `json:"grade"`
-	Position     int               `json:"position"`
-	Size         int               `json:"size"`
-	Comment      string            `json:"comment"`
-	Teacher      signerJSON        `json:"teacher"`
-	Head         signerJSON        `json:"head"`
-	Seal         string            `json:"seal"`
-	Published    bool              `json:"published"`
-	PublishedAt  *time.Time        `json:"published_at"`
-	Verification string            `json:"verification"`
+	School   string            `json:"school"`
+	Title    string            `json:"title"`
+	Year     int               `json:"year"`
+	Learner  personJSON        `json:"learner"`
+	Class    string            `json:"class"`
+	Term     string            `json:"term"`
+	Subjects []cardSubjectJSON `json:"subjects"`
+	Average  float64           `json:"average"`
+	Grade    string            `json:"grade"`
+	Position int               `json:"position"`
+	Size     int               `json:"size"`
+	Comment  string            `json:"comment"`
+	Teacher  signerJSON        `json:"teacher"`
+	Head     signerJSON        `json:"head"`
+	Seal     string            `json:"seal"`
+	// Scale is whose scale the grades are on; empty on a card signed before cards named it.
+	Scale string `json:"scale"`
+	// NotAssessed is the practicals and projects the term asked for that have no assessment.
+	NotAssessed []string `json:"not_assessed"`
+	// Edition is 1 for a card as first issued, and from 2 for one that corrects it.
+	Edition      int        `json:"edition"`
+	Published    bool       `json:"published"`
+	PublishedAt  *time.Time `json:"published_at"`
+	Verification string     `json:"verification"`
 	// VerifyPath is the app's page that checks the card, which the card's QR code opens.
 	VerifyPath string `json:"verify_path"`
 }
@@ -121,16 +127,24 @@ func (h *Handler) cardIn(ctx context.Context, tx pgx.Tx, v viewer, class, term, 
 	if err := issued(ctx, tx, &out, student, term); err != nil {
 		return cardJSON{}, err
 	}
-	if err := h.signers(ctx, tx, &out, v.school, class, term); err != nil {
+	signs, err := issuedBy(ctx, tx, class, term, student)
+	if err != nil {
 		return cardJSON{}, err
 	}
-	return out, nil
+	if err := h.signers(ctx, tx, &out, v.school, signs, term); err != nil {
+		return cardJSON{}, err
+	}
+	names, err := role.readable(ctx, tx, class, term)
+	if err != nil {
+		return cardJSON{}, err
+	}
+	return out.only(names), nil
 }
 
 func (c card) json() cardJSON {
 	out := cardJSON{School: c.School, Title: strings.ToUpper(c.Term) + " REPORT CARD", Year: c.Year,
 		Learner: personJSON{c.Student, c.Learner, c.Admission}, Class: c.Class, Term: c.Term, Average: c.Average,
-		Grade: c.Grade, Position: c.Position, Size: c.Size, Subjects: []cardSubjectJSON{}}
+		Grade: c.Grade, Position: c.Position, Size: c.Size, Scale: c.Scale, Edition: 1, NotAssessed: append([]string{}, c.NotAssessed...), Subjects: []cardSubjectJSON{}}
 	for _, s := range c.Subjects {
 		out.Subjects = append(out.Subjects, cardSubjectJSON{s.Name, s.Mark, s.Grade, s.Comment})
 	}
@@ -156,7 +170,7 @@ func issued(ctx context.Context, tx pgx.Tx, out *cardJSON, student, term int64) 
 	if !published {
 		return nil
 	}
-	out.Published, out.PublishedAt = true, at
+	out.Published, out.PublishedAt, out.Scale = true, at, "" // as signed, below
 	if verification == nil || body == nil {
 		return nil // published before Report Cards signed cards: as it was, with no passport
 	}
@@ -172,22 +186,28 @@ func issued(ctx context.Context, tx pgx.Tx, out *cardJSON, student, term int64) 
 	for _, s := range p.Subjects {
 		out.Subjects = append(out.Subjects, cardSubjectJSON{s.Name, s.Mark, s.Grade, comments[s.Name]})
 	}
+	out.Year = p.Year
 	out.Average, out.Grade, out.Position, out.Size = p.Average, p.Grade, p.Position, p.Size
+	out.Scale, out.NotAssessed = p.Scale, append([]string{}, p.NotAssessed...)
+	out.Edition = max(p.Edition, 1)
 	out.Verification = *verification
 	out.VerifyPath = "/verify?id=" + url.QueryEscape(*verification)
 	return nil
 }
 
 // signers are the class teacher's and head teacher's sign-offs with their signatures, and the school's seal. Before
-// the class teacher signs, the class's teacher is named without a date.
+// the class teacher signs, the class's teacher is named without a date. A published card names whoever had approved it
+// when it went out, even if a later mark has taken the class's approvals back since.
 func (h *Handler) signers(ctx context.Context, tx pgx.Tx, out *cardJSON, school, class, term int64) error {
 	rows, err := tx.Query(ctx, `SELECT s.step, u.full_name, s.created_at::date::text, st.media_id::text
-		FROM school_report_signoffs s JOIN accounts_user u ON u.id = s.by_id
+		FROM (SELECT DISTINCT ON (step) step, by_id, created_at FROM school_report_signoffs
+		  WHERE class_id = $1 AND term_id = $2 AND step IN ('class_teacher', 'head_teacher') AND ($4::timestamptz IS NOT NULL OR reopened_at IS NULL)
+		  ORDER BY step, (created_at <= $4) DESC NULLS LAST, created_at DESC) s
+		JOIN accounts_user u ON u.id = s.by_id
 		LEFT JOIN school_report_stamps st ON st.school_id = $3 AND st.user_id = s.by_id
-		WHERE s.class_id = $1 AND s.term_id = $2 AND s.step IN ('class_teacher', 'head_teacher')
 		UNION ALL SELECT 'teacher', u.full_name, '', st.media_id::text FROM classes_class c JOIN accounts_user u ON u.id = c.teacher_id
 		LEFT JOIN school_report_stamps st ON st.school_id = $3 AND st.user_id = u.id WHERE c.id = $1
-		UNION ALL SELECT 'seal', '', '', media_id::text FROM school_report_stamps WHERE school_id = $3 AND user_id IS NULL`, class, term, school)
+		UNION ALL SELECT 'seal', '', '', media_id::text FROM school_report_stamps WHERE school_id = $3 AND user_id IS NULL`, class, term, school, out.PublishedAt)
 	if err != nil {
 		return fmt.Errorf("the card's signers: %w", err)
 	}

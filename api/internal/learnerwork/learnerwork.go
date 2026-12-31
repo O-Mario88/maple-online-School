@@ -1,5 +1,5 @@
 // Package learnerwork serves a learner's Assignments list: every published piece of work set for a class they
-// are in, with its class level, subject and topic (as the teacher aligned it, else its class and topic) and where
+// are in, the activities and reading set for them, with its class level, subject and topic (as the teacher aligned it, else its class and topic) and where
 // the learner stands on it (due, a draft kept on Maple,
 // handed in or marked), and the drafts themselves.
 package learnerwork
@@ -22,6 +22,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerscope"
 )
 
 const (
@@ -51,6 +52,13 @@ type Work struct {
 	// StepsDone and StepsTotal count the learner's own checklist for the work; both are 0 until they open it.
 	StepsDone  int `json:"steps_done"`
 	StepsTotal int `json:"steps_total"`
+	// Link is where work that isn't an assignment opens; "" for an assignment, which has its own page.
+	Link string `json:"link"`
+	// PaperID is the past paper the work is, sat in the exam simulator, and OpensAt when it opens; null for other work.
+	PaperID *int64     `json:"paper_id"`
+	OpensAt *time.Time `json:"opens_at"`
+	// School is whether a school set it; the list shows a learner their school work or their own study.
+	School bool `json:"-"`
 }
 
 // Handler serves the list and the drafts.
@@ -65,21 +73,16 @@ func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler)
 
 func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
-		r.Use(h.requireUser)
+		r.Use(h.requireUser, learnerscope.Selected)
 		r.Get(pathWork, h.list)
 		r.Get(pathDraft, h.getDraft)
 		r.Put(pathDraft, h.saveDraft)
 	})
 }
 
-// Visible is the rule for which work a learner sees, as the assessments API applies it: published work set for a
-// class they are actively enrolled in, or a class space they joined.
-const Visible = `a.is_published AND EXISTS (
-	SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
-	WHERE t.assessment_id = a.id
-	  AND (EXISTS (SELECT 1 FROM classes_classenrollment e
-	               WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active' AND e.student_id = $1)
-	       OR EXISTS (SELECT 1 FROM teacher_class_space_members sm WHERE sm.space_id = t.space_id AND sm.student_id = $1)))`
+// Visible is the rule for which work a learner sees, as the assessments API applies it: published work set for a class
+// they are in or a class space they joined, and what they handed in wherever they are now. Withdrawn work stays with those who had handed it in.
+const Visible = `learner_work_shown(a.id, ARRAY[$1::bigint]) AND a.id IN (SELECT w.assessment_id FROM learner_work(ARRAY[$1::bigint]) w)`
 
 func learner(w http.ResponseWriter, r *http.Request) (identity.User, bool) {
 	user := identity.UserFrom(r.Context())
@@ -95,12 +98,26 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	out, err := ForLearner(r.Context(), h.pool, user.ID)
+	out, err := Everything(r.Context(), h.pool, user.ID)
 	if err != nil {
 		fail(w, "list the learner's work", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"results": out})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"results": within(out, learnerscope.From(r.Context()))})
+}
+
+// within keeps the work of the kind the request is for.
+func within(work []Work, scope learnerscope.Scope) []Work {
+	if scope == learnerscope.Both {
+		return work
+	}
+	out := make([]Work, 0, len(work))
+	for _, w := range work {
+		if w.School == (scope == learnerscope.School) {
+			out = append(out, w)
+		}
+	}
+	return out
 }
 
 // Querier runs a query; a pool or a transaction.
@@ -115,9 +132,11 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 		SELECT a.id, a.title, a.type,
 		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,class_level_name}', ''), cls.level, ''),
 		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,subject_name}', ''), cls.subject, ''),
-		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,topic_name}', ''), tp.name), a.due_at, a.max_score::float8,
-		       d.saved_at, sub.status, sub.submitted_at, g.score::float8, g.graded_at,
-		       COALESCE(steps.done, 0)::int, COALESCE(steps.total, 0)::int
+		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,topic_name}', ''), tp.name), COALESCE(back.hand_in_by, a.due_at), a.max_score::float8,
+		       COALESCE(d.saved_at, (SELECT x.created_at FROM practice_attempts x WHERE x.assessment_id = a.id AND x.user_id = $1 AND NOT x.completed AND NOT x.set_aside)), sub.status, sub.submitted_at, g.score::float8, g.graded_at,
+		       COALESCE(steps.done, 0)::int, COALESCE(steps.total, 0)::int, a.practice_paper_id, a.opens_at,
+		       EXISTS (SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
+		                WHERE t.assessment_id = a.id AND COALESCE(t.class_id, s.class_id) IS NOT NULL)
 		FROM assessments_assessment a
 		LEFT JOIN curriculum_topic tp ON tp.id = a.topic_id
 		LEFT JOIN LATERAL (
@@ -135,6 +154,7 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 		LEFT JOIN LATERAL (SELECT id, status, submitted_at FROM assessments_submission
 		                   WHERE assessment_id = a.id AND student_id = $1 ORDER BY id DESC LIMIT 1) sub ON true
 		LEFT JOIN grading_graderecord g ON g.submission_id = sub.id
+		LEFT JOIN work_returns back ON back.submission_id = sub.id AND back.came_back_at IS NULL
 		LEFT JOIN LATERAL (
 			SELECT count(*) FILTER (WHERE c.step ->> 'done' = 'true') AS done, count(*) AS total
 			FROM (SELECT b.checklist_json FROM learner_assignment_briefs b
@@ -150,7 +170,7 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 		var status *string
 		err := row.Scan(&wk.ID, &wk.Title, &wk.Kind, &wk.Level, &wk.Subject, &wk.Topic, &wk.DueAt, &wk.MaxScore,
 			&wk.DraftSavedAt, &status, &wk.SubmittedAt, &wk.Score, &wk.MarkedAt,
-			&wk.StepsDone, &wk.StepsTotal)
+			&wk.StepsDone, &wk.StepsTotal, &wk.PaperID, &wk.OpensAt, &wk.School)
 		wk.State = stateOf(status, wk.Score, wk.DraftSavedAt)
 		return wk, err
 	})
@@ -189,11 +209,13 @@ func later(a, b *time.Time) bool {
 }
 
 // stateOf is where the learner stands: marked once a mark is recorded (or the work was marked on submission),
-// handed in, a draft kept on Maple, or due.
+// handed in, a draft kept on Maple (as is work returned for changes), or due.
 func stateOf(status *string, score *float64, draft *time.Time) string {
 	switch {
 	case score != nil || (status != nil && *status == "graded"):
 		return "graded"
+	case status != nil && *status == "returned":
+		return "draft"
 	case status != nil:
 		return "submitted"
 	case draft != nil:
@@ -273,11 +295,12 @@ func (h *Handler) saveDraft(w http.ResponseWriter, r *http.Request) {
 	err = h.pool.QueryRow(r.Context(), `
 		INSERT INTO learner_work_drafts (assessment_id, student_id, answers_data, saved_at)
 		SELECT $1, $2, $3, now()
-		WHERE NOT EXISTS (SELECT 1 FROM assessments_submission WHERE assessment_id = $1 AND student_id = $2)
+		WHERE NOT EXISTS (SELECT 1 FROM assessments_submission WHERE assessment_id = $1 AND student_id = $2 AND status <> 'returned')
+		  AND NOT EXISTS (SELECT 1 FROM assessments_assessment WHERE id = $1 AND practice_paper_id IS NOT NULL)
 		ON CONFLICT (assessment_id, student_id) DO UPDATE SET answers_data = EXCLUDED.answers_data, saved_at = EXCLUDED.saved_at
 		RETURNING saved_at`, id, user.ID, body).Scan(&saved)
 	if errors.Is(err, pgx.ErrNoRows) {
-		httpx.WriteError(w, http.StatusConflict, "already_submitted", "You have already handed this in.")
+		httpx.WriteError(w, http.StatusConflict, "already_submitted", "You have already handed this in, or it is a past paper you sit on its own page.")
 		return
 	}
 	if err != nil {

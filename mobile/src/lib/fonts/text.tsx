@@ -24,3 +24,5 @@ export const TextInput = forwardRef<ElementRef<typeof RNTextInput>, ComponentPro
   const { base, after } = textStyle((StyleSheet.flatten(style) ?? {}) as Flat, false);
   return <RNTextInput ref={ref} {...props} style={base || after ? [base, style, after] : style} />;
 }) as unknown as typeof RNTextInput;
+// The app asks React Native's own TextInput which box is being typed in (TextInput.State).
+Object.assign(TextInput, { State: RNTextInput.State });

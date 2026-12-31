@@ -1,3 +1,4 @@
+import { dayMonthYear } from '@/lib/format/dates';
 import type { components } from '@/lib/api/schema';
 import { isStaff } from '@/lib/roles';
 
@@ -103,4 +104,9 @@ export interface LibraryChoice {
 /** School libraries the person can add to: schools where they are active staff. */
 export function libraryChoices(memberships: readonly MembershipLike[]): LibraryChoice[] {
   return memberships.filter((m) => isStaff([m])).map((m) => ({ id: m.institution_id, name: m.institution_name }));
+}
+
+/** An item's title, with the day it was added where another in the list is called the same. */
+export function toldApart(item: Pick<LibraryItem, 'id' | 'title' | 'created_at'>, all: readonly Pick<LibraryItem, 'id' | 'title'>[]): string {
+  return all.some((o) => o.id !== item.id && o.title === item.title) ? `${item.title} · ${dayMonthYear(item.created_at)}` : item.title;
 }

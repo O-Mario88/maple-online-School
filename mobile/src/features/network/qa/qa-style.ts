@@ -1,8 +1,8 @@
 /**
- * Q&A with Learners' colours. They live in the token file (constants/palette.ts, QaPalette and QaAvatarTones);
+ * Q&A with Learners' colours. They live in the token file (constants/qa-palette.ts, QaPalette and QaAvatarTones);
  * the pages read them through these names.
  */
-import { QaAvatarTones, QaPalette } from '@/constants/palette';
+import { QaAvatarTones, QaPalette } from '@/constants/qa-palette';
 import type { AvatarTone } from '@/lib/network/review';
 
 export const Qa = QaPalette;

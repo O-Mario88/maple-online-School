@@ -1,6 +1,6 @@
 /**
  * School admin › Report Cards' mark sheet in real builds, opened from a learner's row: enter or change their mark (out of
- * 100) and comment in the subject, or moderate a mark already in with the reason kept on record. The Go API decides
+ * 100) and comment in the subject, starting from the mark the term's own marked work gives, or moderate a mark already in with the reason kept on record. The Go API decides
  * who may do which, and the sheet says what happened in its words.
  */
 import { useState } from 'react';
@@ -14,11 +14,25 @@ import { Input } from '@/features/shared/DesignForm';
 import type { components } from '@/lib/api/schema';
 import { toast } from '@/lib/toast';
 
-import type { ReportCardsActions, Where } from './report-cards-api';
+import { REOPENED, type ReportCardsActions, type Where } from './report-cards-api';
 
 type Learner = components['schemas']['SchoolReportCardsPage']['learners'][number];
 
 const MAX_MARK = 100;
+
+const counted = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+
+/** What the term's marked work gives, and what that rests on; null where there is nothing to say. */
+export function proposalNote(p: Learner['proposed']): string | null {
+  if (!p) return null;
+  const tests = p.work.filter((w) => w.kind === 'test').length;
+  const rest = p.work.length - tests;
+  const parts = [tests ? counted(tests, 'test') : null, rest ? counted(rest, 'other piece') : null].filter(Boolean).join(' and ');
+  const waiting = p.waiting ? ` ${counted(p.waiting, 'piece')} handed in ${p.waiting === 1 ? 'is' : 'are'} not marked yet.` : '';
+  if (p.mark === null) return p.work.length ? `${parts} marked this term. This level is not graded in marks, so none is proposed.${waiting}` : waiting.trim() || null;
+  const only = { tests: ' No coursework is marked, so it rests on tests alone.', coursework: ' No test is marked, so it rests on coursework alone.' }[p.basis as string] ?? '';
+  return `This term’s marked work gives ${p.mark}, from ${parts}.${only}${waiting}`;
+}
 
 /** A mark as typed: a number from 0 to 100, or why not. */
 export function markOf(text: string): { mark: number } | { error: string } {
@@ -38,7 +52,7 @@ interface MarkSheetProps {
 }
 
 export function MarkSheet({ learner, subject, where, canMark, act, onClose }: MarkSheetProps) {
-  const [text, setText] = useState(learner.mark === null ? '' : String(learner.mark));
+  const [text, setText] = useState(String(learner.mark ?? learner.proposed?.mark ?? ''));
   const [comment, setComment] = useState(learner.comment);
   const [reason, setReason] = useState('');
   const [problem, setProblem] = useState('');
@@ -46,6 +60,10 @@ export function MarkSheet({ learner, subject, where, canMark, act, onClose }: Ma
   const locked = learner.published;
   const hasMark = learner.mark !== null && !locked;
   const marks = canMark && !locked;
+  const proposal = locked ? null : proposalNote(learner.proposed);
+
+  // Only a comment that was changed is sent: it is the subject teacher's own, and one left alone stays as it is.
+  const said = comment.trim() === learner.comment ? undefined : comment.trim();
 
   const send = async (kind: 'save' | 'moderate') => {
     const typed = markOf(text);
@@ -54,11 +72,12 @@ export function MarkSheet({ learner, subject, where, canMark, act, onClose }: Ma
     setBusy(kind);
     const r =
       kind === 'save'
-        ? await act.saveMark(where, { student: learner.id, mark: typed.mark, comment: comment.trim() || undefined })
+        ? await act.saveMark(where, { student: learner.id, mark: typed.mark, comment: said })
         : await act.moderate(where, { student: learner.id, mark: typed.mark, reason: reason.trim() });
     setBusy(null);
     if (r.error) return setProblem(r.error);
-    toast(kind === 'save' ? `${learner.name}’s ${subject} mark is ${typed.mark}.` : `${learner.name}’s ${subject} mark moderated to ${typed.mark}. The reason is on record.`);
+    const ok = kind === 'save' ? `${learner.name}’s ${subject} mark is ${typed.mark}.` : `${learner.name}’s ${subject} mark moderated to ${typed.mark}. The reason is on record.`;
+    toast(r.data?.reopened ? ok + REOPENED : ok);
     onClose();
   };
 
@@ -73,9 +92,12 @@ export function MarkSheet({ learner, subject, where, canMark, act, onClose }: Ma
             : hasMark
               ? 'Change the mark, or moderate it with a reason kept on record.'
               : marks
-                ? 'Out of 100.'
+                ? learner.proposed?.mark != null
+                  ? 'Out of 100. Check the mark below, change it if you need to, then save it.'
+                  : 'Out of 100.'
                 : 'No mark yet. The class teacher or the subject’s teacher enters it; once it is in, you can moderate it here.'}
         </Text>
+        {proposal ? <Text style={styles.note}>{proposal}</Text> : null}
         {marks || hasMark ? <Input label="Mark (100)" value={text} onChangeText={setText} keyboardType="numeric" placeholder="0–100" /> : null}
         {marks ? <Input label="Comment" value={comment} onChangeText={setComment} placeholder="Consistent and strong" /> : null}
         {hasMark ? <Input label="Reason for moderating" value={reason} onChangeText={setReason} placeholder="Re-marked paper 2" /> : null}

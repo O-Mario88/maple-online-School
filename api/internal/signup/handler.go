@@ -13,23 +13,27 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/family"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 const (
-	maxEmail     = 254
-	maxName      = 255
-	signupLimit  = 10
-	linkLimit    = 20
-	limitWindow  = 10 * time.Minute
-	resetMessage = "If an account with that email exists, we have sent a link to reset the password."
+	maxEmail = 254
+	maxName  = 255
+	// Counted by address, which a whole school or a phone company's customers share.
+	signupLimit = 100
+	linkLimit   = 200
+	// Links sent to one person's email in a window: anyone can type anyone's address.
+	linksAnAddress = 3
+	limitWindow    = 10 * time.Minute
+	resetMessage   = "If an account with that email exists, we have sent a link to reset the password."
 )
 
-// Roles people may pick for themselves. Administrators are made by hand;
-// parents are added through student onboarding.
-var selfServiceRoles = []string{"student", "teacher", "institution"}
+// Roles people may pick for themselves; a parent needs the claim code from their child's school. Administrators are
+// made by hand.
+var selfServiceRoles = []string{"student", "teacher", "institution", "parent"}
 
 var relationships = []string{"mother", "father", "guardian", "other"}
 
@@ -55,11 +59,12 @@ type Handler struct {
 	mail   Mailer
 	appURL string
 	now    func() time.Time
+	sent   *httpx.Tries
 }
 
 // NewHandler wires the routes. appURL is where emailed links point (the app).
 func NewHandler(store Store, links Signer, mailer Mailer, appURL string) *Handler {
-	return &Handler{store: store, links: links, mail: mailer, appURL: strings.TrimRight(appURL, "/"), now: time.Now}
+	return &Handler{store: store, links: links, mail: mailer, appURL: strings.TrimRight(appURL, "/"), now: time.Now, sent: httpx.NewTries(linksAnAddress, limitWindow)}
 }
 
 // Mount registers the routes. These are open to anyone, so each is rate limited.
@@ -83,6 +88,8 @@ type signupInput struct {
 	DateOfBirth string `json:"date_of_birth"`
 	// Journey is the app's id for the visit (PUT /signup-journeys/{id}/), if it sent one.
 	Journey string `json:"journey"`
+	// ClaimCode is the code on the school's Parent Claim card; a parent account needs one that is still open.
+	ClaimCode string `json:"claim_code"`
 }
 
 // account checks the fields and hashes the password. It returns a message for a 400.
@@ -117,7 +124,7 @@ func (in signupInput) account(role string) (NewAccount, string) {
 	if err != nil {
 		return NewAccount{}, "Something went wrong. Please try again."
 	}
-	return NewAccount{Email: strings.ToLower(email), FullName: name, CountryCode: country, Role: role, PasswordHash: hash, DateOfBirth: dob, Journey: in.Journey}, ""
+	return NewAccount{Email: strings.ToLower(email), FullName: name, CountryCode: country, Role: role, PasswordHash: hash, DateOfBirth: dob, Journey: in.Journey, ClaimCode: in.ClaimCode}, ""
 }
 
 // adultAge is the age from which a learner may sign up alone (D5).
@@ -141,7 +148,7 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !slices.Contains(selfServiceRoles, in.Role) {
-		badRequest(w, "Choose student, teacher or institution.")
+		badRequest(w, "Choose student, parent, teacher or institution.")
 		return
 	}
 	a, msg := in.account(in.Role)
@@ -156,11 +163,19 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "An account with this email already exists. Sign in or reset your password.")
 		return
 	}
+	if err != nil && a.Role == "parent" {
+		family.WriteClaimError(w, "create a parent's account", err)
+		return
+	}
 	if err != nil {
 		serverError(w, "create account", err)
 		return
 	}
-	h.sendActivation(r.Context(), acct)
+	if a.Role == "parent" {
+		h.send(r.Context(), parentActivation(acct, h.appURL, h.links, h.now()))
+	} else {
+		h.sendActivation(r.Context(), acct)
+	}
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{
 		"id": acct.ID, "email": acct.Email, "full_name": acct.FullName, "role": a.Role,
 		"country_code": a.CountryCode, "email_verified": false, "guardian_status": guardianStatus(a),
@@ -269,12 +284,17 @@ func (h *Handler) resendActivation(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = httpx.DecodeJSON(r, &in)
 	acct, err := h.store.AccountByEmail(r.Context(), strings.TrimSpace(in.Email))
-	if err == nil && acct.IsActive && !acct.EmailVerified {
+	if err == nil && acct.IsActive && !acct.EmailVerified && h.maySend(acct) {
 		h.sendActivation(r.Context(), acct)
 	} else if err != nil && !errors.Is(err, ErrNotFound) {
 		slog.Error("signup: resend activation", "err", err)
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"message": "If that account still needs activating, we have sent a new link."})
+}
+
+// maySend reports whether this account may be sent another link now, counting this one.
+func (h *Handler) maySend(acct Account) bool {
+	return h.sent.Take(strings.ToLower(acct.Email))
 }
 
 // forgotPassword always gives the same answer, so it can't be used to find
@@ -286,7 +306,7 @@ func (h *Handler) forgotPassword(w http.ResponseWriter, r *http.Request) {
 	_ = httpx.DecodeJSON(r, &in)
 	acct, err := h.store.AccountByEmail(r.Context(), strings.TrimSpace(in.Email))
 	switch {
-	case err == nil && acct.IsActive:
+	case err == nil && acct.IsActive && h.maySend(acct):
 		link := fmt.Sprintf("%s/reset-password?token=%s", h.appURL, h.links.Make(Reset, acct, h.now()))
 		h.send(r.Context(), Message{To: acct.Email, Subject: "Reset your Maple Online School password", Body: fmt.Sprintf(
 			"Hi %s,\n\nSomeone asked to reset the password for your Maple Online School account. "+

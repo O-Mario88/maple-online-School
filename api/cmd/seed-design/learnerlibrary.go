@@ -386,10 +386,10 @@ func (s *seeder) libraryProgress(l librarySeed, items map[string]string, learner
 			completed, status = &at, "completed"
 		}
 		err := s.exec(`INSERT INTO resources_contentengagement (id, view_count, active_time_seconds, completion_percentage, last_position,
-			  is_completed, first_accessed, last_accessed, completed_at, content_item_id, student_id, status)
-			VALUES (gen_random_uuid(), 2, 1200, $1, 0, $2, $3, $4, $5, $6::uuid, $7, $8)
+			  is_completed, first_accessed, last_accessed, completed_at, content_item_id, student_id, status, completion_basis)
+			VALUES (gen_random_uuid(), 2, 1200, $1, 0, $2, $3, $4, $5, $6::uuid, $7, $8, CASE WHEN $2 THEN 'pages' ELSE '' END)
 			ON CONFLICT (student_id, content_item_id) DO UPDATE SET completion_percentage = $1, is_completed = $2, last_accessed = $4,
-			  completed_at = $5, status = $8`,
+			  completed_at = $5, status = $8, completion_basis = EXCLUDED.completion_basis`,
 			r.percent, r.finished, at.Add(-24*time.Hour), at, completed, items[r.id], learner, status)
 		if err != nil {
 			return fmt.Errorf("the reading of %s by user %d: %w", r.id, learner, err)

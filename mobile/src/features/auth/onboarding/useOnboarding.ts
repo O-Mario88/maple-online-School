@@ -1,6 +1,8 @@
 import { useState } from 'react';
 
-import { chipPage, electiveNote, subjectsOnMove, toggleSubject, type Wizard, type WizardPick } from './wizard';
+import { toast } from '@/lib/toast';
+
+import { chipPage, electiveNote, electiveRefusal, subjectsOnMove, toggleSubject, type Wizard, type WizardPick } from './wizard';
 
 export type { Wizard } from './wizard';
 
@@ -55,7 +57,11 @@ export function useOnboarding(w: Wizard) {
     nextCountry: stepper(w.countries.length, () => setPick((p) => ({ ...p, country: next(p.country, w.countries.length) }))),
     nextCurriculum: stepper(w.curricula.length, () => move({ ...pick, curriculum: next(pick.curriculum, w.curricula.length) })),
     nextGrade: stepper(curriculum.classes.length, () => move({ ...pick, cls: next(clamp(pick.cls, curriculum.classes.length), curriculum.classes.length) })),
-    toggleSubject: (name: string) => setPick((p) => ({ ...p, subjects: toggleSubject(cls, p.subjects, name) })),
+    toggleSubject: (name: string) => {
+      const refused = electiveRefusal(cls, pick.subjects, name);
+      if (refused) return toast(refused);
+      return setPick((p) => ({ ...p, subjects: toggleSubject(cls, p.subjects, name) }));
+    },
     roleTitle: w.roles.find((r) => r.key === role)?.title ?? '',
   };
 }

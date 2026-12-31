@@ -30,8 +30,8 @@ type practiceTarget struct {
 }
 
 type practiceActivity struct {
-	title, scenario, output string
-	tasks                   []string
+	title, scenario, output, assesses string
+	tasks                             []string
 }
 
 type practiceQuestion struct {
@@ -61,7 +61,7 @@ func practiceFor(t practiceTarget) (practiceWork, error) {
 	for _, place := range practicePlaces {
 		for _, idea := range bank.ideas {
 			out.activities = append(out.activities, practiceActivity{title: fmt.Sprintf(idea.title, place), scenario: fmt.Sprintf(idea.scenario, place),
-				tasks: idea.tasks, output: idea.output})
+				tasks: idea.tasks, output: idea.output, assesses: idea.assesses})
 		}
 	}
 	if len(out.activities) < t.Activities {
@@ -135,9 +135,7 @@ func findPracticePlace(ctx context.Context, tx pgx.Tx, learnerEmail string, t pr
 	if err := tx.QueryRow(ctx, `
 		SELECT l.id, sj.id, c.teacher_id,
 		       COALESCE((SELECT cv.id FROM curriculum_curriculumversion cv WHERE cv.education_level_id = l.level_id AND cv.status IN ('approved', 'active')
-		                 ORDER BY (cv.status = 'active') DESC, cv.id DESC LIMIT 1), 0),
-		       COALESCE((SELECT tp.id FROM curriculum_topic tp WHERE tp.subject_id = sj.id AND tp.class_level_id = l.id AND lower(tp.name) = lower($4)
-		                 ORDER BY tp.id LIMIT 1), 0)
+		                 ORDER BY (cv.status = 'active') DESC, cv.id DESC LIMIT 1), 0)
 		FROM accounts_user u
 		JOIN classes_classenrollment e ON e.student_id = u.id AND e.status = 'active'
 		JOIN classes_class c ON c.id = e.enrolled_class_id
@@ -145,22 +143,15 @@ func findPracticePlace(ctx context.Context, tx pgx.Tx, learnerEmail string, t pr
 		JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
 		JOIN curriculum_subject sj ON sj.id = isub.subject_id
 		WHERE u.email = $1 AND l.name = $2 AND sj.name = $3
-		ORDER BY c.id LIMIT 1`, learnerEmail, t.Level, t.Name, t.Topic).Scan(&p.level, &p.subject, &p.teacher, &p.version, &p.topic); err != nil {
+		ORDER BY c.id LIMIT 1`, learnerEmail, t.Level, t.Name).Scan(&p.level, &p.subject, &p.teacher, &p.version); err != nil {
 		return p, fmt.Errorf("the learner's %s class: %w", t.Level, err)
 	}
 	if p.version == 0 {
 		return p, fmt.Errorf("%s has no curriculum version", t.Level)
 	}
-	if p.topic != 0 {
-		return p, nil
-	}
-	err := tx.QueryRow(ctx, `INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id)
-		SELECT $1::text, COALESCE(max("order"), 0) + 1, $2::bigint, $3::bigint FROM curriculum_topic WHERE class_level_id = $2 AND subject_id = $3 RETURNING id`,
-		t.Topic, p.level, p.subject).Scan(&p.topic)
-	if err != nil {
-		return p, fmt.Errorf("add the topic %q: %w", t.Topic, err)
-	}
-	return p, nil
+	var err error
+	p.topic, err = sampleTopic(ctx, tx, p.level, p.subject, t.Topic)
+	return p, err
 }
 
 func topUpPractice(ctx context.Context, tx pgx.Tx, p practicePlace, t practiceTarget, work practiceWork, now time.Time) error {
@@ -173,6 +164,11 @@ func topUpPractice(ctx context.Context, tx pgx.Tx, p practicePlace, t practiceTa
 	activities, err := missing("learning_activities", t.Activities)
 	if err != nil {
 		return fmt.Errorf("count the activities: %w", err)
+	}
+	for _, a := range work.activities {
+		if err := assessPracticeOutcome(ctx, tx, p, a); err != nil {
+			return fmt.Errorf("the activity %q: %w", a.title, err)
+		}
 	}
 	for i, a := range work.activities {
 		if activities <= 0 {
@@ -237,7 +233,49 @@ func storePracticeActivity(ctx context.Context, tx pgx.Tx, p practicePlace, a pr
 	if _, err := tx.Exec(ctx, `INSERT INTO learning_activity_topics (activity_id, topic_id) VALUES ($1, $2)`, activity, p.topic); err != nil {
 		return false, fmt.Errorf("the activity's topic: %w", err)
 	}
-	return true, nil
+	return true, assessPracticeOutcome(ctx, tx, p, a)
+}
+
+// assessPracticeOutcome ties an activity already stored to the outcome it is marked on, and its criterion on using the
+// topic to the same one, so a teacher's level on it is kept as evidence. An activity not stored yet is left alone.
+func assessPracticeOutcome(ctx context.Context, tx pgx.Tx, p practicePlace, a practiceActivity) error {
+	var activity, rubric int64
+	err := tx.QueryRow(ctx, `SELECT id, rubric_id FROM learning_activities
+		WHERE class_level_id = $1 AND subject_id = $2 AND title = $3 AND origin = 'maple' AND created_by = $4`, p.level, p.subject, a.title, p.teacher).Scan(&activity, &rubric)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	outcome, err := practiceOutcome(ctx, tx, p, a.assesses)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO learning_activity_competencies (activity_id, competency_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, activity, outcome); err != nil {
+		return fmt.Errorf("the activity's outcome: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE assessment_rubric_criteria SET competency_id = $2 WHERE rubric_id = $1 AND name = 'Using the topic' AND competency_id IS NULL`, rubric, outcome); err != nil {
+		return fmt.Errorf("the criterion's outcome: %w", err)
+	}
+	return nil
+}
+
+// practiceOutcome finds the topic's outcome that opens with these words. A topic of the sample's own has none, and is
+// given it; a syllabus's topic is never added to.
+func practiceOutcome(ctx context.Context, tx pgx.Tx, p practicePlace, words string) (int64, error) {
+	var id int64
+	err := tx.QueryRow(ctx, `SELECT id FROM curriculum_topiccompetency WHERE topic_id = $1 AND starts_with(description, $2) ORDER BY position, id LIMIT 1`, p.topic, words).Scan(&id)
+	if err == nil || !errors.Is(err, pgx.ErrNoRows) {
+		return id, err
+	}
+	err = tx.QueryRow(ctx, `
+		INSERT INTO curriculum_topiccompetency (description, curriculum_version_id, topic_id, position)
+		SELECT $2::text, $3::bigint, t.id, 1 FROM curriculum_topic t WHERE t.id = $1 AND t.version_id IS NULL AND coalesce(t.code, '') = '' RETURNING id`, p.topic, words, p.version).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, fmt.Errorf("the syllabus's topic has no outcome that opens %q: align the sample", words)
+	}
+	return id, err
 }
 
 func storePracticeExercise(ctx context.Context, tx pgx.Tx, p practicePlace, e practiceExercise, at time.Time) (bool, error) {

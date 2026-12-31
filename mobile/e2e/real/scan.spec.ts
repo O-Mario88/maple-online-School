@@ -49,7 +49,7 @@ test.describe('QR Scanner on the API', () => {
     await expect(page.getByText(/^Main Gate • Kampala Hill School/)).toBeVisible();
     await expect(page.getByText('Daniel Okello').first()).toBeVisible();
     await expect(page.getByText('Grace Akol').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Online. Tap to go offline' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Online', exact: true })).toBeVisible();
 
     // A learner already in today, checked in by hand: the API says so and counts nothing twice.
     await checkInByHand(page, 'Daniel Okello', /^Daniel Okello, Student$/);
@@ -57,7 +57,7 @@ test.describe('QR Scanner on the API', () => {
     expect(scans()).toBe(before);
 
     // Offline, the scan waits on the device, survives a reload, and Sync Now sends it.
-    await page.getByRole('button', { name: 'Online. Tap to go offline' }).click();
+    await page.getByRole('button', { name: 'Online', exact: true }).click();
     await checkInByHand(page, 'Grace Akol', /^Grace Akol, .*Student$/);
     await expect(page.getByText('Saved offline • Checked when it syncs').first()).toBeVisible();
     await expect(page.getByText('Offline · 1')).toBeVisible();
@@ -65,7 +65,7 @@ test.describe('QR Scanner on the API', () => {
     await settle(page);
     await expect(page.getByText('Offline · 1')).toBeVisible();
     await page.getByRole('button', { name: 'Sync Now' }).click();
-    await expect(page.getByRole('button', { name: 'Online. Tap to go offline' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Online', exact: true })).toBeVisible();
     await expect(page.getByText('Saved offline • Checked when it syncs')).toHaveCount(0);
     expect(scans()).toBe(before);
     await context.close();

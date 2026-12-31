@@ -47,6 +47,24 @@ describe('the real page keeps each change to the plan', () => {
     expect(saved.at(-1)?.focus.find((f) => f.id === 'f2')?.done).toBe(true);
   });
 
+  it('puts the settings back when the sheet closes without saving, and moves late milestones into a shorter plan', async () => {
+    const saved: Kept[] = [];
+    const { result } = await renderHook(() => usePlan(learnerPlan, []), { wrapper: withSaver(saved) });
+    await act(() => result.current.setAdjusting(true));
+    await act(() => result.current.setGoal('UNEB UACE (S5–S6)'));
+    await act(() => result.current.setAdjusting(false));
+    expect(result.current.goal).toBe(learnerPlan.goal);
+    expect(saved).toHaveLength(0);
+
+    await act(() => result.current.addGoal('Sit a mock paper', learnerPlan.weeks));
+    await act(() => result.current.setAdjusting(true));
+    await act(() => result.current.setWeeks(8));
+    await act(() => result.current.save());
+    expect(saved.at(-1)?.weeks).toBe(8);
+    expect(saved.at(-1)?.milestones.every((m) => m.week <= 8)).toBe(true);
+    expect(result.current.adjusting).toBe(false);
+  });
+
   it('keeps changes on screen only in the design build', async () => {
     const { result } = await renderHook(() => usePlan(learnerPlan, []));
     await act(() => result.current.toggle('f2'));

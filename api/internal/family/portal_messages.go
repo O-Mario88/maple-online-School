@@ -23,6 +23,8 @@ const messagesPrefix = "/api/v1/family/messages/"
 type MessageFile struct {
 	Name string `json:"name"`
 	Size string `json:"size"`
+	// URL opens the file for a while. The sample family's files are names only.
+	URL string `json:"url,omitempty"`
 }
 
 type ParentChatMessage struct {
@@ -35,14 +37,18 @@ type ParentChatMessage struct {
 	// By names a writer who is neither the parent nor the teacher (the child, another parent) in a conversation
 	// from a teacher's page; From is then "child" or "family".
 	By string `json:"by,omitempty"`
+	// Thread is the conversation a sent message is in, which a first message has just started.
+	Thread string `json:"thread,omitempty"`
 }
 
 type ParentMessageThread struct {
-	ID          string `json:"id"`
-	Kind        string `json:"kind"`
-	Name        string `json:"name"`
-	Avatar      string `json:"avatar,omitempty"`
-	Subject     string `json:"subject,omitempty"`
+	ID      string `json:"id"`
+	Kind    string `json:"kind"`
+	Name    string `json:"name"`
+	Avatar  string `json:"avatar,omitempty"`
+	Subject string `json:"subject,omitempty"`
+	// Topic is what the writer called the conversation.
+	Topic       string `json:"topic,omitempty"`
 	Child       string `json:"child,omitempty"`
 	Preview     string `json:"preview"`
 	PreviewLong string `json:"preview_long"`
@@ -115,14 +121,29 @@ type ParentMessagesResponse struct {
 	Meetings         []ParentMeeting                `json:"meetings"`
 	Announcements    []ParentAnnouncement           `json:"announcements"`
 	Teachers         []ParentTeacherSummary         `json:"teachers"`
+	Contacts         []ParentContact                `json:"contacts"`
 	HelpArt          string                         `json:"help_art"`
 }
 
 type SendParentMessageInput struct {
-	Text     string `json:"text"`
+	Text string `json:"text"`
+	// Media is the parent's upload (POST /api/v1/media/?kind=document) to send with the message, and FileName its name.
+	Media    string `json:"media,omitempty"`
 	FileName string `json:"file_name,omitempty"`
-	FileSize string `json:"file_size,omitempty"`
 }
+
+func (in SendParentMessageInput) hasFile() bool { return in.Media != "" || in.FileName != "" }
+
+// file is what the parent sends with the message, or nil.
+func (in SendParentMessageInput) file() *messages.SentFile {
+	if !in.hasFile() {
+		return nil
+	}
+	return &messages.SentFile{Media: in.Media, Name: in.FileName}
+}
+
+// errNowhereForFile is a file sent where no teacher would receive it.
+var errNowhereForFile = errors.New("this conversation carries no files")
 
 type BookMeetingInput struct {
 	Teacher     string `json:"teacher"`
@@ -243,6 +264,10 @@ func (s *PostgresStore) ParentMessages(ctx context.Context, userID int64) (Paren
 	if err := s.loadDirect(ctx, userID, &resp); err != nil {
 		return resp, err
 	}
+	if resp.Contacts, err = s.loadContacts(ctx, userID); err != nil {
+		return resp, err
+	}
+	resp.Teachers = withContactTeachers(resp.Teachers, resp.Contacts)
 	if len(resp.Teachers) > 0 {
 		resp.Booking.Teacher = resp.Teachers[0].Name
 	}
@@ -296,7 +321,13 @@ func (s *PostgresStore) ParentMessages(ctx context.Context, userID int64) (Paren
 
 func (s *PostgresStore) SendParentMessage(ctx context.Context, userID int64, threadKey string, in SendParentMessageInput) (ParentChatMessage, error) {
 	if id, ok := directID(threadKey); ok {
-		return s.sendDirect(ctx, userID, id, in.Text)
+		return s.sendDirect(ctx, userID, id, in)
+	}
+	if staff, child, ok := newID(threadKey); ok {
+		return s.startConversation(ctx, userID, staff, child, in)
+	}
+	if in.hasFile() {
+		return ParentChatMessage{}, errNowhereForFile
 	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -315,25 +346,17 @@ func (s *PostgresStore) SendParentMessage(ctx context.Context, userID int64, thr
 
 	nowLbl := time.Now().Format("3:04 PM")
 	text := strings.TrimSpace(in.Text)
-	fName := strings.TrimSpace(in.FileName)
-	fSize := strings.TrimSpace(in.FileSize)
-	if fName != "" && fSize == "" {
-		fSize = "PDF"
-	}
 
 	var msg ParentChatMessage
 	err = tx.QueryRow(ctx, `
-		INSERT INTO parent_chat_messages (thread_id, sender_side, body, time_label, file_name, file_size, sort_order)
-		VALUES ($1, 'me', $2, $3, $4, $5,
+		INSERT INTO parent_chat_messages (thread_id, sender_side, body, time_label, sort_order)
+		VALUES ($1, 'me', $2, $3,
 		        COALESCE((SELECT MAX(sort_order) + 1 FROM parent_chat_messages WHERE thread_id = $1), 1))
 		RETURNING id, sender_side, body, time_label`,
-		threadID, text, nowLbl, fName, fSize,
+		threadID, text, nowLbl,
 	).Scan(&msg.ID, &msg.From, &msg.Text, &msg.Time)
 	if err != nil {
 		return ParentChatMessage{}, fmt.Errorf("insert chat message: %w", err)
-	}
-	if fName != "" {
-		msg.File = &MessageFile{Name: fName, Size: fSize}
 	}
 
 	shortPreview := text
@@ -403,6 +426,10 @@ func (h *Handler) postMessage(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.As(err, &held):
 		httpx.WriteError(w, http.StatusBadRequest, "held_back", held.Reason)
+	case errors.Is(err, messages.ErrBadFile):
+		httpx.WriteError(w, http.StatusBadRequest, "bad_file", "That file can't be sent. Choose a PDF or a picture from your device. Your message has not gone.")
+	case errors.Is(err, errNowhereForFile):
+		httpx.WriteError(w, http.StatusBadRequest, "bad_file", "A file can't be sent here. Send it in your conversation with your child's teacher. Your message has not gone.")
 	case errors.Is(err, ErrNotFound):
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Conversation not found.")
 	case err != nil:

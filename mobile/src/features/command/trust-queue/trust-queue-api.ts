@@ -10,7 +10,7 @@ import { useMemo } from 'react';
 
 import type { Action } from '@/features/command/logic/trust';
 import type { QueueRow, TrustQueueLive } from '@/features/command/views/TrustQueueViews';
-import { api } from '@/lib/api/client';
+import { api, API_URL } from '@/lib/api/client';
 
 const KEY = ['command', 'trust-queue'] as const;
 const LOAD_FAILED = 'Could not load the verification queue.';
@@ -116,9 +116,14 @@ export function useTrustQueueActions(): TrustQueueActions {
   }, [client]);
 }
 
-/** The signed link to an application made on Maple's document, in the order the queue lists them. */
+/**
+ * The signed link to a paper sent with an application made on Maple, in the order the queue lists them. Maple keeps
+ * that it was opened: an application is approved only once its ID and certificates have been.
+ */
 export async function mapleDocumentLink(user: number, index: number): Promise<string | null> {
   const { data, error } = await api.GET('/api/v1/teacher-applications/{user}/', { params: { path: { user } } });
-  if (error || !data) return null;
-  return data.documents[index]?.url ?? null;
+  const id = data?.documents[index]?.id;
+  if (error || !id) return null;
+  const opened = await api.POST('/api/v1/teacher-applications/{user}/documents/{id}/open/', { params: { path: { user, id } } });
+  return opened.data ? `${API_URL}${opened.data.url}` : null;
 }

@@ -38,7 +38,7 @@ export function ExamFrame({ me, phone, section, here, active = 'Admissions', tit
     <AdminDesk me={me} search="Search students, staff or pages..." active={active}>
       <View style={s.page}>
         <View style={s.crumbs}>
-          <Tap label="Home" onPress={() => router.push('/' as Href)} style={s.crumb} hoverStyle={s.hover}>
+          <Tap hint="Opens your home page" onPress={() => router.push('/' as Href)} style={s.crumb} hoverStyle={s.hover}>
             <Icon name="home" size={18} color={Maple.navy} />
             <Text style={s.small}>School administration</Text>
           </Tap>

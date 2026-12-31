@@ -21,12 +21,12 @@ export interface LocalFile {
 
 const DOCUMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 
-/** A PDF or picture the teacher picks, or null when they change their mind. */
+/** A PDF or picture the person picks, or null when they change their mind. */
 export async function pickFeedbackFile(): Promise<LocalFile | null> {
   const picked = await DocumentPicker.getDocumentAsync({ type: DOCUMENT_TYPES, copyToCacheDirectory: true, multiple: false });
   const asset = picked.canceled ? undefined : picked.assets[0];
   if (!asset) return null;
-  return { uri: asset.uri, name: asset.name, type: asset.mimeType ?? 'application/octet-stream', ...(asset.file ? { file: asset.file } : {}) };
+  return { uri: asset.uri, name: asset.name, type: asset.mimeType ?? 'application/octet-stream', ...(asset.size ? { size: asset.size } : {}), ...(asset.file ? { file: asset.file } : {}) };
 }
 
 /** The uploaded file's id, or why it was refused. */

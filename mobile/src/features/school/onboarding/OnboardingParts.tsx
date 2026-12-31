@@ -5,6 +5,7 @@ import { Pressable, type StyleProp, StyleSheet, Text, TextInput, View, type View
 import { Icon } from '@/components/icon';
 import { Btn, Card, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, SELECT, SOFT, WHITE } from '@/features/portal/tokens';
+import { stepChoice } from '@/lib/next-choice';
 import { toast } from '@/lib/toast';
 import type { SchoolAdmin } from '@/mock/portal';
 import { Maple } from '@/constants/maple';
@@ -31,7 +32,7 @@ export function Field({ label, required, value, onChange, optional }: { label: s
 
 /** A labelled pick-one field; tapping moves to the next option. */
 export function SelectField({ label, value, options, onChange }: { label: string; value: string; options: readonly string[]; onChange: (v: string) => void }) {
-  const next = () => onChange(options[(options.indexOf(value) + 1) % options.length]);
+  const next = () => stepChoice(value, options, onChange);
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>
@@ -113,7 +114,7 @@ export function BasicInfo({ p, set, style }: { p: Profile; set: (patch: Partial<
           <Field label="City / Town" required value={p.city} onChange={(city) => set({ city })} />
         </View>
       </View>
-      <Field label="Address" value={p.address} onChange={(address) => set({ address })} />
+      <Field label="Address" required value={p.address} onChange={(address) => set({ address })} />
       <Field label="School Motto" optional value={p.motto} onChange={(motto) => set({ motto })} />
       <Field label="Website" optional value={p.website} onChange={(website) => set({ website })} />
       <Field label="Exam Centre Number" optional value={p.examCentreNumber} onChange={(examCentreNumber) => set({ examCentreNumber })} />
@@ -192,8 +193,8 @@ export function Preview({ p, style }: { p: Profile; style?: StyleProp<ViewStyle>
   );
 }
 
-/** A numbered step heading for the step 2–4 cards. */
-function StepHead({ n, title, body }: { n: number; title: string; body: string }) {
+/** A numbered step heading for the step 2–5 cards. */
+export function StepHead({ n, title, body }: { n: number; title: string; body: string }) {
   return (
     <View style={styles.stepHead}>
       <View style={styles.stepBadge}>
@@ -386,8 +387,9 @@ const styles = StyleSheet.create({
   curriculum: { flexBasis: '30%', flexGrow: 1, minWidth: 0, gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   curriculumPhone: { flexBasis: '45%' },
   curriculumOn: { borderColor: BLUE, borderWidth: 1.5, backgroundColor: Maple.blueSoft },
-  curriculumHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  curriculumName: { flex: 1, minWidth: 0, paddingRight: 16, fontSize: 15, fontWeight: '700', color: NAVY },
+  curriculumHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
+  // Wide enough for the longest word, so a narrow card puts the name under its flag instead of splitting a word.
+  curriculumName: { flex: 1, minWidth: 64, fontSize: 15, fontWeight: '700', color: NAVY },
   curriculumBody: { fontSize: 12.5, lineHeight: 18, color: BODY },
   flag: { width: 26, height: 22, borderRadius: 4 },
   tick: { position: 'absolute', top: 6, right: 6 },
@@ -417,7 +419,7 @@ const styles = StyleSheet.create({
   billingText: { fontSize: 15, color: BODY },
   billingOn: { color: NAVY, fontWeight: '600' },
   save: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: Maple.successSoft },
-  saveText: { fontSize: 13.5, fontWeight: '600', color: GREEN },
+  saveText: { fontSize: 13.5, fontWeight: '600', color: Maple.successText },
   claim: { alignItems: 'center', gap: 10, padding: 24, borderRadius: 12, backgroundColor: SOFT },
   claimTitle: { fontSize: 17, fontWeight: '700', color: NAVY },
   claimBody: { fontSize: 14.5, lineHeight: 21, color: BODY, textAlign: 'center' },

@@ -194,6 +194,6 @@ func (s *store) submitSecondPart(ctx context.Context, p Place, id int64) (Learne
 		if err := q.SubmitSecondPart(ctx, work.ID); err != nil {
 			return fmt.Errorf("hand in the second part: %w", err)
 		}
-		return nil
+		return tellHandedIn(ctx, q, work.ID, "Second part handed in: ", " handed in the second part of this work.")
 	})
 }

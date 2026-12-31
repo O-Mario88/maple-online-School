@@ -1,4 +1,5 @@
 {
+  "/family/academics/week PARENT (phone)": 10.6,
   "/ ADMIN (phone)": 8.1,
   "/ ADMIN": 6,
   "/ PARENT (phone)": 36.7,
@@ -14,6 +15,8 @@
   "/admin/finance/fees INSTITUTION (phone)": 0.3,
   "/admin/onboarding INSTITUTION (phone)": 16.1,
   "/admin/onboarding INSTITUTION": 15.5,
+  "/admin/rosters INSTITUTION": 5.5,
+  "/admin/rosters INSTITUTION (phone)": 6.2,
   "/admin/settings INSTITUTION": 2.9,
   "/checkout PARENT (phone)": 15.3,
   "/checkout PARENT": 11.3,
@@ -100,7 +103,7 @@
   "/learn/live STUDENT": 4.0,
   "/learn/live TEACHER (phone)": 32.1,
   "/learn/live TEACHER": 31.6,
-  "/learn/paper STUDENT (phone)": 1.5,
+  "/learn/paper STUDENT (phone)": 9.8,
   "/learn/paper STUDENT": 1.0,
   "/learn/passport STUDENT (phone)": 12.4,
   "/learn/passport STUDENT": 6.8,

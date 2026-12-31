@@ -8,6 +8,7 @@
  *   Collapsible Left Curriculum Structure Tree, and Collapsible Context-Aware Right Panel
  * - Responsive mobile sheets for Curriculum Structure and Contextual Learning Tools
  */
+import Head from 'expo-router/head';
 import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -44,7 +45,7 @@ import { subjectSlug } from './subject-nav';
 import { ActivityRow, ExerciseRow, Heading, PaperRow, ProjectRow, RowList } from './SubjectParts';
 import { SubjectResourcesHub } from './SubjectResourcesHub';
 import { StatusMark, statusLabel } from './SubjectShelves';
-import { openResource, useProgress, useSubjectTopic } from './subjects-api';
+import { openResource, useProgress, useSatPapers, useSubjectTopic } from './subjects-api';
 import { SubjectWorkspaceHeader } from './SubjectWorkspaceHeader';
 import {
   buildSubjectCatalog,
@@ -391,6 +392,10 @@ export function SubjectWorkspace({ page, curriculum }: SubjectWorkspaceProps) {
 
   return (
     <Screen width="wide">
+      {/* The address names the subject by number, which says nothing read aloud. */}
+      <Head>
+        <title>{`${page.subject.name} · Maple`}</title>
+      </Head>
       <SubjectWorkspaceHeader
         subject={page.subject}
         curriculum={curriculum}
@@ -817,7 +822,7 @@ function TopicsIndexView({
     <View style={st.panel}>
       <Heading icon="layers" title="Topics & Terms" />
       <Type role="bodySecondary">
-        Select any topic to open its structured A4 reading notes, verified learning outcomes, 7-step learning journey and linked activities.
+        Select any topic to open its notes, learning outcomes, 7-step learning journey and linked activities.
       </Type>
       {visibleGroups.length === 0 ? (
         <EmptyState
@@ -965,7 +970,7 @@ function AssignmentsTabView({
       <Type role="bodySecondary">
         All authorized assignments for this subject and class, synchronized with your global Assignments hub.
       </Type>
-      <View style={st.filterPills}>
+      <View style={st.filterPills} accessibilityRole="tablist" accessibilityLabel="Which assignments to show">
         {filters.map((f) => {
           const on = filter === f.key;
           return (
@@ -1037,6 +1042,7 @@ function AssessmentsTabView({
   page: SubjectPage;
   papers: ReturnType<typeof papersFor>;
 }) {
+  const sat = useSatPapers();
   return (
     <View style={st.panel}>
       <Heading
@@ -1065,7 +1071,7 @@ function AssessmentsTabView({
       ) : (
         <RowList>
           {papers.map((p) => (
-            <PaperRow key={p.id} paper={p} />
+            <PaperRow key={p.id} paper={p} sat={sat.has(p.id)} />
           ))}
         </RowList>
       )}
@@ -1122,7 +1128,7 @@ function ProjectsAndIntegrationView({
       <Type role="bodySecondary">
         Dedicated competency-based learning workspaces: extended Project Work, real-life Activities of Integration and Practical Investigations.
       </Type>
-      <View style={st.filterPills}>
+      <View style={st.filterPills} accessibilityRole="tablist" accessibilityLabel="Kinds of project">
         {subTabs.map((t) => {
           const on = subTab === t.key;
           return (

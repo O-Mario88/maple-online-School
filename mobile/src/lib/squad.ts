@@ -62,11 +62,15 @@ export function moderate(raw: string): Moderation {
 
 export type Period = 'week' | 'month';
 
-/** Members ordered by their score for the period (ties by name), numbered from 1. */
-export function rankMembers<T extends { name: string; scores: Readonly<Record<Period, number>> }>(members: readonly T[], period: Period): (T & { rank: number; score: number })[] {
+/**
+ * Members ordered by their score for the period (ties by name). The same score is the same place, and a member who has
+ * solved nothing yet has none: the order of names is not an order of merit.
+ */
+export function rankMembers<T extends { name: string; scores: Readonly<Record<Period, number>> }>(members: readonly T[], period: Period): (T & { rank: number | null; score: number })[] {
+  const scoreOf = (m: T) => m.scores[period];
   return [...members]
-    .sort((a, b) => b.scores[period] - a.scores[period] || a.name.localeCompare(b.name))
-    .map((m, i) => ({ ...m, rank: i + 1, score: m.scores[period] }));
+    .sort((a, b) => scoreOf(b) - scoreOf(a) || a.name.localeCompare(b.name))
+    .map((m) => ({ ...m, rank: scoreOf(m) > 0 ? 1 + members.filter((other) => scoreOf(other) > scoreOf(m)).length : null, score: scoreOf(m) }));
 }
 
 /** The members the leaderboard shows: everyone but the mates who switched "Show me on squad leaderboards" off. */

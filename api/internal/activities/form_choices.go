@@ -7,6 +7,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 )
 
 // What the teacher's activity form is filled from: the classes a teacher writes for and, for one of them, the
@@ -29,6 +30,8 @@ type FormClass struct {
 	Learners       int32  `json:"learners"`
 	// ByConstructs says the subject is assessed by constructs, on bases of assessment this form does not hold.
 	ByConstructs bool `json:"by_constructs"`
+	// Exam is the national examination the class leads to, such as UCE; "" where it leads to none.
+	Exam string `json:"exam"`
 }
 
 // NamedID is a record by its id and name.
@@ -82,10 +85,26 @@ type FormChoices struct {
 	Learners      []FormLearner  `json:"learners"`
 	Resources     []TaskResource `json:"resources"`
 	FollowUpTasks []FormTask     `json:"follow_up_tasks"`
+	// Approaches are the ways of reading a book report may be on, with what Maple proposes for each.
+	Approaches []Approach `json:"reading_approaches"`
+	// Papers are the past papers of the class's subject and curriculum that can be set for it, the newest first.
+	Papers []FormPaper `json:"papers"`
+}
+
+// FormPaper is a past paper Maple holds with its questions.
+type FormPaper struct {
+	ID      int64  `json:"id"`
+	Name    string `json:"name"`
+	Label   string `json:"label"`
+	Minutes int    `json:"minutes"`
+	Marks   int    `json:"marks"`
+	// Questions counts every question and Written those the teacher marks.
+	Questions int `json:"questions"`
+	Written   int `json:"written"`
 }
 
 func (s *store) formClasses(ctx context.Context, user identity.User) ([]FormClass, error) {
-	schools, err := s.teachingSchools(ctx, user.ID)
+	schools, err := teachingSchools(ctx, dbgen.New(s.pool), user.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -100,7 +119,7 @@ func (s *store) formClasses(ctx context.Context, user identity.User) ([]FormClas
 	for _, r := range rows {
 		out = append(out, FormClass{ID: r.ID, Title: r.Title, Stream: r.Stream, ClassLevelID: r.ClassLevelID, Level: r.Level,
 			EducationLevel: r.EducationLevel, Country: r.Country, InstitutionID: r.InstitutionID, Institution: r.Institution,
-			SubjectID: r.SubjectID, Subject: r.Subject, Learners: r.Learners, ByConstructs: r.ByConstructs})
+			SubjectID: r.SubjectID, Subject: r.Subject, Learners: r.Learners, ByConstructs: r.ByConstructs, Exam: r.Exam})
 	}
 	return out, nil
 }
@@ -120,7 +139,7 @@ func (s *store) formChoices(ctx context.Context, user identity.User, class int64
 
 func (s *store) choicesOf(ctx context.Context, c FormClass) (FormChoices, error) {
 	q := dbgen.New(s.pool)
-	out := FormChoices{Class: c}
+	out := FormChoices{Class: c, Approaches: approaches}
 	var err error
 	if out.Topics, err = formTopics(ctx, q, c); err != nil {
 		return out, err
@@ -151,11 +170,40 @@ func (s *store) choicesOf(ctx context.Context, c FormClass) (FormChoices, error)
 	if err != nil {
 		return out, fmt.Errorf("form follow-up tasks: %w", err)
 	}
+	if out.Papers, err = formPapers(ctx, s.pool, c); err != nil {
+		return out, err
+	}
 	out.FollowUpTasks = make([]FormTask, 0, len(tasks))
 	for _, r := range tasks {
 		out.FollowUpTasks = append(out.FollowUpTasks, FormTask{ID: r.ID, Title: r.Title, Minutes: positive(r.Minutes), Marks: positive(r.Marks), Outcomes: r.Outcomes})
 	}
 	return out, nil
+}
+
+func formPapers(ctx context.Context, db dbgen.DBTX, c FormClass) ([]FormPaper, error) {
+	rows, err := db.Query(ctx, `
+		SELECT p.id, p.exam, p.subject_name, p.year, p.paper, practice_paper_label(p.id), p.minutes, sum(q.marks)::int, count(*)::int, count(*) FILTER (WHERE q.kind = 'written')::int
+		FROM practice_papers p JOIN practice_questions q ON q.paper_id = p.id
+		WHERE p.published AND lower(p.subject_name) = lower($1)
+		  AND (p.curriculum_neutral OR p.curriculum_id = (SELECT el.track_id FROM curriculum_classlevel cl JOIN curriculum_educationlevel el ON el.id = cl.level_id WHERE cl.id = $2))
+		GROUP BY p.id HAVING count(*) FILTER (WHERE q.kind = 'choice') > 0
+		ORDER BY p.year DESC, p.exam, p.paper, p.id`, c.Subject, c.ClassLevelID)
+	if err != nil {
+		return nil, fmt.Errorf("form papers: %w", err)
+	}
+	defer rows.Close()
+	out := []FormPaper{}
+	for rows.Next() {
+		var p FormPaper
+		var exam, subject, paper string
+		var year int
+		if err := rows.Scan(&p.ID, &exam, &subject, &year, &paper, &p.Label, &p.Minutes, &p.Marks, &p.Questions, &p.Written); err != nil {
+			return nil, fmt.Errorf("form papers: %w", err)
+		}
+		p.Name = setpapers.Name(exam, subject, year, paper)
+		out = append(out, p)
+	}
+	return out, rows.Err()
 }
 
 func formTopics(ctx context.Context, q *dbgen.Queries, c FormClass) ([]FormTopic, error) {
@@ -218,7 +266,7 @@ func (s *store) formLearners(ctx context.Context, q *dbgen.Queries, c FormClass)
 		for _, r := range rows {
 			ids = append(ids, r.ID)
 		}
-		if links, err = s.photos(ctx, ids); err != nil {
+		if links, err = s.photos(ctx, q, ids); err != nil {
 			return nil, fmt.Errorf("form learners' photos: %w", err)
 		}
 	}

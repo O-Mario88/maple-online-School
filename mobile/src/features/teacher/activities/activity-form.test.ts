@@ -71,6 +71,14 @@ describe('the Activity of Integration form', () => {
     });
   });
 
+  // Acceptance audit A38: work with no outcome was published, and full marks on it counted towards nothing.
+  it('publishes only work that assesses a learning outcome', () => {
+    const untied = filled({ criteria: [{ ...filled().criteria[0], outcome: null }] });
+    expect(formProblems(untied, true)).toEqual(['Say which learning outcome “Compares fractions” assesses.']);
+    expect(formProblems({ ...untied, outcomes: [] }, true)).toEqual(['Choose the learning outcome this work assesses.']);
+    expect(formProblems(untied, false)).toEqual([]);
+  });
+
   it('needs a title, class and subject to save a draft, and the whole brief to publish', () => {
     expect(formProblems(filled(), false)).toEqual([]);
     expect(formProblems(filled(), true)).toEqual([]);
@@ -131,7 +139,7 @@ describe('the Activity of Integration form', () => {
         objective: 'O',
         origin: 'school_formative',
         moderation_status: 'not_moderated',
-        criteria: [{ id: 11, position: 1, name: 'C', competency_id: 5, competency: 'd', evidence: 'L', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: null, second_part: false, part: '' as const }],
+        criteria: [{ id: 11, position: 1, name: 'C', competency_id: 5, competency: 'd', evidence: 'L', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: null, second_part: false, part: '', aspect: '' as const }],
         score_grid: mapleGrid(),
         bases: [],
       },
@@ -208,7 +216,7 @@ describe('the Activity of Integration form', () => {
   // An activity may carry a second part the learner meets after handing in (docs/learning-framework.md, step 6). The
   // form has no control for it yet, so an edit must carry it through untouched and never drop it.
   it('keeps an activity’s second part and the criteria that assess it through an edit', () => {
-    const criterion = (id: number, second_part: boolean) => ({ id, position: id, name: `C${id}`, competency_id: null, competency: '', evidence: 'L', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: 2, second_part, part: '' as const });
+    const criterion = (id: number, second_part: boolean) => ({ id, position: id, name: `C${id}`, competency_id: null, competency: '', evidence: 'L', descriptors: { further_practice: 'a', developing: 'b', demonstrating: 'c' }, max_marks: 2, second_part, part: '' as const, aspect: second_part ? ('' as const) : ('reasoning' as const) });
     const form = formFromActivity({
       kind: 'integration',
       project: null,

@@ -5,7 +5,11 @@
  */
 import type { Picture } from '@/components/picture';
 import type { CheckKey, StrategyKey } from '@/features/learner/activity/activity-page';
+import type { components } from '@/lib/api/schema';
 import { parseDay, schoolDay } from '@/lib/format/dates';
+
+import type { PaperPart } from './paper-page';
+import { sourceProblems } from './source-page';
 
 export const TABS = [
   { key: 'details', label: 'Details' },
@@ -24,8 +28,12 @@ export function tabOf(raw: string | undefined): FormTab {
   return ORDER.find((t) => t === raw) ?? 'details';
 }
 
-export function nextTab(tab: FormTab, by: 1 | -1): FormTab | null {
-  return ORDER[ORDER.indexOf(tab) + by] ?? null;
+/** The tabs a form has: a past paper brings its own tasks, guidance and marking, so it is all on Details. */
+export const tabsOf = (source: Pick<FormSource, 'paper'>): readonly (typeof TABS)[number][] => (source.paper ? TABS.slice(0, 1) : TABS);
+
+export function nextTab(tab: FormTab, by: 1 | -1, tabs: readonly { readonly key: FormTab }[] = TABS): FormTab | null {
+  const order: readonly FormTab[] = [...tabs.map((t) => t.key), 'review'];
+  return order[order.indexOf(tab) + by] ?? null;
 }
 
 export const MODES = [
@@ -93,6 +101,8 @@ export interface Criterion {
   readonly levels: { readonly further: string; readonly developing: string; readonly demonstrating: string };
   /** The part of the work it marks: one of the four steps, Part 2, or the whole. */
   readonly part: StepKey | 'two' | '';
+  /** What it scores in a book report, where Maple proposed it; the form has no box for it. */
+  readonly aspect?: components['schemas']['ActivityCriterionAspect'];
 }
 
 export interface Change {
@@ -152,6 +162,15 @@ export interface Settings {
   readonly improve: boolean;
 }
 
+/** The book or video the activity is on: its library id, a book's chapter, and the pages or the minutes as typed. */
+export interface Source {
+  readonly item: string;
+  readonly chapter: string;
+  readonly span: string;
+}
+
+export const NO_SOURCE: Source = { item: '', chapter: '', span: '' };
+
 export interface Draft {
   readonly title: string;
   readonly type: string;
@@ -162,6 +181,7 @@ export interface Draft {
   readonly minutes: string;
   readonly difficulty: string;
   readonly participation: string;
+  readonly source: Source;
   readonly outcomes: readonly string[];
   readonly skills: readonly string[];
   readonly situation: string;
@@ -197,6 +217,9 @@ export interface FormLists {
   readonly learners: readonly (Choice & { readonly face: Picture | null })[];
   /** The teacher's own library: notes, videos and files a task can carry. */
   readonly resources: readonly Choice[];
+  /** Those of the library a book report, or a video-based activity, can be on. */
+  readonly books: readonly Choice[];
+  readonly videos: readonly Choice[];
   readonly followUpTasks: readonly (Choice & { readonly meta: string })[];
 }
 
@@ -222,6 +245,8 @@ export interface FormSource {
   readonly saved: SaveState;
   /** Why the last save was refused, in the server's words. */
   readonly why?: string | null;
+  /** Which past paper is set and when, where the form sets one. */
+  readonly paper?: PaperPart;
   readonly actions: {
     readonly publish: () => Promise<void>;
     readonly template: () => Promise<void>;
@@ -325,6 +350,7 @@ export function emptyDraft(): Draft {
     minutes: '',
     difficulty: 'intermediate',
     participation: 'individual',
+    source: NO_SOURCE,
     outcomes: [],
     skills: [],
     situation: '',
@@ -431,6 +457,8 @@ const LEVELS_SAID = 'say what each of the three levels looks like.';
 function criterionProblems(d: Draft): string[] {
   const written = d.criteria;
   if (written.length === 0) return ['Add at least one criterion.'];
+  // The Go API refuses it too: marks tied to no outcome count towards nothing.
+  const untied = d.outcomes.length > 0 && written.every((c) => !c.outcome) ? [`Say which learning outcome “${written[0].name.trim() || 'Criterion 1'}” assesses.`] : [];
   const out = written.flatMap((c, i) => {
     const name = c.name.trim() || `Criterion ${i + 1}`;
     return [
@@ -439,6 +467,7 @@ function criterionProblems(d: Draft): string[] {
       ...(Object.values(c.levels).every((l) => l.trim()) ? [] : [`${name}: ${LEVELS_SAID}`]),
     ];
   });
+  out.push(...untied);
   const second = written.filter((c) => c.part === 'two');
   if (d.partTwo.on && second.length === 0) out.push('Give Part 2 a criterion of its own.');
   if (d.partTwo.on && second.length === written.length) out.push('Keep at least one criterion for Part 1.');
@@ -486,6 +515,7 @@ export function problemsOf(d: Draft): readonly FormProblem[] {
         ...(d.topic ? [] : ['Choose the topic.']),
         ...(d.outcomes.length > 0 ? [] : ['Choose at least one learning outcome.']),
         ...(d.minutes.trim() && whole(d.minutes, 10, LONGEST) === null ? ['Minutes are a whole number, 10 or more.'] : []),
+        ...sourceProblems(d),
       ],
     ],
     [

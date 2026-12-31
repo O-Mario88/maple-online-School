@@ -22,6 +22,7 @@ const criterion = (id: number, name: string, max_marks: number, second_part = fa
   max_marks,
   second_part,
   part: '' as const,
+  aspect: '' as const,
 });
 
 const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
@@ -45,7 +46,7 @@ const activity = (over: Partial<ActivityDetail> = {}): ActivityDetail => ({
   hero_picture: '/api/v1/site/assets/activity/hero-stall.png',
   learning_goals: [],
   discussion: 'after_hand_in',
-  guidance_draft: null, settings: null, teacher_guide: null, form: null, format: '', follow_up_rule: null, task_details: [],
+  guidance_draft: null, settings: null, teacher_guide: null, form: null, format: '', follow_up_rule: null, reading: null, video: null, task_details: [],
   follow_up_only: false,
   project: null,
   practical: null,
@@ -106,6 +107,7 @@ const attempt = (over: Partial<ActivityAttempt> = {}): ActivityAttempt => ({
   second_handed_in_at: null,
   work: null,
   second_answers: [],
+  files: [],
   ...over,
 });
 
@@ -189,6 +191,18 @@ describe('a learner’s activity from the API, as the page draws it', () => {
     expect(viewFromApi('class-1', read({ activity: activity({ class_name: 'Grade 6' }) }), BASE).level).toBe('Grade 6 Mathematics');
   });
 
+  it('lists each file with its box, and opens the boxes the teacher allows notebook photos on', () => {
+    const file = { id: 5, place: 'task:1', name: 'page.jpg', content_type: 'image/jpeg', size_bytes: 900, added_at: '2026-12-25T06:00:00Z', path: '/files/5/' };
+    const view = viewFromApi('class-49', read({ attempt: attempt({ files: [file] }) }), BASE);
+    expect(view.files).toEqual([{ id: 5, where: 'task:1', name: 'page.jpg', path: '/files/5/' }]);
+    expect(view.support.files).toEqual(['information', 'answers']);
+
+    const steps = guide([{ key: 'understand', label: 'Understand', availability: 'always', prompts: [] }, { key: 'solve', label: 'Solve', availability: 'always', prompts: [] }]);
+    const open = { ...steps, steps: steps.steps.map((s) => ({ ...s, photos: s.key === 'solve' })) };
+    expect(viewFromApi('class-49', read({ guidance: steps }), BASE).support.files).toEqual([]);
+    expect(viewFromApi('class-49', read({ guidance: open }), BASE).support.files).toEqual(['answers']);
+  });
+
   it('starts a learner who has not begun on the first step with a box for each task', () => {
     const view = viewFromApi('class-49', read(), BASE);
 
@@ -239,6 +253,20 @@ describe('a learner’s activity from the API, as the page draws it', () => {
       { key: 'solve', label: 'Solve', prompt: 'Show every step.' },
       { key: 'reflect', label: 'Reflect', prompt: '' },
     ]);
+  });
+
+  it('says which book or video the activity is on, and which part of it', () => {
+    const on = (over: Parameters<typeof activity>[0]) => viewFromApi('class-49', read({ activity: activity(over) }), BASE).situation.source;
+    const reading = { item: { id: 'b1', title: 'Learner’s Book', kind: 'textbook' }, title: 'Learner’s Book', chapter: 'Six', from_page: 112, to_page: 124, purpose: 'p', approach: 'textbook' as const, edition_changed: false };
+    expect(on({ reading })).toEqual({ kind: 'book', part: 'Six, pages 112 to 124', resource: { title: 'Learner’s Book', href: '/learn/library/b1?page=112' } });
+    expect(on({ reading: { ...reading, item: null, from_page: null, to_page: null } })).toEqual({ kind: 'book', part: 'Six', resource: { title: 'Learner’s Book', href: '' } });
+    expect(on({ video: { item: { id: 'v1', title: 'Profit', kind: 'video' }, title: 'Profit', from_minute: 4, to_minute: 12 } })).toEqual({ kind: 'video', part: 'minutes 4 to 12', resource: { title: 'Profit', href: '/learn/library/v1' } });
+    expect(on({})).toBeNull();
+  });
+
+  it('gives the page the facts, the output and the materials the activity sets', () => {
+    const view = viewFromApi('class-49', read({ activity: activity({ supporting_info: 'Printer A: UGX 9,000.', expected_output: 'A one-page plan.', materials: 'A calculator.' }) }), BASE);
+    expect(view.situation).toMatchObject({ given: 'Printer A: UGX 9,000.', output: 'A one-page plan.', materials: 'A calculator.' });
   });
 
   it('locks the first part once it is handed in and keeps it open when it is returned', () => {
@@ -449,7 +477,7 @@ describe('the marked result, as the Results & Feedback tab draws it', () => {
     const view = viewFromApi('class-49', read({ attempt: marked(both), guidance }), BASE);
 
     expect(view.steps.map((s) => s.prompt)).toEqual(['Which costs matter?', '', '', 'Is your choice safe?']);
-    expect(view.support).toEqual({ folded: true, strategies: ['table', 'own'], explainStrategy: true, checks: ['answered'], taskPrompts: ['Include transport.'], required: ['understand'] });
+    expect(view.support).toEqual({ exam: false, folded: true, strategies: ['table', 'own'], explainStrategy: true, checks: ['answered'], taskPrompts: ['Include transport.'], required: ['understand'], files: [] });
     expect(view.results?.reflectionPrompt).toBe('What surprised you?');
     // A Reflect prompt already answered before hand-in is not asked again after marking.
     expect(viewFromApi('class-49', read({ attempt: marked(both), guidance: guide(steps) }), BASE).results?.reflectionPrompt).toBe('What would you do differently next time?');
