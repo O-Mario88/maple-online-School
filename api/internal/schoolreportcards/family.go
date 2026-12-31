@@ -81,7 +81,7 @@ func (h *Handler) issuedCard(ctx context.Context, tx pgx.Tx, id, reader int64) (
 	if class != nil {
 		c.ClassID = *class
 	}
-	if c.Subjects, err = issuedSubjects(ctx, tx, c.Student, c.TermID, c.ClassID); err != nil {
+	if c.Subjects, err = issuedSubjects(ctx, tx, c.Student, c.TermID); err != nil {
 		return cardJSON{}, err
 	}
 	out := c.json()
@@ -119,8 +119,8 @@ func Published(ctx context.Context, tx pgx.Tx, school, learner int64) ([]Publish
 	return out, nil
 }
 
-// issuedSubjects are the learner's marks for the term, in the class the card is for.
-func issuedSubjects(ctx context.Context, tx pgx.Tx, student, term, class int64) ([]cardSubject, error) {
+// issuedSubjects are the learner's marks for the term in every subject.
+func issuedSubjects(ctx context.Context, tx pgx.Tx, student, term int64) ([]cardSubject, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT COALESCE(sj.name, NULLIF(isub.custom_name, ''), cs.name, c.title), g.total_score::float8, COALESCE(g.grade_letter, ''),
 		       COALESCE(g.teacher_remarks, '')
@@ -129,8 +129,8 @@ func issuedSubjects(ctx context.Context, tx pgx.Tx, student, term, class int64) 
 		LEFT JOIN curriculum_subject sj ON sj.id = g.subject_id
 		LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
 		LEFT JOIN curriculum_subject cs ON cs.id = isub.subject_id
-		WHERE g.student_id = $1 AND g.term_id = $2 AND g.total_score IS NOT NULL AND (g.subject_id IS NULL OR g.in_parts OR g.assigned_class_id = $3)
-		ORDER BY 1, g.id`, student, term, class)
+		WHERE g.student_id = $1 AND g.term_id = $2 AND g.total_score IS NOT NULL
+		ORDER BY 1, g.id`, student, term)
 	if err != nil {
 		return nil, fmt.Errorf("the card's subjects: %w", err)
 	}

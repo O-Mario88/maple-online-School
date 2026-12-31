@@ -101,7 +101,11 @@ func (h *Handler) correctIn(ctx context.Context, tx pgx.Tx, v viewer, in correct
 	if err != nil {
 		return correctedJSON{}, err
 	}
-	if _, err := v.setMark(ctx, tx, in.moderationIn, graded, true); err != nil {
+	at, err := in.kept(ctx, tx)
+	if err != nil {
+		return correctedJSON{}, err
+	}
+	if _, err := v.setMark(ctx, tx, at, graded, true); err != nil {
 		return correctedJSON{}, err
 	}
 	after, err := cardsOn(ctx, tx, v.school, in.Class, in.Term, graded)

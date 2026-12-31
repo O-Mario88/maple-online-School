@@ -194,7 +194,7 @@ func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, 
 			return err
 		}
 		q := s.q.WithTx(tx)
-		changed := false
+		var changed []int64
 		roster, err := q.ActiveRosterIDs(ctx, c.ID)
 		if err != nil {
 			return fmt.Errorf("load roster: %w", err)
@@ -237,7 +237,9 @@ func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, 
 				e.Student, c.ID, term, numeric(e.Formative), numeric(e.Summative), subject).Scan(&same); err != nil {
 				return fmt.Errorf("the mark as it stands: %w", err)
 			}
-			changed = changed || !same
+			if !same {
+				changed = append(changed, e.Student)
+			}
 			if subject != 0 {
 				if err := q.UpsertOwnSubjectGrade(ctx, dbgen.UpsertOwnSubjectGradeParams{
 					StudentID: e.Student, AssignedClassID: c.ID, TermID: term, SubjectID: pgtype.Int8{Int64: subject, Valid: true},
@@ -259,10 +261,10 @@ func (s *PostgresStore) SaveMarks(ctx context.Context, c ClassInfo, term int64, 
 				return fmt.Errorf("save mark: %w", err)
 			}
 		}
-		if !changed {
+		if len(changed) == 0 {
 			return nil
 		}
-		reopened, err = reportrights.Reopen(ctx, tx, c.ID, term, by.ID)
+		reopened, err = reportrights.Reopen(ctx, tx, reportrights.Change{Class: c.ID, Term: term, By: by.ID, Learners: changed})
 		return err
 	})
 	return reopened, err
@@ -562,12 +564,7 @@ func lockLearnersClasses(ctx context.Context, tx pgx.Tx, student, school int64) 
 	if err != nil {
 		return fmt.Errorf("the learner's classes: %w", err)
 	}
-	for _, class := range classes {
-		if err := reportrights.LockClass(ctx, tx, class); err != nil {
-			return err
-		}
-	}
-	return nil
+	return reportrights.LockClass(ctx, tx, classes...)
 }
 
 // PublishReport publishes one card once its class is signed off for the term, and tells the learner's parents.
@@ -587,12 +584,17 @@ func (s *PostgresStore) PublishReport(ctx context.Context, r Report, c ReportCha
 			return nil // published meanwhile: the family was told then
 		}
 		var signed int
-		// The card's own class when it has one; otherwise the best-signed class the learner is enrolled in.
+		// The card's own class when it has one; otherwise the best-signed class the learner is enrolled in. One subject's
+		// class signs for nobody who has a stream: the card carries their other subjects too.
 		err := tx.QueryRow(ctx, `SELECT coalesce(max(n), 0) FROM (
 			SELECT count(DISTINCT so.step) AS n FROM grading_reportcard c
 			JOIN classes_classenrollment e ON e.student_id = c.student_id AND e.status = 'active' AND (c.class_id IS NULL OR e.enrolled_class_id = c.class_id)
 			JOIN school_report_signoffs so ON so.class_id = e.enrolled_class_id AND so.term_id = c.term_id AND so.step = ANY($2) AND so.reopened_at IS NULL
-			WHERE c.id = $1 GROUP BY e.enrolled_class_id) signed`, r.ID, signOffSteps).Scan(&signed)
+			JOIN classes_class k ON k.id = e.enrolled_class_id
+			WHERE c.id = $1 AND (k.is_stream OR k.institution_subject_id IS NULL OR NOT EXISTS (SELECT 1 FROM classes_classenrollment se
+			  JOIN classes_class st ON st.id = se.enrolled_class_id AND st.is_stream AND st.institution_id = k.institution_id AND st.class_level_id = k.class_level_id
+			  WHERE se.student_id = c.student_id AND se.status = 'active'))
+			GROUP BY e.enrolled_class_id) signed`, r.ID, signOffSteps).Scan(&signed)
 		if err != nil {
 			return fmt.Errorf("the class's sign-offs: %w", err)
 		}

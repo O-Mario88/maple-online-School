@@ -25,22 +25,27 @@ var signedTitles = map[string]string{
 	"reopened":       "A mark changed, so the approvals are needed again",
 }
 
-// activity is the class's marks by subject, moderations, sign-offs and publishing this term, newest first.
-func activity(ctx context.Context, tx pgx.Tx, class *classJSON, term int64, taught []subjectJSON) ([]activityJSON, error) {
+// activity is the class's marks by subject, moderations, sign-offs (those of the class that signs for it) and publishing
+// this term, newest first.
+func activity(ctx context.Context, tx pgx.Tx, class *classJSON, signs, term int64, taught []subjectJSON) ([]activityJSON, error) {
 	names := map[int64]string{}
 	for _, s := range taught {
 		names[s.ID] = s.Name
 	}
-	rows, err := tx.Query(ctx, `SELECT 'marks', subject_id, '', max(finalized_at) FROM grading_subjectgrade
-		  WHERE assigned_class_id = $1 AND term_id = $2 AND subject_id IS NOT NULL AND finalized_at IS NOT NULL GROUP BY subject_id
+	ids := make([]int64, len(taught))
+	for i, s := range taught {
+		ids[i] = s.ID
+	}
+	rows, err := tx.Query(ctx, `WITH marks AS (SELECT g.* FROM `+taken+` k JOIN grading_subjectgrade g ON g.student_id = k.student_id
+		  AND g.assigned_class_id = k.home AND g.term_id = $2 AND g.subject_id = k.subject_id WHERE k.subject_id = ANY($4))
+		SELECT 'marks', subject_id, '', max(finalized_at) FROM marks WHERE finalized_at IS NOT NULL GROUP BY subject_id
 		UNION ALL SELECT 'moderation', g.subject_id, u.full_name, m.created_at FROM school_report_moderations m
-		  JOIN grading_subjectgrade g ON g.id = m.mark_id JOIN accounts_user u ON u.id = g.student_id
-		  WHERE g.assigned_class_id = $1 AND g.term_id = $2
-		UNION ALL SELECT 'signoff', NULL, step, created_at FROM school_report_signoffs WHERE class_id = $1 AND term_id = $2
+		  JOIN marks g ON g.id = m.mark_id JOIN accounts_user u ON u.id = g.student_id
+		UNION ALL SELECT 'signoff', NULL, step, created_at FROM school_report_signoffs WHERE class_id = $3 AND term_id = $2
 		UNION ALL SELECT DISTINCT 'signoff', NULL::bigint, 'reopened', reopened_at FROM school_report_signoffs
-		  WHERE class_id = $1 AND term_id = $2 AND reopened_at IS NOT NULL
+		  WHERE class_id = $3 AND term_id = $2 AND reopened_at IS NOT NULL
 		UNION ALL SELECT 'publish', NULL, '', max(rc.published_at) FROM grading_reportcard rc
-		  WHERE rc.class_id = $1 AND rc.term_id = $2 AND rc.is_published HAVING max(rc.published_at) IS NOT NULL`, class.ID, term)
+		  WHERE rc.class_id = $3 AND rc.term_id = $2 AND rc.is_published HAVING max(rc.published_at) IS NOT NULL`, class.ID, term, signs, ids)
 	if err != nil {
 		return nil, fmt.Errorf("the class's activity: %w", err)
 	}

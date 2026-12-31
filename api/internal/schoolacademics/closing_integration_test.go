@@ -1,6 +1,7 @@
 package schoolacademics
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
@@ -143,4 +144,34 @@ func TestTwoTermsNeverCoverTheSameDay(t *testing.T) {
 	}
 	w.must(t, w.head, http.MethodPatch, w.termURL(w.next, ""), map[string]any{"start_date": "2026-11-20"}, http.StatusBadRequest)
 	w.must(t, w.head, http.MethodPatch, w.termURL(w.next, ""), map[string]any{"start_date": "2026-11-21"}, http.StatusOK)
+}
+
+// A subject's class never approves a card of its own (acceptance retest, 31 Dec 2026), so the stream's approval is the
+// one its marks wait for.
+func TestATermClosesOnTheStreamsApprovalOfItsSubjectClasses(t *testing.T) {
+	w := newCalendar(t)
+	t.Cleanup(func() {
+		for _, q := range []string{`UPDATE classes_class SET institution_subject_id = NULL WHERE institution_id = $1`,
+			`DELETE FROM institutions_institutionsubject WHERE institution_id = $1`} {
+			if _, err := w.Pool.Exec(context.Background(), q, w.school); err != nil {
+				t.Errorf("cleanup: %v", err)
+			}
+		}
+	})
+	stream := w.Class(w.school, w.teacher)
+	w.exec(t, `UPDATE classes_class SET title = 'S1 East', is_stream = true, class_level_id = (SELECT class_level_id FROM classes_class WHERE id = $2) WHERE id = $1`, stream, w.class)
+	w.Enrol(stream, w.learner)
+	w.exec(t, `WITH offered AS (INSERT INTO institutions_institutionsubject (is_offered, custom_name, institution_id, subject_id)
+		VALUES (true, '', $2, 2) ON CONFLICT (institution_id, subject_id) DO UPDATE SET is_offered = true RETURNING id)
+		UPDATE classes_class SET institution_subject_id = offered.id FROM offered WHERE classes_class.id = $1`, w.class, w.school)
+
+	before := w.must(t, w.head, http.MethodGet, w.termURL(w.term, "closing/"), nil, http.StatusOK)
+	if fmt.Sprint(before["not_approved"]) != "[S1 East]" {
+		t.Errorf("waiting for approval: %v", before["not_approved"])
+	}
+	w.approve(t) // the subject's class: it signs for nobody
+	w.must(t, w.head, http.MethodPost, w.termURL(w.term, "close/"), nil, http.StatusConflict)
+	w.class = stream
+	w.approve(t)
+	w.must(t, w.head, http.MethodPost, w.termURL(w.term, "close/"), nil, http.StatusOK)
 }

@@ -157,7 +157,7 @@ func (h *Handler) staff(r *http.Request) (viewer, error) {
 }
 
 // classRole is what the viewer may do in a class: everything as a leader or its class teacher, or the subjects they
-// teach it.
+// teach it. The teacher of a subject's class is that subject's teacher.
 type classRole struct {
 	all      bool
 	subjects map[int64]bool
@@ -171,10 +171,12 @@ func (v viewer) in(ctx context.Context, tx pgx.Tx, class, term int64) (classRole
 		return classRole{all: true}, nil
 	}
 	var classTeacher bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM classes_class WHERE id = $1 AND teacher_id = $2)`, class, v.id).Scan(&classTeacher); err != nil {
+	var own *int64
+	if err := tx.QueryRow(ctx, `SELECT c.teacher_id = $2, i.subject_id FROM classes_class c
+		LEFT JOIN institutions_institutionsubject i ON i.id = c.institution_subject_id WHERE c.id = $1`, class, v.id).Scan(&classTeacher, &own); err != nil {
 		return classRole{}, fmt.Errorf("the class teacher: %w", err)
 	}
-	if classTeacher {
+	if classTeacher && own == nil {
 		return classRole{all: true}, nil
 	}
 	rows, err := tx.Query(ctx, `SELECT DISTINCT subject_id FROM scheduling_timetableslot
@@ -187,6 +189,9 @@ func (v viewer) in(ctx context.Context, tx pgx.Tx, class, term int64) (classRole
 		return classRole{}, fmt.Errorf("the teacher's subjects: %w", err)
 	}
 	role := classRole{subjects: map[int64]bool{}}
+	if classTeacher {
+		role.subjects[*own] = true
+	}
 	for _, id := range ids {
 		role.subjects[id] = true
 	}

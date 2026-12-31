@@ -37854,7 +37854,7 @@ export interface paths {
         };
         /**
          * School admin Report Cards
-         * @description For the school's leaders and the class's teachers: the school's terms, the classes the viewer keeps, the class's subjects this term, its learners with their mark, grade and status in the subject, the counts, the sign-offs so far and the class's recent activity. A learner's status is pending with no mark, needs_review below the pass mark of 50 until moderated, else submitted.
+         * @description For the school's leaders and the class's teachers: the school's terms, the classes the viewer keeps, the class's subjects this term, its learners with their mark, grade and status in the subject, the counts, the sign-offs so far and the class's recent activity. A stream's subjects include those taught in classes of their own, each with the learners who take it; a subject's class has that subject alone and shows its stream's sign-offs. A learner's status is pending with no mark, needs_review below the pass mark of 50 until moderated, else submitted.
          */
         get: {
             parameters: {
@@ -38232,7 +38232,7 @@ export interface paths {
         put?: never;
         /**
          * Sign off a step
-         * @description moderation (by a moderator, once every learner has a mark in every subject and the low ones are moderated), then class_teacher (the class teacher or a leader), then head_teacher (the head teacher or deputy), each once.
+         * @description moderation (by a moderator, once every learner has a mark in every subject they take and the low ones are moderated), then class_teacher (the class teacher or a leader), then head_teacher (the head teacher or deputy), each once. A subject's class whose learners have a stream isn't signed off: its marks go on the stream's cards (409 whole_class).
          */
         post: {
             parameters: {
@@ -38270,7 +38270,7 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
-                /** @description Refused for the term's state: a step out of order or already signed, marks still to come, cards already published, or the head teacher's approval from whoever gave the class teacher's (same_approver) */
+                /** @description Refused for the term's state: a step out of order or already signed, marks still to come (marks_missing, naming the subjects), one subject's class where the learners have a stream (whole_class), cards already published, or the head teacher's approval from whoever gave the class teacher's (same_approver) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -38296,7 +38296,7 @@ export interface paths {
         put?: never;
         /**
          * Publish the class's report cards
-         * @description Once all three steps are signed: every learner's card with average, grade and place in class, signed for the Maple Learning Passport with a verification ID, each learner's parents told in their inbox, and the term's marks locked. By the school's leaders.
+         * @description Once all three steps are signed: every learner's card with all their subjects, average, grade and place in class, signed for the Maple Learning Passport with a verification ID, each learner's parents told in their inbox, and the term's marks locked. By the school's leaders, from the learners' own class (409 whole_class for one subject's class).
          */
         post: {
             parameters: {
@@ -38418,7 +38418,7 @@ export interface paths {
         };
         /**
          * A learner's report card
-         * @description Before publishing, the term as it stands; after, the card as issued, with its verification ID.
+         * @description Before publishing, the term as it stands; after, the card as issued, with its verification ID. A teacher who isn't the learner's class teacher reads their own subjects' marks only.
          */
         get: {
             parameters: {

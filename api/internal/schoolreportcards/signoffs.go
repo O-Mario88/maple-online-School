@@ -33,7 +33,7 @@ var (
 	errSigned        = refusal{status: http.StatusConflict, code: "signed_off", detail: "That step is already signed off."}
 	errStepFirst     = refusal{status: http.StatusConflict, code: "out_of_order", detail: "Sign off the step before this one first."}
 	errSameApprover  = refusal{status: http.StatusConflict, code: "same_approver", detail: "The head teacher's approval must come from someone other than whoever confirmed the class teacher's step."}
-	errMarksMissing  = refusal{status: http.StatusConflict, code: "marks_missing", detail: "Every learner needs a mark in every subject before moderation is signed off."}
+	errMarksMissing  = refusal{status: http.StatusConflict, code: "marks_missing", detail: "Every learner needs a mark in every subject they take before moderation is signed off."}
 	errMarksToReview = refusal{status: http.StatusConflict, code: "needs_review", detail: "Moderate the marks below the pass mark before signing off."}
 	errNoMark        = refusal{status: http.StatusNotFound, code: "not_found", detail: "That learner has no mark in this subject yet."}
 )
@@ -80,11 +80,15 @@ func (h *Handler) moderate(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		changed, err := v.setMark(r.Context(), tx, in, graded, false)
+		at, err := in.kept(r.Context(), tx)
+		if err != nil {
+			return err
+		}
+		changed, err := v.setMark(r.Context(), tx, at, graded, false)
 		if err != nil || !changed {
 			return err
 		}
-		reopened, err = reportrights.Reopen(r.Context(), tx, in.Class, in.Term, v.id)
+		reopened, err = reportrights.Reopen(r.Context(), tx, reportrights.Change{Class: in.Class, Term: in.Term, By: v.id, Learners: []int64{in.Student}})
 		return err
 	})
 	if err != nil {
@@ -180,6 +184,9 @@ func (h *Handler) signOff(w http.ResponseWriter, r *http.Request) {
 	}
 	err = h.change(r.Context(), in.Class, func(tx pgx.Tx) error {
 		if err := v.classAt(r.Context(), tx, in.Class, in.Term); err != nil {
+			return err
+		}
+		if err := wholeClass(r.Context(), tx, in.Class); err != nil {
 			return err
 		}
 		return v.signOffIn(r.Context(), tx, in)
@@ -296,35 +303,29 @@ func signedSteps(ctx context.Context, tx pgx.Tx, class, term int64) (map[string]
 	return out, nil
 }
 
-// marksReady refuses while a learner lacks a mark in a subject the class is taught, or a mark below the scale's pass mark
-// hasn't been moderated. A learner whose card is already published this term is left out: their marks are locked.
+// marksReady refuses while a learner lacks a mark in a subject they take, or a mark below the scale's pass mark hasn't been
+// moderated. A learner whose card is already published this term is left out: their marks are locked.
 func marksReady(ctx context.Context, tx pgx.Tx, class, term int64) error {
-	taught, err := subjects(ctx, tx, class, term)
-	if err != nil {
-		return err
-	}
 	graded, err := scaleFor(ctx, tx, class)
 	if err != nil {
 		return err
 	}
-	ids := make([]int64, len(taught))
-	for i, s := range taught {
-		ids[i] = s.ID
-	}
-	var missing, toReview int
-	if err := tx.QueryRow(ctx, `SELECT
-		  (SELECT count(*) FROM `+members+` e CROSS JOIN unnest($3::bigint[]) AS s(id)
-		    WHERE NOT EXISTS (SELECT 1 FROM grading_reportcard rc WHERE rc.student_id = e.student_id AND rc.term_id = $2 AND rc.is_published)
-		      AND NOT EXISTS (SELECT 1 FROM grading_subjectgrade g
-		      WHERE g.student_id = e.student_id AND g.assigned_class_id = $1 AND g.term_id = $2 AND g.subject_id = s.id)),
-		  (SELECT count(*) FROM grading_subjectgrade g JOIN `+members+` e ON e.student_id = g.student_id
-		    WHERE g.assigned_class_id = $1 AND g.term_id = $2 AND g.subject_id = ANY($3) AND g.total_score < $4
-		      AND NOT EXISTS (SELECT 1 FROM school_report_moderations m WHERE m.mark_id = g.id))`,
-		class, term, ids, graded.pass).Scan(&missing, &toReview); err != nil {
+	var missing []string
+	var untaught, toReview int
+	if err := tx.QueryRow(ctx, `WITH due AS (SELECT k.*, s.name, g.id AS mark, g.total_score FROM `+taken+` k
+		    JOIN curriculum_subject s ON s.id = k.subject_id
+		    LEFT JOIN grading_subjectgrade g ON g.student_id = k.student_id AND g.assigned_class_id = k.home AND g.term_id = $2 AND g.subject_id = k.subject_id
+		    WHERE NOT EXISTS (SELECT 1 FROM grading_reportcard rc WHERE rc.student_id = k.student_id AND rc.term_id = $2 AND rc.is_published))
+		SELECT (SELECT coalesce(array_agg(DISTINCT name ORDER BY name), '{}') FROM due WHERE mark IS NULL),
+		  (SELECT count(*) FROM `+members+` e WHERE NOT EXISTS (SELECT 1 FROM `+taken+` k WHERE k.student_id = e.student_id)),
+		  (SELECT count(*) FROM due WHERE total_score < $3 AND NOT EXISTS (SELECT 1 FROM school_report_moderations m WHERE m.mark_id = due.mark))`,
+		class, term, graded.pass).Scan(&missing, &untaught, &toReview); err != nil {
 		return fmt.Errorf("the marks still to come: %w", err)
 	}
 	switch {
-	case len(ids) == 0 || missing > 0:
+	case len(missing) > 0:
+		return missingMarks(missing)
+	case untaught > 0:
 		return errMarksMissing
 	case toReview > 0:
 		return errMarksToReview

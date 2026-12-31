@@ -74,6 +74,9 @@ func (h *Handler) publish(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) publishIn(ctx context.Context, tx pgx.Tx, v viewer, in publishIn) (int, error) {
+	if err := wholeClass(ctx, tx, in.Class); err != nil {
+		return 0, err
+	}
 	done, err := signedSteps(ctx, tx, in.Class, in.Term)
 	if err != nil {
 		return 0, err
@@ -174,7 +177,7 @@ const cardClass = `CASE WHEN c.institution_subject_id IS NULL THEN c.title ELSE 
 const TermYear = `COALESCE((SELECT substring(y.name from '\d{4}')::int FROM school_academic_years y WHERE y.id = t.academic_year_id),
 	extract(year FROM t.start_date)::int)`
 
-// buildCards makes every learner's card from their marks on the scale in use, ranking those who have any by average.
+// buildCards makes every learner's card from their marks in all their subjects, on the scale in use, ranking those who have any by average.
 func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]card, error) {
 	graded, err := scaleFor(ctx, tx, class)
 	if err != nil {
@@ -199,26 +202,27 @@ func cardsOn(ctx context.Context, tx pgx.Tx, school, class, term int64, graded s
 	if err != nil {
 		return nil, err
 	}
-	taught, err := subjects(ctx, tx, class, term)
+	cards, err := blankCards(ctx, tx, base, missing)
 	if err != nil {
 		return nil, err
 	}
-	var cards []card
+	at := make(map[int64]int, len(cards))
+	for i, c := range cards {
+		at[c.Student] = i
+	}
+	taught, err := cardSubjects(ctx, tx, class, term)
+	if err != nil {
+		return nil, err
+	}
 	for _, s := range taught {
 		roster, err := learners(ctx, tx, class, term, s.ID, graded)
 		if err != nil {
 			return nil, err
 		}
-		if cards == nil {
-			for _, l := range roster {
-				c := base
-				c.Student, c.Learner, c.Admission, c.NotAssessed = l.ID, l.Name, l.Admission, missing[l.ID]
-				cards = append(cards, c)
-			}
-		}
-		for i, l := range roster {
+		for _, l := range roster {
 			if l.Mark != nil {
-				cards[i].Subjects = append(cards[i].Subjects, cardSubject{Name: s.Name, Mark: *l.Mark, Grade: l.Grade, Comment: l.Comment})
+				c := &cards[at[l.ID]]
+				c.Subjects = append(c.Subjects, cardSubject{Name: s.Name, Mark: *l.Mark, Grade: l.Grade, Comment: l.Comment})
 			}
 		}
 	}
@@ -237,6 +241,23 @@ func cardsOn(ctx context.Context, tx pgx.Tx, school, class, term int64, graded s
 	}
 	rank(cards)
 	return cards, nil
+}
+
+// blankCards are the class's learners, by admission number, each with a card still to fill.
+func blankCards(ctx context.Context, tx pgx.Tx, base card, missing map[int64][]string) ([]card, error) {
+	rows, err := tx.Query(ctx, `SELECT u.id, u.full_name, coalesce(sp.student_id_number, '') FROM `+members+` e
+		JOIN accounts_user u ON u.id = e.student_id
+		LEFT JOIN accounts_studentprofile sp ON sp.user_id = u.id
+		ORDER BY nullif(sp.student_id_number, '') NULLS LAST, u.full_name, u.id`, base.ClassID, base.TermID)
+	if err != nil {
+		return nil, fmt.Errorf("the class's learners: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (card, error) {
+		c := base
+		err := row.Scan(&c.Student, &c.Learner, &c.Admission)
+		c.NotAssessed = missing[c.Student]
+		return c, err
+	})
 }
 
 // rank places the learners who have marks by average, equal averages sharing a place (1, 2, 2, 4).

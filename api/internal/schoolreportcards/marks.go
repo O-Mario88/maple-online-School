@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -103,17 +104,60 @@ func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) (savedJSON, err
 	if !role.marks(in.Subject) {
 		return out, errNotYours
 	}
-	if err := v.mayComment(ctx, tx, in); err != nil {
+	parts, err := byHome(ctx, tx, in)
+	if err != nil {
 		return out, err
 	}
 	graded, err := scaleFor(ctx, tx, in.Class)
 	if err != nil {
 		return out, err
 	}
-	if err := oneMark(ctx, tx, in); err != nil {
-		return out, err
+	change := reportrights.Change{Class: in.Class, Term: in.Term, By: v.id}
+	for _, part := range parts {
+		learners, err := v.savePart(ctx, tx, part, graded)
+		if err != nil {
+			return out, err
+		}
+		change.Learners = append(change.Learners, learners...)
 	}
-	changed := false
+	if len(change.Learners) == 0 {
+		return out, nil
+	}
+	out.Reopened, err = reportrights.Reopen(ctx, tx, change)
+	return out, err
+}
+
+// byHome splits the marks by the class each is kept in, so a mark entered from a stream is the one its subject's class has.
+func byHome(ctx context.Context, tx pgx.Tx, in marksIn) ([]marksIn, error) {
+	at, err := homes(ctx, tx, in.Class, in.Term, in.Subject)
+	if err != nil {
+		return nil, err
+	}
+	var out []marksIn
+	for _, m := range in.Marks {
+		home, takes := at[m.Student]
+		if !takes {
+			return nil, errNotEnroled
+		}
+		i := slices.IndexFunc(out, func(p marksIn) bool { return p.Class == home })
+		if i < 0 {
+			i = len(out)
+			out = append(out, marksIn{Term: in.Term, Class: home, Subject: in.Subject})
+		}
+		out[i].Marks = append(out[i].Marks, m)
+	}
+	return out, nil
+}
+
+// savePart upserts marks kept in one class, and is the learners whose mark changed.
+func (v viewer) savePart(ctx context.Context, tx pgx.Tx, in marksIn, graded scale) ([]int64, error) {
+	if err := v.mayComment(ctx, tx, in); err != nil {
+		return nil, err
+	}
+	if err := oneMark(ctx, tx, in); err != nil {
+		return nil, err
+	}
+	var changed []int64
 	for _, m := range in.Marks {
 		var enrolled, published, same bool
 		if err := tx.QueryRow(ctx, `SELECT
@@ -122,15 +166,17 @@ func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) (savedJSON, err
 			  EXISTS (SELECT 1 FROM grading_subjectgrade WHERE student_id = $2 AND assigned_class_id = $1 AND term_id = $3 AND subject_id = $4
 			    AND total_score = $5::numeric(5,2))`,
 			in.Class, m.Student, in.Term, in.Subject, *m.Mark).Scan(&enrolled, &published, &same); err != nil {
-			return out, fmt.Errorf("the learner: %w", err)
+			return nil, fmt.Errorf("the learner: %w", err)
 		}
 		if !enrolled {
-			return out, errNotEnroled
+			return nil, errNotEnroled
 		}
 		if published {
-			return out, errPublished
+			return nil, errPublished
 		}
-		changed = changed || !same
+		if !same {
+			changed = append(changed, m.Student)
+		}
 		g := graded.grade(*m.Mark)
 		if _, err := tx.Exec(ctx, `INSERT INTO grading_subjectgrade (student_id, assigned_class_id, term_id, subject_id,
 			  formative_score, summative_score, total_score, grade_letter, descriptor, teacher_remarks, finalized_by_id, finalized_at)
@@ -143,14 +189,10 @@ func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) (savedJSON, err
 			    teacher_remarks = CASE WHEN $10 THEN EXCLUDED.teacher_remarks ELSE grading_subjectgrade.teacher_remarks END,
 			    finalized_by_id = EXCLUDED.finalized_by_id, finalized_at = now()`,
 			m.Student, in.Class, in.Term, in.Subject, *m.Mark, g.letter, g.descriptor, said(m.Comment), v.id, m.Comment != nil); err != nil {
-			return out, fmt.Errorf("save the mark: %w", err)
+			return nil, fmt.Errorf("save the mark: %w", err)
 		}
 	}
-	if !changed {
-		return out, nil
-	}
-	out.Reopened, err = reportrights.Reopen(ctx, tx, in.Class, in.Term, v.id)
-	return out, err
+	return changed, nil
 }
 
 // oneMark takes in a mark the subject's teacher entered in parts, so the learner has one mark in the subject.

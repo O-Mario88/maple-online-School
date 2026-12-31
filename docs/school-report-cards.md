@@ -24,6 +24,16 @@ the parent term report and the learner's portfolio). This page builds on those r
 | Report Card Preview, Download PDF | The picked learner's card: school, term, subjects with mark, grade and comment, average, position, class teacher's comment, both signatures, the school's seal and the QR code that opens the verification. Download PDF gives that card as a PDF. |
 | Recent Activity (phone) | The class's marks, sign-offs and publishing in the term, newest first. |
 
+## Streams and subject classes
+
+A school may teach a stream's subjects in classes of their own, each with its teacher, and an elective to only some of
+the stream. The subject's teacher enters marks in that class, and there is one mark however it is reached. The report
+card belongs to the stream: it gathers every subject the learner takes, moderation waits for all of them, and the
+approvals and publishing happen there. A subject's class can't approve or publish, because a card made from it would
+carry one subject and lock the rest of the term (found on 31 Dec 2026 while repeating the acceptance audit). A mark
+changed in any of the learner's classes takes the stream's approvals back. Where a school keeps no streams, the class
+that publishes still puts all the learner's subjects on the card.
+
 ## API (`/api/v1/schools/{school}/report-cards/`, for the school's leaders and the class's teachers)
 
 - `GET /?term=&class=&subject=` the page: terms, classes, subjects, the class's learners with their marks in the

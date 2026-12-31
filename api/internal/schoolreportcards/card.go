@@ -127,10 +127,18 @@ func (h *Handler) cardIn(ctx context.Context, tx pgx.Tx, v viewer, class, term, 
 	if err := issued(ctx, tx, &out, student, term); err != nil {
 		return cardJSON{}, err
 	}
-	if err := h.signers(ctx, tx, &out, v.school, class, term); err != nil {
+	signs, err := issuedBy(ctx, tx, class, term, student)
+	if err != nil {
 		return cardJSON{}, err
 	}
-	return out, nil
+	if err := h.signers(ctx, tx, &out, v.school, signs, term); err != nil {
+		return cardJSON{}, err
+	}
+	names, err := role.readable(ctx, tx, class, term)
+	if err != nil {
+		return cardJSON{}, err
+	}
+	return out.only(names), nil
 }
 
 func (c card) json() cardJSON {

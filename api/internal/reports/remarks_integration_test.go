@@ -201,3 +201,38 @@ func TestAClosedTermTakesNoMarkOrRemark(t *testing.T) {
 		t.Errorf("a mark: %d %v", code, body)
 	}
 }
+
+// A card carries every subject, so the approvals of one subject's class don't publish it where the learner has a stream
+// (acceptance retest, 31 Dec 2026).
+func TestOneSubjectsApprovalsDontPublishALearnersWholeCard(t *testing.T) {
+	w, s := newWorld(t)
+	t.Cleanup(func() {
+		for _, q := range []string{`UPDATE classes_class SET institution_subject_id = NULL WHERE institution_id = $1`,
+			`DELETE FROM institutions_institutionsubject WHERE institution_id = $1`} {
+			if _, err := w.Pool.Exec(context.Background(), q, s.school); err != nil {
+				t.Errorf("cleanup: %v", err)
+			}
+		}
+	})
+	_, url := draftCard(t, w, s)
+	enterMarks(w, s.teacher, s, map[string]any{"student": s.student, "formative_score": "17", "summative_score": "60"})
+	exec(t, w, `WITH offered AS (INSERT INTO institutions_institutionsubject (is_offered, custom_name, institution_id, subject_id)
+		VALUES (true, '', $2, 2) ON CONFLICT (institution_id, subject_id) DO UPDATE SET is_offered = true RETURNING id)
+		UPDATE classes_class SET institution_subject_id = offered.id FROM offered WHERE classes_class.id = $1`, s.class, s.school)
+	stream := w.Class(s.school, s.teacher)
+	exec(t, w, `UPDATE classes_class SET is_stream = true, class_level_id = (SELECT class_level_id FROM classes_class WHERE id = $2) WHERE id = $1`, stream, s.class)
+	w.Enrol(stream, s.student)
+	sign := func(class int64) {
+		for _, step := range signOffSteps {
+			exec(t, w, `INSERT INTO school_report_signoffs (class_id, term_id, step, by_id) VALUES ($1, $2, $3, $4)`, class, s.term, step, s.head)
+		}
+	}
+	sign(s.class)
+	if code, body := w.Call(s.head, http.MethodPatch, url, map[string]any{"is_published": true}); code != http.StatusConflict || body["code"] != "not_signed_off" {
+		t.Fatalf("published on one subject's approvals: %d %v", code, body)
+	}
+	sign(stream)
+	if code, body := w.Call(s.head, http.MethodPatch, url, map[string]any{"is_published": true}); code != http.StatusOK {
+		t.Errorf("published on the stream's approvals: %d %v", code, body)
+	}
+}

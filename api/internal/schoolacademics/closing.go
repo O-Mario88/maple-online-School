@@ -147,14 +147,17 @@ func listed(names []string) string {
 
 // termFigures counts what a school looks at before it closes a term. A learner has a card once a mark is in for them,
 // and a class's marks are waiting while any of its marked learners has no published card and the head teacher's
-// approval isn't given. Work belongs to the term it was set for, else the one it was handed in during. A register day
+// approval isn't given. A learner in a stream is approved there, whichever subject's class their mark is kept in. Work belongs to the term it was set for, else the one it was handed in during. A register day
 // is a weekday of the term outside its breaks.
 func termFigures(ctx context.Context, db dbgen.DBTX, school int64, t termRow, today time.Time, c *Closing) error {
 	err := db.QueryRow(ctx, `
 		WITH marked AS (
-		  SELECT DISTINCT g.student_id, c.id AS class, c.title,
+		  SELECT DISTINCT g.student_id, COALESCE(st.id, c.id) AS class, COALESCE(st.title, c.title) AS title,
 		    EXISTS (SELECT 1 FROM grading_reportcard r WHERE r.student_id = g.student_id AND r.term_id = $2 AND r.is_published) AS out
 		  FROM grading_subjectgrade g JOIN classes_class c ON c.id = g.assigned_class_id
+		  LEFT JOIN LATERAL (SELECT k.id, k.title FROM classes_classenrollment e JOIN classes_class k ON k.id = e.enrolled_class_id
+		    WHERE e.student_id = g.student_id AND e.status = 'active' AND k.is_stream AND k.institution_id = c.institution_id
+		      AND k.class_level_id = c.class_level_id ORDER BY k.id LIMIT 1) st ON c.institution_subject_id IS NOT NULL
 		  WHERE g.term_id = $2 AND c.institution_id = $1),
 		days AS (
 		  SELECT d::date AS day FROM generate_series($3::date, LEAST($4::date, $5::date), interval '1 day') d
