@@ -21,6 +21,8 @@ import { SquadSide } from './SquadSide';
 import { resourceHref, type Room, useSquad } from './useSquad';
 
 const mockPush = jest.fn();
+// Its own test draws the invitations; here nobody is asked in.
+jest.mock('./SquadInvitations', () => ({ SquadInvitations: () => null }));
 jest.mock('expo-router', () => ({ router: { push: (to: unknown) => mockPush(to) } }));
 
 const sample = mock.learner.squadRoom;
@@ -99,7 +101,7 @@ describe('the Discover Squads tab', () => {
 
   it('is what a learner in none of the squads sees, with who places them', async () => {
     await render(<NoSquadYet squads={sample.discover.filter((q) => !q.mine)} />);
-    expect(screen.getByText('You are not in a study squad yet. Your teacher places learners in squads.')).toBeTruthy();
+    expect(screen.getByText('You are not in a study squad yet. Your teacher places learners in squads or invites them.')).toBeTruthy();
     expect(screen.getByText('Equation Solvers')).toBeTruthy();
     expect(screen.queryAllByRole('link')).toHaveLength(0);
   });

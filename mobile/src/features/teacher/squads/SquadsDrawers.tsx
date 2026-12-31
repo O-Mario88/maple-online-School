@@ -7,6 +7,7 @@ import { ui } from '@/features/learner/activity/page-style';
 import { PageButton, TextBox } from '@/features/learner/activity/parts';
 import { Drawer, Facts, Part } from '@/features/teacher/marking/marking-parts';
 
+import { InviteLearners } from './InviteLearners';
 import { NOTE_MAX, ThreadLine } from './ModerationTab';
 import { CancelSession, CloseSession, MoveSession, PlanSession } from './SessionForms';
 import { CreateSquad, GroupLearners } from './SquadForms';
@@ -107,6 +108,11 @@ export function SquadsDrawers({ s }: { s: SquadsPageState }) {
   if (d.kind === 'create') return <CreateSquad s={s} onClose={close} />;
   if (d.kind === 'group') return <GroupLearners s={s} onClose={close} />;
   if (d.kind === 'planSession') return <PlanSession s={s} squad={d.plan} onClose={close} />;
+  if (d.kind === 'invite') {
+    const { room } = s.view;
+    const squad = room && squadOf(s.view.squads, room.squad);
+    return room && squad ? <InviteLearners s={s} squad={squad} room={room} onClose={close} /> : null;
+  }
   if ('session' in d) {
     const session = s.view.sessions.find((e) => e.id === d.session);
     if (!session) return null;

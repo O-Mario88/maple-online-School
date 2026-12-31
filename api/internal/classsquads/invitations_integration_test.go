@@ -204,3 +204,69 @@ func TestOnlyTheClassTeacherInvitesAndSaysWhatElseThereIs(t *testing.T) {
 		}
 	}
 }
+
+// mine is the squad as the learner's own page reads it, nil when it isn't theirs.
+func (v inviteWorld) mine(learner int64) map[string]any {
+	v.t.Helper()
+	code, body := v.w.Call(learner, http.MethodGet, "/api/v1/learner/squads/", nil)
+	if code != http.StatusOK {
+		v.t.Fatalf("a learner's squads = %d %v", code, body)
+	}
+	for _, one := range body["squads"].([]any) {
+		if sq := one.(map[string]any); sq["id"] == v.slug {
+			return sq
+		}
+	}
+	return nil
+}
+
+// Acceptance audit SQ02, SQ03 and SQ05: the learner sees who asked, how many are in it and until when they may answer;
+// one who said yes may leave, the teacher is told once, and they may come back while the invitation lasts.
+func TestALearnerWhoSaidYesMayLeaveAndTheTeacherIsTold(t *testing.T) {
+	v := newInviteWorld(t)
+	v.invite(v.teacher, v.joel)
+	open := v.asked(v.joel)[0].(map[string]any)
+	if open["members"] != 2.0 || open["status"] != "open" || open["level"] == "" || open["level"] != v.mine(v.amina)["level"] {
+		t.Errorf("the invitation = %v, want 2 learners, open and the squad's level", open)
+	}
+	if code, body := v.answer(v.joel, v.id(v.joel), "accept"); code != http.StatusOK {
+		t.Fatalf("accept = %d %v", code, body)
+	}
+	if got := v.mine(v.joel); got["can_leave"] != true || got["rejoin_by"] != open["respond_by"] {
+		t.Errorf("Joel may leave = %v and come back until %v, want true and %v", got["can_leave"], got["rejoin_by"], open["respond_by"])
+	}
+	if got := v.mine(v.amina); got["can_leave"] != false || got["rejoin_by"] != "" {
+		t.Errorf("Amina, whom the teacher placed, may leave = %v until %q", got["can_leave"], got["rejoin_by"])
+	}
+
+	if code, _ := v.leave(v.amina); code != http.StatusConflict || v.w.Notes(v.teacher, "squad_left") != 0 {
+		t.Errorf("Amina leaving = %d and the teacher is told, want a refusal and silence", code)
+	}
+	if code, body := v.leave(v.joel); code != http.StatusOK {
+		t.Fatalf("leave = %d %v", code, body)
+	}
+	if n := v.w.Notes(v.teacher, "squad_left"); n != 1 {
+		t.Errorf("the teacher was told %d times, want once", n)
+	}
+	var link string
+	if err := v.w.Pool.QueryRow(context.Background(), `SELECT link FROM inbox_notifications WHERE user_id = $1 AND kind = 'squad_left'`, v.teacher).Scan(&link); err != nil || link != fmt.Sprintf("/teach/squads?squad=%d&tab=members", v.squadID) {
+		t.Errorf("the notice opens %q (%v)", link, err)
+	}
+	if code, _ := v.leave(v.joel); code != http.StatusNotFound || v.w.Notes(v.teacher, "squad_left") != 1 {
+		t.Errorf("leaving twice = %d, and tells the teacher again", code)
+	}
+
+	back := v.asked(v.joel)
+	if len(back) != 1 || back[0].(map[string]any)["status"] != "left" {
+		t.Fatalf("after leaving Joel reads %v, want the invitation he may still take up", back)
+	}
+	if code, _ := v.answer(v.joel, v.id(v.joel), "accept"); code != http.StatusOK || len(v.asked(v.joel)) != 0 {
+		t.Errorf("coming back = %d", code)
+	}
+	if code, _ := v.w.Call(v.teacher, http.MethodPost, fmt.Sprintf("/api/v1/class-squads/%d/members/%d/remove/", v.squadID, v.joel), map[string]any{"reason": "Moved to another squad"}); code != http.StatusOK {
+		t.Fatalf("take Joel out = %d", code)
+	}
+	if got := v.asked(v.joel); len(got) != 0 {
+		t.Errorf("Joel, whom the teacher took out, is still offered the squad: %v", got)
+	}
+}

@@ -149,11 +149,13 @@ describe('a squad’s workspace', () => {
       { id: 2, learner_id: 1, name: 'Amina Nakato', photo: '', sent_at: '2026-12-24T07:46:00Z', text: 'In an activity', activity_id: 18, staff: false, state: 'shown', pinned: false, verified: false, correction: '' },
     ],
   } as unknown as ApiDetail;
-  const room = () => roomOf(detail, { resources: [], library: [] } as unknown as ApiStudy, [], BASE);
+  const invited = [{ id: 4, learner_id: 9, name: 'Moses Kato', photo: '', status: 'declined', purpose: 'p', alternative: 'a', respond_by: '2027-01-06', invited_at: '2026-12-30T08:00:00Z', answered_at: null }] as const;
+  const room = () => roomOf(detail, { resources: [], library: [] } as unknown as ApiStudy, [], invited, BASE);
 
   it('lists who is in it now and the messages of its own room', () => {
     expect(room().members.map((m) => m.id)).toEqual(['1']);
     expect(room().messages.map((m) => m.text)).toEqual(['In the room']);
+    expect(room().invited).toEqual([{ learner: '9', status: 'declined', by: '2027-01-06' }]);
   });
 
   it('keeps a co-moderator who has left the list, until another is chosen', () => {

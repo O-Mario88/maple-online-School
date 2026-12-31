@@ -42,6 +42,7 @@ const live = (over: Partial<SquadLive> = {}): SquadLive => ({
   react: jest.fn(async () => undefined),
   setNotice: jest.fn(async () => undefined),
   sendFile: jest.fn(async () => true),
+  leave: jest.fn(async () => undefined),
   ...over,
 });
 
@@ -56,6 +57,17 @@ describe('the squad page with the API behind it', () => {
   it('keeps the invitation for a squad that has a join code', async () => {
     const coded = await renderHook(() => useSquad(room, squad, live()));
     expect(coded.result.current.canInvite).toBe(true);
+  });
+
+  it('lets a learner leave a squad they chose to be in, and no other', async () => {
+    const api = live();
+    const chosen = await renderHook(() => useSquad(room, { ...squad, can_leave: true }, api));
+    expect(chosen.result.current.canLeave).toBe(true);
+    await act(async () => chosen.result.current.leave());
+    expect(api.leave).toHaveBeenCalledTimes(1);
+
+    const placed = await renderHook(() => useSquad(room, { ...squad, can_leave: false }, api));
+    expect(placed.result.current.canLeave).toBe(false);
   });
 
   it('sends the message to the server and adds nothing of its own to the chat', async () => {

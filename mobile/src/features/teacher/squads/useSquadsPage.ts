@@ -11,6 +11,7 @@ import { type CaseFilter, type CaseView, type ChatFilter, type Decision, findCas
 export type OpenDrawer =
   | { readonly kind: 'create' }
   | { readonly kind: 'group' }
+  | { readonly kind: 'invite' }
   | { readonly kind: 'setup' | 'chat'; readonly squad: string }
   | { readonly kind: 'thread' | 'decide'; readonly case: string }
   | { readonly kind: 'submission'; readonly task: string }
@@ -104,6 +105,7 @@ function told(actions: SquadsActions, tell: (why: string | null) => void): Squad
       mute: wrap(actions.room.mute),
       setRole: wrap(actions.room.setRole),
       add: wrap(actions.room.add),
+      invite: wrap(actions.room.invite),
       drop: wrap(actions.room.drop),
       transfer: wrap(actions.room.transfer),
       giveResource: wrap(actions.room.giveResource),

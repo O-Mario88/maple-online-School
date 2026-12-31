@@ -4,6 +4,7 @@ import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { PageButton } from '@/features/learner/activity/parts';
 import { Bar } from '@/features/learner/dashboard/DashParts';
 import type { IconName } from '@/lib/icons';
 
@@ -43,7 +44,7 @@ export function Hero({ room, s, phone = false }: { room: Room; s: SquadState; ph
   const [menu, setMenu] = useState(false);
   return (
     <View style={[styles.hero, phone && styles.heroP]}>
-      {phone ? null : <Image source={room.icons.hero} style={styles.fill} contentFit="cover" contentPosition="right" accessibilityLabel="A group of learners on a mountain top with a flag" />}
+      {phone ? null : <Image source={room.icons.hero} style={[styles.fill, styles.heroImage]} contentFit="cover" contentPosition="right" accessibilityLabel="A group of learners on a mountain top with a flag" />}
       <View style={styles.heroRow}>
         <View style={[styles.heroIcon, phone && styles.heroIconP]}>
           <Icon name="people" size={phone ? 22 : 30} color={Maple.surface} />
@@ -90,6 +91,17 @@ export function Hero({ room, s, phone = false }: { room: Room; s: SquadState; ph
                     accessibilityRole="menuitem">
                     <Text style={styles.menuText}>Report a problem</Text>
                   </Pressable>
+                  {s.canLeave ? (
+                    <Pressable
+                      style={styles.menuItem}
+                      onPress={() => {
+                        setMenu(false);
+                        s.askToLeave(true);
+                      }}
+                      accessibilityRole="menuitem">
+                      <Text style={styles.menuText}>Leave the squad</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               ) : null}
             </View>
@@ -383,6 +395,7 @@ export function Members({ s }: { s: SquadState }) {
         ))}
       </View>
       <Text style={styles.small}>{[s.squad.max ? `This squad holds up to ${s.squad.max} learners.` : 'Squads hold 5 to 8 learners.', s.squad.moderator && `${s.squad.moderator} is the teacher moderator.`].filter(Boolean).join(' ')}</Text>
+      {s.canLeave ? <PageButton look="quiet" label="Leave the squad" onPress={() => s.askToLeave(true)} /> : null}
     </View>
   );
 }
@@ -426,7 +439,9 @@ const styles = StyleSheet.create({
   blue: { color: BLUE },
   gold: { color: Palette.orange700 },
   small: { fontSize: 11, color: BODY },
-  hero: { height: 136, justifyContent: 'center', paddingHorizontal: 22, borderTopLeftRadius: 10, borderTopRightRadius: 10, backgroundColor: Maple.navy, overflow: 'hidden' },
+  hero: { height: 136, justifyContent: 'center', paddingHorizontal: 22, borderTopLeftRadius: 10, borderTopRightRadius: 10, backgroundColor: Maple.navy, zIndex: 1 },
+  // The picture is cut to the corners, not the hero: its options open below it.
+  heroImage: { borderTopLeftRadius: 10, borderTopRightRadius: 10 },
   heroP: { height: 'auto', gap: 14, padding: 14, borderRadius: 12 },
   heroRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 18 },
   heroIcon: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: Maple.blue },

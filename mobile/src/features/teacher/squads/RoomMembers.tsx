@@ -69,7 +69,7 @@ export function RoomMembers(props: RoomProps) {
       })
       .catch(quietly);
   return (
-    <PageCard title="Members" icon="people" aside={spare > 0 ? <PageButton look="quiet" icon="userPlus" label="Add learners" onPress={() => setAdding(!adding)} /> : undefined}>
+    <PageCard title="Members" icon="people" aside={spare > 0 ? <View style={ui.wrap}><PageButton look="quiet" icon="mail" label="Invite learners" onPress={() => s.setDrawer({ kind: 'invite' })} /><PageButton look="quiet" icon="userPlus" label="Add learners" onPress={() => setAdding(!adding)} /></View> : undefined}>
       <Text style={ui.quiet}>{`${room.members.length} of ${max} learners.${spare > 0 ? '' : ' The squad is full: raise the maximum in Settings to add another.'}`}</Text>
       {adding && spare > 0 ? (
         <View style={ui.stack}>

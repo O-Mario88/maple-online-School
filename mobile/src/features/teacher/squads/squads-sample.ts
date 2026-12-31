@@ -128,6 +128,7 @@ export function useSampleSquads(sample: Sample, startSquad: string | null = null
       mute: async (id, days) => inRoom((r) => withMember(r, id, { mutedUntil: lastDay(sample.today, days) }), () => [days > 0 ? 'member_muted' : 'member_unmuted']),
       setRole: async (id, role) => inRoom((r) => withMember(r, id, { role })),
       add: async (ids) => inRoom((r) => withJoined(r, roster(ids)), () => ['member_added']),
+      invite: async ({ learners, by }) => inRoom((r) => ({ ...r, invited: [...learners.map((learner) => ({ learner, status: 'open' as const, by })), ...r.invited] })),
       drop: async (id) => inRoom((r) => without(r, id), () => ['member_removed']),
       transfer: async (id, to) => {
         inRoom((r) => without(r, id), () => ['member_removed']);

@@ -48,14 +48,15 @@ type Invitation struct {
 	Answered    *time.Time `json:"answered_at"`
 }
 
-// Asked is an invitation as the learner reads it: open, or declined while it may still become a yes. Full is whether
-// the squad has no room just now.
+// Asked is an invitation as the learner reads it: open, or declined or left while it may still become a yes. Members is
+// how many learners the squad holds today, never who they are; Full is whether it has no room just now.
 type Asked struct {
 	ID          int64    `json:"id"`
 	Status      string   `json:"status"`
 	Squad       string   `json:"squad"`
 	Subject     string   `json:"subject"`
 	ClassTitle  string   `json:"class_title"`
+	Level       string   `json:"level"`
 	Topic       string   `json:"topic"`
 	Outcomes    []string `json:"outcomes"`
 	Purpose     string   `json:"purpose"`
@@ -64,6 +65,7 @@ type Asked struct {
 	StartsOn    string   `json:"starts_on"`
 	EndsOn      string   `json:"ends_on"`
 	Teacher     string   `json:"teacher"`
+	Members     int      `json:"members"`
 	Full        bool     `json:"full"`
 }
 
@@ -250,19 +252,20 @@ func setStatus(ctx context.Context, tx pgx.Tx, id int64, status string) error {
 // asked lists the learner's own invitations that may still be answered, where they have a place in the class today.
 func (h *Handler) asked(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.store.pool.Query(r.Context(), `
-		SELECT i.id, i.status, s.name, s.subject, c.title, COALESCE(t.name, ''),
+		SELECT i.id, CASE WHEN i.status = 'accepted' THEN 'left' ELSE i.status END, s.name, s.subject, c.title, s.level_label, COALESCE(t.name, ''),
 		       COALESCE((SELECT array_agg(o.description ORDER BY o.position, o.id) FROM study_squad_outcomes x
 		                 JOIN curriculum_topiccompetency o ON o.id = x.competency_id WHERE x.squad_id = s.id), '{}'),
 		       i.purpose, i.alternative, to_char(i.respond_by, 'YYYY-MM-DD'), COALESCE(to_char(s.starts_on, 'YYYY-MM-DD'), ''),
-		       COALESCE(to_char(s.ends_on, 'YYYY-MM-DD'), ''), COALESCE(u.full_name, ''),
-		       (SELECT count(*) FROM study_squad_standing_members m WHERE m.squad_id = s.id) >= s.max_members
+		       COALESCE(to_char(s.ends_on, 'YYYY-MM-DD'), ''), COALESCE(u.full_name, ''), sized.members, sized.members >= s.max_members
 		  FROM study_squad_invitations i
 		  JOIN study_squads s ON s.id = i.squad_id AND s.ended_at IS NULL
 		  JOIN classes_class c ON c.id = s.class_id
 		  JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.student_id = i.learner_id AND e.status = 'active'
 		  LEFT JOIN accounts_user u ON u.id = c.teacher_id
 		  LEFT JOIN curriculum_topic t ON t.id = s.topic_id
-		 WHERE i.learner_id = $1 AND i.status IN ('open', 'declined') AND i.respond_by >= `+today+`
+		  LEFT JOIN study_squad_members gone ON gone.squad_id = s.id AND gone.user_id = i.learner_id AND gone.removed_by = gone.user_id
+		  CROSS JOIN LATERAL (SELECT count(*)::int AS members FROM study_squad_standing_members m WHERE m.squad_id = s.id) sized
+		 WHERE i.learner_id = $1 AND (i.status IN ('open', 'declined') OR (i.status = 'accepted' AND gone.user_id IS NOT NULL)) AND i.respond_by >= `+today+`
 		   AND NOT EXISTS (SELECT 1 FROM study_squad_members m WHERE m.squad_id = s.id AND m.user_id = i.learner_id AND m.removed_at IS NULL)
 		   AND NOT EXISTS (SELECT 1 FROM study_squad_invitations n WHERE n.squad_id = i.squad_id AND n.learner_id = i.learner_id AND n.id > i.id)
 		 ORDER BY i.respond_by, i.id`, callerOf(r))
@@ -352,15 +355,19 @@ func replied(ctx context.Context, tx pgx.Tx, id, learner int64, yes bool) (strin
 	return sq.slug, setStatus(ctx, tx, id, "accepted")
 }
 
-// leave takes a learner out of a squad they chose to be in. Work already given to them stays theirs.
+// leave takes a learner out of a squad they chose to be in and tells the class's teacher. Work already given to them
+// stays theirs.
 func (h *Handler) leave(w http.ResponseWriter, r *http.Request) {
 	learner := callerOf(r)
 	err := pgx.BeginFunc(r.Context(), h.store.pool, func(tx pgx.Tx) error {
 		ctx := r.Context()
-		var squad int64
+		var sq squadRef
 		var optional bool
-		err := tx.QueryRow(ctx, `SELECT s.id, m.optional FROM study_squads s JOIN study_squad_members m ON m.squad_id = s.id
-			WHERE s.slug = $1 AND m.user_id = $2 AND m.removed_at IS NULL AND s.ended_at IS NULL FOR UPDATE OF m`, chi.URLParam(r, "slug"), learner).Scan(&squad, &optional)
+		var name string
+		var teacher *int64
+		err := tx.QueryRow(ctx, `SELECT s.id, s.name, m.optional, u.full_name, c.teacher_id FROM study_squads s JOIN study_squad_members m ON m.squad_id = s.id
+			JOIN accounts_user u ON u.id = m.user_id LEFT JOIN classes_class c ON c.id = s.class_id
+			WHERE s.slug = $1 AND m.user_id = $2 AND m.removed_at IS NULL AND s.ended_at IS NULL FOR UPDATE OF m`, chi.URLParam(r, "slug"), learner).Scan(&sq.id, &sq.name, &optional, &name, &teacher)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errNotFound
 		}
@@ -371,10 +378,16 @@ func (h *Handler) leave(w http.ResponseWriter, r *http.Request) {
 			return conflict("Your teacher placed you in this squad. Talk to them if it isn't working for you.")
 		}
 		if _, err := tx.Exec(ctx, `UPDATE study_squad_members SET removed_at = now(), removed_by = user_id, removed_reason = 'Left the squad'
-			WHERE squad_id = $1 AND user_id = $2`, squad, learner); err != nil {
+			WHERE squad_id = $1 AND user_id = $2`, sq.id, learner); err != nil {
 			return fmt.Errorf("leave a squad: %w", err)
 		}
-		return (event{kind: "member_removed", learner: learner, reason: "Left the squad"}).write(ctx, tx, squad, learner)
+		if err := (event{kind: "member_removed", learner: learner, reason: "Left the squad"}).write(ctx, tx, sq.id, learner); err != nil {
+			return err
+		}
+		if teacher == nil {
+			return nil
+		}
+		return tellLeft(ctx, tx, sq, *teacher, name)
 	})
 	h.learnerDone(w, map[string]any{"in_squad": false, "squad": ""}, err)
 }

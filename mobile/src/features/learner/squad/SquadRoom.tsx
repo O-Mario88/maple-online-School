@@ -8,8 +8,10 @@ import { useContentWidth, useShell } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
 
 import { CardHead, GoalCard, Hero, Leaderboard, Members, Resources, Sessions, Settings, StreakCard, Tabs, Tasks } from './SquadCards';
+import { LeaveSquad } from './LeaveSquad';
 import { SquadChat } from './SquadChat';
 import { SquadDiscover } from './SquadDiscover';
+import { SquadInvitations } from './SquadInvitations';
 import { SquadSide } from './SquadSide';
 import { type Room, type Squad, type SquadLive, type SquadState, useSquad } from './useSquad';
 import { Maple, Space } from '@/constants/maple';
@@ -120,12 +122,15 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
   const s = useSquad(room, squad, live);
   const { wide } = useShell();
   const width = useContentWidth();
+  const invited = (phone: boolean) => (live && s.tab === 'Overview' ? <SquadInvitations phone={phone} /> : null);
+  const leaving = s.leaving ? <LeaveSquad name={squad.name} until={squad.rejoin_by ?? ''} onLeave={s.leave} onClose={() => s.askToLeave(false)} /> : null;
   if (!wide)
     return (
       <View style={styles.phoneRoot}>
         <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
           <Hero room={room} s={s} phone />
           <Tabs s={s} phone />
+          {invited(true)}
           <PhoneContent room={room} s={s} />
           {s.tab === 'Discover Squads' ? null : (
             <Pressable style={styles.otherSquads} onPress={() => s.setTab('Discover Squads')} accessibilityRole="button">
@@ -135,6 +140,7 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
           )}
         </ScrollView>
         <Toast text={s.toastText} />
+        {leaving}
       </View>
     );
   return (
@@ -149,6 +155,7 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
               <Hero room={room} s={s} />
               <Tabs s={s} />
               <View style={styles.content}>
+                {invited(false)}
                 <DeskContent room={room} s={s} />
               </View>
             </View>
@@ -156,6 +163,7 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
         </RefScale>
       </ScrollView>
       <Toast text={s.toastText} />
+      {leaving}
     </View>
   );
 }
@@ -179,7 +187,7 @@ const styles = StyleSheet.create({
   canvas: { width: SQUAD_REF_WIDTH, flexDirection: 'row', gap: 10 },
   left: { width: 206 },
   main: { flex: 1, borderRadius: 10, backgroundColor: Maple.canvas, overflow: 'hidden' },
-  content: { padding: 8 },
+  content: { padding: 8, gap: 8 },
   grid: { flexDirection: 'row', gap: 8 },
   colAB: { flex: 1, gap: 10 },
   row: { flexDirection: 'row', gap: 10 },

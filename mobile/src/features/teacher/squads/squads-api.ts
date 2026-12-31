@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 
-import type { ApiDetail, ApiProgress, ApiRoster, ApiStudy } from './squads-live';
+import type { ApiDetail, ApiInvitation, ApiProgress, ApiRoster, ApiStudy } from './squads-live';
 
 type Schemas = components['schemas'];
 type SettingsBody = Schemas['ClassSquadSettings'];
@@ -49,19 +49,27 @@ export interface ApiRoom {
   readonly detail: ApiDetail;
   readonly study: ApiStudy;
   readonly progress: readonly ApiProgress[];
+  readonly invited: readonly ApiInvitation[];
 }
+
+/** Only the class's own teacher reads who was asked in: a school leader looking at the squad is told there is nothing. */
+const notTheirs = (e: { code?: string }): readonly ApiInvitation[] => {
+  if (e.code === 'not_found') return [];
+  throw e;
+};
 
 /** One squad's workspace: its members and discussion, what it studies from, and work each learner did. */
 export const roomQuery = (squad: number) => ({
   queryKey: [...SQUADS_KEY, 'room', squad],
   queryFn: async (): Promise<ApiRoom> => {
     const at = { params: { path: { squad } } };
-    const [detail, study, progress] = await Promise.all([
+    const [detail, study, progress, invited] = await Promise.all([
       read(api.GET('/api/v1/class-squads/{squad}/', at), 'Could not load the squad.'),
       read(api.GET('/api/v1/class-squads/{squad}/resources/', at), 'Could not load what the squad studies from.'),
       read(api.GET('/api/v1/class-squads/{squad}/progress/', at), 'Could not load the squad’s progress.'),
+      read(api.GET('/api/v1/class-squads/{squad}/invitations/', at), 'Could not load who is invited.').then((r) => r.invitations, notTheirs),
     ]);
-    return { detail, study, progress: progress.learners };
+    return { detail, study, progress: progress.learners, invited };
   },
 });
 export const useSquadRoom = (squad: number | null) => useQuery({ ...roomQuery(squad ?? 0), enabled: squad !== null, refetchInterval: FRESH_MS, placeholderData: squad === null ? undefined : keepPreviousData });
@@ -98,6 +106,7 @@ export const squadWrites = {
   mute: (squad: number, learner: number, days: 0 | 1 | 3 | 7) => read(api.POST('/api/v1/class-squads/{squad}/members/{learner}/mute/', { params: member(squad, learner), body: { days } }), NOT_SAVED),
   setRole: (squad: number, learner: number, role: RoleTo) => read(api.POST('/api/v1/class-squads/{squad}/members/{learner}/role/', { params: member(squad, learner), body: { role } }), NOT_SAVED),
   add: (squad: number, learners: number[]) => read(api.POST('/api/v1/class-squads/{squad}/members/', { params: one(squad), body: { learner_ids: learners } }), NOT_SAVED),
+  invite: (squad: number, body: { learner_ids: number[]; purpose: string; alternative: string; respond_by: string }) => read(api.POST('/api/v1/class-squads/{squad}/invitations/', { params: one(squad), body }), NOT_SAVED),
   drop: (squad: number, learner: number, reason: string) => read(api.POST('/api/v1/class-squads/{squad}/members/{learner}/remove/', { params: member(squad, learner), body: { reason } }), NOT_SAVED),
   move: (squad: number, learner: number, to: number) => read(api.POST('/api/v1/class-squads/{squad}/members/{learner}/move/', { params: member(squad, learner), body: { to } }), NOT_SAVED),
   give: (squad: number, ref: string) => read(api.POST('/api/v1/class-squads/{squad}/resources/', { params: one(squad), body: { ref } }), NOT_SAVED),

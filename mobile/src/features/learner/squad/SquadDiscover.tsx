@@ -10,6 +10,7 @@ import { Image } from '@/components/picture';
 import { Maple } from '@/constants/maple';
 import { useWindowDimensions } from '@/lib/window-size';
 
+import { SquadInvitations } from './SquadInvitations';
 import { openSquad } from './SquadSide';
 import type { Room, SquadState } from './useSquad';
 
@@ -17,7 +18,7 @@ type Listed = Room['discover'][number];
 
 const NO_SQUADS = 'Your classes have no study squads yet.';
 const NO_SUBJECT = 'Other squads';
-const NOT_PLACED = 'You are not in a study squad yet. Your teacher places learners in squads.';
+const NOT_PLACED = 'You are not in a study squad yet. Your teacher places learners in squads or invites them.';
 /** The page's own width where it is drawn wide, and the width under which the squads stand in one column. */
 const WIDE = 1100;
 const ONE_COLUMN_UNDER = 900;
@@ -29,7 +30,7 @@ export function bySubject(squads: readonly Listed[]): readonly { readonly subjec
 }
 
 function Row({ q, s }: { q: Listed; s?: SquadState }) {
-  const size = `${q.members} of ${q.max} members${q.level ? ` • ${q.level}` : ''}`;
+  const size = `${q.members} of ${q.max} members${q.level ? ` • ${q.level}` : ''}${q.members >= q.max ? ' • Full' : ''}`;
   const about = (
     <>
       <Image decorative source={q.icon} style={styles.icon} contentFit="contain" />
@@ -87,6 +88,7 @@ export function NoSquadYet({ squads }: { squads: readonly Listed[] }) {
   return (
     <ScrollView automaticallyAdjustKeyboardInsets style={styles.page} contentContainerStyle={styles.pageIn}>
       <Text style={styles.notPlaced}>{NOT_PLACED}</Text>
+      <SquadInvitations phone={width < ONE_COLUMN_UNDER} />
       <SquadDiscover squads={squads} phone={width < ONE_COLUMN_UNDER} />
     </ScrollView>
   );

@@ -16,6 +16,7 @@ import type { GroupTask, LogEvent, ModerationCase, Squad, SquadMark, SquadsView 
 type Schemas = components['schemas'];
 export type ApiSquad = Schemas['ClassSquad'];
 export type ApiDetail = Schemas['ClassSquadDetail'];
+export type ApiInvitation = Schemas['ClassSquadInvitation'];
 export type ApiRoster = Schemas['ClassSquadRoster'];
 export type ApiCase = Schemas['ClassSquadCase'];
 export type ApiTask = Schemas['ClassSquadTask'];
@@ -252,12 +253,13 @@ function messageOf(m: ApiMessage, called: (p: Named) => string, base: string): R
 const resourcesOf = (list: ApiStudy['library']): readonly Resource[] => list.map((r) => ({ id: r.ref, kind: r.kind, title: r.title, detail: r.detail }));
 
 /** One squad's workspace. The discussion is the squad's own room: an activity's discussion is read in the activity. */
-export function roomOf(detail: ApiDetail, study: ApiStudy, progress: readonly ApiProgress[], base: string): SquadRoom {
+export function roomOf(detail: ApiDetail, study: ApiStudy, progress: readonly ApiProgress[], invited: readonly ApiInvitation[], base: string): SquadRoom {
   const standing = detail.members.filter((m) => m.in_class && !m.removed);
   const called = namesOf(detail.members);
   const s = detail.settings;
   return {
     squad: String(detail.id),
+    invited: invited.map((i) => ({ learner: String(i.learner_id), status: i.status, by: i.respond_by })),
     settings: {
       name: s.name,
       description: s.description ?? '',

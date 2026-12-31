@@ -59374,7 +59374,7 @@ export interface paths {
         };
         /**
          * The learner's study squads, their messages and tasks
-         * @description A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. sessions are the study sessions still to come or to be answered, past_sessions the last ones that are over. Writing in a squad and ticking its tasks ask the same. A squad made by a teacher has its week worked out: goal, streak and activity come from the exercises and past papers its learners did in the class's subject, each question counted once. scores then holds each learner's count of different questions they got right, which the page ranks; time online, messages and marks are never counted. offBoard names the members who are left off it, by their own switch or their guardian's say, and their counts are not sent. tasks also names the group projects the learner has a part in, with the link to their page. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it.
+         * @description A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. sessions are the study sessions still to come or to be answered, past_sessions the last ones that are over. Writing in a squad and ticking its tasks ask the same. A squad made by a teacher has its week worked out: goal, streak and activity come from the exercises and past papers its learners did in the class's subject, each question counted once. scores then holds each learner's count of different questions they got right, which the page ranks; time online, messages and marks are never counted. offBoard names the members who are left off it, by their own switch or their guardian's say, and their counts are not sent. tasks also names the group projects the learner has a part in, with the link to their page. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it. can_leave says whether the learner chose to be in the squad and so may leave it, and rejoin_by is the last day they could then come back by themselves, empty when they would have to ask their teacher.
          */
         get: {
             parameters: {
@@ -61366,7 +61366,7 @@ export interface paths {
         };
         /**
          * The study squads the learner is asked into
-         * @description Open invitations, and declined ones that may still become a yes, to squads of a class the learner has a place in today.
+         * @description Open invitations, and declined ones and squads the learner left that may still become a yes, to squads of a class the learner has a place in today.
          */
         get: {
             parameters: {
@@ -61486,7 +61486,7 @@ export interface paths {
         put?: never;
         /**
          * Leave a study squad the learner chose to be in
-         * @description For one who joined by themselves or said yes to an invitation. Group work they were given stays theirs.
+         * @description For one who joined by themselves or said yes to an invitation. Group work they were given stays theirs. The class's teacher is told. They may come back by themselves until their invitation's last day.
          */
         post: {
             parameters: {
@@ -65795,11 +65795,16 @@ export interface components {
         SquadInvitation: {
             /** Format: int64 */
             id: number;
-            /** @enum {string} */
-            status: "open" | "declined";
+            /**
+             * @description declined and left may still become a yes until respond_by
+             * @enum {string}
+             */
+            status: "open" | "declined" | "left";
             squad: string;
             subject: string;
             class_title: string;
+            /** @description The squad's level, such as S1 */
+            level: string;
             topic: string;
             outcomes: string[];
             purpose: string;
@@ -65810,6 +65815,8 @@ export interface components {
             starts_on: string;
             ends_on: string;
             teacher: string;
+            /** @description How many learners the squad holds today, never who they are */
+            members: number;
             full: boolean;
         };
         /** @enum {string} */

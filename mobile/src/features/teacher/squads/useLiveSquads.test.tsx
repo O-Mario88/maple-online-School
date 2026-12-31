@@ -41,6 +41,7 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
   [`${ROOT}{squad}/`]: { id: 7, outcomes: [], settings, members: [], messages: [] },
   [`${ROOT}{squad}/resources/`]: { resources: [], library: [] },
   [`${ROOT}{squad}/progress/`]: { learners: [] },
+  [`${ROOT}{squad}/invitations/`]: { invitations: [] },
 };
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -171,5 +172,20 @@ describe('the Study Squads page on the Go API', () => {
     const hook = await renderHook(() => useLiveSquads(), { wrapper });
 
     await waitFor(() => expect(hook.result.current).toMatchObject({ state: 'failed', message: 'Try later.' }));
+  });
+
+  it('asks learners into the squad that is open', async () => {
+    const page = await ready(7);
+    mockApi.POST.mockResolvedValue({ data: { invitations: [] } });
+    await act(() => page().actions.room.invite({ learners: ['3', '9'], purpose: 'Percentages.', instead: 'Alone, on My Plan.', by: '2027-01-06' }));
+
+    expect(mockApi.POST).toHaveBeenCalledWith(`${ROOT}{squad}/invitations/`, { params: { path: { squad: 7 } }, body: { learner_ids: [3, 9], purpose: 'Percentages.', alternative: 'Alone, on My Plan.', respond_by: '2027-01-06' } });
+  });
+
+  it('opens a squad for a school leader, who does not read whom the teacher asked in', async () => {
+    mockApi.GET.mockImplementation(async (path: string) => (path === `${ROOT}{squad}/invitations/` ? { error: { detail: 'Not found.', code: 'not_found' } } : { data: ANSWERS[path] }));
+    const page = await ready(7);
+
+    await waitFor(() => expect(page().view.room?.invited).toEqual([]));
   });
 });

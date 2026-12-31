@@ -151,22 +151,27 @@ func (h *Handler) setSquadNotices(w http.ResponseWriter, r *http.Request) {
 }
 
 // squadExtras is what the page needs besides the squad's stored figures: how many it holds, whether it takes files, the
-// class's subject workspace and the learner's switches.
+// class's subject workspace, the learner's switches, and whether they may leave: one who chose to be in it may, and may come
+// back by themselves until their invitation's last day.
 func (h *Handler) squadExtras(ctx context.Context, squad, learner int64) (map[string]any, error) {
 	var most int
 	var files bool
 	var class *int64
 	var tell squadNotices
-	if err := h.pool.QueryRow(ctx, `SELECT s.max_members, s.allow_files, s.class_id, m.tell_chat, m.tell_sessions, m.tell_goal
+	var mayLeave bool
+	var back string
+	if err := h.pool.QueryRow(ctx, `SELECT s.max_members, s.allow_files, s.class_id, m.tell_chat, m.tell_sessions, m.tell_goal, m.optional,
+		COALESCE((SELECT to_char(max(i.respond_by), 'YYYY-MM-DD') FROM study_squad_invitations i WHERE i.squad_id = s.id AND i.learner_id = m.user_id
+		           AND i.status = 'accepted' AND i.respond_by >= (now() AT TIME ZONE 'Africa/Kampala')::date), '')
 		  FROM study_squads s JOIN study_squad_members m ON m.squad_id = s.id AND m.user_id = $2 WHERE s.id = $1`, squad, learner).
-		Scan(&most, &files, &class, &tell.Chat, &tell.Sessions, &tell.Goal); err != nil {
+		Scan(&most, &files, &class, &tell.Chat, &tell.Sessions, &tell.Goal, &mayLeave, &back); err != nil {
 		return nil, fmt.Errorf("read a squad's rules: %w", err)
 	}
 	subject := ""
 	if class != nil {
 		subject = fmt.Sprintf("class-%d", *class)
 	}
-	return map[string]any{"max": most, "files": files, "subject_key": subject, "notices": tell}, nil
+	return map[string]any{"max": most, "files": files, "subject_key": subject, "notices": tell, "can_leave": mayLeave, "rejoin_by": back}, nil
 }
 
 // squadProjects are the group projects given to the squad in which the learner has a part, as rows of its tasks. The

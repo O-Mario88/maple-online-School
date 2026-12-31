@@ -243,3 +243,37 @@ describe('one squad’s workspace', () => {
     expect(screen.queryByText('Market Maths')).toBeNull();
   });
 });
+
+describe('asking learners into a squad', () => {
+  // Four learners in five places, so there is room to ask one in.
+  const lab = mock.teacher.studySquads.squads.find((q) => q.id === 'algebra-lab')!;
+  const box = async () => {
+    await draw('squads', lab.id, 'members');
+    await press('Invite learners');
+  };
+  const outside = 'Daniel Okello';
+
+  it('needs a learner, what the squad is for and what they can do instead', async () => {
+    await box();
+    expect(screen.getByText('Nobody joins until they say yes. Saying no costs nothing.')).toBeTruthy();
+    expect(isOff('Send invitations')).toBe(true);
+
+    await press(outside);
+    expect(isOff('Send 1 invitation')).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('What the squad is for'), 'Four weeks on percentages before the test.');
+    expect(isOff('Send 1 invitation')).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('What they can do instead'), 'The same practice alone, on My Plan.');
+    expect(isOff('Send 1 invitation')).toBe(false);
+  });
+
+  it('leaves a learner outside the squad until they answer', async () => {
+    await box();
+    await press(outside);
+    await fireEvent.changeText(screen.getByLabelText('What the squad is for'), 'Percentages.');
+    await fireEvent.changeText(screen.getByLabelText('What they can do instead'), 'Alone.');
+    await press('Send 1 invitation');
+    await press('Invite learners');
+    expect(screen.getByText(/^Invited\. They can answer until /)).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: outside })).toBeNull();
+  });
+});

@@ -2,6 +2,7 @@ package classsquads
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 
@@ -30,4 +31,11 @@ func tellRole(ctx context.Context, tx pgx.Tx, sq squadRef, learner int64, role s
 		note.Title, note.Body = "Your role in "+sq.name+" has ended", "You are still in the squad."
 	}
 	return inbox.Notify(ctx, dbgen.New(tx), learner, note)
+}
+
+// tellLeft tells the class's teacher that a learner who chose to be in a squad has left it.
+func tellLeft(ctx context.Context, tx pgx.Tx, sq squadRef, teacher int64, learner string) error {
+	return inbox.Notify(ctx, dbgen.New(tx), teacher, inbox.Note{Kind: "squad_left", Title: learner + " left " + sq.name,
+		Body: "They chose to be in it, so they may leave. Work they were given in the squad is still theirs.",
+		Link: fmt.Sprintf("/teach/squads?squad=%d&tab=members", sq.id)})
 }

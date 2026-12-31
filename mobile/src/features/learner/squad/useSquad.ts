@@ -30,6 +30,9 @@ export type Squad = Omit<SampleSquad, 'sessions' | 'streak' | 'tasks'> & {
   files?: boolean;
   subject_key?: string;
   notices?: Notices;
+  /** The learner chose to be in it, so may leave; and the last day they could come back by themselves, or ''. */
+  can_leave?: boolean;
+  rejoin_by?: string;
 };
 /** A day of the week: kept by the squad, today still open, gone without, or still to come. */
 export type DayMark = SampleSquad['streak']['week'][number] | 'missed';
@@ -55,6 +58,7 @@ export interface SquadLive {
   /** Gives a reaction or takes it back; the message then carries the squad's reactions as the server counts them. */
   react: (message: string, emoji: string, on: boolean) => Promise<void>;
   setNotice: (notice: Notice, on: boolean) => Promise<void>;
+  leave: () => Promise<void>;
   /** Lets the learner choose a photo or a PDF and sends it with these words; false when they chose none. */
   sendFile: (text: string, answers?: string) => Promise<boolean>;
 }
@@ -102,6 +106,7 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
   const [tasks, setTasks] = useState<readonly string[]>(squad.tasks.filter((t) => t.done).map((t) => t.id));
   const [notices, setNotices] = useState<Notices>(squad.notices ?? NOTICES);
   const [toastText, setToastText] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const toast = (m: string) => {
     setToastText(m);
     setTimeout(() => setToastText((t) => (t === m ? null : t)), TOAST_MS);
@@ -305,6 +310,11 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
     },
     /** Whether a member may invite others with the squad's join code. A squad its teacher made has none: the teacher places the learners. */
     canInvite: squad.code !== '',
+    /** Whether the learner may leave. One their teacher placed talks to the teacher instead. */
+    canLeave: live !== undefined && squad.can_leave === true,
+    leaving,
+    askToLeave: setLeaving,
+    leave: () => (live ? live.leave() : Promise.resolve()),
     toast,
     toastText,
   };
