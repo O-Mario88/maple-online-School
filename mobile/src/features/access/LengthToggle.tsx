@@ -7,14 +7,14 @@ import type { Length } from '@/lib/billing';
 
 const full = (l: Length<string>) => (l.saving ? `${l.label} · ${l.saving}` : l.label);
 
-/** compact shares one row equally, with the saving under each length: for phones and small boxes. */
+/** compact shares one row equally, with the saving under each length, which are then its name to a screen reader: for phones and small boxes. */
 export function LengthToggle<K extends string>({ lengths, value, onChange, compact = false }: { lengths: readonly Length<K>[]; value: K; onChange: (key: K) => void; compact?: boolean }) {
   return (
     <View style={[s.toggle, compact && s.toggleCompact]} accessibilityRole="tablist">
       {lengths.map((l) => {
         const on = l.key === value;
         return (
-          <Tap key={l.key} role="tab" selected={on} label={full(l)} onPress={() => onChange(l.key)} style={[s.item, compact && s.itemCompact, on && s.on]}>
+          <Tap key={l.key} role="tab" selected={on} label={compact ? undefined : full(l)} onPress={() => onChange(l.key)} style={[s.item, compact && s.itemCompact, on && s.on]}>
             <Text style={[s.text, on && s.textOn]} numberOfLines={1}>
               {compact ? l.short : full(l)}
             </Text>

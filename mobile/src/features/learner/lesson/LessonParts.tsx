@@ -133,7 +133,7 @@ export function Exercises({ items }: { items: readonly LessonExercise[] }) {
     <Panel>
       <PanelTitle icon="edit" title={items.length === 1 ? 'Exercise' : 'Exercises'} />
       {items.map((e) => (
-        <Tap key={e.id} role="link" onPress={() => router.push(e.href)} label={`${e.title}. ${e.detail}. ${e.standing}`} style={styles.exercise} hoverStyle={styles.momentHover}>
+        <Tap key={e.id} role="link" onPress={() => router.push(e.href)} style={styles.exercise} hoverStyle={styles.momentHover}>
           <View style={styles.flex}>
             <Type role="cardTitle">{e.title}</Type>
             <Type role="meta">{e.detail}</Type>

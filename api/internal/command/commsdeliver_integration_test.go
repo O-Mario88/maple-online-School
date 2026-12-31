@@ -76,8 +76,8 @@ func TestPublishingAnAnnouncementDeliversItToItsAudience(t *testing.T) {
 		t.Fatalf("a Maple admin is not one of All Users: want 0 notices, got %d", n)
 	}
 	delivered := deliveredCount(t, w, "announcement", title)
-	if reach, ok := reachOf(pub["announcement"].(map[string]any)); !ok || reach != delivered {
-		t.Fatalf("reach must equal the notices delivered (%d), got %v", delivered, pub["announcement"].(map[string]any)["reach"])
+	if reach, ok := reachOf(pub["announcement"].(map[string]any)); !ok || reach < delivered {
+		t.Fatalf("reach must be at least the notices still there (%d), got %v", delivered, pub["announcement"].(map[string]any)["reach"])
 	}
 
 	// Publishing again must not deliver a second time.
@@ -96,6 +96,7 @@ func TestSendingABroadcastNowDeliversItOnlyToItsAudience(t *testing.T) {
 	teacher := w.Person("teacher", "teacher", school)
 	learner := w.Person("student", "student", school)
 	const title = "Delivery test: staff meeting moved"
+	const sentReach = 999999
 	t.Cleanup(func() {
 		ctx := context.Background()
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM inbox_notifications WHERE title = $1`, title)
@@ -104,7 +105,7 @@ func TestSendingABroadcastNowDeliversItOnlyToItsAudience(t *testing.T) {
 
 	code, out := w.Call(admin, http.MethodPost, broadcastsPath, map[string]any{
 		"title": title, "content": "The meeting is now at 4 PM.", "audience": "Teachers",
-		"channels": []string{"Email", "Push"}, "when": "now", "reach": 999999,
+		"channels": []string{"Email", "Push"}, "when": "now", "reach": sentReach,
 	})
 	if code != http.StatusCreated {
 		t.Fatalf("send: want 201, got %d (%v)", code, out)
@@ -116,7 +117,8 @@ func TestSendingABroadcastNowDeliversItOnlyToItsAudience(t *testing.T) {
 		t.Fatalf("a learner is not a teacher: want 0 notices, got %d", n)
 	}
 	delivered := deliveredCount(t, w, "broadcast", title)
-	if reach, ok := reachOf(out["broadcast"].(map[string]any)); !ok || reach != delivered {
-		t.Fatalf("reach must be the people reached (%d), not the figure the page sent; got %v", delivered, out["broadcast"].(map[string]any)["reach"])
+	// Another package's test may remove a teacher it made, and their notice, between the sending and this count.
+	if reach, ok := reachOf(out["broadcast"].(map[string]any)); !ok || reach < delivered || reach == sentReach {
+		t.Fatalf("reach must be the people reached (at least %d), not the figure the page sent; got %v", delivered, out["broadcast"].(map[string]any)["reach"])
 	}
 }

@@ -69,7 +69,7 @@ export function PracticeRecordCards({ record, rows, savedOnly, onSavedOnly }: Re
           <Text style={styles.cardTitle}>Your Progress</Text>
           <Text style={styles.kpi}>{`${percent}%`}</Text>
           <Text style={styles.meta}>{`Past paper performance (last ${record.progress.papers})`}</Text>
-          <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: percent }}>
+          <View style={styles.track} accessibilityRole="progressbar" accessibilityLabel="Past paper performance" accessibilityValue={{ min: 0, max: 100, now: percent }}>
             <View style={[styles.fill, { width: `${percent}%` }]} />
           </View>
         </View>
