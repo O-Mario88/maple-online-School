@@ -9,6 +9,9 @@ jest.mock('@/lib/api/client', () => ({
   },
   API_URL: 'http://api.test',
 }));
+const mockPick = jest.fn();
+const mockPostFile = jest.fn();
+jest.mock('@/features/learner/exams/apply/documentFiles', () => ({ pickFiles: (...a: unknown[]) => mockPick(...a), postFile: (...a: unknown[]) => mockPostFile(...a) }));
 const mockPush = jest.fn();
 const mockParams = jest.fn();
 jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), router: { push: (h: unknown) => mockPush(h), setParams: (p: unknown) => mockParams(p) } }));
@@ -30,6 +33,7 @@ beforeEach(() => {
   mockApi.GET.mockImplementation(async (path: string) => {
     if (path.endsWith('/form/classes/')) return { data: { results: [EAST, PHYSICS] } };
     if (path.includes('/form/classes/')) return { data: CHOICES };
+    if (path.endsWith('/past-papers/')) return { data: { results: [] } };
     return { data: SET };
   });
   mockApi.POST.mockImplementation(async (_: string, { body }) => ({ data: stored(body) }));
@@ -103,4 +107,25 @@ it('opens the activity’s own form for another type', async () => {
   await press('Activity type: Past-paper practice');
   await press('Case study', 'radio');
   expect(mockPush).toHaveBeenCalledWith('/teach/assignments/new?type=integration');
+});
+
+it('uploads a paper of the teacher’s own for the class, once it says which paper it is', async () => {
+  const file = { uri: 'blob:1', name: 'uce-2023.pdf', type: 'application/pdf' };
+  mockPick.mockResolvedValue([file]);
+  mockPostFile.mockResolvedValue({ id: 'f1' });
+  await open();
+  await press('Upload a past paper');
+  expect(screen.getByRole('button', { name: 'Who it is for: S1 Mathematics' })).toBeTruthy();
+  await press('Upload paper');
+  expect(screen.getByText('Enter the year of the paper, from 1980 to 2027.')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Year'), '2023');
+  await fireEvent.changeText(screen.getByLabelText('Which paper'), 'Paper 1');
+  await fireEvent.changeText(screen.getByLabelText('Time in minutes'), '150');
+  await fireEvent.changeText(screen.getByLabelText('Total marks'), '100');
+  await press('Upload paper');
+  expect(screen.getByText('Choose the paper’s file.')).toBeTruthy();
+  await press('Choose file');
+  await press('Upload paper');
+  expect(mockPostFile).toHaveBeenCalledWith('/api/v1/teacher/library/files/', { title: 'UCE Mathematics 2023 Paper 1', content_type: 'mock_exam', paper_class_id: '49', paper_kind: 'national', paper_year: '2023', paper_name: 'Paper 1', paper_minutes: '150', paper_marks: '100' }, file);
+  expect(screen.queryByText('Papers you have added')).toBeNull();
 });

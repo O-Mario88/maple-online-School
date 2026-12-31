@@ -8,6 +8,8 @@ import { Sheet } from '@/components/ui/Sheet';
 import { ThumbnailUploadField } from '@/features/learner/library/ThumbnailUploadField';
 import { Choice, Choices, Input } from '@/features/shared/DesignForm';
 import type { TeacherMe } from '@/features/teacher/frame/TeacherFrame';
+import { emptyPaperUpload, type PaperClass, type PaperUpload, uploadProblem } from '@/features/teacher/papers/paper-upload';
+import { PaperFields } from '@/features/teacher/papers/PaperFields';
 import { BLUE, BODY, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
 import { type ChosenThumbnail, validateThumbnail } from '@/lib/library/thumbnail';
 import { toast } from '@/lib/toast';
@@ -34,7 +36,9 @@ export interface TeacherLibraryLive {
   newFolder: () => void;
   newCollection: () => void;
   /** Picks the file and uploads it; resolves to a problem to show, or null when it is done or cancelled. */
-  upload: (u: { title: string; type: LibraryUploadType; thumbnail: ChosenThumbnail | null }) => Promise<string | null>;
+  upload: (u: { title: string; type: LibraryUploadType; thumbnail: ChosenThumbnail | null; paper?: PaperUpload }) => Promise<string | null>;
+  /** The teacher's classes a past paper can be for; one uploaded with none stays in the library. */
+  paperClasses: readonly PaperClass[];
   open: (id: string) => void;
   download: (id: string) => void;
   share: () => void;
@@ -77,6 +81,8 @@ export function TeacherLibraryDesk({
   const [uploading, setUploading] = useState(false);
   const [uploadThumb, setUploadThumb] = useState<ChosenThumbnail | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [paper, setPaper] = useState<PaperUpload>(emptyPaperUpload);
+  const paperClasses = uploadType === 'mock_exam' ? (live?.paperClasses ?? []) : [];
 
   const submitUpload = () => {
     if (!uploadTitle.trim()) {
@@ -94,10 +100,15 @@ export function TeacherLibraryDesk({
         return;
       }
     }
+    const missing = paperClasses.length > 0 ? uploadProblem(paper, new Date()) : null;
+    if (missing) {
+      setUploadError(missing);
+      return;
+    }
     setUploadError(null);
     if (live) {
       setUploading(true);
-      void live.upload({ title: uploadTitle.trim(), type: uploadType, thumbnail: uploadThumb }).then((problem) => {
+      void live.upload({ title: uploadTitle.trim(), type: uploadType, thumbnail: uploadThumb, ...(paperClasses.length > 0 ? { paper } : {}) }).then((problem) => {
         setUploading(false);
         if (problem) {
           setUploadError(problem);
@@ -105,6 +116,7 @@ export function TeacherLibraryDesk({
         }
         setUploadTitle('');
         setUploadThumb(null);
+        setPaper(emptyPaperUpload());
         setUploadOpen(false);
       });
       return;
@@ -621,6 +633,7 @@ export function TeacherLibraryDesk({
               />
             ))}
           </Choices>
+          {paperClasses.length > 0 ? <PaperFields value={paper} classes={paperClasses} keeps onChange={setPaper} /> : null}
           <ThumbnailUploadField
             contentType={uploadType}
             value={uploadThumb}

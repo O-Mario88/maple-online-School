@@ -1,4 +1,4 @@
-import { emptyExerciseForm, emptyQuestion, exerciseFromSaved, exerciseProblems, exerciseUsage, isAutoMarked, questionBalance, retyped, toExerciseInput, untied, type ExerciseForm, type ExerciseRow, type StaffExercise } from './exercise-form';
+import { emptyExerciseForm, emptyQuestion, type ExercisePlaces, lessonChoices, placedLesson, placesLine, topicChoice, exerciseFromSaved, exerciseProblems, exerciseUsage, isAutoMarked, questionBalance, retyped, toExerciseInput, untied, type ExerciseForm, type ExerciseRow, type StaffExercise } from './exercise-form';
 
 const fractions = (over: Partial<ExerciseForm> = {}): ExerciseForm => ({
   ...emptyExerciseForm(),
@@ -127,5 +127,42 @@ describe('an exercise in Marking', () => {
   it('says how many learners tried it, their average and who has a gap', () => {
     expect(exerciseUsage(row({ questions: 1, attempts: 7, learners: 3, average: 64, gaps: 1 }))).toBe('1 question · 3 learners, 7 tries · Average 64% · 1 with a gap');
     expect(exerciseUsage(row({ attempts: 1, learners: 1, average: null }))).toBe('5 questions · 1 learner, 1 try · Written answers still to check');
+  });
+});
+
+describe('where an exercise goes', () => {
+  const at = '2026-12-30T08:00:00Z';
+  const places: ExercisePlaces = {
+    lessons: [
+      { id: 5, title: 'Halves', class_title: 'S3 Blue', school_id: 1, topic_id: 61, at, recorded: true, exercises: 1 },
+      { id: 6, title: 'Thirds', class_title: 'S3 Blue', school_id: 1, topic_id: 62, at, recorded: false, exercises: 0 },
+      { id: 7, title: 'Elsewhere', class_title: 'S3', school_id: 2, topic_id: null, at, recorded: true, exercises: 0 },
+    ],
+    topics: [{ id: 61, exercises: 0 }, { id: 62, exercises: 2 }],
+  };
+
+  it('says how many lessons and sub-topics have one', () => {
+    expect(placesLine(places, null)).toBe('1 of 3 lessons and 1 of 2 sub-topics have an exercise.');
+    expect(placesLine(places, 1)).toBe('1 of 2 lessons and 1 of 2 sub-topics have an exercise.');
+    expect(placesLine({ ...places, lessons: [] }, null)).toBe('1 of 2 sub-topics have an exercise.');
+  });
+
+  it('offers the school’s lessons, naming what each still lacks', () => {
+    expect(lessonChoices(places, 1, null).map((o) => o.label)).toEqual(['Halves · S3 Blue', 'Thirds · S3 Blue · no video yet · no exercise yet']);
+    expect(lessonChoices(places, 1, { id: 99, title: 'A colleague’s' })[0]).toEqual({ key: '99', label: 'A colleague’s' });
+    expect(topicChoice({ id: 61, name: 'Fractions' }, places, 'topic')).toBe('Fractions · no exercise yet');
+    expect(topicChoice({ id: 61, name: 'Fractions' }, places, 'lesson')).toBe('Fractions');
+  });
+
+  it('takes the lesson’s sub-topic, and keeps the outcome when it is the same one', () => {
+    expect(placedLesson(fractions(), places, 6)).toMatchObject({ lesson: 6, topic: 62, outcome: null });
+    expect(placedLesson(fractions(), places, 5)).toEqual({ lesson: 5 });
+    expect(placedLesson(fractions(), places, 7)).toEqual({ lesson: 7 });
+  });
+
+  it('needs the lesson, and sends it only when the exercise follows one', () => {
+    expect(exerciseProblems(fractions({ spot: 'lesson' }), true)).toEqual(['Choose the lesson the exercise follows.']);
+    expect(toExerciseInput(fractions({ spot: 'lesson', lesson: 5 }), true, null).lesson_id).toBe(5);
+    expect(toExerciseInput(fractions({ spot: 'topic', lesson: 5 }), true, null).lesson_id).toBeNull();
   });
 });

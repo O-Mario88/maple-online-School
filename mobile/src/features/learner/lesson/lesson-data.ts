@@ -72,6 +72,18 @@ export interface LessonFact {
   value: string;
 }
 
+/** An exercise to do after the lesson. */
+export interface LessonExercise {
+  id: number;
+  title: string;
+  /** "5 questions · Foundation". */
+  detail: string;
+  /** "Not tried yet", "Best 80%", or "Tried" where nothing of it is checked yet. */
+  standing: string;
+  tried: boolean;
+  href: Href;
+}
+
 export interface LessonActivity {
   label: string;
   done: boolean;
@@ -113,6 +125,8 @@ export interface LessonPage {
   prompts?: readonly LessonPrompt[];
   notes: readonly string[];
   check: LessonCheck | null;
+  /** The exercises to do after the lesson; none hides the card. */
+  exercises?: readonly LessonExercise[];
   /** Every question of a teacher's course lesson, a card each. */
   checks?: readonly LessonCheck[];
   actions?: LessonActions;
@@ -145,6 +159,7 @@ const ACTIVITIES: Readonly<Record<ActivityKey, string>> = {
   watch: 'Watch the lesson',
   notes: 'Review key notes',
   check: 'Complete quick check',
+  exercise: 'Do the exercise',
   practice: 'Try practice questions',
   quiz: 'Take lesson quiz',
 };
@@ -167,6 +182,19 @@ function nextFrom(next: LearnerLesson['next']): LessonNext | null {
   if (!next) return null;
   const href: Href = { pathname: '/learn/lesson', params: { id: String(next.id) } };
   return { title: next.title, detail: `Next in: ${next.topic}`, href, ...(next.seconds != null ? { length: clock(next.seconds) } : {}) };
+}
+
+const DIFFICULTY: Readonly<Record<LearnerLesson['exercises'][number]['difficulty'], string>> = { foundation: 'Foundation', standard: 'Standard', advanced: 'Advanced' };
+
+function exerciseFrom(e: LearnerLesson['exercises'][number]): LessonExercise {
+  return {
+    id: e.id,
+    title: e.title,
+    detail: `${e.questions} question${e.questions === 1 ? '' : 's'} · ${DIFFICULTY[e.difficulty]}`,
+    standing: e.attempts === 0 ? 'Not tried yet' : e.best === null ? 'Tried' : `Best ${e.best}%`,
+    tried: e.attempts > 0,
+    href: { pathname: '/learn/subjects/[key]', params: { key: e.subject_key, tab: 'exercises', exercise: String(e.id) } },
+  };
 }
 
 function factsOf(subject: string | null, topic: string | null, level: string | null, length: string | null, updated: string): LessonFact[] {
@@ -208,6 +236,7 @@ export function lessonFromApi(l: LearnerLesson, actions?: LessonActions, startAt
     notes: l.notes,
     // The card starts unanswered, as the design draws it; an earlier answer counts in the learner's progress.
     check: l.check ? { question: l.check.question, options: l.check.options } : null,
+    exercises: l.exercises.map(exerciseFrom),
     ...(actions ? { actions } : {}),
   };
 }

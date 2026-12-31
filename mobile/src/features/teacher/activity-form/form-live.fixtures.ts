@@ -6,7 +6,7 @@ import type { Draft } from './form-page';
 
 export const EAST: ApiClass = {
   id: 49, title: 'Mathematics', stream: 'Senior 1 East', class_level_id: 8, level: 'S1', education_level: 'Lower Secondary', country: 'Uganda',
-  institution_id: 5, institution: 'Maple Practice School', subject_id: 3, subject: 'Mathematics', learners: 2, by_constructs: false,
+  institution_id: 5, institution: 'Maple Practice School', subject_id: 3, subject: 'Mathematics', learners: 2, by_constructs: false, exam: 'UCE',
 };
 export const WEST: ApiClass = { ...EAST, id: 50, stream: 'Senior 1 West' };
 export const PHYSICS: ApiClass = { ...EAST, id: 51, title: 'Physics', subject_id: 4, subject: 'Physics' };

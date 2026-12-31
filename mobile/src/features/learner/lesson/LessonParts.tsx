@@ -8,14 +8,14 @@ import { type ReactNode, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Banner, Chip, ChipRow, Tap, Type } from '@/components/ui';
+import { Badge, Banner, Chip, ChipRow, Tap, Type } from '@/components/ui';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import type { IconName } from '@/lib/icons';
 
 import { toast } from '@/lib/toast';
 
-import type { LessonActivity, LessonCheck, LessonFact, LessonMark, LessonMoment, LessonNext } from './lesson-data';
+import type { LessonActivity, LessonCheck, LessonExercise, LessonFact, LessonMark, LessonMoment, LessonNext } from './lesson-data';
 
 /** The progress ring: full in the side column, small in the phone's summary. */
 const RING = { size: 92, stroke: 9, label: 19 } as const;
@@ -127,6 +127,25 @@ export function Notes({ notes }: { notes: readonly string[] }) {
   );
 }
 
+/** The exercise that follows the lesson (or the few there are), each opened with a tap. */
+export function Exercises({ items }: { items: readonly LessonExercise[] }) {
+  return (
+    <Panel>
+      <PanelTitle icon="edit" title={items.length === 1 ? 'Exercise' : 'Exercises'} />
+      {items.map((e) => (
+        <Tap key={e.id} role="link" onPress={() => router.push(e.href)} label={`${e.title}. ${e.detail}. ${e.standing}`} style={styles.exercise} hoverStyle={styles.momentHover}>
+          <View style={styles.flex}>
+            <Type role="cardTitle">{e.title}</Type>
+            <Type role="meta">{e.detail}</Type>
+          </View>
+          <Badge label={e.standing} tone={e.tried ? 'good' : 'neutral'} />
+          <Icon name="chevronRight" size={IconSize.standard} color={Maple.navy} />
+        </Tap>
+      ))}
+    </Panel>
+  );
+}
+
 /** Your Progress: the share of the lesson's activities done, with the list (or, compact, a summary). */
 export function Progress({ items, compact = false }: { items: readonly LessonActivity[]; compact?: boolean }) {
   const done = items.filter((a) => a.done).length;
@@ -195,7 +214,7 @@ function markHere(check: LessonCheck, choice: number): LessonMark {
 }
 
 /** The Quick Check: one question; picking an answer says whether it is right (in a real build, the API marks it and keeps it). */
-export function QuickCheck({ check, mark }: { check: LessonCheck; mark?: (choice: number) => Promise<LessonMark> }) {
+export function QuickCheck({ check, title = 'Quick Check', mark }: { check: LessonCheck; title?: string; mark?: (choice: number) => Promise<LessonMark> }) {
   const [result, setResult] = useState<LessonMark | null>(check.mine ?? null);
   const [busy, setBusy] = useState(false);
   const pick = (choice: number) => {
@@ -212,7 +231,7 @@ export function QuickCheck({ check, mark }: { check: LessonCheck; mark?: (choice
   };
   return (
     <Panel>
-      <PanelTitle icon="clipboard" title="Quick Check" />
+      <PanelTitle icon="clipboard" title={title} />
       <View style={styles.checkBox}>
         <Type role="body">{check.question}</Type>
         <ChipRow>
@@ -240,6 +259,7 @@ const styles = StyleSheet.create({
   fact: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingVertical: Space.xxs },
   moment: { flexDirection: 'row', alignItems: 'center', gap: Space.md, paddingVertical: Space.sm, paddingHorizontal: Space.xs, borderRadius: Radii.control },
   momentHover: { backgroundColor: Maple.blueSoft },
+  exercise: { flexDirection: 'row', alignItems: 'center', gap: Space.md, padding: Space.md, borderRadius: Radii.card, backgroundColor: Maple.subtle },
   progressHead: { flexDirection: 'row', alignItems: 'center', gap: Space.lg },
   activity: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
   tick: { width: Space.xl, height: Space.xl, borderRadius: Radii.pill, alignItems: 'center', justifyContent: 'center' },

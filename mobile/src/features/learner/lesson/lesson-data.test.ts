@@ -33,6 +33,10 @@ const lesson = (over: Partial<LearnerLesson> = {}): LearnerLesson => ({
   notes: ['Halve the number in front of x, then square it.'],
   next: { id: 4, title: 'Solving Quadratic Equations', topic: 'Quadratic Expressions', seconds: 760 },
   check: { question: 'Complete the square: x² + 10x + ___', options: ['5', '10', '25', '100'], result: null },
+  exercises: [
+    { id: 7, title: 'Squares', subject_key: 'class-9', difficulty: 'foundation', questions: 1, attempts: 0, best: null, placed: true },
+    { id: 8, title: 'Harder squares', subject_key: 'class-9', difficulty: 'advanced', questions: 5, attempts: 2, best: 80, placed: true },
+  ],
   activities: [
     { key: 'watch', done: true },
     { key: 'notes', done: true },
@@ -167,5 +171,14 @@ describe('the quick check and progress', () => {
 describe('clock', () => {
   test('minutes and seconds, with hours past an hour', () => {
     expect([clock(0), clock(760), clock(3900)]).toEqual(['0:00', '12:40', '1:05:00']);
+  });
+
+  it('lists the exercises after the lesson, each opening in its subject', () => {
+    const page = lessonFromApi(lesson());
+    expect(page.exercises?.map((e) => [e.title, e.detail, e.standing])).toEqual([
+      ['Squares', '1 question · Foundation', 'Not tried yet'],
+      ['Harder squares', '5 questions · Advanced', 'Best 80%'],
+    ]);
+    expect(page.exercises?.[0].href).toEqual({ pathname: '/learn/subjects/[key]', params: { key: 'class-9', tab: 'exercises', exercise: '7' } });
   });
 });

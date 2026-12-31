@@ -30,6 +30,8 @@ export interface PaperPart {
   /** False while the class's papers are being read. */
   readonly read: boolean;
   readonly change: (patch: Partial<PaperChoice>) => void;
+  /** The teacher's classes, for uploading a paper; none in the sample. */
+  readonly classes?: readonly components['schemas']['ActivityFormClass'][];
 }
 
 const MINUTE_MS = 60_000;

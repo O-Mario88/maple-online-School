@@ -9684,6 +9684,21 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/activities/exercises/places/:
+    get:
+      summary: Where an exercise of a class and subject can go
+      description: >-
+        The lessons the signed-in teacher teaches in the class level and subject (a school leader, their school's), the
+        newest first, and the end of each of its topics, with how many published exercises each place has, so the
+        teacher sees which still have none.
+      parameters:
+        - { name: class_level_id, in: query, required: true, schema: { type: integer, format: int64 } }
+        - { name: subject_id, in: query, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The places, content: { application/json: { schema: { $ref: "#/components/schemas/ExercisePlaces" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/activities/exercises/{id}/:
     get:
       summary: An exercise the signed-in teacher or platform admin writes, with its answer key
@@ -10660,6 +10675,55 @@ paths:
                   results: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryPerson" } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher/past-papers/:
+    get:
+      summary: The past papers the signed-in teacher uploaded that are on learners' Past Papers page
+      responses:
+        "200": { description: The papers, content: { application/json: { schema: { type: object, required: [results], properties: { results: { type: array, items: { $ref: "#/components/schemas/SchoolPaper" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/teacher/past-papers/{id}/:
+    delete:
+      summary: Take a past paper the teacher uploaded off the Past Papers page, keeping its file in their library
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "204": { description: Taken off }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/school-papers/:
+    get:
+      summary: The past papers the signed-in learner's teachers uploaded for their class level and subjects
+      description: Read by the learner, since an upload has no questions Maple could mark. Empty while they are on their own study.
+      responses:
+        "200": { description: "The papers, the newest year first", content: { application/json: { schema: { type: object, required: [results], properties: { results: { type: array, items: { $ref: "#/components/schemas/SchoolPaper" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/learner/school-papers/{id}/open/:
+    post:
+      summary: A signed link to an uploaded paper's file
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The link, content: { application/json: { schema: { type: object, required: [url], properties: { url: { type: string } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/school-papers/{id}/saved/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    put:
+      summary: Save an uploaded paper
+      responses:
+        "204": { description: Saved }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Take an uploaded paper off the saved ones
+      responses:
+        "204": { description: Not saved }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/teacher/library/files/:
     parameters:
       - { $ref: "#/components/parameters/TeacherWorkspace" }
@@ -10679,6 +10743,12 @@ paths:
                 collection_id: { type: integer, format: int64 }
                 file: { type: string, format: binary }
                 thumbnail: { type: string, format: binary }
+                paper_class_id: { type: integer, format: int64, description: "With a mock_exam, a class the teacher teaches: the paper goes to the Past Papers page of its level and subject's learners at that school" }
+                paper_kind: { type: string, enum: [national, mock, school] }
+                paper_year: { type: integer }
+                paper_name: { type: string, maxLength: 40, description: "Which paper it is, such as Paper 1" }
+                paper_minutes: { type: integer }
+                paper_marks: { type: integer }
       responses:
         "201":
           description: The file
@@ -10687,6 +10757,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "The learners already have that paper", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "413": { description: Too large }
         "415": { description: Not a kind of file the library keeps }
   /api/v1/teacher/library/files/{id}/:
@@ -24978,11 +25049,12 @@ components:
         outcome_id: { type: integer, format: int64, nullable: true, description: One of the topic's outcomes; needed to publish }
         difficulty: { $ref: "#/components/schemas/ExerciseDifficulty" }
         school_id: { type: integer, format: int64, nullable: true }
+        lesson_id: { type: integer, format: int64, nullable: true, description: "The lesson it is placed after, one the teacher teaches in its class and subject; without one it is at the end of its topic" }
         questions: { type: array, maxItems: 20, items: { $ref: "#/components/schemas/ExerciseQuestionInput" } }
         publish: { type: boolean }
     Exercise:
       type: object
-      required: [id, title, instructions, class_level_id, class_name, subject_id, subject_name, topic_id, topic_name, outcome_id, outcome, difficulty, origin, school_id, school_name, status, author_name, tried, updated_at, published_at, questions]
+      required: [id, title, instructions, class_level_id, class_name, subject_id, subject_name, topic_id, topic_name, outcome_id, outcome, difficulty, origin, school_id, school_name, status, author_name, tried, updated_at, published_at, lesson_id, lesson_title, questions]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
@@ -25004,7 +25076,35 @@ components:
         tried: { type: boolean, description: A learner has tried it, so it can't be rewritten }
         updated_at: { type: string, format: date-time }
         published_at: { type: string, format: date-time, nullable: true }
+        lesson_id: { type: integer, format: int64, nullable: true, description: The lesson it is placed after; null at the end of its topic }
+        lesson_title: { type: string }
         questions: { type: array, items: { $ref: "#/components/schemas/ExerciseQuestion" } }
+    ExercisePlaces:
+      type: object
+      required: [lessons, topics]
+      properties:
+        lessons:
+          type: array
+          items:
+            type: object
+            required: [id, title, class_title, school_id, topic_id, at, recorded, exercises]
+            properties:
+              id: { type: integer, format: int64 }
+              title: { type: string }
+              class_title: { type: string }
+              school_id: { type: integer, format: int64 }
+              topic_id: { type: integer, format: int64, nullable: true }
+              at: { type: string, format: date-time }
+              recorded: { type: boolean, description: Whether the lesson has its video }
+              exercises: { type: integer, format: int64 }
+        topics:
+          type: array
+          items:
+            type: object
+            required: [id, exercises]
+            properties:
+              id: { type: integer, format: int64 }
+              exercises: { type: integer, format: int64 }
     ExerciseRow:
       type: object
       required: [id, title, status, origin, difficulty, class_name, subject_name, topic_name, school_name, updated_at, questions, attempts, learners, average, gaps]
@@ -25026,7 +25126,7 @@ components:
         gaps: { type: integer, format: int64, description: Learners whose latest checked try is under half the marks }
     ExerciseSummary:
       type: object
-      required: [id, title, topic, topic_name, outcome, difficulty, status, questions, attempts, best]
+      required: [id, title, topic, topic_name, outcome, difficulty, status, questions, attempts, best, lesson]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
@@ -25038,6 +25138,7 @@ components:
         questions: { type: integer, format: int64 }
         attempts: { type: integer, format: int64 }
         best: { type: integer, nullable: true, description: The learner's best percentage of a checked try, null until a try is checked }
+        lesson: { type: integer, format: int64, nullable: true, description: The lesson it was placed after; null at the end of its topic }
     ExerciseAnswer:
       type: object
       properties:
@@ -25470,7 +25571,7 @@ components:
       properties: { id: { type: integer, format: int64 }, name: { type: string } }
     ActivityFormClass:
       type: object
-      required: [id, title, stream, class_level_id, level, education_level, country, institution_id, institution, subject_id, subject, learners, by_constructs]
+      required: [id, title, stream, class_level_id, level, education_level, country, institution_id, institution, subject_id, subject, learners, by_constructs, exam]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
@@ -25485,6 +25586,7 @@ components:
         subject: { type: string }
         learners: { type: integer }
         by_constructs: { type: boolean, description: "The curriculum assesses the subject by constructs (Advanced Secondary), so its Activities of Integration are scored on bases of assessment" }
+        exam: { type: string, description: "The national examination the class leads to, such as UCE; empty where it leads to none" }
     ActivityFormOutcome:
       type: object
       required: [id, text, subtopic_id]
@@ -26984,7 +27086,7 @@ components:
               outcomes: { type: array, items: { type: integer, format: int64 } }
     LearnerLesson:
       type: object
-      required: [id, title, summary, subject, strand, topic, level, updated, recording, live, place, saved, objectives, chapters, transcript, prompts, notes, next, check, activities, practice_paper, quiz]
+      required: [id, title, summary, subject, strand, topic, level, updated, recording, live, place, saved, objectives, chapters, transcript, prompts, notes, next, check, exercises, activities, practice_paper, quiz]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
@@ -27061,13 +27163,28 @@ components:
                 choice: { type: integer }
                 correct: { type: boolean }
                 note: { type: string }
+        exercises:
+          type: array
+          description: Exercises to do after the lesson, those its teacher placed there or, where they placed none, a few from the end of its sub-topic
+          items:
+            type: object
+            required: [id, title, subject_key, difficulty, questions, attempts, best, placed]
+            properties:
+              id: { type: integer, format: int64 }
+              title: { type: string }
+              subject_key: { type: string, description: The learner's subject it opens in }
+              difficulty: { $ref: "#/components/schemas/ExerciseDifficulty" }
+              questions: { type: integer, format: int64 }
+              attempts: { type: integer, format: int64 }
+              best: { type: integer, nullable: true, description: The learner's best checked percentage }
+              placed: { type: boolean, description: Whether the teacher placed it after this lesson }
         activities:
           type: array
           items:
             type: object
             required: [key, done]
             properties:
-              key: { type: string, enum: [watch, notes, check, practice, quiz] }
+              key: { type: string, enum: [watch, notes, check, exercise, practice, quiz] }
               done: { type: boolean }
         practice_paper: { type: integer, format: int64, nullable: true }
         quiz: { type: integer, format: int64, nullable: true }
@@ -27350,6 +27467,26 @@ components:
               comments: { type: integer, format: int64 }
               rating: { type: number, nullable: true, description: Out of 5; null when never rated. }
               board: { type: string, description: 'What its chalkboard thumbnail writes, such as "y = x²"; "" when its recordings don''t say.' }
+    SchoolPaper:
+      type: object
+      required: [id, kind, exam, board, subject_name, level, year, paper, minutes, marks, school, teacher, added_at, file, saved]
+      properties:
+        id: { type: integer, format: int64 }
+        kind: { type: string, enum: [national, mock, school] }
+        exam: { type: string, description: "The national examination, such as UCE, or Mock or School exam" }
+        board: { type: string, description: "The examination board, or School for the school's own" }
+        subject_name: { type: string }
+        level: { type: string }
+        year: { type: integer }
+        paper: { type: string }
+        minutes: { type: integer }
+        marks: { type: integer }
+        school: { type: string }
+        teacher: { type: string, description: The teacher who added it }
+        added_at: { type: string, format: date-time }
+        file: { type: string, description: "PDF, Word or Picture" }
+        saved: { type: boolean, description: Whether the learner saved it }
+        item: { type: string, format: uuid, description: "Its file in the teacher's library; only the teacher is sent it" }
     PracticePaperList:
       type: object
       required: [papers]

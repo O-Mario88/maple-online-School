@@ -2268,6 +2268,7 @@ type Exercise struct {
 	CreatedAt           pgtype.Timestamptz
 	UpdatedAt           pgtype.Timestamptz
 	PublishedAt         pgtype.Timestamptz
+	LessonID            pgtype.Int8
 }
 
 type ExerciseAttempt struct {
@@ -7248,6 +7249,30 @@ type SchoolOnboarding struct {
 	PlanDoneAt       pgtype.Timestamptz
 	UpdatedBy        pgtype.Int8
 	UpdatedAt        pgtype.Timestamptz
+}
+
+type SchoolPaper struct {
+	ID           int64
+	SchoolID     int64
+	ClassLevelID int64
+	SubjectID    int64
+	ItemID       pgtype.UUID
+	Kind         string
+	Exam         string
+	Board        string
+	Year         int32
+	Paper        string
+	Minutes      int32
+	Marks        int32
+	AddedBy      pgtype.Int8
+	AddedAt      pgtype.Timestamptz
+	WithdrawnAt  pgtype.Timestamptz
+}
+
+type SchoolPaperSafe struct {
+	UserID  int64
+	PaperID int64
+	SavedAt pgtype.Timestamptz
 }
 
 type SchoolParentPhone struct {

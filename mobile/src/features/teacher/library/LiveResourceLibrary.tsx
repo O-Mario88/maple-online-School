@@ -13,6 +13,7 @@ import { Body, Button, ErrorText, Loading, useShell } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { Space } from '@/constants/maple';
 import { Choice, Choices, Input } from '@/features/shared/DesignForm';
+import { useFormClasses } from '@/features/teacher/activity-form/form-api';
 import { useTeacherMe } from '@/features/teacher/frame/teacher-me';
 import { TeacherPage } from '@/features/teacher/frame/TeacherPage';
 import { API_URL } from '@/lib/api/client';
@@ -48,6 +49,7 @@ export function LiveResourceLibrary() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const query = useTeacherLibrary(place);
   const actions = useLibraryActions();
+  const classes = useFormClasses().data;
   const { wide } = useShell();
   const person = useTeacherMe();
   const router = useRouter();
@@ -80,7 +82,8 @@ export function LiveResourceLibrary() {
       selectFile: (id) => setPlace((p) => ({ ...p, ...placeOf(here), file: id })),
       newFolder: () => setDialog('folder'),
       newCollection: () => setDialog('collection'),
-      upload: async ({ title, type, thumbnail }) => {
+      paperClasses: classes ?? [],
+      upload: async ({ title, type, thumbnail, paper }) => {
         if (!pickUpload) return 'Upload files from Maple on the web for now.';
         const file = await pickUpload(FILE_TYPES);
         if (!file) return null;
@@ -90,6 +93,7 @@ export function LiveResourceLibrary() {
             contentType: type,
             file,
             thumbnail,
+            paper,
             folder: here.folder_id ?? undefined,
             collection: here.collection_id ?? undefined,
           });
@@ -116,7 +120,7 @@ export function LiveResourceLibrary() {
       filter: () => toast('Choose a file type above to show only those files.'),
       upgradeStorage: () => toast('Every teacher keeps up to 10 GB; more storage isn’t offered yet.'),
     };
-  }, [page, selected, go, actions, openLink, router]);
+  }, [page, classes, selected, go, actions, openLink, router]);
 
   if (query.isLoading) return <Loading label="Loading your library" />;
   if (!page || !lib || !live) {

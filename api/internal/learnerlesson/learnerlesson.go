@@ -52,6 +52,7 @@ type Page struct {
 	Notes         []string   `json:"notes"`
 	Next          *Next      `json:"next"`
 	Check         *Check     `json:"check"`
+	Exercises     []Exercise `json:"exercises"`
 	Activities    []Activity `json:"activities"`
 	PracticePaper *int64     `json:"practice_paper"`
 	Quiz          *int64     `json:"quiz"`
@@ -104,7 +105,21 @@ type Result struct {
 	Note    string `json:"note"`
 }
 
-// Activity is one thing the lesson asks of the learner: watch, notes, check, practice or quiz; practice is
+// Exercise is one to do after the lesson, opened in its subject (SubjectKey): those the teacher placed after it, or some
+// from the end of its sub-topic where they placed none. Best is the learner's best checked score, null before one.
+type Exercise struct {
+	ID         int64  `json:"id"`
+	Title      string `json:"title"`
+	SubjectKey string `json:"subject_key"`
+	Difficulty string `json:"difficulty"`
+	Questions  int64  `json:"questions"`
+	Attempts   int64  `json:"attempts"`
+	Best       *int   `json:"best"`
+	// Placed is whether the teacher put it after this lesson.
+	Placed bool `json:"placed"`
+}
+
+// Activity is one thing the lesson asks of the learner: watch, notes, check, exercise, practice or quiz; practice is
 // done once the learner finishes its practice paper.
 type Activity struct {
 	Key  string `json:"key"`

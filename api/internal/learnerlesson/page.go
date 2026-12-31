@@ -38,7 +38,7 @@ func (h *Handler) page(ctx context.Context, learner int64, named *int64) (Page, 
 		p.Level = row.classLevel
 	}
 	steps := []func(context.Context, int64, *lessonRow, *Page) error{
-		h.media, h.progress, h.objectives, h.notes, h.next, h.check, h.activities,
+		h.media, h.progress, h.objectives, h.notes, h.next, h.check, h.exercises, h.activities,
 	}
 	for _, step := range steps {
 		if err := step(ctx, learner, &row, &p); err != nil {
@@ -279,6 +279,9 @@ func (h *Handler) activities(ctx context.Context, learner int64, _ *lessonRow, p
 	}
 	if p.Check != nil {
 		p.Activities = append(p.Activities, Activity{Key: "check", Done: checked})
+	}
+	if len(p.Exercises) > 0 {
+		p.Activities = append(p.Activities, Activity{Key: "exercise", Done: exercised(p.Exercises)})
 	}
 	if p.PracticePaper != nil {
 		p.Activities = append(p.Activities, Activity{Key: "practice", Done: practised})

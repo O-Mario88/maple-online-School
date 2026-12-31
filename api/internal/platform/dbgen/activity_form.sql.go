@@ -27,7 +27,9 @@ SELECT c.id, c.title::text AS title, c.class_level_id, cl.name::text AS level, e
                WHERE a.subject_id = o.subject_id
                  AND a.version_id = (SELECT cv.id FROM curriculum_curriculumversion cv
                                      WHERE cv.education_level_id = cl.level_id AND cv.status IN ('approved', 'active')
-                                     ORDER BY (cv.status = 'active') DESC, cv.id DESC LIMIT 1))::bool AS by_constructs
+                                     ORDER BY (cv.status = 'active') DESC, cv.id DESC LIMIT 1))::bool AS by_constructs,
+       COALESCE((SELECT nx.exam_code FROM national_exam_classes nx WHERE nx.class_level_id = cl.id LIMIT 1),
+                (SELECT upper(split_part(le.board, '-', 2)) FROM education_level_exams le WHERE le.education_level_id = cl.level_id LIMIT 1), '')::text AS exam
 FROM classes_class c
 JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
 JOIN curriculum_subject s ON s.id = o.subject_id
@@ -59,12 +61,13 @@ type FormClassesRow struct {
 	Stream         string
 	Learners       int32
 	ByConstructs   bool
+	Exam           string
 }
 
 // The classes a teacher writes an activity for: their own, on a subject, at a school they teach at today. stream is
 // the one stream all the class's learners are in, or ” where they come from several or from none. by_constructs says
 // the class's curriculum (ActivityClassFit's version) assesses the subject by constructs, so its activities are scored on
-// bases of assessment.
+// bases of assessment. exam is the national examination the class leads to, or ”.
 func (q *Queries) FormClasses(ctx context.Context, arg FormClassesParams) ([]FormClassesRow, error) {
 	rows, err := q.db.Query(ctx, formClasses, arg.TeacherID, arg.Schools)
 	if err != nil {
@@ -88,6 +91,7 @@ func (q *Queries) FormClasses(ctx context.Context, arg FormClassesParams) ([]For
 			&i.Stream,
 			&i.Learners,
 			&i.ByConstructs,
+			&i.Exam,
 		); err != nil {
 			return nil, err
 		}

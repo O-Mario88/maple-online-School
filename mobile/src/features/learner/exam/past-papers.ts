@@ -8,6 +8,7 @@ import type { components } from '@/lib/api/schema';
 import { paperKind } from '@/lib/curriculum/alignment';
 import type { IconName } from '@/lib/icons';
 
+type SchoolPaper = components['schemas']['SchoolPaper'];
 type ApiSummary = components['schemas']['PracticePaperList']['papers'][number];
 
 export interface PastPaperRow {
@@ -24,6 +25,8 @@ export interface PastPaperRow {
   saved: boolean;
   /** What kind of paper its sitting is, once the curriculum review labelled it ("Official UNEB"); null before. */
   kind: string | null;
+  /** The number of a paper the learner's teacher uploaded: it is read, not answered against the clock. */
+  uploaded?: number;
 }
 
 /** What the learner has narrowed the list to; null is All. */
@@ -66,6 +69,31 @@ export function pastPaperRows(papers: readonly ApiSummary[]): PastPaperRow[] {
     kind: paperKind(p.label),
   }));
 }
+
+/** The papers the learner's teachers uploaded, under names of their own so they never pass for one of Maple's. */
+export function uploadedRows(papers: readonly SchoolPaper[]): PastPaperRow[] {
+  return papers.map((p) => ({
+    id: `uploaded-${p.id}`,
+    exam: p.exam,
+    subject: p.subject_name,
+    year: p.year,
+    paper: p.paper,
+    minutes: p.minutes,
+    marks: p.marks,
+    board: p.board,
+    saved: p.saved,
+    kind: p.teacher ? `From ${p.teacher}` : 'From your teacher',
+    uploaded: p.id,
+  }));
+}
+
+/** Both kinds together, the newest year first. */
+export function allRows(papers: readonly ApiSummary[], uploaded: readonly SchoolPaper[]): PastPaperRow[] {
+  return uploaded.length === 0 ? pastPaperRows(papers) : [...pastPaperRows(papers), ...uploadedRows(uploaded)].sort((a, b) => b.year - a.year);
+}
+
+/** What the row's button does. */
+export const startLabel = (r: PastPaperRow): string => (r.uploaded === undefined ? 'Start Practice' : 'Open Paper');
 
 /** A subject's own icon, as the design gives Mathematics a calculator; a document for the rest. */
 const SUBJECT_ICONS: readonly [RegExp, IconName][] = [

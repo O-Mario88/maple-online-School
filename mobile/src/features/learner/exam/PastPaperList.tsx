@@ -1,6 +1,6 @@
 /**
  * The papers on Past Papers (/learn/past-papers): the design's table on a desktop (paper, board, year,
- * paper number, duration, marks, Start Practice and the bookmark) and its cards on a phone (the subject's
+ * paper number, duration, marks, Start Practice (Open Paper for one a teacher uploaded) and the bookmark) and its cards on a phone (the subject's
  * icon, the bookmark, board and year, then Paper, Time and Marks). Downloads and the "…" menu are left
  * out: offline copies are Premium's, not built yet, and the menu would hold nothing else.
  */
@@ -11,7 +11,7 @@ import { Badge, Button, IconButton, Tap } from '@/components/ui';
 import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 
-import { duration, type PastPaperRow, subjectIcon } from './past-papers';
+import { duration, type PastPaperRow, startLabel, subjectIcon } from './past-papers';
 
 interface ListProps {
   rows: readonly PastPaperRow[];
@@ -64,6 +64,7 @@ function Labelled({ icon, label, value, ruled }: { icon: IconName; label: string
   );
 }
 
+const START_WIDTH = 141;
 /** Column widths, shared by the header and every row so they line up. */
 const COLUMNS = { paper: 3.2, board: 0.9, year: 0.7, which: 0.9, time: 1.1, marks: 0.7, actions: 2.3 } as const;
 const HEADS: readonly [keyof typeof COLUMNS, string][] = [
@@ -112,7 +113,9 @@ export function PaperTable({ rows, onStart, onSave }: ListProps) {
             <Fact icon="layers" text={String(r.marks)} />
           </View>
           <View style={[styles.cell, styles.actions, { flex: COLUMNS.actions }]}>
-            <Button label="Start Practice" icon="play" compact onPress={() => onStart(r)} />
+            <View style={r.uploaded === undefined ? null : styles.open}>
+              <Button label={startLabel(r)} icon={r.uploaded === undefined ? 'play' : 'doc'} compact onPress={() => onStart(r)} />
+            </View>
             <Bookmark r={r} onSave={onSave} />
           </View>
         </View>
@@ -127,7 +130,7 @@ export function PaperCards({ rows, onStart, onSave }: ListProps) {
       {rows.map((r) => (
         <View key={r.id} style={styles.card}>
           <View style={styles.cardTop}>
-            <Tap onPress={() => onStart(r)} role="link" hint="Opens the paper in the exam simulator" style={styles.cardLink}>
+            <Tap onPress={() => onStart(r)} role="link" hint={r.uploaded === undefined ? 'Opens the paper in the exam simulator' : 'Opens the paper your teacher added'} style={styles.cardLink}>
               <SubjectTile subject={r.subject} />
               <View style={styles.grow}>
                 <Text style={styles.title}>{titleOf(r)}</Text>
@@ -145,7 +148,7 @@ export function PaperCards({ rows, onStart, onSave }: ListProps) {
             <Labelled icon="clock" label="Time" value={duration(r.minutes)} ruled />
             <Labelled icon="layers" label="Marks" value={String(r.marks)} ruled />
           </View>
-          <Button label="Start Practice" icon="play" block onPress={() => onStart(r)} />
+          <Button label={startLabel(r)} icon={r.uploaded === undefined ? 'play' : 'doc'} block onPress={() => onStart(r)} />
         </View>
       ))}
     </View>
@@ -165,6 +168,8 @@ const styles = StyleSheet.create({
   cell: { flexDirection: 'row', alignItems: 'center' },
   paperCell: { gap: Space.sm },
   actions: { gap: Space.xs },
+  // As wide as Start Practice, so the bookmarks stay in one line.
+  open: { width: START_WIDTH },
   cellText: { ...TypeScale.bodySecondary, color: Maple.navy },
   shrink: { flexShrink: 1 },
   grow: { flex: 1, gap: Space.xxs },

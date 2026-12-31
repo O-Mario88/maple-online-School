@@ -26154,6 +26154,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/exercises/places/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where an exercise of a class and subject can go
+         * @description The lessons the signed-in teacher teaches in the class level and subject (a school leader, their school's), the newest first, and the end of each of its topics, with how many published exercises each place has, so the teacher sees which still have none.
+         */
+        get: {
+            parameters: {
+                query: {
+                    class_level_id: number;
+                    subject_id: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The places */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExercisePlaces"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/exercises/{id}/": {
         parameters: {
             query?: never;
@@ -28692,6 +28737,232 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/past-papers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The past papers the signed-in teacher uploaded that are on learners' Past Papers page */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The papers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["SchoolPaper"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/past-papers/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take a past paper the teacher uploaded off the Past Papers page, keeping its file in their library */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Taken off */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/school-papers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The past papers the signed-in learner's teachers uploaded for their class level and subjects
+         * @description Read by the learner, since an upload has no questions Maple could mark. Empty while they are on their own study.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The papers, the newest year first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["SchoolPaper"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/school-papers/{id}/open/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A signed link to an uploaded paper's file */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The link */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            url: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/school-papers/{id}/saved/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Save an uploaded paper */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Saved */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        /** Take an uploaded paper off the saved ones */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Not saved */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/library/files/": {
         parameters: {
             query?: never;
@@ -28729,6 +29000,18 @@ export interface paths {
                         file: string;
                         /** Format: binary */
                         thumbnail?: string;
+                        /**
+                         * Format: int64
+                         * @description With a mock_exam, a class the teacher teaches: the paper goes to the Past Papers page of its level and subject's learners at that school
+                         */
+                        paper_class_id?: number;
+                        /** @enum {string} */
+                        paper_kind?: "national" | "mock" | "school";
+                        paper_year?: number;
+                        /** @description Which paper it is, such as Paper 1 */
+                        paper_name?: string;
+                        paper_minutes?: number;
+                        paper_marks?: number;
                     };
                 };
             };
@@ -28746,6 +29029,15 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description The learners already have that paper */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Too large */
                 413: {
                     headers: {
@@ -69180,6 +69472,11 @@ export interface components {
             difficulty: components["schemas"]["ExerciseDifficulty"];
             /** Format: int64 */
             school_id?: number | null;
+            /**
+             * Format: int64
+             * @description The lesson it is placed after, one the teacher teaches in its class and subject; without one it is at the end of its topic
+             */
+            lesson_id?: number | null;
             questions: components["schemas"]["ExerciseQuestionInput"][];
             publish?: boolean;
         };
@@ -69215,7 +69512,37 @@ export interface components {
             updated_at: string;
             /** Format: date-time */
             published_at: string | null;
+            /**
+             * Format: int64
+             * @description The lesson it is placed after; null at the end of its topic
+             */
+            lesson_id: number | null;
+            lesson_title: string;
             questions: components["schemas"]["ExerciseQuestion"][];
+        };
+        ExercisePlaces: {
+            lessons: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                class_title: string;
+                /** Format: int64 */
+                school_id: number;
+                /** Format: int64 */
+                topic_id: number | null;
+                /** Format: date-time */
+                at: string;
+                /** @description Whether the lesson has its video */
+                recorded: boolean;
+                /** Format: int64 */
+                exercises: number;
+            }[];
+            topics: {
+                /** Format: int64 */
+                id: number;
+                /** Format: int64 */
+                exercises: number;
+            }[];
         };
         ExerciseRow: {
             /** Format: int64 */
@@ -69267,6 +69594,11 @@ export interface components {
             attempts: number;
             /** @description The learner's best percentage of a checked try */
             best: number | null;
+            /**
+             * Format: int64
+             * @description The lesson it was placed after; null at the end of its topic
+             */
+            lesson: number | null;
         };
         ExerciseAnswer: {
             /** @description The option chosen */
@@ -69721,6 +70053,8 @@ export interface components {
             learners: number;
             /** @description The curriculum assesses the subject by constructs (Advanced Secondary), so its Activities of Integration are scored on bases of assessment */
             by_constructs: boolean;
+            /** @description The national examination the class leads to, such as UCE; empty where it leads to none */
+            exam: string;
         };
         ActivityFormOutcome: {
             /** Format: int64 */
@@ -71175,9 +71509,26 @@ export interface components {
                     note: string;
                 } | null;
             } | null;
+            /** @description Exercises to do after the lesson, those its teacher placed there or, where they placed none, a few from the end of its sub-topic */
+            exercises: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                /** @description The learner's subject it opens in */
+                subject_key: string;
+                difficulty: components["schemas"]["ExerciseDifficulty"];
+                /** Format: int64 */
+                questions: number;
+                /** Format: int64 */
+                attempts: number;
+                /** @description The learner's best checked percentage */
+                best: number | null;
+                /** @description Whether the teacher placed it after this lesson */
+                placed: boolean;
+            }[];
             activities: {
                 /** @enum {string} */
-                key: "watch" | "notes" | "check" | "practice" | "quiz";
+                key: "watch" | "notes" | "check" | "exercise" | "practice" | "quiz";
                 done: boolean;
             }[];
             /** Format: int64 */
@@ -71468,6 +71819,36 @@ export interface components {
                 /** @description What its chalkboard thumbnail writes, such as "y = x²"; "" when its recordings don't say. */
                 board: string;
             }[];
+        };
+        SchoolPaper: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "national" | "mock" | "school";
+            /** @description The national examination, such as UCE, or Mock or School exam */
+            exam: string;
+            /** @description The examination board, or School for the school's own */
+            board: string;
+            subject_name: string;
+            level: string;
+            year: number;
+            paper: string;
+            minutes: number;
+            marks: number;
+            school: string;
+            /** @description The teacher who added it */
+            teacher: string;
+            /** Format: date-time */
+            added_at: string;
+            /** @description PDF, Word or Picture */
+            file: string;
+            /** @description Whether the learner saved it */
+            saved: boolean;
+            /**
+             * Format: uuid
+             * @description Its file in the teacher's library; only the teacher is sent it
+             */
+            item?: string;
         };
         PracticePaperList: {
             papers: {

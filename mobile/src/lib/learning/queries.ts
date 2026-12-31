@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-import { api } from '@/lib/api/client';
+import { apiLink } from '@/lib/api/api-url';
+import { API_URL, api } from '@/lib/api/client';
 import { useSubmit } from '@/lib/api/use-submit';
 
 import type { Assessment, Grade, Submission } from './types';
@@ -12,6 +13,7 @@ const KEYS = {
   grades: ['grades'] as const,
   practicePapers: ['practice-papers'] as const,
   practiceRecord: ['practice-record'] as const,
+  schoolPapers: ['school-papers'] as const,
 };
 
 function fail(error: { detail?: string } | undefined, fallback: string): never {
@@ -121,6 +123,39 @@ export function usePracticePapers() {
       if (error || !data) fail(error, 'Could not load the practice papers.');
       return data.papers;
     },
+  });
+}
+
+/** The past papers the learner's teachers uploaded for their class, to read. */
+export function useSchoolPapers() {
+  return useQuery({
+    queryKey: KEYS.schoolPapers,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/learner/school-papers/');
+      if (error || !data) fail(error, 'Could not load the papers your teachers added.');
+      return data.results;
+    },
+  });
+}
+
+/** The address of an uploaded paper's file, good for a short while. */
+export async function schoolPaperLink(id: number): Promise<string> {
+  const { data, error } = await api.POST('/api/v1/learner/school-papers/{id}/open/', { params: { path: { id } } });
+  if (error || !data) fail(error, 'Could not open that paper.');
+  return apiLink(data.url, API_URL);
+}
+
+export function useSaveSchoolPaper() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, on }: { id: number; on: boolean }) => {
+      const path = { id };
+      const { error } = on
+        ? await api.PUT('/api/v1/learner/school-papers/{id}/saved/', { params: { path } })
+        : await api.DELETE('/api/v1/learner/school-papers/{id}/saved/', { params: { path } });
+      if (error) fail(error, on ? 'Could not save this paper.' : 'Could not remove this paper from your saved papers.');
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: KEYS.schoolPapers }),
   });
 }
 

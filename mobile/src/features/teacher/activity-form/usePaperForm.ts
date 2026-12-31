@@ -131,6 +131,7 @@ export function usePaperForm(options: PaperFormOptions): FormSource {
     paper: {
       choice,
       papers,
+      classes,
       read: cls === null || choices.data !== undefined,
       change: (patch) => {
         const next = movedPaper(choice, patch);

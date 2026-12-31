@@ -287,3 +287,74 @@ func TestALearnerSavesALessonForLaterFromItsPage(t *testing.T) {
 		t.Errorf("unsaved: %v", body["saved"])
 	}
 }
+
+// exercise stores a published exercise on the lesson's topic with one question: the school's, or Maple's with school 0.
+func (v lessonWorld) exercise(title string, school int64, lesson any) int64 {
+	v.w.T.Helper()
+	origin, owner := "maple", any(nil)
+	if school != 0 {
+		origin, owner = "school", school
+	}
+	id := v.scalar(`INSERT INTO exercises (title, curriculum_version_id, class_level_id, subject_id, topic_id, difficulty, origin, institution_id, status, published_at, lesson_id)
+		SELECT $1::text, (SELECT id FROM curriculum_curriculumversion ORDER BY id LIMIT 1), t.class_level_id, t.subject_id, t.id, 'standard', $3::text, $4::bigint, 'published', now(), $5::bigint
+		FROM curriculum_topic t WHERE t.id = $2 RETURNING id`, title, v.topic, origin, owner, lesson)
+	v.exec(`INSERT INTO exercise_questions (exercise_id, position, type, prompt, options, answer, marks) VALUES ($1, 1, 'multiple_choice', 'Half of 10?', ARRAY['5', '2'], 0, 1)`, id)
+	v.w.T.Cleanup(func() {
+		_, _ = v.w.Pool.Exec(context.Background(), `DELETE FROM exercises WHERE id = $1`, id)
+	})
+	return id
+}
+
+func (v lessonWorld) tried(exercise int64) {
+	v.exec(`INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, score, max_score, checked) VALUES ($1, $2, '{}', '[]', 1, 1, true)`, exercise, v.learner)
+}
+
+func exercisesOf(body map[string]any) []map[string]any {
+	out := []map[string]any{}
+	for _, e := range body["exercises"].([]any) {
+		out = append(out, e.(map[string]any))
+	}
+	return out
+}
+
+func TestALessonIsFollowedByTheExerciseItsTeacherPlacedThere(t *testing.T) {
+	v := newLessonWorld(t)
+	school := v.scalar(`SELECT institution_id FROM classes_class WHERE id = $1`, v.class)
+	query := fmt.Sprintf("?id=%d", v.lesson)
+	if _, body := v.page(v.learner, query); len(exercisesOf(body)) != 0 {
+		t.Fatalf("a lesson with no exercise shows %v", body["exercises"])
+	} else if _, asked := activities(body)["exercise"]; asked {
+		t.Error("the progress asks for an exercise there isn't")
+	}
+
+	onTopic := v.exercise("On the sub-topic", 0, nil)
+	_, body := v.page(v.learner, query)
+	if got := exercisesOf(body); len(got) != 1 || testkit.ID(got[0]) != onTopic {
+		t.Fatalf("without one of its own the lesson shows %v, not its sub-topic's", got)
+	}
+
+	first := v.exercise("After the lesson", school, v.lesson)
+	second := v.exercise("After the lesson, harder", school, v.lesson)
+	v.exercise("After the next lesson", school, v.next)
+	_, body = v.page(v.learner, query)
+	got := exercisesOf(body)
+	if len(got) != 2 || testkit.ID(got[0]) != first || testkit.ID(got[1]) != second {
+		t.Fatalf("the lesson shows %v, not the two placed after it", got)
+	}
+	if got[0]["subject_key"] != fmt.Sprintf("class-%d", v.class) || got[0]["questions"] != float64(1) || got[0]["best"] != nil || got[0]["attempts"] != float64(0) {
+		t.Errorf("the exercise reads %v", got[0])
+	}
+	if done := activities(body)["exercise"]; done {
+		t.Error("the exercise reads as done before it is tried")
+	}
+
+	v.tried(first)
+	if _, body = v.page(v.learner, query); activities(body)["exercise"] {
+		t.Error("one of two exercises finishes them")
+	}
+	v.tried(second)
+	_, body = v.page(v.learner, query)
+	if got := exercisesOf(body); !activities(body)["exercise"] || got[0]["best"] != float64(100) {
+		t.Errorf("both tried reads %v with activities %v", got, activities(body))
+	}
+}

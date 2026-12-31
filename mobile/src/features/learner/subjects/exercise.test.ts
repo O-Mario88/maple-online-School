@@ -42,7 +42,7 @@ describe('answering an exercise', () => {
 
 describe('an exercise in its subject', () => {
   const ex = (over: Partial<ExerciseSummary> = {}): ExerciseSummary => ({
-    id: 7, title: 'Fractions', topic: 3, topic_name: 'Fractions', outcome: 'Compares fractions', difficulty: 'foundation', status: 'published', questions: 1, attempts: 0, best: null, ...over,
+    id: 7, title: 'Fractions', topic: 3, topic_name: 'Fractions', outcome: 'Compares fractions', difficulty: 'foundation', status: 'published', questions: 1, attempts: 0, best: null, lesson: null, ...over,
   });
 
   it('describes it and badges the learner’s best', () => {

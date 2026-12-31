@@ -25,8 +25,18 @@ const PROGRESS = [
   { label: 'Watch the lesson', done: true },
   { label: 'Review key notes', done: true },
   { label: 'Complete quick check', done: true },
+  { label: 'Do the exercise', done: false },
   { label: 'Try practice questions', done: false },
 ];
+/** The sub-topic's first exercises, which follow a lesson its teacher placed none after. */
+const EXERCISES = [1, 2, 3].map((n) => ({
+  id: n,
+  title: `Quadratic Equations: practice ${n}`,
+  detail: '5 questions · Foundation',
+  standing: 'Not tried yet',
+  tried: false,
+  href: { pathname: '/learn/subjects/[key]' as const, params: { key: 'mathematics', tab: 'exercises' } },
+}));
 const CHECK = {
   question: 'Complete the square: x² + 10x + ___',
   options: ['5', '10', '25', '100'],
@@ -67,6 +77,7 @@ export function sampleLessonPage(learner: MockData['learner'], id: string | unde
     chapters: CHAPTERS,
     transcript: TRANSCRIPT,
     notes: NOTES,
+    exercises: EXERCISES,
     check: CHECK,
   };
 }

@@ -116,7 +116,7 @@ func loadExercise(ctx context.Context, q *dbgen.Queries, id int64) (Exercise, er
 		SubjectID: row.SubjectID, SubjectName: row.SubjectName, TopicID: row.TopicID, TopicName: row.TopicName, OutcomeID: int8Ptr(row.OutcomeID),
 		Outcome: row.Outcome, Difficulty: row.Difficulty, Origin: row.Origin, SchoolID: int8Ptr(row.InstitutionID), SchoolName: row.SchoolName,
 		Status: row.Status, AuthorName: row.AuthorName, Tried: row.Tried, UpdatedAt: row.UpdatedAt.Time, PublishedAt: timePtr(row.PublishedAt),
-		Questions: qs}, nil
+		LessonID: int8Ptr(row.LessonID), LessonTitle: row.LessonTitle, Questions: qs}, nil
 }
 
 // createExercise writes a new exercise and its questions.
@@ -132,10 +132,13 @@ func (s *store) createExercise(ctx context.Context, user identity.User, in Exerc
 		if err != nil {
 			return err
 		}
+		if err := checkLesson(ctx, q, user, in, who); err != nil {
+			return err
+		}
 		id, err := q.InsertExercise(ctx, dbgen.InsertExerciseParams{Title: in.Title, Instructions: in.Instructions, CurriculumVersionID: version,
 			ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TopicID: in.TopicID, OutcomeID: pgInt8(in.OutcomeID), Difficulty: in.Difficulty,
 			Origin: who.origin, InstitutionID: pgtype.Int8{Int64: who.school, Valid: who.origin == "school"}, Status: exerciseStatus(in),
-			CreatedBy: pgtype.Int8{Int64: user.ID, Valid: true}})
+			CreatedBy: pgtype.Int8{Int64: user.ID, Valid: true}, LessonID: pgInt8(in.LessonID)})
 		if err != nil {
 			return fmt.Errorf("create exercise: %w", err)
 		}
@@ -200,9 +203,12 @@ func (s *store) replaceExercise(ctx context.Context, user identity.User, id int6
 		if err != nil {
 			return err
 		}
+		if err := checkLesson(ctx, q, user, in, owner{cur.Origin, cur.InstitutionID.Int64}); err != nil {
+			return err
+		}
 		if err := q.UpdateExercise(ctx, dbgen.UpdateExerciseParams{Title: in.Title, Instructions: in.Instructions, CurriculumVersionID: version,
 			ClassLevelID: in.ClassLevelID, SubjectID: in.SubjectID, TopicID: in.TopicID, OutcomeID: pgInt8(in.OutcomeID), Difficulty: in.Difficulty,
-			Status: exerciseStatus(in), ID: id}); err != nil {
+			Status: exerciseStatus(in), LessonID: pgInt8(in.LessonID), ID: id}); err != nil {
 			return fmt.Errorf("update exercise: %w", err)
 		}
 		if err := writeQuestions(ctx, q, id, in.Questions); err != nil {
@@ -246,7 +252,8 @@ func (s *store) exercisesFor(ctx context.Context, p Place, topic *int64) ([]Exer
 	out := make([]ExerciseSummary, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, ExerciseSummary{Origin: r.Origin, ID: r.ID, Title: r.Title, Topic: r.TopicID, TopicName: r.TopicName, Outcome: r.Outcome,
-			Difficulty: r.Difficulty, Status: r.Status, Questions: r.Questions, Attempts: r.Attempts, Best: orNone(r.Best)})
+			Difficulty: r.Difficulty, Status: r.Status, Questions: r.Questions, Attempts: r.Attempts, Best: orNone(r.Best),
+			Lesson: int8Ptr(r.LessonID)})
 	}
 	return out, nil
 }

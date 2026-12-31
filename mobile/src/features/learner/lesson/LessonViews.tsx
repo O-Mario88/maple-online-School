@@ -21,7 +21,7 @@ import { toast } from '@/lib/toast';
 
 import type { ClassPanels } from './ClassQuestions';
 import type { LessonPage, LessonPlay } from './lesson-data';
-import { About, Continue, Facts, Moments, Notes, Panel, Progress, QuickCheck } from './LessonParts';
+import { About, Continue, Exercises, Facts, Moments, Notes, Panel, Progress, QuickCheck } from './LessonParts';
 import { type Jump, useRecording } from './RecordingVideo';
 import { WatchPrompts } from './WatchPrompts';
 
@@ -299,6 +299,7 @@ export function LessonBody({ page, asked }: { page: LessonPage; asked?: ClassPan
       {asked?.now}
       <LessonVideo page={page} at={jump} wide={wide} />
       {asked?.before}
+      {page.exercises && page.exercises.length > 0 ? <Exercises items={page.exercises} /> : null}
       {tabs.length > 1 ? <Tabs items={tabs} active={shown} onChange={onTab} scroll={!wide} label="Lesson sections" /> : null}
       {!wide && shown === 'details' && page.progress.length > 0 ? <Progress items={page.progress} compact /> : null}
       {shown === 'details' ? <Details page={page} wide={wide} /> : null}
@@ -313,7 +314,7 @@ export function LessonBody({ page, asked }: { page: LessonPage; asked?: ClassPan
       {page.next ? <Continue next={page.next} /> : null}
       {page.check ? <QuickCheck check={page.check} mark={page.actions?.mark} /> : null}
       {page.checks?.map((q) => (
-        <QuickCheck key={q.id} check={q} mark={page.actions ? (choice) => page.actions!.mark(choice, q.id) : undefined} />
+        <QuickCheck key={q.id} title="Exercise" check={q} mark={page.actions ? (choice) => page.actions!.mark(choice, q.id) : undefined} />
       ))}
     </>
   );

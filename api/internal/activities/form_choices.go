@@ -30,6 +30,8 @@ type FormClass struct {
 	Learners       int32  `json:"learners"`
 	// ByConstructs says the subject is assessed by constructs, on bases of assessment this form does not hold.
 	ByConstructs bool `json:"by_constructs"`
+	// Exam is the national examination the class leads to, such as UCE; "" where it leads to none.
+	Exam string `json:"exam"`
 }
 
 // NamedID is a record by its id and name.
@@ -117,7 +119,7 @@ func (s *store) formClasses(ctx context.Context, user identity.User) ([]FormClas
 	for _, r := range rows {
 		out = append(out, FormClass{ID: r.ID, Title: r.Title, Stream: r.Stream, ClassLevelID: r.ClassLevelID, Level: r.Level,
 			EducationLevel: r.EducationLevel, Country: r.Country, InstitutionID: r.InstitutionID, Institution: r.Institution,
-			SubjectID: r.SubjectID, Subject: r.Subject, Learners: r.Learners, ByConstructs: r.ByConstructs})
+			SubjectID: r.SubjectID, Subject: r.Subject, Learners: r.Learners, ByConstructs: r.ByConstructs, Exam: r.Exam})
 	}
 	return out, nil
 }

@@ -7,6 +7,7 @@
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ShellContext } from '@/components/ui/screen';
@@ -54,7 +55,13 @@ const mockPush = jest.fn();
 const mockSave = jest.fn();
 
 jest.mock('@/lib/mock', () => ({ mockData: () => null }));
+let mockUploaded: components['schemas']['SchoolPaper'][] = [];
+const mockSaveUploaded = jest.fn();
+const mockLink = jest.fn();
 jest.mock('@/lib/learning/queries', () => ({
+  useSchoolPapers: () => ({ data: mockUploaded, error: null }),
+  useSaveSchoolPaper: () => ({ mutate: mockSaveUploaded }),
+  schoolPaperLink: (id: number) => mockLink(id),
   usePracticePapers: () => mockPapers,
   usePracticeRecord: () => mockRecord,
   useSavePracticePaper: () => ({ mutate: mockSave, isPending: false, error: null }),
@@ -70,6 +77,38 @@ import PastPapersScreen from '@/app/(app)/learn/past-papers';
 const frame = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 const draw = (wrap: (page: ReactNode) => ReactNode = (page) => page) => render(<SafeAreaProvider initialMetrics={frame}>{wrap(<PastPapersScreen />)}</SafeAreaProvider>);
 const desktop = (page: ReactNode) => <ShellContext.Provider value={{ inShell: true, wide: true, contentWidth: 1400 }}>{page}</ShellContext.Provider>;
+
+describe('a paper the learner’s teacher uploaded', () => {
+  beforeEach(() => {
+    mockPush.mockClear();
+    mockPapers = { data: [mockPaper(7, 'UCE', 'Mathematics', 2023)], isPending: false, error: null };
+    mockUploaded = [{ id: 7, kind: 'mock', exam: 'Mock', board: 'School', subject_name: 'Physics', level: 'S4', year: 2025, paper: 'Paper 2', minutes: 90, marks: 80, school: 'Maple Practice School', teacher: 'Tessa Auma', added_at: '2026-12-31T08:00:00Z', file: 'PDF', saved: false }];
+  });
+  afterEach(() => {
+    mockUploaded = [];
+  });
+
+  it('is listed with the rest as its teacher’s, and opens its file instead of the exam simulator', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    mockLink.mockResolvedValue('http://api.test/file?sig=1');
+    await draw();
+    expect(screen.getByText('Mock Physics 2025')).toBeTruthy();
+    expect(screen.getByText('From Tessa Auma')).toBeTruthy();
+    expect(screen.getAllByText('Start Practice')).toHaveLength(1);
+    await fireEvent.press(screen.getByText('Open Paper'));
+    expect(mockLink).toHaveBeenCalledWith(7);
+    expect(open).toHaveBeenCalledWith('http://api.test/file?sig=1');
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('is saved on its own, never as Maple’s paper of the same number', async () => {
+    mockSave.mockClear();
+    await draw();
+    await fireEvent.press(screen.getByLabelText('Save Mock Physics 2025'));
+    expect(mockSaveUploaded.mock.calls[0][0]).toEqual({ id: 7, on: true });
+    expect(mockSave).not.toHaveBeenCalled();
+  });
+});
 
 describe('past papers on a phone', () => {
   beforeEach(() => {

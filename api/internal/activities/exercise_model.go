@@ -74,16 +74,18 @@ type QuestionInput struct {
 
 // ExerciseInput is an exercise as a teacher writes it. SchoolID chooses the school for a teacher at more than one.
 type ExerciseInput struct {
-	Title        string          `json:"title"`
-	Instructions string          `json:"instructions"`
-	ClassLevelID int64           `json:"class_level_id"`
-	SubjectID    int64           `json:"subject_id"`
-	TopicID      int64           `json:"topic_id"`
-	OutcomeID    *int64          `json:"outcome_id"`
-	Difficulty   string          `json:"difficulty"`
-	SchoolID     *int64          `json:"school_id"`
-	Questions    []QuestionInput `json:"questions"`
-	Publish      bool            `json:"publish"`
+	Title        string `json:"title"`
+	Instructions string `json:"instructions"`
+	ClassLevelID int64  `json:"class_level_id"`
+	SubjectID    int64  `json:"subject_id"`
+	TopicID      int64  `json:"topic_id"`
+	OutcomeID    *int64 `json:"outcome_id"`
+	Difficulty   string `json:"difficulty"`
+	SchoolID     *int64 `json:"school_id"`
+	// LessonID is the lesson the exercise follows; without one it is at the end of its topic.
+	LessonID  *int64          `json:"lesson_id"`
+	Questions []QuestionInput `json:"questions"`
+	Publish   bool            `json:"publish"`
 }
 
 // ExerciseQuestion is a stored question with its answer key.

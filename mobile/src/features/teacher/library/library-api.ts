@@ -7,6 +7,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
+import { paperFields, type PaperUpload } from '@/features/teacher/papers/paper-upload';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 
@@ -53,6 +54,8 @@ export interface LibraryUpload {
   thumbnail?: { blob: Blob; name: string } | null;
   folder?: number;
   collection?: number;
+  /** Which past paper it is and whom it is for, for one that goes to learners. */
+  paper?: PaperUpload;
 }
 
 /** The library's calls; each refreshes the page once it is done and throws the API's reason when it fails. */
@@ -87,6 +90,7 @@ export function useLibraryActions() {
       form.append('content_type', u.contentType);
       if (u.folder !== undefined) form.append('folder_id', String(u.folder));
       if (u.collection !== undefined) form.append('collection_id', String(u.collection));
+      if (u.paper) Object.entries(paperFields(u.paper)).forEach(([name, value]) => form.append(name, value));
       form.append('file', u.file.blob, u.file.name);
       if (u.thumbnail) form.append('thumbnail', u.thumbnail.blob, u.thumbnail.name);
       const { data, error } = await api.POST('/api/v1/teacher/library/files/', {

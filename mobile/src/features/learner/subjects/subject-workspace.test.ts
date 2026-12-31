@@ -102,6 +102,7 @@ const PAGE: SubjectPage = {
       questions: 20,
       attempts: 0,
       best: null,
+      lesson: null,
     },
   ],
   activities: [

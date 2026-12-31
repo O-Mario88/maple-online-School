@@ -17,7 +17,7 @@ const lesson: TeacherLesson = {
     { id: 11, question: 'Which is a half?', options: ['1/3', '2/4'], result: null },
     { id: 12, question: 'Which is a quarter?', options: ['2/8', '1/2'], result: { choice: 0, correct: true, note: 'Well done.' } },
   ],
-  activities: [{ key: 'check', done: false }], practice_paper: null, quiz: null,
+  exercises: [], activities: [{ key: 'check', done: false }], practice_paper: null, quiz: null,
 };
 const video = (url: string): TeacherLesson => ({ ...lesson, recording: { url, seconds: 100 } });
 
@@ -30,6 +30,8 @@ describe('a lesson of a teacher’s course', () => {
     const mark = jest.fn().mockResolvedValue({ choice: 1, correct: true, note: 'Right.' });
     await render(<LessonBody page={teacherLessonPage(lesson, { mark } as unknown as LessonActions)} />);
     expect(screen.getByText('Well done.')).toBeTruthy();
+    expect(screen.getAllByText('Exercise')).toHaveLength(2);
+    expect(screen.queryByText('Quick Check')).toBeNull();
     await fireEvent.press(screen.getByText('2/4'));
     expect(mark).toHaveBeenCalledWith(1, 11);
     expect(await screen.findByText('Right.')).toBeTruthy();

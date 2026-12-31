@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 
-import type { ExerciseInput, ExerciseRow, StaffExercise } from './exercise-form';
+import type { ExerciseInput, ExercisePlaces, ExerciseRow, StaffExercise } from './exercise-form';
 
 type ApiError = components['schemas']['Error'] | undefined;
 
@@ -41,12 +41,25 @@ export function useStaffExercise(id: number | null) {
   });
 }
 
+/** Where an exercise of a class and subject can go, and which of those places have one. */
+export function useExercisePlaces(classLevel: number | null, subject: number | null) {
+  return useQuery({
+    queryKey: [...KEY, 'places', classLevel, subject],
+    enabled: classLevel !== null && subject !== null,
+    queryFn: async (): Promise<ExercisePlaces> => {
+      const { data, error } = await api.GET('/api/v1/activities/exercises/places/', { params: { query: { class_level_id: classLevel ?? 0, subject_id: subject ?? 0 } } });
+      if (error || !data) fail(error, 'Could not load the lessons and sub-topics.');
+      return data;
+    },
+  });
+}
+
 /** Writing a new exercise, rewriting one nobody has tried, and archiving it. */
 export function useExerciseWriting() {
   const client = useQueryClient();
   const settle = (e: StaffExercise) => {
     client.setQueryData([...KEY, 'one', e.id], e);
-    return client.invalidateQueries({ queryKey: [...KEY, 'list'] });
+    return Promise.all(['list', 'places'].map((part) => client.invalidateQueries({ queryKey: [...KEY, part] })));
   };
   const save = useMutation({
     mutationFn: async ({ id, body }: { id: number | null; body: ExerciseInput }): Promise<StaffExercise> => {

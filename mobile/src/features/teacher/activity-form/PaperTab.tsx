@@ -1,19 +1,43 @@
 /** The Details tab of a past paper: whom it is for, which paper, how they take it, and when it is open. */
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Tap } from '@/components/ui';
+import { Button, Tap } from '@/components/ui';
 import { ControlHeight, Maple, Radii, Space } from '@/constants/maple';
 import { ui } from '@/features/learner/activity/page-style';
 import { TextBox } from '@/features/learner/activity/parts';
 import { SelectBox } from '@/features/teacher/marking/marking-parts';
+import { placeOf } from '@/features/teacher/papers/paper-upload';
+import { UploadPaper } from '@/features/teacher/papers/UploadPaper';
 import { MomentBox } from '@/features/teacher/squads/MomentBox';
 import { schoolDay } from '@/lib/format/dates';
 
+import { classOf } from './form-live';
 import { FormCard, Half, Pair } from './form-parts';
 import { openProblem, openWords, paperChoices, paperOf, type PaperPart, waysToTake } from './paper-page';
 import type { FormState } from './useActivityForm';
+
+/** A paper of the teacher's own, which learners read on their Past Papers page. */
+function OwnPaper({ classes, chosen }: { classes: NonNullable<PaperPart['classes']>; chosen: FormState['draft'] }) {
+  const [open, setOpen] = useState(false);
+  const here = classOf(classes, chosen);
+  const place = here ? placeOf(here, classes) : undefined;
+  return (
+    <View style={[ui.card, styles.paper]}>
+      <Text style={ui.title} accessibilityRole="header">
+        A paper of your own
+      </Text>
+      <Text style={ui.text}>Upload a past question paper and it goes on your learners’ Past Papers page to read. Questions you type yourself are an exercise.</Text>
+      <View style={styles.buttons}>
+        <Button label="Upload a past paper" icon="upload" variant="secondary" compact onPress={() => setOpen(true)} />
+        <Button label="Type an exercise" icon="edit" variant="tertiary" compact onPress={() => router.push('/teach/assignments/new?type=exercise')} />
+      </View>
+      {open ? <UploadPaper classes={classes} place={place} onClose={() => setOpen(false)} /> : null}
+    </View>
+  );
+}
 
 /** One box for both times; it opens a box for each under itself. */
 function OpenBox({ part }: { part: PaperPart }) {
@@ -82,12 +106,14 @@ export function PaperTab({ s, part }: { s: FormState; part: PaperPart }) {
         </Pair>
         <Text style={ui.quiet}>Answers and the marking guide open after the paper closes. Written answers come to you to mark.</Text>
       </View>
+      {part.classes ? <OwnPaper classes={part.classes} chosen={draft} /> : null}
     </>
   );
 }
 
 const styles = StyleSheet.create({
   paper: { gap: Space.md, borderColor: Maple.navy },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm },
   box: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, minHeight: ControlHeight.touch, paddingHorizontal: Space.sm, paddingVertical: Space.xs, borderRadius: Radii.controlLarge, borderWidth: 1, borderColor: Maple.borderStrong, backgroundColor: Maple.surface },
   words: { flex: 1, color: Maple.navy },
   wrong: { color: Maple.errorText },

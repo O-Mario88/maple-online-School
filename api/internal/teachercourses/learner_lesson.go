@@ -102,6 +102,7 @@ type learnerLesson struct {
 	Next       *learnerNext      `json:"next"`
 	Check      *struct{}         `json:"check"`
 	Checks     []learnerCheck    `json:"checks"`
+	Exercises  []struct{}        `json:"exercises"`
 	Activities []learnerActivity `json:"activities"`
 	Paper      *int64            `json:"practice_paper"`
 	Quiz       *int64            `json:"quiz"`
@@ -172,7 +173,7 @@ func (h *Handler) learnerLesson(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) lessonPage(ctx context.Context, tx pgx.Tx, course, lesson int64, who viewer) (learnerLesson, error) {
 	out := learnerLesson{ID: lesson, Course: course, Preview: who.preview, Objectives: []string{}, Chapters: []learnerChapter{}, Transcript: []struct{}{},
-		Prompts: []struct{}{}, Notes: []string{}, Checks: []learnerCheck{}, Activities: []learnerActivity{}}
+		Prompts: []struct{}{}, Notes: []string{}, Checks: []learnerCheck{}, Exercises: []struct{}{}, Activities: []learnerActivity{}}
 	list, err := lessonFacts(ctx, tx, course, who.id)
 	if err != nil {
 		return out, err

@@ -24,6 +24,8 @@ type ExerciseSummary struct {
 	Questions  int64  `json:"questions"`
 	Attempts   int64  `json:"attempts"`
 	Best       *int   `json:"best"`
+	// Lesson is the lesson it was placed after; null at the end of its topic.
+	Lesson *int64 `json:"lesson"`
 	// Origin is who made it, Maple or the learner's school; the pages don't say it.
 	Origin string `json:"-"`
 }
@@ -71,6 +73,8 @@ type Exercise struct {
 	Tried        bool               `json:"tried"`
 	UpdatedAt    time.Time          `json:"updated_at"`
 	PublishedAt  *time.Time         `json:"published_at"`
+	LessonID     *int64             `json:"lesson_id"`
+	LessonTitle  string             `json:"lesson_title"`
 	Questions    []ExerciseQuestion `json:"questions"`
 }
 

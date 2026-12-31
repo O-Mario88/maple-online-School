@@ -22,6 +22,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/workattach"
 	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
@@ -61,7 +62,8 @@ func FileType(name string, data []byte) string {
 }
 
 // upload adds a file (form fields title, content_type, optional folder_id or collection_id and
-// thumbnail) to the teacher's library.
+// thumbnail) to the teacher's library. A past paper that names its class (schoolpapers.Read) also goes to the Past Papers
+// page of that class level's learners.
 func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 	v, ok := h.teacher(w, r)
 	if !ok {
@@ -87,6 +89,10 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 	case "video/mp4":
 		contentType = "video"
 	}
+	paper, err := schoolpapers.Read(r, contentType, mime, time.Now().In(kampala))
+	if refused(w, err) {
+		return
+	}
 	ctx := r.Context()
 	dest, ok := h.destination(ctx, w, v, r.FormValue("folder_id"), r.FormValue("collection_id"))
 	if !ok {
@@ -105,10 +111,12 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	stored := storedFile{name: clip(filepath.Base(name), maxFileName), mime: mime, data: data, key: key, thumb: thumbKey}
-	id, err := h.saveUpload(ctx, v, title, contentType, stored, dest)
+	id, err := h.saveUpload(ctx, v, title, contentType, stored, dest, paper)
 	if err != nil {
 		_ = h.files.Blobs.Delete(ctx, key)
-		failed(w, "save upload", err)
+		if !refused(w, err) {
+			failed(w, "save upload", err)
+		}
 		return
 	}
 	files, err := h.fileRows(ctx, `i.id = $2::uuid`, v.id, id)
@@ -117,6 +125,20 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusCreated, files[0])
+}
+
+// refused writes why an upload can't be the past paper it says it is, if that is what the error is.
+func refused(w http.ResponseWriter, err error) bool {
+	var why schoolpapers.Refusal
+	if !errors.As(err, &why) {
+		return false
+	}
+	code := "invalid"
+	if why.Status == http.StatusConflict {
+		code = "conflict"
+	}
+	httpx.WriteError(w, why.Status, code, why.Says)
+	return true
 }
 
 // readUpload reads the form a file is sent in, writing the refusal when it can't.
@@ -244,8 +266,9 @@ type storedFile struct {
 	data                   []byte
 }
 
-// saveUpload records the upload as a private library item with its file, in its folder or collection.
-func (h *Handler) saveUpload(ctx context.Context, v viewer, title, contentType string, f storedFile, dest destination) (string, error) {
+// saveUpload records the upload as a private library item with its file, in its folder or collection, and, where it is a
+// past paper for a class, on that class level's Past Papers page.
+func (h *Handler) saveUpload(ctx context.Context, v viewer, title, contentType string, f storedFile, dest destination, paper *schoolpapers.Input) (string, error) {
 	var id string
 	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
 		title, err := freeTitle(ctx, tx, v.id, title)
@@ -255,6 +278,13 @@ func (h *Handler) saveUpload(ctx context.Context, v viewer, title, contentType s
 		subject, level, err := placeOf(ctx, tx, v, dest)
 		if err != nil {
 			return err
+		}
+		var at schoolpapers.Place
+		if paper != nil {
+			if at, err = schoolpapers.PlaceOf(ctx, tx, v.id, *paper); err != nil {
+				return err
+			}
+			subject, level = pgtype.Int8{Int64: at.Subject, Valid: true}, pgtype.Int8{Int64: at.Level, Valid: true}
 		}
 		item, err := dbgen.New(tx).CreateLibraryItem(ctx, dbgen.CreateLibraryItemParams{
 			SubjectID: subject, ClassLevelID: level, Title: title, ContentType: contentType, OwnerType: "teacher", VisibilityScope: "private",
@@ -271,6 +301,11 @@ func (h *Handler) saveUpload(ctx context.Context, v viewer, title, contentType s
 		if _, err := tx.Exec(ctx, `INSERT INTO library_files (item_id, content_type, size_bytes, sha256, storage_key, uploaded_by, file_name)
 			VALUES ($1::uuid, $2, $3, $4, $5, $6, $7)`, id, f.mime, len(f.data), hex.EncodeToString(sum[:]), f.key, v.id, f.name); err != nil {
 			return fmt.Errorf("save file: %w", err)
+		}
+		if paper != nil {
+			if err := schoolpapers.Add(ctx, tx, v.id, id, *paper, at); err != nil {
+				return err
+			}
 		}
 		switch {
 		case dest.folder != nil:
