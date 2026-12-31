@@ -824,6 +824,9 @@ func run() error {
 		return err
 	}
 	fmt.Println("Brought forward the homepage's, about page's and Explore's figures from before the records.")
+	if err := joinedBeforeTheWork(ctx, pool); err != nil {
+		return err
+	}
 	if err := checkClassMembers(ctx, pool); err != nil {
 		return err
 	}

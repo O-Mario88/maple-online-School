@@ -433,7 +433,8 @@ WITH learners AS (
     JOIN institutions_institutionmembership cm ON cm.user_id = a.created_by_id AND cm.institution_id = $2 AND cm.status = 'active'
     WHERE gr.graded_at > $1::timestamptz - interval '42 days' AND gr.graded_at <= $1::timestamptz
 ), due AS (
-    -- Work set by the learner's own class teachers at the school.
+    -- Work set for a class the learner is in, directly or through one of its class spaces. A learner who joined after
+    -- the due day missed nothing.
     SELECT DISTINCT l.student_id, a.id AS assessment_id, a.due_at,
            (SELECT min(s.submitted_at) FROM assessments_submission s
             WHERE s.assessment_id = a.id AND s.student_id = l.student_id AND s.status IN ('submitted', 'graded', 'returned')) AS submitted_at,
@@ -442,8 +443,10 @@ WITH learners AS (
     FROM learners l
     JOIN classes_classenrollment e ON e.student_id = l.student_id AND e.status = 'active'
     JOIN classes_class c ON c.id = e.enrolled_class_id AND c.institution_id = $2
-    JOIN assessments_assessment a ON a.created_by_id = c.teacher_id
+    JOIN assessments_assessment a ON EXISTS (SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces sp ON sp.id = t.space_id
+                                             WHERE t.assessment_id = a.id AND COALESCE(t.class_id, sp.class_id) = c.id)
     WHERE a.is_published AND a.due_at > $1::timestamptz - interval '28 days' AND a.due_at <= $1::timestamptz
+      AND (a.due_at >= e.enrolled_at OR EXISTS (SELECT 1 FROM assessments_submission s WHERE s.assessment_id = a.id AND s.student_id = l.student_id))
 ), register AS (
     SELECT r.student_id, r.status
     FROM attendance_dailyregister r
@@ -491,7 +494,7 @@ type RiskMetricsRow struct {
 
 // What each active learner at a school has done recently, as of sqlc.arg(as_of): graded work set by the
 // school's staff in the last 14 days and in the four weeks before, the daily register over 14 days, work
-// from their class teachers due in the last 28 days (missing or late), and their latest topic-tagged marks,
+// set for their classes and due in the last 28 days (missing or late), and their latest topic-tagged marks,
 // newest first. Marks are percentages.
 func (q *Queries) RiskMetrics(ctx context.Context, arg RiskMetricsParams) ([]RiskMetricsRow, error) {
 	rows, err := q.db.Query(ctx, riskMetrics, arg.AsOf, arg.School)

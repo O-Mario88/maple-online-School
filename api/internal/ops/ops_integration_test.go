@@ -27,7 +27,7 @@ type school struct {
 	tutors                           *tutoring.PostgresStore
 	id, other                        int64
 	head, teacher, otherHead, parent int64
-	struggling, steady               int64
+	struggling, steady, class        int64
 }
 
 func newSchool(t *testing.T) school {
@@ -48,6 +48,9 @@ func newSchool(t *testing.T) school {
 	class := w.Class(s.id, s.teacher)
 	w.Enrol(class, s.struggling)
 	w.Enrol(class, s.steady)
+	w.Joined(class, s.struggling, time.Now().AddDate(0, -2, 0))
+	w.Joined(class, s.steady, time.Now().AddDate(0, -2, 0))
+	s.class = class
 	return s
 }
 
@@ -78,6 +81,7 @@ func (s school) recentWork(t *testing.T, now time.Time) {
 		now.AddDate(0, 0, -7), now.AddDate(0, 0, -3), s.teacher).Scan(&work); err != nil {
 		t.Fatal(err)
 	}
+	s.exec(t, `INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, work, s.class)
 	s.exec(t, `INSERT INTO assessments_submission (status, submitted_at, answers_data, total_score, assessment_id, student_id)
 		VALUES ('submitted', $1, '{}', NULL, $2, $3)`, now.AddDate(0, 0, -4), work, s.steady)
 }
@@ -116,6 +120,33 @@ func TestStudentsNeverReachTheOperationalLayer(t *testing.T) {
 	}
 	if code, _ := s.w.Call(0, http.MethodGet, riskURL, nil); code != http.StatusUnauthorized {
 		t.Errorf("nobody signed in: want 401, got %d", code)
+	}
+}
+
+// Work the teacher set another class, or that was due before a learner joined, is not work they are missing
+// (acceptance retest, 31 Dec 2026).
+func TestOnlyWorkSetForTheLearnerCountsAsMissing(t *testing.T) {
+	s := newSchool(t)
+	now := time.Now()
+	s.recentWork(t, now)
+	newcomer := s.w.Person("student", "student", s.id)
+	s.w.Enrol(s.class, newcomer)
+	elsewhere := s.w.Class(s.id, s.teacher)
+	var work int64
+	if err := s.w.Pool.QueryRow(t.Context(), `INSERT INTO assessments_assessment (type, source, max_score, created_at, instructions, is_published, title, due_at, created_by_id)
+		VALUES ('assignment', 'teacher', 100, $1, '', true, 'Another class''s work', $1, $2) RETURNING id`, now.AddDate(0, 0, -2), s.teacher).Scan(&work); err != nil {
+		t.Fatal(err)
+	}
+	s.exec(t, `INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, work, elsewhere)
+	if _, err := s.store.SweepSchool(t.Context(), s.id, now); err != nil {
+		t.Fatal(err)
+	}
+	want := map[float64]float64{float64(s.struggling): 1, float64(s.steady): 0, float64(newcomer): 0}
+	for _, row := range s.list(t, s.head, "low") {
+		id := row["student"].(map[string]any)["id"].(float64)
+		if missing := row["drivers"].(map[string]any)["submissions"].(map[string]any)["missing"]; missing != want[id] {
+			t.Errorf("missing work, want %v: %v", want[id], row)
+		}
 	}
 }
 

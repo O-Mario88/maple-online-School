@@ -84,7 +84,7 @@ func Place(ctx context.Context, tx pgx.Tx, school, learner, stream int64, subjec
 		return nil
 	}
 	return inbox.Notify(ctx, dbgen.New(tx), learner, inbox.Note{Kind: "class_joined", Title: "You are in " + to.Name,
-		Body: "Your school has put you in this class. Its work, timetable and squads are open to you now.", Link: "/learn"})
+		Body: "Your school has put you in this class. Its work, timetable and squads are open to you now.", Link: "/learn/subjects"})
 }
 
 // move leaves the learner in exactly the classes named, out of every stream of the school and its subject classes.

@@ -18,10 +18,19 @@ SELECT u.id AS student_id, u.full_name,
        (SELECT count(*) FROM attendance_dailyregister r
         WHERE r.student_id = u.id AND r.institution_id = $1::bigint AND r.record_date >= $2::date
           AND r.status IN ('present', 'late'))::int AS days_attended,
+       -- Only work set for a class the learner is in, directly or through one of its class spaces, and already due: work
+       -- not due yet, or with no due day, can't be late, and a learner who joined after the due day missed nothing.
        (SELECT count(*) FROM assessments_assessment a
-        WHERE a.created_by_id = $3::bigint AND a.is_published)::int AS work_set,
+        WHERE a.created_by_id = $3::bigint AND a.is_published AND a.due_at < $4::timestamptz
+          AND EXISTS (SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces sp ON sp.id = t.space_id
+                      JOIN classes_classenrollment mine ON mine.enrolled_class_id = COALESCE(t.class_id, sp.class_id)
+                      WHERE t.assessment_id = a.id AND mine.student_id = u.id AND mine.status = 'active'
+                        AND (a.due_at >= mine.enrolled_at OR EXISTS (SELECT 1 FROM assessments_submission s WHERE s.assessment_id = a.id AND s.student_id = u.id))))::int AS work_set,
        (SELECT count(*) FROM assessments_submission s JOIN assessments_assessment a ON a.id = s.assessment_id
-        WHERE s.student_id = u.id AND a.created_by_id = $3::bigint AND a.is_published)::int AS work_done,
+        WHERE s.student_id = u.id AND a.created_by_id = $3::bigint AND a.is_published AND a.due_at < $4::timestamptz
+          AND EXISTS (SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces sp ON sp.id = t.space_id
+                      JOIN classes_classenrollment mine ON mine.enrolled_class_id = COALESCE(t.class_id, sp.class_id)
+                      WHERE t.assessment_id = a.id AND mine.student_id = u.id AND mine.status = 'active'))::int AS work_done,
        -- -1 when nothing has been marked yet.
        COALESCE((SELECT sum(g.score) / NULLIF(sum(a.max_score), 0) FROM grading_graderecord g
         JOIN assessments_submission s ON s.id = g.submission_id JOIN assessments_assessment a ON a.id = s.assessment_id
@@ -29,7 +38,7 @@ SELECT u.id AS student_id, u.full_name,
        (SELECT max(i.created_at) FROM insight_interventions i WHERE i.student_id = u.id)::timestamptz AS last_intervention_at
 FROM classes_classenrollment e
 JOIN accounts_user u ON u.id = e.student_id
-WHERE e.enrolled_class_id = $4::bigint AND e.status = 'active'
+WHERE e.enrolled_class_id = $5::bigint AND e.status = 'active'
 ORDER BY u.full_name
 `
 
@@ -37,6 +46,7 @@ type ClassLearnerSignalsParams struct {
 	SchoolID  int64
 	Since     pgtype.Date
 	TeacherID int64
+	DueBefore pgtype.Timestamptz
 	ClassID   int64
 }
 
@@ -52,13 +62,14 @@ type ClassLearnerSignalsRow struct {
 }
 
 // For each active learner: days marked and attended at the class's school
-// since a date, the class teacher's published work set and handed in, the
+// since a date, the class teacher's published work due from them and handed in, the
 // share of marks earned on marked work, and when someone last intervened.
 func (q *Queries) ClassLearnerSignals(ctx context.Context, arg ClassLearnerSignalsParams) ([]ClassLearnerSignalsRow, error) {
 	rows, err := q.db.Query(ctx, classLearnerSignals,
 		arg.SchoolID,
 		arg.Since,
 		arg.TeacherID,
+		arg.DueBefore,
 		arg.ClassID,
 	)
 	if err != nil {

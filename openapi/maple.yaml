@@ -30788,8 +30788,8 @@ components:
         reasons: { type: array, items: { type: string } }
         days_marked: { type: integer }
         days_attended: { type: integer }
-        work_set: { type: integer }
-        work_done: { type: integer }
+        work_set: { type: integer, description: Work the class teacher set for a class the learner is in that is already due }
+        work_done: { type: integer, description: How much of it was handed in }
         average_pct: { type: number, nullable: true }
         last_intervention_at: { type: string, format: date-time, nullable: true }
     Intervention:

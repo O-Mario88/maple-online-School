@@ -74627,7 +74627,9 @@ export interface components {
             reasons: string[];
             days_marked: number;
             days_attended: number;
+            /** @description Work the class teacher set for a class the learner is in that is already due */
             work_set: number;
+            /** @description How much of it was handed in */
             work_done: number;
             average_pct: number | null;
             /** Format: date-time */

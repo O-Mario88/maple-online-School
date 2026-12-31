@@ -277,8 +277,7 @@ func post(ctx context.Context, q *dbgen.Queries, threadID, author int64, authorN
 		Body: preview(body), Link: threadLink(threadID),
 	}
 	if t.Kind == directKind {
-		note.Title = authorName + " wrote to you on Maple"
-		return notifyDirect(ctx, q, t, author, note)
+		return notifyDirect(ctx, q, t, author, authorName, note)
 	}
 	if author == t.StaffID {
 		return inbox.NotifyParents(ctx, q, t.StudentID, note)

@@ -363,7 +363,7 @@ func leadsOf(ctx context.Context, tx pgx.Tx, school, without int64) ([]int64, er
 func tellLeads(ctx context.Context, tx pgx.Tx, leads []int64, body string) error {
 	for _, lead := range leads {
 		if err := inbox.Notify(ctx, dbgen.New(tx), lead, inbox.Note{Kind: "squad_escalated", Title: "A study squad case needs your decision",
-			Body: body, Link: "/admin"}); err != nil {
+			Body: body, Link: "/teach/squads?tab=moderation"}); err != nil {
 			return err
 		}
 	}

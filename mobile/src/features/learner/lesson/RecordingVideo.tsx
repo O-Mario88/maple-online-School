@@ -5,7 +5,7 @@
  */
 import { useEventListener } from 'expo';
 import { useVideoPlayer, type VideoPlayer, VideoView } from 'expo-video';
-import { type ReactElement, useEffect, useRef, useState } from 'react';
+import { type ReactElement, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import type { usePlayback } from '@/features/learner/exam/Walkthrough';
@@ -68,9 +68,14 @@ export function useRecording({ url, total, start, jump, keep, playNow = false }:
   useEffect(() => {
     keeper.current = keep;
   }, [keep]);
+  // On the web a video plays and moves only once it is on the page, which it is after the press that starts it.
+  const begin = useEffectEvent(() => {
+    apply(player, { currentTime: pos >= total ? 0 : pos });
+    player.play();
+  });
   useEffect(() => {
-    if (playNow) player.play();
-  }, [playNow, player]);
+    if (started) begin();
+  }, [started]);
   useEffect(() => {
     if (!jump) return;
     apply(player, { currentTime: jump.to });
@@ -107,7 +112,10 @@ export function useRecording({ url, total, start, jump, keep, playNow = false }:
     started,
     muted,
     toggle: () => {
-      setStarted(true);
+      if (!started) {
+        setStarted(true);
+        return;
+      }
       if (running) {
         player.pause();
         return;

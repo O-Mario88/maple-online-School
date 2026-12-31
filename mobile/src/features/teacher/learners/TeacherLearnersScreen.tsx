@@ -1190,7 +1190,7 @@ function TeacherLearnersBoard({
                       <View style={styles.drawerMetaRow}>
                         <Type role="meta">
                           {vm.activeCohort.term} ·{' '}
-                          {selectedStudent.overall === null ? 'No scores yet' : `${selectedStudent.overall}% Overall`}
+                          {selectedStudent.overall === null ? 'No overall score yet' : `${selectedStudent.overall}% Overall`}
                         </Type>
                         <Badge
                           label={statusLabel(selectedStudent.status)}

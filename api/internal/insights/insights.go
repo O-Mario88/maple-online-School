@@ -121,7 +121,8 @@ func (s *PostgresStore) Class(ctx context.Context, viewer, classID int64, now ti
 	}
 	rows, err := q.ClassLearnerSignals(ctx, dbgen.ClassLearnerSignalsParams{
 		SchoolID: c.InstitutionID, TeacherID: c.TeacherID, ClassID: c.ID,
-		Since: pgtype.Date{Time: now.AddDate(0, 0, -lookbackDays), Valid: true},
+		Since:     pgtype.Date{Time: now.AddDate(0, 0, -lookbackDays), Valid: true},
+		DueBefore: pgtype.Timestamptz{Time: now, Valid: true},
 	})
 	if err != nil {
 		return ClassInsight{}, fmt.Errorf("learner signals: %w", err)

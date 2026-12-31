@@ -50,7 +50,7 @@ func TellModerators(ctx context.Context, tx pgx.Tx, squad int64, title, body str
 		return 0, fmt.Errorf("find the squad's moderators: %w", err)
 	}
 	for _, person := range people {
-		if err := inbox.Notify(ctx, dbgen.New(tx), person, inbox.Note{Kind: "squad_report", Title: title, Body: body, Link: "/teach"}); err != nil {
+		if err := inbox.Notify(ctx, dbgen.New(tx), person, inbox.Note{Kind: "squad_report", Title: title, Body: body, Link: "/teach/squads?tab=moderation"}); err != nil {
 			return 0, err
 		}
 	}

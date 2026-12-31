@@ -479,7 +479,7 @@ func (s *PostgresStore) bookedAtTime(ctx context.Context, q *dbgen.Queries, b db
 	if b.Kind == kindGroup {
 		what = "a group class seat"
 	}
-	if err := inbox.Notify(ctx, q, b.TutorID, inbox.Note{Kind: "tutoring", Title: "Tutoring booked: " + b.Subject, Link: "/teach",
+	if err := inbox.Notify(ctx, q, b.TutorID, inbox.Note{Kind: "tutoring", Title: "Tutoring booked: " + b.Subject, Link: "/teach-live",
 		Body: fmt.Sprintf("%s booked %s with you on %s.", out.LearnerName, what, when)}); err != nil {
 		return err
 	}

@@ -147,7 +147,7 @@ func directAccess(ctx context.Context, q *dbgen.Queries, viewer int64, t dbgen.G
 }
 
 // notifyDirect tells everyone in a direct conversation but the author about a new message.
-func notifyDirect(ctx context.Context, q *dbgen.Queries, t dbgen.GetThreadRow, author int64, note inbox.Note) error {
+func notifyDirect(ctx context.Context, q *dbgen.Queries, t dbgen.GetThreadRow, author int64, authorName string, note inbox.Note) error {
 	parents, err := q.LinkedParents(ctx, t.StudentID)
 	if err != nil {
 		return fmt.Errorf("parents: %w", err)
@@ -165,11 +165,26 @@ func notifyDirect(ctx context.Context, q *dbgen.Queries, t dbgen.GetThreadRow, a
 				continue
 			}
 		}
-		if err := inbox.Notify(ctx, q, who, note); err != nil {
+		told := note
+		told.Title = directTitle(t, author, who, authorName)
+		if err := inbox.Notify(ctx, q, who, told); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// directTitle says who wrote, and to whom: a parent reads their child's conversation, so what is written there was not
+// written to them, and what a parent writes is for the teacher.
+func directTitle(t dbgen.GetThreadRow, author, reader int64, authorName string) string {
+	switch {
+	case reader == t.StaffID, reader == t.StudentID && author == t.StaffID:
+		return authorName + " wrote to you on Maple"
+	case reader == t.StudentID:
+		return authorName + " wrote to " + t.StaffName + " on Maple"
+	default:
+		return authorName + " wrote in " + t.StudentName + "’s messages on Maple"
+	}
 }
 
 func (h *Handler) writePage(w http.ResponseWriter, r *http.Request) {

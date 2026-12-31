@@ -179,6 +179,11 @@ func (w *World) Enrol(class, student int64) {
 	w.exec(`INSERT INTO classes_classenrollment (enrolled_class_id, student_id, status, enrolled_at) VALUES ($1, $2, 'active', now())`, class, student)
 }
 
+// Joined moves the day a learner joined a class (Enrol puts them in it now).
+func (w *World) Joined(class, student int64, at time.Time) {
+	w.exec(`UPDATE classes_classenrollment SET enrolled_at = $3 WHERE enrolled_class_id = $1 AND student_id = $2`, class, student, at)
+}
+
 // ClassLevel returns a class level Maple teaches (Django's curriculum seed provides them; P4 to S6 are offered).
 func (w *World) ClassLevel() int64 {
 	return w.scalar(`SELECT id FROM curriculum_classlevel WHERE offered ORDER BY id LIMIT 1`)

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -35,6 +36,8 @@ func newClassroom(t *testing.T) classroom {
 	c.term = w.Term(c.school)
 	w.Enrol(c.class, c.student)
 	w.Enrol(c.class, c.strong)
+	w.Joined(c.class, c.student, time.Now().AddDate(0, -1, 0))
+	w.Joined(c.class, c.strong, time.Now().AddDate(0, -1, 0))
 
 	ctx := context.Background()
 	mark := func(student int64, daysAgo int, status string) {
@@ -65,7 +68,65 @@ func newClassroom(t *testing.T) classroom {
 	if _, err := w.Pool.Exec(ctx, `INSERT INTO grading_graderecord (submission_id, score, graded_at) VALUES ($1, 18, now())`, submission); err != nil {
 		t.Fatal(err)
 	}
+	c.set(t, assessment, c.class, -1)
 	return c
+}
+
+// set gives a published assignment to a class, due so many days from now.
+func (c classroom) set(t *testing.T, assessment, class int64, inDays int) {
+	t.Helper()
+	if _, err := c.w.Pool.Exec(context.Background(), `UPDATE assessments_assessment SET due_at = now() + make_interval(days => $2) WHERE id = $1`, assessment, inDays); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.w.Pool.Exec(context.Background(), `INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, assessment, class); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Work still to come, or set for another class, is not work a learner failed to hand in (acceptance retest, 31 Dec 2026).
+func TestOnlyWorkThatIsDueForTheClassIsMissing(t *testing.T) {
+	c := newClassroom(t)
+	other := c.w.Class(c.school, c.teacher)
+	for i, to := range []struct {
+		class  int64
+		inDays int
+	}{{c.class, 2}, {c.class, 5}, {other, -2}, {other, -3}} {
+		var id int64
+		if err := c.w.Pool.QueryRow(t.Context(), `INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published, created_by_id, created_at)
+			VALUES ($1, '', 'homework', 'teacher', 20, true, $2, now()) RETURNING id`, "Later "+strconv.Itoa(i), c.teacher).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		c.set(t, id, to.class, to.inDays)
+	}
+	_, body := c.w.Call(c.teacher, http.MethodGet, c.learnersURL(), nil)
+	for _, l := range body["learners"].([]any) {
+		row := l.(map[string]any)
+		if row["work_set"] != float64(1) {
+			t.Errorf("work set and due: %v", row)
+		}
+		if row["student"].(map[string]any)["id"] == float64(c.strong) && row["level"] != LevelOK {
+			t.Errorf("the learner who handed in all that was due: %v", row)
+		}
+	}
+}
+
+// A learner who joins today has missed nothing that was due before (acceptance retest, 31 Dec 2026).
+func TestWorkDueBeforeALearnerJoinedIsNotMissing(t *testing.T) {
+	c := newClassroom(t)
+	newcomer := c.w.Person("student", "student", c.school)
+	c.w.Enrol(c.class, newcomer)
+	c.w.Joined(c.class, c.strong, time.Now()) // moved in today, having handed the work in already
+	_, body := c.w.Call(c.teacher, http.MethodGet, c.learnersURL(), nil)
+	for _, l := range body["learners"].([]any) {
+		row := l.(map[string]any)
+		want := map[float64]float64{float64(newcomer): 0, float64(c.strong): 1, float64(c.student): 1}[row["student"].(map[string]any)["id"].(float64)]
+		if row["work_set"] != want {
+			t.Errorf("work set, want %v: %v", want, row)
+		}
+		if row["student"].(map[string]any)["id"] == float64(newcomer) && row["level"] != LevelOK {
+			t.Errorf("the newcomer has nothing missing: %v", row)
+		}
+	}
 }
 
 func (c classroom) learnersURL() string {

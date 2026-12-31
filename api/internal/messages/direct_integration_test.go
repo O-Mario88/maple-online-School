@@ -90,11 +90,29 @@ func TestALearnerMessagesATeacherFromTheirPage(t *testing.T) {
 	if w.Notes(learner, "message") != 1 || w.Notes(pending, "message") != 2 {
 		t.Error("the teacher's reply reaches the learner and the parent")
 	}
+	// The parent reads their child's conversation, so the notice doesn't say it was written to them.
+	named := func(who int64) (name string) {
+		if err := w.Pool.QueryRow(t.Context(), `SELECT full_name FROM accounts_user WHERE id = $1`, who).Scan(&name); err != nil {
+			t.Fatal(err)
+		}
+		return name
+	}
+	told := func(who int64, want string) {
+		t.Helper()
+		var got string
+		if err := w.Pool.QueryRow(t.Context(), `SELECT title FROM inbox_notifications WHERE user_id = $1 AND kind = 'message' ORDER BY id DESC LIMIT 1`, who).Scan(&got); err != nil || got != want {
+			t.Errorf("told %q, want %q (%v)", got, want, err)
+		}
+	}
+	told(learner, named(teacher)+" wrote to you on Maple")
+	told(pending, named(teacher)+" wrote in "+named(learner)+"’s messages on Maple")
 
 	code, again := w.Call(pending, http.MethodPost, page, map[string]any{"body": "Thank you, we will book on Saturday."})
 	if code != http.StatusCreated || testkit.ID(again) != id {
 		t.Fatalf("the parent writes into the same conversation about their child: %d %v", code, again)
 	}
+	told(teacher, named(pending)+" wrote to you on Maple")
+	told(learner, named(pending)+" wrote to "+named(teacher)+" on Maple")
 	_, th := w.Call(learner, http.MethodGet, thread, nil)
 	if len(th["messages"].([]any)) != 3 {
 		t.Errorf("the learner sees everything said: %v", th)
