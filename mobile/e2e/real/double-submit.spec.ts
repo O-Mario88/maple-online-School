@@ -85,7 +85,7 @@ const FORMS: readonly Form[] = [
     name: 'lesson',
     post: /^\/api\/v1\/lessons\/lesson\/$/,
     fill: async (page, marker) => {
-      await page.goto('/learn/live');
+      await page.goto('/teach-live');
       await settle(page);
       await textbox(page, 'Title').fill(marker);
       await textbox(page, 'Date (YYYY-MM-DD)').fill(tomorrow());
