@@ -2,9 +2,12 @@ package site
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -145,17 +148,21 @@ func TestTheSignInPanelsFiguresAreCountedFromTheDatabase(t *testing.T) {
 	ctx := context.Background()
 	t.Cleanup(func() { _, _ = w.Pool.Exec(context.Background(), `DELETE FROM past_papers WHERE board = 'test-reach'`) })
 
-	before := reach(t, w)
-	want := map[string]float64{
-		"learners":  count(t, w, `SELECT count(*) FROM accounts_user WHERE role = 'student' AND is_active`),
-		"schools":   count(t, w, `SELECT count(*) FROM institutions_institution WHERE is_active AND verified_at IS NOT NULL`),
-		"resources": count(t, w, `SELECT (SELECT count(*) FROM resources_contentitem WHERE publication_status = 'published' AND moderation_status = 'approved') + (SELECT count(*) FROM past_papers WHERE published)`),
+	figures := map[string]string{
+		"learners":  `SELECT count(*) FROM accounts_user WHERE role = 'student' AND is_active`,
+		"schools":   `SELECT count(*) FROM institutions_institution WHERE is_active AND verified_at IS NOT NULL`,
+		"resources": `SELECT (SELECT count(*) FROM resources_contentitem WHERE publication_status = 'published' AND moderation_status = 'approved') + (SELECT count(*) FROM past_papers WHERE published)`,
 	}
-	for key, n := range want {
-		if before[key] != n {
-			t.Errorf("%s are counted: got %v, want %v", key, before[key], n)
+	counted := func(when string) {
+		t.Helper()
+		for key, query := range figures {
+			shown, stored := countedTogether(t, w, key, query)
+			if shown != stored {
+				t.Errorf("%s, %s are counted: got %v, want %v", when, key, shown, stored)
+			}
 		}
 	}
+	counted("before")
 
 	w.Person("student", "", 0)
 	for i, published := range []bool{true, false} {
@@ -164,13 +171,21 @@ func TestTheSignInPanelsFiguresAreCountedFromTheDatabase(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	after := reach(t, w)
-	if after["learners"] != before["learners"].(float64)+1 {
-		t.Errorf("a new learner is counted at once: %v then %v", before["learners"], after["learners"])
+	counted("with a new learner, a published paper and an unpublished one")
+}
+
+// countedTogether reads a figure from the page and from the database. The test groups share one database, so another
+// group may add or remove somebody between the two reads: it reads again, a few times, until both agree.
+func countedTogether(t *testing.T, w *testkit.World, key, query string) (shown any, stored float64) {
+	t.Helper()
+	for range 10 {
+		shown, stored = reach(t, w)[key], count(t, w, query)
+		if shown == stored {
+			return shown, stored
+		}
+		time.Sleep(50 * time.Millisecond)
 	}
-	if after["resources"] != before["resources"].(float64)+1 {
-		t.Errorf("a published past paper is a resource and an unpublished one isn't: %v then %v", before["resources"], after["resources"])
-	}
+	return shown, stored
 }
 
 // D-14: what Maple counted before its records began is brought forward and added to what the records count, on the
@@ -186,36 +201,56 @@ func TestTheSitesFiguresAddWhatWasBroughtForward(t *testing.T) {
 	if _, err := w.Pool.Exec(ctx, `INSERT INTO site_content (key, body) VALUES ('home', $1) ON CONFLICT (key) DO UPDATE SET body = EXCLUDED.body`, homeBody); err != nil {
 		t.Fatal(err)
 	}
-	counted := reach(t, w)
-	_, homeBefore := w.Call(0, http.MethodGet, "/api/v1/site/home/", nil)
-	forward := map[string]int64{"learners": 900_000, "schools": 400, "resources": 9_000, "teachers": 9_000, "countries": 140}
-	for measure, n := range forward {
-		if _, err := w.Pool.Exec(ctx, `INSERT INTO maple_brought_forward (page, measure, period, amount) VALUES ('site', $1, 'all', $2)
-			ON CONFLICT (page, measure, period) DO UPDATE SET amount = EXCLUDED.amount`, measure, n); err != nil {
-			t.Fatal(err)
+	forward := map[string]float64{"learners": 900_000, "schools": 400, "resources": 9_000, "teachers": 9_000, "countries": 140}
+	forget := func() {
+		if _, err := w.Pool.Exec(context.Background(), `DELETE FROM maple_brought_forward WHERE page = 'site'`); err != nil {
+			t.Error(err)
 		}
 	}
-	t.Cleanup(func() {
-		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM maple_brought_forward WHERE page = 'site'`)
-	})
-
-	after := reach(t, w)
-	for _, key := range []string{"learners", "schools", "resources"} {
-		if want := counted[key].(float64) + float64(forward[key]); after[key] != want {
-			t.Errorf("the sign-in panel's %s add what was brought forward: got %v, want %v", key, after[key], want)
+	t.Cleanup(forget)
+	bringForward := func() {
+		t.Helper()
+		for measure, n := range forward {
+			if _, err := w.Pool.Exec(ctx, `INSERT INTO maple_brought_forward (page, measure, period, amount) VALUES ('site', $1, 'all', $2)
+				ON CONFLICT (page, measure, period) DO UPDATE SET amount = EXCLUDED.amount`, measure, n); err != nil {
+				t.Fatal(err)
+			}
 		}
+	}
+
+	// Another test group may add or remove somebody between the two readings, so they are taken again until they agree.
+	var wrong []string
+	for range 10 {
+		forget()
+		before := siteFigures(t, w)
+		bringForward()
+		after := siteFigures(t, w)
+		wrong = nil
+		for name, was := range before {
+			_, metric, _ := strings.Cut(name, " ")
+			if want := was + forward[metric]; after[name] != want {
+				wrong = append(wrong, fmt.Sprintf("the %s add what was brought forward: got %v, want %v", name, after[name], want))
+			}
+		}
+		if len(wrong) == 0 {
+			return
+		}
+	}
+	t.Error(strings.Join(wrong, "\n"))
+}
+
+// siteFigures is every figure the sign-in panel and the homepage show, named "panel learners" or "homepage countries".
+func siteFigures(t *testing.T, w *testkit.World) map[string]float64 {
+	t.Helper()
+	figures := map[string]float64{}
+	panel := reach(t, w)
+	for _, key := range []string{"learners", "schools", "resources"} {
+		figures["panel "+key] = panel[key].(float64)
 	}
 	_, home := w.Call(0, http.MethodGet, "/api/v1/site/home/", nil)
-	was := map[string]float64{}
-	for _, s := range homeBefore["stats"].([]any) {
-		st := s.(map[string]any)
-		was[st["metric"].(string)] = st["value"].(float64)
-	}
 	for _, s := range home["stats"].([]any) {
-		st := s.(map[string]any)
-		metric := st["metric"].(string)
-		if want := was[metric] + float64(forward[metric]); st["value"] != want {
-			t.Errorf("the homepage's %s add what was brought forward: got %v, want %v", metric, st["value"], want)
-		}
+		stat := s.(map[string]any)
+		figures["homepage "+stat["metric"].(string)] = stat["value"].(float64)
 	}
+	return figures
 }

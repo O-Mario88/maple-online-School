@@ -113,7 +113,7 @@ export function BasicInfo({ p, set, style }: { p: Profile; set: (patch: Partial<
           <Field label="City / Town" required value={p.city} onChange={(city) => set({ city })} />
         </View>
       </View>
-      <Field label="Address" value={p.address} onChange={(address) => set({ address })} />
+      <Field label="Address" required value={p.address} onChange={(address) => set({ address })} />
       <Field label="School Motto" optional value={p.motto} onChange={(motto) => set({ motto })} />
       <Field label="Website" optional value={p.website} onChange={(website) => set({ website })} />
       <Field label="Exam Centre Number" optional value={p.examCentreNumber} onChange={(examCentreNumber) => set({ examCentreNumber })} />
@@ -386,8 +386,9 @@ const styles = StyleSheet.create({
   curriculum: { flexBasis: '30%', flexGrow: 1, minWidth: 0, gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   curriculumPhone: { flexBasis: '45%' },
   curriculumOn: { borderColor: BLUE, borderWidth: 1.5, backgroundColor: Maple.blueSoft },
-  curriculumHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  curriculumName: { flex: 1, minWidth: 0, paddingRight: 16, fontSize: 15, fontWeight: '700', color: NAVY },
+  curriculumHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
+  // Wide enough for the longest word, so a narrow card puts the name under its flag instead of splitting a word.
+  curriculumName: { flex: 1, minWidth: 64, fontSize: 15, fontWeight: '700', color: NAVY },
   curriculumBody: { fontSize: 12.5, lineHeight: 18, color: BODY },
   flag: { width: 26, height: 22, borderRadius: 4 },
   tick: { position: 'absolute', top: 6, right: 6 },

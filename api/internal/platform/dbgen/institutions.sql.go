@@ -43,6 +43,7 @@ const askMapleToCheckSchool = `-- name: AskMapleToCheckSchool :exec
 INSERT INTO inbox_notifications (user_id, kind, title, body, link)
 SELECT u.id, 'school_to_check', $1::text, $2::text, $3::text
 FROM accounts_user u WHERE u.role = 'admin' AND u.is_active
+FOR KEY SHARE OF u
 `
 
 type AskMapleToCheckSchoolParams struct {
