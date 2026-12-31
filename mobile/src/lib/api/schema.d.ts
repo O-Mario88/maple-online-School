@@ -33824,6 +33824,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/live-sessions/live-session/plan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan a live class for a class (its teacher or the school's leaders)
+         * @description Adds the lesson, open to the class, and its live class together, and tells the class's learners. The link is a Google Meet, Zoom or Microsoft Teams meeting; its service is read from it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description One key per intent (one press of Send, kept for its retries). A repeat with the same key gets the first answer instead of saving again; the same key with a different request is refused (422). */
+                    "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        class: number;
+                        title: string;
+                        /**
+                         * Format: date-time
+                         * @description Still to come
+                         */
+                        scheduled_start: string;
+                        duration_minutes: number;
+                        meeting_link: string;
+                        /** @description Plan it though some of the learners have something else then */
+                        anyway?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The session */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LiveSession"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description The teacher or the class has something else then (clash), or some of its learners do (learners_busy) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/live-sessions/live-session/{id}/": {
         parameters: {
             query?: never;
@@ -33862,7 +33932,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change a session; completing one without a replay queues the recording sync */
+        /**
+         * Change a session; completing one without a replay queues the recording sync
+         * @description Moving a class that is still to come tells its learners the new time and moves their reminders. Cancelling one tells the learners and their parents, removes the reminders and frees the time; nobody is marked absent.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -33888,6 +33961,15 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Forbidden"];
+                /** @description It can't change now (not_allowed_now), the teacher or the class has something else then (clash), or some of its learners do (learners_busy) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         trace?: never;
@@ -70599,6 +70681,17 @@ export interface components {
             meeting_link: string;
             /** @description The icon the event was saved with; empty for its category's own. */
             icon: string;
+            /** @description The live class this event is, for a class of the teacher's; null for any other event */
+            live: components["schemas"]["TeacherCalendarLiveClass"] | null;
+        };
+        TeacherCalendarLiveClass: {
+            /** Format: int64 */
+            session: number;
+            /** @description The lesson's title */
+            title: string;
+            class_name: string;
+            /** @description Learners in the class, who are told when it is moved or cancelled */
+            learners: number;
         };
         NewTeacherCalendarEvent: {
             title: string;
@@ -70614,6 +70707,13 @@ export interface components {
             icon?: string;
         };
         TeacherCalendar: {
+            /** @description The teacher's own classes, for which a live class can be planned */
+            classes: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                learners: number;
+            }[];
             /** Format: date */
             week_start: string;
             /** Format: date */
@@ -77712,6 +77812,10 @@ export interface components {
             capacity?: number;
             /** @enum {string} */
             status?: "scheduled" | "completed" | "cancelled";
+            /** @description Why it is moved or cancelled; its learners read it, and their parents when it is cancelled */
+            reason?: string;
+            /** @description Move it though some of the learners have something else then */
+            anyway?: boolean;
         };
         LiveSessionPage: {
             count: number;

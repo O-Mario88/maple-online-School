@@ -5,7 +5,10 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
+	"github.com/O-Mario88/maple-online-School/api/internal/schooltimetable"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -144,5 +147,35 @@ func TestALearnerSeesTheirClassesLessons(t *testing.T) {
 	}
 	if code, _ := s.Call(0, http.MethodGet, "/api/v1/learner/timetable/", nil); code != http.StatusUnauthorized {
 		t.Fatalf("signed out: want 401, got %d", code)
+	}
+}
+
+func TestWhatAClassesLearnersHaveAtATime(t *testing.T) {
+	s := setup(t)
+	_, maths := s.stream(t)
+	s.exec(t, `UPDATE scheduling_academicterm SET start_date = '2027-02-01', end_date = '2027-04-30' WHERE id = $1`, s.term)
+	english := s.slot(t, s.p, s.eng, s.a, s.r1, 0, "08:00", "08:40")
+	s.slot(t, s.p, maths, s.b, s.r1, 0, "10:00", "10:40")
+	s.slot(t, s.q, maths, s.b, s.r2, 0, "12:00", "12:40")
+
+	at := func(day, clock string, minutes int) []int64 {
+		t.Helper()
+		from, err := time.ParseInLocation("2006-01-02 15:04", day+" "+clock, schoolday.Zone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found, err := schooltimetable.ClassmatesAt(t.Context(), s.Pool, s.q, from, from.Add(time.Duration(minutes)*time.Minute))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return found
+	}
+	if got := at("2027-03-01", "08:30", 60); len(got) != 1 || got[0] != english {
+		t.Errorf("the stream's English is in the way: %v", got)
+	}
+	for _, free := range [][2]string{{"2027-03-01", "08:40"}, {"2027-03-02", "08:30"}, {"2027-05-03", "08:30"}, {"2027-03-01", "10:00"}, {"2027-03-01", "12:00"}} {
+		if got := at(free[0], free[1], 40); len(got) != 0 {
+			t.Errorf("after it, on another day, out of term, and at the class's own subject there is nothing else: %v %v", free, got)
+		}
 	}
 }

@@ -85,9 +85,18 @@ func (w world) startsIn(t *testing.T, session int64, d time.Duration) {
 	if _, err := w.w.Pool.Exec(t.Context(), `UPDATE live_sessions_livesession SET scheduled_start = now() + interval '90 days' WHERE id = $1`, session); err != nil {
 		t.Fatalf("before it starts: %v", err)
 	}
-	start := time.Now().Add(d).UTC().Format(time.RFC3339)
-	if code, body := w.w.Call(w.teacher, http.MethodPatch, sessionsURL+itoa(session)+"/", map[string]any{"scheduled_start": start, "duration_minutes": 60}); code != http.StatusOK {
-		t.Fatalf("reschedule session: %d %v", code, body)
+	start := time.Now().Add(d)
+	if d > 0 {
+		body := map[string]any{"scheduled_start": start.Format(time.RFC3339), "duration_minutes": 60, "anyway": true}
+		if code, res := w.w.Call(w.teacher, http.MethodPatch, sessionsURL+itoa(session)+"/", body); code != http.StatusOK {
+			t.Fatalf("reschedule session: %d %v", code, res)
+		}
+		return
+	}
+	// Nobody can move a class into the past, so its time goes by in the database.
+	if _, err := w.w.Pool.Exec(t.Context(), `WITH s AS (UPDATE live_sessions_livesession SET scheduled_start = $2, duration_minutes = 60, ended_at = NULL WHERE id = $1 RETURNING id, duration_minutes)
+		UPDATE live_reservations r SET slot = tstzrange($2, $2::timestamptz + make_interval(mins => s.duration_minutes), '[)') FROM s WHERE r.session_id = s.id`, session, start); err != nil {
+		t.Fatalf("let the time come: %v", err)
 	}
 }
 

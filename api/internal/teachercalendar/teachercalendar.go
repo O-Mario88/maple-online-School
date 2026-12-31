@@ -72,6 +72,8 @@ type CalendarResponse struct {
 	Upcoming       []UpcomingEvent `json:"upcoming"`
 	MeetingLinks   []MeetingLink   `json:"meeting_links"`
 	RecurringRules []RecurringRule `json:"recurring_rules"`
+	// Classes are the teacher's own, for which a live class can be planned.
+	Classes []Class `json:"classes"`
 }
 
 type Settings struct {
@@ -96,6 +98,8 @@ type Event struct {
 	MeetingLink     string    `json:"meeting_link"`
 	// Icon is the one the event was saved with; empty means its category's.
 	Icon string `json:"icon"`
+	// Live is the live class the event is; nil for any other.
+	Live *LiveClass `json:"live"`
 }
 
 type UpcomingEvent struct {
@@ -493,7 +497,16 @@ func (h *Handler) buildCalendar(ctx context.Context, teacherID int64, now, weekS
 		}
 	}
 
+	classes, err := h.classes(ctx, teacherID)
+	if err != nil {
+		return CalendarResponse{}, err
+	}
+	if err := h.describeLive(ctx, events); err != nil {
+		return CalendarResponse{}, err
+	}
+
 	return CalendarResponse{
+		Classes:        classes,
 		WeekStart:      weekStart.Format("2006-01-02"),
 		Today:          now.Format("2006-01-02"),
 		Settings:       settings,
@@ -502,6 +515,22 @@ func (h *Handler) buildCalendar(ctx context.Context, teacherID int64, now, weekS
 		MeetingLinks:   links,
 		RecurringRules: rules,
 	}, nil
+}
+
+// Taken is what the teacher's own calendar has between from and to, or "" when it is free. The lessons of the school's
+// timetable are left out, since a live class may be one of them; except is the event being moved.
+func Taken(ctx context.Context, pool *pgxpool.Pool, teacher int64, from, to time.Time, except string) (string, error) {
+	h := &Handler{pool: pool}
+	events, err := h.weekEvents(ctx, dbgen.New(pool), teacher, mondayOf(from))
+	if err != nil {
+		return "", err
+	}
+	for _, e := range events {
+		if e.Source != sourceTimetable && e.ID != except && from.Before(e.StartsAt.Add(time.Duration(e.DurationMinutes)*time.Minute)) && to.After(e.StartsAt) {
+			return e.Title, nil
+		}
+	}
+	return "", nil
 }
 
 func (h *Handler) weekEvents(ctx context.Context, q *dbgen.Queries, teacherID int64, weekStart time.Time) ([]Event, error) {

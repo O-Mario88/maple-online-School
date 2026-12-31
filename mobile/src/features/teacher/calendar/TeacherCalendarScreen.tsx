@@ -2,12 +2,13 @@
  * Unified Zero-Collision Teacher Calendar (/teach/calendar and /teach/new-session), standardized
  * to match the learner side's smaller typography, compact card density and unified navigation.
  */
+import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { PageScroll } from '@/components/shell/PageScroll';
-import { Button, Chip, ChipRow, ErrorText, Field, Loading, Tap, Type, useShell, useStandardPage } from '@/components/ui';
+import { Button, Chip, ChipRow, ErrorText, Loading, Tap, Type, useShell, useStandardPage } from '@/components/ui';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { IconDisc, Panel, Tinted } from '@/features/learner/home/DashboardKit';
@@ -18,16 +19,17 @@ import { liveSessionOf, recordRoomOpened } from '@/lib/lessons/room';
 import {
   type CalendarCategory,
   filterCalendarEvents,
-  findCollision,
   formatHourLabel,
-  suggestFreeSlots,
 } from '@/lib/teacher-calendar';
 import { toast } from '@/lib/toast';
 
+import { AddEventSheet, type NewCalendarEvent } from './AddEventSheet';
 import {
+  useChangeLiveClass,
   useCreateCalendarEvent,
   useCreateTutoringSession,
   useDeleteCalendarEvent,
+  usePlanLiveClass,
   useSaveCalendarSettings,
   useTeacherCalendarApi,
   useTutoringLearners,
@@ -48,27 +50,15 @@ import {
   type TeacherCalendarData,
   TIMEZONE_OPTIONS,
 } from './calendar-data';
-import {
-  NEW_TUTORING,
-  type TutoringDraft,
-  tutoringInput,
-  type TutoringLearner,
-  TutoringSessionFields,
-  type TutoringSessionInput,
-} from './TutoringSessionFields';
+import { LiveClassBox, type LiveClassActions } from './LiveClassBox';
+import { SwitchRow } from './SwitchRow';
+import type { TutoringLearner } from './TutoringSessionFields';
 
 type ViewMode = 'Day' | 'Week' | 'Month';
 type TabSection = 'Schedule' | 'Availability' | 'Meeting Links' | 'Recurring';
 
 const VIEW_MODES: readonly ViewMode[] = ['Day', 'Week', 'Month'];
 const SECTIONS: readonly TabSection[] = ['Schedule', 'Availability', 'Meeting Links', 'Recurring'];
-const START_HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] as const;
-const DURATION_OPTIONS = [
-  { label: '30 min', minutes: 30 },
-  { label: '45 min', minutes: 45 },
-  { label: '1 hour', minutes: 60 },
-  { label: '1.5 hours', minutes: 90 },
-] as const;
 
 /** Opens an event's room; when it is a live lesson, Maple records that its teacher came. */
 function openEventRoom(event: { id: string; meetingLink: string }) {
@@ -95,33 +85,26 @@ interface CalendarActions {
   onStepWeek: (deltaWeeks: number) => void;
   onGoToday: () => void;
   onSaveSettings: (next: CalendarSettings) => Promise<void>;
-  onCreateEvent: (input: {
-    title: string;
-    subtitle: string;
-    category: CalendarCategory;
-    dayIndex: number;
-    startHour: number;
-    durationMinutes: number;
-    weekly: boolean;
-    meetingLink: string;
-    /** Set for a tutoring session: created with its seats and price, its learners invited. */
-    tutoring?: TutoringSessionInput;
-  }) => Promise<void>;
+  onCreateEvent: (event: NewCalendarEvent) => Promise<void>;
   onDeleteEvent: (ev: CalendarEvent) => Promise<void>;
   savingSettings: boolean;
   /** The teacher's learners, to add to a tutoring session. */
   tutoringLearners: readonly TutoringLearner[];
+  /** What can be done with a live class of one of the teacher's classes. */
+  liveClass: LiveClassActions;
 }
 
 interface ViewProps {
   data: TeacherCalendarData;
   initialAdding?: boolean;
+  /** The title the schedule form opens with; the design's sample has one. */
+  initialTitle?: string;
   actions: CalendarActions;
   problem?: string | null;
   onRetry?: () => void;
 }
 
-function CalendarView({ data, initialAdding = false, actions, problem, onRetry }: ViewProps) {
+function CalendarView({ data, initialAdding = false, initialTitle, actions, problem, onRetry }: ViewProps) {
   const page = useStandardPage();
   const { wide } = useShell();
   const [section, setSection] = useState<TabSection>('Schedule');
@@ -286,13 +269,16 @@ function CalendarView({ data, initialAdding = false, actions, problem, onRetry }
           data={data}
           initialDay={addDayDefault}
           initialWeekly={addWeeklyDefault}
+          initialTitle={initialTitle}
           onClose={() => setAdding(false)}
           onSubmit={actions.onCreateEvent}
           learners={actions.tutoringLearners}
         />
       ) : null}
 
-      {openEvent ? (
+      {openEvent?.live ? (
+        <LiveClassBox live={openEvent.live} startsAt={openEvent.startsAtISO} minutes={Math.round(openEvent.duration * 60)} onClose={() => setOpenEvent(null)} actions={actions.liveClass} />
+      ) : openEvent ? (
         <EventDetailSheet
           event={openEvent}
           dayLabel={data.days[openEvent.day] ? `${data.days[openEvent.day].short}, ${data.days[openEvent.day].label}` : ''}
@@ -495,35 +481,6 @@ function MonthOverview({
           </Tap>
         );
       })}
-    </View>
-  );
-}
-
-/** Controlled switch row on the learner type scale. */
-function SwitchRow({
-  label,
-  detail,
-  value,
-  onValueChange,
-}: {
-  label: string;
-  detail: string;
-  value: boolean;
-  onValueChange: (next: boolean) => void;
-}) {
-  return (
-    <View style={s.switchRow}>
-      <View style={s.fill}>
-        <Type role="label">{label}</Type>
-        <Type role="meta">{detail}</Type>
-      </View>
-      <Switch
-        value={value}
-        onValueChange={onValueChange}
-        trackColor={{ false: Maple.borderStrong, true: Maple.blue }}
-        thumbColor={Maple.white}
-        accessibilityLabel={label}
-      />
     </View>
   );
 }
@@ -761,167 +718,9 @@ function EventDetailSheet({
   );
 }
 
-/** Zero-collision Add Event / Schedule Class sheet backed by POST /api/v1/teacher/calendar/events/. */
-function AddEventSheet({
-  visible,
-  data,
-  initialDay,
-  initialWeekly,
-  onClose,
-  onSubmit,
-  learners,
-}: {
-  visible: boolean;
-  data: TeacherCalendarData;
-  initialDay: number;
-  initialWeekly: boolean;
-  onClose: () => void;
-  onSubmit: CalendarActions['onCreateEvent'];
-  learners: readonly TutoringLearner[];
-}) {
-  const [title, setTitle] = useState('O-Level Mathematics Revision');
-  const [subtitle, setSubtitle] = useState('');
-  const [category, setCategory] = useState<CalendarCategory>('school');
-  const [dayIndex, setDayIndex] = useState(initialDay);
-  const [startHour, setStartHour] = useState<number>(11);
-  const [durationMinutes, setDurationMinutes] = useState<number>(60);
-  const [weekly, setWeekly] = useState(initialWeekly);
-  const [meetingLink, setMeetingLink] = useState('');
-  const [tutoring, setTutoring] = useState<TutoringDraft>(NEW_TUTORING);
-  const [error, setError] = useState<string | null>(null);
-  const isTutoring = category === 'tutoring';
-
-  const durationHrs = durationMinutes / 60;
-  const clash = useMemo(
-    () => findCollision(data.events, dayIndex, startHour, durationHrs),
-    [data.events, dayIndex, startHour, durationHrs],
-  );
-  const suggestions = useMemo(
-    () =>
-      suggestFreeSlots(
-        data.events,
-        data.days.map((d) => `${d.short} ${d.label}`),
-        dayIndex,
-        durationHrs,
-        3,
-        data.earliestSlot,
-      ),
-    [data.events, data.days, dayIndex, durationHrs, data.earliestSlot],
-  );
-
-  const save = async () => {
-    if (!title.trim()) {
-      setError('Enter a session title first.');
-      return;
-    }
-    if (clash) {
-      setError(`Time collision with "${clash.title}". Pick one of the free slots below.`);
-      return;
-    }
-    const session = isTutoring ? tutoringInput(tutoring) : null;
-    if (session && !session.ok) {
-      setError(session.error);
-      return;
-    }
-    setError(null);
-    try {
-      await onSubmit({
-        title: title.trim(),
-        subtitle: subtitle.trim(),
-        category,
-        dayIndex,
-        startHour,
-        durationMinutes,
-        weekly: weekly && !isTutoring,
-        meetingLink: meetingLink.trim(),
-        tutoring: session?.ok ? session.value : undefined,
-      });
-      onClose();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not schedule this event.');
-    }
-  };
-
-  return (
-    <Sheet visible={visible} title="Schedule a Session" onClose={onClose}>
-      <Field label="Title" value={title} onChangeText={setTitle} placeholder="e.g. O-Level Mathematics Revision" />
-      <Field label="Note or group (optional)" value={subtitle} onChangeText={setSubtitle} placeholder="e.g. Senior 3 · Exam prep" />
-
-      <View style={s.settingGroup}>
-        <Type role="meta">Category</Type>
-        <ChipRow>
-          {CALENDAR_CATEGORIES.map((c) => (
-            <Chip key={c.key} label={c.shortLabel} selected={category === c.key} onPress={() => setCategory(c.key)} />
-          ))}
-        </ChipRow>
-      </View>
-
-      <View style={s.settingGroup}>
-        <Type role="meta">Day</Type>
-        <ChipRow>
-          {data.days.map((d) => (
-            <Chip key={d.iso} label={`${d.short} ${d.num}`} selected={dayIndex === d.index} onPress={() => setDayIndex(d.index)} />
-          ))}
-        </ChipRow>
-      </View>
-
-      <View style={s.settingGroup}>
-        <Type role="meta">Start time</Type>
-        <ChipRow>
-          {START_HOURS.map((h) => (
-            <Chip key={h} label={formatHourLabel(h)} selected={startHour === h} onPress={() => setStartHour(h)} />
-          ))}
-        </ChipRow>
-      </View>
-
-      <View style={s.settingGroup}>
-        <Type role="meta">Duration</Type>
-        <ChipRow>
-          {DURATION_OPTIONS.map((opt) => (
-            <Chip key={opt.minutes} label={opt.label} selected={durationMinutes === opt.minutes} onPress={() => setDurationMinutes(opt.minutes)} />
-          ))}
-        </ChipRow>
-      </View>
-
-      {isTutoring ? (
-        <TutoringSessionFields value={tutoring} onChange={setTutoring} learners={learners} />
-      ) : (
-        <>
-          <SwitchRow label="Repeat every week" detail="Shows on this day and time every week." value={weekly} onValueChange={setWeekly} />
-          <Field label="Meeting link (optional)" value={meetingLink} onChangeText={setMeetingLink} placeholder="https://meet.maple.school/..." autoCapitalize="none" />
-        </>
-      )}
-
-      {clash ? (
-        <View style={s.clashBox}>
-          <Tinted role="label" color={Maple.errorText}>{`Time collision with "${clash.title}" (${clash.timeLabel})`}</Tinted>
-          {suggestions.length > 0 ? (
-            <View style={s.settingGroup}>
-              <Type role="meta">Tap a clash-free slot:</Type>
-              <ChipRow>
-                {suggestions.map((sg) => (
-                  <Chip
-                    key={`${sg.day}-${sg.start}`}
-                    label={sg.label}
-                    selected={false}
-                    onPress={() => {
-                      setDayIndex(sg.day);
-                      setStartHour(sg.start);
-                      setError(null);
-                    }}
-                  />
-                ))}
-              </ChipRow>
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-
-      {error ? <ErrorText message={error} /> : null}
-      <SheetButton label="Add to Calendar" primary onPress={save} busyLabel="Scheduling…" />
-    </Sheet>
-  );
-}
+/** The design's own sample: its form opens with this title, and its classes are drawn, not live. */
+const SAMPLE_TITLE = 'O-Level Mathematics Revision';
+const NO_LIVE_CLASS: LiveClassActions = { open: () => undefined, move: async () => undefined, cancel: async () => undefined };
 
 /** Design build: renders sample calendar data with local state on the exact same standardized layout. */
 export function SampleTeacherCalendar({ sample, initialAdding = false }: { sample: SampleCalendarInput; initialAdding?: boolean }) {
@@ -932,6 +731,7 @@ export function SampleTeacherCalendar({ sample, initialAdding = false }: { sampl
     () => ({
       savingSettings: false,
       tutoringLearners: [],
+      liveClass: NO_LIVE_CLASS,
       onStepWeek: (delta) =>
         setState((prev) => ({
           ...prev,
@@ -971,7 +771,7 @@ export function SampleTeacherCalendar({ sample, initialAdding = false }: { sampl
     [initial.weekStartISO, state.weekStartISO],
   );
 
-  return <CalendarView data={state} initialAdding={initialAdding} actions={actions} />;
+  return <CalendarView data={state} initialAdding={initialAdding} initialTitle={SAMPLE_TITLE} actions={actions} />;
 }
 
 /** Real build: wired to GET/PUT/POST/DELETE /api/v1/teacher/calendar/. */
@@ -982,6 +782,8 @@ export function LiveTeacherCalendar({ initialAdding = false }: { initialAdding?:
   const createEvent = useCreateCalendarEvent();
   const createSession = useCreateTutoringSession();
   const deleteEvent = useDeleteCalendarEvent();
+  const planClass = usePlanLiveClass();
+  const changeClass = useChangeLiveClass();
   const learners = useTutoringLearners(true);
 
   const data = useMemo(() => (cal.data ? calendarFromApi(cal.data) : null), [cal.data]);
@@ -1011,19 +813,21 @@ export function LiveTeacherCalendar({ initialAdding = false }: { initialAdding?:
   );
 
   const onCreateEvent = useCallback(
-    async (input: {
-      title: string;
-      subtitle: string;
-      category: CalendarCategory;
-      dayIndex: number;
-      startHour: number;
-      durationMinutes: number;
-      weekly: boolean;
-      meetingLink: string;
-      tutoring?: TutoringSessionInput;
-    }) => {
+    async (input: NewCalendarEvent) => {
       if (!data) return;
       const startsAt = buildStartISO(data.weekStartISO, input.dayIndex, input.startHour);
+      if (input.liveClass) {
+        await planClass.mutateAsync({
+          class: input.liveClass.id,
+          title: input.title,
+          scheduled_start: startsAt,
+          duration_minutes: input.durationMinutes,
+          meeting_link: input.meetingLink,
+          anyway: input.liveClass.anyway,
+        });
+        toast(`Planned "${input.title}". Its learners have been told.`);
+        return;
+      }
       if (input.tutoring) {
         const t = input.tutoring;
         await createSession.mutateAsync({
@@ -1051,7 +855,7 @@ export function LiveTeacherCalendar({ initialAdding = false }: { initialAdding?:
       });
       toast(`Scheduled "${input.title}".`);
     },
-    [createEvent, createSession, data],
+    [createEvent, createSession, data, planClass],
   );
 
   const onDeleteEvent = useCallback(
@@ -1061,6 +865,21 @@ export function LiveTeacherCalendar({ initialAdding = false }: { initialAdding?:
       toast(`Removed "${ev.title}".`);
     },
     [deleteEvent],
+  );
+
+  const liveClass = useMemo<LiveClassActions>(
+    () => ({
+      open: (session) => router.push(`/teach/live-host/${session}`),
+      move: async (live, { startsAt, reason, anyway }) => {
+        await changeClass.mutateAsync({ session: live.session, scheduled_start: startsAt, reason, anyway });
+        toast(`Moved "${live.title}". Its learners have been told.`);
+      },
+      cancel: async (live, reason) => {
+        await changeClass.mutateAsync({ session: live.session, status: 'cancelled', reason });
+        toast(`Cancelled "${live.title}". Learners and their parents have been told.`);
+      },
+    }),
+    [changeClass],
   );
 
   if (cal.isPending && !data) {
@@ -1094,6 +913,7 @@ export function LiveTeacherCalendar({ initialAdding = false }: { initialAdding?:
         onDeleteEvent,
         savingSettings: saveSettings.isPending,
         tutoringLearners: learners.data ?? [],
+        liveClass,
       }}
       problem={cal.isError ? cal.error.message : null}
       onRetry={() => void cal.refetch()}
@@ -1195,7 +1015,6 @@ const s = StyleSheet.create({
   pair: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: Space.md },
   stack: { gap: Space.sm },
   settingGroup: { gap: Space.xs },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
   upRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1217,12 +1036,4 @@ const s = StyleSheet.create({
   emptyAction: { alignSelf: 'flex-start' },
   detailMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
   detailActions: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
-  clashBox: {
-    gap: Space.xs,
-    padding: Space.sm,
-    borderRadius: Radii.card,
-    backgroundColor: Maple.errorSoft,
-    borderWidth: 1,
-    borderColor: Maple.error,
-  },
 });

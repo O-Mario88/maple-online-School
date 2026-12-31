@@ -41,6 +41,9 @@ type Store interface {
 	Lesson(ctx context.Context, v Viewer, lessonID int64) (LessonRef, error)
 	CreateSession(ctx context.Context, lesson LessonRef, d Draft) (int64, error)
 	UpdateSession(ctx context.Context, sess Session, d Draft) error
+	ClassToPlan(ctx context.Context, id int64) (LessonRef, error)
+	// PlanSession adds a lesson to a class with its live class.
+	PlanSession(ctx context.Context, class LessonRef, title string, d Draft) (int64, error)
 	// EndSession keeps when the class ended and frees its time.
 	EndSession(ctx context.Context, sessionID int64) error
 	Reminders(ctx context.Context, sessionID int64) ([]Reminder, error)
@@ -126,6 +129,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(sessionsPrefix, h.listSessions)
 		r.Post(sessionsPrefix, h.createSession)
+		r.Post(sessionsPrefix+"plan/", h.planSession)
 		r.Post(sessionsPrefix+"provision-webinar/", h.provisionWebinar)
 		r.Get(sessionsPrefix+"attendance-summary/", h.attendanceSummary)
 		r.Post(prefix+"provision-webinar/", h.provisionWebinar)
@@ -331,9 +335,9 @@ func (h *Handler) updateSession(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusConflict, "not_allowed_now", problem)
 		return
 	}
+	d.By = identity.UserFrom(r.Context()).FullName
 	err := h.store.UpdateSession(r.Context(), s, d)
-	if errors.Is(err, ErrClash) {
-		clash(w)
+	if refusedTime(w, err) {
 		return
 	}
 	if err != nil {

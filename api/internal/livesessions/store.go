@@ -186,24 +186,29 @@ func (s *PostgresStore) Lesson(ctx context.Context, v Viewer, lessonID int64) (L
 func (s *PostgresStore) CreateSession(ctx context.Context, lesson LessonRef, d Draft) (int64, error) {
 	var newID int64
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		q := s.q.WithTx(tx)
 		var err error
-		newID, err = q.CreateLiveSession(ctx, dbgen.CreateLiveSessionParams{
-			MeetingLink: d.MeetingLink, Provider: d.Provider, ScheduledStart: stamp(d.ScheduledStart),
-			DurationMinutes: d.DurationMinutes, Capacity: d.Capacity, LessonID: lesson.ID,
-		})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrDuplicate
-		}
-		if err != nil {
-			return fmt.Errorf("create session: %w", err)
-		}
-		if err := reserve(ctx, q, newID, lesson.Teacher, lesson.Class, d); err != nil {
-			return err
-		}
-		return tellLearners(ctx, tx, lesson.ID, d.ScheduledStart)
+		newID, err = s.addSession(ctx, tx, lesson, d)
+		return err
 	})
 	return newID, err
+}
+
+func (s *PostgresStore) addSession(ctx context.Context, tx pgx.Tx, lesson LessonRef, d Draft) (int64, error) {
+	q := s.q.WithTx(tx)
+	id, err := q.CreateLiveSession(ctx, dbgen.CreateLiveSessionParams{
+		MeetingLink: d.MeetingLink, Provider: d.Provider, ScheduledStart: stamp(d.ScheduledStart),
+		DurationMinutes: d.DurationMinutes, Capacity: d.Capacity, LessonID: lesson.ID,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, ErrDuplicate
+	}
+	if err != nil {
+		return 0, fmt.Errorf("create session: %w", err)
+	}
+	if err := reserve(ctx, q, id, lesson.Teacher, lesson.Class, d); err != nil {
+		return 0, err
+	}
+	return id, tellLearners(ctx, tx, lesson.ID, d.ScheduledStart)
 }
 
 // eastAfrica is the clock the app's teachers set class times by.
@@ -229,8 +234,14 @@ func tellLearners(ctx context.Context, tx pgx.Tx, lesson int64, start *time.Time
 	return nil
 }
 
-// UpdateSession saves the change and moves or frees the reserved time.
+// UpdateSession saves the change, moves or frees the reserved time and tells the class of a new time or a cancellation.
 func (s *PostgresStore) UpdateSession(ctx context.Context, sess Session, d Draft) error {
+	moved := !sameTime(d.ScheduledStart, sess.ScheduledStart)
+	if d.Status == "scheduled" && d.ScheduledStart != nil && time.Now().Before(*d.ScheduledStart) && (moved || d.DurationMinutes != sess.DurationMinutes) {
+		if err := s.freeTime(ctx, LessonRef{ID: sess.Lesson, School: sess.school, Teacher: sess.teacher, Class: sess.class}, sess.ID, d); err != nil {
+			return err
+		}
+	}
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		err := q.UpdateLiveSession(ctx, dbgen.UpdateLiveSessionParams{
@@ -243,6 +254,24 @@ func (s *PostgresStore) UpdateSession(ctx context.Context, sess Session, d Draft
 		}
 		if err := forgetArrival(ctx, tx, sess.ID); err != nil {
 			return err
+		}
+		if moved && d.ScheduledStart != nil {
+			if _, err := tx.Exec(ctx, `UPDATE lessons_lesson SET scheduled_at = $2 WHERE id = $1`, sess.Lesson, *d.ScheduledStart); err != nil {
+				return fmt.Errorf("move the lesson: %w", err)
+			}
+		}
+		if d.Status == "scheduled" && sess.Status == "cancelled" {
+			if err := showLesson(ctx, tx, sess.Lesson); err != nil {
+				return err
+			}
+		}
+		if err := tellChange(ctx, tx, sess, d); err != nil {
+			return err
+		}
+		if d.Status == "cancelled" && sess.Status != "cancelled" {
+			if err := hideEmptyLesson(ctx, tx, sess.Lesson); err != nil {
+				return err
+			}
 		}
 		if sess.EndedAt != nil && sameTime(d.ScheduledStart, sess.ScheduledStart) {
 			return nil // The class is over: its time was freed when it ended.

@@ -11,6 +11,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 // DatedLesson is a lesson of the school timetable on one date, as the person it is for has it.
@@ -59,6 +60,32 @@ func TeacherWeek(ctx context.Context, db dbgen.DBTX, teacher int64, monday time.
 // LearnerWeek are the lessons of the learner's classes in the week from monday.
 func LearnerWeek(ctx context.Context, db dbgen.DBTX, learner int64, monday time.Time) ([]DatedLesson, error) {
 	return dated(ctx, db, attendedBy, learner, monday)
+}
+
+// classmates picks the lessons that learners of a class have with another class, but for those of the class's own subject,
+// which are the same lesson under the stream's name.
+const classmates = `c.id <> $1 AND (s.subject_id IS NULL OR s.subject_id IS DISTINCT FROM (
+	    SELECT i.subject_id FROM classes_class x JOIN institutions_institutionsubject i ON i.id = x.institution_subject_id WHERE x.id = $1))
+	  AND EXISTS (SELECT 1 FROM classes_classenrollment e JOIN classes_classenrollment m ON m.student_id = e.student_id
+	    AND m.enrolled_class_id = $1 AND m.status = 'active' WHERE e.enrolled_class_id = c.id AND e.status = 'active')`
+
+// ClassmatesAt are the timetable's lessons, by id, that learners of a class have with their other classes between from and to.
+func ClassmatesAt(ctx context.Context, db dbgen.DBTX, class int64, from, to time.Time) ([]int64, error) {
+	start := from.In(schoolday.Zone)
+	day := time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, time.UTC)
+	begins := start.Hour()*60 + start.Minute()
+	ends := begins + int(to.Sub(from)/time.Minute)
+	week, err := dated(ctx, db, classmates, class, monday(day))
+	if err != nil {
+		return nil, err
+	}
+	out := []int64{}
+	for _, l := range week {
+		if l.Date.Equal(day) && l.Start < ends && l.End > begins {
+			out = append(out, l.ID)
+		}
+	}
+	return out, nil
 }
 
 func dated(ctx context.Context, db dbgen.DBTX, who string, person int64, monday time.Time) ([]DatedLesson, error) {

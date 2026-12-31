@@ -4,10 +4,12 @@ package livesessions
 
 import (
 	"errors"
+	"fmt"
 	"net/url"
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 var (
@@ -163,6 +165,10 @@ type SessionInput struct {
 	DurationMinutes *int32  `json:"duration_minutes"`
 	Capacity        *int32  `json:"capacity"`
 	Status          *string `json:"status"`
+	// Reason is why the class is moved or cancelled, in words its learners see.
+	Reason string `json:"reason"`
+	// Anyway keeps a time at which some of the class have something else.
+	Anyway bool `json:"anyway"`
 }
 
 // Draft is the full set of session fields Go writes.
@@ -171,6 +177,10 @@ type Draft struct {
 	ReplayURL                                 *string
 	ScheduledStart                            *time.Time
 	DurationMinutes, Capacity                 int32
+
+	// By is who makes the change and Reason why, for those who are told; Anyway keeps a time some learners don't have free.
+	By, Reason string
+	Anyway     bool
 }
 
 func newDraft(lessonStart time.Time) Draft {
@@ -186,6 +196,10 @@ func draftOf(s Session) Draft {
 
 // merge applies the body to d and checks it. It returns a message for a 400.
 func (in SessionInput) merge(d Draft) (Draft, string) {
+	d.Reason, d.Anyway = strings.TrimSpace(in.Reason), in.Anyway
+	if utf8.RuneCountInString(d.Reason) > maxReason {
+		return d, fmt.Sprintf("Give the reason in up to %d characters.", maxReason)
+	}
 	if in.MeetingLink != nil {
 		d.MeetingLink = strings.TrimSpace(*in.MeetingLink)
 	}

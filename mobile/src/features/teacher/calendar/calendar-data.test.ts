@@ -24,6 +24,7 @@ const sampleApi: ApiTeacherCalendar = {
       weekly: true,
       meeting_link: 'https://maple.school/classroom/olevel-maths-s3',
       icon: '',
+      live: { session: 9, title: 'Percentages', class_name: 'S3 Mathematics', learners: 3 },
     },
     {
       id: 'tutoring:5',
@@ -38,8 +39,10 @@ const sampleApi: ApiTeacherCalendar = {
       weekly: false,
       meeting_link: 'https://maple.school/live/sarah-tutoring',
       icon: 'smile',
+      live: null,
     },
   ],
+  classes: [{ id: 4, name: 'S3 Mathematics', learners: 3 }],
   upcoming: [
     {
       id: 'tutoring:5',

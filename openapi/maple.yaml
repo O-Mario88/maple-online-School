@@ -12319,6 +12319,34 @@ paths:
               schema: { $ref: "#/components/schemas/LiveSession" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/live-sessions/live-session/plan/:
+    post:
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Plan a live class for a class (its teacher or the school's leaders)
+      description: >-
+        Adds the lesson, open to the class, and its live class together, and tells the class's learners. The link is a
+        Google Meet, Zoom or Microsoft Teams meeting; its service is read from it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [class, title, scheduled_start, duration_minutes, meeting_link]
+              properties:
+                class: { type: integer, format: int64 }
+                title: { type: string, maxLength: 255 }
+                scheduled_start: { type: string, format: date-time, description: Still to come }
+                duration_minutes: { type: integer, minimum: 5, maximum: 480 }
+                meeting_link: { type: string, maxLength: 500 }
+                anyway: { type: boolean, description: "Plan it though some of the learners have something else then" }
+      responses:
+        "201":
+          description: The session
+          content: { application/json: { schema: { $ref: "#/components/schemas/LiveSession" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "The teacher or the class has something else then (clash), or some of its learners do (learners_busy)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/live-sessions/live-session/{id}/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     get:
@@ -12332,6 +12360,9 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
     patch:
       summary: Change a session; completing one without a replay queues the recording sync
+      description: >-
+        Moving a class that is still to come tells its learners the new time and moves their reminders. Cancelling one
+        tells the learners and their parents, removes the reminders and frees the time; nobody is marked absent.
       requestBody:
         required: true
         content:
@@ -12344,6 +12375,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/LiveSession" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "It can't change now (not_allowed_now), the teacher or the class has something else then (clash), or some of its learners do (learners_busy)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/live-sessions/live-session/{id}/join/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
@@ -27244,7 +27276,7 @@ components:
         buffer_minutes: { type: integer, minimum: 0, maximum: 60 }
     TeacherCalendarEvent:
       type: object
-      required: [id, event_id, source, editable, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link, icon]
+      required: [id, event_id, source, editable, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link, icon, live]
       properties:
         id: { type: string }
         event_id: { type: integer, format: int64, nullable: true }
@@ -27258,6 +27290,19 @@ components:
         weekly: { type: boolean }
         meeting_link: { type: string }
         icon: { type: string, description: "The icon the event was saved with; empty for its category's own." }
+        live:
+          description: The live class this event is, for a class of the teacher's; null for any other event
+          anyOf:
+            - $ref: "#/components/schemas/TeacherCalendarLiveClass"
+            - type: "null"
+    TeacherCalendarLiveClass:
+      type: object
+      required: [session, title, class_name, learners]
+      properties:
+        session: { type: integer, format: int64 }
+        title: { type: string, description: The lesson's title }
+        class_name: { type: string }
+        learners: { type: integer, description: "Learners in the class, who are told when it is moved or cancelled" }
     NewTeacherCalendarEvent:
       type: object
       required: [title, category, starts_at, duration_minutes]
@@ -27272,8 +27317,18 @@ components:
         icon: { type: string, pattern: "^[A-Za-z]{0,30}$", description: "An icon's name; empty for the category's own." }
     TeacherCalendar:
       type: object
-      required: [week_start, today, settings, events, upcoming, meeting_links, recurring_rules]
+      required: [week_start, today, settings, events, upcoming, meeting_links, recurring_rules, classes]
       properties:
+        classes:
+          type: array
+          description: "The teacher's own classes, for which a live class can be planned"
+          items:
+            type: object
+            required: [id, name, learners]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              learners: { type: integer }
         week_start: { type: string, format: date }
         today: { type: string, format: date }
         settings: { $ref: "#/components/schemas/TeacherCalendarSettings" }
@@ -34302,6 +34357,8 @@ components:
         duration_minutes: { type: integer, minimum: 5, maximum: 480 }
         capacity: { type: integer, minimum: 1, maximum: 10000 }
         status: { type: string, enum: [scheduled, completed, cancelled] }
+        reason: { type: string, maxLength: 300, description: "Why it is moved or cancelled; its learners read it, and their parents when it is cancelled" }
+        anyway: { type: boolean, description: "Move it though some of the learners have something else then" }
     LiveSessionPage:
       type: object
       required: [count, next, previous, results]
