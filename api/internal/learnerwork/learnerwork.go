@@ -22,6 +22,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerscope"
 )
 
 const (
@@ -56,6 +57,8 @@ type Work struct {
 	// PaperID is the past paper the work is, sat in the exam simulator, and OpensAt when it opens; null for other work.
 	PaperID *int64     `json:"paper_id"`
 	OpensAt *time.Time `json:"opens_at"`
+	// School is whether a school set it; the list shows a learner their school work or their own study.
+	School bool `json:"-"`
 }
 
 // Handler serves the list and the drafts.
@@ -70,7 +73,7 @@ func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler)
 
 func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
-		r.Use(h.requireUser)
+		r.Use(h.requireUser, learnerscope.Selected)
 		r.Get(pathWork, h.list)
 		r.Get(pathDraft, h.getDraft)
 		r.Put(pathDraft, h.saveDraft)
@@ -100,7 +103,21 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		fail(w, "list the learner's work", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"results": out})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"results": within(out, learnerscope.From(r.Context()))})
+}
+
+// within keeps the work of the kind the request is for.
+func within(work []Work, scope learnerscope.Scope) []Work {
+	if scope == learnerscope.Both {
+		return work
+	}
+	out := make([]Work, 0, len(work))
+	for _, w := range work {
+		if w.School == (scope == learnerscope.School) {
+			out = append(out, w)
+		}
+	}
+	return out
 }
 
 // Querier runs a query; a pool or a transaction.
@@ -117,7 +134,9 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,subject_name}', ''), cls.subject, ''),
 		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,topic_name}', ''), tp.name), COALESCE(back.hand_in_by, a.due_at), a.max_score::float8,
 		       COALESCE(d.saved_at, (SELECT x.created_at FROM practice_attempts x WHERE x.assessment_id = a.id AND x.user_id = $1 AND NOT x.completed AND NOT x.set_aside)), sub.status, sub.submitted_at, g.score::float8, g.graded_at,
-		       COALESCE(steps.done, 0)::int, COALESCE(steps.total, 0)::int, a.practice_paper_id, a.opens_at
+		       COALESCE(steps.done, 0)::int, COALESCE(steps.total, 0)::int, a.practice_paper_id, a.opens_at,
+		       EXISTS (SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
+		                WHERE t.assessment_id = a.id AND COALESCE(t.class_id, s.class_id) IS NOT NULL)
 		FROM assessments_assessment a
 		LEFT JOIN curriculum_topic tp ON tp.id = a.topic_id
 		LEFT JOIN LATERAL (
@@ -151,7 +170,7 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 		var status *string
 		err := row.Scan(&wk.ID, &wk.Title, &wk.Kind, &wk.Level, &wk.Subject, &wk.Topic, &wk.DueAt, &wk.MaxScore,
 			&wk.DraftSavedAt, &status, &wk.SubmittedAt, &wk.Score, &wk.MarkedAt,
-			&wk.StepsDone, &wk.StepsTotal, &wk.PaperID, &wk.OpensAt)
+			&wk.StepsDone, &wk.StepsTotal, &wk.PaperID, &wk.OpensAt, &wk.School)
 		wk.State = stateOf(status, wk.Score, wk.DraftSavedAt)
 		return wk, err
 	})

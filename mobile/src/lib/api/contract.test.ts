@@ -17,7 +17,7 @@ const NOT_DESCRIBED: readonly { prefix: string; why: string }[] = [
 ];
 
 /** Prefixes the code completes (`${PREFIX}${rest}`): each completed address is checked where it is written. */
-const PREFIXES: ReadonlySet<string> = new Set(['/api/v1/teacher/', '/api/v1/library/']);
+const PREFIXES: ReadonlySet<string> = new Set(['/api/v1/teacher/', '/api/v1/learner/', '/api/v1/library/']);
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

@@ -418,7 +418,8 @@ export function forLearnerContext<T extends NavItem>(items: readonly T[], school
 
 /**
  * The context a learner's saved menu state belongs to: their first school, else their independent learning (null);
- * undefined while their schools aren't known. The app has no learner context switch yet, so that is the one in use.
+ * undefined while their schools aren't known. The menu is the same for their school work and their own study
+ * (lib/learner-context), so both keep one state.
  */
 export function learnerMenuContext(list: { schools: readonly { id: number }[] } | undefined): number | null | undefined {
   if (!list) return undefined;

@@ -245,7 +245,7 @@ func (s *store) exercisesFor(ctx context.Context, p Place, topic *int64) ([]Exer
 	}
 	out := make([]ExerciseSummary, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, ExerciseSummary{ID: r.ID, Title: r.Title, Topic: r.TopicID, TopicName: r.TopicName, Outcome: r.Outcome,
+		out = append(out, ExerciseSummary{Origin: r.Origin, ID: r.ID, Title: r.Title, Topic: r.TopicID, TopicName: r.TopicName, Outcome: r.Outcome,
 			Difficulty: r.Difficulty, Status: r.Status, Questions: r.Questions, Attempts: r.Attempts, Best: orNone(r.Best)})
 	}
 	return out, nil

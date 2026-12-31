@@ -22,6 +22,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerscope"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
@@ -128,7 +129,7 @@ func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler)
 
 func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
-		r.Use(h.requireUser)
+		r.Use(h.requireUser, learnerscope.Selected)
 		r.Get(pathHome, h.get)
 		r.Put(pathGoal, h.putGoal)
 		r.Get(pathDayGoals, h.dayGoals)
@@ -216,6 +217,10 @@ func (h *Handler) home(ctx context.Context, learnerID int64) (Home, error) {
 	if out.Practice, err = practice(ctx, q, learnerID); err != nil {
 		return Home{}, err
 	}
+	// The recorded lessons are their school classes'; own study leaves them to the school's home.
+	if learnerscope.From(ctx) == learnerscope.Own {
+		return out, nil
+	}
 	rows, err := q.LearnerRecordedLessons(ctx, dbgen.LearnerRecordedLessonsParams{LearnerID: learnerID, RowLimit: recordedRows})
 	if err != nil {
 		return Home{}, fmt.Errorf("read the recorded lessons: %w", err)
@@ -262,14 +267,16 @@ func countStreak(today time.Time, days []pgtype.Date) Streak {
 	return s
 }
 
-// practice is nil for a learner in a school.
+// practice is nil for a learner in a school, unless the request is for their own study.
 func practice(ctx context.Context, q *dbgen.Queries, learnerID int64) (*Practice, error) {
-	inSchool, err := q.LearnerInASchool(ctx, learnerID)
-	if err != nil {
-		return nil, fmt.Errorf("read whether the learner has a school: %w", err)
-	}
-	if inSchool {
-		return nil, nil
+	if learnerscope.From(ctx) != learnerscope.Own {
+		inSchool, err := q.LearnerInASchool(ctx, learnerID)
+		if err != nil {
+			return nil, fmt.Errorf("read whether the learner has a school: %w", err)
+		}
+		if inSchool {
+			return nil, nil
+		}
 	}
 	rows, err := q.LearnerOwnPractice(ctx, learnerID)
 	if err != nil {

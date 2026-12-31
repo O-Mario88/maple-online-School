@@ -7471,6 +7471,8 @@ paths:
         Every published piece of work set for a class the learner is actively in (or a class space they joined), with the
         activities, practicals and projects set for them or begun, open independent checks, and required reading with a due date:
         work still open (due or a draft) soonest due first, then handed-in and marked work latest first, with its class level, subject and topic and where the learner stands on it. Learners only.
+      parameters:
+        - { $ref: "#/components/parameters/LearnerWork" }
       responses:
         "200":
           description: The learner's work
@@ -7797,6 +7799,7 @@ paths:
         resolves to (/api/v1/academic-context/). Learners only.
       parameters:
         - $ref: "#/components/parameters/CurriculumSelection"
+        - { $ref: "#/components/parameters/LearnerWork" }
       responses:
         "200":
           description: The Subject Library
@@ -8134,6 +8137,8 @@ paths:
         Every published project (docs/curriculum-cbc.md §9, part 5b) of the learner's subjects that they may see, each
         once, with its subject and level, the learner's team status ("" before they have a team) and how many
         milestones the team has handed in. Learners only.
+      parameters:
+        - { $ref: "#/components/parameters/LearnerWork" }
       responses:
         "200":
           description: The projects
@@ -8160,6 +8165,8 @@ paths:
         teachers' latest feedback, up to six outcomes to work on with an exercise or activity that can help, and the
         generic skills assessed activities give evidence of, with that evidence and never a score. Learners only, each
         their own.
+      parameters:
+        - { $ref: "#/components/parameters/LearnerWork" }
       responses:
         "200":
           description: The learner's progress
@@ -8223,6 +8230,8 @@ paths:
         verified and the team's proposal, milestones and final report; and every exercise they tried, read by their
         best checked try, with its outcome (practice is never evidence, so it carries no level). Learners only, each
         their own; nobody else reads it here.
+      parameters:
+        - { $ref: "#/components/parameters/LearnerWork" }
       responses:
         "200":
           description: The portfolio
@@ -10098,6 +10107,8 @@ paths:
         first, with their class's subject and level and their recordings' length; and the home's
         pictures. Their work, marks, live classes and announcements come from those endpoints.
         Learners only.
+      parameters:
+        - { $ref: "#/components/parameters/LearnerWork" }
       responses:
         "200":
           description: The learner's home
@@ -22049,6 +22060,15 @@ components:
         curriculum is used, else its only one. The query parameter curriculum does the same where a header can't be
         sent.
       schema: { type: string, example: KE_KICD_CBE }
+    LearnerWork:
+      name: X-Maple-School
+      in: header
+      required: false
+      description: >-
+        Which of the learner's two kinds of work the request is for. "school" is their school's subjects and set work;
+        "personal" is the class and subjects they set up for themselves, with no school's work. Anything else, or no
+        header, covers both. It only narrows what is listed, so a link to any subject of theirs opens either way.
+      schema: { type: string, example: personal }
     TeacherWorkspace:
       name: X-Maple-School
       in: header
@@ -38958,17 +38978,21 @@ components:
         personal: { type: boolean }
     LearnerWorkspaces:
       type: object
-      required: [independent, schools]
+      required: [independent, own_study, schools]
       properties:
         independent: { type: boolean }
+        own_study:
+          type: boolean
+          description: Whether the learner also set up a class of their own, so has own study beside a school's work
         schools:
           type: array
           items:
             type: object
-            required: [id, name]
+            required: [id, name, level]
             properties:
               id: { type: integer, format: int64 }
               name: { type: string }
+              level: { type: string, description: "Their class level at the school, such as S1; empty before they are in a class" }
     ParentWorkspaces:
       type: object
       required: [children]

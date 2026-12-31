@@ -117,6 +117,30 @@ func TestALearnerInASchoolKeepsTheirTermAverage(t *testing.T) {
 	}
 }
 
+// A learner with a school and subjects of their own reads their practice once they open their own study (audit A77).
+func TestALearnersOwnStudyReadsTheirPracticeBesideTheirSchool(t *testing.T) {
+	p := newPracticeWorld(t)
+	school := p.w.School("Home School")
+	p.exec(`INSERT INTO institutions_institutionmembership (user_id, institution_id, role, status, joined_at) VALUES ($1, $2, 'student', 'active', now())`, p.own, school)
+	p.tried(p.own, p.first, 8, true, 2)
+	home := func(work string) map[string]any {
+		code, body := p.w.CallWithHeaders(p.own, http.MethodGet, pathHome, nil, map[string]string{"X-Maple-School": work})
+		if code != http.StatusOK {
+			t.Fatalf("home for %q = %d %v", work, code, body)
+		}
+		return body
+	}
+	for _, work := range []string{"", "school"} {
+		if home(work)["practice"] != nil {
+			t.Errorf("home for %q speaks of practice, not the term's marks", work)
+		}
+	}
+	own, _ := home("personal")["practice"].(map[string]any)
+	if own == nil || own["average"] != float64(80) {
+		t.Errorf("own study = %v, want an average of 80", own)
+	}
+}
+
 func TestPracticeKeepsALearningStreak(t *testing.T) {
 	p := newPracticeWorld(t)
 	streak := func() (float64, bool) {

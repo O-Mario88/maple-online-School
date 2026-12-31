@@ -20656,7 +20656,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Which of the learner's two kinds of work the request is for. "school" is their school's subjects and set work; "personal" is the class and subjects they set up for themselves, with no school's work. Anything else, or no header, covers both. It only narrows what is listed, so a link to any subject of theirs opens either way. */
+                    "X-Maple-School"?: components["parameters"]["LearnerWork"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -21556,6 +21559,8 @@ export interface paths {
                 header?: {
                     /** @description The curriculum the request is for, by code or an old name (UG_CBC, UG_NCDC, KE_KICD_CBE). It is only a selection request: one the account doesn't study is refused (403). Without it the account's own set-up's curriculum is used, else its only one. The query parameter curriculum does the same where a header can't be sent. */
                     "X-Maple-Curriculum"?: components["parameters"]["CurriculumSelection"];
+                    /** @description Which of the learner's two kinds of work the request is for. "school" is their school's subjects and set work; "personal" is the class and subjects they set up for themselves, with no school's work. Anything else, or no header, covers both. It only narrows what is listed, so a link to any subject of theirs opens either way. */
+                    "X-Maple-School"?: components["parameters"]["LearnerWork"];
                 };
                 path?: never;
                 cookie?: never;
@@ -22346,7 +22351,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Which of the learner's two kinds of work the request is for. "school" is their school's subjects and set work; "personal" is the class and subjects they set up for themselves, with no school's work. Anything else, or no header, covers both. It only narrows what is listed, so a link to any subject of theirs opens either way. */
+                    "X-Maple-School"?: components["parameters"]["LearnerWork"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -22389,7 +22397,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Which of the learner's two kinds of work the request is for. "school" is their school's subjects and set work; "personal" is the class and subjects they set up for themselves, with no school's work. Anything else, or no header, covers both. It only narrows what is listed, so a link to any subject of theirs opens either way. */
+                    "X-Maple-School"?: components["parameters"]["LearnerWork"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -22561,7 +22572,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Which of the learner's two kinds of work the request is for. "school" is their school's subjects and set work; "personal" is the class and subjects they set up for themselves, with no school's work. Anything else, or no header, covers both. It only narrows what is listed, so a link to any subject of theirs opens either way. */
+                    "X-Maple-School"?: components["parameters"]["LearnerWork"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -27246,7 +27260,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Which of the learner's two kinds of work the request is for. "school" is their school's subjects and set work; "personal" is the class and subjects they set up for themselves, with no school's work. Anything else, or no header, covers both. It only narrows what is listed, so a link to any subject of theirs opens either way. */
+                    "X-Maple-School"?: components["parameters"]["LearnerWork"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -83184,10 +83201,14 @@ export interface components {
         };
         LearnerWorkspaces: {
             independent: boolean;
+            /** @description Whether the learner also set up a class of their own, so has own study beside a school's work */
+            own_study: boolean;
             schools: {
                 /** Format: int64 */
                 id: number;
                 name: string;
+                /** @description Their class level at the school, such as S1; empty before they are in a class */
+                level: string;
             }[];
         };
         ParentWorkspaces: {
@@ -85691,6 +85712,8 @@ export interface components {
     parameters: {
         /** @description The curriculum the request is for, by code or an old name (UG_CBC, UG_NCDC, KE_KICD_CBE). It is only a selection request: one the account doesn't study is refused (403). Without it the account's own set-up's curriculum is used, else its only one. The query parameter curriculum does the same where a header can't be sent. */
         CurriculumSelection: string;
+        /** @description Which of the learner's two kinds of work the request is for. "school" is their school's subjects and set work; "personal" is the class and subjects they set up for themselves, with no school's work. Anything else, or no header, covers both. It only narrows what is listed, so a link to any subject of theirs opens either way. */
+        LearnerWork: string;
         /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
         TeacherWorkspace: string;
         /** @description One key per intent (one press of Send, kept for its retries). A repeat with the same key gets the first answer instead of saving again; the same key with a different request is refused (422). */

@@ -24,6 +24,8 @@ type ExerciseSummary struct {
 	Questions  int64  `json:"questions"`
 	Attempts   int64  `json:"attempts"`
 	Best       *int   `json:"best"`
+	// Origin is who made it, Maple or the learner's school; the pages don't say it.
+	Origin string `json:"-"`
 }
 
 // ExerciseRow is an exercise in the teacher's list, with how learners use it: the average of each learner's latest

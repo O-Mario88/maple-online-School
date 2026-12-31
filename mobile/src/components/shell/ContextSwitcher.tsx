@@ -9,14 +9,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icon';
 import { Breakpoints } from '@/constants/theme';
 import { useAuth } from '@/lib/auth/auth-context';
+import { learnerContext, openLearnerContext } from '@/lib/learner-context';
 import { mockApi, mockData } from '@/lib/mock';
 import type { Portal } from '@/lib/navigation';
 import { usePortal } from '@/lib/portal-context';
 import { SwitcherContext } from '@/lib/switcher-context';
-import { type Mode, modesFrom, startingMode, type TeacherWorkspaces } from '@/lib/switcher-modes';
+import { type LearnerWorkspaces, type Mode, modesFrom, startingMode, type TeacherWorkspaces } from '@/lib/switcher-modes';
 import { openTeacherWorkspace, teacherWorkspace, workspaceToOpen } from '@/lib/teacher-workspace';
 
-import { useTeacherWorkspaces } from './use-teacher-menu';
+import { useLearnerWorkspaces, useTeacherWorkspaces } from './use-teacher-menu';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
@@ -36,10 +37,10 @@ const INK = Maple.navy;
  * Design builds show the reference's modes and accounts; the real app lists the person's own
  * modes, in the design's cards when there is design data.
  */
-function modesFor(portals: readonly Portal[], workspaces: TeacherWorkspaces | undefined): Mode[] {
+function modesFor(portals: readonly Portal[], workspaces: TeacherWorkspaces | undefined, learning: LearnerWorkspaces | undefined): Mode[] {
   const designed = mockApi()?.shared.contexts;
   if (designed) return [...designed];
-  return modesFrom(portals, mockData()?.shared.contexts, workspaces);
+  return modesFrom(portals, mockData()?.shared.contexts, workspaces, learning);
 }
 
 function Tile({ m, phone }: { m: Mode; phone: boolean }) {
@@ -123,7 +124,8 @@ export function SwitcherProvider({ children }: { children: ReactNode }) {
   const { portal, portals, setPortal } = usePortal();
   const { signOut } = useAuth();
   const queryClient = useQueryClient();
-  const modes = modesFor(portals, useTeacherWorkspaces(portals.includes('teacher')));
+  const learning = useLearnerWorkspaces(portals.includes('learner'));
+  const modes = modesFor(portals, useTeacherWorkspaces(portals.includes('teacher')), learning);
   const accounts = mockApi()?.shared.accounts;
   const [visible, setVisible] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -142,9 +144,17 @@ export function SwitcherProvider({ children }: { children: ReactNode }) {
     if (toOpen !== null) openWorkspace(toOpen);
   });
   const workspace = toOpen ?? teacherWorkspace();
+  // A learner with both kinds of work starts on their school's. Somebody with one kind has no choice to name.
+  const studies = modes.some((m) => m.learning !== undefined);
+  const learningNow = studies ? (learnerContext() ?? 'school') : null;
+  const known = learning !== undefined || !portals.includes('learner');
+  useEffect(() => {
+    if (known && learningNow !== learnerContext()) void openLearnerContext(queryClient, learningNow);
+  });
   const current =
     modes.find((m) => m.key === chosen && m.portal === portal) ??
     modes.find((m) => m.portal === portal && workspace !== null && m.workspace === workspace) ??
+    modes.find((m) => m.portal === portal && m.learning !== undefined && m.learning === learningNow) ??
     startingMode(modes, portal) ??
     modes[0];
 
@@ -152,6 +162,7 @@ export function SwitcherProvider({ children }: { children: ReactNode }) {
     setChosen(m.key);
     // A teacher card opens its workspace; the teacher pages then load that school's (or personal) work.
     if (m.workspace !== undefined && m.workspace !== teacherWorkspace()) openWorkspace(m.workspace);
+    if (m.learning !== undefined && m.learning !== learnerContext()) void openLearnerContext(queryClient, m.learning);
     setPortal(m.portal);
     setVisible(false);
     router.replace('/');

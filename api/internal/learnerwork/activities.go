@@ -53,7 +53,12 @@ func setActivities(ctx context.Context, db Querier, learnerID int64) ([]Work, er
 		SELECT a.id, a.title, a.kind, cardinality(a.tasks) > 0, l.name, sb.name, topic.name, COALESCE(f.due_at, a.due_at), k.key,
 		       COALESCE(at.status, ''), CASE WHEN at.status IN ('in_progress', 'returned') THEN at.saved_at END, at.submitted_at,
 		       (SELECT x.assessed_at FROM activity_assessments x WHERE x.attempt_id = at.id AND x.superseded_at IS NULL AND x.outcome = 'assessed' ORDER BY x.id DESC LIMIT 1),
-		       m.got::float8, COALESCE(m.out_of, 0)::float8
+		       m.got::float8, COALESCE(m.out_of, 0)::float8,
+		       a.institution_id IS NOT NULL
+		         OR EXISTS (SELECT 1 FROM project_settings p JOIN classes_classenrollment e ON e.enrolled_class_id = p.class_id
+		                     WHERE p.activity_id = a.id AND e.student_id = $1 AND e.status = 'active')
+		         OR EXISTS (SELECT 1 FROM activity_follow_ups w WHERE w.activity_id = a.id AND w.learner_id = $1
+		                     AND w.status <> 'cancelled' AND w.scheduled_by IS NOT NULL)
 		  FROM theirs JOIN learning_activities a ON a.id = theirs.id
 		  JOIN curriculum_classlevel l ON l.id = a.class_level_id
 		  JOIN curriculum_subject sb ON sb.id = a.subject_id
@@ -76,7 +81,7 @@ func setActivities(ctx context.Context, db Querier, learnerID int64) ([]Work, er
 		var tasks bool
 		var key, status string
 		if err := row.Scan(&w.ID, &w.Title, &w.Kind, &tasks, &w.Level, &w.Subject, &w.Topic, &w.DueAt, &key,
-			&status, &w.DraftSavedAt, &w.SubmittedAt, &w.MarkedAt, &w.Score, &w.MaxScore); err != nil {
+			&status, &w.DraftSavedAt, &w.SubmittedAt, &w.MarkedAt, &w.Score, &w.MaxScore, &w.School); err != nil {
 			return w, err
 		}
 		at := learnerlink.Work{Kind: w.Kind, Tasks: tasks, Subject: key, Activity: w.ID}
@@ -113,7 +118,7 @@ func Reading(ctx context.Context, db Querier, learnerID int64) ([]Work, error) {
 		return nil, fmt.Errorf("list the learner's required reading: %w", err)
 	}
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Work, error) {
-		w := Work{Kind: readingKind, State: "due"}
+		w := Work{Kind: readingKind, State: "due", School: true}
 		return w, row.Scan(&w.Title, &w.Level, &w.Subject, &w.DueAt, &w.Link)
 	})
 	if err != nil {

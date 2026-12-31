@@ -5,6 +5,7 @@ import { type ReactNode, useCallback, useContext, useEffect, useMemo, useState }
 import { guestEnabled } from '@/lib/access/guest';
 import { api, type Me, onSignedOut, session } from '@/lib/api/client';
 import { createAppContext } from '@/lib/dev-context';
+import { setLearnerContext } from '@/lib/learner-context';
 import { DESIGN_DATA, mockApi } from '@/lib/mock';
 import { clearUnsent } from '@/lib/work/unsent';
 import { openUnsent } from '@/lib/work/unsent-shared';
@@ -85,6 +86,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const signedIn = useCallback(async () => {
     openUnsent();
+    // The person before may have been studying on their own; this one starts where the switcher starts them.
+    setLearnerContext(null);
     await queryClient.invalidateQueries({ queryKey: ['me'] });
     setJoinedFromGuest(guest);
     setGuest(false);

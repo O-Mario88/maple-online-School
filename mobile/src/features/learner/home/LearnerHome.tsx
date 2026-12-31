@@ -17,6 +17,7 @@ import { useSubjectLibrary } from '@/features/learner/subjects/subjects-api';
 import { API_URL } from '@/lib/api/client';
 import { useInbox } from '@/lib/inbox/queries';
 import { PAGE_CONTENT_MAX_WIDTH } from '@/lib/layout';
+import { useLearnerContext } from '@/lib/learner-context';
 import { useLessons, useLiveSessions, useOpenLiveRoom } from '@/lib/lessons/queries';
 import { useMySubjectMarks } from '@/lib/reports/queries';
 
@@ -181,14 +182,16 @@ export function LiveDashboard({ firstName }: { firstName: string }) {
   const library = useSubjectLibrary();
   const room = useOpenLiveRoom();
   const target = useSetTermTarget();
+  // Lessons and live classes are always a school class's, so own study has none.
+  const own = useLearnerContext() === 'personal';
 
   const d = dashboardFromApi(
     {
       firstName,
       home: home.data,
       work: work.data ?? [],
-      sessions: sessions.data ?? [],
-      lessons: lessons.data ?? [],
+      sessions: own ? [] : (sessions.data ?? []),
+      lessons: own ? [] : (lessons.data ?? []),
       marks: marks.data ?? [],
       notices: inbox.data ?? [],
     },
