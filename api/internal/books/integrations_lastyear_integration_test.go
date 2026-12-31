@@ -13,7 +13,8 @@ func TestIntegrationsCountLastYearsSyncsToTheSameDay(t *testing.T) {
 	school := w.School("Integrations Last Year School")
 	admin := w.Person("admin", "admin", school)
 	ctx := context.Background()
-	lastYear := strconv.Itoa(time.Now().Year() - 1)
+	today := kampalaNow()
+	lastYear := strconv.Itoa(today.Year() - 1)
 	clear := func() {
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM maple_brought_forward WHERE page = 'integrations' AND measure = 'synced_to_date'`)
 	}
@@ -24,7 +25,7 @@ func TestIntegrationsCountLastYearsSyncsToTheSameDay(t *testing.T) {
 	}
 	var recorded int64
 	if err := w.Pool.QueryRow(ctx, `SELECT COALESCE(sum(deliveries), 0)::bigint FROM maple_integration_traffic
-		WHERE outcome <> 'failed' AND day >= make_date($1::int, 1, 1) AND day <= (current_date - interval '1 year')`, time.Now().Year()-1).Scan(&recorded); err != nil {
+		WHERE outcome <> 'failed' AND day >= make_date($1::int, 1, 1) AND day <= $2::date`, today.Year()-1, today.AddDate(-1, 0, 0).Format(time.DateOnly)).Scan(&recorded); err != nil {
 		t.Fatalf("count last year's traffic: %v", err)
 	}
 
