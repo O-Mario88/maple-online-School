@@ -9,8 +9,8 @@ INSERT INTO learner_goals (account_id, term_target) VALUES ($1, $2)
 ON CONFLICT (account_id) DO UPDATE SET term_target = EXCLUDED.term_target, updated_at = now();
 
 -- name: LearnerActivityDays :many
--- The Kampala days, newest first, on which the learner attended a lesson, handed in work or opened
--- something in the library, over the last year.
+-- The Kampala days, newest first, on which the learner attended a lesson, handed in work or an activity, tried an
+-- exercise, answered part of a paper or a lesson's quick check, or opened something in the library, over the last year.
 SELECT DISTINCT x.day::date AS day FROM (
     SELECT (a.recorded_at AT TIME ZONE 'Africa/Kampala')::date AS day
     FROM lessons_lessonattendance a WHERE a.student_id = sqlc.arg(learner_id) AND a.status IN ('present', 'late')
@@ -20,6 +20,18 @@ SELECT DISTINCT x.day::date AS day FROM (
     UNION
     SELECT (e.last_accessed AT TIME ZONE 'Africa/Kampala')::date
     FROM resources_contentengagement e WHERE e.student_id = sqlc.arg(learner_id) AND e.last_accessed IS NOT NULL
+    UNION
+    SELECT (t.submitted_at AT TIME ZONE 'Africa/Kampala')::date
+    FROM exercise_attempts t WHERE t.learner_id = sqlc.arg(learner_id)
+    UNION
+    SELECT (p.created_at AT TIME ZONE 'Africa/Kampala')::date
+    FROM practice_attempts p WHERE p.user_id = sqlc.arg(learner_id) AND p.answered > 0
+    UNION
+    SELECT (h.submitted_at AT TIME ZONE 'Africa/Kampala')::date
+    FROM activity_submissions h JOIN activity_attempts w ON w.id = h.attempt_id WHERE w.learner_id = sqlc.arg(learner_id)
+    UNION
+    SELECT (q.answered_at AT TIME ZONE 'Africa/Kampala')::date
+    FROM lesson_quick_check_answers q WHERE q.user_id = sqlc.arg(learner_id)
 ) x
 WHERE x.day >= (now() AT TIME ZONE 'Africa/Kampala')::date - 366
 ORDER BY day DESC;
@@ -83,3 +95,37 @@ WITH now_avg AS (
 )
 SELECT COALESCE(now_avg.avg - then_avg.avg, 0)::int AS change, (now_avg.avg IS NOT NULL AND then_avg.avg IS NOT NULL)::bool AS known
 FROM now_avg, then_avg;
+
+-- name: LearnerInASchool :one
+SELECT EXISTS (SELECT 1 FROM institutions_institutionmembership m WHERE m.user_id = sqlc.arg(learner_id) AND m.status = 'active');
+
+-- name: LearnerOwnPractice :many
+-- The subjects of a learner's own set-up with how their practice went: the mean of their best checked try at each of the
+-- class's exercises and their best finish of each paper, as a percentage. NULL where nothing in the subject has been
+-- marked yet, which is never counted as nothing.
+WITH mine AS (
+    SELECT s.class_level_id AS level_id, sub.id, sub.name
+    FROM account_setups s JOIN curriculum_subject sub ON sub.id IN (
+        SELECT x.subject_id FROM account_setup_subjects x WHERE x.account_id = s.account_id
+        UNION
+        SELECT sc.subject_id FROM curriculum_subjectcombination sc
+        WHERE sc.class_level_id = s.class_level_id
+          AND NOT EXISTS (SELECT 1 FROM account_setup_subjects y WHERE y.account_id = s.account_id))
+    WHERE s.account_id = sqlc.arg(learner_id)
+), pieces AS (
+    SELECT m.id AS subject_id, max(t.score * 100.0 / t.max_score) AS best
+    FROM mine m
+    JOIN exercises e ON e.subject_id = m.id AND e.class_level_id = m.level_id
+    JOIN exercise_attempts t ON t.exercise_id = e.id AND t.learner_id = sqlc.arg(learner_id) AND t.checked AND t.max_score > 0
+    GROUP BY m.id, e.id
+    UNION ALL
+    SELECT m.id, max(a.correct * 100.0 / a.total)
+    FROM mine m
+    JOIN practice_papers p ON lower(p.subject_name) = lower(m.name)
+    JOIN practice_attempts a ON a.paper_id = p.id AND a.user_id = sqlc.arg(learner_id) AND a.completed AND a.total > 0
+    GROUP BY m.id, p.id
+)
+SELECT m.name AS subject, coalesce(avg(b.best), 0)::float8 AS score, (count(b.best) > 0)::bool AS practised
+FROM mine m LEFT JOIN pieces b ON b.subject_id = m.id
+GROUP BY m.id, m.name
+ORDER BY avg(b.best) DESC NULLS LAST, m.name, m.id;

@@ -39,8 +39,8 @@ export interface DashboardLive {
 
 export interface DashboardSubject {
   subject: string;
-  /** Out of 100. */
-  score: number;
+  /** Out of 100; null for a learner's own subject in which nothing is marked yet. */
+  score: number | null;
 }
 
 export interface DashboardReading {
@@ -80,7 +80,9 @@ export interface LearnerDashboard {
   /** "Good morning, Daniel" */
   greeting: string;
   hero: Picture | null;
-  /** The term average, out of 100, or null until a subject is marked. */
+  /** The learner has no school: their figures come from their own practice, not a term's marks. */
+  own: boolean;
+  /** The term average, or with no school the practice average, out of 100; null until a subject is marked. */
   progress: number | null;
   /** "+4% this week", or null when Maple can't tell. */
   progressDelta: string | null;
@@ -94,7 +96,7 @@ export interface LearnerDashboard {
   liveArt: Picture | null;
   subjects: readonly DashboardSubject[];
   reading: DashboardReading | null;
-  /** The term average the learner aims for, out of 100, or null until they set one. */
+  /** The average the learner aims for, out of 100, or null until they set one. */
   goal: number | null;
   streak: { days: number; today: boolean };
   notices: readonly DashboardNotice[];
@@ -182,6 +184,9 @@ function notices(src: readonly Notification[], now: Date): DashboardNotice[] {
     .map((n) => ({ id: String(n.id), title: n.title, detail: n.body, ago: shortAgo(n.created_at, now), icon: 'megaphone' as const, href: appLink(n.link) as Href }));
 }
 
+/** What the learner's average is called, inside a sentence. */
+export const averageName = (d: Pick<LearnerDashboard, 'own'>): string => (d.own ? 'practice average' : 'term average');
+
 /** How the term average moved this week, as the design writes it ("+4% this week"); null when it can't be told. */
 export function weekChangeLabel(change: number | null | undefined): string | null {
   if (change == null) return null;
@@ -194,12 +199,14 @@ export function dashboardFromApi(src: DashboardSources, base: string, now: Date)
   const pic = (url: string | null | undefined): Picture | null => (url ? { uri: `${base}${url}` } : null);
   const home = src.home;
   const reading = home?.reading;
+  const practice = home?.practice ?? null;
   return {
     date: longDate(now).replace(' ', ', ').toUpperCase(),
     greeting: `${greeting(now)}, ${src.firstName}`,
     hero: pic(home?.photos.hero),
-    progress: termAverage(src.marks),
-    progressDelta: weekChangeLabel(home?.progress.week_change),
+    own: practice !== null,
+    progress: practice ? practice.average : termAverage(src.marks),
+    progressDelta: practice ? null : weekChangeLabel(home?.progress.week_change),
     toDo: src.work.filter((w) => w.state === 'todo').length,
     marked: src.work.filter((w) => w.state === 'graded').length,
     upcoming: upcomingThisWeek(src, now),
@@ -212,7 +219,7 @@ export function dashboardFromApi(src: DashboardSources, base: string, now: Date)
     })),
     live: nextLive(src.sessions, now),
     liveArt: pic(home?.photos.live),
-    subjects: mySubjects(src.marks).map((s) => ({ subject: s.subject, score: s.score })),
+    subjects: practice ? practice.subjects : mySubjects(src.marks).map((s) => ({ subject: s.subject, score: s.score })),
     reading: reading
       ? {
           title: reading.title,

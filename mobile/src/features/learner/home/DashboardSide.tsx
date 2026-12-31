@@ -11,7 +11,7 @@ import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import type { IconName } from '@/lib/icons';
 
-import { type LearnerDashboard, streakGoal, streakMessage } from './dashboard';
+import { averageName, type LearnerDashboard, streakGoal, streakMessage } from './dashboard';
 import { Bar, go, IconDisc, Panel, PanelHead, Tinted } from './DashboardKit';
 
 type D = LearnerDashboard;
@@ -46,23 +46,23 @@ export function GoalCard({ d, onEdit, compact = false }: GoalProps) {
       </View>
       {d.goal === null ? (
         <>
-          <Type role="bodySecondary">Set the term average you are aiming for, and watch how close you are.</Type>
+          <Type role="bodySecondary">{`Set the ${averageName(d)} you are aiming for, and watch how close you are.`}</Type>
           <View style={s.start}>
             <Button label="Set a target" size="compact" onPress={onEdit} />
           </View>
         </>
       ) : (
         <>
-          <Tinted role="label" color={Maple.blue}>{`Complete this term with ${d.goal}% or higher`}</Tinted>
+          <Tinted role="label" color={Maple.blue}>{d.own ? `Reach a practice average of ${d.goal}% or higher` : `Complete this term with ${d.goal}% or higher`}</Tinted>
           {d.progress !== null ? (
             <View style={s.barRow}>
               <View style={s.fill}>
-                <Bar value={d.progress} label={`Term average ${d.progress}% of a ${d.goal}% target`} />
+                <Bar value={d.progress} label={`${d.own ? 'Practice' : 'Term'} average ${d.progress}% of a ${d.goal}% target`} />
               </View>
               <Type role="label">{`${d.progress}%`}</Type>
             </View>
           ) : (
-            <Type role="meta">Your average shows here once a subject is marked.</Type>
+            <Type role="meta">{`Your average shows here once ${d.own ? 'you finish an exercise or a paper' : 'a subject is marked'}.`}</Type>
           )}
         </>
       )}
@@ -107,7 +107,7 @@ export function NoticesCard({ d }: { d: D }) {
     <Panel>
       <PanelHead title="Announcements" icon="megaphone" link={{ label: 'View all', href: '/inbox' }} />
       {d.notices.length === 0 ? (
-        <Type role="bodySecondary">No announcements from your school.</Type>
+        <Type role="bodySecondary">{d.own ? 'No announcements yet.' : 'No announcements from your school.'}</Type>
       ) : (
         d.notices.map((n) => (
           <Tap key={n.id} onPress={() => go(n.href)} style={s.notice} hoverStyle={s.hover}>

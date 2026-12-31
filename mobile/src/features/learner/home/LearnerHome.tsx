@@ -20,7 +20,7 @@ import { PAGE_CONTENT_MAX_WIDTH } from '@/lib/layout';
 import { useLessons, useLiveSessions, useOpenLiveRoom } from '@/lib/lessons/queries';
 import { useMySubjectMarks } from '@/lib/reports/queries';
 
-import { type DashboardLive, dashboardFromApi, type LearnerDashboard } from './dashboard';
+import { averageName, type DashboardLive, dashboardFromApi, type LearnerDashboard } from './dashboard';
 import { go } from './DashboardKit';
 import { Hero, LiveCard, ReadingCard, RecordedCard, Stats, SubjectsCard, WorkCard } from './DashboardMain';
 import { AchievementCard, GoalCard, NoticesCard, QuickLinks, StreakCard } from './DashboardSide';
@@ -47,8 +47,8 @@ interface ViewProps {
   extra?: ReactNode;
 }
 
-function GoalSheet({ visible, current, onClose, onSave }: { visible: boolean; current: number | null; onClose: () => void; onSave: ViewProps['onSaveGoal'] }) {
-  const [picked, setPicked] = useState<number>(current ?? DEFAULT_TARGET);
+function GoalSheet({ visible, d, onClose, onSave }: { visible: boolean; d: LearnerDashboard; onClose: () => void; onSave: ViewProps['onSaveGoal'] }) {
+  const [picked, setPicked] = useState<number>(d.goal ?? DEFAULT_TARGET);
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
     setError(null);
@@ -61,7 +61,7 @@ function GoalSheet({ visible, current, onClose, onSave }: { visible: boolean; cu
   };
   return (
     <Sheet visible={visible} title="My Learning Goal" onClose={onClose}>
-      <Type role="bodySecondary">Choose the term average you are aiming for.</Type>
+      <Type role="bodySecondary">{`Choose the ${averageName(d)} you are aiming for.`}</Type>
       <ChipRow>
         {TARGETS.map((t) => (
           <Chip key={t} label={`${t}%`} selected={picked === t} onPress={() => setPicked(t)} />
@@ -144,7 +144,7 @@ export function DashboardView({ d, onJoin, onSaveGoal, problem = null, needsClas
         </View>
       ) : null}
       {wide ? <Desk d={d} onJoin={onJoin} onEdit={edit} extra={extra} /> : <Phone d={d} onJoin={onJoin} onEdit={edit} extra={extra} />}
-      {editing ? <GoalSheet visible current={d.goal} onClose={() => setEditing(false)} onSave={onSaveGoal} /> : null}
+      {editing ? <GoalSheet visible d={d} onClose={() => setEditing(false)} onSave={onSaveGoal} /> : null}
     </PageScroll>
   );
 }

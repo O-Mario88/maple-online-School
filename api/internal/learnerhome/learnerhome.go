@@ -49,6 +49,20 @@ type Home struct {
 	Reading  *Reading   `json:"reading"`
 	Recorded []Recorded `json:"recorded"`
 	Photos   Photos     `json:"photos"`
+	// Practice is null for a learner in a school, whose home shows their term's marks.
+	Practice *Practice `json:"practice"`
+}
+
+// Practice is how the own subjects of a learner with no school are going, from their marked practice. Average is the
+// mean of the subjects practised; both it and a subject's score are null until something is marked.
+type Practice struct {
+	Average  *int              `json:"average"`
+	Subjects []PracticeSubject `json:"subjects"`
+}
+
+type PracticeSubject struct {
+	Subject string `json:"subject"`
+	Score   *int   `json:"score"`
 }
 
 // Goal is the term average the learner aims for (null until they set one).
@@ -62,8 +76,8 @@ type Progress struct {
 	WeekChange *int32 `json:"week_change"`
 }
 
-// Streak is the run of days, up to today or yesterday, on which the learner attended a lesson,
-// handed in work or opened something in the library; Today says whether today is one of them.
+// Streak is the run of days, up to today or yesterday, on which the learner attended a lesson, handed in work,
+// practised or opened something in the library; Today says whether today is one of them.
 type Streak struct {
 	Days  int  `json:"days"`
 	Today bool `json:"today"`
@@ -199,6 +213,9 @@ func (h *Handler) home(ctx context.Context, learnerID int64) (Home, error) {
 	if out.Reading, err = reading(ctx, q, learnerID); err != nil {
 		return Home{}, err
 	}
+	if out.Practice, err = practice(ctx, q, learnerID); err != nil {
+		return Home{}, err
+	}
 	rows, err := q.LearnerRecordedLessons(ctx, dbgen.LearnerRecordedLessonsParams{LearnerID: learnerID, RowLimit: recordedRows})
 	if err != nil {
 		return Home{}, fmt.Errorf("read the recorded lessons: %w", err)
@@ -243,6 +260,38 @@ func countStreak(today time.Time, days []pgtype.Date) Streak {
 		want = want.Add(-day)
 	}
 	return s
+}
+
+// practice is nil for a learner in a school.
+func practice(ctx context.Context, q *dbgen.Queries, learnerID int64) (*Practice, error) {
+	inSchool, err := q.LearnerInASchool(ctx, learnerID)
+	if err != nil {
+		return nil, fmt.Errorf("read whether the learner has a school: %w", err)
+	}
+	if inSchool {
+		return nil, nil
+	}
+	rows, err := q.LearnerOwnPractice(ctx, learnerID)
+	if err != nil {
+		return nil, fmt.Errorf("read the learner's own practice: %w", err)
+	}
+	out := &Practice{Subjects: make([]PracticeSubject, 0, len(rows))}
+	total, practised := 0.0, 0
+	for _, r := range rows {
+		s := PracticeSubject{Subject: r.Subject}
+		if r.Practised {
+			score := int(math.Round(r.Score))
+			s.Score = &score
+			total += r.Score
+			practised++
+		}
+		out.Subjects = append(out.Subjects, s)
+	}
+	if practised > 0 {
+		average := int(math.Round(total / float64(practised)))
+		out.Average = &average
+	}
+	return out, nil
 }
 
 func reading(ctx context.Context, q *dbgen.Queries, learnerID int64) (*Reading, error) {

@@ -65,7 +65,7 @@ function statTiles(d: D, wide: boolean): StatTile[] {
       icon: 'chart',
       label: wide ? 'Overall Progress' : 'Progress',
       value: d.progress === null ? '–' : `${d.progress}%`,
-      sub: d.progressDelta ?? (wide ? 'Term average' : 'Average'),
+      sub: d.progressDelta ?? (wide ? (d.own ? 'Practice average' : 'Term average') : 'Average'),
       color: Maple.blue,
       soft: Maple.blueSoft,
       tile: Maple.blueSoft,
@@ -111,6 +111,9 @@ export function Stats({ d, wide }: { d: D; wide: boolean }) {
   );
 }
 
+/** The longest figure a phone's tile holds at full size: "86%" fits, "100%" does not. */
+const SHORT_FIGURE = 3;
+
 /** The phone's four tiles, centred as Edwin drew them: icon, name, figure, and what the figure counts in a pill. */
 function PhoneStats({ tiles }: { tiles: readonly StatTile[] }) {
   return (
@@ -121,7 +124,7 @@ function PhoneStats({ tiles }: { tiles: readonly StatTile[] }) {
           <Type role="label" lines={1} style={s.centred}>
             {t.label}
           </Type>
-          <Type role="kpi" lines={1} style={s.centred}>
+          <Type role={t.value.length > SHORT_FIGURE ? 'sectionTitle' : 'kpi'} lines={1} style={s.centred}>
             {t.value}
           </Type>
           <View style={[s.phonePill, { backgroundColor: t.pill }]}>
@@ -213,8 +216,8 @@ export function SubjectsCard({ d, wide }: { d: D; wide: boolean }) {
         <Type role="meta">
           {sub.subject}
         </Type>
-        <Type role="meta" style={s.subjectScore}>{`${sub.score}%`}</Type>
-        <Bar value={sub.score} color={look.color} label={`${sub.subject}, ${sub.score}%`} />
+        <Type role="meta" style={s.subjectScore}>{sub.score === null ? '–' : `${sub.score}%`}</Type>
+        <Bar value={sub.score ?? 0} color={look.color} label={sub.score === null ? `${sub.subject}, nothing marked yet` : `${sub.subject}, ${sub.score}%`} />
       </View>
     );
   });
@@ -222,7 +225,7 @@ export function SubjectsCard({ d, wide }: { d: D; wide: boolean }) {
     <Panel style={wide && s.subjectsCard}>
       <PanelHead title="My Subjects" icon="layers" link={{ label: 'All subjects', href: '/learn/subjects' }} />
       {d.subjects.length === 0 ? (
-        <Type role="bodySecondary">Your subjects appear here once your term marks are recorded.</Type>
+        <Type role="bodySecondary">{d.own ? 'Your subjects appear here once you choose them.' : 'Your subjects appear here once your term marks are recorded.'}</Type>
       ) : wide ? (
         <View style={s.subjects}>{tiles}</View>
       ) : (

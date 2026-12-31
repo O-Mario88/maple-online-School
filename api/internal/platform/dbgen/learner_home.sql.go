@@ -32,13 +32,25 @@ SELECT DISTINCT x.day::date AS day FROM (
     UNION
     SELECT (e.last_accessed AT TIME ZONE 'Africa/Kampala')::date
     FROM resources_contentengagement e WHERE e.student_id = $1 AND e.last_accessed IS NOT NULL
+    UNION
+    SELECT (t.submitted_at AT TIME ZONE 'Africa/Kampala')::date
+    FROM exercise_attempts t WHERE t.learner_id = $1
+    UNION
+    SELECT (p.created_at AT TIME ZONE 'Africa/Kampala')::date
+    FROM practice_attempts p WHERE p.user_id = $1 AND p.answered > 0
+    UNION
+    SELECT (h.submitted_at AT TIME ZONE 'Africa/Kampala')::date
+    FROM activity_submissions h JOIN activity_attempts w ON w.id = h.attempt_id WHERE w.learner_id = $1
+    UNION
+    SELECT (q.answered_at AT TIME ZONE 'Africa/Kampala')::date
+    FROM lesson_quick_check_answers q WHERE q.user_id = $1
 ) x
 WHERE x.day >= (now() AT TIME ZONE 'Africa/Kampala')::date - 366
 ORDER BY day DESC
 `
 
-// The Kampala days, newest first, on which the learner attended a lesson, handed in work or opened
-// something in the library, over the last year.
+// The Kampala days, newest first, on which the learner attended a lesson, handed in work or an activity, tried an
+// exercise, answered part of a paper or a lesson's quick check, or opened something in the library, over the last year.
 func (q *Queries) LearnerActivityDays(ctx context.Context, learnerID int64) ([]pgtype.Date, error) {
 	rows, err := q.db.Query(ctx, learnerActivityDays, learnerID)
 	if err != nil {
@@ -85,6 +97,75 @@ func (q *Queries) LearnerDayGoals(ctx context.Context, arg LearnerDayGoalsParams
 	for rows.Next() {
 		var i LearnerDayGoalsRow
 		if err := rows.Scan(&i.ID, &i.Label, &i.Done); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const learnerInASchool = `-- name: LearnerInASchool :one
+SELECT EXISTS (SELECT 1 FROM institutions_institutionmembership m WHERE m.user_id = $1 AND m.status = 'active')
+`
+
+func (q *Queries) LearnerInASchool(ctx context.Context, learnerID int64) (bool, error) {
+	row := q.db.QueryRow(ctx, learnerInASchool, learnerID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const learnerOwnPractice = `-- name: LearnerOwnPractice :many
+WITH mine AS (
+    SELECT s.class_level_id AS level_id, sub.id, sub.name
+    FROM account_setups s JOIN curriculum_subject sub ON sub.id IN (
+        SELECT x.subject_id FROM account_setup_subjects x WHERE x.account_id = s.account_id
+        UNION
+        SELECT sc.subject_id FROM curriculum_subjectcombination sc
+        WHERE sc.class_level_id = s.class_level_id
+          AND NOT EXISTS (SELECT 1 FROM account_setup_subjects y WHERE y.account_id = s.account_id))
+    WHERE s.account_id = $1
+), pieces AS (
+    SELECT m.id AS subject_id, max(t.score * 100.0 / t.max_score) AS best
+    FROM mine m
+    JOIN exercises e ON e.subject_id = m.id AND e.class_level_id = m.level_id
+    JOIN exercise_attempts t ON t.exercise_id = e.id AND t.learner_id = $1 AND t.checked AND t.max_score > 0
+    GROUP BY m.id, e.id
+    UNION ALL
+    SELECT m.id, max(a.correct * 100.0 / a.total)
+    FROM mine m
+    JOIN practice_papers p ON lower(p.subject_name) = lower(m.name)
+    JOIN practice_attempts a ON a.paper_id = p.id AND a.user_id = $1 AND a.completed AND a.total > 0
+    GROUP BY m.id, p.id
+)
+SELECT m.name AS subject, coalesce(avg(b.best), 0)::float8 AS score, (count(b.best) > 0)::bool AS practised
+FROM mine m LEFT JOIN pieces b ON b.subject_id = m.id
+GROUP BY m.id, m.name
+ORDER BY avg(b.best) DESC NULLS LAST, m.name, m.id
+`
+
+type LearnerOwnPracticeRow struct {
+	Subject   string
+	Score     float64
+	Practised bool
+}
+
+// The subjects of a learner's own set-up with how their practice went: the mean of their best checked try at each of the
+// class's exercises and their best finish of each paper, as a percentage. NULL where nothing in the subject has been
+// marked yet, which is never counted as nothing.
+func (q *Queries) LearnerOwnPractice(ctx context.Context, learnerID int64) ([]LearnerOwnPracticeRow, error) {
+	rows, err := q.db.Query(ctx, learnerOwnPractice, learnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LearnerOwnPracticeRow{}
+	for rows.Next() {
+		var i LearnerOwnPracticeRow
+		if err := rows.Scan(&i.Subject, &i.Score, &i.Practised); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

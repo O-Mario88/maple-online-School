@@ -21,6 +21,7 @@ const home: ApiHome = {
     { lesson: 21, title: 'Human Cell Structure', subject: 'Biology', level: 'S3', seconds: 1330, picture: null },
   ],
   photos: { hero: '/api/v1/site/assets/learner-home/hero.png', hero_phone: null, live: '/api/v1/site/assets/learner-home/live.png', assignments: null },
+  practice: null,
 };
 
 const work = (assessmentId: number, title: string, state: WorkItem['state'], dueAt: string | null): WorkItem => ({ assessmentId, title, state, maxScore: '100', dueAt });
@@ -177,6 +178,14 @@ describe('the learner’s home from the API', () => {
     expect(shortAgo('2026-12-02T04:20:00Z', NOW)).toBe('40m ago');
     expect(shortAgo('2026-11-26T05:00:00Z', NOW)).toBe('6d ago');
     expect(shortAgo('2026-11-20T05:00:00Z', NOW)).toBe('Fri 20 Nov');
+  });
+
+  test('a learner with no school reads their own practice, and a subject they have not practised says so', () => {
+    const practice = { average: 86, subjects: [{ subject: 'Biology', score: 93 }, { subject: 'Mathematics', score: 80 }, { subject: 'History', score: null }] };
+    const d = dashboardFromApi({ ...sources, home: { ...home, practice } }, '', NOW);
+
+    expect(d).toMatchObject({ own: true, progress: 86, progressDelta: null, subjects: practice.subjects });
+    expect(dashboardFromApi(sources, '', NOW).own).toBe(false);
   });
 
   test('a new learner’s home, before the API answers or with nothing yet', () => {

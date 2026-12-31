@@ -70427,6 +70427,16 @@ export interface components {
                 /** @description Whether today is one of the streak's days. */
                 today: boolean;
             };
+            /** @description How the own subjects of a learner with no school are going, from their marked practice; null for a learner in a school. */
+            practice: {
+                /** @description The mean of the subjects practised; null until something is marked. */
+                average: number | null;
+                subjects: {
+                    subject: string;
+                    /** @description Out of 100; null until something in the subject is marked. */
+                    score: number | null;
+                }[];
+            } | null;
             reading: {
                 /** Format: uuid */
                 item: string;
