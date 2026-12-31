@@ -20,6 +20,14 @@ type AcademicAccessAuditLog struct {
 	RecordedAt    pgtype.Timestamptz
 }
 
+type AccessFreeOpen struct {
+	UserID   int64
+	Month    pgtype.Date
+	Kind     string
+	Item     string
+	OpenedAt pgtype.Timestamptz
+}
+
 type AccessLiveJoin struct {
 	UserID    int64
 	WeekStart pgtype.Date

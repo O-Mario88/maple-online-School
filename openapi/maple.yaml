@@ -17856,6 +17856,29 @@ paths:
               schema: { $ref: "#/components/schemas/Access" }
         "400": { description: No payer, or no school for a school's plan }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/access/free-opens/:
+    post:
+      summary: A learner on the Free plan opens a video lesson or a past paper, which counts once towards the month's 5 lessons or 10 papers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, item]
+              properties:
+                kind: { type: string, enum: [lesson, paper] }
+                item: { type: string, maxLength: 80, description: The id of the lesson or paper }
+      responses:
+        "200":
+          description: Opened; what has been opened this month
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FreePlanUse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "The month's free ones are used (code used_up)" }
   /api/v1/access/pass/:
     post:
       summary: A learner buys or changes their own study pass through a saved payment method (Termly is 4 months at 10% off, Annual 20% off); a cheaper pass waits for the renewal date
@@ -35886,6 +35909,16 @@ components:
         next_plan: { type: string, description: A cheaper pass the learner chose, waiting for the renewal date. }
         next_billing: { type: string, enum: [Monthly, Termly, Annual] }
         plans: { type: array, items: { $ref: "#/components/schemas/AccessPlan" } }
+        free_use: { $ref: "#/components/schemas/FreePlanUse" }
+    FreePlanUse:
+      type: object
+      description: What a learner has opened on the Free plan this month (5 lessons and 10 papers; live classes are counted when joined). Only for payer=learner.
+      required: [month, lesson, paper, set_papers]
+      properties:
+        month: { type: string, description: The month in Kampala (YYYY-MM). }
+        lesson: { type: array, items: { type: string } }
+        paper: { type: array, items: { type: string } }
+        set_papers: { type: array, items: { type: string }, description: Papers a teacher set. They open whatever the plan and are never counted. }
     Installment:
       type: object
       required: [id, school, term, position, title, due_date, percent]

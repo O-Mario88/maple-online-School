@@ -54,6 +54,8 @@ type Access struct {
 	NextPlan    string `json:"next_plan,omitempty"`
 	NextBilling string `json:"next_billing,omitempty"`
 	Plans       []Plan `json:"plans"`
+	// FreeUse is what a learner has opened on the Free plan this month; nobody else has one.
+	FreeUse *FreeUse `json:"free_use,omitempty"`
 }
 
 // Store is what the handler needs from the database.
@@ -62,11 +64,18 @@ type Store interface {
 	PersonSubscription(ctx context.Context, payer string, userID int64) (Subscription, error)
 	SchoolSubscription(ctx context.Context, school int64) (Subscription, error)
 	SchoolStaff(ctx context.Context, userID, school int64) (bool, error)
+	FreeUse(ctx context.Context, learner int64, now time.Time) (FreeUse, error)
+	OpenFree(ctx context.Context, learner int64, kind, item string, now time.Time) (FreeUse, bool, error)
 }
 
-type PostgresStore struct{ q *dbgen.Queries }
+type PostgresStore struct {
+	q    *dbgen.Queries
+	pool *pgxpool.Pool
+}
 
-func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore { return &PostgresStore{q: dbgen.New(pool)} }
+func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
+	return &PostgresStore{q: dbgen.New(pool), pool: pool}
+}
 
 func (s *PostgresStore) Plans(ctx context.Context, payer string) ([]Plan, error) {
 	rows, err := s.q.AccessPlans(ctx, payer)
@@ -154,6 +163,7 @@ func NewHandler(store Store, requireUser func(http.Handler) http.Handler) *Handl
 
 func (h *Handler) Mount(r chi.Router) {
 	r.With(h.requireUser).Get(prefix, h.get)
+	r.With(h.requireUser).Post(prefix+"free-opens/", h.openFree)
 }
 
 // A learner's plan is a student's own, a teacher's a teacher's; parents and Maple staff hold none.
@@ -204,6 +214,14 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		Standing: standingOn(sub, time.Now().In(schoolZone)), Payer: payer,
 		TrialStart: sub.TrialStart.Format(time.DateOnly), Plan: sub.PlanID, Plans: plans,
 		Billing: sub.Billing, AutoRenew: sub.PlanID != "" && !sub.Cancelled, NextPlan: sub.NextPlan, NextBilling: sub.NextBilling,
+	}
+	if payer == "learner" {
+		use, err := h.store.FreeUse(r.Context(), user.ID, time.Now())
+		if err != nil {
+			serverError(w, err)
+			return
+		}
+		out.FreeUse = &use
 	}
 	if sub.RenewsOn != nil {
 		out.RenewsOn = sub.RenewsOn.Format(time.DateOnly)

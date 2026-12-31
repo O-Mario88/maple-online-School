@@ -16,7 +16,7 @@ import { type KeptAnswers, keptAnswersFrom, RETRY_MS } from '@/features/learner/
 import { asMock, examFromPaper, openedAt, paperToOpen, solutionFrom, solutionsOpen } from '@/features/learner/exam/live-exam';
 import { type Filmed, isFilmed, walkthroughLabel, WalkthroughPlayer } from '@/features/learner/exam/Walkthrough';
 import { RefScale } from '@/features/public/home/RefScale';
-import { useAccess } from '@/lib/access/access-context';
+import { useAccess, useCountOpened } from '@/lib/access/access-context';
 import type { Answers } from '@/lib/exam';
 import { API_URL } from '@/lib/api/client';
 import { type SittingPlace, useAnswerPracticeQuestion, usePracticePaper, usePracticePapers, useRecordPracticeAttempt, useStartMock } from '@/lib/learning/queries';
@@ -283,6 +283,11 @@ function LivePaper() {
   const papers = usePracticePapers();
   const open = paperToOpen(id, papers.data ?? []);
   const paper = usePracticePaper(open);
+  // The address names the paper opened, so a reload keeps to it and the free plan counts that paper.
+  useEffect(() => {
+    if (!id && open) router.setParams({ id: String(open) });
+  }, [id, open]);
+  useCountOpened('/learn/paper', paper.data?.id ?? null);
   const record = useRecordPracticeAttempt();
   const startMock = useStartMock();
   // How this sitting is taken, settled once: the paper read again after submitting has no sitting to pick up.

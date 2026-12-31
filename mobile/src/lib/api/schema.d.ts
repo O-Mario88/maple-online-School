@@ -49002,6 +49002,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/access/free-opens/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A learner on the Free plan opens a video lesson or a past paper, which counts once towards the month's 5 lessons or 10 papers */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "lesson" | "paper";
+                        /** @description The id of the lesson or paper */
+                        item: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Opened; what has been opened this month */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FreePlanUse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The month's free ones are used (code used_up) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/access/pass/": {
         parameters: {
             query?: never;
@@ -79929,6 +79984,16 @@ export interface components {
             /** @enum {string} */
             next_billing?: "Monthly" | "Termly" | "Annual";
             plans: components["schemas"]["AccessPlan"][];
+            free_use?: components["schemas"]["FreePlanUse"];
+        };
+        /** @description What a learner has opened on the Free plan this month (5 lessons and 10 papers; live classes are counted when joined). Only for payer=learner. */
+        FreePlanUse: {
+            /** @description The month in Kampala (YYYY-MM). */
+            month: string;
+            lesson: string[];
+            paper: string[];
+            /** @description Papers a teacher set. They open whatever the plan and are never counted. */
+            set_papers: string[];
         };
         Installment: {
             /** Format: int64 */

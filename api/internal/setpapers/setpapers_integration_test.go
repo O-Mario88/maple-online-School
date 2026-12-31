@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerwork"
 	"github.com/O-Mario88/maple-online-School/api/internal/learning"
@@ -400,6 +402,22 @@ func TestAPaperIsSetOnlyAsItCanBeSat(t *testing.T) {
 	}
 	if c, out := m.Call(m.teacher, http.MethodPatch, at, m.body(map[string]any{"paper": paper(m.paper, true, opens)})); c != http.StatusConflict || code(out) != "closed" {
 		t.Errorf("opening a closed paper again = %d %v", c, out)
+	}
+}
+
+// Audit A58: ten free papers a month are a learner's own practice; the one their teacher set is school work.
+func TestASetPaperUsesNoneOfTheFreePlansPapers(t *testing.T) {
+	m := newRoom(t)
+	plan, paper := access.NewPostgresStore(m.Pool), strconv.FormatInt(m.paper, 10)
+	use, _, err := plan.OpenFree(t.Context(), m.sarah, "paper", paper, time.Now())
+	if err != nil || len(use.Paper) != 1 || len(use.SetPapers) != 0 {
+		t.Fatalf("before it is set it is one of the ten: %+v %v", use, err)
+	}
+	m.exec(`DELETE FROM access_free_opens WHERE user_id = $1`, m.sarah)
+	m.set(nil)
+	use, opened, err := plan.OpenFree(t.Context(), m.sarah, "paper", paper, time.Now())
+	if err != nil || !opened || len(use.Paper) != 0 || !slices.Contains(use.SetPapers, paper) {
+		t.Errorf("once set it opens and counts for nothing: %+v %v %v", use, opened, err)
 	}
 }
 

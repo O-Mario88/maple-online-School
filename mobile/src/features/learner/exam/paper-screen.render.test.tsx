@@ -79,7 +79,8 @@ jest.mock('@/lib/mock', () => ({
   mockData: () => null,
   MOCK_DATA: false,
 }));
-jest.mock('@/lib/access/access-context', () => ({ useAccess: () => ({ hasFeature: () => true }) }));
+const mockCountOpened = jest.fn();
+jest.mock('@/lib/access/access-context', () => ({ useAccess: () => ({ hasFeature: () => true }), useCountOpened: (...a: unknown[]) => mockCountOpened(...a) }));
 jest.mock('@/lib/learning/queries', () => ({
   usePracticePapers: () => ({ data: mockPapers, isSuccess: true, error: null }),
   usePracticePaper: (id: number | null) => ({ data: id === 7 ? { ...mockPaper, resume: mockResume, set: mockSet, label: mockLabel, questions: mockQuestions } : undefined, error: null, isFetchedAfterMount: true }),
@@ -100,7 +101,7 @@ jest.mock('@/lib/work/unsent', () => ({
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   useLocalSearchParams: () => mockQuery,
-  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), setParams: jest.fn(), canGoBack: () => false },
 }));
 
 // eslint-disable-next-line import/first -- the route must load after the mocks above
@@ -353,6 +354,8 @@ describe('a timed mock', () => {
     expect(screen.getByRole('button', { name: 'Start practice' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Start timed mock' })).toBeTruthy();
     expect(screen.queryByText('Question 1 of 2')).toBeNull();
+    // Fault A58: one of the month's ten free papers is used by the paper that opened.
+    expect(mockCountOpened).toHaveBeenLastCalledWith('/learn/paper', 7);
   });
 
   it('starts on the server\'s clock once chosen', async () => {

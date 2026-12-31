@@ -7,6 +7,7 @@ import { useLessonPage } from '@/features/learner/lesson/lesson-api';
 import { type LessonPage, secondsNamed } from '@/features/learner/lesson/lesson-data';
 import { useTeacherLessonPage } from '@/features/learner/lesson/teacher-lesson-api';
 import { LessonBody } from '@/features/learner/lesson/LessonViews';
+import { useCountOpened } from '@/lib/access/access-context';
 import { DESIGN_DATA, mockData } from '@/lib/mock';
 
 /** The lesson id in the link, if it is one. */
@@ -24,6 +25,9 @@ function ClassLesson({ page, id }: { page: LessonPage; id: number }) {
 /** A real build: the class lesson, its recording or live class, from the API. */
 function LiveLessonPage({ id, startAt }: { id: number | null; startAt?: number }) {
   const state = useLessonPage(id, startAt);
+  // Only a lesson with something to watch: a live class is counted by the week as it is joined, and one with no video yet uses nothing.
+  const watches = state.status === 'ready' && state.page.play.kind !== 'live' && state.page.play.kind !== 'none';
+  useCountOpened('/learn/lesson', watches ? state.id : null);
   if (state.status === 'loading') return <Loading label="Loading lesson" />;
   if (state.status === 'ready') {
     return (
@@ -49,6 +53,7 @@ function LiveLessonPage({ id, startAt }: { id: number | null; startAt?: number }
 /** A real build: a lesson of a course a teacher published. */
 function LiveTeacherLesson({ id, startAt }: { id: number; startAt?: number }) {
   const state = useTeacherLessonPage(id, startAt);
+  useCountOpened('/learn/lesson', state.status === 'ready' && state.page.play.kind !== 'none' ? id : null);
   if (state.status === 'loading') return <Loading label="Loading lesson" />;
   if (state.status === 'ready') {
     return (

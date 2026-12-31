@@ -121,7 +121,7 @@ export const help = [
   {
     topic: 'Safety',
     articles: [
-      { title: 'Report a concern', answer: 'Signed-in users can report a message, a person or content from the flag button. A trained person reads every report within 24 hours, and safety reports go first.' },
+      { title: 'Report a concern', answer: 'Signed-in users can report a message, a person or content from the flag button. A trained person reads every report within 24 hours, and safety reports go first.', href: '/report-concern' },
       { title: 'How we protect children', answer: 'Chats are moderated, phone numbers and emails are hidden, and learners under 18 need a parent or guardian to approve their account.', href: '/guardian-consent' },
       { title: 'Privacy for parents', answer: 'Parents can see, download or delete their child’s data at any time. We never sell personal data.', href: '/privacy' },
     ],

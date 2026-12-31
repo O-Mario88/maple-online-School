@@ -3,10 +3,12 @@ import { act, renderHook } from '@testing-library/react-native';
 import { usePricing } from './pricing-parts';
 
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
+let mockParams: { next?: string } = {};
 const mockToast = jest.fn();
 const mockPost = jest.fn();
 let mockPayer = 'learner';
-jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a), replace: jest.fn() }, useLocalSearchParams: () => ({}) }));
+jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a), replace: (...a: unknown[]) => mockReplace(...a) }, useLocalSearchParams: () => mockParams }));
 jest.mock('@/lib/toast', () => ({ toast: (m: string) => mockToast(m) }));
 jest.mock('@/lib/mock', () => ({ mockData: () => null }));
 jest.mock('@/lib/portal-context', () => ({ usePortal: () => ({ portal: mockPayer }) }));
@@ -27,6 +29,18 @@ describe('what the Plans page does for a real account', () => {
     school.result.current.pay('growth');
     expect(mockPush).toHaveBeenLastCalledWith('/admin/subscription');
     expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  it('Continue leads to the page they asked for, else to Explore', async () => {
+    mockPayer = 'learner';
+    mockParams = { next: '/learn/assignments?tab=due' };
+    const asked = await renderHook(() => usePricing());
+    asked.result.current.browseFree();
+    expect(mockReplace).toHaveBeenLastCalledWith('/learn/assignments?tab=due');
+    mockParams = {};
+    const none = await renderHook(() => usePricing());
+    none.result.current.browseFree();
+    expect(mockReplace).toHaveBeenLastCalledWith('/learn/explore');
   });
 
   it('sends the request for more time and says so only once it is sent', async () => {

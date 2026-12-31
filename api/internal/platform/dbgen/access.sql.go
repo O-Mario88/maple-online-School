@@ -70,6 +70,40 @@ func (q *Queries) AccessPlans(ctx context.Context, payer string) ([]AccessPlansR
 	return items, nil
 }
 
+const freeOpensInMonth = `-- name: FreeOpensInMonth :many
+SELECT kind, item FROM access_free_opens WHERE user_id = $1 AND month = $2 ORDER BY opened_at, item
+`
+
+type FreeOpensInMonthParams struct {
+	UserID int64
+	Month  pgtype.Date
+}
+
+type FreeOpensInMonthRow struct {
+	Kind string
+	Item string
+}
+
+func (q *Queries) FreeOpensInMonth(ctx context.Context, arg FreeOpensInMonthParams) ([]FreeOpensInMonthRow, error) {
+	rows, err := q.db.Query(ctx, freeOpensInMonth, arg.UserID, arg.Month)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FreeOpensInMonthRow{}
+	for rows.Next() {
+		var i FreeOpensInMonthRow
+		if err := rows.Scan(&i.Kind, &i.Item); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const learnerSchools = `-- name: LearnerSchools :many
 SELECT DISTINCT c.institution_id::bigint FROM classes_classenrollment e
 JOIN classes_class c ON c.id = e.enrolled_class_id
@@ -131,6 +165,16 @@ func (q *Queries) LiveJoinsInWeek(ctx context.Context, arg LiveJoinsInWeekParams
 	return items, nil
 }
 
+const lockFreeMonth = `-- name: LockFreeMonth :exec
+SELECT pg_advisory_xact_lock(hashtextextended('free-month:' || $1::bigint::text, 0))
+`
+
+// Serialises a learner's opens so two at once can't both take the month's last free one.
+func (q *Queries) LockFreeMonth(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, lockFreeMonth, userID)
+	return err
+}
+
 const lockLiveWeek = `-- name: LockLiveWeek :exec
 SELECT pg_advisory_xact_lock(hashtextextended('live-week:' || $1::bigint::text, 0))
 `
@@ -139,6 +183,33 @@ SELECT pg_advisory_xact_lock(hashtextextended('live-week:' || $1::bigint::text, 
 func (q *Queries) LockLiveWeek(ctx context.Context, userID int64) error {
 	_, err := q.db.Exec(ctx, lockLiveWeek, userID)
 	return err
+}
+
+const papersSetFor = `-- name: PapersSetFor :many
+SELECT DISTINCT a.practice_paper_id::bigint AS paper FROM assessments_assessment a
+JOIN learner_work(ARRAY[$1::bigint]) w ON w.assessment_id = a.id
+WHERE a.practice_paper_id IS NOT NULL AND a.is_published ORDER BY 1
+`
+
+// The papers the learner's teachers set them: school work, which no plan closes.
+func (q *Queries) PapersSetFor(ctx context.Context, userID int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, papersSetFor, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var paper int64
+		if err := rows.Scan(&paper); err != nil {
+			return nil, err
+		}
+		items = append(items, paper)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const personSubscription = `-- name: PersonSubscription :one
@@ -193,6 +264,27 @@ type RecordB2CLiveAttendanceParams struct {
 
 func (q *Queries) RecordB2CLiveAttendance(ctx context.Context, arg RecordB2CLiveAttendanceParams) error {
 	_, err := q.db.Exec(ctx, recordB2CLiveAttendance, arg.UserID, arg.Kind, arg.ClassID)
+	return err
+}
+
+const recordFreeOpen = `-- name: RecordFreeOpen :exec
+INSERT INTO access_free_opens (user_id, month, kind, item) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING
+`
+
+type RecordFreeOpenParams struct {
+	UserID int64
+	Month  pgtype.Date
+	Kind   string
+	Item   string
+}
+
+func (q *Queries) RecordFreeOpen(ctx context.Context, arg RecordFreeOpenParams) error {
+	_, err := q.db.Exec(ctx, recordFreeOpen,
+		arg.UserID,
+		arg.Month,
+		arg.Kind,
+		arg.Item,
+	)
 	return err
 }
 

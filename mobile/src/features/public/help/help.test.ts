@@ -40,6 +40,8 @@ describe('the sample help centre', () => {
     const topics = helpFromSample(sampleHelp);
     expect(topics.map((t) => t.topic)).toEqual(['Getting started', 'Paying', 'Safety']);
     expect(topics[0].articles.find((a) => a.href)?.href).toBe('/qr-login');
+    // Fault A64: nothing on Maple led to the form.
+    expect(topics[2].articles.find((a) => a.title === 'Report a concern')?.href).toBe('/report-concern');
   });
 });
 

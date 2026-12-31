@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { useAccess } from '@/lib/access/access-context';
 import { type PaywallState, paywallCopy } from '@/lib/access/paywall-copy';
+import { pageAfterPricing } from '@/lib/access/route';
 import { dayLabel, planOverride } from '@/lib/access/trial';
 import { formatMoney } from '@/lib/finance/fees';
 import { askForExtension } from '@/lib/access/extension';
@@ -47,7 +48,8 @@ export function usePricing() {
   const mock = mockData();
   const sample = mock?.shared.access;
   // ?need= says which plan a locked feature needs (an upgrade link sends people here with it).
-  const { need } = useLocalSearchParams<{ need?: string }>();
+  // ?next= is the page they asked for when their first page of a visit brought them here.
+  const { need, next } = useLocalSearchParams<{ need?: string; next?: string }>();
   const needs = planOverride(typeof need === 'string' ? `plan=${need}` : '');
   const needed = needs ? a.plans.find((p) => p.tier === needs) : undefined;
   const current = a.access?.phase === 'paid' ? a.plans.find((p) => p.tier === a.access?.tier) : undefined;
@@ -76,7 +78,7 @@ export function usePricing() {
     if (a.payer === 'school') return router.push('/admin/subscription' as Href);
     toast('Paying for a teacher plan isn’t open yet. Nothing has been charged.');
   };
-  const browseFree = () => router.replace((learner ? '/learn/explore' : '/') as Href);
+  const browseFree = () => router.replace((pageAfterPricing(next) ?? (learner ? '/learn/explore' : '/')) as Href);
   const extension = async () => {
     if (sample) return toast('We’ve asked for a short extension. You’ll hear back by email within a day.');
     if (!a.payer) return;
