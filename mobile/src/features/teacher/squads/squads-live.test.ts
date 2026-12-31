@@ -51,7 +51,7 @@ describe('the squads', () => {
 
   it('shows only the chosen class’s squads, cases and events, and no live session', () => {
     const other = squad({ id: 8, class_id: 60 });
-    const view = squadsViewOf({ choices: [choice(), choice({ id: 60, name: 'Senior 2' })], choice: choice(), squads: [squad(), other], cases: [], tasks: [], events: [], roster, room: null, base: BASE, now: NOW });
+    const view = squadsViewOf({ choices: [choice(), choice({ id: 60, name: 'Senior 2' })], choice: choice(), squads: [squad(), other], cases: [], tasks: [], events: [], sessions: [], roster, room: null, base: BASE, now: NOW });
 
     expect(view.squads.map((q) => q.id)).toEqual(['7']);
     expect(view.classes).toEqual(['Senior 1 East', 'Senior 2']);

@@ -81,6 +81,37 @@ describe('the squad page with the API behind it', () => {
     expect(result.current.chat).toEqual(squad.chat);
   });
 
+  it('answers a session’s question in the chat, once, and writes as usual after that or on leaving the chat', async () => {
+    const api = live();
+    const { result } = await renderHook(() => useSquad(room, squad, api));
+    const written = { ...squad.sessions[0], call: false, way: 'written', question: 'Why is the cost price the whole?', message: '88' };
+    const write = async (text: string) => {
+      await act(async () => result.current.setDraft(text));
+      await act(async () => result.current.send());
+    };
+    await act(async () => result.current.join(written));
+    expect(result.current.tab).toBe('Chat');
+    expect(result.current.answering).toBe(true);
+    await write('Because the profit is a part of it.');
+    await write('See you tomorrow.');
+    await act(async () => result.current.join(written));
+    await act(async () => result.current.setTab('Overview'));
+    await write('Hello again.');
+
+    expect(api.send).toHaveBeenNthCalledWith(1, 'Because the profit is a part of it.', '88');
+    expect(api.send).toHaveBeenNthCalledWith(2, 'See you tomorrow.');
+    expect(api.send).toHaveBeenNthCalledWith(3, 'Hello again.');
+  });
+
+  it('keeps answering while an answer was not sent', async () => {
+    const api = live({ send: jest.fn(async () => Promise.reject(new Error('Try again.'))) });
+    const { result } = await renderHook(() => useSquad(room, squad, api));
+    await act(async () => result.current.join({ ...squad.sessions[0], call: false, message: '88' }));
+    await act(async () => result.current.setDraft('Because.'));
+    await act(async () => result.current.send());
+    expect(result.current.answering).toBe(true);
+  });
+
   it('holds back an unsafe message before asking the server', async () => {
     const api = live();
     const { result } = await renderHook(() => useSquad(room, squad, api));
@@ -358,6 +389,16 @@ describe('the squad page’s calls to the API', () => {
     mockPick.mockResolvedValueOnce([]);
     await expect(result.current.sendFile('My working')).resolves.toBe(false);
     expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('names the message an answer is to', async () => {
+    const { wrapper } = setUp();
+    const { result } = await renderHook(() => useSquadLive('fractions-cohort', stored.squads[0].tasks), { wrapper });
+    answer(201, { id: '91', who: 'me', time: '3:00 PM', sent: '2026-12-31T12:00:00Z', text: 'Because.', held: false });
+    await act(async () => {
+      await result.current.send('Because.', '88');
+    });
+    expect(await (mockFetch.mock.calls[0][0] as Request).json()).toMatchObject({ body: 'Because.', reply_to: '88' });
   });
 
   it('ticks the task by its record and sends a report', async () => {

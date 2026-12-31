@@ -36,6 +36,7 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
   [`${ROOT}cases/`]: { cases: [] },
   [`${ROOT}tasks/`]: { tasks: [] },
   [`${ROOT}log/`]: { events: [] },
+  [`${ROOT}sessions/`]: { sessions: [] },
   [`${ROOT}roster/`]: { class_id: 49, learners: [], topics: [{ id: 11, name: 'Fractions', term: 1, outcomes: [] }], co_moderators: [], rules: '' },
   [`${ROOT}{squad}/`]: { id: 7, outcomes: [], settings, members: [], messages: [] },
   [`${ROOT}{squad}/resources/`]: { resources: [], library: [] },
@@ -74,7 +75,7 @@ describe('the Study Squads page on the Go API', () => {
     const planned = squads.map((q) => ({ ...q, next_session: q.id === 8 ? session(1, '2026-12-26T12:00:00Z') : session(2, '2026-12-27T12:00:00Z') }));
     mockApi.GET.mockImplementation(async (path: string) => ({ data: path === ROOT ? { squads: planned, classes } : ANSWERS[path] }));
     const page = await ready();
-    expect(page().view.upcoming).toEqual({ title: 'Session 2', squad: '7', when: expect.stringMatching(/3:00 PM EAT$/) });
+    expect(page().view.upcoming).toEqual({ title: 'Session 2', squad: '7', when: expect.stringMatching(/3:00 PM EAT$/), call: true });
 
     mockApi.POST.mockResolvedValue({ data: { link: 'https://teams.microsoft.com/l/x' } });
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
@@ -84,6 +85,35 @@ describe('the Study Squads page on the Go API', () => {
 
     mockApi.GET.mockImplementation(async (path: string) => ({ data: ANSWERS[path] }));
     await expect((await ready())().actions.startSession()).rejects.toThrow('No study session is planned for this class.');
+  });
+
+  it('plans a session on the squad’s own question, and says when learners have something else then', async () => {
+    const page = await ready();
+    const session = { squad: '7', skill: 'Percentage profit', question: ' Why? ', start: { day: '2027-01-04', time: '16:00' }, minutes: 40, closes: { day: '2027-01-05', time: '18:00' }, call: false, link: 'left over', lobby: true, leader: '' };
+    mockApi.POST.mockResolvedValueOnce({ error: { code: 'session_clash', detail: '1 learner has a class.' } });
+    await expect(page().actions.planSession(session, false)).rejects.toMatchObject({ message: '1 learner has a class.', code: 'session_clash' });
+
+    await act(async () => page().actions.planSession(session, true));
+    expect(mockApi.POST).toHaveBeenLastCalledWith(`${ROOT}{squad}/sessions/`, {
+      params: { path: { squad: 7 } },
+      body: { title: 'Percentage profit', question: 'Why?', starts_at: '2027-01-04T13:00:00.000Z', minutes: 40, respond_by: '2027-01-05T15:00:00.000Z', facilitator_id: null, anyway: true },
+    });
+  });
+
+  it('moves a call with the link it has, so that it stays a call', async () => {
+    const page = await ready();
+    const times = { start: { day: '2027-01-04', time: '16:00' }, minutes: 30, closes: { day: '2027-01-05', time: '18:00' } };
+    mockApi.POST.mockResolvedValueOnce({ data: { link: 'https://teams.microsoft.com/l/x' } });
+    await act(async () => page().actions.moveSession({ ...times, id: '6', squad: '7', title: '', question: '', call: true, answered: [], notYet: [] }, times, false));
+    expect(mockApi.POST).toHaveBeenLastCalledWith(`${ROOT}{squad}/sessions/{session}/move/`, {
+      params: { path: { squad: 7, session: 6 } },
+      body: { starts_at: '2027-01-04T13:00:00.000Z', minutes: 30, respond_by: '2027-01-05T15:00:00.000Z', anyway: false, meeting_link: 'https://teams.microsoft.com/l/x', lobby_checked: true },
+    });
+  });
+
+  it('opens on the class of the squad a session is to be planned for', async () => {
+    const hook = await renderHook(() => useLiveSquads(null, 8), { wrapper });
+    await waitFor(() => expect(hook.result.current).toMatchObject({ state: 'ready', view: { className: 'Senior 2', room: null } }));
   });
 
   it('asks for the roster only of a class the caller teaches', async () => {

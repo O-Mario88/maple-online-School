@@ -215,7 +215,7 @@ export interface ApiLearnerSquadsResponse {
     offBoard?: string[];
     activity: { questions: number; sessions: number; resources: number; messages: number };
     chat: { id: string; who: string; time: string; sent?: string; text: string; image?: string; voice?: number; reactions: Record<string, number>; reacted?: string[] }[];
-    sessions: { id: string; when: string; title: string; going: string[]; count: number; live: boolean; icon: string; call?: boolean; reminder?: string; reminded?: boolean }[];
+    sessions: { id: string; when: string; title: string; going: string[]; count: number; live: boolean; icon: string; call?: boolean; reminder?: string; reminded?: boolean; way?: string; question?: string; message?: string }[];
     resources: { id: string; title: string; meta: string; by: string; kind: 'pdf' | 'video' | 'link' | 'sheet' }[];
     tasks: { db_id?: number; id: string; title: string; who: string; due: string; done: boolean; link?: string }[];
     /** How many the squad holds, whether it takes files, its class's subject workspace and the learner's notices. */
@@ -317,17 +317,17 @@ export function useSquadLive(slug: string, tasks: readonly { id: string; db_id?:
       return key;
     };
     return {
-      send: async (text) => {
-        const { held, ...stored } = await apiJson<Omit<ApiSquadMessage, 'reactions'> & { held?: boolean }>(`${base}/messages/`, { method: 'POST', body: JSON.stringify({ body: text, client_key: keyOf(text) }) });
+      send: async (text, answers) => {
+        const { held, ...stored } = await apiJson<Omit<ApiSquadMessage, 'reactions'> & { held?: boolean }>(`${base}/messages/`, { method: 'POST', body: JSON.stringify({ body: text, client_key: keyOf(text), reply_to: answers }) });
         unanswered.delete(text);
         if (held) return { held: true };
         change((q) => ({ ...q, chat: [...q.chat.filter((m) => m.id !== stored.id), { ...stored, reactions: {} }] }));
         return { held: false };
       },
-      sendFile: async (text) => {
+      sendFile: async (text, answers) => {
         const [file] = await pickFiles(false, WORKING_TYPES);
         if (!file) return false;
-        await postFile(`${base}/messages/`, { message: JSON.stringify({ body: text, client_key: keyOf(text) }) }, file);
+        await postFile(`${base}/messages/`, { message: JSON.stringify({ body: text, client_key: keyOf(text), reply_to: answers }) }, file);
         unanswered.delete(text);
         return true;
       },

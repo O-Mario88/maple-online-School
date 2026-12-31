@@ -19,18 +19,23 @@ interface Answer<T> {
 }
 async function read<T>(call: Promise<Answer<T>>, fallback: string): Promise<T> {
   const { data, error } = await call;
-  if (error || data === undefined) throw new Error((error as { detail?: string } | undefined)?.detail ?? fallback);
+  if (error || data === undefined) {
+    const why = error as { detail?: string; code?: string } | undefined;
+    throw Object.assign(new Error(why?.detail ?? fallback), { code: why?.code });
+  }
   return data;
 }
 
 const LIST = { queryKey: [...SQUADS_KEY, 'list'], queryFn: () => read(api.GET('/api/v1/class-squads/'), 'Could not load your study squads.') };
 const CASES = { queryKey: [...SQUADS_KEY, 'cases'], queryFn: async () => (await read(api.GET('/api/v1/class-squads/cases/'), 'Could not load the moderation queue.')).cases };
 const TASKS = { queryKey: [...SQUADS_KEY, 'tasks'], queryFn: async () => (await read(api.GET('/api/v1/class-squads/tasks/'), 'Could not load the squads’ group work.')).tasks };
+const SESSIONS = { queryKey: [...SQUADS_KEY, 'sessions'], queryFn: async () => (await read(api.GET('/api/v1/class-squads/sessions/'), 'Could not load the planned sessions.')).sessions };
 const LOG = { queryKey: [...SQUADS_KEY, 'log'], queryFn: async () => (await read(api.GET('/api/v1/class-squads/log/'), 'Could not load the activity log.')).events };
 
 export const useSquadList = () => useQuery({ ...LIST, refetchInterval: FRESH_MS });
 export const useSquadCases = () => useQuery({ ...CASES, refetchInterval: FRESH_MS });
 export const useSquadTasks = () => useQuery(TASKS);
+export const useSquadSessions = () => useQuery({ ...SESSIONS, refetchInterval: FRESH_MS });
 export const useSquadLog = () => useQuery(LOG);
 
 /** What a class's squads are made from. Only the class's own teacher may read it. */
@@ -72,6 +77,10 @@ export type RoleTo = Schemas['ClassSquadRole'];
 /** Everything the teacher can do, one call each. */
 export const squadWrites = {
   openCall: (squad: number, session: number) => read(api.POST('/api/v1/class-squads/{squad}/sessions/{session}/join/', { params: { path: { squad, session } } }), 'Could not open the session. Try again.'),
+  planSession: (squad: number, body: Schemas['ClassSquadSessionPlan']) => read(api.POST('/api/v1/class-squads/{squad}/sessions/', { params: one(squad), body }), NOT_SAVED),
+  moveSession: (squad: number, session: number, body: Schemas['ClassSquadSessionTimes']) => read(api.POST('/api/v1/class-squads/{squad}/sessions/{session}/move/', { params: { path: { squad, session } }, body }), NOT_SAVED),
+  cancelSession: (squad: number, session: number) => read(api.POST('/api/v1/class-squads/{squad}/sessions/{session}/cancel/', { params: { path: { squad, session } } }), NOT_SAVED),
+  closeSession: (squad: number, session: number, body: { summary: string; unresolved: string; next_action: string }) => read(api.POST('/api/v1/class-squads/{squad}/sessions/{session}/close/', { params: { path: { squad, session } }, body }), NOT_SAVED),
   create: (body: SettingsBody & { class_id: number; topic_id: number; outcome_ids: number[]; learner_ids: number[] }) => read(api.POST('/api/v1/class-squads/', { body }), NOT_SAVED),
   suggest: (body: { class_id: number; method: 'random' | 'mixed' | 'gaps' | 'project' | 'revision' | 'recommended'; topic_id: number; max_members: number }) => read(api.POST('/api/v1/class-squads/groups/suggest/', { body }), 'Could not suggest squads. Try again.'),
   makeGroups: (body: { class_id: number; max_members: number; groups: { name: string; topic_id: number; learner_ids: number[] }[] }) => read(api.POST('/api/v1/class-squads/groups/', { body }), NOT_SAVED),

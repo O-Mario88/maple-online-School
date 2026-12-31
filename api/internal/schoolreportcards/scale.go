@@ -2,7 +2,6 @@ package schoolreportcards
 
 import (
 	"context"
-	"math"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -11,40 +10,19 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/reports"
 )
 
-// PassMark is the pass mark of Maple's own scales: a mark below it needs review before the term is signed off. A
-// school's own scale carries its own pass mark.
-const PassMark = 50
+// PassMark is the pass mark of Maple's own scales.
+const PassMark = reports.PassMark
 
 // grade is a mark's letter and descriptor.
 type grade struct{ letter, descriptor string }
 
-// primaryBands is Maple's primary scale, as the approved Report Cards design's marks table grades: 92 is A+, 90 and
-// 86 A, 78 B, 58 and 65 C, and 48 (below the pass mark) D.
-var primaryBands = []struct {
-	min float64
-	grade
-}{
-	{91, grade{"A+", "Outstanding"}},
-	{80, grade{"A", "Excellent"}},
-	{70, grade{"B", "Very good"}},
-	{PassMark, grade{"C", "Good"}},
-	{40, grade{"D", "Below the pass mark"}},
-	{0, grade{"E", "Needs support"}},
-}
-
 // gradeOf grades a mark out of 100: on the primary scale for a primary class, else on Uganda's NCDC scale.
 func gradeOf(mark float64, primary bool) grade {
-	if !primary {
-		b := reports.Band(mark)
-		return grade{b.Grade, b.Descriptor}
+	b := reports.Band(mark)
+	if primary {
+		b = reports.PrimaryBand(mark)
 	}
-	rounded := math.Round(mark*10) / 10
-	for _, b := range primaryBands {
-		if rounded >= b.min {
-			return b.grade
-		}
-	}
-	return primaryBands[len(primaryBands)-1].grade
+	return grade{b.Grade, b.Descriptor}
 }
 
 // Whose scale a card's grades are on, as the card says it.
@@ -72,7 +50,7 @@ func scaleFor(ctx context.Context, tx pgx.Tx, class int64) (scale, error) {
 	if ok {
 		return schoolScale(own), nil
 	}
-	primary, err := isPrimary(ctx, tx, class)
+	primary, err := gradescale.Primary(ctx, tx, class)
 	if err != nil {
 		return scale{}, err
 	}

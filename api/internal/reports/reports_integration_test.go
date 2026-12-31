@@ -212,6 +212,24 @@ func TestTermReportCarriesTheCoCurricularRecord(t *testing.T) {
 	}
 }
 
+// The page and Report Cards grade a primary class alike: 92 is Maple's A+, where Uganda's lower secondary scale says A*.
+func TestAPrimaryClassIsGradedOnThePrimaryScale(t *testing.T) {
+	w, s := newWorld(t)
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE classes_class SET class_level_id = $2 WHERE id = $1`, s.class, w.ClassLevelNamed("P5")); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := enterMarks(w, s.teacher, s, map[string]any{"student": s.student, "formative_score": "20", "summative_score": "72"}); code != http.StatusOK {
+		t.Fatalf("enter marks: %d %v", code, body)
+	}
+	var letter string
+	if err := w.Pool.QueryRow(t.Context(), `SELECT grade_letter FROM grading_subjectgrade WHERE student_id = $1 AND assigned_class_id = $2`, s.student, s.class).Scan(&letter); err != nil {
+		t.Fatal(err)
+	}
+	if letter != "A+" {
+		t.Errorf("92 in P5 is graded %s", letter)
+	}
+}
+
 func TestMarksEnteredByATeacherAreGradedOnTheSchoolsOwnScale(t *testing.T) {
 	w, s := newWorld(t)
 	ctx := t.Context()

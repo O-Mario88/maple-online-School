@@ -14,6 +14,7 @@ import { useWindowDimensions } from '@/lib/window-size';
 import { LiveMain, type LivePanel, LiveSide, NoSession } from './LiveTab';
 import { LogDetails, LogFilters, LogList } from './LogTab';
 import { ModerationCaseView, ModerationQueue } from './ModerationTab';
+import { PlannedSessions } from './PlannedSessions';
 import { SquadsDrawers } from './SquadsDrawers';
 import { SquadsHead } from './SquadsHead';
 import { type PageTab, squadOf, type SquadsActions, type SquadsView } from './squads-page';
@@ -43,7 +44,12 @@ function Body({ s, two, phone }: { s: SquadsPageState; two: boolean; phone: bool
   if (s.tab === 'work') return pair('left', <TaskList s={s} />, <TaskView s={s} phone={phone} />);
   if (s.tab === 'live') {
     const live = s.view.live;
-    return live ? pair('right', <LiveMain s={s} live={live} phone={phone} onChat={() => setPanel('chat')} />, <LiveSide s={s} live={live} panel={panel} setPanel={setPanel} />) : <NoSession s={s} />;
+    return live ? pair('right', <LiveMain s={s} live={live} phone={phone} onChat={() => setPanel('chat')} />, <LiveSide s={s} live={live} panel={panel} setPanel={setPanel} />) : (
+      <>
+        <NoSession s={s} />
+        <PlannedSessions s={s} phone={phone} />
+      </>
+    );
   }
   if (s.tab === 'log') {
     const list = <LogList s={s} phone={phone} />;
@@ -63,11 +69,13 @@ interface SquadsPageProps {
   /** The tab to open on, when the address names one. */
   readonly startTab?: PageTab;
   readonly startRoomTab?: RoomTab;
+  /** The squad to plan a session for at once, when the address names one. */
+  readonly plan?: string | null;
 }
 
-export function SquadsPage({ view, actions, startTab, startRoomTab }: SquadsPageProps) {
+export function SquadsPage({ view, actions, startTab, startRoomTab, plan }: SquadsPageProps) {
   const { width } = useWindowDimensions();
-  const s = useSquadsPage(view, actions, startTab, startRoomTab);
+  const s = useSquadsPage(view, actions, startTab, startRoomTab, plan);
   const phone = width < PHONE;
   const squad = view.room ? squadOf(view.squads, view.room.squad) : undefined;
   return (

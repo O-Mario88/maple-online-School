@@ -28,10 +28,47 @@ interface DayBoxProps {
   readonly max?: string;
 }
 
-export function DayBox({ label, value, onChange, min = '', max = '9999' }: DayBoxProps) {
-  const [open, setOpen] = useState(false);
+/** The month a day is chosen from. */
+export function MonthDays({ value, onChange, min = '', max = '9999' }: Omit<DayBoxProps, 'label'>) {
   const [shown, setShown] = useState({ year: Number(value.slice(0, 4)), month: Number(value.slice(5, 7)) });
   const turn = (by: number) => setShown((s) => shiftMonth(s.year, s.month, by));
+  return (
+    <View style={styles.month}>
+      <View style={styles.head}>
+        <Tap onPress={() => turn(-1)} label="The month before" style={styles.turn}>
+          <Icon name="chevronLeft" size={18} color={Maple.navy} />
+        </Tap>
+        <Text style={styles.title}>{`${MONTH_SHORT[shown.month - 1]} ${shown.year}`}</Text>
+        <Tap onPress={() => turn(1)} label="The month after" style={styles.turn}>
+          <Icon name="chevronRight" size={18} color={Maple.navy} />
+        </Tap>
+      </View>
+      <View style={styles.week}>
+        {WEEKDAYS.map((d) => (
+          <Text key={d} style={[styles.day, styles.weekday]}>
+            {d}
+          </Text>
+        ))}
+      </View>
+      {monthGrid(shown.year, shown.month).map((week) => (
+        <View key={week[0].iso} style={styles.week}>
+          {week.map((d) => {
+            const on = d.iso === value;
+            const off = d.iso < min || d.iso > max;
+            return (
+              <Tap key={d.iso} onPress={() => onChange(d.iso)} label={longDay(d.iso)} selected={on} disabled={off} style={[styles.day, on && styles.on]}>
+                <Text style={[styles.number, !d.inMonth && styles.other, off && styles.off, on && styles.numberOn]}>{d.day}</Text>
+              </Tap>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function DayBox({ label, value, onChange, min, max }: DayBoxProps) {
+  const [open, setOpen] = useState(false);
   const choose = (iso: string) => {
     onChange(iso);
     setOpen(false);
@@ -43,39 +80,7 @@ export function DayBox({ label, value, onChange, min = '', max = '9999' }: DayBo
         <Icon name="calendar" size={18} color={Maple.navy} />
         <Text style={styles.value}>{longDay(value)}</Text>
       </Tap>
-      {open ? (
-        <View style={styles.month}>
-          <View style={styles.head}>
-            <Tap onPress={() => turn(-1)} label="The month before" style={styles.turn}>
-              <Icon name="chevronLeft" size={18} color={Maple.navy} />
-            </Tap>
-            <Text style={styles.title}>{`${MONTH_SHORT[shown.month - 1]} ${shown.year}`}</Text>
-            <Tap onPress={() => turn(1)} label="The month after" style={styles.turn}>
-              <Icon name="chevronRight" size={18} color={Maple.navy} />
-            </Tap>
-          </View>
-          <View style={styles.week}>
-            {WEEKDAYS.map((d) => (
-              <Text key={d} style={[styles.day, styles.weekday]}>
-                {d}
-              </Text>
-            ))}
-          </View>
-          {monthGrid(shown.year, shown.month).map((week) => (
-            <View key={week[0].iso} style={styles.week}>
-              {week.map((d) => {
-                const on = d.iso === value;
-                const off = d.iso < min || d.iso > max;
-                return (
-                  <Tap key={d.iso} onPress={() => choose(d.iso)} label={longDay(d.iso)} selected={on} disabled={off} style={[styles.day, on && styles.on]}>
-                    <Text style={[styles.number, !d.inMonth && styles.other, off && styles.off, on && styles.numberOn]}>{d.day}</Text>
-                  </Tap>
-                );
-              })}
-            </View>
-          ))}
-        </View>
-      ) : null}
+      {open ? <MonthDays value={value} onChange={choose} min={min} max={max} /> : null}
     </View>
   );
 }
@@ -90,7 +95,7 @@ const styles = StyleSheet.create({
   turn: { width: ControlHeight.touch, height: 40, alignItems: 'center', justifyContent: 'center' },
   week: { flexDirection: 'row' },
   day: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: Radii.control },
-  weekday: { minHeight: 0, paddingVertical: Space.xxs, textAlign: 'center', ...TypeScale.bodySecondary, color: Maple.body },
+  weekday: { minHeight: 0, paddingVertical: Space.xxs, textAlign: 'center', ...TypeScale.meta, color: Maple.body },
   number: { ...TypeScale.bodySecondary, color: Maple.navy },
   other: { color: Maple.body },
   off: { color: Maple.disabledText },

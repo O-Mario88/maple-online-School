@@ -119,9 +119,9 @@ export function useLiveMarking(activity: number, startLearner?: string): LiveMar
       schedule: async (input) => {
         const view = fits();
         await schedulePlanIt({ attempt: latest().id, body: planBody(input, view) });
-        // A session needs a time, a question and an agenda, which the teacher gives on the squad's own page.
+        // A session needs a time and a question: the squads page opens its form on this squad.
         const squad = sessionSquad(input, view);
-        if (squad) router.push({ pathname: '/teach/squads', params: { squad } });
+        if (squad) router.push({ pathname: '/teach/squads', params: { tab: 'live', plan: squad } });
       },
       saveDraft: async (input) => {
         await savePlanIt({ attempt: latest().id, body: planBody(input, fits()) });

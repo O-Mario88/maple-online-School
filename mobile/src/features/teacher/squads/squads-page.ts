@@ -8,6 +8,7 @@ import { designClock, MONTH_SHORT } from '@/lib/format/dates';
 
 import type { RoomActions, SquadRoom } from './squad-room';
 import type { GroupMethod, NewSquad, ProposedGroup, Roster } from './squad-forms';
+import type { NewSession, PlannedSession, SessionSummary, SessionTimes } from './squad-sessions';
 
 export const PAGE_TABS = [
   { key: 'squads', label: 'My squads' },
@@ -370,12 +371,17 @@ export interface SquadsView {
   readonly roster: Roster;
   /** The day the page is drawn on, YYYY-MM-DD. */
   readonly today: string;
+  /** The moment the sample is drawn at; null for the real clock. */
+  readonly now: Date | null;
   readonly classes: readonly string[];
   readonly className: string;
   readonly subjects: readonly string[];
   readonly subject: string;
   readonly squads: readonly Squad[];
-  readonly upcoming: { readonly title: string; readonly squad: string; readonly when: string } | null;
+  /** The next discussion; `call` is whether there is a call to start, which one in the squad's chat has not. */
+  readonly upcoming: { readonly title: string; readonly squad: string; readonly when: string; readonly call: boolean } | null;
+  /** Sessions still to be held, or held and waiting for a summary. */
+  readonly sessions: readonly PlannedSession[];
   readonly cases: readonly ModerationCase[];
   readonly tasks: readonly GroupTask[];
   readonly live: LiveSession | null;
@@ -399,6 +405,11 @@ export interface SquadsActions {
   readonly decide: (id: string, decision: Decision, note: string) => Promise<void>;
   /** `learner` is their id, or their name where the page has no id for them. */
   readonly remind: (task: string, learner: string) => Promise<void>;
+  /** `anyway` plans it although some of the squad have something else then. */
+  readonly planSession: (session: NewSession, anyway: boolean) => Promise<void>;
+  readonly moveSession: (session: PlannedSession, to: SessionTimes, anyway: boolean) => Promise<void>;
+  readonly cancelSession: (session: PlannedSession) => Promise<void>;
+  readonly closeSession: (session: PlannedSession, words: SessionSummary) => Promise<void>;
   readonly startSession: () => Promise<void>;
   readonly endSession: () => Promise<void>;
   readonly acknowledge: (name: string) => Promise<void>;

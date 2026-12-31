@@ -284,8 +284,8 @@ export function Sessions({ room, s, limit }: { room: Room; s: SquadState; limit?
         <View key={x.id} style={[styles.session, i > 0 && styles.divider]}>
           <Image decorative source={x.icon} style={styles.sessionIcon} contentFit="contain" />
           <View style={styles.flex}>
-            <Text style={styles.when}>{x.when}</Text>
-            <Text style={styles.sessionTitle}>{x.title}</Text>
+            <Text style={styles.when}>{x.way === 'written' ? `${x.when} · in writing` : x.when}</Text>
+            <Text style={styles.sessionTitle}>{x.question || x.title}</Text>
             <View style={styles.going}>
               <View style={styles.faces}>
                 {x.going.map((id, k) => (
@@ -296,8 +296,8 @@ export function Sessions({ room, s, limit }: { room: Room; s: SquadState; limit?
               </View>
               <Text style={styles.goingText}>{`${x.count} going`}</Text>
           {x.live ? (
-            <Pressable style={styles.join} onPress={() => void s.join(x)} accessibilityRole="button" accessibilityLabel={`Join ${x.title}`}>
-              <Text style={styles.primaryText}>Join</Text>
+            <Pressable style={styles.join} onPress={() => void s.join(x)} accessibilityRole="button" accessibilityLabel={`${x.call === false ? 'Answer' : 'Join'} ${x.title}`}>
+              <Text style={styles.primaryText}>{x.call === false ? 'Answer' : 'Join'}</Text>
             </Pressable>
           ) : (
             <Pressable style={[styles.remind, s.reminded(x.id) && styles.remindOn]} onPress={() => void s.remind(x)} accessibilityRole="button" accessibilityState={{ selected: s.reminded(x.id) }}>

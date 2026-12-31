@@ -19,6 +19,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/livesessions"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
+	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/safety"
 	"github.com/O-Mario88/maple-online-School/api/internal/squadchat"
 	"github.com/O-Mario88/maple-online-School/api/internal/squadsession"
@@ -29,6 +30,7 @@ import (
 // and is given it only while they are in the squad. Being given it is not attendance, and nobody is marked by it.
 const (
 	pathSessions = pathOne + "sessions/"
+	pathPlanned  = "/api/v1/class-squads/sessions/"
 	pathSession  = pathSessions + "{session}/"
 	pathJoinCall = "/api/v1/learner/squads/{slug}/sessions/{session}/join/"
 
@@ -48,6 +50,7 @@ const (
 )
 
 func (h *Handler) mountSessions(r chi.Router) {
+	r.Get(pathPlanned, h.planned)
 	r.Get(pathSessions, h.sessions)
 	r.Post(pathSessions, h.planSession)
 	r.Post(pathSession+"move/", h.moveSession)
@@ -62,6 +65,7 @@ func (h *Handler) mountSessions(r chi.Router) {
 // in the squad, who may still have come to the call or be about to write: it says nothing about their effort.
 type Session struct {
 	ID             int64     `json:"id"`
+	Squad          int64     `json:"squad_id"`
 	Title          string    `json:"title"`
 	Question       string    `json:"question"`
 	Agenda         string    `json:"agenda"`
@@ -177,6 +181,42 @@ func (h *Handler) sessions(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// planned lists the sessions still to be held or closed of every squad the caller looks after, the earliest first.
+func (h *Handler) planned(w http.ResponseWriter, r *http.Request) {
+	out, err := h.store.planned(r.Context(), callerOf(r))
+	if err != nil {
+		fail(w, "read the planned sessions", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"sessions": out})
+}
+
+func (s *store) planned(ctx context.Context, staff int64) ([]Session, error) {
+	rows, err := s.pool.Query(ctx, `SELECT s.id`+lookedAfterBy+` AND EXISTS (
+		SELECT 1 FROM study_squad_sessions e WHERE e.squad_id = s.id AND e.status = 'planned' AND e.starts_at IS NOT NULL)`, staff, roles.Leaders)
+	if err != nil {
+		return nil, fmt.Errorf("find squads with a session: %w", err)
+	}
+	squads, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return nil, fmt.Errorf("find squads with a session: %w", err)
+	}
+	out := []Session{}
+	for _, squad := range squads {
+		all, err := s.sessions(ctx, squad)
+		if err != nil {
+			return nil, err
+		}
+		for _, e := range all {
+			if e.Status == squadsession.Planned {
+				out = append(out, e)
+			}
+		}
+	}
+	slices.SortStableFunc(out, func(a, b Session) int { return a.Starts.Compare(b.Starts) })
+	return out, nil
+}
+
 func (h *Handler) answerSessions(w http.ResponseWriter, r *http.Request, sq squadRef, err error) {
 	if err != nil {
 		h.done(w, err)
@@ -207,7 +247,7 @@ func (s *store) sessions(ctx context.Context, squad int64) ([]Session, error) {
 				notYet = append(notYet, m)
 			}
 		}
-		out[i] = Session{ID: e.ID, Title: e.Title, Question: e.Question, Agenda: e.Agenda, Starts: e.Starts, Ends: e.Ends, RespondBy: e.RespondBy,
+		out[i] = Session{ID: e.ID, Squad: squad, Title: e.Title, Question: e.Question, Agenda: e.Agenda, Starts: e.Starts, Ends: e.Ends, RespondBy: e.RespondBy,
 			Way: e.Way, Status: e.Status, WrittenBecause: e.WrittenBecause, Summary: e.Summary, Unresolved: e.Unresolved, NextAction: e.NextAction,
 			Facilitator: e.FacilitatorID, Activity: e.Activity, ActivityTitle: e.ActivityTitle, Message: e.Message,
 			Going: e.Going, HeardFrom: e.Answered, NotYet: notYet, StaleLink: e.StaleLink}

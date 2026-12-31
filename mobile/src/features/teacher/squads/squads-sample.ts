@@ -11,6 +11,7 @@ import type { mock } from '@/mock';
 import { type GroupMethod, type NewSquad, type ProposedGroup, type Roster, type RosterLearner, sharesOf } from './squad-forms';
 import { lastDay, newRoom, type Rooms, sampleRooms, withJoined, withMember, withMessage, without, withResource } from './squad-room-sample';
 import type { RoomActions, SquadRoom } from './squad-room';
+import { shortTitle } from './squad-sessions';
 import { type ChatState, type LogEvent, type LogKind, logRows, readyToOpen, type Squad, squadOf, type SquadsActions, type SquadsView } from './squads-page';
 
 type Sample = typeof mock.teacher.studySquads;
@@ -25,6 +26,8 @@ export function sampleView(sample: Sample): SquadsView {
     subject: sample.subjects[0],
     squads: sample.squads,
     upcoming: sample.upcoming,
+    sessions: sample.sessions,
+    now: new Date(sample.now),
     cases: sample.cases.map((c) => ({ ...c, decided: null })),
     tasks: sample.tasks.map((t) => ({ ...t, parts: t.parts.map((p) => ({ ...p, reminded: false })) })),
     live: sample.live,
@@ -169,6 +172,14 @@ export function useSampleSquads(sample: Sample, startSquad: string | null = null
           };
         }),
       remind: async (task, learner) => setView((v) => ({ ...v, tasks: v.tasks.map((t) => (t.id === task ? { ...t, parts: t.parts.map((p) => (p.by.name === learner ? { ...p, reminded: true } : p)) } : t)) })),
+      planSession: async (p) =>
+        setView((v) => ({
+          ...v,
+          sessions: [...v.sessions, { id: `session-${v.sessions.length + 1}`, squad: p.squad, title: shortTitle(p.skill), question: p.question.trim(), start: p.start, minutes: p.minutes, closes: p.closes, call: p.call, answered: [], notYet: squadOf(v.squads, p.squad)?.members.map((m) => m.name) ?? [] }],
+        })),
+      moveSession: async ({ id }, to) => setView((v) => ({ ...v, sessions: v.sessions.map((e) => (e.id === id ? { ...e, ...to } : e)) })),
+      cancelSession: async ({ id }) => setView((v) => ({ ...v, sessions: v.sessions.filter((e) => e.id !== id) })),
+      closeSession: async ({ id, squad }) => setView((v) => ({ ...v, sessions: v.sessions.filter((e) => e.id !== id), log: event(v, 'session_ended', squad) })),
       startSession: async () => setView((v) => ({ ...v, live: sample.live })),
       endSession: async () => setView((v) => (v.live ? { ...v, live: null, log: event(v, 'session_ended', v.live.squad) } : v)),
       acknowledge: async (name) => setView((v) => (v.live ? { ...v, live: { ...v.live, people: v.live.people.map((p) => (p.by.name === name ? { ...p, hand: false } : p)) } } : v)),

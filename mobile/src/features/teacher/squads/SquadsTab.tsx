@@ -131,7 +131,7 @@ function Upcoming({ s }: { s: SquadsPageState }) {
             <Text style={ui.quiet}>{`${squadOf(s.view.squads, next.squad)?.name ?? ''} · ${next.when}`}</Text>
           </View>
         </View>
-        <PageButton look="quiet" icon="playLine" label="Start session" onPress={start} />
+        {next.call ? <PageButton look="quiet" icon="playLine" label="Start session" onPress={start} /> : null}
       </View>
     </PageCard>
   );

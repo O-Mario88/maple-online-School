@@ -225,7 +225,13 @@ export const studySquads = {
   subjects: ['Mathematics'],
   teacher,
   squads: SQUADS,
-  upcoming: { title: LIVE.title, squad: LIVE.squad, when: 'Today, 3:00 PM EAT' },
+  upcoming: { title: LIVE.title, squad: LIVE.squad, when: 'Today, 3:00 PM EAT', call: true },
+  /** The time of the mockups' last event, in Kampala. */
+  now: '2026-12-24T12:16:00Z',
+  sessions: [
+    { id: 'whole', squad: 'business-arithmetic', title: 'Percentage profit', question: 'A trader sells at 25% profit. Why is the cost price the whole?', start: { day: '2026-12-31', time: '16:00' }, minutes: 40, closes: { day: '2027-01-01', time: '18:00' }, call: false, answered: [], notYet: ['Daniel O.', 'Amina N.', 'Joel K.', 'Grace N.', 'Samuel O.'] },
+    { id: 'larger', squad: 'number-sense', title: 'Fractions', question: 'Which is larger, 3/8 or 40%? Show two ways.', start: { day: '2026-12-24', time: '15:00' }, minutes: 40, closes: { day: '2026-12-25', time: '18:00' }, call: false, answered: ['Brian S.', 'Ruth A.'], notYet: ['Daniel O.', 'Grace N.', 'Samuel O.'] },
+  ],
   cases: CASES,
   tasks: TASKS,
   live: LIVE,

@@ -8,8 +8,8 @@ import type { MockData } from '@/mock';
 type SampleRoom = MockData['learner']['squadRoom'];
 type SampleSquad = SampleRoom['squads'][number];
 export type Room = Omit<SampleRoom, 'squads'> & { squads: readonly Squad[] };
-/** A study session. The API also says whether a call is open to join now, and the name it is reminded by. */
-export type Session = SampleSquad['sessions'][number] & { readonly call?: boolean; readonly reminder?: string; readonly reminded?: boolean };
+/** A study session. The API also says whether a call is open to join now, the name it is reminded by, how it is held, its question and the message that asks it. */
+export type Session = SampleSquad['sessions'][number] & { readonly call?: boolean; readonly reminder?: string; readonly reminded?: boolean; readonly way?: string; readonly question?: string; readonly message?: string };
 /** One of the squad's notices, each with a switch on its Settings tab. */
 export type Notice = 'chat' | 'sessions' | 'goal';
 export type Notices = Readonly<Record<Notice, boolean>>;
@@ -43,8 +43,8 @@ export const TABS: readonly SquadTab[] = ['Overview', 'Chat', 'Study Sessions', 
  * reason when it has not. The design build passes none and keeps its sample behaviour.
  */
 export interface SquadLive {
-  /** Sends a message to the squad; the stored message then arrives with the squad's chat, unless it is held for a moderator. */
-  send: (text: string) => Promise<{ held: boolean }>;
+  /** Sends a message to the squad; the stored message then arrives with the squad's chat, unless it is held for a moderator. With `answers`, it answers that message. */
+  send: (text: string, answers?: string) => Promise<{ held: boolean }>;
   setTask: (id: string, done: boolean) => Promise<void>;
   /** Tells the people who look after the squad; notified is false when the squad has nobody. */
   report: () => Promise<{ notified: boolean }>;
@@ -56,7 +56,7 @@ export interface SquadLive {
   react: (message: string, emoji: string, on: boolean) => Promise<void>;
   setNotice: (notice: Notice, on: boolean) => Promise<void>;
   /** Lets the learner choose a photo or a PDF and sends it with these words; false when they chose none. */
-  sendFile: (text: string) => Promise<boolean>;
+  sendFile: (text: string, answers?: string) => Promise<boolean>;
 }
 
 const FILE_WAITS = 'Your teacher looks at files first. The squad sees yours once it is kept.';
@@ -84,7 +84,13 @@ const toggle = (list: readonly string[], v: string) => (list.includes(v) ? list.
  * a ticked task and a report go to the server and the page shows only what the server stored.
  */
 export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
-  const [tab, setTab] = useState<SquadTab>('Overview');
+  const [tab, showTab] = useState<SquadTab>('Overview');
+  /** The message of the session's question the learner is answering; '' while they only write to the squad. */
+  const [answers, setAnswers] = useState('');
+  const setTab = (next: SquadTab) => {
+    setAnswers('');
+    showTab(next);
+  };
   const [period, setPeriod] = useState<Period>('week');
   const [sent, setSent] = useState<readonly Message[]>([]);
   const [draft, setDraft] = useState('');
@@ -121,6 +127,7 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
       setHeld(null);
     },
     held,
+    answering: answers !== '',
     send: (): Promise<void> | void => {
       const m = moderate(draft);
       // With the server behind it, a link is sent and waits for a moderator.
@@ -138,10 +145,11 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
       if (sending) return;
       setSending(true);
       return live
-        .send(m.ok ? m.text : draft.trim())
+        .send(m.ok ? m.text : draft.trim(), ...(answers ? [answers] : []))
         .then(
           ({ held: waits }) => {
             setDraft('');
+            setAnswers('');
             if (waits) toast(LINK_WAITS);
           },
           (e: unknown) => setHeld(reasonOf(e)),
@@ -196,11 +204,12 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
       }
       setSending(true);
       return live
-        .sendFile(m.text)
+        .sendFile(m.text, ...(answers ? [answers] : []))
         .then(
           (chosen) => {
             if (!chosen) return;
             setDraft('');
+            setAnswers('');
             toast(FILE_WAITS);
           },
           (e: unknown) => setHeld(reasonOf(e)),
@@ -255,6 +264,7 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
       }
       if (!session.call) {
         setTab('Chat');
+        setAnswers(session.message ?? '');
         return;
       }
       return live.join(session.id).catch((e: unknown) => toast(reasonOf(e)));

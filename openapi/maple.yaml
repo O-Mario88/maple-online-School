@@ -21254,6 +21254,13 @@ paths:
         "200": { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { description: "No such file in a squad the caller looks after. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/sessions/:
+    get:
+      summary: "The study sessions planned for every squad the caller looks after"
+      description: "Those still to be held, and those held that wait to be closed with a summary, the earliest first. A call's link is not in it."
+      responses:
+        "200": { description: The planned sessions, content: { application/json: { schema: { type: object, required: [sessions], properties: { sessions: { type: array, items: { $ref: "#/components/schemas/ClassSquadSession" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/class-squads/{squad}/sessions/:
     get:
       summary: "The study sessions planned for a squad"
@@ -22015,9 +22022,10 @@ components:
         anyway: { type: boolean, description: Plan it although some learners have something else then }
     ClassSquadSession:
       type: object
-      required: [id, title, question, agenda, starts_at, ends_at, respond_by, way, status, written_because, summary, unresolved, next_action, facilitator_id, activity_id, activity, message_id, going, heard_from, not_yet, link_with_former_members]
+      required: [id, squad_id, title, question, agenda, starts_at, ends_at, respond_by, way, status, written_because, summary, unresolved, next_action, facilitator_id, activity_id, activity, message_id, going, heard_from, not_yet, link_with_former_members]
       properties:
         id: { type: integer, format: int64 }
+        squad_id: { type: integer, format: int64 }
         title: { type: string }
         question: { type: string }
         agenda: { type: string }

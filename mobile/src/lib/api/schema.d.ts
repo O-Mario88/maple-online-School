@@ -62137,6 +62137,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/class-squads/sessions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The study sessions planned for every squad the caller looks after
+         * @description Those still to be held, and those held that wait to be closed with a summary, the earliest first. A call's link is not in it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The planned sessions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sessions: components["schemas"]["ClassSquadSession"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/class-squads/{squad}/sessions/": {
         parameters: {
             query?: never;
@@ -65089,6 +65131,8 @@ export interface components {
         ClassSquadSession: {
             /** Format: int64 */
             id: number;
+            /** Format: int64 */
+            squad_id: number;
             title: string;
             question: string;
             agenda: string;

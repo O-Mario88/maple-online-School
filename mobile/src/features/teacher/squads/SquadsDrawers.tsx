@@ -8,6 +8,7 @@ import { PageButton, TextBox } from '@/features/learner/activity/parts';
 import { Drawer, Facts, Part } from '@/features/teacher/marking/marking-parts';
 
 import { NOTE_MAX, ThreadLine } from './ModerationTab';
+import { CancelSession, CloseSession, MoveSession, PlanSession } from './SessionForms';
 import { CreateSquad, GroupLearners } from './SquadForms';
 import { CASE_LABEL, type ChatState, decisionEffect, decisionLabel, type GroupTask, type ModerationCase, readyToOpen, setupSteps, type Squad, squadNameOf, squadOf } from './squads-page';
 import { ChatDot, StepMark } from './squads-parts';
@@ -97,12 +98,21 @@ function Submission({ s, task, onClose }: { s: SquadsPageState; task: GroupTask;
   );
 }
 
+const SESSION_FORM = { moveSession: MoveSession, cancelSession: CancelSession, closeSession: CloseSession } as const;
+
 export function SquadsDrawers({ s }: { s: SquadsPageState }) {
   const d = s.drawer;
   const close = () => s.setDrawer(null);
   if (!d) return null;
   if (d.kind === 'create') return <CreateSquad s={s} onClose={close} />;
   if (d.kind === 'group') return <GroupLearners s={s} onClose={close} />;
+  if (d.kind === 'planSession') return <PlanSession s={s} squad={d.plan} onClose={close} />;
+  if ('session' in d) {
+    const session = s.view.sessions.find((e) => e.id === d.session);
+    if (!session) return null;
+    const Form = SESSION_FORM[d.kind];
+    return <Form s={s} session={session} onClose={close} />;
+  }
   if ('squad' in d) {
     const squad = squadOf(s.view.squads, d.squad);
     if (!squad) return null;

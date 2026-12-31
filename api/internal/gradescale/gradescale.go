@@ -56,6 +56,17 @@ func ForClass(ctx context.Context, db Querier, class int64) (Scale, bool, error)
 	return read(ctx, db, `s.is_active`, class)
 }
 
+// Primary is whether the class is at a primary level.
+func Primary(ctx context.Context, db Querier, class int64) (bool, error) {
+	var primary bool
+	if err := db.QueryRow(ctx, `SELECT coalesce(el.name ILIKE 'primary%', false) FROM classes_class c
+		LEFT JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
+		LEFT JOIN curriculum_educationlevel el ON el.id = cl.level_id WHERE c.id = $1`, class).Scan(&primary); err != nil {
+		return false, fmt.Errorf("the class's level: %w", err)
+	}
+	return primary, nil
+}
+
 // Named is the school's scale with this name for the class's level, in use or put aside, and false when it has none.
 func Named(ctx context.Context, db Querier, class int64, name string) (Scale, bool, error) {
 	return read(ctx, db, `s.name = $2`, class, name)

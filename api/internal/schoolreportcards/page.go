@@ -336,18 +336,6 @@ func subjects(ctx context.Context, tx pgx.Tx, class, term int64) ([]subjectJSON,
 	})
 }
 
-// isPrimary is whether the class is at a primary level, where Maple's primary scale grades a school without its own.
-func isPrimary(ctx context.Context, tx pgx.Tx, class int64) (bool, error) {
-	var primary bool
-	err := tx.QueryRow(ctx, `SELECT coalesce(el.name ILIKE 'primary%', false) FROM classes_class c
-		LEFT JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
-		LEFT JOIN curriculum_educationlevel el ON el.id = cl.level_id WHERE c.id = $1`, class).Scan(&primary)
-	if err != nil {
-		return false, fmt.Errorf("the class's level: %w", err)
-	}
-	return primary, nil
-}
-
 // learners are the class's learners, by admission number, with their mark in the subject this term.
 func learners(ctx context.Context, tx pgx.Tx, class, term, subject int64, graded scale) ([]learnerJSON, error) {
 	rows, err := tx.Query(ctx, `SELECT u.id, u.full_name, coalesce(sp.student_id_number, ''), g.total_score::float8,

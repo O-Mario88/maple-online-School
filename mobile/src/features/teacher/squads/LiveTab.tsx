@@ -264,8 +264,8 @@ export function NoSession({ s }: { s: SquadsPageState }) {
   const next = s.view.upcoming;
   return (
     <PageCard title="No session is running" icon="video">
-      <Text style={ui.text}>{next ? `Next: ${next.title}, ${squadOf(s.view.squads, next.squad)?.name ?? ''} · ${next.when}` : 'No discussion is planned.'}</Text>
-      {next ? (
+      <Text style={ui.text}>{next ? `Next: ${next.title}, ${squadOf(s.view.squads, next.squad)?.name ?? ''} · ${next.when}${next.call ? '' : ', in the squad’s chat'}` : 'No discussion is planned.'}</Text>
+      {next?.call ? (
         <View style={ui.row}>
           <PageButton icon="playLine" label="Start session" onPress={s.actions.startSession} />
         </View>

@@ -15,15 +15,15 @@ import { useSampleSquads } from './squads-sample';
 import { SquadsPage } from './SquadsPage';
 import { FaceStack } from '@/features/learner/activity/parts';
 
-function Sample({ tab, squad, room }: { tab?: PageTab; squad?: string; room?: RoomTab }) {
+function Sample({ tab, squad, room, plan }: { tab?: PageTab; squad?: string; room?: RoomTab; plan?: string }) {
   const { view, actions } = useSampleSquads(mock.teacher.studySquads, squad);
-  return <SquadsPage view={view} actions={actions} startTab={tab} startRoomTab={room} />;
+  return <SquadsPage view={view} actions={actions} startTab={tab} startRoomTab={room} plan={plan} />;
 }
 
-const draw = (tab?: PageTab, squad?: string, room?: RoomTab) =>
+const draw = (tab?: PageTab, squad?: string, room?: RoomTab, plan?: string) =>
   render(
     <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1440, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
-      <Sample tab={tab} squad={squad} room={room} />
+      <Sample tab={tab} squad={squad} room={room} plan={plan} />
     </SafeAreaProvider>,
   );
 const press = (name: string) => fireEvent.press(screen.getByLabelText(name));
@@ -73,6 +73,47 @@ describe('the Study Squads page', () => {
     await press('Review decision');
     await fireEvent.press(screen.getAllByLabelText('Remove message').at(-1)!);
     expect(await screen.findByLabelText('Moderation, 2 waiting')).toBeTruthy();
+  });
+
+  it('plans a session, moves one that is coming, and closes one that was held with its summary', async () => {
+    await draw('live');
+    await press('End session');
+    const coming = 'A trader sells at 25% profit. Why is the cost price the whole?';
+    const held = 'Which is larger, 3/8 or 40%? Show two ways.';
+    for (const words of ['Planned sessions', 'Each one has a question the squad answers together', coming, held, 'Thu, 31 Dec · 4:00 PM', 'Today · 3:00 PM']) expect(screen.getByText(words)).toBeTruthy();
+    expect(screen.queryByLabelText(`Move: ${held}`)).toBeNull();
+
+    await press('Plan a session');
+    expect(isOff('Plan session')).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('Question to answer'), 'What is 15% of UGX 40,000?');
+    await press('Plan session');
+    expect(await screen.findByText('What is 15% of UGX 40,000?')).toBeTruthy();
+    expect(screen.queryByText('Plan a squad session')).toBeNull();
+
+    await press(`Move: ${coming}`);
+    expect(isOff('Move session')).toBe(true);
+    await press('How long: 40 minutes');
+    await press('60 minutes');
+    await press('Move session');
+    expect(screen.queryByText('Move this session')).toBeNull();
+
+    await press(`Close with a summary: ${held}`);
+    expect(screen.getByText('Brian S., Ruth A.')).toBeTruthy();
+    expect(isOff('Close session')).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('What the squad decided'), '40% is larger: 3/8 is 37.5%.');
+    await press('Close session');
+    expect(screen.queryByText(held)).toBeNull();
+
+    await press(`Cancel: ${coming}`);
+    await press('Cancel session');
+    expect(screen.queryByText(coming)).toBeNull();
+  });
+
+  it('opens the form on the squad a follow-up plan names, and says a closed chat comes first', async () => {
+    await draw('live', undefined, undefined, 'geometry-circle');
+    expect(screen.getByText('Plan a squad session')).toBeTruthy();
+    expect(screen.getByLabelText('Squad: Geometry Circle')).toBeTruthy();
+    expect(screen.getByText('Open this squad’s chat first: the question is answered there.')).toBeTruthy();
   });
 
   it('says whose part of the group work is missing and reminds only them', async () => {
