@@ -4,8 +4,8 @@
  */
 import { router } from 'expo-router';
 import Head from 'expo-router/head';
-import { type ReactNode, useContext } from 'react';
-import { Pressable, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
+import { type ComponentRef, type ReactNode, useContext, useRef } from 'react';
+import { Pressable, type ScrollView, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
 import type { Edge } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ import { Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
 import { PAGE_GUTTER, PAGE_GUTTER_PHONE, PAGE_MAX_WIDTH, PAGE_TOP } from '@/lib/layout';
 import { useSwitcher } from '@/lib/switcher-context';
+import { ScrollHost } from '@/components/shell/bring-into-view';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { PageEdges } from './PageEdges';
@@ -47,6 +48,7 @@ const NARROW_WIDTH = 720;
 export function Screen({ title, subtitle, eyebrow, back = false, actions, width = 'narrow', hero, above, children }: ScreenProps) {
   const { styles } = useStyles(makeStyles);
   const shell = useShell();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // In the shell the tab bar owns the bottom inset and the sidebar the left.
   const edges: Edge[] = shell.inShell ? (shell.wide ? ['top', 'right'] : ['top', 'left', 'right']) : ['top', 'left', 'right', 'bottom'];
   // Every page beside a menu shares the platform's page width (lib/layout), so its title starts where the
@@ -66,9 +68,12 @@ export function Screen({ title, subtitle, eyebrow, back = false, actions, width 
   return (
     <PageEdges style={styles.safe} edges={edges}>
       {/* With a hero the content box sits under it, so the hero alone runs edge to edge. */}
-      <PageScroll contentContainerStyle={hero ? undefined : box} keyboardShouldPersistTaps="handled">
-        {hero}
-        {hero ? <View style={box}>{content}</View> : content}
+      <PageScroll ref={scroll} contentContainerStyle={hero ? undefined : box} keyboardShouldPersistTaps="handled">
+        {/* So a part of the page can be brought into view on a phone. */}
+        <ScrollHost.Provider value={scroll}>
+          {hero}
+          {hero ? <View style={box}>{content}</View> : content}
+        </ScrollHost.Provider>
       </PageScroll>
     </PageEdges>
   );

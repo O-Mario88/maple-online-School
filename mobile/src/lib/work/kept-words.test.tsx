@@ -76,3 +76,14 @@ it('joins words that reach Maple from elsewhere while the page is open, and know
   await rerender({ saved: 'Sales are 30', sending: false });
   expect(result.current[0]).toBe('Sales are 30\n\nCost is 25');
 });
+
+// Checking an exercise closes its questions as the marks arrive, and only then clears them: the next try opened with the last one's answers.
+it('lets the words go when they are cleared after the page has closed', async () => {
+  const { result, unmount } = await renderHook(() => useKeptText('exercise.2', ''));
+  const write = result.current[1];
+  await act(async () => write('{"6":{"choice":2}}'));
+  await unmount();
+  expect(mockKept.size).toBe(1);
+  await act(async () => write(''));
+  expect(mockKept.size).toBe(0);
+});
