@@ -7,6 +7,7 @@ import { ComboChart } from '@/features/command/kit/CmdCharts';
 import { type Kpi, OutlineBtn, PageStrip, PrimaryBtn, RangeBox } from '@/features/command/kit/CmdParts';
 import type { CommandData } from '@/features/command/kit/CommandRoute';
 import { approveClose, type BankItem, bankRec, bookItem, canPostOn, type LastYearFigures, type Period, requestClose, statementChanges, statements, trialBalance } from '@/features/command/logic/ledger';
+import { sharePercent } from '@/features/command/logic/share';
 import { Pill } from '@/features/portal/PortalParts';
 import { BODY, LINE, NAVY, TONES, type Tone } from '@/features/portal/tokens';
 import { type Account, accountBalance, entryTotals, postEntry, reverseEntry, validateEntry } from '@/features/school/accounting/books';
@@ -358,8 +359,8 @@ function Snapshot({ u, phone = false }: { u: U; phone?: boolean }) {
         center={`UGX ${(s.assets / 1e9).toFixed(2)}B`}
         caption="Total Assets"
         parts={[
-          { label: 'Liabilities', value: s.liabilities, color: Maple.error, display: `${num(s.liabilities)} (${((s.liabilities / s.assets) * 100).toFixed(1)}%)` },
-          { label: 'Equity', value: s.equity, color: Maple.blue, display: `${num(s.equity)} (${((s.equity / s.assets) * 100).toFixed(1)}%)` },
+          { label: 'Liabilities', value: s.liabilities, color: Maple.error, display: `${num(s.liabilities)} (${sharePercent(s.liabilities, s.assets)})` },
+          { label: 'Equity', value: s.equity, color: Maple.blue, display: `${num(s.equity)} (${sharePercent(s.equity, s.assets)})` },
         ]}
       />
       <SumLine icon={s.assets === s.liabilities + s.equity ? 'check' : 'alert'} tone={s.assets === s.liabilities + s.equity ? 'green' : 'red'} label="Assets = Liabilities + Equity" value={ugx(s.assets)} />

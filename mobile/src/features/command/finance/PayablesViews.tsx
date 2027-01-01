@@ -7,6 +7,7 @@ import { Icon } from '@/components/icon';
 import { ComboChart } from '@/features/command/kit/CmdCharts';
 import { type Kpi, OutlineBtn, PageStrip, PrimaryBtn, RangeBox } from '@/features/command/kit/CmdParts';
 import { adjust, awaiting, batchFor, disburse, type Eligibility, eligibility, type EntryLine, liability, MIN_PAYOUT, openDispute, owed, recordEarning, releaseReserve, resolveDispute, withdrawable } from '@/features/command/logic/payables';
+import { sharePercent } from '@/features/command/logic/share';
 import { Pill } from '@/features/portal/PortalParts';
 import { BODY, LINE, NAVY, RED, TONES, type Tone } from '@/features/portal/tokens';
 import { type Column, DataTable, Search, useSelection } from '@/features/school/kit/AdminKit';
@@ -440,7 +441,7 @@ function Batches({ u }: { u: U }) {
 }
 
 function Breakdown({ u }: { u: U }) {
-  const pct = (n: number) => `${((n / u.total) * 100).toFixed(1)}%`;
+  const pct = (n: number) => sharePercent(n, u.total);
   return (
     <FinPanel icon="layers" title="Liability Breakdown">
       <SumLine icon="clock" tone="blue" label={`Awaiting Release (Earnings Due) • ${pct(u.sums.awaiting)}`} value={ugx(u.sums.awaiting)} />

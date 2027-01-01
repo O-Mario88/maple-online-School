@@ -8,6 +8,7 @@ import { CmdHead, type CmdMe, CommandDesk, CommandPhone } from '@/features/comma
 import type { CommandData } from '@/features/command/kit/CommandRoute';
 import { type FormAsk, FormModal } from '@/features/command/finance/FinForm';
 import { complianceStatus, type EfrisStatus, type Filing, filingState, fileReturn, resendToEfris, TAX_RATES, taxOf, totalWithTax, type TaxType } from '@/features/command/logic/tax';
+import { sharePercent } from '@/features/command/logic/share';
 import { Card, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import { Donut, DonutLabel } from '@/features/school/kit/Charts';
@@ -222,7 +223,7 @@ function Charts({ b, phone = false, monthLabel = 'Oct 2026' }: { b: B; phone?: b
                 <View style={[styles.dot, { backgroundColor: x.color }]} />
                 <Text style={[styles.small, styles.flex]}>{x.label}</Text>
                 <Text style={styles.amt}>{`${(x.value / 1e6).toFixed(1)}M`}</Text>
-                <Text style={styles.pct}>{`${((x.value / total) * 100).toFixed(1)}%`}</Text>
+                <Text style={styles.pct}>{sharePercent(x.value, total)}</Text>
               </View>
             ))}
           </View>

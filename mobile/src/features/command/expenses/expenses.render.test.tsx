@@ -57,6 +57,14 @@ describe('Maple Command’s Corporate Expenses on the design’s own page', () =
     for (const f of Object.values(mockActions)) f.mockReset();
   });
 
+  // On 1 January the page said "NaN%" of the year's spending was paid and "Infinity%" was still owed.
+  it('names no share of the year’s spending before the year’s first expense', async () => {
+    mockQuery = { data: { ...EXPENSES_API, year: { ...EXPENSES_API.year, spent: 0, paid: 0, count: 0 } }, isError: false };
+    await draw(false);
+    expect(screen.getAllByText('Paid Expenses').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/NaN|Infinity/)).toBeNull();
+  });
+
   it('draws the design’s page, frame and all, on Maple’s figures', async () => {
     await draw();
     expect(screen.getByText('Grace Admin')).toBeTruthy();

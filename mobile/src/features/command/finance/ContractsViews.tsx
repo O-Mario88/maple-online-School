@@ -6,6 +6,7 @@ import { Icon } from '@/components/icon';
 import { ComboChart } from '@/features/command/kit/CmdCharts';
 import { type Kpi, OutlineBtn, PageStrip, PrimaryBtn, RangeBox } from '@/features/command/kit/CmdParts';
 import { acv, advanceStage, type Billing, commission, type ContractStatus, contractStatus, type ContractType, createContract, daysToEnd, lifecycle, type NewContract, renew, setDiscount, terminate } from '@/features/command/logic/contracts';
+import { sharePercent } from '@/features/command/logic/share';
 import { Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, NAVY, TONES, type Tone } from '@/features/portal/tokens';
 import { type Column, DataTable, Search, useSelection } from '@/features/school/kit/AdminKit';
@@ -300,7 +301,7 @@ function useContracts(d: D, me: string, live?: ContractsLive) {
     { ...d.conStats[1], value: ugx(t.tcv + current.tcv - seed.tcv) },
     { ...d.conStats[2], value: ugx(acvNow) },
     d.conStats[3],
-    { ...d.conStats[4], value: ugx(disc), caption: `${((disc / acvNow) * 100).toFixed(1)}% of ACV` },
+    { ...d.conStats[4], value: ugx(disc), caption: `${sharePercent(disc, acvNow)} of ACV` },
     { ...d.conStats[5], value: ugx(comm) },
   ];
   const l0 = lifecycle(live ? list : d.contracts, today);
@@ -438,7 +439,7 @@ function Insights({ u }: { u: U }) {
       <CheckList
         items={[
           { mark: 'ok', text: `${u.life[3].count} contracts due for renewal (sample value ${ugx(renewValue)})` },
-          { mark: 'ok', text: `Average discount: ${((u.disc / u.acvNow) * 100).toFixed(1)}% of ACV` },
+          { mark: 'ok', text: `Average discount: ${sharePercent(u.disc, u.acvNow)} of ACV` },
           { mark: 'ok', text: `Commissions due: ${ugx(u.comm)}` },
           { mark: 'ok', text: `Active contracts: ${num(u.n)} (ACV ${ugx(u.acvNow)})` },
           { mark: 'ok', text: `Contracted revenue growth: ${growth.down ? '−' : '+'}${growth.delta ?? '0.0%'}`, right: growth.down ? '▼' : '▲', rightTone: growth.down ? 'red' : 'green' },
