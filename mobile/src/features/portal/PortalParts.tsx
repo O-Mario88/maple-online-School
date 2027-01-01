@@ -268,7 +268,7 @@ export function GradeChip({ grade, size = 40 }: { grade: string; size?: number }
 export function CountBadge({ count, size = 20, style }: { count: number; size?: number; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.count, { minWidth: size, height: size, borderRadius: size / 2 }, style]}>
-      <Text style={[styles.countText, { fontSize: size * 0.6 }]}>{count}</Text>
+      <Text style={[styles.countText, { fontSize: size * 0.6 }]} allowFontScaling={false}>{count}</Text>
     </View>
   );
 }

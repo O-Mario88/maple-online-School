@@ -5,6 +5,7 @@ import { useWindowDimensions } from '@/lib/window-size';
 import { Icon } from '@/components/icon';
 import { Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
+import { BAR_TEXT_MAX } from '@/lib/layout';
 import { activeKey, phoneTabSlots, tabBar } from '@/lib/navigation';
 import { usePortal } from '@/lib/portal-context';
 import { openMenuPage } from '@/lib/menu-nav';
@@ -39,7 +40,7 @@ export function TabBar() {
             // The name it's read by is the label it shows (WCAG 2.5.3).
             accessibilityLabel={item.short ?? item.label}>
             <Icon name={item.icon} size={22} color={color} />
-            <Text style={[styles.label, { color }, selected && styles.labelOn]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+            <Text style={[styles.label, { color }, selected && styles.labelOn]} maxFontSizeMultiplier={BAR_TEXT_MAX} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
               {item.short ?? item.label}
             </Text>
           </Pressable>

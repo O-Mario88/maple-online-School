@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { PARENT_NAV, parentPhoneTabs, portalTabsFor } from '@/features/portal/PortalFrame';
-import { activeKey, navFor, parentActiveLabel, parentHomeMenu, parentMenu, tabBar } from '@/lib/navigation';
+import { activeKey, litTab, navFor, parentActiveLabel, parentHomeMenu, parentMenu, tabBar } from '@/lib/navigation';
 import { parentHome } from '@/mock/family';
 
 import { adaptParentHome, parentHomeNav, parentPage } from './home-data';
@@ -196,5 +196,34 @@ describe('two parents, two menus (Edwin, 18 Dec 2026)', () => {
     expect(parentActiveLabel(independent, 'Messages', '/messages', undefined)).toBe('Messages');
     expect(parentActiveLabel(independent, 'Settings', '/family/settings', undefined)).toBe('Settings');
     expect(parentActiveLabel(independent, 'Fees', '/fees', undefined)).toBe('');
+  });
+});
+
+describe("the phone's bottom bar", () => {
+  const bar = (...hrefs: string[]) => [...hrefs, '/more'].map((href) => ({ href }));
+  const independent = parentMenu('independent', false);
+  const ofIndependent = bar('/', '/learn/live', '/family/academics?tab=assignments', '/messages');
+  const school = parentMenu('school', false);
+  const ofSchool = bar('/', '/family/academics', '/messages', '/family/attendance');
+
+  it('lights the tab of the page on screen', () => {
+    expect(litTab(ofIndependent, independent, '/family/academics', 'assignments')).toBe('/family/academics?tab=assignments');
+    expect(litTab(ofIndependent, independent, '/messages', 'teachers')).toBe('/messages');
+    expect(litTab(ofSchool, school, '/family/academics', 'grades')).toBe('/family/academics');
+    expect(litTab(ofSchool, school, '/', undefined)).toBe('/');
+  });
+
+  it('lights the page a deeper one sits under', () => {
+    expect(litTab(ofSchool, school, '/family/academics/week', undefined)).toBe('/family/academics');
+  });
+
+  it('lights More for a page More holds', () => {
+    expect(litTab(ofSchool, school, '/family/settings', undefined)).toBe('/more');
+    expect(litTab(ofSchool, school, '/fees', undefined)).toBe('/more');
+    expect(litTab(ofIndependent, independent, '/family/academics', 'grades')).toBe('/more');
+  });
+
+  it('lights nothing for a page no menu lists', () => {
+    expect(litTab(ofSchool, school, '/inbox', undefined)).toBeUndefined();
   });
 });

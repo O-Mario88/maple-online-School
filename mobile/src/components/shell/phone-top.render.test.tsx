@@ -5,8 +5,10 @@
  * "9+" is not in "Messages, 11 unread", which axe reports as a label that leaves out what it shows.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { PAGE_GUTTER_PHONE } from '@/lib/layout';
 import { SwitcherContext } from '@/lib/switcher-context';
 
 import { labelsMissingTheirWords } from '../../../test/label-in-name';
@@ -15,6 +17,7 @@ let mockWidth = 390;
 let mockMessages = 3;
 let mockNotifications = 5;
 let mockPortal = 'learner';
+let mockPhoneApp = false;
 const mockPush = jest.fn();
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -23,6 +26,7 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 }));
 // Screens read the window through the app's hydration-safe hook (lib/window-size).
 jest.mock('@/lib/window-size', () => ({ useWindowDimensions: () => ({ width: mockWidth, height: 844, scale: 1, fontScale: 1 }) }));
+jest.mock('@/lib/phone-app', () => ({ usePhoneApp: () => mockPhoneApp }));
 jest.mock('@/lib/messages/unread', () => ({ useUnreadMessages: () => mockMessages }));
 jest.mock('@/lib/inbox/queries', () => ({ useUnreadCount: () => ({ data: mockNotifications }) }));
 jest.mock('@/lib/auth/auth-context', () => ({ ...jest.requireActual('@/lib/auth/auth-context'), useMe: () => ({ data: { full_name: 'Amina Akello' } }) }));
@@ -53,6 +57,7 @@ describe('the signed-in phone bar', () => {
     mockMessages = 3;
     mockNotifications = 5;
     mockPortal = 'learner';
+    mockPhoneApp = false;
     mockPush.mockClear();
     open.mockClear();
   });
@@ -107,5 +112,22 @@ describe('the signed-in phone bar', () => {
     await draw();
     await fireEvent.press(screen.getByRole('button', { name: 'Search' }));
     expect(mockPush).toHaveBeenLastCalledWith('/explore');
+  });
+
+  // Edwin, 1 Jan 2027: in the iPhone and Android phone apps the bottom bar and More are the whole menu.
+  it.each([320, 360, 375, 390, 412, 430])('has no menu button in the phone apps at %i px, and the logo starts where the page does', async (width) => {
+    mockPhoneApp = true;
+    mockWidth = width;
+    await draw();
+    expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull();
+    expect(StyleSheet.flatten(screen.getByTestId('phone-top').props.style).paddingLeft).toBe(PAGE_GUTTER_PHONE);
+    for (const name of ['Search', 'Messages, 3 unread', 'Notifications, 5 unread', /Language/, /Account and mode/]) expect(screen.getByRole('button', { name })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Maple Online School/ })).toBeTruthy();
+  });
+
+  it('keeps the menu button and its margins on mobile web and tablets', async () => {
+    await draw();
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId('phone-top').props.style).paddingLeft).toBeUndefined();
   });
 });

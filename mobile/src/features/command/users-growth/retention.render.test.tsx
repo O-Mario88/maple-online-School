@@ -25,6 +25,8 @@ jest.mock('./PickMenu', () => {
   };
 });
 
+let mockPhoneApp = false;
+jest.mock('@/lib/phone-app', () => ({ usePhoneApp: () => mockPhoneApp }));
 // The phone's menu needs the whole shell around it.
 jest.mock('@/components/shell/LearnerChrome', () => ({ NavDrawer: () => null }));
 
@@ -98,4 +100,16 @@ test('says when nobody fits the filters, and marks growth that fell', async () =
   expect(screen.getByLabelText('Net growth: −11')).toBeTruthy();
   expect(screen.getByLabelText('Signup date: No dates yet')).toBeTruthy();
   for (const words of [/followed long enough/, /free month ended/, /No school people/, /left in this period/]) expect(screen.getByText(words)).toBeTruthy();
+});
+
+test('the navy phone bar has a menu button on the web and tablets, and none in the phone apps', async () => {
+  const onWeb = await draw({}, false);
+  expect(screen.getByRole('button', { name: 'Menu' })).toBeTruthy();
+  await onWeb.unmount();
+  mockPhoneApp = true;
+  await draw({}, false);
+  expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull();
+  expect(screen.getByText('Maple Command')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy();
+  mockPhoneApp = false;
 });

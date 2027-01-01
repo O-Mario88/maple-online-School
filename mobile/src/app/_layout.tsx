@@ -9,6 +9,7 @@ import { Platform } from 'react-native';
 
 import { KeyboardRoom } from '@/components/shell/KeyboardRoom';
 import { NotReached } from '@/components/shell/ScreenBoundary';
+import { SignedInSite } from '@/components/shell/SignedInSite';
 import { SkipLink } from '@/components/shell/SkipLink';
 import { ToastHost } from '@/components/ui/ToastHost';
 import { mapleNavTheme } from '@/lib/appearance';
@@ -134,7 +135,13 @@ function RootNavigator() {
         <title>{pageTitle(path, null)}</title>
       </Head>
       <SkipLink />
-      <Stack screenOptions={{ headerShown: false }} screenLayout={({ children }) => <InFrontScreen>{children}</InFrontScreen>}>
+      <Stack
+        screenOptions={{ headerShown: false }}
+        screenLayout={({ children, route }) => (
+          <InFrontScreen>
+            <SignedInSite page={route.name}>{children}</SignedInSite>
+          </InFrontScreen>
+        )}>
         {/* Visitors browsing free get the app's pages too; each one shows them only what is free. */}
         <Stack.Protected guard={signedIn || guest}>
           <Stack.Screen name="(app)" />

@@ -246,6 +246,24 @@ A reorganization is a visible change, so it needs approval before it is built.
 
   - Watch Recording stays on a class that has ended, and opens that class's recording.
   - Parents keep the Recordings tab because they have no Video Lessons page.
+- **The iPhone and Android phone apps have no menu (☰) button** (Edwin, 1 Jan 2027: "Remove the Duplicate Mobile
+  Navigation Menu"). The bottom bar and its More page are the whole menu there, and the logo starts where the page's
+  content does. Mobile web, iPads, Android tablets and desktop keep the button and its drawer.
+  - `usePhoneApp()` (`lib/phone-app.ts`) decides: an iPhone, or an Android device whose shorter side is under 600 dp. It
+    is never true on the web.
+  - The shared top bar is `SignedInPhoneTop`. Command's Growth pages draw their own navy bar (`GrowthFrame`), under the
+    same rule.
+  - So every page with the phone top bar needs the bottom bar. `/universities`, outside the app shell, draws it with
+    `PortalTabs`.
+  - The website's own pages (`/explore`, where Search goes for everyone but learners, Help, Privacy and the others in
+    `SITE_PAGES`) keep the app's two bars for someone signed in. `SignedInSite` draws them, and the website's bar stays
+    for visitors and on the web. A new page that draws `HomeNav` must be added to `SITE_PAGES`; a test checks it.
+  - The bar lights the page on screen, the page a deeper one sits under, or More for a page More holds (`litTab`,
+    `activeKey`).
+  - More lists every page the bar leaves out, by the bar that is really drawn. `phone-menu-covers.render.test.tsx` opens
+    More and the bar for all six menus at nine widths and fails if a menu page can't be reached.
+  - The drawer's "Go Premium" card has no twin on a phone: plans open from the free-trial strip, from a locked page and
+    from More › Billing.
 
 **Open (need a design before they're built):**
 

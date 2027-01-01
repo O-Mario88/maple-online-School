@@ -279,6 +279,26 @@ export function parentActiveLabel(items: readonly NavItem[], label: string, path
   return (onTab ?? opens[0])?.label ?? '';
 }
 
+/** Whether a bottom-bar item is the page on screen: the same page, and the same tab of it where the item names one. */
+export function opensThis(href: string, path: string, tab: string | undefined): boolean {
+  const [page, query] = href.split('?');
+  const wanted = new URLSearchParams(query ?? '').get('tab');
+  return page === path && (wanted === null || wanted === tab);
+}
+
+/**
+ * The bottom-bar tab a page lights: its own; the one whose page it sits under (the week's page under Academics); or
+ * More, which holds every other page of the menu. None for a page no menu lists.
+ */
+export function litTab(tabs: readonly { href: string }[], menu: readonly NavItem[], path: string, tab: string | undefined): string | undefined {
+  const own = tabs.find((t) => opensThis(t.href, path, tab));
+  if (own) return own.href;
+  const owned = activeKey(menu, path);
+  const owner = menu.find((i) => i.href.includes('?') && opensThis(i.href, path, tab)) ?? menu.find((i) => i.key === owned);
+  if (!owner) return undefined;
+  return tabs.find((t) => t.href === owner.href)?.href ?? tabs.find((t) => t.href === '/more')?.href;
+}
+
 /** The parent home sidebar's items for this build (the design build shows the whole design). */
 export function parentHomeMenu(mock = false): readonly NavItem[] {
   return forBuild(PARENT_HOME_MENU, mock);

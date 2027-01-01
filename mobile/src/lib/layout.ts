@@ -25,6 +25,12 @@ export const PAGE_GUTTER = 26;
 /** How far a page's content starts below the top bar on a wide screen, as on the Accounting page. */
 export const PAGE_TOP = 22;
 
+/**
+ * How far the phone's text size enlarges the bottom bar's labels. As in the phones' own bars, they stop where five
+ * labels still fit side by side; past it some shrank to fit and others didn't.
+ */
+export const BAR_TEXT_MAX = 1.2;
+
 /** The space either side of a page's content on a phone, as on the Accounting page. */
 export const PAGE_GUTTER_PHONE = 18;
 

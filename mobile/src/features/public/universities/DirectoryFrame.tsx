@@ -1,11 +1,14 @@
+import { usePathname } from 'expo-router';
 import Head from 'expo-router/head';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SwitcherProvider } from '@/components/shell/ContextSwitcher';
 import { SignedInPhoneTop } from '@/components/shell/PhoneTop';
 import { LearnerChrome } from '@/components/shell/LearnerChrome';
+import { PortalTabs } from '@/components/shell/PortalTabs';
 import { Button, EmptyState, Loading } from '@/components/ui';
 import type { CC } from '@/features/learner/careers/useCompass';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
@@ -13,6 +16,7 @@ import { RefScale } from '@/features/public/home/RefScale';
 import { HomeNav } from '@/features/public/HomeNav';
 import { LightOnly } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth/auth-context';
+import { usePhoneApp } from '@/lib/phone-app';
 import { PortalProvider } from '@/lib/portal-context';
 
 import { useUniversities } from './universities-api';
@@ -29,6 +33,8 @@ const DIRECTORY_TITLE = 'Universities & Programs Directory | Maple';
 export function DirectoryFrame({ title, description, children }: { title: string; description: string; children: (phone: boolean) => ReactNode }) {
   const { width } = useWindowDimensions();
   const { status } = useAuth();
+  const path = usePathname();
+  const phoneApp = usePhoneApp();
   const phone = width < DESKTOP_MIN;
   const head = (
     <Head>
@@ -41,11 +47,16 @@ export function DirectoryFrame({ title, description, children }: { title: string
     return (
       <PortalProvider>
         {phone ? (
-          <View style={s.phoneRoot}>
-            {head}
-            <SignedInPhoneTop />
-            <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={s.phone}>{children(true)}</ScrollView>
-          </View>
+          // The top bar's profile button opens the account menu, which the signed-in app provides on its own pages.
+          <SwitcherProvider>
+            <View style={s.phoneRoot}>
+              {head}
+              <SignedInPhoneTop />
+              <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={s.phone}>{children(true)}</ScrollView>
+              {/* The phone apps' top bar has no menu button, so the page carries the bottom bar like every other. */}
+              {phoneApp ? <PortalTabs path={path} /> : null}
+            </View>
+          </SwitcherProvider>
         ) : (
           <LearnerChrome>
             <LightFrame>

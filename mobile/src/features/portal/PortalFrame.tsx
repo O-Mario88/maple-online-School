@@ -19,7 +19,8 @@ import { CountBadge } from './PortalParts';
 import { BLUE, BODY, CANVAS, DESK_MIN_WIDTH, LINE, MUTED, NAVY, SELECT, WHITE } from './tokens';
 import { FloatingTabBar } from '@/components/shell/FloatingTabBar';
 import { useOptionalPortalMenu } from '@/components/shell/use-teacher-menu';
-import { fitPhoneTabs, navFor, parentActiveLabel, type ParentKind, parentMenu, phoneTabSlots, type Portal, tabBar } from '@/lib/navigation';
+import { BAR_TEXT_MAX } from '@/lib/layout';
+import { fitPhoneTabs, litTab, navFor, parentActiveLabel, type ParentKind, parentMenu, phoneTabSlots, type Portal, tabBar } from '@/lib/navigation';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { MapleLogo } from '@/components/brand/MapleLogo';
@@ -472,23 +473,30 @@ export function offeredTabs(tabs: readonly PortalTab[], may: ((path: string) => 
   return may ? tabs.filter((t) => may(t.href)) : tabs;
 }
 
+/** The tabs a designed phone bar draws on this phone; its More page lists the rest of the menu. */
+export function useFittedTabs(tabs: readonly PortalTab[], menu: Portal): readonly PortalTab[] {
+  const { width } = useWindowDimensions();
+  const pages = useOptionalPortalMenu(menu);
+  const may = useSafeCanOpen();
+  return useMemo(
+    () => fitPhoneTabs(offeredTabs(tabs, may), phoneTabSlots(width), pages.map((i): PortalTab => ({ label: i.short ?? i.label, icon: i.icon, href: i.href }))),
+    [tabs, width, pages, may],
+  );
+}
+
 /**
  * The white phone tab bar of the parent, school-admin and Command references, fitted to the phone: the designed tabs
  * where they fit, fewer on a small phone and more of the menu's pages on a wide one (phoneTabSlots).
  */
 export function PortalTabBar({ tabs, menu, navy = false }: { tabs: readonly PortalTab[]; menu: Portal; navy?: boolean }) {
   const path = usePathname();
-  const { width } = useWindowDimensions();
-  const pages = useOptionalPortalMenu(menu);
-  const may = useSafeCanOpen();
-  const fitted = useMemo(
-    () => fitPhoneTabs(offeredTabs(tabs, may), phoneTabSlots(width), pages.map((i): PortalTab => ({ label: i.short ?? i.label, icon: i.icon, href: i.href }))),
-    [tabs, width, pages, may],
-  );
+  const { tab } = useGlobalSearchParams<{ tab?: string }>();
+  const fitted = useFittedTabs(tabs, menu);
+  const lit = litTab(fitted, useOptionalPortalMenu(menu), path, tab);
   return (
     <FloatingTabBar canvas={CANVAS} navy={navy}>
       {fitted.map((t) => {
-        const on = t.href === path;
+        const on = t.href === lit;
         const color = navy ? WHITE : on ? BLUE : BODY;
         return (
           <Pressable key={t.href} style={styles.tabItem} onPress={() => openMenuPage(t.href as never)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.badge ? `${t.badge} ${t.label} unread` : t.label}>
@@ -501,7 +509,7 @@ export function PortalTabBar({ tabs, menu, navy = false }: { tabs: readonly Port
                 </View>
               ) : null}
             </View>
-            <Text style={[styles.tabLabel, { color }, on && styles.tabLabelOn]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+            <Text style={[styles.tabLabel, { color }, on && styles.tabLabelOn]} maxFontSizeMultiplier={BAR_TEXT_MAX} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
               {t.label}
             </Text>
           </Pressable>
