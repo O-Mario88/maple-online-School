@@ -158,7 +158,7 @@ SQ05,Leave,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
 SQ06,Remove a member,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 SQ07,Hand the lead to another,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 SQ08,"Write in the chat, react, report",PASS,"25 or 30 Dec, handoffs.csv",PASS,wrote in the squad chat; kept,PASS,wrote in the squad chat; kept
-SQ09,Moderate,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+SQ09,Moderate,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"the moderation queue opens, empty, with its resolved cases"
 SQ10,Resources and unread counts,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 SQ11,Plan and hold a session,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
 SQ12,Individual marks,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,

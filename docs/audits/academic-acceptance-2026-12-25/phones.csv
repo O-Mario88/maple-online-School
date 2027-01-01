@@ -24,6 +24,7 @@ PJ02,android,PASS,milestones handed in
 PJ02,iphone,PASS,milestones handed in
 PJ07,android,PASS,"the board counts 2 in progress, 1 upcoming and lists them"
 PJ07,iphone,PASS,the board lists the projects and opens each at its top
+PLN-told,android,PASS,the head teacher opened the waiting scheme from the notice and approved it; the teacher was told
 PP01,android,PASS,board and filters narrow the list of papers
 PP03,android,PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
 PP03,iphone,PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
@@ -59,6 +60,7 @@ SM12,iphone,PASS,an activity marked by levels
 SQ01,android,PASS,a squad made from the class
 SQ08,android,PASS,wrote in the squad chat; kept
 SQ08,iphone,PASS,wrote in the squad chat; kept
+SQ09,android,PASS,"the moderation queue opens, empty, with its resolved cases"
 SQ13,android,PASS,a squad that is not theirs is not found
 SR01,iphone,PASS,"a lesson that collides was refused, another was added"
 SR02,android,PASS,a register corrected with a reason
