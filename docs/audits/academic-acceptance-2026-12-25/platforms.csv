@@ -40,13 +40,13 @@ AUTH02,Sign up as a learner under 18,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,
 AUTH03,Guardian agrees,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 AUTH04,"Missing, invalid, short, duplicate and spaced values",PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
 AUTH05,"A used, wrong and expired link",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-AUTH06,"Wrong password, unknown email",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+AUTH06,"Wrong password, unknown email",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,an unknown email is refused with a plain sentence
 AUTH07,Reset the password,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
 AUTH08,"Choose curriculum, class and subjects",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 AUTH09,Session expires during work,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
 AUTH10,"Each home card, deadline and Continue Learning",PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-AUTH11,Open a deep link signed out,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-AUTH12,"Sign out, then Back",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+AUTH11,Open a deep link signed out,PASS,"31 Dec, retest.md, after a fix",PASS,after a fix: signing in opens the page the link named,PASS,after a fix: signing in opens the page the link named
+AUTH12,"Sign out, then Back",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"Back leaves Maple, and a teacher's page asks for sign-in"
 AUTH13,Sign in by phone code,PASS,"25 or 30 Dec, handoffs.csv",N/A,"the server decides it, the same for every device",N/A,"the server decides it, the same for every device"
 SUBJ01,The list of subjects,PASS,"25 or 30 Dec, handoffs.csv",PASS,"two subjects, as enrolled; the lessons attended figure was wrong and is fixed",PASS,"two subjects, as enrolled; the lessons attended figure was wrong and is fixed"
 SUBJ02,Each tab,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
@@ -134,9 +134,9 @@ SM03,"Submit just before, at and after the deadline",PASS,"31 Dec, retest.md, af
 SM04,Interrupted upload,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 SM05,See the handed-in version,PASS,"25 or 30 Dec, handoffs.csv",PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner",PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
 SM06,Mark by the rubric,PASS,"25 or 30 Dec, handoffs.csv",PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner",PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
-SM07,A mark over the maximum,PASS,"25 or 30 Dec, handoffs.csv",PASS,the marks stop at each criterion's maximum,NOT RUN,
+SM07,A mark over the maximum,PASS,"25 or 30 Dec, handoffs.csv",PASS,the marks stop at each criterion's maximum,PASS,the marks stop at each criterion's maximum
 SM08,"Draft, finish, release",PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-SM09,Change a released mark,PASS,"31 Dec, retest.md, after a fix",PASS,"a released 16 became 18, only with a reason; the 16 is kept as version 1, and the parent was told the new mark and why",NOT RUN,
+SM09,Change a released mark,PASS,"31 Dec, retest.md, after a fix",PASS,a released mark changes only with a reason; the old one is kept,PASS,a released mark changes only with a reason; the old one is kept
 SM10,Two teachers mark at once,PASS,"25 or 30 Dec, handoffs.csv",N/A,"the server decides it, the same for every device",N/A,"the server decides it, the same for every device"
 SM11,Open another teacher's queue,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,another teacher's assignment: not found
 SM12,Mark an activity by levels,PASS,"25 or 30 Dec, handoffs.csv",PASS,an activity marked by levels,PASS,an activity marked by levels

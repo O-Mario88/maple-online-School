@@ -5,6 +5,10 @@ AE06,iphone,PASS,camera refused: it says so and offers Photos and Files
 AE07,iphone,PASS,"recorded with a pause, played back, handed in"
 AL07,android,PASS,the activity opened with its own state
 AL07,iphone,PASS,the activity opened with its own state
+AUTH06,android,PASS,an unknown email is refused with a plain sentence
+AUTH11,android,PASS,after a fix: signing in opens the page the link named
+AUTH11,iphone,PASS,after a fix: signing in opens the page the link named
+AUTH12,android,PASS,"Back leaves Maple, and a teacher's page asks for sign-in"
 J04a,android,PASS,"an exercise with one wrong answer: 2 of 3, as worked out by hand, and the right answer explained"
 J06b,iphone,PASS,"work returned, changed and handed in again; marked 15 of 20"
 J06c,android,PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
@@ -31,8 +35,12 @@ SM05,android,PASS,"work handed in on the other phone was read and marked by the 
 SM05,iphone,PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
 SM06,android,PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
 SM06,iphone,PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
+SM07,android,PASS,the marks stop at each criterion's maximum
 SM07,iphone,PASS,the marks stop at each criterion's maximum
+SM07,iphone,PASS,the marks stop at each criterion's maximum
+SM09,android,PASS,a released mark changes only with a reason; the old one is kept
 SM09,iphone,PASS,"a released 16 became 18, only with a reason; the 16 is kept as version 1, and the parent was told the new mark and why"
+SM09,iphone,PASS,a released mark changes only with a reason; the old one is kept
 SM11,android,PASS,another teacher's assignment: not found
 SM12,android,PASS,an activity marked by levels
 SM12,iphone,PASS,an activity marked by levels

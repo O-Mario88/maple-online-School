@@ -116,6 +116,7 @@ Each change was looked up in the database afterwards.
 | An exercise said practice never counts, while a learner's first try does count in the Skill Tree and their teacher sees it | all three | the page says what a try counts for |
 | After Check my work the score was above, out of sight, and Try again started half-way down the questions | iPhone; the same page serves all three | the score comes first, and a new try starts at question 1 |
 | A new try at an exercise opened with the last try's answers still in it | iPhone; the same page serves all three | it opens empty |
+| Someone signed out who opened a link to a page, with Maple already open, landed on their home after signing in | Android; the same in the iPhone app | signing in opens the page, with Maple open or closed |
 | A teacher's small "⋮" menu always opened downwards, so low on a page its last choices could fall off the screen | all three, from the code; not seen on a phone | it opens upwards there |
 | A line the teacher had highlighted or ticked said nothing of it to a screen reader, and still offered to highlight it | all three | the line says what is on it |
 | A pop-up left open stayed on top of whatever page a link or a notice opened next. With Create Assignment open, seven pages were hidden behind it | iPhone; the same pop-ups serve both phones and the web | a pop-up goes with its page, and is back when the page is |

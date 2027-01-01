@@ -15,6 +15,7 @@ import { mapleNavTheme } from '@/lib/appearance';
 import { useReportActivity } from '@/lib/activity';
 import { mapleQueryClient, readAgainOnReturn } from '@/lib/api/query-client';
 import { linkOpened, pageOnScreen, takeAfterSignIn } from '@/lib/auth/after-sign-in';
+import { useLinksWhileSignedOut } from '@/lib/auth/links-while-signed-out';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
 import { INTER_FAMILY } from '@/lib/fonts/inter';
 import { InFrontScreen } from '@/lib/media/in-front';
@@ -100,6 +101,7 @@ function RootNavigator() {
     if (opened.current && status === 'signedOut' && !guest) linkOpened(opened.current);
     opened.current = null;
   }, [status, guest]);
+  useLinksWhileSignedOut(status === 'signedOut' && !guest);
 
   useEffect(() => {
     if (status !== 'restoring' || unreached) {
