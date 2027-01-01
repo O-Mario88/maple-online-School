@@ -141,10 +141,13 @@ func (h *Handler) gatherAuthoritativeSnapshot(ctx context.Context, user identity
 		return req, err
 	}
 	req.Skills = skills
-	req.Engagement.TotalTopics = len(skills)
 	if len(skills) == 0 {
 		return req, nil
 	}
+	if req.Engagement, err = h.learnerStudy(ctx, user.ID, subjectFilter, taughtBy); err != nil {
+		return req, err
+	}
+	req.Engagement.TotalTopics = len(skills)
 	byTopic := make(map[int64]SkillPayload, len(skills))
 	topics := make([]int64, 0, len(skills))
 	for _, sk := range skills {

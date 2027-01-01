@@ -298,3 +298,34 @@ func rfc3339(t *time.Time) string {
 	}
 	return t.UTC().Format(time.RFC3339)
 }
+
+// learnerStudy is what the learner has done to study: recorded lessons finished and books opened in the same subjects
+// as learnerSkills, and the days they studied on Maple. A day with Maple open and nothing studied isn't one. It says
+// nothing of mastery.
+func (h *Handler) learnerStudy(ctx context.Context, learner int64, subjectFilter string, taughtBy int64) (EngagementPayload, error) {
+	var e EngagementPayload
+	err := h.pool.QueryRow(ctx, `
+		WITH mine AS (
+		  SELECT c.id AS class_id, s.id AS subject_id
+		  FROM classes_classenrollment e
+		  JOIN classes_class c ON c.id = e.enrolled_class_id
+		  JOIN institutions_institutionsubject i ON i.id = c.institution_subject_id
+		  JOIN curriculum_subject s ON s.id = i.subject_id
+		  WHERE e.student_id = $1 AND e.status = 'active'
+		    AND ($2 = '' OR 'subject-' || s.id = $2 OR lower(s.name) = lower($2))
+		    AND ($3::bigint = 0 OR c.teacher_id = $3)
+		)
+		SELECT
+		  (SELECT count(*) FROM lesson_watch_progress w JOIN lessons_lesson l ON l.id = w.lesson_id
+		   WHERE w.user_id = $1 AND w.completed AND l.parent_class_id IN (SELECT class_id FROM mine)),
+		  (SELECT count(DISTINCT g.content_item_id) FROM resources_contentengagement g JOIN resources_contentitem b ON b.id = g.content_item_id
+		   WHERE g.student_id = $1 AND b.content_type = 'textbook' AND b.subject_id IN (SELECT subject_id FROM mine)),
+		  (SELECT count(*) FROM user_activity_days d
+		   WHERE d.user_id = $1 AND d.reading_visits + d.reading_min + d.video_visits + d.video_min + d.live_visits + d.live_min
+		     + d.practice_visits + d.practice_min + d.squads_visits + d.squads_min > 0)`,
+		learner, subjectFilter, taughtBy).Scan(&e.VideosWatched, &e.BooksOpened, &e.ActiveStudyDays)
+	if err != nil {
+		return e, fmt.Errorf("learner study: %w", err)
+	}
+	return e, nil
+}
