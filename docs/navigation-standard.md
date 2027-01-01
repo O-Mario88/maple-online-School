@@ -220,6 +220,10 @@ A reorganization is a visible change, so it needs approval before it is built.
   | `/learn/careers`, `?tab=…` | Career Compass, on that section | Career Compass | My Plan |
   | `/universities`, `/universities/…` | The public pages, as before | none | My Plan |
 
+  - The two pages keep the design they had (Edwin, 1 Jan 2027: "the design for both career compass and Progress should
+    not be altered. just move them inside My Plan and place them in tabs which open those pages"). Nothing is added to
+    either but the row above it, and the two views Progress took over from My Plan. Career Compass's own sections, which
+    hung under it in the sidebar, are the row it already had on a narrower window and on a phone.
   - The Skill Tree and Mastery & Gaps are Progress's now and no longer inside My Plan. My Plan's first tab is Overview;
     its Career Path tab keeps the learner's chosen steps.
   - Progress is free and the other two come with Premium. So for a learner without Premium, My Plan in the menu opens

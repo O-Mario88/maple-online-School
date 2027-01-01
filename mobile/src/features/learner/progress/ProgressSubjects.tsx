@@ -105,27 +105,18 @@ function SubjectDetail({ subjectKey, onBack }: { subjectKey: string; onBack: () 
       <View style={st.crumbRow}>
         <Button label="All Subjects" icon="chevronLeft" variant="tertiary" size="compact" onPress={onBack} />
         {page.data ? (
-          <View style={[st.actions, st.shrink]}>
-            <Button
-              label="Explore related careers"
-              icon="map"
-              variant="secondary"
-              size="compact"
-              onPress={() => router.push({ pathname: '/learn/careers', params: { tab: 'explorer', subject: page.data.subject.name } })}
-            />
-            <Button
-              label={`Open ${page.data.subject.name} Hub`}
-              icon="layers"
-              variant="secondary"
-              size="compact"
-              onPress={() =>
-                router.push({
-                  pathname: '/learn/subjects/[key]',
-                  params: { key: page.data.subject.key },
-                })
-              }
-            />
-          </View>
+          <Button
+            label={`Open ${page.data.subject.name} Hub`}
+            icon="layers"
+            variant="secondary"
+            size="compact"
+            onPress={() =>
+              router.push({
+                pathname: '/learn/subjects/[key]',
+                params: { key: page.data.subject.key },
+              })
+            }
+          />
         ) : null}
       </View>
 
@@ -279,7 +270,6 @@ const st = StyleSheet.create({
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.sm },
   actions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.xs },
-  shrink: { flexShrink: 1 },
   topicNum: {
     width: Space.xl,
     height: Space.xl,

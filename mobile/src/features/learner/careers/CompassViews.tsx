@@ -117,13 +117,11 @@ interface Props {
   tab?: string;
   /** A real build's: whose Career Compass this is and how to save it. */
   keeper?: CompassKeeper;
-  /** The subject the explorer is asked for (?subject=). */
-  subject?: string;
 }
 
 /** Career Compass on wide screens: the desktop reference, in the light learner frame with its sections as tabs. */
-export function CompassDesk({ cc, tab, keeper, subject }: Props) {
-  const x = useCompass(cc, tab, keeper, subject);
+export function CompassDesk({ cc, tab, keeper }: Props) {
+  const x = useCompass(cc, tab, keeper);
   const sec = sectionOf(x.tab);
   return (
     <LightFrame above={<PlanPages open="careers" />}>
@@ -157,8 +155,8 @@ function PhoneTabs({ x }: { x: Compass }) {
 }
 
 /** Career Compass on phones: the phone reference, with the sections as scrolling tabs. */
-export function CompassPhone({ cc, avatar, tab, keeper, subject }: Props) {
-  const x = useCompass(cc, tab, keeper, subject);
+export function CompassPhone({ cc, avatar, tab, keeper }: Props) {
+  const x = useCompass(cc, tab, keeper);
   const sec = sectionOf(x.tab);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   return (

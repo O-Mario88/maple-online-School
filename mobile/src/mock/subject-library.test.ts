@@ -41,6 +41,8 @@ describe('the sample learner’s progress', () => {
 
   it('has no portfolio work and refuses a subject that is not hers', async () => {
     expect(await get<{ entries: unknown[] }>('/api/v1/learner/portfolio/')).toEqual({ entries: [] });
+    // Without this the whole Portfolio view fell over in the design build.
+    expect(await get<{ learners: unknown[] }>('/api/v1/learner/co-curricular/')).toEqual({ can_join: false, learners: [] });
     expect(subjectLibraryResponse('/api/v1/learner/progress/subjects/class-99/')?.status).toBe(404);
   });
 });

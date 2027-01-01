@@ -148,6 +148,12 @@ describe('My Learning Progress', () => {
     expect(screen.getAllByRole('tab', { selected: true })).toHaveLength(1);
   });
 
+  it('keeps the design it had before it was inside My Plan: its own buttons and no others (Edwin, 1 Jan 2027)', async () => {
+    await draw();
+    expect(screen.getByRole('button', { name: 'My Assignments' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /career/i })).toBeNull();
+  });
+
   it.each([false, true])('names its title as the page’s one h1 (wide: %s)', async (wide) => {
     await draw(wide);
     const ones = screen.getAllByRole('header').filter((h) => h.props['aria-level'] === 1);

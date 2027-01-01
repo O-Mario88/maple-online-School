@@ -40,7 +40,7 @@ export function sampleFromToday(cc: CC): CC {
 }
 
 /** Everything the Premium Career Compass needs. Interests, saves, plans and counseling stay private to the learner. */
-export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper, subject?: string) {
+export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper) {
   // The section lives in the address (?tab=), so the sidebar, phone tabs and links all open it.
   const tab: CompassSection = isLiveSection(urlTab) ? urlTab : 'home';
   const setTab = (key: CompassSection) => router.setParams({ tab: key === 'home' ? undefined : key });
@@ -56,13 +56,6 @@ export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper, subj
   const [draft, setDraft] = useState('');
   const [area, setAreaState] = useState<string | null>(null);
   const [picks, setPicks] = useState<{ level?: string; environment?: string; subject?: string; field?: string }>({});
-  const subjects = [...new Set(cc.careers.flatMap((c) => c.strengths))].sort();
-  // A subject's "Explore related careers" asks for the careers written with it.
-  const [asked, setAsked] = useState<string | undefined>();
-  if (subject !== asked) {
-    setAsked(subject);
-    setPicks({ subject: subjects.find((n) => n.toLowerCase() === subject?.toLowerCase()) });
-  }
   const [sort, setSort] = useState<CareerSort>('relevant');
   const [page, setPage] = useState(1);
   const [grid, setGrid] = useState(true);
@@ -221,10 +214,7 @@ export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper, subj
       setPicks({ ...picks, ...patch });
       setPage(1);
     },
-    /** The subject a link asked for, while it still is what is shown. */
-    asked: subject && (!picks.subject || picks.subject.toLowerCase() === subject.toLowerCase()) ? { subject, linked: Boolean(picks.subject) } : null,
     clearExplorer: () => {
-      if (subject) router.setParams({ subject: undefined });
       setQuery('');
       setDraft('');
       setAreaState(null);
@@ -241,7 +231,7 @@ export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper, subj
     careerPage: paginate(found, page),
     setPage,
     featured: matches[0].career,
-    subjects,
+    subjects: [...new Set(cc.careers.flatMap((c) => c.strengths))].sort(),
     environments: [...new Set(cc.careers.flatMap((c) => c.environments))].sort(),
     industries: [...new Set(cc.careers.map((c) => c.field))].sort(),
     openCareer,

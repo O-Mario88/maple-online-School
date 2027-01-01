@@ -159,6 +159,7 @@ function progress(): Progress {
 export function subjectLibraryResponse(path: string, method = 'GET', body?: BodyInit | null): Response | null {
   if (path === '/api/v1/learner/progress/' && method === 'GET') return json(progress());
   if (path === '/api/v1/learner/portfolio/' && method === 'GET') return json({ entries: [] });
+  if (path === '/api/v1/learner/co-curricular/' && method === 'GET') return json({ can_join: false, learners: [] });
   const progressOf = /^\/api\/v1\/learner\/progress\/subjects\/([a-z]+-\d+)\/$/.exec(path);
   if (progressOf && method === 'GET') {
     const found = SUBJECTS.find((x) => x.key === progressOf[1]);
