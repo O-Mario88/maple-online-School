@@ -181,7 +181,7 @@ export function CheckRow({ label, checked, onChange, detail, radio = false }: { 
   return (
     <Tap role={radio ? 'radio' : 'checkbox'} checked={checked} label={label} onPress={() => onChange(!checked)} style={styles.check}>
       <View style={[styles.box, radio && styles.boxRound, checked && styles.boxOn]}>{checked ? <Icon name="tick" size={14} color={Maple.white} strokeWidth={3} /> : null}</View>
-      <View style={ui.grow}>
+      <View style={styles.checkWords}>
         <Text style={ui.text}>{label}</Text>
         {detail ? <Text style={ui.quiet}>{detail}</Text> : null}
       </View>
@@ -344,6 +344,7 @@ const styles = StyleSheet.create({
   levelText: { ...TypeScale.meta, fontWeight: '600', color: Maple.navy },
   track: { flex: 1, height: 8, borderRadius: Radii.pill, backgroundColor: Maple.blueSelected, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: Radii.pill, backgroundColor: Maple.navy },
+  checkWords: { flexShrink: 1 },
   check: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm, minHeight: ControlHeight.compact, paddingVertical: Space.xxs },
   box: { width: 20, height: 20, marginTop: 1, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.borderStrong, alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.surface },
   boxRound: { borderRadius: Radii.pill },
