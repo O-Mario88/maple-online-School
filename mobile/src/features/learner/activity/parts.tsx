@@ -36,7 +36,7 @@ export function PageCard({ title, icon, aside, beside, wide = false, children }:
     <View style={[ui.card, wide && ui.cardWide]}>
       {title ? (
         <View style={ui.between}>
-          <View style={[ui.titleRow, ui.grow]}>
+          <View style={[ui.titleRow, ui.headingRoom]}>
             {icon ? <Icon name={icon} size={22} color={Maple.blue} /> : null}
             <Text style={ui.title} accessibilityRole="header">
               {title}

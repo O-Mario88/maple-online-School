@@ -19,6 +19,8 @@ export const ui = StyleSheet.create({
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Space.sm, flexWrap: 'wrap' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
   grow: { flex: 1, minWidth: 0 },
+  /** A card's heading beside its buttons: it keeps this much room, so buttons too wide for it go to the next line. */
+  headingRoom: { flex: 1, minWidth: 128 },
   line: { borderTopWidth: 1, borderTopColor: Maple.border },
   stack: { gap: Space.sm },
   stackTight: { gap: Space.xxs },
