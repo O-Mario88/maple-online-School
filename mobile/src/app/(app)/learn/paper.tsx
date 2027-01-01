@@ -2,9 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePageName } from '@/lib/auth/after-sign-in';
 import { pageContentWidth } from '@/lib/layout';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Modal } from '@/components/ui/Modal';
 import { Icon } from '@/components/icon';
 import { Button, EmptyState, ErrorText, Loading, Screen, useContentWidth, useShell, usePageTitle } from '@/components/ui';
 import { UpgradeNote } from '@/features/access/UpgradeNote';

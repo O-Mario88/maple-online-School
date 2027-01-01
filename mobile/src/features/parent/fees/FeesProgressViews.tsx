@@ -5,10 +5,11 @@
  */
 import { useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
+import { Modal } from '@/components/ui/Modal';
 import { ChildCards, ParentDesk } from '@/features/portal/PortalFrame';
 import { Btn, Card, IconTile } from '@/features/portal/PortalParts';
 import type { FeePayment, ParentFeesData, ParentFeesPortalData } from '@/features/portal/portalTypes';

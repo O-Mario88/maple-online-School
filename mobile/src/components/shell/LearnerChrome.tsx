@@ -1,7 +1,8 @@
 import { Image } from '@/components/picture';
 import { type Href, router, usePathname } from 'expo-router';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/components/ui/Modal';
 import { useWindowDimensions } from '@/lib/window-size';
 
 import { Icon } from '@/components/icon';

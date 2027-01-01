@@ -1,9 +1,10 @@
 import { Image, type Picture } from '@/components/picture';
 import { router } from 'expo-router';
 import { type ComponentRef, useRef, useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { Avatar, Btn, Card, CardHead, CountBadge, IconTile, Pill, PlayButton, Wave } from '@/features/portal/PortalParts';
 import type { AnnouncementItem, BookingConfig, BookingDay, BookingWeek, ChatMessage, MeetingItem, TeacherSummaryItem, Thread } from '@/features/portal/portalTypes';
 import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, SELECT, SOFT, WHITE } from '@/features/portal/tokens';

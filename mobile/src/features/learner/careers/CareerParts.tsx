@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { L } from '@/features/learner/frame/LightFrame';
 import type { IconName } from '@/lib/icons';
 import type { Career, Program, University } from '@/mock/career-compass';

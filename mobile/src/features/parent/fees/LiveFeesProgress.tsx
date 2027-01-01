@@ -4,9 +4,10 @@
  */
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Body, Button, ErrorText, Field, Loading, useShell } from '@/components/ui';
+import { Modal } from '@/components/ui/Modal';
 import { PayPanel } from '@/features/finance/FeesCards';
 import { useParentFrame } from '@/features/parent/frame-api';
 import { childLearner } from '@/features/parent/frame-data';

@@ -1,9 +1,10 @@
 /** The learner's pages as the teacher marked them: turn them, read them closer, full screen, or keep them as a PDF. */
 import { useState } from 'react';
-import { type LayoutChangeEvent, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
+import { Modal } from '@/components/ui/Modal';
 import { PageEdges } from '@/components/ui/PageEdges';
 import { WindowArea } from '@/components/ui/WindowArea';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';

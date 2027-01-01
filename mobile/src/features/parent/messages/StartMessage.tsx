@@ -1,6 +1,7 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { Overlay } from '@/constants/palette';
 import { Btn } from '@/features/portal/PortalParts';
 import type { MessageContact } from '@/features/portal/portalTypes';

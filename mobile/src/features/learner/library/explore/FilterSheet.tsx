@@ -4,9 +4,10 @@
  * at most 480 wide and 80% of the page tall, only as tall as what it holds, with its Show button always in view.
  */
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 
 import type { Hub, ShelfState } from '../useShelf';

@@ -1,7 +1,8 @@
 import { type ComponentRef, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import type { IconName } from '@/lib/icons';
 
 import { BLUE, BODY, INK, LINE, RED } from './TeacherParts';

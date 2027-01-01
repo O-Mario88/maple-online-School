@@ -4,9 +4,10 @@
  * skills newly mastered, marks that rose, teachers' feedback and where help at home counts.
  */
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { Btn, Card, IconTile } from '@/features/portal/PortalParts';
 import type { LearningReport } from '@/features/portal/portalTypes';
 import type { Tone } from '@/features/portal/tokens';

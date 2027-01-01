@@ -1,11 +1,12 @@
 import { iconArt, Image } from '@/components/picture';
 import { useLocalSearchParams } from 'expo-router';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, type ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, type ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Button, EmptyState, ErrorText, Loading, Screen, useShell, usePageTitle } from '@/components/ui';
+import { Modal } from '@/components/ui/Modal';
 import { HomeCanvas } from '@/features/learner/home/HomeFrame';
 import { ProjectAssessment } from '@/features/learner/projects/ProjectAssessment';
 import { ProjectDetail } from '@/features/learner/projects/ProjectDetail';

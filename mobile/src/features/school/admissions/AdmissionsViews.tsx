@@ -1,9 +1,10 @@
 import { type Href, router } from 'expo-router';
 import { Image, type Picture } from '@/components/picture';
 import { type ReactNode, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import type { IconName } from '@/lib/icons';
 import { Btn, Card, CardHead, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, NAVY, WHITE } from '@/features/portal/tokens';

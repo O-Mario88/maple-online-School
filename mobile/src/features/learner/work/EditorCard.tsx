@@ -1,8 +1,9 @@
 /** "My work": the typed solution, code, files, scanned pages and viva, one tab each. */
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { PageEdges } from '@/components/ui/PageEdges';
 import { WindowArea } from '@/components/ui/WindowArea';
 import { useOpenTabInView } from '@/components/ui/open-tab-in-view';

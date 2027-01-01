@@ -9,9 +9,10 @@
  * Every action goes to the Go API; its refusal, if any, is shown in its own words.
  */
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { Maple } from '@/constants/maple';
 import { BODY, LINE, MUTED, NAVY, WHITE } from '@/features/portal/tokens';
 import { toast } from '@/lib/toast';

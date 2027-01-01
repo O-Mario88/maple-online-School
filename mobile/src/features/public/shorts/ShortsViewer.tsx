@@ -3,7 +3,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { type ComponentRef, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Modal, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/components/ui/Modal';
 import { useWindowDimensions } from '@/lib/window-size';
 
 import { Icon } from '@/components/icon';

@@ -4,12 +4,13 @@
  * to the page underneath as it was left.
  */
 import { type ReactNode, useEffect, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
 import { Button, Loading, Tap } from '@/components/ui';
+import { Modal } from '@/components/ui/Modal';
 import { WindowArea } from '@/components/ui/WindowArea';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { downloadPath } from '@/features/learner/exams/apply/documentFiles';

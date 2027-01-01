@@ -3,9 +3,10 @@
  * as UCE revision. Every box here is small and centred (Edwin, 25 Dec 2026), never a side panel.
  */
 import { type ReactNode, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { PickMenu } from '@/features/command/users-growth/PickMenu';
 import type { ShelfBook } from '@/lib/library/hub';

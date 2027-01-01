@@ -1,9 +1,10 @@
 import { Image } from '@/components/picture';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { Avatar, Bar, Btn, Card, CardHead, GradeChip, IconTile, Pill, PlayButton, Wave } from '@/features/portal/PortalParts';
 import type { GradeRow, Homework, ParentAcademicsData, SubjectScore } from '@/features/portal/portalTypes';
 import { BLUE, BODY, LINE, MUTED, NAVY, RED, SELECT, SOFT, TEXT, TONES, WHITE } from '@/features/portal/tokens';

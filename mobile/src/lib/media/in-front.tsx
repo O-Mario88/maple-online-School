@@ -1,10 +1,10 @@
 /** Whether the screen something is drawn on is the one in front: a screen left open under another keeps running. */
 import { useIsFocused } from 'expo-router';
-import { createContext, type ReactNode, use } from 'react';
+import { type ReactNode } from 'react';
 
-const InFront = createContext(true);
+import { InFront, useInFront } from './front';
 
-export const useInFront = () => use(InFront);
+export { useInFront };
 
 /** Wraps each screen of a stack. A screen in a stack that is itself under another screen is not in front either. */
 export function InFrontScreen({ children }: { children: ReactNode }) {

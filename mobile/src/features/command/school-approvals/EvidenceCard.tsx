@@ -1,11 +1,12 @@
 /** School approvals' evidence (mockup 19): one file at a time to look at closely, and all of them on a full screen. */
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
-import { Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
 import { Button, ErrorText, Loading, Tap } from '@/components/ui';
+import { Modal } from '@/components/ui/Modal';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 import { PdfPages } from '@/features/learner/reader/PdfPages';

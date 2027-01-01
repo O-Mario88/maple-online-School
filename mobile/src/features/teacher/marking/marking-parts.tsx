@@ -1,9 +1,10 @@
 /** Small pieces the marking workspace's cards and drawers share: a status pill, a mark pill, a select, a table, a bar and the pop-up. */
 import { createContext, type ReactNode, useContext, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Tap } from '@/components/ui';
+import { Modal } from '@/components/ui/Modal';
 import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { ui } from '@/features/learner/activity/page-style';
 import type { IconName } from '@/lib/icons';

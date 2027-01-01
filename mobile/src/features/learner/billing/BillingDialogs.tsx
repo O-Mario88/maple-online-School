@@ -1,8 +1,9 @@
 import { Image } from '@/components/picture';
 import { useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { type Cycle, CYCLES, type Network, planPrice, receiptText, validMobileMoney } from '@/lib/billing';
 import { formatMoney } from '@/lib/finance/fees';
 

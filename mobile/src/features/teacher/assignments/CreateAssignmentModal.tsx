@@ -5,10 +5,11 @@
  */
 import { type Href, router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Badge, Button, ErrorText, Field, Loading, Tap, Type, useShell } from '@/components/ui';
+import { Modal } from '@/components/ui/Modal';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 import { useTopics } from '@/features/command/alignment/alignment-api';

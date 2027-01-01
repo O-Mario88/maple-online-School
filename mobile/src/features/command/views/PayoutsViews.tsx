@@ -1,7 +1,8 @@
 import { type ReactNode, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { CmdSelect, CmdStat, CountTabs, KpiGrid, OutlineBtn, PageStrip, Panel, PersonCell, PrimaryBtn, RangeBox, Sparkline, exportMenu } from '@/features/command/kit/CmdParts';
 import { CommandDesk, CmdHead, type CmdMe, CommandPhone } from '@/features/command/kit/CommandFrame';
 import type { CommandData } from '@/features/command/kit/CommandRoute';

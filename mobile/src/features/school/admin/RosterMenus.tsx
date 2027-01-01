@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { Overlay } from '@/constants/palette';
 import { Btn } from '@/features/portal/PortalParts';
 import { BODY, NAVY, WHITE } from '@/features/portal/tokens';

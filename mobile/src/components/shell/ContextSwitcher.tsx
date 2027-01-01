@@ -2,7 +2,8 @@ import { Image } from '@/components/picture';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/components/ui/Modal';
 import { useWindowDimensions } from '@/lib/window-size';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
