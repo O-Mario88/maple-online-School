@@ -15,6 +15,7 @@ import { Button, ErrorText, Loading, Screen, Tap, Type, useShell } from '@/compo
 import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { PlanPages } from '@/features/learner/frame/SectionTabs';
+import { useOptionalPortal } from '@/lib/portal-context';
 import { levelLabel } from '@/features/learner/subjects/subject-library';
 import { sumMeasures } from '@/lib/curriculum/progress';
 import { useLearnerProgress } from '@/lib/curriculum/progress-queries';
@@ -60,6 +61,7 @@ export function LearnerProgressScreen() {
   const subjectParam = one(params.subject);
   const subject = subjectParam && KEY.test(subjectParam) ? subjectParam : null;
   const progress = useLearnerProgress();
+  const portal = useOptionalPortal();
 
   // These read their own records, so they don't wait for the progress summary.
   const ownRecords = view === 'portfolio' || view === 'tree' || view === 'mastery';
@@ -130,6 +132,8 @@ export function LearnerProgressScreen() {
               size="compact"
               onPress={() => router.push('/learn/assignments')}
             />
+            {/* Parents read this page in the design build, and Career Compass is the learner's. */}
+            {portal === 'learner' ? <Button label="Open Career Compass" icon="map" variant="inverse" size="compact" onPress={() => router.push('/learn/careers')} /> : null}
           </View>
         </View>
       </View>

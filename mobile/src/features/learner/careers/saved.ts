@@ -138,6 +138,18 @@ export function addAction(a: CareerAction): void {
   set({ ...snapshot(), actions: [...taken, { ...a, id }] });
 }
 
+/** Adds the steps the learner chose, leaving out any already there for the same thing. Returns how many are in the plan now. */
+export function addCareerSteps(steps: readonly Omit<CareerAction, 'id' | 'done'>[]): number {
+  for (const x of steps) {
+    const there = snapshot().actions.some((a) => a.text === x.text && a.source?.kind === x.source?.kind && a.source?.id === x.source?.id);
+    if (!there) addAction({ ...x, id: `a-${Date.now()}`, done: false });
+  }
+  return steps.length;
+}
+
+export const changeAction = (id: string, next: Pick<CareerAction, 'text' | 'due'>) => set({ ...snapshot(), actions: snapshot().actions.map((a) => (a.id === id ? { ...a, ...next } : a)) });
+export const removeAction = (id: string) => set({ ...snapshot(), actions: snapshot().actions.filter((a) => a.id !== id) });
+
 export function useCareerSaves(): Saves {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }

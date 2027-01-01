@@ -410,6 +410,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
                 <Type role="meta" lines={2}>
                   {cheer.body}
                 </Type>
+                <Text style={[TypeScale.meta, st.blueText, st.review]}>Review progress</Text>
               </View>
             </Tap>
           </View>
@@ -996,6 +997,7 @@ const st = StyleSheet.create({
     justifyContent: 'center',
   },
   blueText: { color: Maple.blueText },
+  review: { fontWeight: '600' },
   tabStrip: {
     backgroundColor: Maple.white,
     borderWidth: 1,

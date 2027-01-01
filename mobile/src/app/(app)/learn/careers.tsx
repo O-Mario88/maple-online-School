@@ -18,7 +18,7 @@ const TITLE = 'Career Compass';
  * saves, steps and sign-ups, each change saved, and counselling with the counsellors Maple has
  * checked. Universities and programs, applications and communities stay hidden until Maple has them.
  */
-function LiveCompass({ tab, wide }: { tab?: string; wide: boolean }) {
+function LiveCompass({ tab, subject, wide }: { tab?: string; subject?: string; wide: boolean }) {
   const compass = useLiveCompass();
   const counselling = useCounselling();
   const actions = useCounsellingActions();
@@ -27,7 +27,7 @@ function LiveCompass({ tab, wide }: { tab?: string; wide: boolean }) {
 
   if (compass.state === 'ready' && counselling.data) {
     const cc = { ...compass.cc, counseling: counsellingFromApi(counselling.data, API_URL, localAt(new Date().toISOString())) };
-    const props = { cc, tab, keeper };
+    const props = { cc, tab, keeper, subject };
     return wide ? <CompassDesk {...props} /> : <CompassPhone {...props} />;
   }
 
@@ -52,9 +52,10 @@ export default function CareerCompassScreen() {
   const mock = useMemo(() => mockData(), []);
   const cc = useMemo(() => (mock ? sampleFromToday(mock.learner.careerCompass) : null), [mock]);
   const { wide } = useShell();
-  const { tab } = useLocalSearchParams<{ tab?: string }>();
+  const { tab, subject } = useLocalSearchParams<{ tab?: string; subject?: string }>();
   const at = typeof tab === 'string' ? tab : undefined;
-  if (!mock || !cc) return <LiveCompass tab={at} wide={wide} />;
-  const props = { cc, avatar: mock.learner.learnerHome.avatar, tab: at };
+  const about = typeof subject === 'string' && subject ? subject : undefined;
+  if (!mock || !cc) return <LiveCompass tab={at} subject={about} wide={wide} />;
+  const props = { cc, avatar: mock.learner.learnerHome.avatar, tab: at, subject: about };
   return wide ? <CompassDesk {...props} /> : <CompassPhone {...props} />;
 }

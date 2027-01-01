@@ -189,6 +189,21 @@ function Empty({ x }: { x: Compass }) {
   );
 }
 
+/** Which subject the careers below were asked for, from its page in Progress, and the way back to all of them. */
+function Asked({ x }: { x: Compass }) {
+  if (!x.asked) return null;
+  const { subject, linked } = x.asked;
+  return (
+    <View style={s.asked}>
+      <Icon name="book" size={16} color={BRAND_BLUE} />
+      <Text style={[cs.body, s.flex]}>{linked ? `Careers that build on ${subject}. They are ideas to explore, whatever your results are today.` : `No career here is linked to ${subject} yet, so every career is shown.`}</Text>
+      <Pressable onPress={x.clearExplorer} accessibilityRole="button">
+        <Text style={s.clear}>{linked ? 'Show all careers' : 'Close'}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function Hero({ x }: { x: Compass }) {
   const titleType = usePageTitle();
   return (
@@ -351,6 +366,7 @@ export function ExplorerSection({ x, phone }: { x: Compass; phone: boolean }) {
       <View style={s.stack}>
         <Search x={x} />
         <Filters x={x} phone />
+        <Asked x={x} />
         <AreaTiles x={x} />
         <View style={s.listHead}>
           <Text style={s.cardTitle}>{heading}</Text>
@@ -367,6 +383,7 @@ export function ExplorerSection({ x, phone }: { x: Compass; phone: boolean }) {
         <Hero x={x} />
         <Search x={x} />
         <Filters x={x} phone={false} />
+        <Asked x={x} />
         <View style={s.cols}>
           <AreaList x={x} />
           <View style={[s.flex, s.stack]}>
@@ -415,6 +432,7 @@ const s = StyleSheet.create({
   stack: { gap: 16 },
   stackSm: { gap: 10 },
   cols: { flexDirection: 'row', gap: 20, alignItems: 'flex-start' },
+  asked: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, backgroundColor: BRAND_SOFT },
   cardTitle: { fontSize: 18, fontWeight: '800', color: L.navy },
   hero: { height: 236, overflow: 'hidden', borderRadius: 20 },
   heroPhoto: { position: 'absolute', top: 0, right: 0, bottom: 0, width: 460 },
