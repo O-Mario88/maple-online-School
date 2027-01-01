@@ -47,7 +47,8 @@ interface AddItemProps {
   editing: LibraryItem | null;
   /** A content request the new item answers (7b): it goes to every Maple learner, placed where the request says. */
   task: ContentTask | null;
-  onDone: () => void;
+  /** Closes the form, with what to tell the author once their item was sent. */
+  onDone: (sent?: string) => void;
 }
 
 /**
@@ -109,14 +110,14 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
         () => true,
         () => false,
       );
-      if (sent) onDone();
+      if (sent) onDone(savedMessage(finalItem));
+      return;
+    }
+    if (editing) {
+      onDone(savedMessage(finalItem));
       return;
     }
     setSaved(savedMessage(finalItem));
-    if (editing) {
-      onDone();
-      return;
-    }
     setTitle('');
     setLink('');
     setThumbnail(null);
@@ -168,7 +169,7 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
       <PrimaryButton label={action} busy={busy} onPress={save} />
       {editing || task ? (
         <View style={styles.actions}>
-          <OutlineButton label="Cancel" onPress={onDone} />
+          <OutlineButton label="Cancel" onPress={() => onDone()} />
         </View>
       ) : null}
     </FormCard>
@@ -263,10 +264,14 @@ export function LibraryStaff({ choices }: { choices: LibraryChoice[] }) {
   const [editing, setEditing] = useState<LibraryItem | null>(null);
   const [task, setTask] = useState<ContentTask | null>(null);
   const admin = me.data?.role === 'admin';
-  const close = () => {
-    setEditing(null);
-    setTask(null);
+  const [sent, setSent] = useState<string | null>(null);
+  const open = (item: LibraryItem | null, request: ContentTask | null, said: string | null = null) => {
+    setEditing(item);
+    setTask(request);
+    setSent(said);
   };
+  const work = editing?.id ?? (task ? `task-${task.id}` : null);
+  const form = <AddItem key={work ?? 'new'} choices={choices} admin={admin} editing={editing} task={editing ? null : task} onDone={(said) => open(null, null, said)} />;
   return (
     <View style={styles.panel}>
       <Text style={styles.h2} accessibilityRole="header">
@@ -274,23 +279,14 @@ export function LibraryStaff({ choices }: { choices: LibraryChoice[] }) {
       </Text>
       <LibraryReview />
       {me.data && !admin ? (
-        <ContentRequests
-          onStart={(t) => {
-            setEditing(null);
-            setTask(t);
-          }}
-        />
+        <ContentRequests onStart={(t) => open(null, t)} />
       ) : null}
-      <AddItem key={editing?.id ?? (task ? `task-${task.id}` : 'new')} choices={choices} admin={admin} editing={editing} task={editing ? null : task} onDone={close} />
-      {me.data ? (
-        <MySubmissions
-          me={me.data.id}
-          onRevise={(item) => {
-            setTask(null);
-            setEditing(item);
-          }}
-        />
-      ) : null}
+      <OpensInSight who={work}>{form}</OpensInSight>
+      {work ? null : form}
+      <OpensInSight who={sent}>
+        <FormMessage text={sent} good />
+      </OpensInSight>
+      {me.data ? <MySubmissions me={me.data.id} onRevise={(item) => open(item, null)} /> : null}
       <ShareWithClass />
     </View>
   );

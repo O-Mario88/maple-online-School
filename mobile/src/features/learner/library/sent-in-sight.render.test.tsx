@@ -9,12 +9,18 @@ import { ScrollHost } from '@/components/shell/bring-into-view';
 import { LibraryStaff } from './LibraryStaff';
 
 const mockWho = jest.fn();
+const mockGoesTo = jest.fn();
 const mockAdd = jest.fn();
+const mockRevise = jest.fn();
+let mockItems: object[] = [];
 let mockRealStaff = true;
 jest.mock('@/components/shell/bring-into-view', () => ({
   ...jest.requireActual('@/components/shell/bring-into-view'),
-  useNextInSight: (...a: unknown[]) => {
-    mockWho(...a);
+  // As the real one: it moves only when what is shown changes on a page already open, not when it is first drawn.
+  useNextInSight: (who: string | null, ...rest: unknown[]) => {
+    const [first] = jest.requireActual('react').useState(who);
+    mockWho(who, ...rest);
+    if (who !== first) mockGoesTo(who);
     return { current: null };
   },
 }));
@@ -27,10 +33,10 @@ jest.mock('@/lib/library/queries', () => {
   return {
     ...jest.requireActual('@/lib/library/queries'),
     useAddItem: () => ({ ...idle(), submit: mockAdd }),
-    useReviseItem: idle,
+    useReviseItem: () => ({ ...idle(), submit: mockRevise }),
     useShareWithClass: idle,
     useUploadThumbnail: idle,
-    useLibrary: () => ({ data: [] }),
+    useLibrary: () => ({ data: mockItems }),
     useReviewQueue: () => ({ data: undefined }),
   };
 });
@@ -69,4 +75,19 @@ it('gives the page’s scroll to what is on it', async () => {
   mockRealStaff = false;
   await render(<LibraryReviewScreen />);
   expect(screen.getByText('has the scroll')).toBeTruthy();
+});
+
+it('goes to the form when an item is revised, and then says it was sent', async () => {
+  mockRealStaff = true;
+  const returned = { id: 'b', title: 'Simple interest', uploaded_by: 1, content_type: 'notes', external_url: 'https://example.org/b', visibility_scope: 'private', review_status: 'changes_requested', outcomes: [], supplementary_topic: '', parts: [] };
+  mockItems = [returned];
+  mockRevise.mockResolvedValue({ status: 'done', value: { ...returned, review_status: 'submitted' } });
+  await render(<LibraryStaff choices={[]} />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Revise Simple interest' }));
+  expect(screen.getByText('Revise “Simple interest”')).toBeTruthy();
+  expect(mockGoesTo).toHaveBeenLastCalledWith('b');
+  await fireEvent.press(screen.getByRole('button', { name: /^(Save|Send|Submit)/ }));
+  expect(await screen.findByText('Add to the Library')).toBeTruthy();
+  expect(mockGoesTo).toHaveBeenLastCalledWith(expect.stringMatching(/^“Simple interest” is submitted/));
+  mockItems = [];
 });
