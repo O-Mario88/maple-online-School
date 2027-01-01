@@ -364,7 +364,8 @@ export const s = StyleSheet.create({
     gap: 5,
   },
   miniTypeBadge: {
-    width: 15,
+    minWidth: 15,
+    paddingHorizontal: 2,
     height: 15,
     borderRadius: 3.5,
     alignItems: 'center',
@@ -421,7 +422,8 @@ export const s = StyleSheet.create({
     gap: 6,
   },
   thumbMiniBadge: {
-    width: 18,
+    minWidth: 18,
+    paddingHorizontal: 2,
     height: 18,
     borderRadius: 4,
     backgroundColor: Maple.surface,
@@ -481,7 +483,8 @@ export const s = StyleSheet.create({
     padding: 6,
   },
   fileKindBadge: {
-    width: 16,
+    minWidth: 16,
+    paddingHorizontal: 2,
     height: 16,
     borderRadius: 4,
     alignItems: 'center',

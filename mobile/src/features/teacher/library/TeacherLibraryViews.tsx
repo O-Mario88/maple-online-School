@@ -1,8 +1,9 @@
 import { Image } from '@/components/picture';
-import { useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { ScrollHost, useBringIntoView } from '@/components/shell/bring-into-view';
 import { Button, ErrorText, Type } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { ThumbnailUploadField } from '@/features/learner/library/ThumbnailUploadField';
@@ -83,6 +84,14 @@ export function TeacherLibraryDesk({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [paper, setPaper] = useState<PaperUpload>(emptyPaperUpload);
   const paperClasses = uploadType === 'mock_exam' ? (live?.paperClasses ?? []) : [];
+
+  const [details, toDetails] = useBringIntoView();
+  const choose = (file: LibraryFileCard) => {
+    if (live) live.selectFile(file.id);
+    else setSelectedFileTitle(file.title.replace('\n', ' '));
+    // A phone has the details under the whole list, out of sight.
+    if (phone) toDetails();
+  };
 
   const submitUpload = () => {
     if (!uploadTitle.trim()) {
@@ -366,9 +375,7 @@ export function TeacherLibraryDesk({
                   <Pressable accessibilityRole="button"
                     key={file.id}
                     style={s.fileCard}
-                    onPress={() =>
-                      live ? live.selectFile(file.id) : setSelectedFileTitle(file.title.replace('\n', ' '))
-                    }>
+                    onPress={() => choose(file)}>
                     <FileThumbnailPreview file={file} />
                     <View style={s.fileCardBody}>
                       <View
@@ -455,7 +462,7 @@ export function TeacherLibraryDesk({
         </View>
 
         {/* Right Column: Selected File Inspector + Popular Resources */}
-        <View style={s.rightCol}>
+        <View ref={details} collapsable={false} style={s.rightCol}>
           {/* Card 1: Selected File Inspector */}
           <Panel style={s.inspectorCard}>
             {/* Worksheet Document Preview Box */}
@@ -648,9 +655,12 @@ export function TeacherLibraryDesk({
 }
 
 export function TeacherLibraryPhone({ lib, me, live }: { lib: TeacherLibrary; me: TeacherMe; live?: TeacherLibraryLive }) {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: Maple.canvas }}>
-      <TeacherLibraryDesk lib={lib} me={me} phone live={live} />
+    <ScrollView ref={scroll} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: Maple.canvas }}>
+      <ScrollHost.Provider value={scroll}>
+        <TeacherLibraryDesk lib={lib} me={me} phone live={live} />
+      </ScrollHost.Provider>
     </ScrollView>
   );
 }
