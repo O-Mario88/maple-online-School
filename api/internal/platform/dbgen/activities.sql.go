@@ -2227,7 +2227,7 @@ SELECT a.id, a.kind, a.title, a.status, a.origin, cl.name::text AS class_name, s
        (CASE a.kind WHEN 'project' THEN
             (SELECT count(*) FROM project_teams t WHERE t.activity_id = a.id
                AND (t.status IN ('proposal_submitted', 'final_submitted')
-                    OR EXISTS (SELECT 1 FROM project_milestone_work w WHERE w.team_id = t.id AND w.status = 'submitted')))
+                    OR (t.status <> 'completed' AND EXISTS (SELECT 1 FROM project_milestone_work w WHERE w.team_id = t.id AND w.status = 'submitted'))))
         ELSE (SELECT count(*) FROM activity_attempts at WHERE at.activity_id = a.id AND at.status = 'submitted') END)::bigint AS waiting
 FROM learning_activities a
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
