@@ -24,6 +24,7 @@ PJ02,android,PASS,milestones handed in
 PJ02,iphone,PASS,milestones handed in
 PJ07,android,PASS,"the board counts 2 in progress, 1 upcoming and lists them"
 PJ07,iphone,PASS,the board lists the projects and opens each at its top
+PP01,android,PASS,board and filters narrow the list of papers
 PP03,android,PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
 PP03,iphone,PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
 PP06,android,PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
@@ -31,11 +32,15 @@ PP06,iphone,PASS,"a timed paper: warned of the blank one, handed in, scored, sol
 PR01,android,PASS,after a fix: the study figures match the records
 PR02,iphone,PASS,the learning plan changed and kept
 PR09,android,PASS,the passport shows the verified term record and says what is not there yet
+PT02,android,PASS,the weekly summary shows the marks the teacher gave
 PT02,iphone,PASS,"the week's marks are the ones the teacher gave, the changed one included"
+PT03,android,PASS,"the parent wrote to the teacher, who answered; both are kept"
 PT05,iphone,PASS,an absence excused; kept
 PT06,android,PASS,"the figures equal the parent's Skill Tree; the scores started past the edge of the screen, fixed"
 READ01,iphone,PASS,a book opened and its pages turned
+READ02,android,PASS,searching the book finds page 5 and opens it
 READ04,iphone,PASS,a note kept
+READ05,android,PASS,a page is bookmarked and the bookmark is kept
 SM02,android,PASS,handed in once; looked up in the database
 SM02,iphone,PASS,handed in once; looked up in the database
 SM05,android,PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"

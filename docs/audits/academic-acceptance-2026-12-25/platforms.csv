@@ -67,10 +67,10 @@ LIB08,Access has expired,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
 LIB09,Another school's private book,PASS,"25 or 30 Dec, handoffs.csv",N/A,"the server decides it, the same for every device",N/A,"the server decides it, the same for every device"
 LIB10,Old address,PASS,"25 or 30 Dec, handoffs.csv",N/A,"the server decides it, the same for every device",PASS,forwards to the library
 READ01,"Contents, exact page, previous and next",PASS,"25 or 30 Dec, handoffs.csv",PASS,a book opened and its pages turned,NOT RUN,
-READ02,Search in the book,PASS,"31 Dec, summary.md: the book checks",NOT RUN,,NOT RUN,
+READ02,Search in the book,PASS,"31 Dec, summary.md: the book checks",NOT RUN,,PASS,searching the book finds page 5 and opens it
 READ03,"Zoom, appearance, full width",PASS,"31 Dec, summary.md: the page colour was lost on a reload, fixed",NOT RUN,,NOT RUN,
 READ04,"Highlight, note, edit, delete",PASS,"31 Dec, summary.md: the book checks",PASS,a note kept,NOT RUN,
-READ05,Bookmarks,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+READ05,Bookmarks,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,a page is bookmarked and the bookmark is kept
 READ06,Last place,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 READ07,Finish too early,PASS,"31 Dec, summary.md: the book checks",NOT RUN,,NOT RUN,
 READ08,"Save offline, reopen, delete, expire",BLOCKED,offline learning is switched off until Edwin opens it,NOT RUN,,NOT RUN,
@@ -99,7 +99,7 @@ VID09,End it,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 VID10,Publish the recording,PASS,"31 Dec, retest.md, after a fix",PASS,the recording opened from Recorded Live Lessons,PASS,the recording opened from Recorded Live Lessons
 VID11,Microsoft Teams join,BLOCKED,needs the school's Microsoft 365 account,NOT RUN,,NOT RUN,
 VID12,Join another school's class,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-PP01,"Board, level, subject and year",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+PP01,"Board, level, subject and year",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,board and filters narrow the list of papers
 PP02,"Order, figures, maths and instructions",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PP03,"Timer, expiry",PASS,"25 or 30 Dec, handoffs.csv",PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered",PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
 PP04,"Flag, skip, move between questions",PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
@@ -183,8 +183,8 @@ PR08,The resource does not open,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT R
 PR09,Achievements,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,the passport shows the verified term record and says what is not there yet
 PR10,No AI for learners,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PT01,Switch between two children,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-PT02,The digest,PASS,"31 Dec, retest.md, after a fix",PASS,"the week's marks are the ones the teacher gave, the changed one included",NOT RUN,
-PT03,Write to a teacher and get a reply,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
+PT02,The digest,PASS,"31 Dec, retest.md, after a fix",PASS,"the week's marks are the ones the teacher gave, the changed one included",PASS,the weekly summary shows the marks the teacher gave
+PT03,Write to a teacher and get a reply,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,"the parent wrote to the teacher, who answered; both are kept"
 PT04,Approve and refuse a request,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PT05,Excuse an absence,PASS,"25 or 30 Dec, handoffs.csv",PASS,an absence excused; kept,NOT RUN,
 PT06,Heatmap and gaps,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,"the figures equal the parent's Skill Tree; the scores started past the edge of the screen, fixed"
