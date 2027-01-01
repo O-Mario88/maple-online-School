@@ -45,7 +45,7 @@ function Frame({ title, onClose, children }: { title: string; onClose: () => voi
               <Icon name="close" size={18} color={NAVY} />
             </Pressable>
           </View>
-          <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.body}>{children}</ScrollView>
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>{children}</ScrollView>
         </View>
       </View>
     </Modal>

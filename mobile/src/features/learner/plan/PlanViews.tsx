@@ -632,7 +632,7 @@ export function PlanPhone({ plan, lessons, avatar, tab }: PlanProps) {
   const p = usePlan(plan, lessons, tab);
   return (
     <View style={s.phoneRoot}>
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={s.phone}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={s.phone}>
         <View style={s.headP}>
           <View style={[s.headIcon, s.headIconP]}>
             <Icon name="sparkle" size={22} color={Maple.blue} />

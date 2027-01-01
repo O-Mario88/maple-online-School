@@ -218,7 +218,7 @@ export function SaveToBox({ book, api, onSave, onClose }: SaveToBoxProps) {
   };
   return (
     <Box title={`Save ${book.title}`} testID="save-to-box" onClose={onClose}>
-      <ScrollView automaticallyAdjustKeyboardInsets style={styles.scroll} contentContainerStyle={styles.boxBody}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.boxBody}>
         {onSave ? <Check label="My Books" on={book.saved === true} onPress={() => onSave(book)} /> : null}
         {api.list.map((c) => (
           <Check key={c.id} label={c.name} on={c.items.includes(book.id)} onPress={() => toggle(c)} />

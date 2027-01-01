@@ -74,7 +74,7 @@ export function TeacherCard({ work, phone }: { work: MarkedPageData; phone: bool
   );
   const photo = (
     <View style={[styles.photo, phone && styles.photoPhone]}>
-      {teacher.photo ? <Image source={teacher.photo} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" accessibilityLabel={teacher.name} /> : <Text style={styles.initials}>{initials(teacher.name)}</Text>}
+      {teacher.photo ? <Image source={teacher.photo} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" accessibilityLabel={teacher.name} /> : <Text aria-hidden style={styles.initials}>{initials(teacher.name)}</Text>}
     </View>
   );
   if (phone)

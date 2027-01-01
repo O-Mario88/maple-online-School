@@ -28,7 +28,7 @@ export function InviteLearners({ s, squad, room, onClose }: { readonly s: Squads
   const label = chosen.length === 0 ? 'Send invitations' : `Send ${chosen.length} ${chosen.length === 1 ? 'invitation' : 'invitations'}`;
   return (
     <Drawer visible title={`Invite learners to ${squad.name}`} onClose={onClose}>
-      <ScrollView automaticallyAdjustKeyboardInsets style={styles.list} nestedScrollEnabled>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={styles.list} nestedScrollEnabled>
         {learners.map((l) =>
           waits(l.asked) ? (
             <View key={l.id} style={styles.asked}>

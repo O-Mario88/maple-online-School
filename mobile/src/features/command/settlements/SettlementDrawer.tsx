@@ -77,10 +77,10 @@ export function SettlementDrawer({ row, pending, actions, wide, onClose }: { row
       <View style={styles.scrim}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
         <View style={styles.panel} accessibilityViewIsModal>
-          <ScrollView automaticallyAdjustKeyboardInsets style={styles.scroll} contentContainerStyle={styles.body}>
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.body}>
             <View style={styles.crumbs}>
               <Text style={styles.crumb}>Settlements</Text>
-              <Text style={styles.crumb}>/</Text>
+              <Text aria-hidden style={styles.crumb}>/</Text>
               <Text style={[styles.crumb, styles.crumbOn]}>{r.ref}</Text>
               <Pressable style={styles.close} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}>
                 <Icon name="close" size={26} color={NAVY} />

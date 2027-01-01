@@ -231,7 +231,7 @@ function makeStyles(t: Theme) {
     titleStack: { gap: Spacing.three },
     // In the phone column the title block sizes to its text (the row's flex-basis would collapse it on iOS).
     titleBlockStack: { gap: Spacing.one },
-    titleBlock: { flexGrow: 1, flexShrink: 1, flexBasis: 280, gap: Spacing.one },
+    titleBlock: { flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 220, gap: Spacing.one },
     eyebrow: { ...Type.overline, color: t.accentText },
     title: { ...Type.display, color: t.text },
     titlePhone: { ...Type.displayPhone, color: t.text },

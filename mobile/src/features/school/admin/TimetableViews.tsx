@@ -47,6 +47,8 @@ export interface TimetableLive {
   autoSchedule: () => void;
   resolve: (index: number) => void;
   assign: (name: string) => void;
+  /** Why the Substitutes list is empty; "" while it loads or has names. */
+  substitutesNote: string;
   edit: (p: Picked) => void;
   duplicate: (p: Picked) => void;
   /** Add Class: at the picked period when it is free, on the phone's day otherwise. */
@@ -313,6 +315,7 @@ export function TimetableDesk({ a, live }: { a: Admin; live?: TimetableLive }) {
                   </View>
                 ))
               : null}
+            {panel === 'Substitutes' && live?.substitutesNote ? <Text style={styles.unschedMeta}>{live.substitutesNote}</Text> : null}
             {panel === 'Substitutes'
               ? tt.substitutes.map((x) => (
                   <View key={x.name} style={styles.unsched}>

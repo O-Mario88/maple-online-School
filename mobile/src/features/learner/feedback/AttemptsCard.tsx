@@ -44,7 +44,7 @@ export function AttemptsCard({ work, onHandIn }: { work: MarkedPageData; onHandI
       <Text style={card.title} accessibilityRole="header">
         Your attempts
       </Text>
-      {work.attempts.toReversed().map((a, i) => {
+      {[...work.attempts].reverse().map((a, i) => {
         const late = lateBy(a.late_seconds);
         return (
           <View key={a.number} style={[styles.row, i > 0 && card.line]}>

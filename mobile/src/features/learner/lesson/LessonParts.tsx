@@ -163,7 +163,7 @@ export function Progress({ items, compact = false }: { items: readonly LessonAct
       {compact
         ? null
         : items.map((a) => (
-            <View key={a.label} style={styles.activity} accessibilityLabel={`${a.label}, ${a.done ? 'done' : 'not done yet'}`}>
+            <View key={a.label} style={styles.activity} accessible accessibilityLabel={`${a.label}, ${a.done ? 'done' : 'not done yet'}`}>
               <View style={[styles.tick, a.done ? styles.tickDone : styles.tickTodo]}>{a.done ? <Icon name="check" size={IconSize.inline} color={Maple.white} /> : null}</View>
               <Type role="body">{a.label}</Type>
             </View>

@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   submission: { gap: 6, paddingVertical: 10 },
   submissionHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  submissionTitle: { flexShrink: 1, flexBasis: 200, flexGrow: 1, fontSize: 14.5, fontWeight: '700', color: FORM.ink },
+  submissionTitle: { flexShrink: 1, flexBasis: 200, minWidth: 200, flexGrow: 1, fontSize: 14.5, fontWeight: '700', color: FORM.ink },
   muted: { fontSize: 12.5, lineHeight: 18, color: FORM.body },
   note: { fontSize: 13, lineHeight: 19, fontStyle: 'italic', color: FORM.ink },
   rule: { borderTopWidth: 1, borderTopColor: FORM.line },

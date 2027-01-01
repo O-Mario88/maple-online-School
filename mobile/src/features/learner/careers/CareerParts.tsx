@@ -191,7 +191,7 @@ export function Sheet({
               <Icon name="close" size={20} color={L.ink} />
             </Pressable>
           </View>
-          <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={s.sheetBody}>{children}</ScrollView>
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={s.sheetBody}>{children}</ScrollView>
         </View>
       </View>
     </Modal>

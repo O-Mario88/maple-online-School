@@ -379,7 +379,9 @@ function CreateAssignmentDialogBody({
       <View style={styles.dialogHead}>
         <View style={styles.flexOne}>
           <View style={styles.headTitleRow}>
-            <Type role="cardTitle">{saved ? 'Edit Assignment' : 'Create Assignment'}</Type>
+            <View role="heading" aria-level={2}>
+              <Type role="cardTitle">{saved ? 'Edit Assignment' : 'Create Assignment'}</Type>
+            </View>
             <Badge label={activeFormat.title} tone="info" />
           </View>
           <Type role="meta">
@@ -747,7 +749,7 @@ function CreateAssignmentDialogBody({
                       <Tap label={`Decrease ${row.criteria}`} onPress={() => adjustWeight(row.id, -5)} style={styles.stepBtn}>
                         <Text style={[TypeScale.meta, { color: Maple.navy }]}>−</Text>
                       </Tap>
-                      <Text style={[TypeScale.meta, styles.weightVal, { color: Maple.navy }]}>{row.weight}%</Text>
+                      <Text accessibilityLiveRegion="polite" style={[TypeScale.meta, styles.weightVal, { color: Maple.navy }]}>{row.weight}%</Text>
                       <Tap label={`Increase ${row.criteria}`} onPress={() => adjustWeight(row.id, 5)} style={styles.stepBtn}>
                         <Text style={[TypeScale.meta, { color: Maple.navy }]}>+</Text>
                       </Tap>
@@ -1155,6 +1157,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     color: Maple.navy,
     fontSize: TypeScale.meta.fontSize,
+    alignSelf: 'stretch',
     paddingVertical: 0,
   },
   classList: { gap: Space.xs },

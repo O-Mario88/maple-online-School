@@ -40,4 +40,18 @@ describe('ariaFromState', () => {
     const props = { accessibilityRole: 'button', style: {} };
     expect(ariaFromState(props)).toBe(props);
   });
+
+  it('tells how far a progress bar or a slider has come', () => {
+    expect(ariaFromState({ accessibilityRole: 'progressbar', accessibilityValue: { min: 0, max: 100, now: 95 } })).toMatchObject({ 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': 95 });
+    expect(ariaFromState({ accessibilityRole: 'adjustable', accessibilityValue: { min: 0, max: 60, now: 12, text: '0:12' } })).toMatchObject({ 'aria-valuenow': 12, 'aria-valuetext': '0:12' });
+    expect(ariaFromState({ accessibilityRole: 'button', accessibilityValue: { now: 3 } })).not.toHaveProperty('aria-valuenow');
+    expect(ariaFromState({ accessibilityRole: 'progressbar', accessibilityValue: { now: 3 }, 'aria-valuenow': 5 })).toMatchObject({ 'aria-valuenow': 5 });
+  });
+
+  it('reads a group that is one thing by its name, as the phones do', () => {
+    expect(ariaFromState({ accessible: true, accessibilityLabel: '3 members' })).toMatchObject({ role: 'img' });
+    expect(ariaFromState({ accessible: true, 'aria-label': '3 members' })).toMatchObject({ role: 'img' });
+    for (const props of [{ accessibilityLabel: 'Filters' }, { accessible: false, accessibilityLabel: 'Filters' }, { accessible: true }, { accessible: true, accessibilityLabel: 'Go', accessibilityRole: 'button' }, { accessible: true, accessibilityLabel: 'Go', onClick: () => {} }])
+      expect(ariaFromState(props)).not.toHaveProperty('role');
+  });
 });

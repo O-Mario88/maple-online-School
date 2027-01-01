@@ -63,7 +63,7 @@ export function CheckoutSummary({ inv }: { inv: Invoice }) {
           <Image source={inv.child.photo} style={styles.photo} contentFit="cover" accessibilityLabel={inv.child.name} />
         ) : (
           <View style={styles.initials} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Text style={styles.initialsText}>{initialsOf(inv.child.name)}</Text>
+            <Text aria-hidden style={styles.initialsText}>{initialsOf(inv.child.name)}</Text>
           </View>
         )}
         <View style={styles.flex}>

@@ -49,7 +49,7 @@ export function GridScoresView({ scores }: { scores: GridScores }) {
       </View>
       <View style={gs.scores}>
         {GRID_PARTS.map((p) => (
-          <View key={p.key} style={gs.score} accessibilityLabel={`${p.label} ${scores[p.key]} of ${p.max}`}>
+          <View key={p.key} style={gs.score} accessible accessibilityLabel={`${p.label} ${scores[p.key]} of ${p.max}`}>
             <Type role="meta">{p.label}</Type>
             <Type role="cardTitle">{`${scores[p.key]} / ${p.max}`}</Type>
           </View>

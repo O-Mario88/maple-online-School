@@ -10,6 +10,8 @@ export interface SolutionPageProps {
   readonly editable: boolean;
   /** Filling the screen: the page scrolls inside it, under its toolbar. */
   readonly full: boolean;
+  /** As full screen, but inside a box of its own on the page: the phone apps' typed page. */
+  readonly fills?: boolean;
   readonly onChange: (solution: string, finalAnswer: string) => void;
   readonly onFull: () => void;
 }

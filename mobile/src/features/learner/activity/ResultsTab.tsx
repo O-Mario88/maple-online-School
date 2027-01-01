@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   name: { flex: 1.1, minWidth: 0 },
   trNarrow: { flexWrap: 'wrap', rowGap: Space.xxs },
   noteNarrow: { flexBasis: '100%' },
-  reviewText: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 0 },
+  reviewText: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 220 },
   mark: { width: 72, alignItems: 'flex-start' },
   // Wide enough for "Demonstrating competency" on one line.
   level: { width: 232, alignItems: 'flex-start' },

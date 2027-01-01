@@ -235,6 +235,6 @@ const styles = StyleSheet.create({
   form: { gap: 10 },
   lessons: { gap: 4, paddingTop: 8, borderTopWidth: 1, borderTopColor: FORM.line },
   lessonRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, paddingVertical: 4 },
-  lessonTitle: { flexGrow: 1, flexShrink: 1, flexBasis: 200, fontSize: 13.5, fontWeight: '600', color: FORM.ink },
+  lessonTitle: { flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 200, fontSize: 13.5, fontWeight: '600', color: FORM.ink },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
 });

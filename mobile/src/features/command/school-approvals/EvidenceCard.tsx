@@ -68,7 +68,7 @@ function Page({ e, zoom, live }: { e: Evidence; zoom: number; live?: EvidenceLiv
   return (
     <View style={s.fill} onLayout={({ nativeEvent: { layout } }) => setRoom({ width: layout.width, height: layout.height })}>
       <ScrollView horizontal nestedScrollEnabled>
-        <ScrollView automaticallyAdjustKeyboardInsets nestedScrollEnabled>
+        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" nestedScrollEnabled>
           <Image source={source} accessibilityLabel={e.name} contentFit="contain" style={{ width: room.width * zoom, height: room.height * zoom }} />
         </ScrollView>
       </ScrollView>
@@ -184,7 +184,7 @@ export function EvidenceCard({ list, live, phone }: { list: readonly Evidence[];
               </View>
               <View style={[s.split, phone && s.splitPhone]}>
                 <Viewer list={list} at={at} onAt={setAt} live={live} />
-                <ScrollView automaticallyAdjustKeyboardInsets style={phone ? s.filesPhone : s.files} contentContainerStyle={s.filesIn}>
+                <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={phone ? s.filesPhone : s.files} contentContainerStyle={s.filesIn}>
                   {list.map((e, i) => (
                     <FileRow key={e.key} e={e} on={i === at} onPress={() => setAt(i)} />
                   ))}

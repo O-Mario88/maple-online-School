@@ -270,6 +270,7 @@ export const s = StyleSheet.create({
     flex: 1,
     fontSize: 9.5,
     color: INK,
+    alignSelf: 'stretch',
     paddingVertical: 0,
   },
   ctrlBtn: {

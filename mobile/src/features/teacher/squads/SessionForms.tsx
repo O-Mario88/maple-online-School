@@ -58,7 +58,7 @@ const Wide = (p: { label: string; disabled: boolean; onPress: () => Promise<void
 );
 
 /** Its length as a choice, with the one it has where that is none of the usual. */
-const lengths = (now: number) => [...new Set([...SESSION_MINUTES, now])].toSorted((a, b) => a - b).map((n) => ({ key: String(n), label: `${n} minutes` }));
+const lengths = (now: number) => [...new Set([...SESSION_MINUTES, now])].sort((a, b) => a - b).map((n) => ({ key: String(n), label: `${n} minutes` }));
 
 const Length = ({ minutes, onChange }: { minutes: number; onChange: (to: number) => void }) => <SelectBox showLabel label="How long" value={String(minutes)} options={lengths(minutes)} onChange={(n) => onChange(Number(n))} />;
 

@@ -479,7 +479,7 @@ export const st = StyleSheet.create({
   row: { flexDirection: 'row' },
   grow: { flex: 1, minWidth: 0 },
   /** A criterion's name beside its level and marks: on a phone they wrap under it rather than squeeze it. */
-  name: { flexGrow: 1, flexShrink: 1, flexBasis: NAME },
+  name: { flexGrow: 1, flexShrink: 1, flexBasis: NAME, minWidth: NAME },
   band: { gap: Space.xs, padding: Space.md, borderRadius: Radii.card, backgroundColor: Maple.blueSoft },
   badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
   block: { gap: Space.sm, padding: Space.md, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.card, backgroundColor: Maple.white },

@@ -43,7 +43,7 @@ export function HowItWorksSheet({ visible, onClose }: { visible: boolean; onClos
 
   return (
     <Sheet visible={visible} title="How Maple keeps lessons on your syllabus" onClose={close}>
-      <View style={styles.progress} accessibilityRole="progressbar" accessibilityLabel={`Scene ${scene + 1} of ${SCENES.length}`}>
+      <View style={styles.progress} accessibilityRole="progressbar" accessibilityLabel={`Scene ${scene + 1} of ${SCENES.length}`} accessibilityValue={{ min: 1, max: SCENES.length, now: scene + 1 }}>
         {SCENES.map((x, i) => (
           <View key={x.title} style={[styles.dash, i <= scene && styles.dashOn]} />
         ))}

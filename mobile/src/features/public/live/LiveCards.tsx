@@ -94,7 +94,7 @@ export function TeacherCard({ s, phone = false }: { s: Session; phone?: boolean 
             <Image source={t.photo} style={styles.tPhoto} contentFit="cover" accessibilityLabel={t.name} />
           ) : (
             <View style={[styles.tPhoto, styles.noPhoto]}>
-              <Text style={styles.noPhotoText}>{initials(t.name)}</Text>
+              <Text aria-hidden style={styles.noPhotoText}>{initials(t.name)}</Text>
             </View>
           )}
           <View style={styles.tPhotoBadge}>
@@ -161,7 +161,7 @@ export function MoreLive({ s, phone = false }: { s: Session; phone?: boolean }) 
           <View style={styles.moreFoot}>
             <Text style={styles.morePrice}>{formatMoney(m.priceUGX, 'UGX')}</Text>
             {m.seats === undefined ? null : (
-              <View style={styles.moreSeats} accessibilityLabel={`${m.seats} seats left`}>
+              <View style={styles.moreSeats} accessible accessibilityLabel={`${m.seats} seats left`}>
                 <Icon name="people" size={13} color={Maple.body} />
                 <Text style={styles.moreWhen}>{String(m.seats)}</Text>
               </View>

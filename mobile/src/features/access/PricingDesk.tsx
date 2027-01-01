@@ -85,7 +85,7 @@ function Plans({ p }: { p: Pricing }) {
               ))}
             </View>
             {plan.id === p.currentId ? (
-              <View style={[s.choose, s.chooseCurrent]} accessibilityLabel={`${plan.name} is your current plan`}>
+              <View style={[s.choose, s.chooseCurrent]} accessible accessibilityLabel={`${plan.name} is your current plan`}>
                 <Icon name="check" size={18} color={C.green} />
                 <Text style={[s.chooseText, s.chooseCurrentText]}>Current plan</Text>
               </View>

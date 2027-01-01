@@ -233,13 +233,13 @@ export function Stage({
           <View
             key={t.name}
             style={[styles.tile, i === 0 && styles.tileActive]}
-            accessibilityLabel={`${t.name}${t.speaking ? ', speaking' : ''}`}>
+            accessible accessibilityLabel={`${t.name}${t.speaking ? ', speaking' : ''}`}>
             <Image decorative source={t.photo} style={StyleSheet.absoluteFill} contentFit="cover" />
           </View>
         ))}
         <View
           style={[styles.tile, styles.moreTile]}
-          accessibilityLabel={`${others} more participants`}>
+          accessible accessibilityLabel={`${others} more participants`}>
           <Icon name="people" size={22} color={Brand.surface} />
           <Text style={styles.moreText}>{`+${others}`}</Text>
         </View>

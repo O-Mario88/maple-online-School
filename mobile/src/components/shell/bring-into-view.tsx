@@ -1,4 +1,4 @@
-import { type ComponentRef, createContext, type RefObject, useContext, useRef } from 'react';
+import { type ComponentRef, createContext, type RefObject, useContext, useEffect, useRef } from 'react';
 import { Platform, type ScrollView, type View } from 'react-native';
 
 import { prefersReducedMotion } from '@/lib/motion';
@@ -25,4 +25,22 @@ export function useBringIntoView() {
     if (scroll && inside) part.measureLayout(inside, (_x, y) => scroll.scrollTo({ y, animated }), () => undefined);
   };
   return [ref, bring] as const;
+}
+
+/**
+ * Work that opens the next person when one is done: put the ref on that person's card, and the page goes up to them.
+ * It goes again once their work has `arrived`, since until then a phone's page is too short to scroll. Opening the
+ * page itself moves nothing.
+ */
+export function useNextInSight(who: string | number | null, arrived: boolean, follow: boolean) {
+  const [place, bring] = useBringIntoView();
+  const last = useRef({ who, arrived, moved: false });
+  useEffect(() => {
+    const before = last.current;
+    const next = before.who !== who;
+    const moved = before.moved || next;
+    last.current = { who, arrived, moved };
+    if (follow && (next || (moved && arrived && !before.arrived))) bring();
+  });
+  return place;
 }

@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { ViewedSkillTree } from '@/features/learner/progress/ViewedProgressScreen';
 import { ChildCards, DeskHost, ParentDesk, ParentTopBar } from '@/features/portal/PortalFrame';
 import { Card, CardHead, UnderTabs } from '@/features/portal/PortalParts';
@@ -222,16 +223,17 @@ export function AcademicsPhone({ p, live }: { p: ParentAcademicsPortalData; live
   const a = p.academics;
   const open = openers(a, live, setTab);
   const show = (t: Tab) => tab === 'Overview' || tab === t;
+  const [strip, placed] = useOpenTabInView(tab);
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.phoneScroll}>
         <Text style={styles.phoneTitle} accessibilityRole="header">
           Academics
         </Text>
         <ChildCards list={p.children} />
         {/* Five tabs are wider than a small phone: the row scrolls sideways rather than widening the page. */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.phoneTabsScroll} contentContainerStyle={styles.phoneTabsRow}>
-          <UnderTabs items={TABS} active={tab} onChange={setTab} size={14.5} spread style={styles.phoneTabs} />
+        <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={styles.phoneTabsScroll} contentContainerStyle={styles.phoneTabsRow}>
+          <UnderTabs items={TABS} active={tab} onChange={setTab} size={14.5} spread placed={placed} style={styles.phoneTabs} />
         </ScrollView>
         <View style={styles.phoneBody}>
           {tab === 'Overview' ? live?.help : null}

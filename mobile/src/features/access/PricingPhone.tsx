@@ -105,7 +105,7 @@ export function PricingPhone() {
         {p.lengths ? <LengthToggle compact lengths={CYCLE_LENGTHS} value={p.cycle} onChange={p.setCycle} /> : null}
         <PlanRows p={p} />
         {plan && plan.id === p.currentId ? (
-          <View style={[s.pay, s.payCurrent]} accessibilityLabel={`${plan.name} is your current plan`}>
+          <View style={[s.pay, s.payCurrent]} accessible accessibilityLabel={`${plan.name} is your current plan`}>
             <Icon name="check" size={20} color={C.green} />
             <Text style={[s.payText, s.payCurrentText]}>Your current plan</Text>
           </View>

@@ -417,7 +417,7 @@ const s = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   tag: { overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, fontSize: 11.5, fontWeight: '600', color: BRAND_BLUE, backgroundColor: BRAND_SOFT },
   tagBlue: { color: Maple.blue, backgroundColor: Maple.blueSoft },
-  rowWords: { flexGrow: 1, flexShrink: 1, flexBasis: 220 },
+  rowWords: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 220 },
   rowSide: { gap: 10, alignItems: 'flex-start' },
   status: { overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, fontSize: 12, fontWeight: '700' },
   statusOpen: { color: Maple.successText, backgroundColor: Maple.successSoft },

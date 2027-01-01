@@ -327,7 +327,7 @@ function makeStyles(t: Theme) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    rowText: { flexGrow: 1, flexShrink: 1, flexBasis: ROW_TEXT_MIN, minWidth: 0, gap: 2 },
+    rowText: { flexGrow: 1, flexShrink: 1, flexBasis: ROW_TEXT_MIN, minWidth: ROW_TEXT_MIN, gap: 2 },
     rowEnd: {
       flexDirection: 'row',
       flexWrap: 'wrap',

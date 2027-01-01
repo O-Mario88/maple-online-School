@@ -57,6 +57,8 @@ export interface CaseDetail {
   at: string;
   /** The School Network post a Reported Content case is. */
   postId: number | null;
+  /** It is a School Network post nobody reported, waiting for a moderator to approve it. */
+  waiting: boolean;
   trail: readonly string[];
 }
 
@@ -93,11 +95,17 @@ export function inRange(at: string | undefined, range: string): boolean {
 const PER_PAGE = 10;
 const TEACHERS = 'Teacher Verification';
 const TAB_TONE: Readonly<Record<string, Tone>> = { [TEACHERS]: 'blue', 'Subject Quality': 'red', 'Copyright & IP': 'red', 'Minor Safeguarding': 'red', 'Reported Content': 'red', Appeals: 'red' };
-const OPEN_TEACHER = ['ready', 'review', 'escalated', 'info'];
-const CLOSED_CASE = ['Resolved', 'Removed', 'Upheld', 'Overturned'];
+/** The statuses of an application still waiting for a decision. */
+export const OPEN_TEACHER = ['ready', 'review', 'escalated', 'info'];
+/** The statuses of a case nobody has left to decide. */
+export const CLOSED_CASE = ['Resolved', 'Removed', 'Upheld', 'Overturned'];
 
 /** A School Network post is published or removed through the network's moderation, and nothing else yet (audit A113). */
-const decisionsFor = (tab: string, postId: number | null) => (CASE_ACTIONS[tab] ?? []).filter(([, action]) => postId === null || networkDecision(action));
+const decisionsFor = (tab: string, detail?: CaseDetail) =>
+  (CASE_ACTIONS[tab] ?? [])
+    .filter(([, action]) => detail?.postId == null || networkDecision(action))
+    // Nobody reported a post that only waits for approval, so there is no report to dismiss: the same press approves it.
+    .map(([label, action, tone]) => [action === 'dismiss' && detail?.waiting ? 'Approve Post' : label, action, tone] as const);
 
 /** Each case tab's four decisions: label, action, tone. */
 const CASE_ACTIONS: Readonly<Record<string, readonly [string, CaseAction, Tone][]>> = {
@@ -400,7 +408,7 @@ function CaseReview({ h }: { h: H }) {
         <Text style={styles.decided}>{`Closed: ${c.status}${c.note ? ` — “${c.note}”` : ''}.`}</Text>
       ) : (
         <View style={styles.decisions}>
-          {decisionsFor(h.tab, h.live?.caseDetails[c.id]?.postId ?? null).map(([label, action, tone], i) => (
+          {decisionsFor(h.tab, h.live?.caseDetails[c.id]).map(([label, action, tone], i) => (
             <DecisionBtn key={label} label={label} icon={i === 0 ? 'close' : i === 1 ? 'info' : i === 2 ? 'person' : 'check'} tone={tone === 'grey' ? 'blue' : tone} solid={i === 3} onPress={() => h.actCase(c, action, label)} />
           ))}
         </View>

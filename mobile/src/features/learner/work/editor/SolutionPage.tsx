@@ -19,7 +19,7 @@ const START: CaretState = { line: 'heading', marks: [] };
 
 const isBlank = (el: HTMLElement | null) => !el || (!el.textContent?.replace(/[\u200B\s]/g, '') && !el.querySelector('figure,.frac,li'));
 
-export function SolutionPage({ solution, finalAnswer, picture, pictureName, editable, full, onChange, onFull }: SolutionPageProps) {
+export function SolutionPage({ solution, finalAnswer, picture, pictureName, editable, full, fills = full, onChange, onFull }: SolutionPageProps) {
   const root = useRef<HTMLDivElement>(null);
   const doc = useRef<HTMLDivElement>(null);
   const answer = useRef<HTMLDivElement>(null);
@@ -118,7 +118,7 @@ export function SolutionPage({ solution, finalAnswer, picture, pictureName, edit
   const field = typing ? { contentEditable: true, suppressContentEditableWarning: true, onInput: changed, onKeyDown: keyDown, onPaste: paste, onDrop: drop, role: 'textbox', spellCheck: true } : {};
 
   return (
-    <div className={`mw ${editable ? 'mw-frame' : ''} ${full ? 'mw-full' : ''}`} ref={root}>
+    <div className={`mw ${editable ? 'mw-frame' : ''} ${fills ? 'mw-full' : ''}`} ref={root}>
       <style>{EDITOR_CSS}</style>
       {/* The tools stay in view, with the symbols under them, however long the work is. */}
       <div className="mw-top">
@@ -153,7 +153,7 @@ export function SolutionPage({ solution, finalAnswer, picture, pictureName, edit
         {typing && linking ? <LinkForm onLink={(address) => { act(() => link(address)); setLinking(false); }} /> : null}
         {typing && symbols ? <SymbolsPanel parts={parts} pens={Pen} onPut={(text) => act(() => put(text, Pen))} /> : null}
       </div>
-      <div className={full ? 'mw-scroll' : undefined}>
+      <div className={fills ? 'mw-scroll' : undefined}>
         <div ref={doc} className={`mw-doc ${typing && blank.doc ? 'mw-empty' : ''}`} data-hint="Type your solution here" aria-label={typing ? 'Your solution' : undefined} aria-multiline={typing ? true : undefined} {...field} />
         <div className="mw-answer" hidden={!typing && blank.answer}>
           <strong>

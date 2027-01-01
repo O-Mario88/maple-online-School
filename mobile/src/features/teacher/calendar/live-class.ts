@@ -39,7 +39,7 @@ export function rangeLabel(time: string, minutes: number): string {
 /** The half hours of a day, and the class's present time where it is none of them, each with the class's own length. */
 export function startTimes(now: string, minutes: number): readonly { readonly key: string; readonly label: string }[] {
   const halves = Array.from({ length: (LAST_HOUR - FIRST_HOUR) * 2 + 1 }, (_, i) => `${String(FIRST_HOUR + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 === 0 ? '00' : '30'}`);
-  return [...new Set([...halves, now])].toSorted().map((time) => ({ key: time, label: rangeLabel(time, minutes) }));
+  return [...new Set([...halves, now])].sort().map((time) => ({ key: time, label: rangeLabel(time, minutes) }));
 }
 
 export const stillToCome = (startsAt: string, now: Date): boolean => Date.parse(startsAt) > now.getTime();

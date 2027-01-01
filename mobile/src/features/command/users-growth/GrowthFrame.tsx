@@ -64,7 +64,7 @@ export function GrowthDesk<D extends Period>({ me, page, sample, days, onDays, p
         <Tap role="link" label="Command" onPress={() => open('/command/overview')} hoverStyle={s.fade}>
           <Text style={s.root}>Command</Text>
         </Tap>
-        <Text style={s.slash}>/</Text>
+        <Text aria-hidden style={s.slash}>/</Text>
         <Text style={s.crumb}>Users & Growth</Text>
         <View style={s.fill} />
         <DataPill sample={sample} />

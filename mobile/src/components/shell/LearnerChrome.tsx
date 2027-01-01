@@ -137,7 +137,7 @@ export function LearnerHeader({ mode = 'sidebar', portal = 'learner' }: { mode?:
               <Image decorative source={avatar} style={s.avatar} contentFit="cover" />
             ) : (
               <View style={[s.avatar, s.avatarBlank]} {...HIDDEN}>
-                <Text style={s.avatarText}>{name.slice(0, 1).toUpperCase()}</Text>
+                <Text aria-hidden style={s.avatarText}>{name.slice(0, 1).toUpperCase()}</Text>
               </View>
             )}
             <View style={s.meInfo}>

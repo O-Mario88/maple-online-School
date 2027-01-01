@@ -27,6 +27,7 @@ import {
   useShell,
   useStandardPage,
 } from '@/components/ui';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { SchemesOfWork } from '@/features/curriculum/SchemesOfWork';
@@ -511,6 +512,7 @@ function TeacherClassesHub({
   // A notice names the tab it is about.
   const { tab: asked } = useLocalSearchParams<{ tab?: string }>();
   const [hubTab, setHubTab] = useState<HubTab>(HUB_TABS.find((t) => t === asked) ?? 'overview');
+  const [strip, placed] = useOpenTabInView(hubTab);
   const patronOf = usePatronActivities(liveMode).data?.length ?? 0;
   const me = useMe();
   const schemes = useSchemes(liveMode && schemeSchools(me.data?.memberships ?? []).length > 0);
@@ -853,7 +855,7 @@ function TeacherClassesHub({
 
           {/* 2. HORIZONTAL SUB-TAB STRIP */}
           <Panel style={styles.subTabPanel}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.subTabList} role="tablist" accessibilityLabel="Class spaces">
+            <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.subTabList} role="tablist" accessibilityLabel="Class spaces">
               {hubTabs.map((t) => {
                 const on = hubTab === t.id;
                 return (
@@ -863,6 +865,7 @@ function TeacherClassesHub({
                     label={t.label}
                     selected={on}
                     onPress={() => setHubTab(t.id)}
+                    onLayout={placed(t.id)}
                     style={[styles.subTab, on && styles.subTabOn]}>
                     <Icon name={t.icon} size={14} color={on ? Maple.blue : Maple.muted} />
                     <Text style={[TypeScale.label, on ? styles.tabLabelOn : styles.tabLabelOff]}>{t.label}</Text>
@@ -1278,7 +1281,7 @@ function TeacherClassesHub({
                 <View style={styles.subList}>
                   {activeSpaces.map((sp) => (
                     <View key={sp.id} style={styles.subRow}>
-                      <View style={styles.flexOne}>
+                      <View style={styles.headWords}>
                         <Type role="label">{sp.title}</Type>
                         <Type role="meta">
                           {sp.schoolClass ? sp.termTitle : `${sp.termTitle} · ${sp.curriculumCoverage}% curriculum covered`}
@@ -1310,7 +1313,7 @@ function TeacherClassesHub({
               {liveMode ? <ClassCurriculumPanel /> : null}
               <Panel style={styles.sectionPanel}>
                 <View style={styles.sectionHeader}>
-                  <View style={styles.flexOne}>
+                  <View style={styles.headWords}>
                     <Type role="cardTitle">Curriculum Coverage by Class</Type>
                     <Type role="meta">
                       Average coverage across active classes: {vm.counts.avgCoverage}%. Click Update to adjust coverage.
@@ -1328,7 +1331,7 @@ function TeacherClassesHub({
                   {ownSpaces.map((sp) => (
                     <View key={sp.id} style={styles.covItemCard}>
                       <View style={styles.covItemTop}>
-                        <View style={styles.flexOne}>
+                        <View style={styles.headWords}>
                           <Type role="label">{sp.title}</Type>
                           <Type role="meta">
                             {sp.gradeLevel} · {sp.subject} · {sp.termTitle}
@@ -1361,7 +1364,7 @@ function TeacherClassesHub({
           {hubTab === 'resources' ? (
             <Panel style={styles.sectionPanel}>
               <View style={styles.sectionHeader}>
-                <View style={styles.flexOne}>
+                <View style={styles.headWords}>
                   <Type role="cardTitle">Class Resources & Library</Type>
                   <Type role="meta">
                     Share worksheets, past papers, and revision packs with your class spaces.
@@ -1377,7 +1380,7 @@ function TeacherClassesHub({
               <View style={styles.subList}>
                 {activeSpaces.map((sp) => (
                   <View key={sp.id} style={styles.subRow}>
-                    <View style={styles.flexOne}>
+                    <View style={styles.headWords}>
                       <Type role="label">{sp.title}</Type>
                       <Type role="meta">
                         {sp.studentsCount} students · {sp.schoolClass ? sp.schoolClass.school : `Join code ${sp.joinCode}`}
@@ -1406,7 +1409,7 @@ function TeacherClassesHub({
           {hubTab === 'reports' ? (
             <Panel style={styles.sectionPanel}>
               <View style={styles.sectionHeader}>
-                <View style={styles.flexOne}>
+                <View style={styles.headWords}>
                   <Type role="cardTitle">Class Mastery & Marking Reports</Type>
                   <Type role="meta">
                     Review student competency heatmaps and pending marking across your classes.
@@ -1422,7 +1425,7 @@ function TeacherClassesHub({
               <View style={styles.subList}>
                 {activeSpaces.map((sp) => (
                   <View key={sp.id} style={styles.subRow}>
-                    <View style={styles.flexOne}>
+                    <View style={styles.headWords}>
                       <Type role="label">{sp.title}</Type>
                       <Type role="meta">
                         {sp.schoolClass
@@ -1681,7 +1684,7 @@ function TeacherClassesHub({
                   style={styles.stepBtn}>
                   <Text style={[TypeScale.label, { color: Maple.navy }]}>−</Text>
                 </Tap>
-                <Text style={[TypeScale.label, { color: Maple.navy }]}>{newCapacity}</Text>
+                <Text accessibilityLiveRegion="polite" style={[TypeScale.label, { color: Maple.navy }]}>{newCapacity}</Text>
                 <Tap
                   label="Increase capacity"
                   onPress={() => setNewCapacity((n) => Math.min(200, n + 5))}
@@ -1840,7 +1843,7 @@ const styles = StyleSheet.create({
   },
   flexOne: { flex: 1, minWidth: 0 },
   /** A heading beside controls: they go under it where there isn't room for both. */
-  headWords: { flexGrow: 1, flexShrink: 1, flexBasis: 220, gap: 2 },
+  headWords: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 220, gap: 2 },
   retryRow: { marginTop: Space.sm, alignSelf: 'flex-start' },
 
   layout: { gap: Space.md },
@@ -1961,6 +1964,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: Maple.navy,
     fontSize: TypeScale.meta.fontSize,
+    alignSelf: 'stretch',
     paddingVertical: 0,
   },
   viewToggle: {
@@ -2141,14 +2145,14 @@ const styles = StyleSheet.create({
     borderRadius: Radii.control,
     backgroundColor: Maple.canvas,
   },
-  rowBtns: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  rowBtns: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
   covItemCard: {
     padding: Space.sm,
     borderRadius: Radii.control,
     backgroundColor: Maple.canvas,
     gap: Space.xs,
   },
-  covItemTop: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
+  covItemTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.sm },
 
   /* Right Rail */
   railCard: { padding: Space.md, gap: Space.sm },

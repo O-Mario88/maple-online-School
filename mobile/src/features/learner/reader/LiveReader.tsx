@@ -362,7 +362,7 @@ export function LiveReaderPhone({ b, reading, onComplete, saving }: ReadingProps
 /** A web address with no book Maple holds, on a phone. */
 export function LiveOpenPhone({ b, onOpen, onComplete, saving }: LiveReaderProps) {
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets style={styles.phoneRoot} contentContainerStyle={styles.phoneScroll}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={styles.phoneRoot} contentContainerStyle={styles.phoneScroll}>
       <LiveBookTop b={b} onComplete={onComplete} saving={saving} phone />
       <LiveOpen b={b} onOpen={onOpen} phone />
       {hasLiveSide(b) ? <LiveSide b={b} /> : null}

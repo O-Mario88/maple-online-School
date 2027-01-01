@@ -250,7 +250,7 @@ export function SubjectResourcesHub({
 
       {/* Results Header + Sort + Grid/List Toggle */}
       <View style={st.resultsBar}>
-        <Type role="cardTitle" style={st.grow}>
+        <Type role="cardTitle" style={st.scope}>
           {scopeTitle}
         </Type>
         <Tap
@@ -524,6 +524,7 @@ const st = StyleSheet.create({
   },
   head: { gap: Space.xxs },
   grow: { flex: 1, minWidth: 0, gap: Space.xxs },
+  scope: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 180 },
   catRow: { gap: Space.xs, paddingBottom: Space.xxs },
   catTile: {
     minWidth: 88,

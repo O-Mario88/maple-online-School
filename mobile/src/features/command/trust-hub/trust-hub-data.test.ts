@@ -63,10 +63,26 @@ describe('Trust & Safety as the design draws it', () => {
     expect(caseDetails['CQ-1042'].postId).toBeNull();
   });
 
+  it('knows a School Network post nobody reported from one waiting for approval', () => {
+    const post = TRUST_HUB_API.cases.find((c) => c.post_id != null)!;
+    const hub = (status: string) => trustHubDesign({ ...TRUST_HUB_API, cases: [{ ...post, status } as typeof post] }, '').caseDetails[post.ref];
+    expect(hub('Open').waiting).toBe(true);
+    expect(hub('Needs Review').waiting).toBe(false);
+    expect(caseDetails['CQ-1042'].waiting).toBe(false);
+  });
+
   it('offers the newest record’s month, the month before and the quarter before as the periods', () => {
     expect(ranges).toEqual(['Oct 1, 2026 – Oct 31, 2026', 'Sep 1, 2026 – Sep 30, 2026', 'Jul 1, 2026 – Sep 30, 2026']);
     const empty = trustHubDesign({ ...TRUST_HUB_API, applications: [], cases: [] }, '');
     expect(empty.ranges[0]).toBe('Dec 1, 2026 – Dec 31, 2026');
+  });
+
+  it('opens on a period that holds everything still waiting, so a new month does not empty the lists', () => {
+    const waiting = TRUST_HUB_API.cases[0];
+    const closed = { ...waiting, ref: 'CQ-1', status: 'Resolved' as const, reported_at: '2026-02-03T06:40:00Z' };
+    const fresh = { ...waiting, ref: 'CQ-2', reported_at: '2027-01-01T06:40:00Z' };
+    const hub = trustHubDesign({ ...TRUST_HUB_API, applications: [], cases: [waiting, closed, fresh] }, '');
+    expect(hub.ranges).toEqual(['Oct 1, 2026 – Jan 31, 2027', 'Jan 1, 2027 – Jan 31, 2027', 'Dec 1, 2026 – Dec 31, 2026', 'Oct 1, 2026 – Dec 31, 2026']);
   });
 
   it('places a record in a period by its Kampala date', () => {

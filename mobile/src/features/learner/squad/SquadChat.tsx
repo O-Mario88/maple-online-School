@@ -29,7 +29,7 @@ export function Face({ s, id, size = 40 }: { s: SquadState; id: string; size?: n
     .join('')
     .slice(0, 2);
   return (
-    <View style={[style, styles.initials]} accessibilityLabel={p.name}>
+    <View style={[style, styles.initials]} accessible accessibilityLabel={p.name}>
       <Text style={[styles.initialsText, { fontSize: size * 0.36 }]}>{initials}</Text>
     </View>
   );

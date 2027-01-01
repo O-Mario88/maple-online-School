@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { Icon } from '@/components/icon';
 import { Card, IconTile, UnderTabs } from '@/features/portal/PortalParts';
 import { BODY, GREEN, NAVY, PAGE_TITLE_TYPE, PAGE_TITLE_TYPE_PHONE, RED, type Tone } from '@/features/portal/tokens';
@@ -29,9 +30,10 @@ export function HubHeader({ title, subtitle, right, phone = false }: { title: st
 
 /** The page's tabs in a white bar (scrolling on phones). */
 export function HubTabs({ items, icons, active, onChange, phone = false }: { items: readonly string[]; icons?: readonly IconName[]; active: string; onChange: (t: string) => void; phone?: boolean }) {
-  const tabs = <UnderTabs items={items} active={active} onChange={onChange} icons={phone ? undefined : icons} size={phone ? 13 : 14} />;
+  const [strip, placed] = useOpenTabInView(active);
+  const tabs = <UnderTabs items={items} active={active} onChange={onChange} icons={phone ? undefined : icons} size={phone ? 13 : 14} placed={placed} />;
   return phone ? (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+    <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false}>
       {tabs}
     </ScrollView>
   ) : (
@@ -52,7 +54,7 @@ export function KpiCard({ label, icon, tone, now, before, value }: { label: stri
         <View style={s.kpiRow}>
           <Text style={s.kpiValue}>{value ?? now.toLocaleString('en-US')}</Text>
           {c ? (
-            <View style={[s.delta, { backgroundColor: c.up ? Maple.successSoft : Maple.errorSoft }]} accessibilityLabel={`${c.up ? 'Up' : 'Down'} ${c.pct}% on last term`}>
+            <View style={[s.delta, { backgroundColor: c.up ? Maple.successSoft : Maple.errorSoft }]} accessible accessibilityLabel={`${c.up ? 'Up' : 'Down'} ${c.pct}% on last term`}>
               <Icon name={c.up ? 'arrowUp' : 'arrowDown'} size={11} color={c.up ? GREEN : RED} />
               <Text style={[s.deltaText, { color: c.up ? Maple.successText : RED }]}>{`${c.pct}%`}</Text>
             </View>

@@ -44,7 +44,7 @@ export function DirectoryFrame({ title, description, children }: { title: string
           <View style={s.phoneRoot}>
             {head}
             <SignedInPhoneTop />
-            <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={s.phone}>{children(true)}</ScrollView>
+            <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={s.phone}>{children(true)}</ScrollView>
           </View>
         ) : (
           <LearnerChrome>
@@ -62,7 +62,7 @@ export function DirectoryFrame({ title, description, children }: { title: string
       {head}
       <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>
         <HomeNav />
-        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={phone ? s.phone : undefined}>
+        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={phone ? s.phone : undefined}>
           {phone ? (
             children(true)
           ) : (

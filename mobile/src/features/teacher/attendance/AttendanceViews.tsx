@@ -459,7 +459,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
                       style={[s.statusPill, { backgroundColor: stStyle.bg }]}
                       onPress={() => cycleRowStatus(st)}>
                       <View style={[s.statusGlyphCircle, { backgroundColor: stStyle.badgeBg }]}>
-                        <Text style={s.statusGlyphText}>{stStyle.glyph}</Text>
+                        <Text aria-hidden style={s.statusGlyphText}>{stStyle.glyph}</Text>
                       </View>
                       <Text style={[s.statusPillText, { color: stStyle.fg }]}>{st.status}</Text>
                       <View style={{ flex: 1 }} />
@@ -640,7 +640,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
                       s.statusGlyphCircle,
                       { backgroundColor: STATUS_STYLE[overrideStatus].badgeBg },
                     ]}>
-                    <Text style={s.statusGlyphText}>
+                    <Text aria-hidden style={s.statusGlyphText}>
                       {STATUS_STYLE[overrideStatus].glyph}
                     </Text>
                   </View>
@@ -694,7 +694,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
 
 export function AttendancePhone({ r, me, live }: { r: RegisterView; me: TeacherMe; live?: RegisterLive }) {
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets style={{ flex: 1, backgroundColor: Maple.canvas }}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: Maple.canvas }}>
       <AttendanceDesk r={r} me={me} phone live={live} />
     </ScrollView>
   );
@@ -713,7 +713,7 @@ function Face({ source, name, style }: { source?: Picture; name: string; style: 
   if (source !== undefined) return <Image decorative source={source} style={style} contentFit="cover" />;
   return (
     <View style={[style as object, { backgroundColor: Maple.blueSoft, alignItems: 'center', justifyContent: 'center' }]}>
-      <Text style={{ fontSize: 11, fontWeight: '800', color: INK }}>{initialsOf(name)}</Text>
+      <Text aria-hidden style={{ fontSize: 11, fontWeight: '800', color: INK }}>{initialsOf(name)}</Text>
     </View>
   );
 }

@@ -3,6 +3,7 @@ import Head from 'expo-router/head';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
@@ -51,6 +52,7 @@ function Progress({ s, phone }: { s: Workspace; phone: boolean }) {
 export function WorkHead({ s, tab, onTab, phone }: { s: Workspace; tab: PageTab; onTab: (tab: PageTab) => void; phone: boolean }) {
   const titleType = usePageTitle();
   const { work } = s;
+  const [strip, placed] = useOpenTabInView(tab);
   return (
     <View style={styles.head}>
       <Head>
@@ -72,11 +74,11 @@ export function WorkHead({ s, tab, onTab, phone }: { s: Workspace; tab: PageTab;
         </View>
         <Progress s={s} phone={phone} />
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabRow} accessibilityRole="tablist">
+      <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabRow} accessibilityRole="tablist">
         {TABS.map((t, i) => {
           const on = t.key === tab;
           return (
-            <View key={t.key} style={styles.tabHolder}>
+            <View key={t.key} style={styles.tabHolder} onLayout={placed(t.key)}>
               {i > 0 && !on && TABS[i - 1].key !== tab ? <View style={styles.rule} /> : null}
               <Pressable style={[styles.tab, phone && styles.tabPhone, on && styles.tabOn]} onPress={() => onTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
                 <Icon name={t.icon} size={18} color={on ? Maple.white : Maple.navy} />

@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Tap } from '@/components/ui';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { Categorical, ControlHeight, Maple, Radii, Space, TabIndicator, TypeScale } from '@/constants/maple';
 import { Card } from '@/features/portal/PortalParts';
 import { type Tone, TONES } from '@/features/portal/tokens';
@@ -45,12 +46,13 @@ export function Tiles({ tiles, tab, onOpen, columns }: { tiles: readonly Tile[];
 
 /** The card's tabs: blue text over a blue line for the one shown. */
 export function TabRow({ tab, onTab }: { tab: TabKey; onTab: (t: TabKey) => void }) {
+  const [strip, placed] = useOpenTabInView(tab);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabs} contentContainerStyle={s.tabsInner} accessibilityRole="tablist">
+    <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={s.tabs} contentContainerStyle={s.tabsInner} accessibilityRole="tablist">
       {TABS.map((t) => {
         const on = t.key === tab;
         return (
-          <Tap key={t.key} role="tab" selected={on} onPress={() => onTab(t.key)} style={[s.tab, on && s.tabOn]} hoverStyle={s.tabHover}>
+          <Tap key={t.key} role="tab" selected={on} onPress={() => onTab(t.key)} onLayout={placed(t.key)} style={[s.tab, on && s.tabOn]} hoverStyle={s.tabHover}>
             <Text style={[s.tabText, on && s.tabTextOn]}>{t.label}</Text>
           </Tap>
         );

@@ -42,7 +42,7 @@ function ShortsGrid({ items, savedIds, onSave }: { items: readonly ShortItem[]; 
         {shown.map((s) => {
           const isSaved = savedIds.has(s.id);
           return (
-            <View key={s.id} style={styles.card} accessible accessibilityLabel={`${s.title} by ${s.teacher}, ${s.seconds} seconds`}>
+            <View key={s.id} style={styles.card}>
               <View style={styles.video}>
                 <Icon name="play" size={40} color={theme.sidebarText} />
                 <Text style={styles.duration}>0:{String(s.seconds).padStart(2, '0')}</Text>

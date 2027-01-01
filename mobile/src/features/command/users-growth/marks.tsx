@@ -10,7 +10,7 @@ export function InitialsDot({ id, name, size, phone }: { id: number; name: strin
   const tints = phone ? Growth.avatarsPhone : Growth.avatars;
   return (
     <View style={[s.initials, { width: size, height: size, borderRadius: size / 2, backgroundColor: tints[id % tints.length] }]} accessible={false}>
-      <Text style={[s.initialsText, { fontSize: size * 0.38, lineHeight: size * 0.5 }]}>{initialsOf(name)}</Text>
+      <Text aria-hidden style={[s.initialsText, { fontSize: size * 0.38, lineHeight: size * 0.5 }]}>{initialsOf(name)}</Text>
     </View>
   );
 }

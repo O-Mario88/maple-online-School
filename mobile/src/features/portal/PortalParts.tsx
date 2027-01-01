@@ -1,6 +1,6 @@
 import type { Picture } from '@/components/picture';
 import type { ReactNode } from 'react';
-import { Pressable, type StyleProp, StyleSheet, Switch, Text, type TextStyle, View, type ViewStyle } from 'react-native';
+import { type LayoutChangeEvent, Pressable, type StyleProp, StyleSheet, Switch, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
@@ -200,6 +200,7 @@ export function UnderTabs({
   stretch = false,
   spread = false,
   iconTop = false,
+  placed,
   style,
 }: {
   items: readonly string[];
@@ -212,6 +213,8 @@ export function UnderTabs({
   spread?: boolean;
   /** Icons above the labels (the phone Settings reference). */
   iconTop?: boolean;
+  /** Where each tab stands, for a row that scrolls to its open one (useOpenTabInView). */
+  placed?: (tab: string) => (e: LayoutChangeEvent) => void;
   style?: StyleProp<ViewStyle>;
 }) {
   return (
@@ -223,6 +226,7 @@ export function UnderTabs({
             key={t}
             style={[styles.tab, stretch && styles.tabStretch, spread && styles.tabSpread]}
             onPress={() => onChange(t)}
+            onLayout={placed?.(t)}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={t}>

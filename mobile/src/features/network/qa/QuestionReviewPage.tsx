@@ -141,7 +141,7 @@ export function QuestionReviewDesk(props: QuestionReviewProps) {
         <Tap onPress={() => router.push('/network/teaching')} label="Q&A with Learners">
           <Text style={s.crumbLink}>Q&A with Learners</Text>
         </Tap>
-        <Text style={s.crumbSep}>/</Text>
+        <Text aria-hidden style={s.crumbSep}>/</Text>
         <Text style={s.crumbHere}>Question details</Text>
       </View>
       <Banner q={q} phone={false} onEdit={page.edit} onMenu={page.openMenu} />

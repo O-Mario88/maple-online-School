@@ -27,7 +27,7 @@ interface TileProps {
 export function Tile({ tone, icon, text, over, size = 44 }: TileProps) {
   const { bg, fg } = MarkTile[tone];
   return (
-    <View style={[styles.tile, { width: size, height: size, backgroundColor: bg }]}>
+    <View aria-hidden style={[styles.tile, { width: size, height: size, backgroundColor: bg }]}>
       {icon ? <Icon name={icon} size={Math.round(size * 0.52)} color={fg} /> : null}
       {text ? <Text style={[styles.tileText, { color: fg }]}>{text}</Text> : null}
       {over ? (

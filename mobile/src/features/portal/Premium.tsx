@@ -72,13 +72,9 @@ export function PremiumTile({ item, style, minHeight = 160 }: { item: PremiumIte
   const deltaColor = item.down && !item.good ? TONES.red.text : TONES.green.text;
   const shown = tileValue(item.value);
   const long = shown.length > 8;
-  return (
-    <Pressable
-      disabled={!item.onPress}
-      onPress={item.onPress}
-      style={({ pressed }) => [styles.tile, { minHeight, backgroundColor: t.fill, borderColor: t.edge }, pressed && styles.pressed, style]}
-      accessible
-      accessibilityRole={item.onPress ? 'link' : undefined}>
+  const box = [styles.tile, { minHeight, backgroundColor: t.fill, borderColor: t.edge }];
+  const inside = (
+    <>
       <Icon name={item.icon} size={26} color={t.solid} />
       <Text style={[styles.label, { color: t.text }]} numberOfLines={3}>
         {item.label}
@@ -104,7 +100,21 @@ export function PremiumTile({ item, style, minHeight = 160 }: { item: PremiumIte
           {item.caption}
         </Text>
       ) : null}
-    </Pressable>
+    </>
+  );
+  if (item.onPress) {
+    return (
+      <Pressable onPress={item.onPress} style={({ pressed }) => [box, pressed && styles.pressed, style]} accessible accessibilityRole="link">
+        {inside}
+      </Pressable>
+    );
+  }
+  // Only a figure: read once as one thing, not as a control that is switched off.
+  const change = item.delta ? `${item.down ? 'down' : 'up'} ${item.delta}` : '';
+  return (
+    <View style={[box, style]} accessible accessibilityLabel={[item.label, shown, change, item.caption].filter(Boolean).join(', ')}>
+      {inside}
+    </View>
   );
 }
 

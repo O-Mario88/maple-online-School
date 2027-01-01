@@ -36,7 +36,7 @@ export function StartMessage({ open, contacts, onPick, onClose }: { open: boolea
               <Icon name="close" size={20} color={NAVY} />
             </Pressable>
           </View>
-          <ScrollView automaticallyAdjustKeyboardInsets style={styles.list} contentContainerStyle={styles.listBody}>
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={styles.list} contentContainerStyle={styles.listBody}>
             {groups.map((g) => (
               <View key={g.title} style={styles.group}>
                 <Text style={styles.sub}>{g.title}</Text>

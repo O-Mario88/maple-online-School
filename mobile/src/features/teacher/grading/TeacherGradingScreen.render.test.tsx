@@ -3,7 +3,8 @@
  * scored it. The audit of 24 December 2026 (F-49) found the real page opening every unmarked hand-in
  * at 78 of 100, "B (Good)", with its save button ready, so one press recorded a mark nobody gave.
  */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { TeacherSpeedGraderBoard } from './TeacherGradingScreen';
@@ -86,6 +87,14 @@ const CRITERIA = ['Correctness', 'Working & Method', 'Communication', 'Presentat
 const markEach = async (names: readonly string[]) => {
   for (const name of names) await fireEvent.press(screen.getByRole('button', { name: `Increase ${name}` }));
 };
+
+/** Beside Return for changes and Check Hints, a phone gave the learner's name no width at all (iPhone, 1 January 2027). */
+it('keeps room for the learner’s name beside the buttons', async () => {
+  await draw(undefined, page, { onReturnWork: jest.fn() });
+  const head = screen.getByTestId('work-head-words');
+  expect(within(head).getByText('Amina K.')).toBeTruthy();
+  expect(StyleSheet.flatten(head.props.style)).toMatchObject({ minWidth: 220 });
+});
 
 describe('marking work nobody has marked', () => {
   it('shows no score, and offers neither a draft nor Submit before anything is marked', async () => {

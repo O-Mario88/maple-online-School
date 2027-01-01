@@ -86,7 +86,7 @@ export function FilterSheet({ hub, s, open, onClose, showing, children }: Filter
               <Icon name="close" size={20} color={Maple.navy} />
             </Pressable>
           </View>
-          <ScrollView automaticallyAdjustKeyboardInsets style={styles.scroll} contentContainerStyle={styles.body}>
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.body}>
             {children ?? <MoreChoices hub={hub} s={s} />}
           </ScrollView>
           <View style={styles.foot}>

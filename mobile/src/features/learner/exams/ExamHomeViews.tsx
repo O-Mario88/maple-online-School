@@ -206,7 +206,7 @@ function Head({ phone }: { phone?: boolean }) {
     <>
       <View style={s.crumbs}>
         <Text style={s.crumb}>Personal learning</Text>
-        <Text style={s.crumbSep}>/</Text>
+        <Text aria-hidden style={s.crumbSep}>/</Text>
         <Text style={s.crumbOn}>Examinations</Text>
       </View>
       <View style={s.head}>
@@ -244,7 +244,7 @@ export function ExamHomeDesk({ page, live }: Props) {
 /** Phones: the same page, stacked. */
 export function ExamHomePhone({ page, live }: Props) {
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets style={s.phoneRoot} contentContainerStyle={s.phone}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={s.phoneRoot} contentContainerStyle={s.phone}>
       <Body page={page} live={live} phone />
     </ScrollView>
   );

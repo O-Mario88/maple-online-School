@@ -137,7 +137,7 @@ export function HelpCard({ child }: { child: { readonly learnerId: number; reado
 const styles = StyleSheet.create({
   card: { gap: 12, marginBottom: 20 },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 16, borderWidth: 1, borderColor: LINE, borderRadius: 12, padding: 14 },
-  words: { flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 0, gap: 4 },
+  words: { flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 220, gap: 4 },
   title: { fontSize: 15, fontWeight: '700', color: NAVY },
   action: { fontSize: 15, lineHeight: 22, color: NAVY },
   facts: { fontSize: 14, lineHeight: 20, color: BODY },

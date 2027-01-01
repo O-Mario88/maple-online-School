@@ -7,10 +7,11 @@
  *   - Floating Create Assignment Modal triggered via the "Create Assignment" button.
  */
 import { type Href, router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { ScrollHost } from '@/components/shell/bring-into-view';
 import { PageScroll } from '@/components/shell/PageScroll';
 import {
   Badge,
@@ -23,6 +24,7 @@ import {
   useShell,
   useStandardPage,
 } from '@/components/ui';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Panel } from '@/features/learner/home/DashboardKit';
 import { ActivityMarking } from '@/features/teacher/activities/ActivityMarking';
@@ -335,8 +337,10 @@ function AssignmentsHubBoard({
 }: HubProps) {
   const page = useStandardPage();
   const { wide } = useShell();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const [activeTab, setActiveTab] = useState<AssignmentsHubTab>(initialTab);
+  const [strip, placed] = useOpenTabInView(activeTab);
   const [markingAssignmentId, setMarkingAssignmentId] = useState<number | undefined>(initialAssignmentId);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [query, setQuery] = useState('');
@@ -478,298 +482,304 @@ function AssignmentsHubBoard({
   ];
 
   return (
-    <PageScroll style={styles.scroll} contentContainerStyle={[styles.container, page.box]}>
-      {/* Unified Header Strip */}
-      <View style={styles.headerRow}>
-        <View style={styles.headerLeft}>
-          <Text style={[page.title, styles.pageTitleBold]} {...PAGE_TITLE}>
-            Assignments
-          </Text>
-          <Text style={[TypeScale.bodySecondary, styles.pageSub]}>
-            {publishedCount} published · {draftCount} {draftCount === 1 ? 'draft' : 'drafts'} · {allWaiting} submissions waiting to mark
-          </Text>
-        </View>
-        <View style={styles.headerActions}>
-          {activeTab !== 'marking' ? (
-            <Button
-              label={`Mark Queue${toGradeCount > 0 ? ` (${toGradeCount})` : ''}`}
-              icon="check"
-              variant="secondary"
-              compact
-              onPress={() => setActiveTab('marking')}
-            />
-          ) : null}
-          <Button
-            label="Create Assignment"
-            icon="plus"
-            compact
-            onPress={openFreshCreate}
-          />
-        </View>
-      </View>
-
-      {/* Unified Tab Strip */}
-      <Panel style={styles.tabPanel}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tabList}
-          accessibilityRole="tablist">
-          {tabs.map((t) => {
-            const on = activeTab === t.id;
-            return (
-              <Tap
-                key={t.id}
-                role="tab"
-                selected={on}
-                onPress={() => setActiveTab(t.id)}
-                style={[styles.tabItem, on && styles.tabItemOn]}>
-                <Icon name={t.icon} size={14} color={on ? Maple.blue : Maple.muted} />
-                <Text style={[TypeScale.label, on ? styles.tabLabelOn : styles.tabLabelOff]}>{t.label}</Text>
-                {t.count > 0 ? <Badge label={String(t.count)} tone={on ? 'info' : t.tone} /> : null}
-              </Tap>
-            );
-          })}
-        </ScrollView>
-      </Panel>
-
-      {/* TAB 1: ALL ASSIGNMENTS */}
-      {activeTab === 'assignments' ? (
-        <>
-          {/* 4-Tile Single-Row KPI Strip */}
-          <View style={[styles.kpiRow, wide && styles.kpiRowWide]}>
-            {kpis.map((k) => (
-              <Tap
-                key={k.label}
-                onPress={k.onPress}
-                style={[styles.kpiCard, wide && styles.kpiCardWide]}>
-                <View style={[styles.kpiIcon, { backgroundColor: k.bg }]}>
-                  <Icon name={k.icon} size={16} color={k.fg} />
-                </View>
-                <View style={styles.flexOne}>
-                  <Text style={[TypeScale.sectionTitle, styles.kpiValueBold]} numberOfLines={1}>
-                    {k.value}
-                  </Text>
-                  <Text style={[TypeScale.meta, styles.kpiLabelBold]} numberOfLines={1}>
-                    {k.label}
-                  </Text>
-                </View>
-              </Tap>
-            ))}
+    <ScrollHost.Provider value={scroll}>
+      <PageScroll ref={scroll} style={styles.scroll} contentContainerStyle={[styles.container, page.box]}>
+        {/* Unified Header Strip */}
+        <View style={styles.headerRow}>
+          <View style={styles.headerLeft}>
+            <Text style={[page.title, styles.pageTitleBold]} {...PAGE_TITLE}>
+              Assignments
+            </Text>
+            <Text style={[TypeScale.bodySecondary, styles.pageSub]}>
+              {publishedCount} published · {draftCount} {draftCount === 1 ? 'draft' : 'drafts'} · {allWaiting} submissions waiting to mark
+            </Text>
           </View>
-
-          <Panel style={styles.listPanel}>
-            {/* Toolbar: Status Filter Pills + Search */}
-            <View style={styles.toolbarRow}>
-              <View style={styles.filterPills} accessibilityRole="tablist">
-                {(
-                  [
-                    { key: 'all', label: `All (${assignments.length})` },
-                    { key: 'published', label: `Published (${publishedCount})` },
-                    { key: 'draft', label: `Drafts (${draftCount})` },
-                  ] as const
-                ).map((f) => {
-                  const on = statusFilter === f.key;
-                  return (
-                    <Tap
-                      key={f.key}
-                      role="tab"
-                      selected={on}
-                      label={f.label}
-                      onPress={() => setStatusFilter(f.key)}
-                      style={[styles.filterPill, on && styles.filterPillOn]}>
-                      <Text style={[TypeScale.meta, on ? styles.pillTextOn : styles.pillTextOff]}>{f.label}</Text>
-                    </Tap>
-                  );
-                })}
-              </View>
-
-              <View style={styles.searchWrap}>
-                <Icon name="search" size={14} color={Maple.muted} />
-                <TextInput
-                  value={query}
-                  onChangeText={setQuery}
-                  placeholder="Search assignments..."
-                  placeholderTextColor={Maple.muted}
-                  accessibilityLabel="Search assignments"
-                  style={styles.searchInput}
-                />
-                {query ? (
-                  <Tap label="Clear search" onPress={() => setQuery('')}>
-                    <Icon name="close" size={13} color={Maple.muted} />
-                  </Tap>
-                ) : null}
-              </View>
-            </View>
-
-            {assignmentsLoading ? (
-              <Loading label="Loading assignments" />
-            ) : assignmentsError ? (
-              <View style={styles.errorWrap}>
-                <ErrorText message={assignmentsError} />
-                <Button label="Try again" compact variant="secondary" onPress={onRetryAssignments} />
-              </View>
-            ) : filtered.length === 0 ? (
-              <EmptyState
-                icon="clipboard"
-                title="No assignments match"
-                body="Create a new assignment with a standards-aligned rubric or adjust your filters."
-                action={<Button label="Create Assignment" icon="plus" compact onPress={openFreshCreate} />}
-              />
-            ) : (
-              <View style={styles.cardsStack}>
-                {cardRows.map((row, rIdx) => (
-                  <View key={rIdx} style={[styles.cardsRow, wide && styles.cardsRowWide]}>
-                    {row.map((item) => {
-                      const fmt = formatOptionByKey(item.format);
-                      return (
-                        <View key={item.id} style={styles.assignCard}>
-                          <View style={styles.cardTop}>
-                            <View style={styles.badgeRow}>
-                              <Badge {...STANDINGS[standingOf(item)]} />
-                              <Badge label={item.isPaper ? 'Past paper' : fmt.title} tone="info" />
-                              {item.requireViva ? <Badge label="60s Viva" tone="neutral" /> : null}
-                            </View>
-                            {curriculumAlignmentLabel(item.curriculum) ? (
-                              <Badge label={curriculumAlignmentLabel(item.curriculum) ?? ''} tone="good" />
-                            ) : null}
-                            <Text style={[TypeScale.cardTitle, styles.cardTitleBold]} numberOfLines={1}>
-                              {item.title}
-                            </Text>
-                            <Type role="meta" lines={2}>
-                              {item.instructions}
-                            </Type>
-                          </View>
-
-                          <View style={styles.cardBottom}>
-                            <View style={styles.metaLine}>
-                              <Text style={[TypeScale.meta, styles.marksBold]}>{item.maxScore} marks</Text>
-                              <Type role="meta">·</Type>
-                              <Type role="meta" lines={1} style={styles.flexOne}>
-                                {formatDueSummary(item.dueAt)}
-                              </Type>
-                              {standingOf(item) === 'withdrawn' ? null : (
-                                <Tap label={`${item.isPublished ? 'Withdraw' : 'Delete'} ${item.title}`} onPress={() => setEnding(item)} style={styles.endLink}>
-                                  <Text style={[TypeScale.meta, styles.endText]}>{item.isPublished ? 'Withdraw' : 'Delete'}</Text>
-                                </Tap>
-                              )}
-                            </View>
-                            <View style={styles.cardActions}>
-                              <Button
-                                label="Duplicate"
-                                variant="secondary"
-                                compact
-                                onPress={() => openDuplicateCreate(item)}
-                              />
-                              <Button
-                                label="Edit"
-                                icon="edit"
-                                variant={standingOf(item) === 'draft' ? 'primary' : 'secondary'}
-                                compact
-                                onPress={() => openEdit(item)}
-                              />
-                              {standingOf(item) === 'draft' ? null : (
-                                <Button
-                                  label="Mark Submissions"
-                                  icon="check"
-                                  compact
-                                  onPress={() => openInMarking(item.id)}
-                                />
-                              )}
-                            </View>
-                          </View>
-                        </View>
-                      );
-                    })}
-                    {wide && row.length < 3
-                      ? Array.from({ length: 3 - row.length }).map((_, spIdx) => (
-                          <View key={`sp-${spIdx}`} style={styles.cardSpacer} />
-                        ))
-                      : null}
-                  </View>
-                ))}
-              </View>
-            )}
-          </Panel>
-        </>
-      ) : null}
-
-      {/* TAB 2: MARKING (Embedded Speed-Grader) */}
-      {activeTab === 'marking' ? renderMarking(markingAssignmentId, openFreshCreate) : null}
-
-      {/* TAB 3: ACTIVITIES OF INTEGRATION & PRACTICALS */}
-      {activeTab === 'activities' && showActivityTabs ? (
-        <View style={styles.cardsStack}>
-          <Panel style={styles.listPanel}>
-            <View style={styles.headerRow}>
-              <View style={styles.headerLeft}>
-                <Type role="cardTitle">Competency-Based Activities & Practicals</Type>
-                <Type role="meta">
-                  Build Activities of Integration or verified Practicals, or mark learner submissions below.
-                </Type>
-              </View>
-              <View style={styles.headerActions}>
-                <Button
-                  label="New Activity of Integration"
-                  icon="bulb"
-                  compact
-                  onPress={() => router.push('/teach/assignments/new?type=integration' as Href)}
-                />
-                <Button
-                  label="New Practical"
-                  icon="sparkle"
-                  variant="secondary"
-                  compact
-                  onPress={() => router.push('/teach/assignments/new?type=practical' as Href)}
-                />
-              </View>
-            </View>
-          </Panel>
-          <ActivityMarking />
-        </View>
-      ) : null}
-
-      {/* TAB 4: PROJECT WORK */}
-      {activeTab === 'projects' && showActivityTabs ? (
-        <View style={styles.cardsStack}>
-          <Panel style={styles.listPanel}>
-            <View style={styles.headerRow}>
-              <View style={styles.headerLeft}>
-                <Type role="cardTitle">Term Project Work (CBC)</Type>
-                <Type role="meta">
-                  Author extended milestone investigations with group portfolios, or review waiting project teams below.
-                </Type>
-              </View>
+          <View style={styles.headerActions}>
+            {activeTab !== 'marking' ? (
               <Button
-                label="New Project Brief"
-                icon="target"
+                label={`Mark Queue${toGradeCount > 0 ? ` (${toGradeCount})` : ''}`}
+                icon="check"
+                variant="secondary"
                 compact
-                onPress={() => router.push('/teach/assignments/new?type=project' as Href)}
+                onPress={() => setActiveTab('marking')}
               />
-            </View>
-          </Panel>
-          <ProjectMarking />
+            ) : null}
+            <Button
+              label="Create Assignment"
+              icon="plus"
+              compact
+              onPress={openFreshCreate}
+            />
+          </View>
         </View>
-      ) : null}
 
-      {/* TAB 5: FOUNDATION & APPLIED EXERCISES */}
-      {activeTab === 'exercises' && showActivityTabs ? <ExerciseOverview /> : null}
+        {/* Unified Tab Strip */}
+        <Panel style={styles.tabPanel}>
+          <ScrollView
+            ref={strip}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tabList}
+            accessibilityRole="tablist">
+            {tabs.map((t) => {
+              const on = activeTab === t.id;
+              return (
+                <Tap
+                  key={t.id}
+                  role="tab"
+                  selected={on}
+                  onPress={() => setActiveTab(t.id)}
+                  onLayout={placed(t.id)}
+                  style={[styles.tabItem, on && styles.tabItemOn]}>
+                  <Icon name={t.icon} size={14} color={on ? Maple.blue : Maple.muted} />
+                  <Text style={[TypeScale.label, on ? styles.tabLabelOn : styles.tabLabelOff]}>{t.label}</Text>
+                  {t.count > 0 ? <Badge label={String(t.count)} tone={on ? 'info' : t.tone} /> : null}
+                </Tap>
+              );
+            })}
+          </ScrollView>
+        </Panel>
 
-      {ending ? <EndWork id={ending.id} title={ending.title} isSet={ending.isPublished} end={end} onClose={() => setEnding(null)} /> : null}
+        {/* TAB 1: ALL ASSIGNMENTS */}
+        {activeTab === 'assignments' ? (
+          <>
+            {/* 4-Tile Single-Row KPI Strip */}
+            <View style={[styles.kpiRow, wide && styles.kpiRowWide]}>
+              {kpis.map((k) => (
+                <Tap
+                  key={k.label}
+                  onPress={k.onPress}
+                  style={[styles.kpiCard, wide && styles.kpiCardWide]}>
+                  <View style={[styles.kpiIcon, { backgroundColor: k.bg }]}>
+                    <Icon name={k.icon} size={16} color={k.fg} />
+                  </View>
+                  <View style={styles.flexOne}>
+                    <Text style={[TypeScale.sectionTitle, styles.kpiValueBold]} numberOfLines={1}>
+                      {k.value}
+                    </Text>
+                    <Text style={[TypeScale.meta, styles.kpiLabelBold]} numberOfLines={1}>
+                      {k.label}
+                    </Text>
+                  </View>
+                </Tap>
+              ))}
+            </View>
 
-      {/* FLOATING CREATE ASSIGNMENT FORM */}
-      <CreateAssignmentModal
-        visible={createOpen}
-        seed={createSeed}
-        classes={classes}
-        classesLoading={classesLoading}
-        classesError={classesError}
-        libraryItems={libraryItems}
-        busy={createBusy}
-        onClose={() => setCreateOpen(false)}
-        onSubmit={onSaveAssignment}
-      />
-    </PageScroll>
+            <Panel style={styles.listPanel}>
+              {/* Toolbar: Status Filter Pills + Search */}
+              <View style={styles.toolbarRow}>
+                <View style={styles.filterPills} accessibilityRole="tablist">
+                  {(
+                    [
+                      { key: 'all', label: `All (${assignments.length})` },
+                      { key: 'published', label: `Published (${publishedCount})` },
+                      { key: 'draft', label: `Drafts (${draftCount})` },
+                    ] as const
+                  ).map((f) => {
+                    const on = statusFilter === f.key;
+                    return (
+                      <Tap
+                        key={f.key}
+                        role="tab"
+                        selected={on}
+                        label={f.label}
+                        onPress={() => setStatusFilter(f.key)}
+                        style={[styles.filterPill, on && styles.filterPillOn]}>
+                        <Text style={[TypeScale.meta, on ? styles.pillTextOn : styles.pillTextOff]}>{f.label}</Text>
+                      </Tap>
+                    );
+                  })}
+                </View>
+
+                <View style={styles.searchWrap}>
+                  <Icon name="search" size={14} color={Maple.muted} />
+                  <TextInput
+                    value={query}
+                    onChangeText={setQuery}
+                    placeholder="Search assignments..."
+                    placeholderTextColor={Maple.muted}
+                    accessibilityLabel="Search assignments"
+                    style={styles.searchInput}
+                  />
+                  {query ? (
+                    <Tap label="Clear search" onPress={() => setQuery('')}>
+                      <Icon name="close" size={13} color={Maple.muted} />
+                    </Tap>
+                  ) : null}
+                </View>
+              </View>
+
+              {assignmentsLoading ? (
+                <Loading label="Loading assignments" />
+              ) : assignmentsError ? (
+                <View style={styles.errorWrap}>
+                  <ErrorText message={assignmentsError} />
+                  <Button label="Try again" compact variant="secondary" onPress={onRetryAssignments} />
+                </View>
+              ) : filtered.length === 0 ? (
+                <EmptyState
+                  icon="clipboard"
+                  title="No assignments match"
+                  body="Create a new assignment with a standards-aligned rubric or adjust your filters."
+                  action={<Button label="Create Assignment" icon="plus" compact onPress={openFreshCreate} />}
+                />
+              ) : (
+                <View style={styles.cardsStack}>
+                  {cardRows.map((row, rIdx) => (
+                    <View key={rIdx} style={[styles.cardsRow, wide && styles.cardsRowWide]}>
+                      {row.map((item) => {
+                        const fmt = formatOptionByKey(item.format);
+                        return (
+                          <View key={item.id} style={styles.assignCard}>
+                            <View style={styles.cardTop}>
+                              <View style={styles.badgeRow}>
+                                <Badge {...STANDINGS[standingOf(item)]} />
+                                <Badge label={item.isPaper ? 'Past paper' : fmt.title} tone="info" />
+                                {item.requireViva ? <Badge label="60s Viva" tone="neutral" /> : null}
+                              </View>
+                              {curriculumAlignmentLabel(item.curriculum) ? (
+                                <Badge label={curriculumAlignmentLabel(item.curriculum) ?? ''} tone="good" />
+                              ) : null}
+                              <Text style={[TypeScale.cardTitle, styles.cardTitleBold]} numberOfLines={1}>
+                                {item.title}
+                              </Text>
+                              <Type role="meta" lines={2}>
+                                {item.instructions}
+                              </Type>
+                            </View>
+
+                            <View style={styles.cardBottom}>
+                              <View style={styles.metaLine}>
+                                <Text style={[TypeScale.meta, styles.marksBold]}>{item.maxScore} marks</Text>
+                                <View aria-hidden>
+                                  <Type role="meta">·</Type>
+                                </View>
+                                <Type role="meta" lines={1} style={styles.flexOne}>
+                                  {formatDueSummary(item.dueAt)}
+                                </Type>
+                                {standingOf(item) === 'withdrawn' ? null : (
+                                  <Tap label={`${item.isPublished ? 'Withdraw' : 'Delete'} ${item.title}`} onPress={() => setEnding(item)} style={styles.endLink}>
+                                    <Text style={[TypeScale.meta, styles.endText]}>{item.isPublished ? 'Withdraw' : 'Delete'}</Text>
+                                  </Tap>
+                                )}
+                              </View>
+                              <View style={styles.cardActions}>
+                                <Button
+                                  label="Duplicate"
+                                  variant="secondary"
+                                  compact
+                                  onPress={() => openDuplicateCreate(item)}
+                                />
+                                <Button
+                                  label="Edit"
+                                  icon="edit"
+                                  variant={standingOf(item) === 'draft' ? 'primary' : 'secondary'}
+                                  compact
+                                  onPress={() => openEdit(item)}
+                                />
+                                {standingOf(item) === 'draft' ? null : (
+                                  <Button
+                                    label="Mark Submissions"
+                                    icon="check"
+                                    compact
+                                    onPress={() => openInMarking(item.id)}
+                                  />
+                                )}
+                              </View>
+                            </View>
+                          </View>
+                        );
+                      })}
+                      {wide && row.length < 3
+                        ? Array.from({ length: 3 - row.length }).map((_, spIdx) => (
+                            <View key={`sp-${spIdx}`} style={styles.cardSpacer} />
+                          ))
+                        : null}
+                    </View>
+                  ))}
+                </View>
+              )}
+            </Panel>
+          </>
+        ) : null}
+
+        {/* TAB 2: MARKING (Embedded Speed-Grader) */}
+        {activeTab === 'marking' ? renderMarking(markingAssignmentId, openFreshCreate) : null}
+
+        {/* TAB 3: ACTIVITIES OF INTEGRATION & PRACTICALS */}
+        {activeTab === 'activities' && showActivityTabs ? (
+          <View style={styles.cardsStack}>
+            <Panel style={styles.listPanel}>
+              <View style={styles.headerRow}>
+                <View style={styles.headerLeft}>
+                  <Type role="cardTitle">Competency-Based Activities & Practicals</Type>
+                  <Type role="meta">
+                    Build Activities of Integration or verified Practicals, or mark learner submissions below.
+                  </Type>
+                </View>
+                <View style={styles.headerActions}>
+                  <Button
+                    label="New Activity of Integration"
+                    icon="bulb"
+                    compact
+                    onPress={() => router.push('/teach/assignments/new?type=integration' as Href)}
+                  />
+                  <Button
+                    label="New Practical"
+                    icon="sparkle"
+                    variant="secondary"
+                    compact
+                    onPress={() => router.push('/teach/assignments/new?type=practical' as Href)}
+                  />
+                </View>
+              </View>
+            </Panel>
+            <ActivityMarking />
+          </View>
+        ) : null}
+
+        {/* TAB 4: PROJECT WORK */}
+        {activeTab === 'projects' && showActivityTabs ? (
+          <View style={styles.cardsStack}>
+            <Panel style={styles.listPanel}>
+              <View style={styles.headerRow}>
+                <View style={styles.headerLeft}>
+                  <Type role="cardTitle">Term Project Work (CBC)</Type>
+                  <Type role="meta">
+                    Author extended milestone investigations with group portfolios, or review waiting project teams below.
+                  </Type>
+                </View>
+                <Button
+                  label="New Project Brief"
+                  icon="target"
+                  compact
+                  onPress={() => router.push('/teach/assignments/new?type=project' as Href)}
+                />
+              </View>
+            </Panel>
+            <ProjectMarking />
+          </View>
+        ) : null}
+
+        {/* TAB 5: FOUNDATION & APPLIED EXERCISES */}
+        {activeTab === 'exercises' && showActivityTabs ? <ExerciseOverview /> : null}
+
+        {ending ? <EndWork id={ending.id} title={ending.title} isSet={ending.isPublished} end={end} onClose={() => setEnding(null)} /> : null}
+
+        {/* FLOATING CREATE ASSIGNMENT FORM */}
+        <CreateAssignmentModal
+          visible={createOpen}
+          seed={createSeed}
+          classes={classes}
+          classesLoading={classesLoading}
+          classesError={classesError}
+          libraryItems={libraryItems}
+          busy={createBusy}
+          onClose={() => setCreateOpen(false)}
+          onSubmit={onSaveAssignment}
+        />
+      </PageScroll>
+    </ScrollHost.Provider>
   );
 }
 
@@ -865,6 +875,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     color: Maple.navy,
     fontSize: TypeScale.meta.fontSize,
+    alignSelf: 'stretch',
     paddingVertical: 0,
   },
 

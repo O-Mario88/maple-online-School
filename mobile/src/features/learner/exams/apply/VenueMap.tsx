@@ -51,7 +51,7 @@ export function VenueMap({ venues, title, height = HEIGHT }: { venues: readonly 
         N ↑
       </Text>
       {plan.scale.metres > 0 ? (
-        <View style={s.scale} accessibilityLabel={`Scale: ${plan.scale.label}`}>
+        <View style={s.scale} accessible accessibilityLabel={`Scale: ${plan.scale.label}`}>
           <View style={[s.scaleLabels, { width: plan.scale.pixels + SCALE_LABEL_ROOM }]}>
             <Text style={s.scaleText}>0</Text>
             <Text style={s.scaleText}>{plan.scale.label}</Text>

@@ -145,7 +145,7 @@ function ShortPage({ clip, active, width, height, stage, courseSlug, live, leave
           <LinearGradient colors={['transparent', Overlay.blackA75]} style={[styles.shade, { paddingBottom: 20 + bottomInset }]} pointerEvents="box-none">
             <View style={styles.channel}>
               <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{initial(clip.teacher)}</Text>
+                <Text aria-hidden style={styles.avatarText}>{initial(clip.teacher)}</Text>
               </View>
               <Text style={styles.channelName} numberOfLines={1}>
                 {clip.teacher}
@@ -245,7 +245,7 @@ export function ShortsViewer({ clips, startId, courseSlug, live, onChange, onClo
     <Modal visible animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <WindowArea>
         <View style={styles.screen}>
-          <FlatList
+          <FlatList keyboardShouldPersistTaps="handled"
             ref={list}
             data={clips}
             keyExtractor={(c) => c.id}

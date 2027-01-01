@@ -22,7 +22,7 @@ export function Ring({ percent, size, stroke, label }: { percent: number; size: 
   const r = (size - stroke) / 2;
   const length = 2 * Math.PI * r;
   return (
-    <View style={{ width: size, height: size }} accessibilityLabel={`${percent}% answered`}>
+    <View style={{ width: size, height: size }} accessible accessibilityLabel={`${percent}% answered`}>
       <Svg width={size} height={size}>
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={Qa.track} strokeWidth={stroke} fill="none" />
         <Circle

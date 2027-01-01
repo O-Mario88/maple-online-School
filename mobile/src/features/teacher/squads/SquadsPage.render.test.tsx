@@ -45,8 +45,8 @@ describe('the Study Squads page', () => {
   it('draws a learner with no photo by the first letter of their name', async () => {
     await render(<FaceStack faces={[null, null]} names={['Denis O.', 'Fred L.']} size={28} />);
 
-    expect(screen.getByText('D')).toBeTruthy();
-    expect(screen.getByText('F')).toBeTruthy();
+    expect(screen.getByText('D', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('F', { includeHiddenElements: true })).toBeTruthy();
   });
 
   it('keeps a phone’s contributions to two columns, so no word is cut in half', async () => {

@@ -3,7 +3,7 @@
  * designed pages, with every value from constants/maple.
  */
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, type StyleProp, StyleSheet, Text, TextInput, type TextInputProps, View, type ViewStyle } from 'react-native';
+import { type LayoutChangeEvent, Platform, Pressable, ScrollView, type StyleProp, StyleSheet, Text, TextInput, type TextInputProps, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ControlHeight, IconSize, Maple, Radii, Space, TabIndicator, TypeScale } from '@/constants/maple';
@@ -223,6 +223,8 @@ interface TapProps {
   style?: StyleProp<ViewStyle>;
   /** Drawn while hovered or pressed (web) / pressed (phones). */
   hoverStyle?: StyleProp<ViewStyle>;
+  /** Where it was drawn, for a row that scrolls to its open tab. */
+  onLayout?: (e: LayoutChangeEvent) => void;
   children: ReactNode;
 }
 
@@ -230,10 +232,11 @@ interface TapProps {
  * Anything tappable that isn't a Button or IconButton: a card, a tile, a menu row, a chip. It brings
  * the focus ring, hover state and screen-reader role every tappable needs, so pages never hand-build them.
  */
-export function Tap({ onPress, label, hint, role = 'button', selected, checked, expanded, disabled = false, style, hoverStyle, children }: TapProps) {
+export function Tap({ onPress, label, hint, role = 'button', selected, checked, expanded, disabled = false, style, hoverStyle, onLayout, children }: TapProps) {
   return (
     <Pressable
       onPress={onPress}
+      onLayout={onLayout}
       disabled={disabled}
       style={({ hovered, pressed, focused }: { hovered?: boolean; pressed: boolean; focused?: boolean }) => [
         style,

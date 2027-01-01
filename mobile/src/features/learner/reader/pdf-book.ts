@@ -6,6 +6,14 @@
 /** Zoom over the page's fitted width: start, steps and limits. */
 export const ZOOM = { start: 1, step: 0.2, min: 0.6, max: 2.4 } as const;
 
+/** The space beside a page wider than the screen. */
+const PAGE_SIDE = 16;
+
+/** How wide the book lies: the screen's width while a page fits it, so the page is centred and nothing slides sideways. */
+export function contentWidth(screen: number, page: number): number {
+  return page <= screen ? screen : page + 2 * PAGE_SIDE;
+}
+
 /** Outline entries deeper than this are left out of the contents (units and their chapters). */
 const CONTENTS_DEPTH = 2;
 

@@ -153,7 +153,7 @@ export function Face({ face, name, size = 40, square = false }: { face: Picture 
   if (face) return <Image source={face} decorative style={box} contentFit="cover" />;
   return (
     <View style={[styles.initial, box]}>
-      {name.trim() ? <Text style={styles.initialText}>{name.trim().charAt(0).toUpperCase()}</Text> : <Icon name="person" size={Math.round(size * 0.55)} color={Maple.navy} />}
+      {name.trim() ? <Text aria-hidden style={styles.initialText}>{name.trim().charAt(0).toUpperCase()}</Text> : <Icon name="person" size={Math.round(size * 0.55)} color={Maple.navy} />}
     </View>
   );
 }

@@ -95,7 +95,7 @@ export function TeacherCard({ course }: { course: Course }) {
       </Text>
       <View style={styles.teacherRow}>
         <View style={styles.teacherAvatar}>
-          {t.photo ? <Image source={t.photo} style={styles.fill} contentFit="cover" accessibilityLabel={t.name} /> : <Text style={styles.teacherInitials}>{initials(t.name)}</Text>}
+          {t.photo ? <Image source={t.photo} style={styles.fill} contentFit="cover" accessibilityLabel={t.name} /> : <Text aria-hidden style={styles.teacherInitials}>{initials(t.name)}</Text>}
         </View>
         <View style={styles.flex}>
           <Text style={styles.strong}>{`${t.name}${t.verified ? '  ✓' : ''}`}</Text>

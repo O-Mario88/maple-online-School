@@ -9,6 +9,7 @@ import { Platform } from 'react-native';
 import type { Picture } from '@/components/picture';
 import { API_URL, session } from '@/lib/api/client';
 import { localUri } from '@/lib/files/local-file';
+import { byName } from '@/lib/files/name-order';
 import { saveFile } from '@/lib/files/save-file';
 import type { LocalFile } from '@/lib/network/feedback-media';
 
@@ -21,10 +22,11 @@ export type DocumentThumbs = Record<number, Picture>;
 const SEND_FAILED = 'Could not upload that file. Please try again.';
 const isWeb = Platform.OS === 'web';
 
+/** The files the person chooses, several of them in the order of their names. */
 export async function pickFiles(many: boolean, types: readonly string[] = DOCUMENT_TYPES): Promise<LocalFile[]> {
   const picked = await DocumentPicker.getDocumentAsync({ type: [...types], copyToCacheDirectory: true, multiple: many });
   if (picked.canceled) return [];
-  return picked.assets.map((a) => ({ uri: a.uri, name: a.name, type: a.mimeType ?? '', ...(a.size == null ? {} : { size: a.size }), ...(a.file ? { file: a.file } : {}) }));
+  return byName(picked.assets).map((a) => ({ uri: a.uri, name: a.name, type: a.mimeType ?? '', ...(a.size == null ? {} : { size: a.size }), ...(a.file ? { file: a.file } : {}) }));
 }
 
 const APPLICATIONS = '/api/v1/national-exams/applications';

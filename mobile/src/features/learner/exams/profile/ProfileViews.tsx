@@ -448,7 +448,7 @@ const s = StyleSheet.create({
   facts: { gap: Space.sm, marginTop: Space.xs, paddingTop: Space.sm, borderTopWidth: 1, borderTopColor: Maple.border },
   fact: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
   factLabel: { ...TypeScale.bodySecondary, color: L.navy, minWidth: 116 },
-  factValue: { ...TypeScale.bodySecondary, color: L.navy, flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 0 },
+  factValue: { ...TypeScale.bodySecondary, color: L.navy, flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 120 },
   factBox: { fontWeight: '700', backgroundColor: Maple.blueSoft, borderRadius: Radii.control, paddingHorizontal: Space.sm, paddingVertical: Space.xs },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.lg, paddingHorizontal: Space.lg, paddingVertical: Space.md },
   numbersPhone: { gap: Space.md, padding: Space.md },

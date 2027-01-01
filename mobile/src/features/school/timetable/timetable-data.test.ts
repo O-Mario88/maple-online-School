@@ -13,6 +13,7 @@ import {
   SUBJECT_TONE,
   slotsFromApi,
   substituteFromApi,
+  substitutesNote,
   termParts,
   unscheduledFromApi,
   weekName,
@@ -33,6 +34,15 @@ const lesson = (id: number, day: number, start: string, end: string, subject: st
 });
 
 describe('the timetable page on the API', () => {
+  it('says why no substitute is listed, and nothing while they load or when some are', () => {
+    const none = { picked: true, loading: false, error: null, found: 0 };
+    expect(substitutesNote({ ...none, picked: false })).toBe('Pick a lesson, then find a substitute for it.');
+    expect(substitutesNote({ ...none, error: new Error('That lesson has already been. Choose a date from today on.') })).toBe('That lesson has already been. Choose a date from today on.');
+    expect(substitutesNote(none)).toBe('No teacher is free for the whole of this lesson.');
+    expect(substitutesNote({ ...none, loading: true })).toBe('');
+    expect(substitutesNote({ ...none, found: 2 })).toBe('');
+  });
+
   it('writes times as the design does, without the 24-hour clock', () => {
     expect(clock12('08:00')).toBe('8:00');
     expect(clock12('12:20')).toBe('12:20');

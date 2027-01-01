@@ -82,7 +82,7 @@ export function UpcomingRows({ items, wide, registered, onRegister }: { items: r
         return (
           <View key={u.key} style={[styles.session, i > 0 && styles.sessionLine, !wide && styles.sessionNarrow]}>
             <View style={styles.sessionLead}>
-              <View style={styles.dateBadge} accessibilityLabel={`${when.month} ${when.day}`}>
+              <View style={styles.dateBadge} accessible accessibilityLabel={`${when.month} ${when.day}`}>
                 <Text style={styles.dateMonth}>{when.month}</Text>
                 <Text style={styles.dateDay}>{when.day}</Text>
               </View>
@@ -217,7 +217,7 @@ export function ReviewItem({ r, i }: { r: TeacherReview; i: number }) {
   return (
     <View style={styles.review}>
       <View style={[styles.initials, { backgroundColor: tint.bg }]}>
-        <Text style={[styles.initialsText, { color: tint.fg }]}>{initials(r.name)}</Text>
+        <Text aria-hidden style={[styles.initialsText, { color: tint.fg }]}>{initials(r.name)}</Text>
       </View>
       <View style={styles.flex}>
         <Text style={styles.reviewName}>{r.name}</Text>

@@ -214,7 +214,7 @@ export function ChatPane({
           </Pressable>
         )}
       </View>
-      <ScrollView
+      <ScrollView keyboardShouldPersistTaps="handled"
         ref={scroller}
         style={styles.flex}
         contentContainerStyle={styles.chatBody}

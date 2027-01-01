@@ -105,7 +105,7 @@ export function TrailSheet({ p, events, onClose }: { p: Person; events: () => Pr
 const CONSENTS: Readonly<Record<string, string>> = { approved: 'consent given', pending: 'consent pending' };
 const GUARDIAN: Readonly<Record<string, string>> = { not_required: 'Not needed', pending: 'Waiting for the guardian', approved: 'Given' };
 const words = (key: string) => {
-  const text = key.replaceAll('_', ' ');
+  const text = key.replace(/_/g, ' ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 

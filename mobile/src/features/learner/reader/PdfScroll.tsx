@@ -11,6 +11,7 @@ import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { Maple, Radii, Reader, Space, TypeScale } from '@/constants/maple';
 
 import { canSpeak, describe, drawPage, drawText, openBook, openError, pageText, type PdfDocument } from './pdf-canvas';
+import { contentWidth } from './pdf-book';
 import { type Appearance, HIGHLIGHT_COLORS, type HighlightColor, type PageHighlight, type PdfPagesProps, type ReaderAction } from './pdf-pages-props';
 import { lookupWord, MIN_SEARCH, type PageRect, pageAt, pagesNear, type ReadingSpot, scrollFor, searchPages, selectionBoxes, speechChunks } from './reader-view';
 
@@ -86,7 +87,7 @@ export function PdfScroll(props: PdfPagesProps) {
   const pageW = Math.max(0, Math.floor(box.width * PAGE_FILL * zoom));
   const pageH = Math.round(pageW * aspect);
   const tops = useMemo(() => Array.from({ length: pages }, (_, i) => PAD + i * (pageH + GAP)), [pages, pageH]);
-  const contentW = Math.max(box.width, pageW + 2 * Space.md);
+  const contentW = contentWidth(box.width, pageW);
   const contentH = pages > 0 ? 2 * PAD + pages * pageH + (pages - 1) * GAP : 0;
   const geometry = useRef({ tops, pageH });
   useEffect(() => {
@@ -353,7 +354,7 @@ function Page({ doc, n, top, left, width, height, active, marks, needle, appeara
   }, [needle, ready]);
 
   return (
-    <div data-page={n} role="img" aria-label={`Page ${n}`} style={{ ...sheet, top, left, width, height, backgroundColor: Reader.paper[appearance] }}>
+    <div data-page={n} role="group" aria-label={`Page ${n}`} style={{ ...sheet, top, left, width, height, backgroundColor: Reader.paper[appearance] }}>
       <canvas ref={canvas} aria-hidden style={{ display: 'block', width, height, filter: FILTER[appearance] }} />
       <div style={markLayer}>
         {marks.flatMap((m) =>

@@ -69,13 +69,13 @@ function Line({ line, s }: { line: WorkingLine; s: MarkingPageState }) {
       {line.heading ? <Text style={ui.strong}>{line.heading}</Text> : null}
       <Tap onPress={press} label={`${line.text.replace(/\.$/, '')}. Press to ${tool.does}`} style={[styles.line, line.highlighted && styles.lineOn]} hoverStyle={styles.lineHover}>
         {line.mark ? (
-          <View style={[styles.sign, line.mark === 'tick' ? styles.signTick : styles.signCross]} accessibilityLabel={line.mark === 'tick' ? 'Marked correct' : 'Marked as an error'}>
+          <View style={[styles.sign, line.mark === 'tick' ? styles.signTick : styles.signCross]} accessible accessibilityLabel={line.mark === 'tick' ? 'Marked correct' : 'Marked as an error'}>
             <Icon name={line.mark === 'tick' ? 'tick' : 'close'} size={14} color={Maple.white} strokeWidth={3} />
           </View>
         ) : null}
         <Text style={[styles.lineText, ui.grow]}>{line.text}</Text>
         {line.comments.length > 0 ? (
-          <View style={ui.row} accessibilityLabel={`${line.comments.length} ${line.comments.length === 1 ? 'comment' : 'comments'}`}>
+          <View style={ui.row} accessible accessibilityLabel={`${line.comments.length} ${line.comments.length === 1 ? 'comment' : 'comments'}`}>
             <Icon name="chatBubble" size={18} color={Maple.blueText} />
             <Text style={styles.commentCount}>{line.comments.length}</Text>
           </View>

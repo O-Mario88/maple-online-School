@@ -22,6 +22,7 @@ import {
   useShell,
   useStandardPage,
 } from '@/components/ui';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
@@ -254,6 +255,7 @@ function TeacherLearnersBoard({
   const page = useStandardPage();
   const { wide } = useShell();
   const [mainTab, setMainTab] = useState<MainTab>('heatmap');
+  const [strip, placed] = useOpenTabInView(mainTab);
   const [drawerTab, setDrawerTab] = useState<DrawerTab>('overview');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -684,7 +686,7 @@ function TeacherLearnersBoard({
               <Panel style={styles.mainPanel}>
                 {/* Sub-tabs + Search */}
                 <View style={styles.toolbarRow}>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabList}>
+                  <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabList}>
                     {(
                       [
                         { id: 'heatmap', label: 'Mastery Heatmap' },
@@ -701,6 +703,7 @@ function TeacherLearnersBoard({
                           label={t.label}
                           selected={on}
                           onPress={() => setMainTab(t.id)}
+                          onLayout={placed(t.id)}
                           style={[styles.tabBtn, on && styles.tabBtnOn]}>
                           <Text style={[TypeScale.label, { color: on ? Maple.blue : Maple.muted }]}>{t.label}</Text>
                         </Tap>
@@ -827,7 +830,7 @@ function TeacherLearnersBoard({
                                     <Image decorative source={st.avatar} style={styles.avatar} contentFit="cover" />
                                   ) : (
                                     <View style={styles.avatarFallback}>
-                                      <Text style={[TypeScale.meta, { color: Maple.blue }]}>
+                                      <Text aria-hidden style={[TypeScale.meta, { color: Maple.blue }]}>
                                         {initialsOf(st.name)}
                                       </Text>
                                     </View>
@@ -1178,7 +1181,7 @@ function TeacherLearnersBoard({
                       <Image decorative source={selectedStudent.avatar} style={styles.drawerAvatar} contentFit="cover" />
                     ) : (
                       <View style={[styles.avatarFallback, styles.drawerAvatarFallback]}>
-                        <Text style={[TypeScale.label, { color: Maple.blue }]}>
+                        <Text aria-hidden style={[TypeScale.label, { color: Maple.blue }]}>
                           {initialsOf(selectedStudent.name)}
                         </Text>
                       </View>
@@ -1651,6 +1654,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: Maple.navy,
     fontSize: TypeScale.meta.fontSize,
+    alignSelf: 'stretch',
     paddingVertical: 0,
   },
 

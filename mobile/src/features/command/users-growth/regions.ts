@@ -60,7 +60,7 @@ export function readiness(d: Regions): Launch[] {
   const people = (code: string) => d.countries.find((c) => c.code === code)?.users ?? 0;
   const abroad = (l: Launch) => Number(l.tax === 'non_local');
   const along = (l: Launch) => (abroad(l) ? 0 : STAGES.indexOf(l.stage));
-  return d.launches.toSorted((a, b) => abroad(a) - abroad(b) || along(a) - along(b) || people(b.country) - people(a.country));
+  return [...d.launches].sort((a, b) => abroad(a) - abroad(b) || along(a) - along(b) || people(b.country) - people(a.country));
 }
 /** The examining bodies with a column of their own. */
 export const BOARDS = ['UNEB', 'KNEC', 'REB', 'WAEC'] as const;

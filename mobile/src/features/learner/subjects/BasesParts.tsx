@@ -59,7 +59,7 @@ export function BasesScoresView({ bases, scores, result }: { bases: readonly Bas
         {scores.map((s, i) => {
           const name = bases[i]?.name ?? `Basis ${i + 1}`;
           return (
-            <View key={i} style={bs.score} accessibilityLabel={`${name} ${s} of ${MAX_SCORE}`}>
+            <View key={i} style={bs.score} accessible accessibilityLabel={`${name} ${s} of ${MAX_SCORE}`}>
               <Type role="meta">{name}</Type>
               <Type role="cardTitle">{`${s} / ${MAX_SCORE}`}</Type>
             </View>

@@ -16,6 +16,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
 import { Badge, Button, ErrorText, Loading, Screen, Tap, Type, usePageTitle, useShell } from '@/components/ui';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { Sheet } from '@/components/ui/Sheet';
 import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
@@ -221,6 +222,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
   const { plan, lessons, firstName, careerTitle } = resolved;
   const mastery = useLearnerMastery();
   const p = usePlan(plan, lessons, startTab);
+  const [strip, placed] = useOpenTabInView(p.tab);
   const skills = skillsSummary(mastery.data, p.subjects.map((s) => s.name));
   const topEvidenceNote = mastery.data?.motivational_feedback?.[0] ?? null;
 
@@ -434,7 +436,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
 
       {/* 2. HORIZONTAL NAVIGATION TAB BAR (with My Skill Tree & Progress) */}
       <View style={st.tabStrip}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel="Parts of my plan" contentContainerStyle={st.tabList}>
+        <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel="Parts of my plan" contentContainerStyle={st.tabList}>
           {PLAN_TAB_DEFS.map((t) => {
             const on = p.tab === t.key;
             return (
@@ -444,6 +446,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
                 selected={on}
                 label={t.label}
                 onPress={() => selectTab(t.key)}
+                onLayout={placed(t.key)}
                 style={[st.tab, on && st.tabActive]}
                 hoverStyle={on ? undefined : st.hoverSoft}>
                 <Icon name={t.icon} size={IconSize.inline} color={on ? Maple.white : Maple.navy} />
@@ -562,7 +565,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
                 <View style={st.headIconSoft}>
                   <Icon name="layers" size={IconSize.standard} color={Maple.blue} />
                 </View>
-                <View style={st.grow}>
+                <View style={wide ? st.grow : st.headWords}>
                   <Type role="sectionTitle">My Subjects Plan</Type>
                   <Type role="meta">Your focus areas, progress and next steps.</Type>
                 </View>
@@ -893,6 +896,7 @@ function OptionGroup<T extends string | number>({
 
 const st = StyleSheet.create({
   grow: { flex: 1, minWidth: 0, gap: 2 },
+  headWords: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 180, gap: 2 },
   heroWrap: { gap: Space.sm },
   heroBanner: {
     borderRadius: Radii.panel,

@@ -77,7 +77,7 @@ export function TrendCard({ e }: Props) {
       <Text style={s.title}>{`Activity trend (${periodWords(e.period)})`}</Text>
       <TrendChart key={`${trend[0].day}-${trend.length}`} trend={trend} labels={deskLabels(trend)} height={196} desk opens={busiest(trend)} />
       <View style={s.legend}>
-        {LINES.toReversed().map((l) => (
+        {[...LINES].reverse().map((l) => (
           <View key={l.key} style={s.legendItem}>
             <View style={[s.dot, { backgroundColor: l.color }]} />
             <Text style={s.legendText}>{l.label}</Text>

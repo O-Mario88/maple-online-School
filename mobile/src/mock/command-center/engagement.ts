@@ -39,7 +39,7 @@ const LEARNERS: readonly (readonly [number, number])[] = [
 ];
 const HIGH_EFFORT = 1_800;
 const LOW_MASTERY = 50;
-const points = LEARNERS.map(([minutes, mastery]) => ({ minutes, mastery, flagged: minutes >= HIGH_EFFORT && mastery < LOW_MASTERY })).toSorted(
+const points = LEARNERS.map(([minutes, mastery]) => ({ minutes, mastery, flagged: minutes >= HIGH_EFFORT && mastery < LOW_MASTERY })).sort(
   (a, b) => a.minutes - b.minutes || a.mastery - b.mastery,
 );
 

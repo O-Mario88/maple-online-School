@@ -230,6 +230,6 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
   marks: { flexBasis: 120, flexGrow: 0 },
-  grow: { flexGrow: 1, flexShrink: 1, flexBasis: 180 },
+  grow: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 180 },
   start: { alignItems: 'flex-start' },
 });

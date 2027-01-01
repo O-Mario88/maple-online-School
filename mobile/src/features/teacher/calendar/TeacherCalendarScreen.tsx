@@ -45,6 +45,7 @@ import {
   type CalendarSettings,
   CATEGORY_MAP,
   DAILY_HOUR_OPTIONS,
+  monthOf,
   type SampleCalendarInput,
   SESSION_MINUTE_OPTIONS,
   type TeacherCalendarData,
@@ -170,7 +171,7 @@ function CalendarView({ data, initialAdding = false, initialTitle, actions, prob
                 <Icon name="chevronLeft" size={IconSize.inline} color={Maple.navy} />
               </Tap>
               <Type role="label" lines={1}>
-                {wide ? data.weekRangeLabel : data.monthLabel}
+                {wide ? data.weekRangeLabel : monthOf(data.days[selectedDay].iso)}
               </Type>
               <Tap onPress={() => actions.onStepWeek(1)} label="Next week" style={s.stepBtn}>
                 <Icon name="chevronRight" size={IconSize.inline} color={Maple.navy} />

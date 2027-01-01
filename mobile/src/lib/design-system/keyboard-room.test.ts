@@ -44,8 +44,30 @@ describe('room for the keyboard', () => {
     expect(scrollsWithoutRoom()).toEqual([]);
   });
 
+  // Without this the first press after typing only puts the keyboard away: a teacher pressed Submit twice (iPhone, 1 Jan 2027).
+  it('lets a button be pressed while the keyboard is up', () => {
+    const deaf = sourceFiles().flatMap((file) => {
+      const name = path.relative(SRC, file);
+      const text = fs.readFileSync(file, 'utf8');
+      return EXEMPT[name] === MENU
+        ? []
+        : [...text.matchAll(SCROLL)]
+            .filter(([, props]) => !/\bhorizontal\b/.test(props) && !/keyboardShouldPersistTaps="(?:handled|always)"/.test(props))
+            .map((m) => `${name}:${text.slice(0, m.index).split('\n').length}`);
+    });
+    expect(deaf).toEqual([]);
+  });
+
   it('is made by AboveKeyboard where a message box sits under the list', () => {
     const lifted = Object.keys(EXEMPT).filter((name) => EXEMPT[name] === LIFTED);
     expect(lifted.filter((name) => !fs.readFileSync(path.join(SRC, name), 'utf8').includes('<AboveKeyboard'))).toEqual([]);
+  });
+
+  // The squad's chat is part of its page: each message sent pushed the box under the keyboard (iPhone, 1 Jan 2027).
+  it.each([
+    ['features/learner/squad/SquadRoom.tsx', '<TypingScroll'],
+    ['features/learner/activity/ActivityPage.tsx', '<PageScroll'],
+  ])('follows the message box as the chat above it grows in %s', (name, scroll) => {
+    expect(fs.readFileSync(path.join(SRC, name), 'utf8')).toContain(scroll);
   });
 });

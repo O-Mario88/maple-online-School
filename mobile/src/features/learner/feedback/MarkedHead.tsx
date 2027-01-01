@@ -5,6 +5,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { Icon } from '@/components/icon';
 import { Sheet } from '@/components/ui/Sheet';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { Maple, Radii, Space, TabIndicator, TypeScale } from '@/constants/maple';
 import { Crumbs } from '@/features/learner/work/Crumbs';
 import { card } from '@/features/learner/work/work-style';
@@ -101,12 +102,13 @@ function ScoreCard({ work, wide, phone }: { work: MarkedPageData; wide: boolean;
 }
 
 function Tabs({ tab, onTab, wide }: { tab: MarkedTab; onTab: (tab: MarkedTab) => void; wide: boolean }) {
+  const [strip, placed] = useOpenTabInView(tab);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabRow} accessibilityRole="tablist">
+    <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabRow} accessibilityRole="tablist">
       {TABS.map((t) => {
         const on = t.key === tab;
         return (
-          <Pressable key={t.key} style={[styles.tab, wide && styles.tabWide]} onPress={() => onTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+          <Pressable key={t.key} onLayout={placed(t.key)} style={[styles.tab, wide && styles.tabWide]} onPress={() => onTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
             <Icon name={t.icon} size={20} color={Maple.blue} />
             <Text style={[styles.tabText, on && styles.tabTextOn]}>{t.label}</Text>
             {on ? <View style={styles.tabLine} /> : null}

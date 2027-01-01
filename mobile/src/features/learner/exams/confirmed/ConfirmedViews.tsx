@@ -285,7 +285,7 @@ function Timetable({ page, phone }: Props & { phone?: boolean }) {
           `Follow all ${page.board} examination regulations.`,
         ].map((line) => (
           <View key={line} style={s.bullet}>
-            <Text style={s.small}>•</Text>
+            <Text aria-hidden style={s.small}>•</Text>
             <Text style={[s.small, s.flex]}>{line}</Text>
           </View>
         ))}

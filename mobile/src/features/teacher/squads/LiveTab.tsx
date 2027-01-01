@@ -27,7 +27,7 @@ function VideoTile({ person, across }: { person: LivePerson; across: 2 | 3 }) {
           <Image source={person.picture} decorative style={StyleSheet.absoluteFill} contentFit="cover" />
         ) : (
           <View style={styles.disc}>
-            <Text style={styles.initials}>{initialsOf(person.by.name)}</Text>
+            <Text aria-hidden style={styles.initials}>{initialsOf(person.by.name)}</Text>
           </View>
         )}
         <View style={styles.plates}>

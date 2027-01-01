@@ -1,9 +1,10 @@
 /** The Assignment Workspace, from Edwin's reference: the brief, the learner's work and what is left to do, side by side. */
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { type ComponentRef, type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { type ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
 
+import { ScrollHost, useBringIntoView } from '@/components/shell/bring-into-view';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Maple, Space } from '@/constants/maple';
 import type { DeviceCopy } from '@/lib/work/device-copy';
@@ -38,24 +39,53 @@ function FeedbackWaiting({ handedIn }: { handedIn: boolean }) {
   );
 }
 
+/** How often a button below has opened a tab, or a part of the work, that starts above it. */
+const NOT_ASKED = { start: 0, work: 0 };
+
+/** Holds a part of the page, and brings its start into sight each time a button below it opens it. */
+function InSight({ asked, children }: { asked: number; children: ReactNode }) {
+  const [ref, bring] = useBringIntoView();
+  const show = useEffectEvent(bring);
+  useEffect(() => {
+    if (asked > 0) show();
+  }, [asked]);
+  return (
+    <View ref={ref} style={styles.held}>
+      {children}
+    </View>
+  );
+}
+
 /** `copy` is the device's own copy of words Maple does not have yet; none in a preview. */
 export function WorkspacePage({ work, actions, copy }: { work: WorkPage; actions: WorkActions; copy?: DeviceCopy<UnsentDraft> }) {
   const s = useWorkspace(work, actions, copy);
   const { width } = useWindowDimensions();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [tab, setTab] = useState<PageTab>('work');
   const [workTab, setWorkTab] = useState<WorkTab>('text');
+  const [asked, setAsked] = useState(NOT_ASKED);
   const phone = width < PHONE;
   const wide = width >= WIDE;
 
   const onTab = (next: PageTab) => {
+    setAsked((was) => ({ ...was, work: 0 }));
     if (next === 'feedback' && work.status === 'graded') router.push({ pathname: '/learn/assignments/[id]/feedback', params: { id: work.ref } });
     else setTab(next);
+  };
+  // In one column what opens is above the button that opened it; beside it there is nothing to bring.
+  const toStart = () => {
+    if (!wide) setAsked((was) => ({ ...was, start: was.start + 1 }));
+  };
+  const onTabFromBelow = (next: PageTab) => {
+    onTab(next);
+    toStart();
   };
   const onWork = (next: WorkTab) => {
     setWorkTab(next);
     setTab('work');
+    if (!wide) setAsked((was) => ({ ...was, work: was.work + 1 }));
   };
-  const side = { s, onTab, onWork };
+  const side = { s, onTab: onTabFromBelow, onWork };
 
   const brief = (
     <>
@@ -64,10 +94,12 @@ export function WorkspacePage({ work, actions, copy }: { work: WorkPage; actions
     </>
   );
   const centre =
-    tab === 'submit' ? <SubmitReview s={s} onWork={onWork} /> : tab === 'feedback' ? <FeedbackWaiting handedIn={work.status === 'submitted'} /> : (
+    tab === 'submit' ? <SubmitReview s={s} onWork={onWork} onSent={toStart} /> : tab === 'feedback' ? <FeedbackWaiting handedIn={work.status === 'submitted'} /> : (
       <>
         <ThinkFirst s={s} phone={phone} />
-        <EditorCard s={s} tab={workTab} onTab={setWorkTab} phone={phone} />
+        <InSight asked={asked.work}>
+          <EditorCard s={s} tab={workTab} onTab={setWorkTab} phone={phone} />
+        </InSight>
       </>
     );
   const rest = (
@@ -79,31 +111,33 @@ export function WorkspacePage({ work, actions, copy }: { work: WorkPage; actions
   );
 
   return (
-    <PageScroll style={styles.page} contentContainerStyle={[styles.content, phone && styles.contentPhone]} keyboardShouldPersistTaps="handled">
-      <WorkHead s={s} tab={tab} onTab={onTab} phone={phone} />
-      {work.returned ? <ReturnedCard returned={work.returned} /> : null}
-      {width >= DESKTOP ? (
-        <View style={styles.columns}>
-          <View style={styles.left}>{brief}</View>
-          <View style={styles.centre}>{centre}</View>
-          <View style={styles.right}>{rest}</View>
-        </View>
-      ) : wide ? (
-        <View style={styles.columns}>
-          <View style={styles.stack}>
-            {tab === 'instructions' ? null : centre}
-            {brief}
+    <ScrollHost.Provider value={scroll}>
+      <PageScroll ref={scroll} style={styles.page} contentContainerStyle={[styles.content, phone && styles.contentPhone]} keyboardShouldPersistTaps="handled">
+        <WorkHead s={s} tab={tab} onTab={onTab} phone={phone} />
+        {work.returned ? <ReturnedCard returned={work.returned} /> : null}
+        {width >= DESKTOP ? (
+          <View style={styles.columns}>
+            <View style={styles.left}>{brief}</View>
+            <View style={styles.centre}>{centre}</View>
+            <View style={styles.right}>{rest}</View>
           </View>
-          <View style={styles.rightWide}>{rest}</View>
-        </View>
-      ) : (
-        <View style={styles.stack}>
-          {tab === 'instructions' ? brief : centre}
-          {tab === 'work' ? rest : null}
-          {tab === 'instructions' ? <WorkButton label="Start my work" icon="squarePen" onPress={() => setTab('work')} /> : null}
-        </View>
-      )}
-    </PageScroll>
+        ) : wide ? (
+          <View style={styles.columns}>
+            <View style={styles.stack}>
+              {tab === 'instructions' ? null : centre}
+              {brief}
+            </View>
+            <View style={styles.rightWide}>{rest}</View>
+          </View>
+        ) : (
+          <View style={styles.stack}>
+            <InSight asked={asked.start}>{tab === 'instructions' ? brief : centre}</InSight>
+            {tab === 'work' ? rest : null}
+            {tab === 'instructions' ? <WorkButton label="Start my work" icon="squarePen" onPress={() => onTabFromBelow('work')} /> : null}
+          </View>
+        )}
+      </PageScroll>
+    </ScrollHost.Provider>
   );
 }
 
@@ -117,4 +151,5 @@ const styles = StyleSheet.create({
   right: { flex: 600, minWidth: 0, gap: Space.sm },
   rightWide: { width: 300, gap: Space.sm },
   stack: { flex: 1, minWidth: 0, gap: Space.sm },
+  held: { gap: Space.sm },
 });

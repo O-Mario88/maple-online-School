@@ -132,6 +132,13 @@ export function substituteFromApi(s: { teacher: ApiRef; subjects: readonly strin
   return { name: s.teacher.name, subjects: s.subjects.join(', '), free: `Free ${DAYS[day]} ${span(s.free.start, s.free.end)}` };
 }
 
+/** Why the Substitutes list is empty, in the server's own words where it refused; nothing while it loads or has names. */
+export function substitutesNote(s: { picked: boolean; loading: boolean; error: Error | null; found: number }): string {
+  if (!s.picked) return 'Pick a lesson, then find a substitute for it.';
+  if (s.error) return s.error.message;
+  return s.loading || s.found > 0 ? '' : 'No teacher is free for the whole of this lesson.';
+}
+
 /** Term 3 2026 → Term 3 of 2026; a term not named by its year takes its start's. */
 export function termParts(t: { name: string; start: string; year?: number }): { term: string; year: string } {
   const m = /^(.*\S)\s+(\d{4})$/.exec(t.name);

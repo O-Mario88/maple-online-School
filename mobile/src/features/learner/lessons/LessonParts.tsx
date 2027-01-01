@@ -15,7 +15,7 @@ import { Overlay, Palette } from '@/constants/palette';
 export function ChalkThumb({ l, height, big = false }: { l: VideoLessonItem; height: number; big?: boolean }) {
   const pct = Math.min(1, l.watched / l.seconds);
   return (
-    <View style={[s.thumb, { height }]} accessibilityLabel={`${l.title}, ${clock(l.seconds)}`}>
+    <View style={[s.thumb, { height }]} accessible accessibilityLabel={`${l.title}, ${clock(l.seconds)}`}>
       <LinearGradient colors={[Palette.teal950d, Palette.teal950c]} style={StyleSheet.absoluteFill} />
       <View style={s.chalkLine} />
       <Text style={[s.chalk, big && s.chalkBig]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4}>

@@ -126,7 +126,7 @@ export function SquadDiscover({ squads, s, ask, phone = false }: { squads: reado
 export function NoSquadYet({ squads, ask }: { squads: readonly Listed[]; ask?: AskToJoin }) {
   const { width } = useWindowDimensions();
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets style={styles.page} contentContainerStyle={styles.pageIn}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={styles.page} contentContainerStyle={styles.pageIn}>
       <Text style={styles.notPlaced}>{NOT_PLACED}</Text>
       <SquadInvitations phone={width < ONE_COLUMN_UNDER} />
       <SquadDiscover squads={squads} ask={ask} phone={width < ONE_COLUMN_UNDER} />

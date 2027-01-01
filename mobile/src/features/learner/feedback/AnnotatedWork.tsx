@@ -93,7 +93,7 @@ function Viewer({ pages, at, onAt, phone, corner }: ViewerProps) {
     <View style={styles.viewer}>
       <View style={[styles.sheetRow, phone && styles.sheetRowPhone]}>
         <View style={[styles.sheet, box > 0 && { aspectRatio: undefined, height: box / PAGE_RATIO }]} onLayout={(e: LayoutChangeEvent) => setBox(e.nativeEvent.layout.width)}>
-          <ScrollView automaticallyAdjustKeyboardInsets nestedScrollEnabled contentContainerStyle={styles.scrolled}>
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" nestedScrollEnabled contentContainerStyle={styles.scrolled}>
             <ScrollView horizontal nestedScrollEnabled contentContainerStyle={styles.scrolled}>
               {page.image && box > 0 ? <Image source={page.image} style={{ width, height: width / PAGE_RATIO }} contentFit="contain" accessibilityLabel={said} /> : null}
             </ScrollView>
@@ -163,7 +163,7 @@ export function AnnotatedWork({ pages, title, phone, download, onHandIn }: Annot
               <Text style={styles.title} accessibilityRole="header">
                 {title}
               </Text>
-              <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.fullBody}>
+              <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.fullBody}>
                 <View style={styles.fullPage}>
                   <Viewer pages={pages} at={at} onAt={setAt} phone={phone} corner={{ icon: 'close', says: 'Close full screen', press: () => setFull(false) }} />
                 </View>

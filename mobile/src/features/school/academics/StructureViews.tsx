@@ -67,7 +67,7 @@ export function StructureFrame({ me, phone, place, subtitle, right, children }: 
     <AdminDesk me={me} search={SEARCH} active={STRUCTURE_TITLE} place={place}>
       <View style={st.page}>
         <Text style={st.crumbs}>
-          Academics <Text style={st.slash}>/</Text> {STRUCTURE_TITLE}
+          Academics <Text aria-hidden style={st.slash}>/</Text> {STRUCTURE_TITLE}
         </Text>
         <PageHead title={STRUCTURE_TITLE} subtitle={subtitle} right={right} />
         {children}

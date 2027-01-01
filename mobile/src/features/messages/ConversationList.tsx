@@ -116,7 +116,7 @@ export function FolderRail({ threads, folder, onFolder, marks, me, horizontal = 
     );
   }
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={styles.rail} accessibilityRole="tablist">
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.rail} accessibilityRole="tablist">
       {items}
     </ScrollView>
   );
@@ -199,7 +199,7 @@ export function ConversationList({
       ) : inline ? (
         <View style={styles.rows}>{rows}</View>
       ) : (
-        <ScrollView automaticallyAdjustKeyboardInsets style={styles.flex} contentContainerStyle={styles.rows} showsVerticalScrollIndicator={false}>
+        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={styles.flex} contentContainerStyle={styles.rows} showsVerticalScrollIndicator={false}>
           {rows}
         </ScrollView>
       )}
@@ -340,6 +340,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     color: Maple.navy,
     fontSize: TypeScale.meta.fontSize,
+    alignSelf: 'stretch',
     paddingVertical: 0,
   },
   listSubRow: {

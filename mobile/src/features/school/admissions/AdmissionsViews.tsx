@@ -150,7 +150,7 @@ function Person({ i, onPress }: { i: Inquiry; onPress: () => void }) {
   return (
     <Pressable style={s.person} onPress={onPress} accessibilityRole="button">
       <View style={s.avatar}>
-        <Text style={s.avatarText}>{initials(i.name)}</Text>
+        <Text aria-hidden style={s.avatarText}>{initials(i.name)}</Text>
       </View>
       <View style={s.flex}>
         <Text style={s.strong} numberOfLines={1}>

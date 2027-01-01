@@ -143,7 +143,7 @@ export function LiveCounselingCall({ sessionId }: { sessionId: string }) {
   return (
     <SafeAreaView style={s.root}>
       <Back />
-      <ScrollView contentContainerStyle={s.waiting}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.waiting}>
         <Image decorative source={who.photo} style={s.bigPhoto} contentFit="cover" />
         <Text style={s.title}>{`Your session with ${who.name}`}</Text>
         <Text style={s.soft}>{`${slotLabel(session.at)} · ${session.minutes} minutes · ${session.topic}`}</Text>
@@ -178,7 +178,7 @@ function RoomPreview({ who, at, wide, onLeave }: { who: Person; at: string; wide
     if (!permission?.granted) void ask();
   };
   const note = (text: string) => (
-    <ScrollView style={s.flex} contentContainerStyle={s.chatList}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={s.flex} contentContainerStyle={s.chatList}>
       <Text style={s.small}>{text}</Text>
     </ScrollView>
   );
@@ -234,7 +234,7 @@ export function CounselingCall({ cc, sessionId }: { cc: CC; sessionId: string })
     return (
       <SafeAreaView style={s.root}>
         <Back />
-        <ScrollView contentContainerStyle={s.waiting}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.waiting}>
           <Image decorative source={who.photo} style={s.bigPhoto} contentFit="cover" />
           <Text style={s.title}>{`Your session with ${who.name}`}</Text>
           <Text style={s.soft}>{`${slotLabel(session.at)} · ${SESSION_MINUTES} minutes · ${session.topic}`}</Text>
@@ -263,7 +263,7 @@ export function CounselingCall({ cc, sessionId }: { cc: CC; sessionId: string })
   };
   const chatPanel = (
     <>
-      <ScrollView style={s.flex} contentContainerStyle={s.chatList}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={s.flex} contentContainerStyle={s.chatList}>
         <Text style={s.small}>{`Messages here are seen only by you and ${who.name}.`}</Text>
         {chat.map((m, i) => (
           <Text key={i} style={[s.bubble, m.from === 'me' ? s.mine : s.theirs]}>
@@ -281,7 +281,7 @@ export function CounselingCall({ cc, sessionId }: { cc: CC; sessionId: string })
   );
   const stepsPanel = (
     <>
-      <ScrollView style={s.flex} contentContainerStyle={s.chatList}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={s.flex} contentContainerStyle={s.chatList}>
         <Text style={s.small}>Steps you agree on go to My Plan.</Text>
         {saves.actions.map((a) => (
           <Pressable key={a.id} style={s.stepRow} onPress={() => toggleAction(a.id)} accessibilityRole="checkbox" accessibilityState={{ checked: a.done }}>

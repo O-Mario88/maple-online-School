@@ -55,13 +55,13 @@ export function AttendanceCard({ d }: { d: Digest }) {
   return (
     <Card title="Attendance" icon={<Icon name="check" size={18} color={Brand.green} />} action={allWeek ? <Text style={styles.pill}>✓ Present all week!</Text> : null}>
       <View style={styles.attendRow}>
-        <View style={styles.ring} accessibilityLabel={pct === null ? 'No register marks this week yet' : `${pct}% attendance on the days marked this week`}>
+        <View style={styles.ring} accessible accessibilityLabel={pct === null ? 'No register marks this week yet' : `${pct}% attendance on the days marked this week`}>
           <Text style={styles.ringValue}>{pct === null ? '–' : `${pct}%`}</Text>
           <Text style={styles.muted}>Attendance</Text>
         </View>
         <View style={styles.days}>
           {d.attendance.map((a) => (
-            <View key={a.day} style={styles.day} accessibilityLabel={`${a.day} ${a.date}: ${MARK[a.mark].said}`}>
+            <View key={a.day} style={styles.day} accessible accessibilityLabel={`${a.day} ${a.date}: ${MARK[a.mark].said}`}>
               <View style={[styles.dayDot, a.mark === 'absent' && styles.dayDotOff, a.mark === '' && styles.dayDotNone]}>
                 <Text style={[styles.dayTick, a.mark === '' && styles.dayTickNone]}>{MARK[a.mark].tick}</Text>
               </View>
@@ -153,7 +153,7 @@ function VoiceNote({ v, playing, elapsed, onToggle }: { v: Voice; playing: boole
           <Image source={v.photo} style={styles.teacherPhoto} contentFit="cover" accessibilityLabel={v.teacher} />
         ) : (
           <View style={[styles.teacherPhoto, styles.initials]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Text style={styles.initialsText}>{initialsOf(v.teacher)}</Text>
+            <Text aria-hidden style={styles.initialsText}>{initialsOf(v.teacher)}</Text>
           </View>
         )}
         <View>
@@ -184,7 +184,7 @@ export function SubjectsCard({ d }: { d: Digest }) {
   return (
     <Card title={scored ? 'Subject Progress' : 'Subjects'} action={scored ? <ViewAll label="View detailed report →" /> : null}>
       {d.subjects.map((s) => (
-        <View key={s.name} style={styles.subject} accessibilityLabel={s.score === null ? s.name : `${s.name}: ${Math.round(s.score * 100)}%`}>
+        <View key={s.name} style={styles.subject} accessible accessibilityLabel={s.score === null ? s.name : `${s.name}: ${Math.round(s.score * 100)}%`}>
           <View style={[styles.subjectIcon, { backgroundColor: `${s.tint}1A` }]}>
             <Icon name={s.icon} size={16} color={s.tint} />
           </View>
@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
   heart: { width: 46, height: 46, borderRadius: 23, backgroundColor: Brand.liveSoft, alignItems: 'center', justifyContent: 'center' },
   heartText: { fontSize: 22, color: Brand.live },
   // A real starting width, so on a phone the buttons move onto their own line instead of pushing off-screen.
-  supportCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 0 },
+  supportCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 220 },
   supportActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, flexShrink: 1, maxWidth: '100%' },
   supportBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: Brand.line },
   supportText: { fontSize: 12, fontWeight: '600', color: Brand.ink },

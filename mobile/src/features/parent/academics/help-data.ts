@@ -38,8 +38,9 @@ function dueWords(kind: string, day: string, now: Date): string | null {
 }
 
 function itemOf(s: ApiSupport, now: Date): HelpItem {
-  const tried = s.actions.findLast((a) => a.action === 'tried');
-  const time = s.actions.findLast((a) => a.action === 'schedule')?.scheduled_for;
+  const latest = [...s.actions].reverse();
+  const tried = latest.find((a) => a.action === 'tried');
+  const time = latest.find((a) => a.action === 'schedule')?.scheduled_for;
   const ahead = !tried && time && Date.parse(time) > now.getTime();
   return {
     id: s.id,

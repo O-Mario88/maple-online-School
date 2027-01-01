@@ -11,6 +11,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Button, Tap, Type } from '@/components/ui';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 
@@ -55,6 +56,7 @@ export function SubjectWorkspaceHeader({
   onToggleRight,
   onToggleFocus,
 }: SubjectWorkspaceHeaderProps) {
+  const [strip, placed] = useOpenTabInView(activeTab);
   const look = subjectLook(subject.name);
   const fullLevel = levelLabel(subject.level.name);
 
@@ -226,6 +228,7 @@ export function SubjectWorkspaceHeader({
       {/* 8 Persistent Subject Navigation Tabs + Subject Settings */}
       <View style={st.tabStrip}>
         <ScrollView
+          ref={strip}
           horizontal
           showsHorizontalScrollIndicator={false}
           accessibilityRole="tablist"
@@ -234,23 +237,24 @@ export function SubjectWorkspaceHeader({
           {WORKSPACE_TABS.map((t) => {
             const on = activeTab === t.key;
             return (
-              <Tap
-                key={t.key}
-                role="tab"
-                selected={on}
-                label={t.label}
-                onPress={() => onSelectTab(t.key)}
-                style={[st.tab, on && st.tabActive]}
-                hoverStyle={on ? undefined : st.hoverSoft}>
-                <Icon
-                  name={t.icon}
-                  size={IconSize.inline}
-                  color={on ? Maple.white : Maple.secondary}
-                />
-                <Type role="label" tone={on ? 'onDark' : 'default'}>
-                  {t.label}
-                </Type>
-              </Tap>
+              <View key={t.key} onLayout={placed(t.key)}>
+                <Tap
+                  role="tab"
+                  selected={on}
+                  label={t.label}
+                  onPress={() => onSelectTab(t.key)}
+                  style={[st.tab, on && st.tabActive]}
+                  hoverStyle={on ? undefined : st.hoverSoft}>
+                  <Icon
+                    name={t.icon}
+                    size={IconSize.inline}
+                    color={on ? Maple.white : Maple.secondary}
+                  />
+                  <Type role="label" tone={on ? 'onDark' : 'default'}>
+                    {t.label}
+                  </Type>
+                </Tap>
+              </View>
             );
           })}
         </ScrollView>

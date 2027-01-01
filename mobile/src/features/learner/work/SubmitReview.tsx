@@ -14,7 +14,7 @@ import { FileRow } from './SideCards';
 import type { Workspace } from './useWorkspace';
 import { card } from './work-style';
 import { WorkButton } from './WorkButton';
-import { clockText, missingText, whenText, type WorkTab } from './workspace';
+import { clockText, CLOSED, missingText, whenText, type WorkTab } from './workspace';
 
 const nothing = () => undefined;
 
@@ -32,7 +32,7 @@ function Part({ title, action, onAction, children }: { title: string; action?: s
   );
 }
 
-export function SubmitReview({ s, onWork }: { s: Workspace; onWork: (tab: WorkTab) => void }) {
+export function SubmitReview({ s, onWork, onSent }: { s: Workspace; onWork: (tab: WorkTab) => void; onSent: () => void }) {
   const { work, typed } = s;
   const scans = work.uploads.filter((u) => u.kind === 'scan');
   const files = work.files.filter((f) => f.key.startsWith('upload-') && f.kind !== 'audio');
@@ -89,14 +89,14 @@ export function SubmitReview({ s, onWork }: { s: Workspace; onWork: (tab: WorkTa
       ) : null}
       {work.editable ? (
         <View style={[card.line, styles.send]}>
-          {work.closed ? <Text style={card.text}>This assignment has closed, so work can no longer be submitted.</Text> : null}
+          {work.closed ? <Text style={card.text}>{CLOSED}</Text> : null}
           {!work.closed && s.missing.length > 0 ? (
             <>
               <Text style={card.text}>{missingText(s.missing)}</Text>
               <WorkButton label={s.missing[0] === 'work' ? 'Go to my work' : 'Record viva'} icon={s.missing[0] === 'work' ? 'squarePen' : 'mic'} look="quiet" onPress={() => onWork(s.missing[0] === 'work' ? 'text' : 'viva')} />
             </>
           ) : null}
-          <SendWork s={s} />
+          <SendWork s={s} onSent={onSent} />
         </View>
       ) : null}
     </View>

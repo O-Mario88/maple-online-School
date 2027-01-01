@@ -60,7 +60,7 @@ describe('Maple Command’s Corporate Expenses on the design’s own page', () =
   it('draws the design’s page, frame and all, on Maple’s figures', async () => {
     await draw();
     expect(screen.getByText('Grace Admin')).toBeTruthy();
-    expect(screen.getByText('GA')).toBeTruthy();
+    expect(screen.getByText('GA', { includeHiddenElements: true })).toBeTruthy();
     for (const text of ['Corporate Expenses & Accounts Payable', 'UGX 2,846,320,000', 'UGX 534,280,000', 'UGX 3,200,000,000', '88.9%', 'Expense Trend', 'Expenses by Category (YTD)', 'Cloud & Infrastructure', 'AWS Cloud Hosting', 'Accounts Payable Summary', 'Recent Expenses (1,842)']) {
       expect(screen.getAllByText(text).length).toBeGreaterThan(0);
     }

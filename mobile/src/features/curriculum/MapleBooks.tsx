@@ -41,7 +41,7 @@ export function MapleBooks({ books, onOpen }: MapleBooksProps) {
 const styles = StyleSheet.create({
   books: { gap: 4, paddingTop: 8, borderTopWidth: 1, borderTopColor: FORM.line },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, paddingVertical: 4 },
-  text: { flexGrow: 1, flexShrink: 1, flexBasis: 200, gap: 2 },
+  text: { flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 200, gap: 2 },
   title: { ...TypeScale.button, color: FORM.ink },
   kind: { ...TypeScale.meta, color: FORM.body },
 });

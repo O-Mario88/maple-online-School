@@ -25,6 +25,7 @@ import {
   span,
   SUBJECT_TONE,
   substituteFromApi,
+  substitutesNote,
   termParts,
   thisMonday,
   unscheduledFromApi,
@@ -117,6 +118,7 @@ function Timetable({ school }: { school: SchoolRef }) {
       },
       week: [weekName(p.week.start, today), (n) => go({ week: shiftWeek(today, WEEK_NAMES[n] ?? 0) }), Object.keys(WEEK_NAMES)],
       picked: [picked, setPicked],
+      substitutesNote: substitutesNote({ picked: pickedId !== null, loading: subs.isPending, error: subs.error, found: subs.data?.length ?? 0 }),
       prevWeek: () => go({ week: shiftWeek(p.week.start, -1) }),
       nextWeek: () => go({ week: shiftWeek(p.week.start, 1) }),
       remove: (at) => {
@@ -170,7 +172,7 @@ function Timetable({ school }: { school: SchoolRef }) {
     };
     const a: Admin = { me: person, timetable, years, terms: live.choices.term[2], campuses: [CAMPUS], SUBJECT_TONE };
     return { a, live };
-  }, [p, grid, subs.data, picked, pickedId, pickedDate, act, person]);
+  }, [p, grid, subs.data, subs.error, subs.isPending, picked, pickedId, pickedDate, act, person]);
 
   if (view && p?.class) {
     const Page = wide ? TimetableDesk : TimetablePhone;

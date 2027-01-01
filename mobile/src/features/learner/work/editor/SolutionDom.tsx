@@ -12,6 +12,13 @@ export interface SolutionDomProps extends Omit<SolutionPageProps, 'onChange' | '
   readonly dom?: DOMProps;
 }
 
+/** The web view's page has no height of its own, so what fills it is measured from the web view. */
+const WEB_VIEW = { height: '100vh' };
+
 export default function SolutionDom({ dom: _dom, onChange, onFull, ...page }: SolutionDomProps) {
-  return <SolutionPage {...page} onChange={(solution, answer) => void onChange(solution, answer)} onFull={() => void onFull()} />;
+  return (
+    <div style={page.fills ? WEB_VIEW : undefined}>
+      <SolutionPage {...page} onChange={(solution, answer) => void onChange(solution, answer)} onFull={() => void onFull()} />
+    </div>
+  );
 }

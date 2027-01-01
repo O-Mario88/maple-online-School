@@ -746,7 +746,7 @@ function StorefrontBoard({ initial, busy, onSave }: BoardProps) {
                     <Image decorative source={initial.avatar} style={styles.previewAvatar} contentFit="cover" />
                   ) : (
                     <View style={styles.previewAvatarBlank}>
-                      <Text style={[TypeScale.label, { color: Maple.white }]}>{initialsOf(displayName)}</Text>
+                      <Text aria-hidden style={[TypeScale.label, { color: Maple.white }]}>{initialsOf(displayName)}</Text>
                     </View>
                   )}
                   <View style={styles.flexOne}>

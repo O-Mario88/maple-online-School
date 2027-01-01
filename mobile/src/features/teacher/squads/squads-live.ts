@@ -317,7 +317,7 @@ export function sessionBody(s: NewSession, anyway: boolean) {
 /** The squad whose study session comes first, or is running now. */
 export function nextOf(squads: readonly ApiSquad[]): { readonly squad: number; readonly next: NonNullable<ApiSquad['next_session']> } | null {
   const planned = squads.flatMap((q) => (q.next_session ? [{ squad: q.id, next: q.next_session }] : []));
-  return planned.toSorted((a, b) => a.next.starts_at.localeCompare(b.next.starts_at))[0] ?? null;
+  return [...planned].sort((a, b) => a.next.starts_at.localeCompare(b.next.starts_at))[0] ?? null;
 }
 
 const upcomingOf = (squads: readonly ApiSquad[], now: Date): SquadsView['upcoming'] => {

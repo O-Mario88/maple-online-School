@@ -12,7 +12,7 @@ export function SolutionEditor({ onChange, onFull, ...page }: SolutionPageProps)
     <View style={page.full ? styles.full : inside ? styles.typing : undefined}>
       <SolutionDom
         {...page}
-        full={inside}
+        fills={inside}
         onChange={async (solution, answer) => onChange(solution, answer)}
         onFull={async () => onFull()}
         // On iOS, react-native-webview, as in PdfPages.tsx.

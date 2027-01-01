@@ -110,6 +110,17 @@ describe('Maple Command’s Trust & Safety on the design’s own page', () => {
     expect(screen.queryByRole('button', { name: 'Escalate' })).toBeNull();
   });
 
+  it('approves a post that only waits for approval, and dismisses the report on a reported one', async () => {
+    const waiting = { ...TRUST_HUB_API, cases: TRUST_HUB_API.cases.map((c) => (c.post_id == null ? c : { ...c, status: 'Open' as const, signal: 'Waiting for approval' })) };
+    mockQuery = { data: waiting, isError: false };
+    await draw();
+    await tab(/^Reported Content/);
+    expect(screen.queryByRole('button', { name: 'Dismiss Report' })).toBeNull();
+    await press('Approve Post');
+    await settle();
+    expect(mockActions.decideCase).toHaveBeenCalledWith(expect.objectContaining({ id: 'NP-77' }), 'dismiss', undefined);
+  });
+
   it('shows a closed case’s reason and its audit trail', async () => {
     await draw();
     await tab(/^Appeals/);

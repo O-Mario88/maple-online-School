@@ -35,6 +35,11 @@ export function PageScroll(props: PageScrollProps) {
   return Platform.OS === 'ios' && !props.horizontal ? <IosScroll {...props} /> : <Scroll {...props} />;
 }
 
+/** A page's scroll that never ends with the site footer, for a page with a chat in it: the message box stays in sight. */
+export function TypingScroll(props: PageScrollProps) {
+  return Platform.OS === 'ios' ? <IosScroll {...props} /> : <ScrollView keyboardShouldPersistTaps="handled" {...props} />;
+}
+
 /** The page on an iPhone: it keeps the box being typed in above the keyboard. */
 function IosScroll({ ref, onScroll, onContentSizeChange, onFocus, ...props }: PageScrollProps) {
   const { take, scrolled, look } = useTypingInView();
@@ -76,7 +81,7 @@ function Scroll({ children, contentContainerStyle, landmark = true, ...props }: 
   const role = main && landmark ? { role: 'main' as const, nativeID: MAIN_ID } : {};
   if (!main || !hasSiteFooter(path)) {
     const scroll = (
-      <ScrollView {...props} contentContainerStyle={contentContainerStyle} {...role}>
+      <ScrollView keyboardShouldPersistTaps="handled" {...props} contentContainerStyle={contentContainerStyle} {...role}>
         {children}
       </ScrollView>
     );
@@ -86,7 +91,7 @@ function Scroll({ children, contentContainerStyle, landmark = true, ...props }: 
   // The page's own content style moves onto an inner box, so the footer runs the full width beneath it.
   return (
     <InPage.Provider value>
-      <ScrollView {...props} contentContainerStyle={styles.grow}>
+      <ScrollView keyboardShouldPersistTaps="handled" {...props} contentContainerStyle={styles.grow}>
         <View {...role} style={[styles.grow, contentContainerStyle]}>
           {children}
         </View>

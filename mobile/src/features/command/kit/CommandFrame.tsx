@@ -93,7 +93,7 @@ function SideGroup({ g, active, sub }: { g: NavGroup; active: string; sub?: stri
                 accessibilityRole="menuitem"
                 accessibilityState={{ selected: here }}
                 aria-current={here ? 'page' : undefined}>
-                <Text style={styles.bullet}>•</Text>
+                <Text aria-hidden style={styles.bullet}>•</Text>
                 <Text style={[styles.childText, here && styles.itemTextOn]} numberOfLines={1}>
                   {c.label}
                 </Text>
@@ -197,7 +197,7 @@ function CmdMeChip({ me }: { me: CmdMe }) {
         <Image decorative source={me.avatar} style={styles.meAvatar} contentFit="cover" />
       ) : (
         <View style={[styles.meAvatar, styles.meInitials]}>
-          <Text style={styles.meInitialsText}>{initialsOf(me.name)}</Text>
+          <Text aria-hidden style={styles.meInitialsText}>{initialsOf(me.name)}</Text>
         </View>
       )}
       <View>

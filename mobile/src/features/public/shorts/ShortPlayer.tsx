@@ -129,7 +129,7 @@ export function ShortPlayer({ clip, courseSlug, live, onClose }: PlayerProps) {
       <Text style={styles.desc}>{clip.desc}</Text>
       <View style={styles.teacherRow}>
         <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{clip.teacher.replace(/^(Mr|Ms|Mrs|Dr)\.\s*/, '').slice(0, 1)}</Text>
+          <Text aria-hidden style={styles.avatarText}>{clip.teacher.replace(/^(Mr|Ms|Mrs|Dr)\.\s*/, '').slice(0, 1)}</Text>
         </View>
         <View style={styles.flex}>
           <Text style={styles.teacherName}>{`${clip.teacher} ✓`}</Text>

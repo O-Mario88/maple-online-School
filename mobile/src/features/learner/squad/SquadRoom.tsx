@@ -4,6 +4,7 @@ import { pageContentWidth } from '@/lib/layout';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { TypingScroll } from '@/components/shell/PageScroll';
 import { useContentWidth, useShell } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
 
@@ -127,7 +128,7 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
   if (!wide)
     return (
       <View style={styles.phoneRoot}>
-        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
+        <TypingScroll automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
           <Hero room={room} s={s} phone />
           <Tabs s={s} phone />
           {invited(true)}
@@ -138,7 +139,7 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
               <Icon name="chevronRight" size={14} color={Maple.blue} />
             </Pressable>
           )}
-        </ScrollView>
+        </TypingScroll>
         <Toast text={s.toastText} />
         {leaving}
       </View>

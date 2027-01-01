@@ -72,7 +72,9 @@ export function useSubstitutes(school: number, lesson: number | null, date: stri
       const { data, error } = await api.GET('/api/v1/schools/{school}/timetable/lessons/{id}/substitutes/', {
         params: { path: { school, id: lesson ?? 0 }, query: { date } },
       });
-      if (error || !data) throw new Error('Could not find teachers free then.');
+      // A refusal says why (the lesson has already been), so the page can.
+      if (error) throw new Error(detailOf(error));
+      if (!data) throw new Error('Could not find teachers free then.');
       return data.substitutes;
     },
   });

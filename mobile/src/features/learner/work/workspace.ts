@@ -108,6 +108,9 @@ export function missingFrom(typed: Typed, uploads: readonly WorkUpload[], vivaRe
   return [...(work ? [] : (['work'] as const)), ...(vivaRequired && !has('voice') ? (['viva'] as const) : [])];
 }
 
+/** Why nothing more can be handed in; said beside a greyed Submit assignment. */
+export const CLOSED = 'This assignment has closed, so work can no longer be submitted.';
+
 export function missingText(missing: readonly Missing[]): string {
   if (missing.length === 2) return 'Add your work and record your viva, then submit.';
   return missing[0] === 'work' ? 'Type your solution, scan your pages or upload a file, then submit.' : 'Record your viva, then submit.';

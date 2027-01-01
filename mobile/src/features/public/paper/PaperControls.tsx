@@ -97,7 +97,7 @@ export function QuestionNumbers({ paper, onLocked, wide }: { paper: Paper; onLoc
       </ScrollView>
       {wide ? (
         <View style={s.clockRow}>
-          <View style={s.timer} accessibilityLabel={`Time on this paper: ${clockOf(seconds)}`}>
+          <View style={s.timer} accessible accessibilityLabel={`Time on this paper: ${clockOf(seconds)}`}>
             <Icon name="clock" size={IconSize.inline + 2} color={Maple.navy} />
             <Text style={s.timerText}>{longClock(seconds)}</Text>
           </View>

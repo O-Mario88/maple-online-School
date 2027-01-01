@@ -11,6 +11,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Button, ErrorText, Loading, Screen, Tap, Type, useShell } from '@/components/ui';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { levelLabel } from '@/features/learner/subjects/subject-library';
 import { sumMeasures } from '@/lib/curriculum/progress';
@@ -49,6 +50,7 @@ export function LearnerProgressScreen() {
   const { wide } = useShell();
   const params = useLocalSearchParams<{ view?: string; subject?: string }>();
   const view = viewOf(one(params.view));
+  const [strip, placed] = useOpenTabInView(view);
   const subjectParam = one(params.subject);
   const subject = subjectParam && KEY.test(subjectParam) ? subjectParam : null;
   const progress = useLearnerProgress();
@@ -125,6 +127,7 @@ export function LearnerProgressScreen() {
       {/* Named by their words and count (WCAG 2.5.3), so no separate label. */}
       <View style={st.tabBar}>
         <ScrollView
+          ref={strip}
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={st.tabList}
@@ -133,25 +136,26 @@ export function LearnerProgressScreen() {
             const active = view === t.value;
             const count = badgeCount(t.value);
             return (
-              <Tap
-                key={t.value}
-                role="tab"
-                selected={active}
-                onPress={() => show(t.value)}
-                style={[st.tab, active && st.tabActive]}
-                hoverStyle={active ? undefined : st.hoverSoft}>
-                <Icon name={t.icon} size={IconSize.inline} color={active ? Maple.white : Maple.secondary} />
-                <Type role="label" tone={active ? 'onDark' : 'default'}>
-                  {t.label}
-                </Type>
-                {count ? (
-                  <View style={[st.countPill, active && st.countPillOn]}>
-                    <Type role="meta" tone={active ? 'onDark' : 'default'}>
-                      {count}
-                    </Type>
-                  </View>
-                ) : null}
-              </Tap>
+              <View key={t.value} onLayout={placed(t.value)}>
+                <Tap
+                  role="tab"
+                  selected={active}
+                  onPress={() => show(t.value)}
+                  style={[st.tab, active && st.tabActive]}
+                  hoverStyle={active ? undefined : st.hoverSoft}>
+                  <Icon name={t.icon} size={IconSize.inline} color={active ? Maple.white : Maple.secondary} />
+                  <Type role="label" tone={active ? 'onDark' : 'default'}>
+                    {t.label}
+                  </Type>
+                  {count ? (
+                    <View style={[st.countPill, active && st.countPillOn]}>
+                      <Type role="meta" tone={active ? 'onDark' : 'default'}>
+                        {count}
+                      </Type>
+                    </View>
+                  ) : null}
+                </Tap>
+              </View>
             );
           })}
         </ScrollView>
