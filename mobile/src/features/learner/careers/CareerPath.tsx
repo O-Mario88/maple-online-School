@@ -16,7 +16,7 @@ import { useLiveCompass } from './live-compass';
 import { sourceHref } from './plan-steps';
 import { StepSheet } from './PlanStepsSheet';
 import { withPreferences } from './profile';
-import { addAction, type CareerAction, seedSaves, type StepSource, toggleAction, useCareerSaves } from './saved';
+import { addAction, type CareerAction, isStep, seedSaves, type StepSource, toggleAction, useCareerSaves } from './saved';
 import { type CC, type CompassKeeper, useKeep } from './useCompass';
 import { Maple } from '@/constants/maple';
 
@@ -25,7 +25,7 @@ import { Maple } from '@/constants/maple';
  * for. The same words for another program are another step; the same step again is not added twice.
  */
 export function addCareerStep(existing: readonly Pick<CareerAction, 'text' | 'source'>[], text: string, due: string, source?: StepSource): void {
-  if (existing.some((a) => a.text === text && a.source?.kind === source?.kind && a.source?.id === source?.id)) return toast('Already in My Plan');
+  if (existing.some((a) => isStep(a, text, source))) return toast('Already in My Plan');
   addAction({ id: `a-${Date.now()}`, text, due, done: false, ...(source ? { source } : {}) });
   toast('Added to your career path in My Plan');
 }

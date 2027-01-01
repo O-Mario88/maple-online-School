@@ -21,7 +21,13 @@ export interface CareerAction {
 export interface StepSource {
   kind: 'career' | 'program' | 'scholarship' | 'event';
   id: string;
+  /** The words the step was added with, once the learner has changed them. */
+  step?: string;
 }
+
+/** Whether `a` is the step that says `text` for that source, even when the learner has since reworded it. */
+export const isStep = (a: Pick<CareerAction, 'text' | 'source'>, text: string, source?: StepSource): boolean =>
+  (a.source?.step ?? a.text) === text && a.source?.kind === source?.kind && a.source?.id === source?.id;
 
 export interface Saves {
   careers: readonly string[];
@@ -141,13 +147,16 @@ export function addAction(a: CareerAction): void {
 /** Adds the steps the learner chose, leaving out any already there for the same thing. Returns how many are in the plan now. */
 export function addCareerSteps(steps: readonly Omit<CareerAction, 'id' | 'done'>[]): number {
   for (const x of steps) {
-    const there = snapshot().actions.some((a) => a.text === x.text && a.source?.kind === x.source?.kind && a.source?.id === x.source?.id);
+    const there = snapshot().actions.some((a) => isStep(a, x.text, x.source));
     if (!there) addAction({ ...x, id: `a-${Date.now()}`, done: false });
   }
   return steps.length;
 }
 
-export const changeAction = (id: string, next: Pick<CareerAction, 'text' | 'due'>) => set({ ...snapshot(), actions: snapshot().actions.map((a) => (a.id === id ? { ...a, ...next } : a)) });
+export const changeAction = (id: string, next: Pick<CareerAction, 'text' | 'due'>) => set({ ...snapshot(), actions: snapshot().actions.map((a) => (a.id === id ? changed(a, next) : a)) });
+/** The step as changed; one from Career Compass keeps the words it was added with, so it is not offered again. */
+const changed = (a: CareerAction, next: Pick<CareerAction, 'text' | 'due'>): CareerAction =>
+  a.source && next.text !== a.text ? { ...a, ...next, source: { ...a.source, step: a.source.step ?? a.text } } : { ...a, ...next };
 export const removeAction = (id: string) => set({ ...snapshot(), actions: snapshot().actions.filter((a) => a.id !== id) });
 
 export function useCareerSaves(): Saves {

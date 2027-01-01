@@ -86,11 +86,19 @@ func mergeActions(stored, base, mine []Action) []Action {
 		}
 		// The same step for the same program or event, added on two devices, is one step.
 		if slices.ContainsFunc(out, func(o Action) bool {
-			return o.Source != nil && a.Source != nil && *o.Source == *a.Source && o.Text == a.Text
+			return o.Source != nil && a.Source != nil && o.Source.Kind == a.Source.Kind && o.Source.ID == a.Source.ID && addedAs(o) == addedAs(a)
 		}) {
 			continue
 		}
 		out = append(out, a)
 	}
 	return out
+}
+
+// addedAs is the words a step was added with, whatever the learner has made of them since.
+func addedAs(a Action) string {
+	if a.Source != nil && a.Source.Step != "" {
+		return a.Source.Step
+	}
+	return a.Text
 }

@@ -19,6 +19,11 @@ test('a step already in My Plan is marked, and the same words for another progra
   expect(planned('north')).toEqual([false, false, false]);
 });
 
+test('a step the learner has reworded is still that step, and is not offered again', () => {
+  const reworded = { id: 'a1', text: 'Send the form with Mum', due: '2027-03-31', done: false, source: { kind: 'program' as const, id: 'lake', step: 'Apply: Bachelor of Nursing' } };
+  expect(applicationSteps(program, [reworded], TODAY).map((s) => s.planned)).toEqual([false, false, true]);
+});
+
 test('a step leads back to where it came from', () => {
   expect(sourceHref({ kind: 'program', id: 'lake' })).toBe('/learn/careers?tab=applications');
   expect(sourceHref({ kind: 'career', id: 'nurse' })).toBe('/learn/careers?tab=explorer');

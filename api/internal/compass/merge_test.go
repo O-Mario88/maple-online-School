@@ -62,6 +62,11 @@ func TestTheSameStepAddedOnTwoDevicesIsOne(t *testing.T) {
 	stored := Mine{Actions: []Action{step("a1", "Apply: Medicine", false, lake), step("a2", "Visit", false)}}
 	got := merge(stored, Mine{}, Mine{Actions: []Action{step("b1", "Apply: Medicine", false, lake), step("b2", "Apply: Medicine", false, north), step("b3", "Visit", false)}})
 	ids := ids(got.Actions, func(a Action) string { return a.ID })
+	// A step the learner has reworded is still the step it was added as.
+	reworded := Mine{Actions: []Action{step("a1", "Send the form", false, Source{Kind: "program", ID: "lake", Step: "Apply: Medicine"})}}
+	if again := merge(reworded, Mine{}, Mine{Actions: []Action{step("b1", "Apply: Medicine", false, lake)}}); len(again.Actions) != 1 {
+		t.Fatalf("a reworded step was added again: %+v", again.Actions)
+	}
 	// The same words for another program, or in the learner's own steps, are not the same step.
 	if want := []string{"a1", "a2", "b2", "b3"}; !reflect.DeepEqual(ids, want) {
 		t.Fatalf("got %v, want %v", ids, want)

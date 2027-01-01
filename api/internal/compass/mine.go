@@ -48,6 +48,8 @@ type Action struct {
 type Source struct {
 	Kind string `json:"kind"`
 	ID   string `json:"id"`
+	// Step is the words the step was added with, once the learner has changed them: it is still the same step.
+	Step string `json:"step,omitempty"`
 }
 
 // SourceKinds are what a career step can come from.
@@ -133,6 +135,8 @@ func checkActions(actions []Action) string {
 			return "Each step needs 1 to 200 letters."
 		case a.Source != nil && (!slices.Contains(SourceKinds, a.Source.Kind) || a.Source.ID == "" || utf8.RuneCountInString(a.Source.ID) > maxSourceID):
 			return "A step comes from a career, a program, a scholarship or an event."
+		case a.Source != nil && utf8.RuneCountInString(a.Source.Step) > maxStepText:
+			return "Each step needs 1 to 200 letters."
 		}
 		if _, err := time.Parse(dateLayout, a.Due); err != nil {
 			return "Each step needs a day to do it by (YYYY-MM-DD)."

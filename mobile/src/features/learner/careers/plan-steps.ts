@@ -2,7 +2,7 @@
  * The steps to apply to a saved program, before the learner puts any of them in My Plan: what each says, and the day it
  * starts out with. Maple never picks a day once the program's own deadline has passed; the learner does.
  */
-import type { CareerAction, StepSource } from './saved';
+import { type CareerAction, isStep, type StepSource } from './saved';
 
 const DAY_MS = 86_400_000;
 /** How long before the deadline each step is best done by. */
@@ -29,7 +29,7 @@ export function applicationSteps(program: { id: string; title: string; deadline:
     const day = daysBefore(program.deadline, days);
     return day < today ? today : day;
   };
-  const planned = (text: string) => actions.some((a) => a.text === text && a.source?.kind === 'program' && a.source.id === program.id);
+  const planned = (text: string) => actions.some((a) => isStep(a, text, { kind: 'program', id: program.id }));
   const step = (key: StepDraft['key'], label: string, words: string, days: number): StepDraft => {
     const text = `${words}: ${program.title}`;
     return { key, label, text, due: by(days), planned: planned(text) };

@@ -75153,6 +75153,8 @@ export interface components {
                     /** @enum {string} */
                     kind: "career" | "program" | "scholarship" | "event";
                     id: string;
+                    /** @description The words the step was added with, once the learner has changed them */
+                    step?: string;
                 };
             }[];
             registrations: {
