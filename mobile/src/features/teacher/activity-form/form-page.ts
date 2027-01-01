@@ -458,7 +458,7 @@ function criterionProblems(d: Draft): string[] {
   const written = d.criteria;
   if (written.length === 0) return ['Add at least one criterion.'];
   // The Go API refuses it too: marks tied to no outcome count towards nothing.
-  const untied = d.outcomes.length > 0 && written.every((c) => !c.outcome) ? [`Say which learning outcome “${written[0].name.trim() || 'Criterion 1'}” assesses.`] : [];
+  const untied = d.outcomes.length > 0 && written.every((c) => !c.outcome) ? [`At least one criterion must say which learning outcome it assesses, for example “${written[0].name.trim() || 'Criterion 1'}”.`] : [];
   const out = written.flatMap((c, i) => {
     const name = c.name.trim() || `Criterion ${i + 1}`;
     return [
