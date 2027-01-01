@@ -13,14 +13,17 @@ import { careerStages, matchCareers, subjectFit } from './careers';
 import { Btn, cs, FitPill, BRAND_SOFT, Panel, BRAND_BLUE, shortDate } from './CareerParts';
 import { useLiveCompass } from './live-compass';
 import { withPreferences } from './profile';
-import { addAction, seedSaves, toggleAction, useCareerSaves } from './saved';
+import { addAction, type CareerAction, seedSaves, type StepSource, toggleAction, useCareerSaves } from './saved';
 import { type CC, type CompassKeeper, useKeep } from './useCompass';
 import { Maple } from '@/constants/maple';
 
-/** Adds a step to the learner's career path (shared by My Plan, Career Compass, events and counseling). */
-export function addCareerStep(existing: readonly { text: string }[], text: string, due: string): void {
-  if (existing.some((a) => a.text === text)) return toast('Already in My Plan');
-  addAction({ id: `a-${Date.now()}`, text, due, done: false });
+/**
+ * Adds a step to the learner's career path (shared by My Plan, Career Compass, events and counseling), with what it is
+ * for. The same words for another program are another step; the same step again is not added twice.
+ */
+export function addCareerStep(existing: readonly Pick<CareerAction, 'text' | 'source'>[], text: string, due: string, source?: StepSource): void {
+  if (existing.some((a) => a.text === text && a.source?.kind === source?.kind && a.source?.id === source?.id)) return toast('Already in My Plan');
+  addAction({ id: `a-${Date.now()}`, text, due, done: false, ...(source ? { source } : {}) });
   toast('Added to your career path in My Plan');
 }
 
@@ -99,7 +102,7 @@ export function CareerPath({ cc, phone, keeper }: { cc: CC; phone: boolean; keep
         )}
         <View style={s.chips}>
           {programs.slice(0, 2).map((p) => (
-            <Btn key={p.id} small ghost icon="plus" label={`Check entry for the ${p.award === 'Bachelor' ? 'degree' : p.award.toLowerCase()}`} onPress={() => addCareerStep(saves.actions, `Check entry requirements: ${p.title}`, p.deadline)} />
+            <Btn key={p.id} small ghost icon="plus" label={`Check entry for the ${p.award === 'Bachelor' ? 'degree' : p.award.toLowerCase()}`} onPress={() => addCareerStep(saves.actions, `Check entry requirements: ${p.title}`, p.deadline, { kind: 'program', id: p.id })} />
           ))}
         </View>
       </Panel>

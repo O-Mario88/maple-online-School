@@ -151,7 +151,11 @@ func TestALearnerSavesTheirCareerCompass(t *testing.T) {
 	mine["saved_scholarships"] = []string{"health-futures"}
 	mine["scholarship_plans"] = []string{"health-futures"}
 	mine["viewed"] = []string{"nurse", "doctor"}
-	mine["actions"] = []any{map[string]any{"id": "a1", "text": "Visit a health centre", "due": "2026-12-20", "done": false}}
+	// Two programs can share a title, so what each step is for tells them apart.
+	apply := func(id, program string) map[string]any {
+		return map[string]any{"id": id, "text": "Apply: Bachelor of Medicine", "due": "2027-02-28", "done": false, "source": map[string]any{"kind": "program", "id": program}}
+	}
+	mine["actions"] = []any{map[string]any{"id": "a1", "text": "Visit a health centre", "due": "2026-12-20", "done": false}, apply("a2", "north-medicine"), apply("a3", "lake-medicine")}
 	mine["registrations"] = map[string]any{"e1": "registered", "e2": "interested"}
 
 	code, saved := w.Call(learner, http.MethodPut, "/api/v1/learner/careers/mine/", mine)
@@ -163,9 +167,16 @@ func TestALearnerSavesTheirCareerCompass(t *testing.T) {
 	if back["saved_careers"].([]any)[0] != "nurse" || back["registrations"].(map[string]any)["e1"] != "registered" {
 		t.Errorf("what was saved is read back: %v", back)
 	}
-	if a := back["actions"].([]any)[0].(map[string]any); a["text"] != "Visit a health centre" || a["due"] != "2026-12-20" || a["done"] != false {
+	if a := back["actions"].([]any)[0].(map[string]any); a["text"] != "Visit a health centre" || a["due"] != "2026-12-20" || a["done"] != false || a["source"] != nil {
 		t.Errorf("the learner's own step: %v", a)
 	}
+	for i, program := range []string{"north-medicine", "lake-medicine"} {
+		from, ok := back["actions"].([]any)[i+1].(map[string]any)["source"].(map[string]any)
+		if !ok || from["kind"] != "program" || from["id"] != program {
+			t.Fatalf("step %d is for %v, want program %s", i+2, from, program)
+		}
+	}
+
 	if back["preferences"].(map[string]any)["real-world"] != float64(3) {
 		t.Errorf("the agree/disagree answers: %v", back["preferences"])
 	}
@@ -212,6 +223,12 @@ func TestCareerCompassRefusesWhatIsntInIt(t *testing.T) {
 			step := map[string]any{"id": "a1", "text": "Visit", "due": "2026-12-20", "done": false}
 			m["actions"] = []any{step, step}
 		},
+		"a step for something Maple doesn't have": func(m map[string]any) {
+			m["actions"] = []any{map[string]any{"id": "a1", "text": "Visit", "due": "2026-12-20", "done": false, "source": map[string]any{"kind": "planet", "id": "mars"}}}
+		},
+		"a step for nothing named": func(m map[string]any) {
+			m["actions"] = []any{map[string]any{"id": "a1", "text": "Visit", "due": "2026-12-20", "done": false, "source": map[string]any{"kind": "program", "id": ""}}}
+		},
 	}
 	for name, spoil := range cases {
 		m := emptyMine()
@@ -222,5 +239,42 @@ func TestCareerCompassRefusesWhatIsntInIt(t *testing.T) {
 	}
 	if code, _ := w.Call(learner, http.MethodPut, "/api/v1/learner/careers/mine/", emptyMine()); code != http.StatusOK {
 		t.Errorf("an empty Career Compass is fine: %d", code)
+	}
+}
+
+// A phone left open since the morning sends what it changed, so steps added since on a laptop stay.
+func TestTwoDevicesKeepEachOthersCareerSteps(t *testing.T) {
+	w := compassWorld(t)
+	writeDirectory(t, w)
+	learner := w.Person("student", "", 0)
+	save := func(body map[string]any) map[string]any {
+		t.Helper()
+		code, got := w.Call(learner, http.MethodPut, "/api/v1/learner/careers/mine/", body)
+		if code != http.StatusOK {
+			t.Fatalf("save: %d %v", code, got)
+		}
+		return got
+	}
+	step := func(id, text string, done bool) map[string]any {
+		return map[string]any{"id": id, "text": text, "due": "2027-02-01", "done": done}
+	}
+	with := func(base map[string]any, steps ...any) map[string]any {
+		m := emptyMine()
+		m["actions"] = steps
+		if base != nil {
+			m["base"] = base
+		}
+		return m
+	}
+	morning := with(nil, step("a1", "Visit a clinic", false))
+	save(morning)
+	save(with(morning, step("a1", "Visit a clinic", false), step("a2", "Ask about fees", false)))
+	got := save(with(morning, step("a1", "Visit a clinic", true)))
+	steps := got["actions"].([]any)
+	if len(steps) != 2 || steps[0].(map[string]any)["done"] != true || steps[1].(map[string]any)["text"] != "Ask about fees" {
+		t.Fatalf("both changes are kept: %v", steps)
+	}
+	if _, told := got["base"]; told {
+		t.Error("the answer is what was saved, not what was sent")
 	}
 }

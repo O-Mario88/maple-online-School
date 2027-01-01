@@ -52,7 +52,7 @@ function useScholarshipsPage(x: Compass) {
   const planApp = (s: Scholarship) => {
     if (x.saves.scholarshipPlans.includes(s.id)) return setTab('applications');
     toggleScholarshipPlan(s.id);
-    x.plan(`Apply for the ${s.title}`, s.deadline);
+    x.plan(`Apply for the ${s.title}`, s.deadline, { kind: 'scholarship', id: s.id });
   };
   return { tab, setTab, f, set, clear: () => set(NO_SCHOLARSHIP_FILTERS), sort, setSort, pageInfo: paginate(shown, page, PAGE), setPage, counts: { all: all.length, forMe: mine.length, saved: base.saved.length, applications: base.applications.length }, levels: levelCounts(all, x.today), openSections, setOpenSections, planApp };
 }

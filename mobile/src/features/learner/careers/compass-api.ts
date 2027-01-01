@@ -10,6 +10,7 @@ import { latestSave } from '@/lib/api/latest-save';
 import type { components } from '@/lib/api/schema';
 import { toast } from '@/lib/toast';
 
+import { baseFor, compassKept } from './compass-sync';
 import { eventsAnswered } from './saved';
 
 type Compass = components['schemas']['CareerCompass'];
@@ -35,25 +36,31 @@ export function useCareerCompass(enabled = true) {
 }
 
 /**
- * Saves the learner's whole Career Compass after each change: one save at a time, the newest change
- * following, so a quick run of taps never loses one. A failed save says so.
+ * Saves the learner's Career Compass after each change: one save at a time, the newest change following, so a quick run
+ * of taps never loses one. Each goes with the copy it started from, so what another device did since stays. A failed
+ * save says so and stays on the page, to go with the next change.
  */
-export function useSaveCompass(): (mine: Mine) => void {
+export function useSaveCompass(owner: string | null): (mine: Mine) => void {
   const client = useQueryClient();
   return useMemo(
     () =>
       latestSave(
         async (body: Mine) => {
-          const { data, error } = await api.PUT('/api/v1/learner/careers/mine/', { body }).catch(() => ({ data: undefined, error: undefined }));
+          const from = owner ? baseFor(owner, body) : {};
+          if (!from) return;
+          const { data, error } = await api.PUT('/api/v1/learner/careers/mine/', { body: { ...body, ...from } }).catch(() => ({ data: undefined, error: undefined }));
           if (error || !data) {
             eventsAnswered(body.registrations, false);
             throw new Error(problem(error, SAVE_FAILED));
           }
           eventsAnswered(body.registrations, true);
+          if (owner) compassKept(owner, body);
+          // A read that began before this save would bring back what was there before it.
+          await client.cancelQueries({ queryKey: COMPASS_KEY });
           client.setQueryData<Compass>(COMPASS_KEY, (old) => (old ? { ...old, mine: data } : old));
         },
         (e) => toast(e instanceof Error ? e.message : SAVE_FAILED),
       ),
-    [client],
+    [client, owner],
   );
 }

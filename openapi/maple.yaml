@@ -7290,10 +7290,10 @@ paths:
       description: Replaces their answers, saves, steps and event sign-ups; every id must be in the directory.
       requestBody:
         required: true
-        content: { application/json: { schema: { $ref: "#/components/schemas/CompassMine" } } }
+        content: { application/json: { schema: { $ref: "#/components/schemas/CompassSave" } } }
       responses:
         "200":
-          description: What was saved
+          description: What is stored now, with what another device saved since
           content: { application/json: { schema: { $ref: "#/components/schemas/CompassMine" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -30263,9 +30263,25 @@ components:
               text: { type: string, minLength: 1, maxLength: 200 }
               due: { type: string, format: date }
               done: { type: boolean }
+              source:
+                type: object
+                description: What the step is for; absent for a step the learner wrote or one from before this was kept
+                required: [kind, id]
+                properties:
+                  kind: { type: string, enum: [career, program, scholarship, event] }
+                  id: { type: string, minLength: 1, maxLength: 100 }
         registrations:
           type: object
           additionalProperties: { type: string, enum: [registered, interested] }
+    CompassSave:
+      description: >-
+        The learner's Career Compass as a page holds it. With `base`, the copy the page started from, only what changed
+        from it is saved, so what the learner did on another device since is kept. Without it, this replaces what is stored.
+      allOf:
+        - $ref: "#/components/schemas/CompassMine"
+        - type: object
+          properties:
+            base: { $ref: "#/components/schemas/CompassMine" }
     ShortComment:
       type: object
       required: [id, author, body, at]

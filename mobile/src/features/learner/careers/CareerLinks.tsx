@@ -12,7 +12,8 @@ import type { Career } from '@/mock/career-compass';
 import { exploreFromStrengths, fieldList, programStatus, subjectLinks } from './careers';
 import { cs, BRAND_SOFT, BRAND_BLUE } from './CareerParts';
 import { CareerSheet } from './CareerSheets';
-import { addAction, seedSaves, toggleCareer, useCareerSaves } from './saved';
+import { addCareerStep } from './CareerPath';
+import { seedSaves, toggleCareer, useCareerSaves } from './saved';
 
 /**
  * The career layer inside ordinary learner pages: one data source and one career sheet, so the
@@ -38,7 +39,7 @@ function useCareerLayer() {
         onSave={() => toggleCareer(career.id)}
         onPlan={() => {
           if (!saves.careers.includes(career.id)) toggleCareer(career.id);
-          addAction({ id: `a-${career.id}-${Date.now()}`, text: `Explore the ${career.title} pathway`, due: today, done: false });
+          addCareerStep(saves.actions, `Explore the ${career.title} pathway`, today, { kind: 'career', id: career.id });
           setOpen(null);
           router.push((hasFeature('careerCompass') ? '/learn/plan?tab=career' : '/plans?need=premium') as Href);
         }}

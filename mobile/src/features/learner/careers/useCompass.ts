@@ -15,7 +15,7 @@ import { type CompassSection, isLiveSection } from '@/lib/careers/sections';
 import { addCareerStep } from './CareerPath';
 import { mineOf } from './compass-data';
 import type { CounsellingActions } from './counselling-api';
-import { seedCounseling, seedSaves, setCounseling, toggleAction, toggleCareer, toggleProgram, useCareerSaves, useCounseling, wasPutBack } from './saved';
+import { seedCounseling, seedSaves, setCounseling, type StepSource, toggleAction, toggleCareer, toggleProgram, useCareerSaves, useCounseling, wasPutBack } from './saved';
 
 export type CC = MockData['learner']['careerCompass'];
 
@@ -134,7 +134,7 @@ export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper) {
   );
 
   // Career steps live in My Plan's Career Path, not a separate roadmap.
-  const plan = (text: string, due: string) => addCareerStep(saves.actions, text, due);
+  const plan = (text: string, due: string, source: StepSource) => addCareerStep(saves.actions, text, due, source);
   const book = (slot: Slot, about: string = topic) => {
     if (served) return counseling.credits > 0 ? served.book(slot.id, about) : toast('You already have a session coming. You can book another after it.');
     const r = bookSession(counseling, slot, about);

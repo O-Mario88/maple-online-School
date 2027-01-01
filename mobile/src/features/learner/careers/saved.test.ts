@@ -70,4 +70,13 @@ describe('career steps', () => {
     expect(toast).toHaveBeenLastCalledWith('Already in My Plan');
     expect(savesNow().actions).toEqual([]);
   });
+
+  test('the same words for another program are another step', () => {
+    const lake = { kind: 'program', id: 'lake' } as const;
+    seedSaves(seed([]), 'learner-14');
+    addCareerStep(savesNow().actions, 'Apply: Medicine', '2027-01-02', lake);
+    addCareerStep(savesNow().actions, 'Apply: Medicine', '2027-01-02', lake);
+    addCareerStep(savesNow().actions, 'Apply: Medicine', '2027-01-02', { kind: 'program', id: 'north' });
+    expect(savesNow().actions.map((a) => a.source?.id)).toEqual(['lake', 'north']);
+  });
 });

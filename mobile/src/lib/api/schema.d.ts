@@ -20184,11 +20184,11 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["CompassMine"];
+                    "application/json": components["schemas"]["CompassSave"];
                 };
             };
             responses: {
-                /** @description What was saved */
+                /** @description What is stored now, with what another device saved since */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -75043,10 +75043,20 @@ export interface components {
                 /** Format: date */
                 due: string;
                 done: boolean;
+                /** @description What the step is for; absent for a step the learner wrote or one from before this was kept */
+                source?: {
+                    /** @enum {string} */
+                    kind: "career" | "program" | "scholarship" | "event";
+                    id: string;
+                };
             }[];
             registrations: {
                 [key: string]: "registered" | "interested";
             };
+        };
+        /** @description The learner's Career Compass as a page holds it. With `base`, the copy the page started from, only what changed from it is saved, so what the learner did on another device since is kept. Without it, this replaces what is stored. */
+        CompassSave: components["schemas"]["CompassMine"] & {
+            base?: components["schemas"]["CompassMine"];
         };
         ShortComment: {
             /** Format: int64 */

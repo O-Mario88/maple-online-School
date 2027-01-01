@@ -78,7 +78,7 @@ function Sheets({ x }: { x: Compass }) {
           onPlan={() => {
             if (!x.saves.careers.includes(c.id)) x.toggleCareer(c.id);
             x.setGoal(c.id);
-            x.plan(`Explore the ${c.title} pathway`, x.today);
+            x.plan(`Explore the ${c.title} pathway`, x.today, { kind: 'career', id: c.id });
             x.openCareer(null);
             x.openPlan();
           }}

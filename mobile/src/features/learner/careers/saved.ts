@@ -13,9 +13,17 @@ export interface CareerAction {
   text: string;
   due: string;
   done: boolean;
+  /** What the step is for; a step the learner wrote, or one from before this was kept, has none. */
+  source?: StepSource;
 }
 
-interface Saves {
+/** The career, program, scholarship or event a step came from: two programs can share a title. */
+export interface StepSource {
+  kind: 'career' | 'program' | 'scholarship' | 'event';
+  id: string;
+}
+
+export interface Saves {
   careers: readonly string[];
   programs: readonly string[];
   institutions: readonly string[];
@@ -58,6 +66,11 @@ export function seedSaves(s: Omit<Saves, Extras> & Partial<Pick<Saves, Extras>>,
   owner = from;
   unanswered = null;
   state = { ...EMPTY, ...s };
+}
+
+/** Takes the saves as the server has them now, with what another device added. */
+export function adoptSaves(next: Saves): void {
+  if (JSON.stringify(next) !== JSON.stringify(snapshot())) set(next);
 }
 
 /** The saves as they are now. */

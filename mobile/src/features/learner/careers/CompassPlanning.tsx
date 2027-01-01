@@ -42,7 +42,7 @@ export function ApplicationsTab({ x, phone }: { x: Compass; phone: boolean }) {
                     </View>
                   ))}
                   <View style={s.row}>
-                    <Btn small ghost icon="plus" label="Add steps to My Plan" onPress={() => x.plan(`Apply: ${p.title}`, p.deadline)} />
+                    <Btn small ghost icon="plus" label="Add steps to My Plan" onPress={() => x.plan(`Apply: ${p.title}`, p.deadline, { kind: 'program', id: p.id })} />
                     <Btn small ghost label="View program" onPress={() => x.openProgram(p.id)} />
                   </View>
                 </View>

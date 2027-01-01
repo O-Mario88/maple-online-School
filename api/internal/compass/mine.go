@@ -12,9 +12,12 @@ const (
 	maxList     = 100
 	maxActions  = 50
 	maxActionID = 40
+	maxSourceID = 100
 	maxStepText = 200
 	maxAgree    = 3
 	dateLayout  = "2006-01-02"
+
+	tooManySteps = "You have 50 career steps, the most Maple keeps. Remove one first."
 )
 
 // Statements are the interest activity's agree/disagree statements (0 disagree … 3 strongly agree).
@@ -36,7 +39,19 @@ type Action struct {
 	Text string `json:"text"`
 	Due  string `json:"due"`
 	Done bool   `json:"done"`
+	// Source is what the step is for; a step the learner wrote, or one from before sources were kept, has none.
+	Source *Source `json:"source,omitempty"`
 }
+
+// Source is the career, program, scholarship or event a step came from. It is kept as it was when that is later
+// withdrawn, so the learner's step stays.
+type Source struct {
+	Kind string `json:"kind"`
+	ID   string `json:"id"`
+}
+
+// SourceKinds are what a career step can come from.
+var SourceKinds = []string{"career", "program", "scholarship", "event"}
 
 // Mine is a learner's own Career Compass. Private to them: no institution sees who saved or
 // registered for anything.
@@ -106,7 +121,7 @@ func ids[T any](xs []T, id func(T) string) []string {
 
 func checkActions(actions []Action) string {
 	if len(actions) > maxActions {
-		return "Too many steps."
+		return tooManySteps
 	}
 	seen := map[string]bool{}
 	for _, a := range actions {
@@ -116,6 +131,8 @@ func checkActions(actions []Action) string {
 			return "Each step needs its own id."
 		case text == "" || utf8.RuneCountInString(text) > maxStepText:
 			return "Each step needs 1 to 200 letters."
+		case a.Source != nil && (!slices.Contains(SourceKinds, a.Source.Kind) || a.Source.ID == "" || utf8.RuneCountInString(a.Source.ID) > maxSourceID):
+			return "A step comes from a career, a program, a scholarship or an event."
 		}
 		if _, err := time.Parse(dateLayout, a.Due); err != nil {
 			return "Each step needs a day to do it by (YYYY-MM-DD)."
