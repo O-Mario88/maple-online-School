@@ -195,17 +195,23 @@ export function secondsNamed(t: string | string[] | undefined): number | undefin
   return typeof t === 'string' && /^\d+$/.test(t) ? Number(t) : undefined;
 }
 
+/** Where the learner goes on from: the place they stopped at, watching a finished lesson again included, or the start once they are at the end. */
+const goesOnFrom = (place: number, length: number) => (place >= length ? 0 : place);
+
 function playFrom(l: LearnerLesson, named?: number): LessonPlay {
-  if (l.recording) return { kind: 'recording', url: l.recording.url, seconds: l.recording.seconds, start: Math.min(named ?? (l.place.done ? 0 : l.place.seconds), l.recording.seconds) };
+  if (l.recording) {
+    const { url, seconds } = l.recording;
+    return { kind: 'recording', url, seconds, start: Math.min(named ?? goesOnFrom(l.place.seconds, seconds), seconds) };
+  }
   if (l.live) return { kind: 'live', sessionId: l.live.session, start: l.live.start };
   return { kind: 'none' };
 }
 
 /** The lesson's place in its class, or in the teacher's course named. */
-function inCourseFrom(c: LearnerLesson['in_course'], teacherCourse?: number): LessonInCourse {
+function inCourseFrom(c: LearnerLesson['in_course'], lesson: number, teacherCourse?: number): LessonInCourse {
   const step = (s: { id: number; title: string } | null): LessonStep | null =>
     s ? { title: s.title, href: { pathname: '/learn/lesson', params: { id: String(s.id), ...(teacherCourse === undefined ? {} : { course: String(teacherCourse) }) } } } : null;
-  const params = teacherCourse === undefined ? { id: String(c.class) } : { course: String(teacherCourse) };
+  const params = { ...(teacherCourse === undefined ? { id: String(c.class) } : { course: String(teacherCourse) }), lesson: String(lesson) };
   return { title: c.title, n: c.n, of: c.of, previous: step(c.previous), next: step(c.next), href: { pathname: '/learn/course', params } };
 }
 
@@ -261,7 +267,7 @@ export function lessonFromApi(l: LearnerLesson, actions?: LessonActions, startAt
     facts: factsOf(subject, topic, level, length, l.updated),
     progress: l.activities.map((a) => ({ label: ACTIVITIES[a.key], done: a.done })),
     next: nextFrom(l.next),
-    course: inCourseFrom(l.in_course, teacherCourse),
+    course: inCourseFrom(l.in_course, l.id, teacherCourse),
     chapters: l.chapters.map((c) => ({ at: stamp(c.at), text: c.title })),
     transcript: l.transcript.map((t) => ({ at: stamp(t.at), text: t.text })),
     prompts: l.prompts,

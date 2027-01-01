@@ -7,6 +7,7 @@ import { PortalScreen } from '@/components/shell/PortalScreen';
 import { ScreenBoundary } from '@/components/shell/ScreenBoundary';
 import { AccessProvider } from '@/lib/access/access-context';
 import { GuardianGate } from '@/lib/auth/guardian-gate';
+import { InFrontScreen } from '@/lib/media/in-front';
 import { DESIGN_DATA } from '@/lib/mock';
 import { navFor } from '@/lib/navigation';
 import { pageTitle } from '@/lib/page-title';
@@ -37,7 +38,9 @@ export default function SignedInLayout() {
                   const id = params?.id;
                   return (
                     <PortalScreen path={routePath(route.name, params)} courseId={typeof id === 'string' ? id : undefined}>
-                      <ScreenBoundary>{children}</ScreenBoundary>
+                      <InFrontScreen>
+                        <ScreenBoundary>{children}</ScreenBoundary>
+                      </InFrontScreen>
                     </PortalScreen>
                   );
                 }}

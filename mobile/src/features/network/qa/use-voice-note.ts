@@ -1,11 +1,12 @@
 /**
  * Recording a voice note for feedback with the device's microphone (expo-audio): asks for the microphone
- * the first time, and gives back the recording and how long it is.
+ * the first time, and gives back the recording and how long it is. It records only while its page is in front:
+ * leaving the page or the app pauses it, keeping what was said, and the person carries on or stops it on return.
  */
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
-
 import { useState } from 'react';
 
+import { usePlaySession } from '@/lib/media/playback';
 import { toast } from '@/lib/toast';
 
 export interface Recording {
@@ -19,6 +20,11 @@ export function useVoiceNote() {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const state = useAudioRecorderState(recorder, TICK_MS);
   const [paused, setPaused] = useState(false);
+  // Held like a player: one sound at a time, and only on the page in front.
+  const session = usePlaySession(() => {
+    recorder.pause();
+    setPaused(true);
+  });
 
   const start = async (): Promise<boolean> => {
     try {
@@ -29,7 +35,12 @@ export function useVoiceNote() {
       }
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
-      recorder.record();
+      session.begin(() => recorder.record());
+      // The page was left while the phone was asking.
+      if (!session.allowed()) {
+        await setAudioModeAsync({ allowsRecording: false });
+        return false;
+      }
       setPaused(false);
       return true;
     } catch {
@@ -40,6 +51,7 @@ export function useVoiceNote() {
 
   const stop = async (): Promise<Recording | null> => {
     const durationMs = state.durationMillis;
+    session.stop();
     setPaused(false);
     try {
       await recorder.stop();
@@ -51,15 +63,10 @@ export function useVoiceNote() {
     return recorder.uri ? { uri: recorder.uri, durationMs } : null;
   };
 
-  const pause = () => {
-    recorder.pause();
-    setPaused(true);
-  };
-
   const resume = () => {
-    recorder.record();
+    session.begin(() => recorder.record());
     setPaused(false);
   };
 
-  return { recording: state.isRecording || paused, paused, elapsedMs: state.durationMillis, start, stop, pause, resume };
+  return { recording: state.isRecording || paused, paused, elapsedMs: state.durationMillis, start, stop, pause: () => session.stop(), resume };
 }

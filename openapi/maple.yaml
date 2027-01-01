@@ -7423,6 +7423,13 @@ paths:
               properties:
                 seconds: { type: integer, minimum: 0 }
                 finished: { type: boolean, description: Whether they reached the end }
+                held_ms:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: >-
+                    How long the app held this place because it couldn't be sent, in milliseconds. A place the
+                    learner reached since, on another device, is kept instead.
       responses:
         "204": { description: Kept }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -9811,6 +9818,13 @@ paths:
               required: [seconds]
               properties:
                 seconds: { type: integer, format: int64, minimum: 0 }
+                held_ms:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: >-
+                    How long the app held this place because it couldn't be sent, in milliseconds. A place the
+                    learner reached since, on another device, is kept instead.
       responses:
         "204": { description: Kept }
         "400": { $ref: "#/components/responses/BadRequest" }

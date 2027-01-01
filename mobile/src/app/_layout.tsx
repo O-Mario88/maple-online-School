@@ -15,6 +15,7 @@ import { mapleQueryClient } from '@/lib/api/query-client';
 import { linkOpened, pageOnScreen, takeAfterSignIn } from '@/lib/auth/after-sign-in';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
 import { INTER_FAMILY } from '@/lib/fonts/inter';
+import { InFrontScreen } from '@/lib/media/in-front';
 import { useReportPresence } from '@/lib/presence';
 import { pageTitle } from '@/lib/page-title';
 import { drawsWhileRestoring, goesHomeOnSignIn, opensSignIn, sessionOf, signedOutLanding } from '@/lib/landing';
@@ -127,7 +128,7 @@ function RootNavigator() {
         <title>{pageTitle(path, null)}</title>
       </Head>
       <SkipLink />
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack screenOptions={{ headerShown: false }} screenLayout={({ children }) => <InFrontScreen>{children}</InFrontScreen>}>
         {/* Visitors browsing free get the app's pages too; each one shows them only what is free. */}
         <Stack.Protected guard={signedIn || guest}>
           <Stack.Screen name="(app)" />

@@ -1,5 +1,4 @@
 import { Image } from '@/components/picture';
-import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { type Href, router } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -7,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { clockOf } from '@/lib/classroom';
 import { formatMoney } from '@/lib/finance/fees';
+import { useSound } from '@/lib/media/use-sound';
 
 import { Brand, CARD_SHADOW } from '../palette';
 import { Maple } from '@/constants/maple';
@@ -131,16 +131,7 @@ function SampleVoiceNote({ v }: { v: Voice }) {
 }
 
 function RecordedVoiceNote({ v, audio }: { v: Voice; audio: string }) {
-  const player = useAudioPlayer(audio);
-  const status = useAudioPlayerStatus(player);
-  const toggle = () => {
-    if (status.playing) {
-      player.pause();
-      return;
-    }
-    if (status.didJustFinish || (status.duration > 0 && status.currentTime >= status.duration)) void player.seekTo(0);
-    player.play();
-  };
+  const { status, toggle } = useSound(audio);
   return <VoiceNote v={v} playing={status.playing} elapsed={Math.floor(status.currentTime)} onToggle={toggle} />;
 }
 

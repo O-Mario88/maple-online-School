@@ -151,6 +151,12 @@ export function fileMeta(contentType: string, bytes: number): string {
 }
 
 /** The course as the design draws it, with module open (1-based) shown; pictures are served from base. course is a teacher's published course. */
+/** The module (from 1) a lesson is in. */
+export function moduleOf(api: Api, lesson: number | undefined): number | undefined {
+  const i = lesson === undefined ? -1 : api.modules.findIndex((m) => m.lessons.some((l) => l.id === lesson));
+  return i < 0 ? undefined : i + 1;
+}
+
 export function courseFromApi(api: Api, base: string, open?: number, today: Date = new Date(), course?: number): ApiCourse {
   const pic = (url: string | null | undefined): Picture | null => (url ? { uri: `${base}${url}` } : null);
   const lessons = api.modules.flatMap((m) => m.lessons);

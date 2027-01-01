@@ -1,11 +1,11 @@
 /** The viva: the learner explains their work aloud, listens back, and records again until they are happy with it. */
-import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { useVoiceNote } from '@/features/network/qa/use-voice-note';
+import { useSound } from '@/lib/media/use-sound';
 
 import type { Workspace } from '../useWorkspace';
 import { card } from '../work-style';
@@ -25,20 +25,11 @@ export function VivaPlayer({ upload, s }: { upload: WorkUpload; s: Workspace }) 
 }
 
 function Player({ uri, seconds }: { uri: string; seconds: number }) {
-  const player = useAudioPlayer(uri);
-  const status = useAudioPlayerStatus(player);
+  const { status, toggle } = useSound(uri, seconds);
   const through = seconds > 0 ? Math.min(1, status.currentTime / seconds) : 0;
-  const press = () => {
-    if (status.playing) {
-      player.pause();
-      return;
-    }
-    if (status.didJustFinish || status.currentTime >= seconds) void player.seekTo(0);
-    player.play();
-  };
   return (
     <View style={styles.player}>
-      <Pressable style={styles.play} onPress={press} accessibilityRole="button" accessibilityLabel={status.playing ? 'Pause your recording' : 'Play your recording'}>
+      <Pressable style={styles.play} onPress={toggle} accessibilityRole="button" accessibilityLabel={status.playing ? 'Pause your recording' : 'Play your recording'}>
         <Icon name={status.playing ? 'pause' : 'playFill'} size={16} color={Maple.white} />
       </Pressable>
       <View style={styles.track}>

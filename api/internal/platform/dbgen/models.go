@@ -8588,6 +8588,7 @@ type TeacherCourseProgress struct {
 	NotesRead bool
 	OpenedAt  pgtype.Timestamptz
 	DoneAt    pgtype.Timestamptz
+	WatchedAt pgtype.Timestamptz
 }
 
 type TeacherCourseQuestion struct {

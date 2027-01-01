@@ -17,6 +17,7 @@ import { lengthSeconds } from '@/features/shared/VideoSheet';
 import type { IconName } from '@/lib/icons';
 import { lessonWhen } from '@/lib/lessons/lessons';
 import { useOpenLiveRoom } from '@/lib/lessons/queries';
+import { stopPlayback } from '@/lib/media/playback';
 import { toast } from '@/lib/toast';
 
 import type { ClassPanels } from './ClassQuestions';
@@ -49,10 +50,14 @@ async function shareLesson(title: string) {
   }
 }
 
-/** The course page the lesson is in, or, where it is in none, wherever the learner came from. */
+/**
+ * The course page the lesson is in (the one still open under it, or else in the lesson's place), or, where it is in
+ * none, wherever the learner came from. What is playing stops first.
+ */
 function goBack(course: LessonInCourse | undefined) {
+  stopPlayback();
   if (course) {
-    router.navigate(course.href);
+    router.dismissTo(course.href);
     return;
   }
   if (router.canGoBack()) router.back();

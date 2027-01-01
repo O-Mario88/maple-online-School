@@ -94,23 +94,29 @@ func (h *Handler) readNotes(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// watch keeps where the learner is in the lesson's video, and whether they reached its end.
+// watch keeps where the learner is in the lesson's video, and whether they reached its end. One sent late doesn't
+// replace a place they reached since, on another device.
 func (h *Handler) watch(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Seconds  int  `json:"seconds"`
-		Finished bool `json:"finished"`
+		Seconds  int   `json:"seconds"`
+		Finished bool  `json:"finished"`
+		HeldMs   int64 `json:"held_ms"`
 	}
 	if err := decode(r, &in); err != nil {
 		answer(w, "watch", err)
 		return
 	}
-	if in.Seconds < 0 || in.Seconds > maxWatched {
+	if in.Seconds < 0 || in.Seconds > maxWatched || in.HeldMs < 0 {
 		answer(w, "watch", invalid("Send where you are in the video, in seconds."))
 		return
 	}
 	kept(w, "watch", h.inLesson(r, func(tx pgx.Tx, lesson, learner int64) error {
-		if _, err := tx.Exec(r.Context(), `UPDATE teacher_course_progress SET seconds = $3, furthest = greatest(furthest, $3), finished = finished OR $4
-			WHERE learner_id = $1 AND lesson_id = $2`, learner, lesson, in.Seconds, in.Finished); err != nil {
+		if _, err := tx.Exec(r.Context(), `
+			UPDATE teacher_course_progress p SET
+			  seconds = CASE WHEN p.watched_at > sent.at THEN p.seconds ELSE $3 END,
+			  furthest = greatest(p.furthest, $3), finished = p.finished OR $4, watched_at = greatest(p.watched_at, sent.at)
+			FROM (SELECT now() - make_interval(secs => $5) AS at) sent
+			WHERE p.learner_id = $1 AND p.lesson_id = $2`, learner, lesson, in.Seconds, in.Finished, httpx.HeldSeconds(in.HeldMs)); err != nil {
 			return fmt.Errorf("keep the place: %w", err)
 		}
 		return nil

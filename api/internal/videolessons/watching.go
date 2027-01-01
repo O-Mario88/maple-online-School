@@ -18,9 +18,11 @@ const (
 	listDownloaded = "downloaded"
 )
 
-// placeIn is PUT …/{id}/progress/: where the learner is in the lesson, in seconds from the start.
+// placeIn is PUT …/{id}/progress/: where the learner is in the lesson, in seconds from the start, and how long the app
+// held it before it could be sent.
 type placeIn struct {
 	Seconds *int64 `json:"seconds"`
+	HeldMs  int64  `json:"held_ms"`
 }
 
 func serverError(w http.ResponseWriter, what string, err error) {
@@ -55,10 +57,11 @@ func (h *Handler) learnersLesson(w http.ResponseWriter, r *http.Request) (learne
 	return user.ID, lesson, seconds, true
 }
 
-// keepPlace keeps where the learner is in a lesson; reaching its end finishes it, for good.
+// keepPlace keeps where the learner is in a lesson; reaching its end finishes it, for good. One sent late doesn't replace
+// a place they reached since, on another device.
 func (h *Handler) keepPlace(w http.ResponseWriter, r *http.Request) {
 	var in placeIn
-	if err := httpx.DecodeJSON(r, &in); err != nil || in.Seconds == nil || *in.Seconds < 0 {
+	if err := httpx.DecodeJSON(r, &in); err != nil || in.Seconds == nil || *in.Seconds < 0 || in.HeldMs < 0 {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Say where you are in the lesson, in seconds from the start.")
 		return
 	}
@@ -68,10 +71,12 @@ func (h *Handler) keepPlace(w http.ResponseWriter, r *http.Request) {
 	}
 	at := min(*in.Seconds, length)
 	if _, err := h.pool.Exec(r.Context(), `
-		INSERT INTO lesson_watch_progress (user_id, lesson_id, seconds, completed, watched_at) VALUES ($1, $2, $3, $4, now())
-		ON CONFLICT (user_id, lesson_id) DO UPDATE SET seconds = EXCLUDED.seconds,
-		  completed = lesson_watch_progress.completed OR EXCLUDED.completed, watched_at = now()`,
-		learner, lesson, at, at >= length); err != nil {
+		INSERT INTO lesson_watch_progress AS kept (user_id, lesson_id, seconds, completed, watched_at)
+		VALUES ($1, $2, $3, $4, now() - make_interval(secs => $5))
+		ON CONFLICT (user_id, lesson_id) DO UPDATE SET
+		  seconds = CASE WHEN EXCLUDED.watched_at >= kept.watched_at THEN EXCLUDED.seconds ELSE kept.seconds END,
+		  completed = kept.completed OR EXCLUDED.completed, watched_at = greatest(kept.watched_at, EXCLUDED.watched_at)`,
+		learner, lesson, at, at >= length, httpx.HeldSeconds(in.HeldMs)); err != nil {
 		serverError(w, "keep the place in a video lesson", err)
 		return
 	}

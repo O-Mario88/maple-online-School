@@ -83,6 +83,10 @@ describe('the video', () => {
     expect(lessonFromApi(lesson({ place: { seconds: 1080, done: true } })).play).toMatchObject({ start: 0 });
   });
 
+  it('goes on from where the learner stopped watching a finished lesson again', () => {
+    expect(lessonFromApi(lesson({ place: { seconds: 300, done: true } })).play).toMatchObject({ start: 300 });
+  });
+
   it('starts at the minute a link names, wherever the learner left it, and never past the end', () => {
     const left = lesson({ place: { seconds: 300, done: false } });
     expect(lessonFromApi(left, undefined, 540).play).toMatchObject({ start: 540 });
@@ -147,7 +151,7 @@ describe('continue learning', () => {
 
   test('its place in the course, with the lessons either side and the course to go back to', () => {
     expect(lessonFromApi(lesson()).course).toEqual({
-      title: 'Mathematics S3', n: 2, of: 3, href: { pathname: '/learn/course', params: { id: '12' } },
+      title: 'Mathematics S3', n: 2, of: 3, href: { pathname: '/learn/course', params: { id: '12', lesson: '3' } },
       previous: { title: 'Expanding', href: { pathname: '/learn/lesson', params: { id: '2' } } },
       next: { title: 'Solving Quadratic Equations', href: { pathname: '/learn/lesson', params: { id: '4' } } },
     });

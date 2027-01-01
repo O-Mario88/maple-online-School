@@ -20549,6 +20549,11 @@ export interface paths {
                         seconds: number;
                         /** @description Whether they reached the end */
                         finished: boolean;
+                        /**
+                         * Format: int64
+                         * @description How long the app held this place because it couldn't be sent, in milliseconds. A place the learner reached since, on another device, is kept instead.
+                         */
+                        held_ms?: number;
                     };
                 };
             };
@@ -26543,6 +26548,11 @@ export interface paths {
                     "application/json": {
                         /** Format: int64 */
                         seconds: number;
+                        /**
+                         * Format: int64
+                         * @description How long the app held this place because it couldn't be sent, in milliseconds. A place the learner reached since, on another device, is kept instead.
+                         */
+                        held_ms?: number;
                     };
                 };
             };
