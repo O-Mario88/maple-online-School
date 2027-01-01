@@ -1,5 +1,6 @@
 /** The Assignment Workspace's data and rules, apart from how it is drawn. */
 import type { Picture } from '@/components/picture';
+import type { WorkOfFile } from '@/features/files/open-file';
 import type { components } from '@/lib/api/schema';
 import { schoolDay, shortDate, timeOfDay } from '@/lib/format/dates';
 import type { LocalFile } from '@/lib/network/feedback-media';
@@ -34,7 +35,7 @@ export interface WorkActions {
   readonly upload: (kind: UploadKind, file: LocalFile, seconds?: number) => Promise<void>;
   readonly remove: (upload: number) => Promise<void>;
   /** Opens a file in its own tab, or the phone's share sheet. */
-  readonly open: (file: { path: string; name: string }) => Promise<void>;
+  readonly open: (file: WorkOfFile, about: { among?: readonly WorkOfFile[]; about: string; voice?: string }) => Promise<void>;
   /** An address this device can draw a picture or play a recording from. */
   readonly address: (upload: WorkUpload) => Promise<string>;
 }
@@ -135,6 +136,13 @@ export function takesCode(work: Pick<WorkPage, 'subject' | 'code' | 'expected_ou
 /** Whether the work has a viva: its teacher asked for one, or the learner has recorded one. */
 export function takesViva(work: Pick<WorkPage, 'viva' | 'uploads'>): boolean {
   return work.viva.required || work.uploads.some((u) => u.kind === 'voice');
+}
+
+/** The files to turn through from the one opened: the work's own, its scanned pages, or the files added to it. */
+export function besideFile(work: Pick<WorkPage, 'files' | 'uploads'>, path: string): WorkOfFile[] {
+  const of = (kind: UploadKind, name: (u: WorkUpload, i: number) => string) => work.uploads.filter((u) => u.kind === kind).map((u, i) => ({ path: u.path, name: name(u, i), addedAt: u.created_at }));
+  const lists = [work.files.map((f) => ({ path: f.path, name: f.name, addedAt: f.added_at })), of('scan', (_, i) => `Page ${i + 1}.jpg`), of('file', (u) => u.filename)];
+  return lists.find((l) => l.some((f) => f.path === path)) ?? [];
 }
 
 export function tabFor(file: WorkFile): WorkTab {

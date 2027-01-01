@@ -92,7 +92,7 @@ export interface HandIn {
   readonly graph: string;
   readonly code: string;
   readonly codeLanguage: string;
-  readonly files: readonly { readonly key: string; readonly name: string; readonly kind: 'text' | 'image' | 'audio' | 'other'; readonly sizeBytes: number; readonly path: string }[];
+  readonly files: readonly { readonly key: string; readonly name: string; readonly kind: 'text' | 'image' | 'audio' | 'other'; readonly sizeBytes: number; readonly path: string; readonly addedAt: string | null }[];
 }
 
 /** A mark the teacher has begun, which only they see until they submit it. */
@@ -378,7 +378,7 @@ export function handInOf(s: Answers): HandIn | null {
     graph: s.graph,
     code: s.code,
     codeLanguage: s.code_language,
-    files: s.files.map((f) => ({ key: f.key, name: f.name, kind: f.kind, sizeBytes: f.size_bytes, path: f.path })),
+    files: s.files.map((f) => ({ key: f.key, name: f.name, kind: f.kind, sizeBytes: f.size_bytes, path: f.path, addedAt: f.added_at })),
   };
 }
 

@@ -57,7 +57,7 @@ The verdict above and every figure below are the baseline of 25 and 30 December,
 - **The Android app was tried on 1 January 2027**, on a test phone on a Mac, and the iPhone app again. Learner, teacher, parent and head teacher did their academic work in both, and work went from one phone to the other and back with its mark. What was found is in [phones.md](phones.md). Every video and sound in Maple is listed in [the media record](../learner-media-2027-01-01/record.md).
 - **New Year's Eve showed a fault in the server's clock.** Times and days in 14 places followed the server's own clock, three hours behind Uganda: a parent's message could show the wrong hour, and a teacher's tax statement refused the new year until 3 in the morning. All follow Uganda's clock now, and a test keeps it so.
 
-**The verdict stays NO-GO until** real Teams calls and the page for a learner's file have been dealt with or accepted by Edwin. Still unproven: a built app on a real phone with a camera, VoiceOver, notices while the app is closed, and real payment and message providers.
+**The verdict stays NO-GO until** real Teams calls have been dealt with or accepted by Edwin. The page for a learner's file was built on 1 January. Still unproven: a built app on a real phone with a camera, VoiceOver, notices while the app is closed, and real payment and message providers.
 
 ## 2. What fails, and where the handoff breaks
 

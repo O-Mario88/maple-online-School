@@ -85137,6 +85137,11 @@ export interface components {
             /** @description Scanned pages; 0 for other files */
             pages: number;
             duration_secs: number;
+            /**
+             * Format: date-time
+             * @description When the learner added it (a scan's last page); null for the document of the typed work
+             */
+            added_at: string | null;
             path: string;
         };
         AssignmentUpload: {

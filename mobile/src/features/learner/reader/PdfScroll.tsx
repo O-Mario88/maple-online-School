@@ -287,7 +287,7 @@ export function PdfScroll(props: PdfPagesProps) {
   }, [highlights]);
 
   return (
-    <div ref={scroller} tabIndex={0} aria-label="Book pages" style={{ ...frame, backgroundColor: Reader.desk[appearance] }}>
+    <div ref={scroller} tabIndex={0} aria-label={plain ? 'Pages' : 'Book pages'} style={{ ...frame, backgroundColor: Reader.desk[appearance] }}>
       <style>{TEXT_CSS}</style>
       <div style={{ position: 'relative', width: contentW, height: contentH }}>
         {doc && pageW > 0

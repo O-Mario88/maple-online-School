@@ -12,7 +12,7 @@ import { ChangedElsewhereError } from '@/lib/work/changed-elsewhere';
 import type { DeviceCopy } from '@/lib/work/device-copy';
 
 import { openWith, type UnsentDraft, useAutosave, type Words } from './useAutosave';
-import { missingFrom, progressOf, type Thoughts, type Typed, type UploadKind, type WorkActions, type WorkPage } from './workspace';
+import { besideFile, missingFrom, progressOf, type Thoughts, type Typed, type UploadKind, type WorkActions, type WorkPage } from './workspace';
 
 const why = (e: unknown, otherwise: string) => (e instanceof Error && e.message ? e.message : otherwise);
 
@@ -94,7 +94,10 @@ export function useWorkspace(work: WorkPage, actions: WorkActions, copy?: Device
   const open = async (file: { path: string; name: string }) => {
     if (file.path === '') return;
     try {
-      if ((await flush()) !== 'failed') await actions.open(file);
+      if ((await flush()) === 'failed') return;
+      const among = besideFile(work, file.path);
+      // A file that is not among the learner's own came with the assignment.
+      await actions.open(file, among.length > 0 ? { among, about: work.title, voice: 'You explain your work' } : { about: work.title });
     } catch (e) {
       toast(why(e, 'Could not open that file. Please try again.'));
     }

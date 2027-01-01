@@ -39850,7 +39850,7 @@ components:
     AssignmentFile:
       type: object
       description: One of the files that make up a piece of work.
-      required: [key, name, kind, content_type, size_bytes, pages, duration_secs, path]
+      required: [key, name, kind, content_type, size_bytes, pages, duration_secs, added_at, path]
       properties:
         key: { type: string }
         name: { type: string }
@@ -39859,6 +39859,7 @@ components:
         size_bytes: { type: integer, format: int64 }
         pages: { type: integer, description: Scanned pages; 0 for other files }
         duration_secs: { type: integer }
+        added_at: { type: string, format: date-time, nullable: true, description: When the learner added it (a scan's last page); null for the document of the typed work }
         path: { type: string }
     AssignmentUpload:
       type: object

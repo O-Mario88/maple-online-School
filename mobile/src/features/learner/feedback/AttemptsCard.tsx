@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Sheet } from '@/components/ui/Sheet';
 import { Space } from '@/constants/maple';
+import { FileViewerHost } from '@/features/files/FileViewerHost';
 import { WorkButton } from '@/features/learner/work/WorkButton';
 import { card } from '@/features/learner/work/work-style';
 import { whenText } from '@/features/learner/work/workspace';
@@ -15,7 +16,7 @@ import type { MarkedPageData } from './marked';
 
 type Attempt = MarkedPageData['attempts'][number];
 
-function AttemptWork({ attempt }: { attempt: Attempt }) {
+function AttemptWork({ attempt, title }: { attempt: Attempt; title: string }) {
   const work = handInOf(attempt);
   const planned = [
     ['What the task asks', attempt.understanding],
@@ -29,7 +30,7 @@ function AttemptWork({ attempt }: { attempt: Attempt }) {
           <Text style={card.text}>{said.trim()}</Text>
         </View>
       ))}
-      {work ? <HandInWork work={work} name="you" /> : <Text style={card.text}>{attempt.answer_text || 'No written answer was included.'}</Text>}
+      {work ? <HandInWork work={work} name="you" title={title} /> : <Text style={card.text}>{attempt.answer_text || 'No written answer was included.'}</Text>}
     </>
   );
 }
@@ -59,7 +60,8 @@ export function AttemptsCard({ work, onHandIn }: { work: MarkedPageData; onHandI
         );
       })}
       <Sheet visible={shown !== undefined} title={`Attempt ${open ?? ''}`} onClose={() => setOpen(null)}>
-        {shown ? <AttemptWork attempt={shown} /> : null}
+        {shown ? <AttemptWork attempt={shown} title={work.title} /> : null}
+        <FileViewerHost />
       </Sheet>
     </View>
   );

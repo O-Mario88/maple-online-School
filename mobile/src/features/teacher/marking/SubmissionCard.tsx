@@ -7,7 +7,7 @@ import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { ControlHeight, Maple, Radii, Space, TabIndicator, TypeScale } from '@/constants/maple';
 import { ui } from '@/features/learner/activity/page-style';
 import { Face } from '@/features/learner/activity/parts';
-import { openPath } from '@/features/learner/exams/apply/documentFiles';
+import { openWorkFile } from '@/features/files/open-file';
 import { shortDayMonth } from '@/lib/format/dates';
 import { toast } from '@/lib/toast';
 
@@ -82,11 +82,10 @@ function PartTwo({ work }: { work: LearnerWork }) {
   );
 }
 
-/** A file opens in its own tab on the web and in the phone's share sheet, where it can be enlarged. */
-const open = (path: string, name: string) => openPath(path, name).catch(() => toast(`Could not open ${name}. Please try again.`));
-
-function Evidence({ work }: { work: LearnerWork }) {
+function Evidence({ work, title }: { work: LearnerWork; title: string }) {
   const files = work.submission?.evidence ?? [];
+  const among = files.filter((f) => f.path).map((f) => ({ path: f.path, name: f.title }));
+  const open = (path: string, name: string) => openWorkFile({ path, name }, { among, about: `${work.row.name} · ${title}` }).catch(() => toast(`Could not open ${name}. Please try again.`));
   return (
     <View style={ui.stack}>
       <Inner>
@@ -155,7 +154,7 @@ export function SubmissionCard({ s, work, phone }: { s: MarkingPageState; work: 
           <TabRow tab={s.tab} onTab={s.setTab} />
           {s.tab === 'submission' ? <SubmissionTab s={s} work={work.submission} stacked={phone} /> : null}
           {s.tab === 'part2' ? <PartTwo work={work} /> : null}
-          {s.tab === 'evidence' ? <Evidence work={work} /> : null}
+          {s.tab === 'evidence' ? <Evidence work={work} title={s.view.title} /> : null}
           {s.tab === 'history' ? <History work={work} /> : null}
         </>
       ) : (

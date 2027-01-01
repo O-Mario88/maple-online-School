@@ -15,7 +15,7 @@ Kept apart from the web results, as the brief asks. Nothing here was inferred fr
 | Teacher | marked the assignment and the activity handed in from that phone; made herself a squad's moderator and opened its chat; changed a learner's attendance with a reason | PASS |
 | Parent | was told of both marks and read them; opened attendance, approvals, the report cards, the Skill Tree and the weekly summary; wrote to the teacher; told the school of an absence | PASS |
 | Head teacher | opened the structure, rosters, attendance, lessons, library, report cards, growth and counselling; was refused a lesson that would collide, and added one that did not | PASS |
-| Anyone | opens a learner's file inside Maple | MISSING: "Open" brings up the phone's share sheet. A page for it needs a drawing and Edwin's approval |
+| Anyone | opens a learner's file inside Maple | PASS, built 1 January after Edwin approved the drawing. Teacher: a scan of five pages (made larger, page 2 of 5), a picture, a recording (played, and stopped when the file was changed) and a Word file, which Maple can't draw and offers to save. Learner: the recording of an earlier attempt, opened from inside its pop-up, with Back returning to the pop-up |
 
 Each change was looked up in the database afterwards.
 
@@ -80,7 +80,7 @@ Not tried: VoiceOver on an iPhone or a Mac, and TalkBack in the Android app.
 | Parent | read the day's marks; saved a time to help; wrote to the teacher | PASS |
 | Head teacher | added a lesson to the timetable; opened report cards, the structure, rosters, growth, the library, lessons and attendance | PASS |
 | Anyone | opened the app, and a page, while Maple could not be reached | PASS: it says so, and the page opens by itself when the connection is back |
-| Anyone | opens a learner's file inside Maple | MISSING, as on the iPhone |
+| Anyone | opens a learner's file inside Maple | PASS for the learner: a scan of six photos (4.3 MB) in about 3 seconds on the test build, made larger and turned to page 2; the recording with the day and time it was made; the phone's Back stops it and closes the page. NOT RUN for the teacher on Android |
 
 Each change was looked up in the database afterwards.
 

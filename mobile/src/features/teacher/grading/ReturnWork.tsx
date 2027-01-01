@@ -79,12 +79,12 @@ export function WithLearnerNote({ work, name }: { work: ReturnedWork; name: stri
 const nameOf = (i: number): string => (i === 0 ? 'First answer' : `Answer ${i + 1}`);
 
 /** The answers handed in before the one on the page, each with what the teacher asked to be changed. */
-export function EarlierAnswers({ answers, name }: { answers: readonly ReturnedWork[]; name: string }) {
+export function EarlierAnswers({ answers, name, title }: { answers: readonly ReturnedWork[]; name: string; title: string }) {
   return answers.map((r, i) => (
     <View key={r.id} style={styles.earlier}>
       <Type role="label">{`${nameOf(i)}${r.handedInAt ? `, handed in ${dayLabel(momentOf(r.handedInAt).day)}` : ''}`}</Type>
       <Type role="meta">{`You asked: ${r.note}`}</Type>
-      {r.handIn ? <HandInWork work={r.handIn} name={name} /> : <Type role="body">{r.answerText || 'No written answer was included.'}</Type>}
+      {r.handIn ? <HandInWork work={r.handIn} name={name} title={title} /> : <Type role="body">{r.answerText || 'No written answer was included.'}</Type>}
     </View>
   ));
 }

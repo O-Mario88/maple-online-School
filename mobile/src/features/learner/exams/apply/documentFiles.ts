@@ -48,7 +48,7 @@ export async function sendFile(app: number, key: string, f: LocalFile): Promise<
   await postFile(`${APPLICATIONS}/${app}/documents/`, { doc_key: key }, f);
 }
 
-async function readFile(path: string): Promise<{ bytes: ArrayBuffer; type: string }> {
+export async function readFile(path: string): Promise<{ bytes: ArrayBuffer; type: string }> {
   const res = await session.fetch(new Request(`${API_URL}${path}`));
   if (!res.ok) throw new Error('Could not open that file. Please try again.');
   return { bytes: await res.arrayBuffer(), type: res.headers.get('Content-Type') ?? 'application/octet-stream' };

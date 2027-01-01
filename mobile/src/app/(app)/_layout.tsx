@@ -5,6 +5,7 @@ import { AppShell } from '@/components/shell/AppShell';
 import { SwitcherProvider } from '@/components/shell/ContextSwitcher';
 import { PortalScreen } from '@/components/shell/PortalScreen';
 import { ScreenBoundary } from '@/components/shell/ScreenBoundary';
+import { FileViewerHost } from '@/features/files/FileViewerHost';
 import { AccessProvider } from '@/lib/access/access-context';
 import { GuardianGate } from '@/lib/auth/guardian-gate';
 import { InFrontScreen } from '@/lib/media/in-front';
@@ -46,6 +47,7 @@ export default function SignedInLayout() {
                 }}
               />
             </AppShell>
+            <FileViewerHost />
           </AccessProvider>
         </SwitcherProvider>
       </PortalProvider>

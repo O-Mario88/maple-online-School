@@ -167,7 +167,7 @@ const WAVE = [5, 9, 7, 13, 17, 11, 19, 14, 8, 16, 21, 12, 18, 10, 15, 20, 13, 9,
 
 /** A voice-note waveform; bars up to `played` (0–1) are blue, the rest pale. */
 export function Wave({ played = 1, bars = 28, height = 22, color = BLUE }: { played?: number; bars?: number; height?: number; color?: string }) {
-  const list = WAVE.slice(0, bars);
+  const list = Array.from({ length: bars }, (_, i) => WAVE[i % WAVE.length]);
   return (
     <View style={[styles.wave, { height }]}>
       {list.map((h, i) => (

@@ -49,7 +49,9 @@ type File struct {
 	SizeBytes    int64  `json:"size_bytes"`
 	Pages        int    `json:"pages"`
 	DurationSecs int    `json:"duration_secs"`
-	Path         string `json:"path"`
+	// AddedAt is when the learner added it; null for the document of the typed work, and the last page's for a scan.
+	AddedAt *time.Time `json:"added_at"`
+	Path    string     `json:"path"`
 }
 
 // content is a learner's work: as it stands now, or as it was handed in.
@@ -158,11 +160,12 @@ func (c content) files(base string) ([]File, error) {
 		f := File{Key: keyScans, Name: scansName, Kind: "image", ContentType: "application/pdf", Pages: len(scans)}
 		for _, s := range scans {
 			f.SizeBytes += s.SizeBytes
+			f.AddedAt = &s.CreatedAt
 		}
 		out = append(out, f)
 	}
 	for _, u := range append(c.attached(), c.of(kindVoice)...) {
-		out = append(out, File{Key: fmt.Sprintf("%s%d", keyUpload, u.ID), Name: u.Filename, Kind: looksLike(u.ContentType), ContentType: u.ContentType, SizeBytes: u.SizeBytes, DurationSecs: u.DurationSecs})
+		out = append(out, File{Key: fmt.Sprintf("%s%d", keyUpload, u.ID), Name: u.Filename, Kind: looksLike(u.ContentType), ContentType: u.ContentType, SizeBytes: u.SizeBytes, DurationSecs: u.DurationSecs, AddedAt: &u.CreatedAt})
 	}
 	if base != "" {
 		for i := range out {

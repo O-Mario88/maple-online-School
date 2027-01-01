@@ -13,7 +13,7 @@ nothing in the menus has changed.
 | The teacher's recorded feedback | an assignment's feedback page | yes | yes |
 | The teacher's voice feedback | the same page; the parent's Academics | yes | yes |
 | A learner's recorded answer (Viva) | the learner's assignment page | yes | yes, and a recording being made pauses |
-| The same answer, heard by the teacher | the marking page opens the file itself | yes | not Maple's player |
+| The same answer, heard by the teacher | the phone apps, and a browser as narrow as a phone: Maple's own file page, one play button, stopped when the file or the page is left. A wider browser: the file itself in its own tab | yes | on a wide browser, not Maple's player |
 | Voice notes in Q&A | Q&A with learners | yes | yes, and a recording being made pauses |
 | A lesson without a recording | the lesson page | no: it opens the teacher's link outside Maple | not Maple's player |
 | Shorts | `/learn/shorts` | **no: Maple stores no playable file for a short** | nothing plays |

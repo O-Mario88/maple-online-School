@@ -59,7 +59,7 @@ function pageFrom(w: Sample, thinking: Thinking | null): WorkPage {
     expected_output_hint: w.expectedOutputHint,
     checklist: [...w.checklist],
     uploads: scans,
-    files: w.files.map((f) => ({ key: f.key, name: f.name, kind: f.kind, content_type: '', size_bytes: f.sizeBytes, pages: f.pages, duration_secs: 0, path: '' })),
+    files: w.files.map((f) => ({ key: f.key, name: f.name, kind: f.kind, content_type: '', size_bytes: f.sizeBytes, pages: f.pages, duration_secs: 0, added_at: null, path: '' })),
     viva: { required: true, alone: false, max_seconds: w.viva.maxSeconds, frame: '', tips: [...w.viva.tips] },
     attempts_used: w.attempts.used,
     attempts_max: w.attempts.max,
@@ -82,7 +82,7 @@ function withUploads(page: WorkPage, uploads: readonly WorkUpload[]): WorkPage {
   const scans = uploads.filter((u) => u.kind === 'scan').length;
   const own = uploads
     .filter((u) => u.kind !== 'scan')
-    .map((u): WorkFile => ({ key: `upload-${u.id}`, name: u.filename, kind: u.kind === 'voice' ? 'audio' : u.content_type.startsWith('image/') ? 'image' : 'other', content_type: u.content_type, size_bytes: u.size_bytes, pages: 0, duration_secs: u.duration_secs, path: u.path }));
+    .map((u): WorkFile => ({ key: `upload-${u.id}`, name: u.filename, kind: u.kind === 'voice' ? 'audio' : u.content_type.startsWith('image/') ? 'image' : 'other', content_type: u.content_type, size_bytes: u.size_bytes, pages: 0, duration_secs: u.duration_secs, added_at: u.created_at, path: u.path }));
   const made = page.files.filter((f) => f.key === 'solution' || (f.key === 'scans' && scans > 0)).map((f) => (f.key === 'scans' ? { ...f, pages: scans } : f));
   return {
     ...page,

@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -256,6 +257,19 @@ func TestWhatIsHandedInReachesTheTeacherAsItWas(t *testing.T) {
 	if len(have) != 3 || have["solution"]["name"] != "Solution – School garden.docx" || have["scans"]["name"] != "Scanned pages (workings).pdf" || have["scans"]["pages"] != 1.0 {
 		t.Fatalf("files = %v", have)
 	}
+	if added, ok := have["solution"]["added_at"]; !ok || added != nil {
+		t.Errorf("the typed work says it was added at %v; want null", added)
+	}
+	for key, f := range have {
+		if key == "solution" {
+			continue
+		}
+		added, _ := f["added_at"].(string)
+		if at, err := time.Parse(time.RFC3339, added); err != nil || time.Since(at) > time.Hour {
+			t.Errorf("%s was added at %q; want just now", key, added)
+		}
+	}
+
 	for key, want := range map[string]string{"solution": "wordprocessingml", "scans": "application/pdf"} {
 		rec := r.open(r.learner, have[key]["path"].(string))
 		if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Content-Type"), want) || rec.Header().Get("X-Content-Type-Options") != "nosniff" {

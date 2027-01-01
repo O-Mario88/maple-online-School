@@ -829,12 +829,12 @@ export function TeacherSpeedGraderBoard({
                       {/* Worked Steps Sheet */}
                       {earlier ? (
                         earlier.handIn ? (
-                          <HandInWork key={earlier.number} work={earlier.handIn} name={currentSub.studentName} />
+                          <HandInWork key={earlier.number} work={earlier.handIn} name={currentSub.studentName} title={vm.activeAssignment.title} />
                         ) : (
                           <Type role="body">{earlier.answerText || 'No written answer was included with this attempt.'}</Type>
                         )
                       ) : currentSub.handIn ? (
-                        <HandInWork work={currentSub.handIn} name={currentSub.studentName} />
+                        <HandInWork work={currentSub.handIn} name={currentSub.studentName} title={vm.activeAssignment.title} />
                       ) : currentSub.steps.length > 0 ? (
                         <View style={styles.stepsList}>
                           {currentSub.steps.map((st, idx) => {
@@ -882,7 +882,7 @@ export function TeacherSpeedGraderBoard({
                           </Type>
                         </View>
                       )}
-                      {earlier ? null : <EarlierAnswers answers={earlierAnswers(currentSub)} name={currentSub.studentName} />}
+                      {earlier ? null : <EarlierAnswers answers={earlierAnswers(currentSub)} name={currentSub.studentName} title={vm.activeAssignment.title} />}
                     </View>
 
                     <View style={styles.paperFooter}>
