@@ -68,6 +68,12 @@ const byStart = (a: Session, b: Session) => (a.day + a.start).localeCompare(b.da
 /** The hub's state: the tab, the chosen day and view, reminders, sessions added from "this week" and booked tutors. */
 export function useLiveHub(hub: Hub, ops?: HubOps, startTab: TabKey = 'all') {
   const [tab, setTab] = useState<TabKey>(startTab);
+  // A link to another tab of this page can arrive while the page is already open (a notification on a phone).
+  const [arrivedAt, setArrivedAt] = useState(startTab);
+  if (arrivedAt !== startTab) {
+    setArrivedAt(startTab);
+    setTab(startTab);
+  }
   const [day, setDay] = useState(hub.now.day);
   const [view, setView] = useState<View>('week');
   const [reminders, setReminders] = useSynced(hub.reminded);

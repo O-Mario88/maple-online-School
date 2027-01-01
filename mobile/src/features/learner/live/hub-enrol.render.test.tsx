@@ -4,6 +4,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { liveHub } from '@/mock/live-hub';
@@ -63,4 +64,12 @@ test('a payment being approved can’t be started again', async () => {
   const place: Session = { ...clinic, id: 'tutoring-12', offer: undefined, payment: { booking: 12, state: 'waiting' }, context: 'Approve' };
   await render(<Page ops={noOps} x={place} />);
   expect(screen.getByRole('button', { name: 'Payment Waiting' })).toBeDisabled();
+});
+
+test('a link to another tab moves a page that is already open', async () => {
+  const Tab = ({ start }: { start: 'all' | 'tutor' }) => <Text>{useLiveHub(hub, noOps, start).tab}</Text>;
+  const view = await render(<Tab start="all" />);
+  expect(screen.getByText('all')).toBeTruthy();
+  await view.rerender(<Tab start="tutor" />);
+  expect(screen.getByText('tutor')).toBeTruthy();
 });
