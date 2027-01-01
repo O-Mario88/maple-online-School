@@ -1,4 +1,4 @@
-import { drawsWhileRestoring, goesHomeOnSignIn, opensSignIn, sessionOf, signedOutLanding, startingSession } from './landing';
+import { drawsWhileRestoring, goesHomeOnSignIn, opensSignIn, saysNotReached, sessionOf, signedOutLanding, startingSession } from './landing';
 
 describe('opensSignIn', () => {
   it('opens sign-in and sign-up to anyone signed out, and closes them once someone signs in', () => {
@@ -96,5 +96,15 @@ describe('the pages that draw while the session loads match the root layout', ()
 
   it('keeps every signed-in-only screen waiting', () => {
     expect(['/', '/classroom/x', '/counseling/x'].filter(drawsWhileRestoring)).toEqual([]);
+  });
+});
+
+describe('while a saved sign-in waits because Maple cannot be reached', () => {
+  it('says so in place of a signed-in page, and of sign-in, where the phone apps start', () => {
+    for (const path of ['/', '/learn/projects', '/sign-in', '/sign-in?id=209']) expect(saysNotReached(path)).toBe(true);
+  });
+
+  it('leaves the public pages open, and a form somebody may be filling in', () => {
+    for (const path of ['/welcome', '/sign-up', '/pricing', '/passport/abc']) expect(saysNotReached(path)).toBe(false);
   });
 });

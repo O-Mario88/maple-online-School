@@ -4,6 +4,7 @@ import {
   clock12,
   conflictFromApi,
   daysFromWeek,
+  dayToOpen,
   FREE_PERIOD,
   gradeName,
   lessonFromApi,
@@ -79,6 +80,10 @@ describe('the timetable page on the API', () => {
     const week = { start: '2026-03-09', days: ['09', '10', '11', '12', '13'].map((d, i) => ({ date: `2026-03-${d}`, dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][i] })) };
     expect(rangeOfWeek(week)).toBe('Mar 9 – Mar 13, 2026');
     expect(daysFromWeek(week)[2]).toEqual({ dow: 'Wed', date: 'Mar 11' });
+    // The phone shows one day at a time: today's, or Monday's when today is not in the week.
+    expect(dayToOpen(week, new Date(2026, 2, 13, 9))).toBe(4);
+    expect(dayToOpen(week, new Date(2026, 2, 14, 9))).toBe(0);
+    expect(dayToOpen(week, new Date(2026, 2, 18, 9))).toBe(0);
   });
 
   it('says what is left to schedule, what collides and who can cover', () => {

@@ -28,7 +28,7 @@ jest.mock('@/features/network/qa/use-voice-note', () => ({
     };
     const stop = async () => {
       turn(false);
-      return { uri: 'file:///cache/said.m4a', durationMs: 4000 };
+      return { uri: 'file:///cache/said.m4a', durationMs: 4000, type: 'audio/mp4', ending: 'm4a' };
     };
     return { recording, paused: false, elapsedMs: 4000, start, stop, pause: () => undefined, resume: () => undefined };
   },
@@ -44,7 +44,7 @@ function Page({ add, shown = true }: { add: jest.Mock; shown?: boolean }) {
   const s = { work: { viva: { required: true, alone: true, max_seconds: 60, tips: [] }, uploads: [], editable: true }, add, remove: jest.fn(), voice: { unsent, keep, speaking: false, hold } } as unknown as Workspace;
   return shown ? <VivaPane s={s} /> : null;
 }
-const SAID = ['voice', [expect.objectContaining({ uri: 'file:///cache/said.m4a' })], 4];
+const SAID = ['voice', [{ uri: 'file:///cache/said.m4a', name: 'Viva.m4a', type: 'audio/mp4' }], 4];
 
 beforeEach(() => {
   jest.clearAllMocks();

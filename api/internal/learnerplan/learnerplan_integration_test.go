@@ -202,3 +202,28 @@ func TestASchoolLearnersPlanStartsFromTheirClasses(t *testing.T) {
 		t.Errorf("their own exam's date can be saved: %d %v", code, b)
 	}
 }
+
+// What Maple offers moves on, with the new year above all. A plan made before keeps what its learner chose, and can
+// still be changed: ticking one task saves the whole plan.
+func TestAPlanMadeBeforeTheOfferMovedOnCanStillBeChanged(t *testing.T) {
+	w := world(t)
+	writeTemplate(t, w)
+	learner := w.Person("student", "", 0)
+	before := mine()
+	before["goal"], before["target"], before["weeks"], before["style"], before["subjects"] = "UNEB PLE (Primary 7)", "Nov 2026", 36, "Listening", []string{"Latin"}
+	if _, err := w.Pool.Exec(context.Background(), `INSERT INTO learner_plans (account_id, state) VALUES ($1, $2)`, learner, before); err != nil {
+		t.Fatal(err)
+	}
+	_, got := w.Call(learner, http.MethodGet, "/api/v1/learner/plan/", nil)
+	if targets := got["plan"].(map[string]any)["targets"].([]any); len(targets) != 3 || targets[0] != "Nov 2026" {
+		t.Errorf("their own date is among the choices, in order: %v", targets)
+	}
+	before["focus"].([]any)[0].(map[string]any)["done"] = false
+	if code, b := w.Call(learner, http.MethodPut, "/api/v1/learner/plan/mine/", before); code != http.StatusOK {
+		t.Fatalf("ticking a task on a plan made last year: %d %v", code, b)
+	}
+	// It is theirs alone: nobody else may choose it.
+	if code, _ := w.Call(w.Person("student", "", 0), http.MethodPut, "/api/v1/learner/plan/mine/", before); code != http.StatusBadRequest {
+		t.Errorf("another learner chose what is not offered: %d", code)
+	}
+}

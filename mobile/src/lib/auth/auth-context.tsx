@@ -17,6 +17,8 @@ type AuthStatus = 'restoring' | 'signedOut' | 'signedIn';
 
 interface AuthValue {
   status: AuthStatus;
+  /** Set while a saved sign-in waits because Maple cannot be reached. It is tried again by itself, and when asked. */
+  unreached: { tryAgain: () => void } | null;
   /** Browsing free without an account: the catalogues and free resources open, everything else asks them to sign up. */
   guest: boolean;
   /** Start browsing free; null where it isn't offered (a deployment build, until the free resources come from the API). */
@@ -30,6 +32,9 @@ interface AuthValue {
   signInWithTokens: (pair: TokenPair) => Promise<void>;
   signOut: () => Promise<void>;
 }
+
+/** How long to wait before trying Maple again when it could not be reached at the start; the last repeats. */
+const RETRY_MS: readonly number[] = [3_000, 6_000, 12_000, 20_000];
 
 const AuthContext = createAppContext<AuthValue | null>('AUTH', null);
 
@@ -71,18 +76,32 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => rememberGuest(guest), [guest]);
   const [joinedFromGuest, setJoinedFromGuest] = useState(false);
   const [demo, setDemo] = useState(false);
+  const [unreached, setUnreached] = useState<AuthValue['unreached']>(null);
 
   useEffect(() => {
     let active = true;
-    session.restore().then(async (ok) => {
+    let waiting: ReturnType<typeof setTimeout> | undefined;
+    const start = (attempt: number) => {
+      clearTimeout(waiting);
+      session.restore().then((ok) => started(ok, attempt));
+    };
+    const started = async (ok: boolean, attempt: number) => {
       const mock = mockApi();
-      const start = startingSession(ok, mock !== null);
-      if (mock && start.signInDemo) await session.signIn(mock.shared.getActiveDemoAccount().email, 'demo1234');
+      if (!active) return;
+      if (!ok && !mock && session.unreached()) {
+        setUnreached({ tryAgain: () => start(attempt) });
+        waiting = setTimeout(() => (session.hasSession() ? undefined : start(attempt + 1)), RETRY_MS[Math.min(attempt, RETRY_MS.length - 1)]);
+        return;
+      }
+      setUnreached(null);
+      const begins = startingSession(ok, mock !== null);
+      if (mock && begins.signInDemo) await session.signIn(mock.shared.getActiveDemoAccount().email, 'demo1234');
       if (!active) return;
       if (!ok && !mock && session.ranOut()) signInRanOut({ kept: anyUnsent() });
-      setDemo(start.session === 'demo');
-      setStatus(start.session === 'signedOut' ? 'signedOut' : 'signedIn');
-    });
+      setDemo(begins.session === 'demo');
+      setStatus(begins.session === 'signedOut' ? 'signedOut' : 'signedIn');
+    };
+    start(0);
     const unsubscribe = onSignedOut(() => {
       const person = queryClient.getQueryData<Me>(['me'])?.id;
       signInRanOut({ person, kept: anyUnsent(person) });
@@ -92,6 +111,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     });
     return () => {
       active = false;
+      clearTimeout(waiting);
       unsubscribe();
     };
   }, [queryClient]);
@@ -110,6 +130,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setJoinedFromGuest(guest);
     setGuest(false);
     setDemo(false);
+    setUnreached(null);
     setStatus('signedIn');
   }, [queryClient, guest]);
 
@@ -139,8 +160,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const browseFree = useMemo(() => (guestEnabled(DESIGN_DATA) ? () => setGuest(true) : null), []);
   const value = useMemo(
-    () => ({ status, guest: guest && status === 'signedOut', browseFree, joinedFromGuest, demo, signIn, signInWithTokens, signOut }),
-    [status, guest, browseFree, joinedFromGuest, demo, signIn, signInWithTokens, signOut],
+    () => ({ status, unreached: status === 'restoring' ? unreached : null, guest: guest && status === 'signedOut', browseFree, joinedFromGuest, demo, signIn, signInWithTokens, signOut }),
+    [status, unreached, guest, browseFree, joinedFromGuest, demo, signIn, signInWithTokens, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

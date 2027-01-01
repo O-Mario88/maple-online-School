@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { KeyboardRoom } from '@/components/shell/KeyboardRoom';
+import { NotReached } from '@/components/shell/ScreenBoundary';
 import { SkipLink } from '@/components/shell/SkipLink';
 import { ToastHost } from '@/components/ui/ToastHost';
 import { mapleNavTheme } from '@/lib/appearance';
@@ -19,7 +20,7 @@ import { INTER_FAMILY } from '@/lib/fonts/inter';
 import { InFrontScreen } from '@/lib/media/in-front';
 import { useReportPresence } from '@/lib/presence';
 import { pageTitle } from '@/lib/page-title';
-import { drawsWhileRestoring, goesHomeOnSignIn, opensSignIn, sessionOf, signedOutLanding } from '@/lib/landing';
+import { drawsWhileRestoring, goesHomeOnSignIn, opensSignIn, saysNotReached, sessionOf, signedOutLanding } from '@/lib/landing';
 import { DESIGN_DATA, DESIGN_FROM_DATABASE, mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 
@@ -75,7 +76,7 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { status, guest, demo } = useAuth();
+  const { status, unreached, guest, demo } = useAuth();
   // A teacher's page says Online now only while they have Maple open (lib/presence.ts); design builds report nothing.
   useReportPresence(mockData() == null);
   const current = sessionOf(status, demo);
@@ -101,12 +102,12 @@ function RootNavigator() {
   }, [status, guest]);
 
   useEffect(() => {
-    if (status !== 'restoring') {
+    if (status !== 'restoring' || unreached) {
       SplashScreen.hideAsync();
     }
     if (goesHomeOnSignIn(previous.current, current)) goHome.current = true;
     previous.current = current;
-  }, [status, current]);
+  }, [status, unreached, current]);
 
   useEffect(() => {
     if (!goHome.current || status !== 'signedIn' || path === '/sign-in' || path === '/sign-up') return;
@@ -120,9 +121,8 @@ function RootNavigator() {
 
   // The splash screen stays up while the saved session is checked. Pages anyone can open draw at once,
   // so the web server sends them with their content; signed-in pages wait for the session.
-  if (status === 'restoring' && !drawsWhileRestoring(path)) {
-    return null;
-  }
+  if (unreached && saysNotReached(path)) return <NotReached onRetry={unreached.tryAgain} />;
+  if (status === 'restoring' && !drawsWhileRestoring(path)) return null;
 
   const signedIn = status === 'signedIn';
   return (

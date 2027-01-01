@@ -1,4 +1,4 @@
-// Metro config: Expo's defaults, plus four resolver rules and one for how pages are cut into files.
+// Metro config: Expo's defaults, plus five resolver rules and one for how pages are cut into files.
 //
 // 1. Mock data stays out of deployment builds. Expo only inlines EXPO_PUBLIC_*
 //    variables that are set, so with EXPO_PUBLIC_MOCK_DATA and EXPO_PUBLIC_DESIGN_DATA
@@ -22,7 +22,10 @@
 //    react-native-web 0.21 drops accessibilityState, so no radio is "checked" and no tab "selected" for
 //    screen readers. iOS and Android read accessibilityState themselves.
 //
-// 5. A page drawn inside the phone apps (a 'use dom' file: the book reader) is written as one script. Expo renames an
+// 5. On the web, react-native-web's own older copy of @react-native/normalize-colors resolves to the one the rest of
+//    the app uses, which reads every colour the older one does, so a page's first load carries it once (2.5 KB).
+//
+// 6. A page drawn inside the phone apps (a 'use dom' file: the book reader) is written as one script. Expo renames an
 //    embedded page's scripts for iOS and Android without renaming what they load, so a page cut into several could not
 //    be built, and the whole app with it. `npm run check:phones` builds both.
 const path = require('path');
@@ -45,6 +48,8 @@ const LUCIDE_FACTORY = path.join('lucide-react-native', 'dist', 'esm', 'createLu
 const LUCIDE_DOM_ICON = path.join(__dirname, 'src', 'components', 'lucide-dom-icon.tsx');
 
 const RNW_DIST = path.join('react-native-web', 'dist') + path.sep;
+const COLORS = '@react-native/normalize-colors';
+const ONE_COLORS = require.resolve(COLORS, { paths: [__dirname] });
 const WEB_PICK = path.join(__dirname, 'src', 'lib', 'web', 'pick.js');
 
 const upstream = config.resolver.resolveRequest;
@@ -66,6 +71,9 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   }
   if (platform === 'web' && moduleName.endsWith('/modules/pick') && origin.includes(RNW_DIST)) {
     return resolve(context, WEB_PICK, platform);
+  }
+  if (platform === 'web' && moduleName === COLORS && origin.includes(RNW_DIST)) {
+    return resolve(context, ONE_COLORS, platform);
   }
   return resolve(context, moduleName, platform);
 };

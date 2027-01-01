@@ -97,6 +97,70 @@ describe('SessionManager', () => {
     expect(onSignedOut).toHaveBeenCalledTimes(1);
   });
 
+  it.each([500, 502, 503, 429, 404])('keeps the sign-in when the answer is a %i, not a refusal', async (status) => {
+    let up = false;
+    const { session, store, onSignedOut } = setup(async (req) => {
+      if (path(req) === '/api/v1/auth/token/') return json(200, { access: 'old', refresh: 'r1' });
+      if (path(req) === '/api/v1/auth/token/refresh/') return up ? json(200, { access: 'new', refresh: 'r2' }) : json(status, {});
+      return req.headers.get('Authorization') === 'Bearer new' ? json(200, { ok: true }) : json(401, {});
+    });
+    await session.signIn('a@b.c', 'pw');
+    const me = () => session.fetch(new Request('http://api.test/api/v1/auth/me/'));
+
+    await expect(me()).rejects.toThrow('Maple could not be reached.');
+    expect(store.value).toBe('r1');
+    expect(session.ranOut()).toBe(false);
+    expect(onSignedOut).not.toHaveBeenCalled();
+
+    up = true;
+    expect((await me()).status).toBe(200);
+  });
+
+  it('says Maple was not reached when a saved sign-in cannot be checked, and keeps it', async () => {
+    let answer: Handler = () => {
+      throw new Error('offline');
+    };
+    const { session, store } = setup((req) => answer(req));
+    store.value = 'r1';
+
+    expect(await session.restore()).toBe(false);
+    expect(session.unreached()).toBe(true);
+    expect(session.ranOut()).toBe(false);
+
+    // A network's own sign-in page answers in place of Maple.
+    answer = () => new Response('<html>Welcome to the cafe</html>', { status: 200 });
+    expect(await session.restore()).toBe(false);
+    expect(session.unreached()).toBe(true);
+    expect(store.value).toBe('r1');
+
+    answer = () => json(200, { access: 'a2', refresh: 'r2' });
+    expect(await session.restore()).toBe(true);
+    expect(session.unreached()).toBe(false);
+  });
+
+  it('leaves a new sign-in alone when the one saved before it is refused late', async () => {
+    let refuse: () => void = () => {};
+    const { session, store } = setup((req) =>
+      path(req) === '/api/v1/auth/token/refresh/' ? new Promise<Response>((done) => (refuse = () => done(json(401, {})))) : json(200, {}),
+    );
+    store.value = 'old';
+    const restoring = session.restore();
+    await Promise.resolve();
+    await session.adopt({ access: 'a1', refresh: 'new' });
+    refuse();
+
+    expect(await restoring).toBe(true);
+    expect(store.value).toBe('new');
+    expect(session.hasSession()).toBe(true);
+  });
+
+  it('has nothing to reach when nobody was signed in on this device', async () => {
+    const { session } = setup(() => json(200, {}));
+
+    expect(await session.restore()).toBe(false);
+    expect(session.unreached()).toBe(false);
+  });
+
   it('restores a session from the stored refresh token', async () => {
     const { session, store } = setup(async (req) =>
       path(req) === '/api/v1/auth/token/refresh/' ? json(200, { access: 'a2', refresh: 'r2' }) : json(200, {}),

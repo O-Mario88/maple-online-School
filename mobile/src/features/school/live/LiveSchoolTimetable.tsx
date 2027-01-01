@@ -16,6 +16,7 @@ import { useSchoolTimetable, useSubstitutes, useTimetableActions, type WeekQuery
 import {
   conflictFromApi,
   daysFromWeek,
+  dayToOpen,
   gradeName,
   nameOf,
   rangeOfWeek,
@@ -117,6 +118,7 @@ function Timetable({ school }: { school: SchoolRef }) {
         cls: [cls.name, (n) => go({ class: p.classes.find((c) => c.name === n)?.id }), timetable.classes],
       },
       week: [weekName(p.week.start, today), (n) => go({ week: shiftWeek(today, WEEK_NAMES[n] ?? 0) }), Object.keys(WEEK_NAMES)],
+      opensOn: dayToOpen(p.week, new Date()),
       picked: [picked, setPicked],
       substitutesNote: substitutesNote({ picked: pickedId !== null, loading: subs.isPending, error: subs.error, found: subs.data?.length ?? 0 }),
       prevWeek: () => go({ week: shiftWeek(p.week.start, -1) }),

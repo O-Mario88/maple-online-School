@@ -14,3 +14,10 @@ export function errorCopy(error: unknown, dev: boolean): ErrorCopy {
     detail: dev ? message : null,
   };
 }
+
+/** Maple cannot be reached at the start. The person is still signed in, so nothing asks them to sign in again. */
+export const NOT_REACHED: ErrorCopy = {
+  title: 'Maple could not be reached',
+  body: 'Check your internet connection. You are still signed in, and your page opens by itself when the connection is back.',
+  detail: null,
+};

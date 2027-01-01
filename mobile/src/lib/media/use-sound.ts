@@ -2,7 +2,11 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useEffect } from 'react';
 
+import { toast } from '@/lib/toast';
+
 import { usePlaySession } from './playback';
+
+export const CANNOT_PLAY = 'This recording could not be played. Try again, or open it on another device.';
 
 /** `seconds` is its length where Maple knows it; otherwise the player's own reading of it. */
 export function useSound(url: string, seconds?: number) {
@@ -17,6 +21,12 @@ export function useSound(url: string, seconds?: number) {
   const toggle = () => {
     if (playing) {
       session.stop();
+      return;
+    }
+    if (status.error) {
+      toast(CANNOT_PLAY);
+      // Fetched again, in case it was the connection.
+      player.replace(url);
       return;
     }
     const end = seconds ?? status.duration;

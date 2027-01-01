@@ -65,6 +65,11 @@ test('opening another page over it pauses it, and it can carry on afterwards', a
   expect(mockOrder).toEqual(['record', 'pause', 'record']);
 });
 
+test('what was said is kept with the kind of sound it is', async () => {
+  await recording();
+  await act(async () => expect(await mockNote.now?.stop()).toEqual({ uri: 'a.m4a', durationMs: 0, type: 'audio/mp4', ending: 'm4a' }));
+});
+
 test('putting the app away pauses it', async () => {
   await recording();
   await act(async () => background('background'));

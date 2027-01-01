@@ -165,6 +165,10 @@ export function weekName(monday: string, thisMonday: string): string {
 /** This week's Monday, on the device's calendar. */
 export function thisMonday(now: Date): string {
   const back = (now.getDay() + 6) % WEEK_DAYS;
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return dateText(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back));
 }
+
+const dateText = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** The day a page that shows one day at a time opens on: today's place in the week, or its first day. */
+export const dayToOpen = (w: ApiWeek, now: Date): number => Math.max(0, w.days.findIndex((d) => d.date === dateText(now)));

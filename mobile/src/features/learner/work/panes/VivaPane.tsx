@@ -1,6 +1,6 @@
 /** The viva: the learner explains their work aloud, listens back, and records again until they are happy with it. */
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
@@ -14,7 +14,6 @@ import { WorkButton } from '../WorkButton';
 import { clockText, type WorkUpload } from '../workspace';
 import { useUploadAddress } from './uploads';
 
-const FILE = Platform.OS === 'web' ? { name: 'Viva.webm', type: 'audio/webm' } : { name: 'Viva.m4a', type: 'audio/mp4' };
 const SECOND = 1000;
 
 /** Plays a recording, with how far through it is. */
@@ -51,7 +50,7 @@ export function VivaPane({ s }: { s: Workspace }) {
 
   const send = async (recording: Recording) => {
     setKeeping(true);
-    const sent = await s.add('voice', [{ uri: recording.uri, ...FILE }], recording.durationMs / SECOND);
+    const sent = await s.add('voice', [{ uri: recording.uri, name: `Viva.${recording.ending}`, type: recording.type }], recording.durationMs / SECOND);
     keep(sent ? null : recording);
     if (sent) forgetFile(recording.uri);
     setKeeping(false);
