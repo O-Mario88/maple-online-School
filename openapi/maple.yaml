@@ -24000,8 +24000,9 @@ components:
                     started: { type: boolean, description: Attended for less than the recordings' length. }
     LearnerWork:
       type: object
-      required: [id, title, kind, level, subject, topic, due_at, max_score, state, draft_saved_at, submitted_at, score, marked_at, steps_done, steps_total, link, paper_id, opens_at]
+      required: [id, title, kind, level, subject, topic, due_at, max_score, state, draft_saved_at, submitted_at, score, marked_at, steps_done, steps_total, link, paper_id, opens_at, closed]
       properties:
+        closed: { type: boolean, description: "Its time is past and it takes nothing late, so the learner can no longer hand it in." }
         paper_id: { type: integer, format: int64, nullable: true, description: "The past paper the work is, sat on its own page; null for other work" }
         opens_at: { type: string, format: date-time, nullable: true, description: "When a past paper opens; null for other work" }
         id: { type: integer, format: int64, description: "An assignment's number, minus an activity's number, or 0 for reading, which goes by its link." }

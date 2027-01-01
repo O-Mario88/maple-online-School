@@ -72,10 +72,8 @@ import {
 } from './grading-data';
 import { PaperMarking, PaperStudentView } from './PaperMarking';
 import { EarlierAnswers, ReturnBox, type ReturnRequest, WithLearnerNote } from './ReturnWork';
+import { StepTap } from './StepTap';
 import { type KeepMark, useKeptMarks } from './useKeptMarks';
-
-/** Criteria worth more than this move two marks at a time. */
-const SMALL_CRITERION = 10;
 
 /** The longest reason the server keeps. */
 const REASON_MAX = 500;
@@ -475,7 +473,7 @@ export function TeacherSpeedGraderBoard({
 
   function adjustCriterion(key: string, delta: number) {
     updateDraft((cur) => {
-      const nextVal = Math.min(maxes[key], Math.max(0, (cur.rubric[key] ?? 0) + delta * (maxes[key] > SMALL_CRITERION ? 2 : 1)));
+      const nextVal = Math.min(maxes[key], Math.max(0, (cur.rubric[key] ?? 0) + delta));
       return { ...cur, rubric: { ...cur.rubric, [key]: nextVal } };
     });
   }
@@ -959,21 +957,21 @@ export function TeacherSpeedGraderBoard({
                                   {cr.description ? <Type role="meta">{cr.description}</Type> : null}
                                 </View>
                                 <View style={styles.critStepper}>
-                                  <Tap
+                                  <StepTap
                                     label={`Decrease ${cr.title}`}
-                                    onPress={() => adjustCriterion(cr.key, -1)}
+                                    onStep={() => adjustCriterion(cr.key, -1)}
                                     style={styles.critBtn}>
                                     <Text style={[TypeScale.label, { color: Maple.navy }]}>−</Text>
-                                  </Tap>
+                                  </StepTap>
                                   <Text accessibilityLiveRegion="polite" style={[TypeScale.label, styles.critScore, { color: Maple.navy }]}>
                                     {rubric[cr.key] ?? '–'}/{max}
                                   </Text>
-                                  <Tap
+                                  <StepTap
                                     label={`Increase ${cr.title}`}
-                                    onPress={() => adjustCriterion(cr.key, 1)}
+                                    onStep={() => adjustCriterion(cr.key, 1)}
                                     style={styles.critBtn}>
                                     <Text style={[TypeScale.label, { color: Maple.navy }]}>+</Text>
-                                  </Tap>
+                                  </StepTap>
                                 </View>
                               </View>
                               <View style={styles.barTrack}>

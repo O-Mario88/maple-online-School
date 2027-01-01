@@ -41,6 +41,8 @@ export interface Series {
   color: string;
   values: readonly number[];
 }
+/** A line breaks where nothing is known. */
+type LineSeries = Omit<Series, 'values'> & { values: readonly (number | null)[] };
 
 /** Lays a chart out at the width it is given. */
 function useWidth(): [number, (w: number) => void] {
@@ -144,7 +146,7 @@ export function BarChart({
 }
 
 /** Lines over labelled points (attendance by week), on an axis from `min` to `max`. */
-export function LineChart({ labels, series, min, max, ticks = 5, height = 170, format = (n) => `${n}` }: { labels: readonly string[]; series: readonly Series[]; min: number; max: number; ticks?: number; height?: number; format?: (n: number) => string }) {
+export function LineChart({ labels, series, min, max, ticks = 5, height = 170, format = (n) => `${n}` }: { labels: readonly string[]; series: readonly LineSeries[]; min: number; max: number; ticks?: number; height?: number; format?: (n: number) => string }) {
   const [width, setWidth] = useWidth();
   const plotH = height - BOTTOM;
   const slot = labels.length > 1 ? (width - AXIS - 24) / (labels.length - 1) : 0;
@@ -172,10 +174,8 @@ export function LineChart({ labels, series, min, max, ticks = 5, height = 170, f
           ))}
           {series.map((s) => (
             <G key={s.name}>
-              <Path d={s.values.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i)},${y(v)}`).join(' ')} fill="none" stroke={s.color} strokeWidth={2.5} />
-              {s.values.map((v, i) => (
-                <Circle key={i} cx={x(i)} cy={y(v)} r={4.5} fill={s.color} stroke={Maple.surface} strokeWidth={1.5} />
-              ))}
+              <Path d={s.values.map((v, i) => (v === null ? '' : `${(s.values[i - 1] ?? null) === null ? 'M' : 'L'}${x(i)},${y(v)}`)).join(' ')} fill="none" stroke={s.color} strokeWidth={2.5} />
+              {s.values.map((v, i) => (v === null ? null : <Circle key={i} cx={x(i)} cy={y(v)} r={4.5} fill={s.color} stroke={Maple.surface} strokeWidth={1.5} />))}
             </G>
           ))}
         </Svg>

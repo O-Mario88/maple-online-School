@@ -23,6 +23,7 @@ const base: ApiWork = {
   steps_total: 0,
   paper_id: null,
   opens_at: null,
+  closed: false,
 };
 
 describe('the Assignments rows from the API', () => {
@@ -53,6 +54,13 @@ describe('the Assignments rows from the API', () => {
     ]);
   });
 
+  it('says work past its time was due, and leaves work that has closed out of what the home counts as to do', () => {
+    const [earlier, lastWeek] = workFromApi([{ ...base, due_at: '2026-12-16T05:00:00Z' }, { ...base, closed: true, due_at: '2026-12-09T20:59:00Z' }], NOW);
+    expect([earlier.due, earlier.closed]).toEqual(['Was due today · 08:00', undefined]);
+    expect([lastWeek.due, lastWeek.closed]).toEqual(['Was due Wed 9 Dec · 23:59', true]);
+    expect(homeWork([{ ...base, closed: true }, base])).toHaveLength(1);
+  });
+
   it('writes tomorrow and today as words', () => {
     const [tomorrow, today] = workFromApi([{ ...base, due_at: '2026-12-17T05:00:00Z' }, { ...base, due_at: '2026-12-16T14:00:00Z' }], NOW);
     expect(tomorrow.due).toBe('Tomorrow · 08:00');
@@ -62,7 +70,7 @@ describe('the Assignments rows from the API', () => {
   it('adds the date once the day is more than a week off, or past', () => {
     const [later, late] = workFromApi([{ ...base, due_at: '2026-12-25T13:00:00Z' }, { ...base, due_at: '2026-12-14T13:00:00Z' }], NOW);
     expect(later.due).toBe('Fri 25 Dec · 16:00');
-    expect(late.due).toBe('Mon 14 Dec · 16:00');
+    expect(late.due).toBe('Was due Mon 14 Dec · 16:00');
   });
 
   it('says when a past paper opens until it does, then when it closes', () => {

@@ -69,6 +69,28 @@ describe('the Attendance page on the API', () => {
   const d = attendanceDesign(PAGE, API);
   const at = d.attendance;
 
+  it('shows a dash, not 0%, on a day with no register and nobody through the gate', () => {
+    const quiet = attendanceDesign(
+      {
+        ...PAGE,
+        students: { total: 9, present: 0, late: 0, absent: 0 },
+        teachers: { total: 5, on_time: 0, late: 0, absent: 0, on_leave: 0 },
+        grades: [{ grade: 'Senior 1', enrolled: 9, present: 0, late: 0, absent: 0 }],
+        trend: [...PAGE.trend.slice(0, 4), { date: '2026-03-10', students: null, teachers: null }],
+      },
+      API,
+    );
+    expect(quiet.attendance.stats.slice(0, 2).map((s) => [s.sub, s.short])).toEqual([
+      ['No register yet', 'No register yet'],
+      ['No arrivals yet', 'No arrivals yet'],
+    ]);
+    expect(quiet.attendance.overview.rate).toBe('—');
+    expect(quiet.allGrades[0].rate).toBe('—');
+    expect(quiet.attendance.trend.students.at(-1)).toBeNull();
+    // The average leaves the quiet day out.
+    expect(quiet.legend[0]).toBe('Students (Avg. 94.8%)');
+  });
+
   it('names the day as the design does', () => {
     expect(dayLabel('2026-03-10')).toBe('Tue, Mar 10, 2026');
     expect(at.date).toBe(attendance.date);
@@ -111,7 +133,7 @@ describe('the Attendance page on the API', () => {
       ['Senior 2', '93.5%'],
     ]);
     expect(d.allGrades).toHaveLength(7);
-    expect(d.allGrades[6]).toEqual({ grade: 'Senior 3', enrolled: 6, present: 0, late: 0, absent: 0, rate: '0.0%' });
+    expect(d.allGrades[6]).toEqual({ grade: 'Senior 3', enrolled: 6, present: 0, late: 0, absent: 0, rate: '—' });
   });
 
   it('shows the latest scans in Kampala time with their faces', () => {
@@ -144,7 +166,7 @@ describe('the Attendance page on the API', () => {
     expect(report).toContain('Attendance report\nDay,"Tue, Mar 10, 2026"\n');
     expect(report).toContain('Students present,1181');
     expect(report).toContain('Gate Check-in Rate,99.2%');
-    expect(report).toContain('Senior 3,6,0,0,0,0.0%');
+    expect(report).toContain('Senior 3,6,0,0,0,—');
     expect(report).toContain('Mr. Henry Ochan,Not in yet,');
     expect(report).not.toContain('Daniel Okello');
   });
@@ -165,7 +187,7 @@ describe('the Attendance page on the API', () => {
       },
       API,
     ).attendance;
-    expect(worse.stats[0].sub).toBe('Present: 0 (—)');
+    expect(worse.stats[0].sub).toBe('No register yet');
     expect(worse.stats[5].value).toBe('—');
     expect(worse.punctuality[0]).toMatchObject({ pct: 90, delta: '↓ -5.5%' });
     expect(worse.punctuality[1]).toMatchObject({ pct: 0, delta: '' });

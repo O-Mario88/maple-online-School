@@ -274,13 +274,18 @@ func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 	}
 	trend := make([]trendOut, len(all))
 	for i, f := range all {
-		trend[i] = trendOut{
-			Date:     days[i].Format(time.DateOnly),
-			Students: pct(f.of("students_present"), f.of("students_total")),
-			Teachers: pct(f.of("teachers_on_time")+f.of("teachers_late"), f.of("teachers_total")),
+		trend[i] = trendOut{Date: days[i].Format(time.DateOnly)}
+		if f.registersTaken() {
+			trend[i].Students = pct(f.of("students_present"), f.of("students_total"))
+		}
+		if f.teachersSeen() {
+			trend[i].Teachers = pct(f.of("teachers_on_time")+f.of("teachers_late"), f.of("teachers_total"))
 		}
 	}
-	absentTeachers := max(0, now.of("teachers_total")-now.of("teachers_on_time")-now.of("teachers_late")-now.of("teachers_leave"))
+	var absentTeachers int64
+	if now.teachersSeen() {
+		absentTeachers = max(0, now.of("teachers_total")-now.of("teachers_on_time")-now.of("teachers_late")-now.of("teachers_leave"))
+	}
 	both := func(num, den string) rate {
 		return rate{Now: pct(now.of(num), now.of(den)), Before: pct(before.of(num), before.of(den))}
 	}

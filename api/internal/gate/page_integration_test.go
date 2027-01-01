@@ -218,3 +218,20 @@ func TestAnotherDayHoldsItsOwnFiguresAndOnlyLeadersSeeThePage(t *testing.T) {
 		t.Errorf("another school: %d", code)
 	}
 }
+
+// With no register taken and nobody through the gate, nothing is known of the day: no rate, and nobody is called absent.
+func TestADayWithNothingRecordedHasNoRateAndNobodyAbsent(t *testing.T) {
+	s := setup(t)
+	quiet := time.Now().AddDate(0, 0, -3).Format(time.DateOnly)
+	code, p := s.page(t, s.head, "?date="+quiet)
+	if code != http.StatusOK {
+		t.Fatalf("a quiet day: %d %v", code, p)
+	}
+	if num(t, p, "teachers", "absent") != 0 || num(t, p, "insights", "absent") != 0 {
+		t.Errorf("nobody was seen, so nobody is known to be absent: %v %v", p["teachers"], p["insights"])
+	}
+	last := p["trend"].([]any)[4].(map[string]any)
+	if last["students"] != nil || last["teachers"] != nil {
+		t.Errorf("a rate with nothing behind it: %v", last)
+	}
+}

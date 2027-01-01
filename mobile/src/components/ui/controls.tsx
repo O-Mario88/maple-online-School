@@ -225,6 +225,9 @@ interface TapProps {
   hoverStyle?: StyleProp<ViewStyle>;
   /** Where it was drawn, for a row that scrolls to its open tab. */
   onLayout?: (e: LayoutChangeEvent) => void;
+  /** While it is held down, and when it is let go: for a button that goes on for as long as it is held. */
+  onLongPress?: () => void;
+  onPressOut?: () => void;
   children: ReactNode;
 }
 
@@ -232,10 +235,12 @@ interface TapProps {
  * Anything tappable that isn't a Button or IconButton: a card, a tile, a menu row, a chip. It brings
  * the focus ring, hover state and screen-reader role every tappable needs, so pages never hand-build them.
  */
-export function Tap({ onPress, label, hint, role = 'button', selected, checked, expanded, disabled = false, style, hoverStyle, onLayout, children }: TapProps) {
+export function Tap({ onPress, label, hint, role = 'button', selected, checked, expanded, disabled = false, style, hoverStyle, onLayout, onLongPress, onPressOut, children }: TapProps) {
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={onLongPress}
+      onPressOut={onPressOut}
       onLayout={onLayout}
       disabled={disabled}
       style={({ hovered, pressed, focused }: { hovered?: boolean; pressed: boolean; focused?: boolean }) => [

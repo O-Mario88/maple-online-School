@@ -7,11 +7,12 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
+import { KeyboardRoom } from '@/components/shell/KeyboardRoom';
 import { SkipLink } from '@/components/shell/SkipLink';
 import { ToastHost } from '@/components/ui/ToastHost';
 import { mapleNavTheme } from '@/lib/appearance';
 import { useReportActivity } from '@/lib/activity';
-import { mapleQueryClient } from '@/lib/api/query-client';
+import { mapleQueryClient, readAgainOnReturn } from '@/lib/api/query-client';
 import { linkOpened, pageOnScreen, takeAfterSignIn } from '@/lib/auth/after-sign-in';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
 import { INTER_FAMILY } from '@/lib/fonts/inter';
@@ -37,6 +38,7 @@ const NAV_THEME = mapleNavTheme(DefaultTheme);
 
 export default function RootLayout() {
   const [queryClient] = useState(mapleQueryClient);
+  useEffect(() => (Platform.OS === 'web' ? undefined : readAgainOnReturn()), []);
   // Inter is every page's font. On iOS and Android it loads from the app in moments, so the splash
   // screen waits for it. On the web the page draws at once in the system font and swaps to Inter
   // when it arrives: waiting meant a blank page while 1.7 MB of font downloaded (18 s on a slow phone).
@@ -54,8 +56,10 @@ export default function RootLayout() {
             <link rel="manifest" href="/manifest.json" />
             <meta name="theme-color" content={Maple.blue} />
           </Head>
-          <RootNavigator />
-          <ToastHost />
+          <KeyboardRoom>
+            <RootNavigator />
+            <ToastHost />
+          </KeyboardRoom>
         </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>

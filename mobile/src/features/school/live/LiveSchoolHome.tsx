@@ -76,9 +76,9 @@ export function LiveSchoolHomeClassMastery() {
       {view.byClass.map((c) => (
         <ProgressBar
           key={c.className}
-          label={`${c.className} · Attendance ${Math.round(c.attendance * 100)}% · Present ${c.present}/${c.enrolled}`}
-          value={c.attendance}
-          tone={c.attendance >= 0.7 ? 'good' : 'warning'}
+          label={c.attendance === null ? `${c.className} · No register yet` : `${c.className} · Attendance ${percent(c.attendance)} · Present ${c.present}/${c.enrolled}`}
+          value={c.attendance ?? 0}
+          tone={c.attendance === null || c.attendance >= 0.7 ? 'good' : 'warning'}
         />
       ))}
     </Card>

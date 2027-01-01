@@ -68929,6 +68929,8 @@ export interface components {
             }[];
         };
         LearnerWork: {
+            /** @description Its time is past and it takes nothing late, so the learner can no longer hand it in. */
+            closed: boolean;
             /**
              * Format: int64
              * @description The past paper the work is, sat on its own page; null for other work

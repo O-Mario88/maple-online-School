@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { TeacherSpeedGraderBoard } from './TeacherGradingScreen';
 import { fromApi } from './grading-data';
+import { HOLD_STEP_MS } from './StepTap';
 import { KEEP_AFTER_MS } from './useKeptMarks';
 
 const mockPaper = jest.fn();
@@ -123,8 +124,8 @@ describe('marking work nobody has marked', () => {
     expect(screen.queryByRole('button', { name: 'Save Draft' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Submit & Next Student' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Submit' }));
-    await screen.findByText(/Rubric total 6\/100/);
-    expect(save).toHaveBeenCalledWith(7, expect.objectContaining({ score: 6, rubric_scores: { correctness: 2, method: 2, communication: 2, presentation: 0 } }));
+    await screen.findByText(/Rubric total 3\/100/);
+    expect(save).toHaveBeenCalledWith(7, expect.objectContaining({ score: 3, rubric_scores: { correctness: 1, method: 1, communication: 1, presentation: 0 } }));
   });
 
   it('keeps the draft at once when Save Draft is pressed, with only what was marked', async () => {
@@ -132,8 +133,35 @@ describe('marking work nobody has marked', () => {
     await draw(undefined, page, { onKeepMark });
     await markEach(['Correctness']);
     await fireEvent.press(screen.getByRole('button', { name: 'Save Draft' }));
-    await waitFor(() => expect(onKeepMark).toHaveBeenCalledWith(7, { score: null, feedback: '', rubricScores: { correctness: 2 }, quickComments: [], reason: '' }));
+    await waitFor(() => expect(onKeepMark).toHaveBeenCalledWith(7, { score: null, feedback: '', rubricScores: { correctness: 1 }, quickComments: [], reason: '' }));
   });
+});
+
+/** A criterion out of forty went up two at a time: no teacher could give 35 (iPhone, 1 January 2027). */
+it('gives any whole mark: a press moves it by one, and holding the button runs it on', async () => {
+  jest.useFakeTimers();
+  try {
+    await draw();
+    const more = screen.getByRole('button', { name: 'Increase Correctness' });
+    /** Time goes by, with the page drawn after each step as it is for a person. */
+    const wait = async (steps: number) => {
+      for (let i = 0; i < steps; i += 1) await act(async () => void jest.advanceTimersByTime(HOLD_STEP_MS));
+    };
+    await fireEvent.press(more);
+    expect(screen.getByText('1/40')).toBeTruthy();
+    await fireEvent(more, 'longPress');
+    await wait(10);
+    await fireEvent(more, 'pressOut');
+    expect(screen.getByText('11/40')).toBeTruthy();
+    await wait(10);
+    expect(screen.getByText('11/40')).toBeTruthy();
+    // It stops at the top.
+    await fireEvent(more, 'longPress');
+    await wait(35);
+    expect(screen.getByText('40/40')).toBeTruthy();
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 it('shows what a mark counts towards and saves the level it shows (audit A09)', async () => {
@@ -224,7 +252,7 @@ describe('returning work for changes, and a mark left unfinished (audit A27)', (
       await fireEvent.press(screen.getByRole('button', { name: 'Increase Correctness' }));
       await act(async () => void jest.advanceTimersByTime(KEEP_AFTER_MS));
       expect(onKeepMark).toHaveBeenCalledTimes(2);
-      expect(onKeepMark).toHaveBeenLastCalledWith(7, { score: null, feedback: 'Good start.', rubricScores: { correctness: 4 }, quickComments: [], reason: '' });
+      expect(onKeepMark).toHaveBeenLastCalledWith(7, { score: null, feedback: 'Good start.', rubricScores: { correctness: 2 }, quickComments: [], reason: '' });
 
       await markEach(CRITERIA);
       await fireEvent.press(screen.getByRole('button', { name: 'Submit' }));
@@ -278,6 +306,6 @@ describe('attempts, late work and a mark that changes (audit A31, A33, A34)', ()
     expect(isOff('Submit Change')).toBe(true);
     await fireEvent.changeText(screen.getByLabelText('Why the mark changes'), ' I missed line 3. ');
     await fireEvent.press(screen.getByRole('button', { name: 'Submit Change' }));
-    await waitFor(() => expect(save).toHaveBeenCalledWith(7, expect.objectContaining({ score: 62, reason: 'I missed line 3.' })));
+    await waitFor(() => expect(save).toHaveBeenCalledWith(7, expect.objectContaining({ score: 61, reason: 'I missed line 3.' })));
   });
 });

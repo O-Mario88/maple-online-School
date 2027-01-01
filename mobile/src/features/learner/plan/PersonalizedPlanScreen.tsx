@@ -20,6 +20,7 @@ import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { Sheet } from '@/components/ui/Sheet';
 import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
+import { Breakpoints } from '@/constants/theme';
 import { CareerPathPanel } from '@/features/learner/careers/CareerPath';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import type { VideoLessonItem } from '@/features/learner/lessons/videoLessons';
@@ -38,6 +39,7 @@ import { studentWork } from '@/lib/learning/work';
 import { useLearnerMastery } from '@/lib/mastery/queries';
 import { skillsSummary } from '@/lib/mastery/readiness';
 import { mockData } from '@/lib/mock';
+import { useWindowDimensions } from '@/lib/window-size';
 import type { MockData } from '@/mock';
 
 import {
@@ -219,6 +221,9 @@ export function PersonalizedPlanScreen({ startTab }: { startTab?: string }) {
 function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?: string }) {
   const titleType = usePageTitle();
   const { wide } = useShell();
+  // Four cards in a row need a laptop's width; a tablet gets them two and two.
+  const { width } = useWindowDimensions();
+  const pairs = wide && width < Breakpoints.extraWide;
   const { plan, lessons, firstName, careerTitle } = resolved;
   const mastery = useLearnerMastery();
   const p = usePlan(plan, lessons, startTab);
@@ -317,13 +322,13 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
           </View>
 
           {/* Overlapping 4-Card Stat Strip */}
-          <View style={[st.statStrip, wide && st.statStripWide]}>
+          <View style={[st.statStrip, wide && st.statStripWide, pairs && st.statStripPairs]}>
             {/* Card 1: My Goal */}
             <Tap
               role="button"
               hint="Edit"
               onPress={() => p.setAdjusting(true)}
-              style={[st.statCard, wide && st.statGoal]}
+              style={[st.statCard, wide && st.statGoal, pairs && st.statHalf]}
               hoverStyle={st.hoverSoft}>
               <View style={[st.statIconCircle, { backgroundColor: Palette.pink100b }]}>
                 <Icon name="target" size={IconSize.standard} color={Palette.pink600} />
@@ -338,7 +343,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
             </Tap>
 
             {/* Card 2: My Level */}
-            <View style={[st.statCard, wide && st.statLevel]}>
+            <View style={[st.statCard, wide && st.statLevel, pairs && st.statHalf]}>
               <View style={[st.statIconCircle, { backgroundColor: Maple.blueSelected }]}>
                 <Icon name="chart" size={IconSize.standard} color={Maple.blue} />
               </View>
@@ -351,7 +356,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
             </View>
 
             {/* Card 3: Target Date + Overall Progress */}
-            <View style={[st.statCard, st.statCombined, wide && st.statCombinedWide]}>
+            <View style={[st.statCard, st.statCombined, wide && st.statCombinedWide, pairs && st.statHalf]}>
               <Tap
                 role="button"
                 hint="Edit"
@@ -396,7 +401,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
             <Tap
               role="button"
               onPress={() => selectTab('progress')}
-              style={[st.statCard, st.greatCard, wide && st.statGreat]}
+              style={[st.statCard, st.greatCard, wide && st.statGreat, pairs && st.statHalf]}
               hoverStyle={st.hoverWarm}>
               <View style={st.trophyBadge}>
                 <Icon name="trophy" size={IconSize.standard} color={Maple.warning} />
@@ -957,6 +962,8 @@ const st = StyleSheet.create({
     marginTop: -Space.xl,
     paddingHorizontal: Space.sm,
   },
+  statStripPairs: { flexWrap: 'wrap' },
+  statHalf: { flexGrow: 1, flexShrink: 1, flexBasis: '45%' },
   statCard: {
     flexDirection: 'row',
     alignItems: 'center',

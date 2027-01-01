@@ -1,7 +1,8 @@
 /** What the app's requests do with no connection: they fail and say so, rather than wait and send themselves later. */
-import { MutationObserver, onlineManager, QueryObserver } from '@tanstack/react-query';
+import { focusManager, MutationObserver, onlineManager, QueryObserver } from '@tanstack/react-query';
+import { AppState, type AppStateStatus } from 'react-native';
 
-import { mapleQueryClient } from './query-client';
+import { mapleQueryClient, readAgainOnReturn } from './query-client';
 
 const settled = () => new Promise((done) => setTimeout(done, 20));
 
@@ -54,4 +55,35 @@ it('leaves a page it already has alone while there is no connection', async () =
   expect(read).not.toHaveBeenCalled();
   expect(page.getCurrentResult()).toMatchObject({ status: 'success', data: 'the work' });
   leave();
+});
+
+/** A browser tab reads again when you come back to it. A phone app opened the next morning still showed yesterday (1 January 2027). */
+it('reads what is on the page again when the person comes back to the phone app', async () => {
+  let turn: (state: AppStateStatus) => void = () => undefined;
+  const remove = jest.fn();
+  const listen = jest.spyOn(AppState, 'addEventListener').mockImplementation((_what, tell) => {
+    turn = tell as typeof turn;
+    return { remove } as never;
+  });
+  client.mount();
+  const read = jest.fn(async () => 'today');
+  const stop = new QueryObserver(client, { queryKey: ['attendance'], queryFn: read }).subscribe(() => undefined);
+  const leave = readAgainOnReturn();
+  await settled();
+  expect(read).toHaveBeenCalledTimes(1);
+  // Looking at the notifications over the app isn't leaving it.
+  turn('inactive');
+  turn('active');
+  await settled();
+  expect(read).toHaveBeenCalledTimes(1);
+  turn('background');
+  turn('active');
+  await settled();
+  expect(read).toHaveBeenCalledTimes(2);
+  leave();
+  expect(remove).toHaveBeenCalled();
+  stop();
+  client.unmount();
+  focusManager.setFocused(undefined);
+  listen.mockRestore();
 });

@@ -1,5 +1,5 @@
 /** What the Assignments page works out from the learner's work and subjects: its filters, banner and subject cards. */
-import { OPENS, type WorkRow, type WorkState } from './work-data';
+import { OPENS, WAS_DUE, type WorkRow, type WorkState } from './work-data';
 
 /** Which kinds of work the list shows: everything at first; the Filter leaves marked topic checks out, or shows only checks. */
 export type KindFilter = 'assignments' | 'checks' | 'all';
@@ -35,7 +35,7 @@ export interface SubjectCard {
 const CHECK = 'quiz';
 const SEPARATOR = ' · ';
 
-const isOpen = (w: WorkRow) => w.state === 'due' || w.state === 'draft';
+const isOpen = (w: WorkRow) => !w.closed && (w.state === 'due' || w.state === 'draft');
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** The subject of "S3 · Mathematics · Quadratic equations". */
@@ -79,7 +79,7 @@ export function upNext(rows: readonly WorkRow[]): WorkRow | null {
 export function bannerDue(due: string): string {
   const [day, time] = due.split(SEPARATOR);
   if (!time) return due;
-  if (day.startsWith(OPENS)) return `${day} at ${time}`;
+  if (day.startsWith(OPENS) || day.startsWith(WAS_DUE)) return `${day} at ${time}`;
   return `Due ${day === 'Today' || day === 'Tomorrow' ? day.toLowerCase() : day} at ${time}`;
 }
 

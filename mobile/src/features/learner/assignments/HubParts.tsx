@@ -111,7 +111,7 @@ function StateBadge({ work }: { work: WorkRow }) {
     submitted: { icon: 'tick', label: 'Submitted', good: true },
     graded: { icon: 'award', label: work.score === undefined ? 'Marked' : `${work.score}/${work.max}`, good: true },
   };
-  const { icon, label, good } = looks[work.state];
+  const { icon, label, good } = work.closed ? { icon: 'clock' as const, label: 'Closed', good: false } : looks[work.state];
   const color = good ? Maple.successText : Maple.warningText;
   return (
     <View style={[styles.badge, good ? styles.badgeGood : styles.badgeOpen]}>

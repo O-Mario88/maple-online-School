@@ -94,3 +94,11 @@ func gradeRank(label string) int {
 	}
 	return 100
 }
+
+// registersTaken is whether any learner was marked on the day; teachersSeen whether any teacher came in. Without them
+// the day has no attendance to speak of, which is not the same as none.
+func (f figures) registersTaken() bool {
+	return f.of("students_present")+f.of("students_late")+f.of("students_absent") > 0
+}
+
+func (f figures) teachersSeen() bool { return f.of("teachers_on_time")+f.of("teachers_late") > 0 }

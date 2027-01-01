@@ -7,16 +7,18 @@
  */
 import type { DOMProps } from 'expo/dom';
 
+import { unwrapText } from '@/lib/dom-text';
+
 import type { PdfPagesProps } from './pdf-pages-props';
 import { PdfScroll } from './PdfScroll';
 
 type Async<F> = F extends (...args: infer A) => void ? (...args: A) => Promise<void> : never;
 
-/** PdfPagesProps with its callbacks made asynchronous, as a DOM component's must be. */
+/** PdfPagesProps with its callbacks made asynchronous, as a DOM component's must be, and the words to find wrapped (lib/dom-text). */
 export type PdfDomProps = {
   [K in keyof PdfPagesProps]: K extends `on${string}` ? Async<PdfPagesProps[K]> : PdfPagesProps[K];
 } & { dom?: DOMProps };
 
 export default function PdfDom({ dom: _dom, ...props }: PdfDomProps) {
-  return <PdfScroll {...props} />;
+  return <PdfScroll {...props} search={unwrapText(props.search)} />;
 }

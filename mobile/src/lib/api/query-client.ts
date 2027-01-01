@@ -1,4 +1,5 @@
-import { onlineManager, QueryClient } from '@tanstack/react-query';
+import { focusManager, onlineManager, QueryClient } from '@tanstack/react-query';
+import { AppState } from 'react-native';
 
 const whenOnline = () => onlineManager.isOnline();
 
@@ -14,4 +15,13 @@ export function mapleQueryClient(): QueryClient {
       mutations: { networkMode: 'always' },
     },
   });
+}
+
+/** In the phone apps, tells the pages when the person has left the app and come back, as a browser tab already does, so they read again. */
+export function readAgainOnReturn(): () => void {
+  const turned = AppState.addEventListener('change', (state) => {
+    if (state === 'background') focusManager.setFocused(false);
+    else if (!focusManager.isFocused()) focusManager.setFocused(true);
+  });
+  return () => turned.remove();
 }

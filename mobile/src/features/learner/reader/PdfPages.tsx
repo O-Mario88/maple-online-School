@@ -5,6 +5,8 @@
  */
 import { Platform, StyleSheet, View } from 'react-native';
 
+import { wrapText } from '@/lib/dom-text';
+
 import PdfDom from './PdfDom';
 import type { PdfPagesProps } from './pdf-pages-props';
 
@@ -16,6 +18,7 @@ export function PdfPages({ onLoad, onError, onPosition, onSearch, onAction, onRe
     <View style={styles.fill}>
       <PdfDom
         {...rest}
+        search={wrapText(rest.search)}
         onLoad={async (b) => onLoad(b)}
         onError={async (m) => onError(m)}
         onPosition={async (s) => onPosition(s)}

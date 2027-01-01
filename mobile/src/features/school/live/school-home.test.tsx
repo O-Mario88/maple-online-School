@@ -17,11 +17,11 @@ jest.mock('@/lib/auth/auth-context', () => ({
 
 const SOURCES: SchoolHomeSources = {
   attendance: {
-    students: { present: 1181, late: 23, total: 1248 },
+    students: { present: 1181, late: 23, absent: 44, total: 1248 },
     teachers: { on_time: 80, late: 5, on_leave: 2, total: 87 },
     grades: [
-      { grade: 'Primary 4', enrolled: 162, present: 156, late: 4 },
-      { grade: 'Primary 5', enrolled: 148, present: 140, late: 6 },
+      { grade: 'Primary 4', enrolled: 162, present: 156, late: 4, absent: 2 },
+      { grade: 'Primary 5', enrolled: 148, present: 140, late: 6, absent: 2 },
     ],
   },
   delivery: { classes: [{ topics: { done: 30, of: 40 } }, { topics: { done: 4, of: 10 } }] },
@@ -58,6 +58,16 @@ describe('schoolHomeFromApi', () => {
     expect(view.teacherAttendance).toBeNull();
     expect(view.syllabusCoverage).toBeNull();
     expect(view.feeCollection).toBeNull();
+  });
+
+  it('has no attendance on a day when no register was taken and nobody came through the gate', () => {
+    const quiet = {
+      students: { present: 0, late: 0, absent: 0, total: 9 },
+      teachers: { on_time: 0, late: 0, on_leave: 0, total: 5 },
+      grades: [{ grade: 'Senior 1', enrolled: 9, present: 0, late: 0, absent: 0 }],
+    };
+    const view = schoolHomeFromApi({ ...SOURCES, attendance: quiet });
+    expect([view.studentAttendance, view.teacherAttendance, view.byClass[0].attendance]).toEqual([null, null, null]);
   });
 
   it("lists each year group's attendance and the newest audit rows", () => {

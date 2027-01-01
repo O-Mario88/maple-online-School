@@ -1026,7 +1026,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  dialogScroll: { flex: 1 },
+  // As tall as the form, up to the box: a phone gives `flex: 1` no height in a box with only a greatest height.
+  dialogScroll: { flexGrow: 0, flexShrink: 1 },
   dialogBody: { padding: Space.md, gap: Space.md },
 
   section: {
@@ -1077,7 +1078,7 @@ const styles = StyleSheet.create({
   formRightWide: { width: 320 },
 
   subBlock: { gap: Space.xs },
-  subHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Space.xs },
+  subHeadRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Space.xs },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
   chipRow: { gap: Space.xs },
   chip: {

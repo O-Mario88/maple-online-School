@@ -21,7 +21,9 @@ type ClassRow = Att['byClass'][number];
 type Pic = number | { uri: string } | null;
 
 /** The page's figures: the design's sample in design builds, the API's day in real builds. */
-export type AttendanceSample = Omit<Att, 'live' | 'quick' | 'qrFrame' | 'lessonNow' | 'modes' | 'scanQueue'> & {
+export type AttendanceSample = Omit<Att, 'live' | 'quick' | 'qrFrame' | 'lessonNow' | 'modes' | 'scanQueue' | 'trend'> & {
+  /** Null for a day nothing is known of. */
+  trend: { labels: string[]; students: (number | null)[]; teachers: (number | null)[] };
   live: (Omit<Att['live'][number], 'avatar'> & { avatar: Pic })[];
   modes: readonly ScanMode[];
   scanQueue: readonly ScanPerson[];

@@ -32,7 +32,7 @@ export const EDITOR_CSS = `${LETTERS}
 .mw-menu .mw-tool{justify-content:flex-start;padding:0 10px}
 .mw-swatch{width:14px;height:14px;border-radius:50%;border:1px solid ${Maple.border}}
 .mw-holder{position:relative;display:inline-flex}
-.mw-panel{border-bottom:1px solid ${Maple.border};background:${Maple.subtle};padding:${Space.xs}px ${Space.sm}px ${Space.sm}px;max-height:min(290px,38vh);overflow-y:auto}
+.mw-panel{border-bottom:1px solid ${Maple.border};background:${Maple.subtle};padding:${Space.xs}px ${Space.sm}px ${Space.sm}px;max-height:var(--mw-panel,min(290px,38vh));overflow-y:auto}
 .mw-subjects{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:${Space.xs}px}
 .mw-subject{height:30px;padding:0 12px;border:1px solid transparent;border-radius:6px;background:transparent;font-size:13px;font-weight:500}
 .mw-subject[aria-selected=true]{background:${Maple.blue};color:${Maple.white}}
