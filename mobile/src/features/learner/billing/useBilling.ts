@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { type Cycle, CYCLES, planPrice } from '@/lib/billing';
 import { formatMoney } from '@/lib/finance/fees';
 import type { Picture } from '@/components/picture';
+import { toastMs } from '@/lib/toast';
 
 /** A study pass as the page shows it. */
 export interface Plan {
@@ -80,7 +81,6 @@ export type PhoneTab = 'overview' | 'wallet' | 'history';
 export type PayFor = { type: 'credits'; pack: number } | { type: 'plan'; plan: Plan['id']; cycle: Cycle };
 export type Dialog = { kind: 'pay'; what: PayFor } | { kind: 'switch'; plan: Plan['id']; cycle: Cycle } | { kind: 'manage' } | { kind: 'compare' } | { kind: 'method' } | { kind: 'receipt'; id: string } | null;
 
-const TOAST_MS = 2800;
 const ADD_A_NUMBER = 'Add a mobile money number to pay with first.';
 
 /** A pass's place in the list: the passes come cheapest first, so a lower place is a downgrade. */
@@ -144,7 +144,7 @@ export function useBilling(hub: Hub, ops?: BillingOps, wanted?: string, wantedCy
   const [toastText, setToastText] = useState<string | null>(needsMethod ? ADD_A_NUMBER : null);
   const toast = (m: string) => {
     setToastText(m);
-    setTimeout(() => setToastText((t) => (t === m ? null : t)), TOAST_MS);
+    setTimeout(() => setToastText((t) => (t === m ? null : t)), toastMs(m));
   };
   const plan = (id: Plan['id']) => hub.plans.find((p) => p.id === id) ?? hub.plans[1];
   const method = (id: string): Method | undefined => methods.find((m) => m.id === id) ?? methods[0];

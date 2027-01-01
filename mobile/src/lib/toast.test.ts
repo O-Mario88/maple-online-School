@@ -1,4 +1,4 @@
-import { currentToast, subscribeToast, toast, TOAST_MS } from './toast';
+import { currentToast, subscribeToast, toast, TOAST_MS, toastMs } from './toast';
 
 describe('toast', () => {
   beforeEach(() => jest.useFakeTimers());
@@ -23,5 +23,16 @@ describe('toast', () => {
     expect(currentToast()).toBe('Second');
     jest.advanceTimersByTime(TOAST_MS);
     expect(currentToast()).toBeNull();
+  });
+
+  it('keeps a long message until it can be read', () => {
+    const long = 'Marks are still to come in English and Mathematics. Every learner needs a mark in every subject they take before moderation is signed off.';
+    toast(long);
+    jest.advanceTimersByTime(7000);
+    expect(currentToast()).toBe(long);
+    jest.advanceTimersByTime(toastMs(long));
+    expect(currentToast()).toBeNull();
+    expect(toastMs('Saved')).toBe(TOAST_MS);
+    expect(toastMs('word '.repeat(200))).toBe(10_000);
   });
 });

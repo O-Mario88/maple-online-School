@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { paperHref } from '@/features/learner/subjects/topic-workspace';
 import { MODERATION_HELP, moderate, onTheBoard, type Period, rankMembers, REPORT_REACHED_NOBODY } from '@/lib/squad';
 import type { MockData } from '@/mock';
+import { toastMs } from '@/lib/toast';
 
 type SampleRoom = MockData['learner']['squadRoom'];
 type SampleSquad = SampleRoom['squads'][number];
@@ -77,7 +78,6 @@ const NO_OFFLINE = 'Saving a resource to use offline is not available yet. It op
 /** The switches as a squad begins with them. */
 const NOTICES: Notices = { chat: true, sessions: true, goal: false };
 const LINK_WAITS = 'Your teacher looks at links first. The squad sees your message once it is kept.';
-const TOAST_MS = 2600;
 const NOW = '10:32 AM';
 /** What a squad without a teacher says where its moderator is named. Its chat stays closed. */
 export const NOBODY_MODERATES = 'No teacher looks after this squad yet, so its chat is closed.';
@@ -113,7 +113,7 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
   const [leaving, setLeaving] = useState(false);
   const toast = (m: string) => {
     setToastText(m);
-    setTimeout(() => setToastText((t) => (t === m ? null : t)), TOAST_MS);
+    setTimeout(() => setToastText((t) => (t === m ? null : t)), toastMs(m));
   };
   /** Whether the learner's own tap on a reaction is not yet what the message says. */
   const flipped = (msg: Message, emoji: string) => mine.includes(`${msg.id}:${emoji}`);
