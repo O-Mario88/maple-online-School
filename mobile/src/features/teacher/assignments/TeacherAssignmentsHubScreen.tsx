@@ -42,6 +42,7 @@ import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import type { Submitted } from '@/lib/api/use-submit';
 import { useMyAssignments } from '@/lib/learning/queries';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { countOf } from '@/lib/plural';
 import type { AssignmentBuilder } from '@/mock/teacher-assignment-new';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
 
@@ -491,7 +492,7 @@ function AssignmentsHubBoard({
               Assignments
             </Text>
             <Text style={[TypeScale.bodySecondary, styles.pageSub]}>
-              {publishedCount} published · {draftCount} {draftCount === 1 ? 'draft' : 'drafts'} · {allWaiting} submissions waiting to mark
+              {publishedCount} published · {countOf(draftCount, 'draft')} · {countOf(allWaiting, 'submission')} waiting to mark
             </Text>
           </View>
           <View style={styles.headerActions}>
