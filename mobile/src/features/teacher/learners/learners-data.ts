@@ -196,6 +196,17 @@ function csvCell(value: string): string {
   return value;
 }
 
+/** The heatmap's fixed parts: its tick box, its learner's name and the overall score; then one column for each topic. */
+const MATRIX_ENDS = 268;
+const MATRIX_COLUMN = 88;
+const MATRIX_LEAST = 740;
+
+/**
+ * How wide the heatmap is drawn. Left to its words, one long topic name widens every column: with a real subject's
+ * fourteen topics the first score started past the edge of a phone.
+ */
+export const matrixWidth = (topics: number): number => Math.max(MATRIX_LEAST, MATRIX_ENDS + topics * MATRIX_COLUMN);
+
 export function buildMatrixCsv(vm: MasteryViewModel): string {
   const headers = ['Student', ...vm.competencies.map((c) => c.label), 'Overall (%)', 'Status'];
   const rows = vm.students.map((st) => [

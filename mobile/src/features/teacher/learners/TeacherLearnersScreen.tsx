@@ -4,11 +4,12 @@
  * Space, Radii, Tap, Button, Panel, Sheet, and unified white top-bar / sidebar chrome.
  */
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
+import { ScrollHost, useNextInSight } from '@/components/shell/bring-into-view';
 import { PageScroll } from '@/components/shell/PageScroll';
 import {
   Badge,
@@ -49,6 +50,7 @@ import {
   initialsOf,
   interventionKindLabel,
   lowestCompetencies,
+  matrixWidth,
   scoreTier,
   statusLabel,
   type CohortColorKey,
@@ -216,6 +218,12 @@ export function SampleTeacherLearnersScreen({ m }: { m: MasteryHeatmap }) {
   );
 }
 
+/** The top of the learner's panel. On a phone it is far below the heatmap, so a press on a learner goes to it. */
+function PanelTop({ presses, follow }: { presses: number; follow: boolean }) {
+  const place = useNextInSight(presses, true, follow);
+  return <View ref={place} collapsable={false} />;
+}
+
 interface BoardProps {
   vm: MasteryViewModel;
   busy: boolean;
@@ -254,12 +262,19 @@ function TeacherLearnersBoard({
 }: BoardProps) {
   const page = useStandardPage();
   const { wide } = useShell();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [mainTab, setMainTab] = useState<MainTab>('heatmap');
   const [strip, placed] = useOpenTabInView(mainTab);
   const [drawerTab, setDrawerTab] = useState<DrawerTab>('overview');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  /** Counts the presses on a learner, so their panel comes into view each time, the same learner's too. */
+  const [presses, setPresses] = useState(0);
+  const inspect = (id: number) => {
+    setSelectedId(id);
+    setPresses((n) => n + 1);
+  };
   const [checkedIds, setCheckedIds] = useState<Record<number, boolean>>({});
   const [packOpts, setPackOpts] = useState({ video: true, questions: true, autoAssign: true });
 
@@ -579,7 +594,7 @@ function TeacherLearnersBoard({
   ];
 
   return (
-    <PageScroll style={styles.scroll} contentContainerStyle={[styles.container, page.box]}>
+    <PageScroll ref={scroll} style={styles.scroll} contentContainerStyle={[styles.container, page.box]}>
       {/* Page Header */}
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
@@ -765,7 +780,7 @@ function TeacherLearnersBoard({
                       horizontal
                       showsHorizontalScrollIndicator={true}
                       contentContainerStyle={styles.matrixScrollContent}>
-                      <View style={styles.matrixTable}>
+                      <View testID="heatmap-table" style={[styles.matrixTable, { width: matrixWidth(vm.competencies.length) }]}>
                         <View style={styles.matrixHeaderRow}>
                           <Tap
                             role="checkbox"
@@ -824,7 +839,7 @@ function TeacherLearnersBoard({
                                 <Tap
                                   label={`Inspect ${st.name}`}
                                   selected={isSelected}
-                                  onPress={() => setSelectedId(st.id)}
+                                  onPress={() => inspect(st.id)}
                                   style={[styles.colStudent, styles.studentCell]}>
                                   {st.avatar ? (
                                     <Image decorative source={st.avatar} style={styles.avatar} contentFit="cover" />
@@ -856,8 +871,11 @@ function TeacherLearnersBoard({
                                       <Tap
                                         label={recorded ? `${st.name}, ${comp.label}: ${sc === null ? 'nothing marked yet' : soFar ? `${sc}% so far, too little marked to judge` : `${sc}%`}` : `Edit ${st.name} ${comp.label} score`}
                                         onPress={() => {
+                                          if (recorded) {
+                                            inspect(st.id);
+                                            return;
+                                          }
                                           setSelectedId(st.id);
-                                          if (recorded) return;
                                           setScoreError(null);
                                           setScoreEdit({
                                             student: st,
@@ -876,7 +894,7 @@ function TeacherLearnersBoard({
 
                                 <Tap
                                   label={`View ${st.name} summary`}
-                                  onPress={() => setSelectedId(st.id)}
+                                  onPress={() => inspect(st.id)}
                                   style={[styles.colOverall, styles.overallCell]}>
                                   <Text style={[TypeScale.label, { color: tone.fg }]}>
                                     {st.overall === null ? '—' : `${st.overall}%`}
@@ -1158,7 +1176,7 @@ function TeacherLearnersBoard({
                         setMainTab('heatmap');
                         setStatusFilter('on_track');
                         const top = vm.students.find((s) => s.status === 'on_track');
-                        if (top) setSelectedId(top.id);
+                        if (top) inspect(top.id);
                       }}
                     />
                   </View>
@@ -1168,6 +1186,9 @@ function TeacherLearnersBoard({
 
             {/* Right Column: Student Detail & 1-Click Intervention Centre */}
             <Panel style={[styles.drawerPanel, wide && styles.drawerPanelWide]}>
+              <ScrollHost.Provider value={scroll}>
+                <PanelTop presses={presses} follow={!wide} />
+              </ScrollHost.Provider>
               {!selectedStudent ? (
                 <EmptyState
                   icon="person"
@@ -1682,7 +1703,7 @@ const styles = StyleSheet.create({
   },
 
   matrixScrollContent: { flexGrow: 1 },
-  matrixTable: { flex: 1, minWidth: 740, gap: 2 },
+  matrixTable: { flexGrow: 1, flexShrink: 0, gap: 2 },
   matrixHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1881,7 +1902,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   breakdownLabel: { flex: 1 },
-  breakdownPct: { width: 34, textAlign: 'right' },
+  breakdownPct: { width: 40, textAlign: 'right' },
   breakdownTrack: {
     width: 72,
     height: 6,
