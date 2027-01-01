@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
@@ -83,17 +84,19 @@ type Pictures struct {
 
 type Handler struct {
 	pool        *pgxpool.Pool
+	gate        *access.Gate
 	requireUser func(http.Handler) http.Handler
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
-	return &Handler{pool: pool, requireUser: requireUser}
+	return &Handler{pool: pool, gate: access.NewGate(pool), requireUser: requireUser}
 }
 
 func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathVideos, h.get)
+		r.Get(pathVideos+"recordings/", h.listRecordings)
 		r.Put(pathVideos+"{id}/progress/", h.keepPlace)
 		r.Put(pathVideos+"{id}/saved/{list}/", h.save)
 		r.Delete(pathVideos+"{id}/saved/{list}/", h.unsave)

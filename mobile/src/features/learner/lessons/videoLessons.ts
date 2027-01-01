@@ -80,6 +80,8 @@ export interface LessonFilter {
   level?: string;
   topic?: string;
   sort: LessonSort;
+  /** Words in its title, topic or teacher's name. */
+  words?: string;
   /** The lesson ids the learner downloaded or saved to watch later. */
   saved: { downloaded: readonly string[]; later: readonly string[] };
 }
@@ -95,7 +97,9 @@ const SORTS: Readonly<Record<LessonSort, (a: VideoLessonItem, b: VideoLessonItem
 export function filterLessons(list: readonly VideoLessonItem[], f: LessonFilter): readonly VideoLessonItem[] {
   const onTab = (l: VideoLessonItem) =>
     f.tab === 'mine' ? l.mine : f.tab === 'downloaded' ? f.saved.downloaded.includes(l.id) : f.tab === 'later' ? f.saved.later.includes(l.id) : f.tab === 'completed' ? lessonStatus(l) === 'done' : true;
-  return list.filter((l) => onTab(l) && (!f.subject || l.subject === f.subject) && (!f.level || l.level === f.level) && (!f.topic || l.topic === f.topic)).sort(SORTS[f.sort]);
+  const words = f.words?.trim().toLowerCase();
+  const said = (l: VideoLessonItem) => !words || [l.title, l.topic, l.uploader ?? ''].some((t) => t.toLowerCase().includes(words));
+  return list.filter((l) => onTab(l) && said(l) && (!f.subject || l.subject === f.subject) && (!f.level || l.level === f.level) && (!f.topic || l.topic === f.topic)).sort(SORTS[f.sort]);
 }
 
 export function subjectProgress(list: readonly VideoLessonItem[], subject: string): { completed: number; inProgress: number; notStarted: number; pct: number } {

@@ -373,7 +373,14 @@ describe('the learner menu', () => {
   test('the sidebar lists the main pages in the references’ order, then Examinations & Schools, the rest under More', () => {
     expect(items.filter((i) => !i.group).map((i) => i.label)).toEqual(['Home', 'My Plan', 'Subjects', 'Video Lessons', 'Live Classes', 'Assignments', 'Library', 'School Network']);
     expect([...new Set(items.filter((i) => i.group).map((i) => i.group))]).toEqual(['Examinations & Schools', 'More']);
-    expect(items.filter((i) => i.group).map((i) => i.key)).toEqual(expect.arrayContaining(['explore', 'shorts', 'exam', 'past-papers', 'passport', 'squad', 'projects', 'account', 'billing']));
+    expect(items.filter((i) => i.group).map((i) => i.key)).toEqual(expect.arrayContaining(['explore', 'exam', 'past-papers', 'passport', 'squad', 'projects', 'account', 'billing']));
+  });
+
+  // Edwin, 1 Jan 2027: Shorts is a tab of Video Lessons, which stays lit on an old link to it.
+  test('Shorts belongs to Video Lessons, not to the menu', () => {
+    expect(items.some((i) => i.key === 'shorts')).toBe(false);
+    for (const path of ['/learn/lessons', '/learn/shorts', '/learn/lesson']) expect(activeKey(items, path)).toBe('video-lessons');
+    expect(navFor('teacher', true).some((i) => i.key === 'shorts-creator')).toBe(true);
   });
 
   test('a real build serves Projects, which read the API', () => {

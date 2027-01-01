@@ -67,7 +67,7 @@ function Board({ q }: { q: Question }) {
 }
 
 /** The player bar: seek track, play/pause, mute, time, speed, captions and full screen. */
-export function PlayerControls({ total, p, muted, onMute, cc, onCc, onExpand }: { total: number; p: ReturnType<typeof usePlayback>; muted: boolean; onMute: () => void; cc: boolean; onCc: () => void; onExpand?: () => void }) {
+export function PlayerControls({ total, p, muted, onMute, cc, onCc, onExpand }: { total: number; p: ReturnType<typeof usePlayback>; muted: boolean; onMute: () => void; /** Captions, where the video has any. */ cc?: boolean; onCc?: () => void; onExpand?: () => void }) {
   const [trackW, setTrackW] = useState(1);
   const pct = `${(p.pos / total) * 100}%` as const;
   return (
@@ -100,9 +100,11 @@ export function PlayerControls({ total, p, muted, onMute, cc, onCc, onExpand }: 
         <Pressable onPress={p.nextSpeed} accessibilityRole="button" accessibilityLabel={`${p.speed}x speed`} hitSlop={8}>
           <Text style={styles.speed}>{`${p.speed}x`}</Text>
         </Pressable>
-        <Pressable style={[styles.cc, cc && styles.ccOn]} onPress={onCc} accessibilityRole="switch" accessibilityState={{ checked: cc }} accessibilityLabel="Captions" hitSlop={8}>
-          <Text style={[styles.ccText, cc && styles.ccTextOn]}>CC</Text>
-        </Pressable>
+        {onCc ? (
+          <Pressable style={[styles.cc, cc && styles.ccOn]} onPress={onCc} accessibilityRole="switch" accessibilityState={{ checked: cc }} accessibilityLabel="Captions" hitSlop={8}>
+            <Text style={[styles.ccText, cc && styles.ccTextOn]}>CC</Text>
+          </Pressable>
+        ) : null}
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Icon name="settings" size={19} color={Maple.surface} />
         </View>

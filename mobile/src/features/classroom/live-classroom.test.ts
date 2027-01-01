@@ -7,6 +7,7 @@ const session = (over: Partial<LiveSession> = {}): LiveSession => ({
   id: 41,
   meeting_link: '',
   replay_url: null,
+  recorded_lesson: null,
   provider: 'google_meet',
   scheduled_start: START,
   duration_minutes: 60,

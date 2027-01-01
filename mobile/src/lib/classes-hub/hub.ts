@@ -44,6 +44,8 @@ export interface HubSession {
   /** Real builds: the meeting room, the replay, and the bootcamp session to join through the API. */
   link?: string;
   replayUrl?: string | null;
+  /** The lesson whose page plays the recording for a learner, where their place is kept. */
+  recordedLesson?: number | null;
   sessionId?: number;
   campId?: string;
   /** An open class's id, for joining and adding to the calendar. */

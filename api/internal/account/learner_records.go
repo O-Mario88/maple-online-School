@@ -16,6 +16,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/squadchat"
@@ -221,13 +222,24 @@ type LearnerShortItem struct {
 	Seconds int    `json:"seconds"`
 	Likes   int    `json:"likes"`
 	Saved   bool   `json:"saved"`
+	// Board is what its card writes on the chalkboard; empty for its subject.
+	Board string `json:"board"`
+	// VideoURL is its video; nil while Maple has none, or while Locked.
+	VideoURL *string `json:"video_url"`
+	// Locked is whether the learner needs a plan to play it.
+	Locked bool `json:"locked"`
 }
 
 func (h *Handler) getLearnerShorts(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	user := identity.UserFrom(ctx)
+	covered, err := access.NewGate(h.pool).Covered(ctx, user.ID)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
 	rows, err := h.pool.Query(ctx, `
-		SELECT s.slug, s.title, s.subject, s.teacher_name, s.duration_seconds, s.likes_count,
+		SELECT s.slug, s.title, s.subject, s.teacher_name, s.duration_seconds, s.likes_count, s.board, NULLIF(s.video_url, ''),
 		       EXISTS (
 		           SELECT 1 FROM learner_short_flashcards f
 		            WHERE f.learner_user_id = $1 AND f.short_ref = s.slug
@@ -243,11 +255,18 @@ func (h *Handler) getLearnerShorts(w http.ResponseWriter, r *http.Request) {
 	items := []LearnerShortItem{}
 	for rows.Next() {
 		var it LearnerShortItem
-		if err := rows.Scan(&it.ID, &it.Title, &it.Subject, &it.Teacher, &it.Seconds, &it.Likes, &it.Saved); err != nil {
+		if err := rows.Scan(&it.ID, &it.Title, &it.Subject, &it.Teacher, &it.Seconds, &it.Likes, &it.Board, &it.VideoURL, &it.Saved); err != nil {
 			serverError(w, err)
 			return
 		}
+		if !covered {
+			it.Locked, it.VideoURL = true, nil
+		}
 		items = append(items, it)
+	}
+	if err := rows.Err(); err != nil {
+		serverError(w, fmt.Errorf("load learner shorts: %w", err))
+		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"shorts": items})
 }

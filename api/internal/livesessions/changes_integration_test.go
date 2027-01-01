@@ -135,9 +135,18 @@ func TestEndingAClassClosesItsRoomAndDoesntCompleteIt(t *testing.T) {
 func TestALessonsRecordingIsItsClassesReplay(t *testing.T) {
 	w := newWorld(t)
 	id := w.session(t, w.lesson)
+	seen := func(who int64, what string) any {
+		_, body := w.w.Call(who, http.MethodGet, sessionsURL+itoa(id)+"/", nil)
+		return body[what]
+	}
 	replay := func() any {
-		_, body := w.w.Call(w.student, http.MethodGet, sessionsURL+itoa(id)+"/", nil)
-		return body["replay_url"]
+		if link := seen(w.student, "replay_url"); link != nil {
+			t.Errorf("a learner was handed the lesson's recording: %v", link)
+		}
+		if lesson, link := seen(w.student, "recorded_lesson"), seen(w.teacher, "replay_url"); (lesson != nil) != (link != nil) || (lesson != nil && lesson != float64(w.lesson)) {
+			t.Errorf("a learner is sent to the lesson's page when there is a recording: lesson %v, recording %v", lesson, link)
+		}
+		return seen(w.teacher, "replay_url")
 	}
 	const link = "https://video.example/lesson"
 	if _, err := w.w.Pool.Exec(t.Context(), `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id) VALUES ($1, 2100, now(), $2)`, link, w.lesson); err != nil {

@@ -26522,6 +26522,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/video-lessons/recordings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in learner's recorded live lessons, newest first
+         * @description The live classes the learner may watch again, twenty to a page: those of the classes they are actively enrolled in and the sessions of their bootcamps, once held and recorded. A recording kept on a lesson opens on that lesson's page, where the learner's place is kept; one that is only a link has url. A class whose recording was taken down is listed with available false and nothing to open. Attending the class is not watching it. Learners only.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    /** @description One of the answer's subjects */
+                    subject?: string;
+                    /** @description Only classes held in this many last days */
+                    days?: number;
+                    /** @description Words in the title, subject or teacher's name */
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of recordings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LiveRecordings"];
+                    };
+                };
+                /** @description The page or the days are not a number. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/video-lessons/{id}/progress/": {
         parameters: {
             query?: never;
@@ -72336,6 +72394,53 @@ export interface components {
                 note: string;
             }[];
         };
+        LiveRecordings: {
+            recordings: components["schemas"]["LiveRecording"][];
+            /**
+             * Format: int64
+             * @description How many there are on every page
+             */
+            total: number;
+            page: number;
+            page_size: number;
+            /** @description The page's picture */
+            hero: string | null;
+            /** @description The subjects of all the learner's recordings, by name */
+            subjects: string[];
+        };
+        LiveRecording: {
+            key: string;
+            title: string;
+            subject: string;
+            teacher: string;
+            /**
+             * Format: date-time
+             * @description When the class was held
+             */
+            held_at: string;
+            /**
+             * Format: int64
+             * @description The recording's length, else how long the class was
+             */
+            seconds: number;
+            /**
+             * Format: int64
+             * @description Where the learner stopped
+             */
+            watched: number;
+            /** @description They watched it to the end */
+            done: boolean;
+            available: boolean;
+            /** @description The learner needs a plan to open url, which is then null */
+            locked: boolean;
+            /**
+             * Format: int64
+             * @description The lesson whose page plays it
+             */
+            lesson: number | null;
+            /** @description The recording's address when no lesson keeps it */
+            url: string | null;
+        };
         LearnerVideoLessons: {
             hero: string | null;
             /** @description The lessons the learner saved, by list. */
@@ -80042,9 +80147,14 @@ export interface components {
         LiveSession: {
             /** Format: int64 */
             id: number;
+            /**
+             * Format: int64
+             * @description The lesson whose page plays the class's recording, once it is over and recorded
+             */
+            recorded_lesson: number | null;
             /** @description Empty unless you run the session (its school leaders or the class teacher); learners get it from join (T-03) */
             meeting_link: string;
-            /** @description The class's own replay link; else, once the class is over, its lesson's newest recording, which may be a path on this API */
+            /** @description The class's own replay link; else, once the class is over, its lesson's newest recording, which may be a path on this API. Null for a learner when only the lesson has it: recorded_lesson's page plays it */
             replay_url: string | null;
             /** @enum {string} */
             provider: "google_meet" | "zoom" | "microsoft_teams";
@@ -87044,6 +87154,12 @@ export interface components {
             seconds: number;
             likes: number;
             saved: boolean;
+            /** @description What its card writes on the chalkboard */
+            board: string;
+            /** @description Its video; null while Maple has none, or while locked */
+            video_url: string | null;
+            /** @description The learner needs a plan to play it */
+            locked: boolean;
         };
         AccountProjectDTO: {
             id: string;

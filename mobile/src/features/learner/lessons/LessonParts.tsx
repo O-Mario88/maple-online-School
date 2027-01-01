@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { L } from '@/features/learner/frame/LightFrame';
@@ -10,6 +10,8 @@ import type { IconName } from '@/lib/icons';
 import { clock, type LessonStatus, lessonStatus, type VideoLessonItem } from './videoLessons';
 import { Maple } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
+
+const MAX_WORDS = 100;
 
 /** A lesson's thumbnail: a chalkboard with what the lesson writes on it, its running time, and how far it is watched. */
 export function ChalkThumb({ l, height, big = false }: { l: VideoLessonItem; height: number; big?: boolean }) {
@@ -61,13 +63,13 @@ export function LessonStats({ l, size = 12 }: { l: VideoLessonItem; size?: numbe
 }
 
 /** A dropdown: the label and current choice (only the choice when compact), opening the choices in a sheet. */
-export function Picker<T extends string>({ label, value, options, onChange, icon, width, compact = false }: { label: string; value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void; icon: IconName; width?: number; compact?: boolean }) {
+export function Picker<T extends string>({ label, value, options, onChange, icon, width, shown: words, compact = false }: { label: string; value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void; icon?: IconName; width?: number; /** Shorter words for the choice, where there is little room. */ shown?: string; compact?: boolean }) {
   const [open, setOpen] = useState(false);
-  const shown = options.find((o) => o.value === value)?.label ?? '';
+  const shown = words ?? options.find((o) => o.value === value)?.label ?? '';
   return (
     <>
       <Pressable style={[compact ? s.pickerC : s.picker, width ? { width } : null]} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`}>
-        <Icon name={icon} size={compact ? 15 : 18} color={L.ink} />
+        {icon ? <Icon name={icon} size={compact ? 15 : 18} color={L.ink} /> : null}
         <Text style={compact ? s.pickerTextC : s.pickerText} numberOfLines={1}>
           {compact ? null : `${label}: `}
           <Text style={compact ? null : s.pickerValue}>{shown}</Text>
@@ -96,6 +98,40 @@ export function Picker<T extends string>({ label, value, options, onChange, icon
         </Pressable>
       </Modal>
     </>
+  );
+}
+
+/** The search box of a Video Lessons tab, the height of its pickers. */
+export function LessonSearch({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <View style={s.search}>
+      <Icon name="search" size={18} color={L.ink} />
+      <TextInput
+        style={s.searchInput}
+        value={value}
+        onChangeText={onChange}
+        placeholder={label}
+        placeholderTextColor={Maple.secondary}
+        maxLength={MAX_WORDS}
+        accessibilityLabel={label}
+        accessibilityRole="search"
+        returnKeyType="search"
+        autoCorrect={false}
+      />
+      {value ? (
+        <Pressable onPress={() => onChange('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear the search">
+          <Icon name="close" size={16} color={L.ink} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+export function ClearFilters({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button">
+      <Text style={s.clear}>Clear filters</Text>
+    </Pressable>
   );
 }
 
@@ -145,6 +181,9 @@ const s = StyleSheet.create({
   chipText: { fontSize: 12.5, fontWeight: '600' },
   chipTextSmall: { fontSize: 11.5 },
   picker: { height: 42, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: Maple.border, backgroundColor: L.white },
+  search: { height: 42, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: Maple.border, backgroundColor: L.white },
+  searchInput: { flex: 1, minWidth: 0, height: 40, paddingVertical: 0, fontSize: 14, color: L.ink },
+  clear: { fontSize: 14, fontWeight: '600', color: L.blue },
   pickerText: { flex: 1, fontSize: 14, color: L.ink },
   pickerC: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: L.white },
   pickerTextC: { fontSize: 13, color: L.ink },

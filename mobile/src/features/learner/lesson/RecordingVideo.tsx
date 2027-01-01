@@ -21,6 +21,8 @@ type Speed = Playback['speed'];
 const SPEEDS: readonly Speed[] = [1, 1.5, 2];
 /** How often, while watching, the learner's place is kept. */
 const KEEP_EVERY_S = 15;
+/** How soon the first is kept. A browser asks the API's leave before its first save, which a closing page can't wait for. */
+const FIRST_KEPT_S = 2;
 
 /** Sets the player's own properties (the player is the video's, not React state). */
 function apply(player: VideoPlayer, patch: Partial<Pick<VideoPlayer, 'currentTime' | 'muted' | 'playbackRate' | 'timeUpdateEventInterval'>>) {
@@ -62,6 +64,7 @@ export function useRecording({ url, total, start, jump, keep, playNow = false }:
   const [muted, setMuted] = useState(false);
   const [failed, setFailed] = useState(false);
   const kept = useRef(start);
+  const keepsAfter = useRef(FIRST_KEPT_S);
   const wasPlaying = useRef(false);
   const keeper = useRef(keep);
   const [jumped, setJumped] = useState<Jump | null>(null);
@@ -74,6 +77,7 @@ export function useRecording({ url, total, start, jump, keep, playNow = false }:
   }, [keep]);
   const keepAt = (seconds: number, finished = false) => {
     kept.current = seconds;
+    keepsAfter.current = KEEP_EVERY_S;
     keeper.current(seconds, finished);
   };
   /** Keeps the place it stopped at. Only once it has played: one that never did has no place of its own. */
@@ -109,7 +113,7 @@ export function useRecording({ url, total, start, jump, keep, playNow = false }:
     if (!wasPlaying.current) return;
     const at = Math.min(total, Math.floor(currentTime));
     setPos(at);
-    if (Math.abs(at - kept.current) >= KEEP_EVERY_S) keepAt(at);
+    if (Math.abs(at - kept.current) >= keepsAfter.current) keepAt(at);
   });
   useEventListener(player, 'playingChange', ({ isPlaying }) => {
     // It started late, after the learner had stopped it or left: it is silenced again.

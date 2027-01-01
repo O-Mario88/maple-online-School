@@ -516,14 +516,18 @@ func toSession(r dbgen.GetVisibleLiveSessionRow) Session {
 	replay := own
 	over := r.Status == "completed" || r.EndedAt.Valid ||
 		(r.Status != "cancelled" && start != nil && time.Now().After(start.Add(time.Duration(r.DurationMinutes)*time.Minute)))
-	if replay == nil && over && r.RecordingUrl != "" {
-		replay = &r.RecordingUrl
+	var recorded *int64
+	if over && r.RecordingUrl != "" {
+		recorded = &r.LessonID
+		if replay == nil {
+			replay = &r.RecordingUrl
+		}
 	}
 	return Session{
 		ID: r.ID, MeetingLink: r.MeetingLink, ReplayURL: replay, ownReplay: own, Provider: r.Provider,
 		ProviderEventID: str(r.ProviderEventID), ScheduledStart: start, DurationMinutes: r.DurationMinutes,
 		Capacity: r.Capacity, EnrolledCount: r.EnrolledCount, Status: r.Status, ArtifactSyncStatus: r.ArtifactSyncStatus,
-		EndedAt: optTime(r.EndedAt), Lesson: r.LessonID, Title: r.Title, ShortTitle: r.ShortTitle, HostName: r.HostName, Subject: subject,
+		EndedAt: optTime(r.EndedAt), Lesson: r.LessonID, RecordedLesson: recorded, Title: r.Title, ShortTitle: r.ShortTitle, HostName: r.HostName, Subject: subject,
 		ScheduledStartAlt: start, DurationAlt: r.DurationMinutes, EnrolledAlt: r.EnrolledCount,
 		school: r.InstitutionID, teacher: r.TeacherID, class: r.ParentClassID,
 	}

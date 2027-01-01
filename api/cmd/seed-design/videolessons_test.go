@@ -12,6 +12,7 @@ const sampleVideoHubJSON = `{
   "subjects": ["Mathematics", "Chemistry"],
   "levels": [{"value": "UACE", "label": "UACE (A’Level)"}],
   "downloaded": ["vl-m1"], "later": [],
+  "wereLive": ["vl-c1"], "takenDown": {"title": "Photosynthesis Revision", "subject": "Biology", "seconds": 2460, "watched": 720, "added": "2026-10-20"},
   "lessons": [
     {"id": "vl-m1", "n": 1, "title": "Introduction to Quadratics", "subject": "Mathematics", "level": "UACE", "topic": "Quadratics",
      "seconds": 842, "watched": 842, "added": "2026-09-02", "mine": true, "board": "x² + 5x + 6",
@@ -48,6 +49,12 @@ func TestTheSampleVideoHubBecomesRecordedLessonsOfTheLearnersSubjects(t *testing
 	}
 	if len(h.downloaded) != 1 || h.downloaded[0] != 0 || len(h.later) != 0 {
 		t.Errorf("the saved lists, as places in the lessons: %v %v", h.downloaded, h.later)
+	}
+	if len(h.wereLive) != 1 || h.wereLive[0] != 2 {
+		t.Errorf("the lessons that were live classes: %v", h.wereLive)
+	}
+	if d := h.takenDown; d == nil || d.title != "Photosynthesis Revision" || d.seconds != 2460 || d.watched != 720 || !d.at.Equal(third.at.AddDate(0, 0, -10)) {
+		t.Errorf("the class whose recording was taken down: %+v", h.takenDown)
 	}
 	if !third.at.Equal(now.AddDate(0, 0, -videoNewestDaysAgo)) {
 		t.Errorf("the newest sample lesson ran %d days ago: %v", videoNewestDaysAgo, third.at)

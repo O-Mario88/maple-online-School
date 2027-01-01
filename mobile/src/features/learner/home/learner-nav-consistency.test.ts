@@ -23,6 +23,7 @@ const SUB_ROUTES = new Set([
   '/learn/live-room',
   '/learn/offline',
   '/learn/schools',
+  '/learn/shorts',
 ]);
 
 const ALL_LEARNER_PAGES = [
@@ -39,7 +40,6 @@ const ALL_LEARNER_PAGES = [
   '/learn/exams',
   '/learn/applications',
   '/learn/explore',
-  '/learn/shorts',
   '/learn/paper',
   '/learn/past-papers',
   '/learn/passport',

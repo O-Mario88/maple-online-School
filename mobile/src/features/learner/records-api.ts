@@ -67,6 +67,9 @@ export interface ApiLearnerShort {
   seconds: number;
   likes: number;
   saved: boolean;
+  board: string;
+  video_url: string | null;
+  locked: boolean;
 }
 
 export function useLearnerShorts() {

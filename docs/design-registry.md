@@ -596,3 +596,10 @@ The design's controls the live page does not show (first 12), desktop.
     is now "Overview".
   - Career Compass always shows its sections as tabs; they had been listed under its menu item.
   - Who owns each address is in `docs/navigation-standard.md`, section 8.
+- **Video Lessons (`/learn/lessons`) with three tabs: Video Lessons, Shorts, Recorded Live Lessons**: approved by Edwin
+  on 1 January 2027 from the drawing "one Video Lessons page", and built the same day.
+  - The row is the one My Plan has. The Video Lessons and Shorts pages below it are the approved pages, each with a
+    search box added. A Short's card has its chalkboard, and Play opens the Short in a small box in the middle.
+  - Recorded Live Lessons is new: search, subject and date above one list, and on each row how long it is, when it was
+    held, where the learner stopped, and Resume, Watch Recording, Watch again or Not available.
+  - `/learn/shorts` below is the page's old address. Who owns each address is in `docs/navigation-standard.md`, section 8.

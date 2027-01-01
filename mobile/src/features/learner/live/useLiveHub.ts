@@ -18,6 +18,9 @@ export const TABS: readonly { key: TabKey; label: string; phone?: string }[] = [
   { key: 'recordings', label: 'Recordings' },
 ];
 
+/** A learner's recordings are a tab of Video Lessons (Edwin, 1 Jan 2027); a parent, who has no such page, keeps them here. */
+export const hubTabsFor = (portal: string | null) => (portal === 'learner' ? TABS.filter((t) => t.key !== 'recordings') : TABS);
+
 /** The tab an address opens (/learn/live?tab=bootcamp), or My Schedule. */
 export function hubTabFrom(param: unknown): TabKey {
   return TABS.find((t) => t.key === param)?.key ?? 'all';

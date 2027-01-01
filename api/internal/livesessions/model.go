@@ -53,7 +53,9 @@ type Session struct {
 	// EndedAt is when the class was ended by whoever runs it; nil while it hasn't been.
 	EndedAt *time.Time `json:"ended_at"`
 	Lesson  int64      `json:"lesson"`
-	Title   string     `json:"title"`
+	// RecordedLesson is the lesson whose page plays the recording, once the class is over and recorded.
+	RecordedLesson *int64 `json:"recorded_lesson"`
+	Title          string `json:"title"`
 	// ShortTitle is the lesson's name on a phone's schedule, such as "S3 Maths · Quadratics"; empty for the full name.
 	ShortTitle  string  `json:"short_title"`
 	Description *string `json:"description"`
@@ -126,10 +128,14 @@ func (v Viewer) canJoin(school, teacher int64) bool {
 }
 
 // linkFor keeps a session's room link only for the people who run it (who set it); everyone else gets
-// it by joining, inside the session's window (T-03).
+// it by joining, inside the session's window (T-03). A lesson's own recording is not handed to a learner either.
 func linkFor(v Viewer, s Session) Session {
 	if !v.runs(s.school, s.teacher) {
 		s.MeetingLink = ""
+	}
+	// A learner watches the lesson's recording on its page, which checks their plan and keeps their place.
+	if v.Role == "student" && s.RecordedLesson != nil && s.ownReplay == nil {
+		s.ReplayURL = nil
 	}
 	return s
 }

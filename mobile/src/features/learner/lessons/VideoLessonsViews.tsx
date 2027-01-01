@@ -1,5 +1,3 @@
-import { Image } from '@/components/picture';
-import { LinearGradient } from 'expo-linear-gradient';
 import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -9,7 +7,10 @@ import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 import { useAccess } from '@/lib/access/access-context';
 import { toast } from '@/lib/toast';
-import { ChalkThumb, LessonMenu, LessonStats, Picker, StatusChip } from './LessonParts';
+import { useKept } from './kept';
+import { ChalkThumb, ClearFilters, LessonMenu, LessonSearch, LessonStats, Picker, StatusChip } from './LessonParts';
+import { VideoHead } from './VideoHead';
+import { VideoPages } from './VideoPages';
 import {
   clock,
   continueWatching,
@@ -27,9 +28,7 @@ import {
   type VideoLessonItem,
 } from './videoLessons';
 import { Maple } from '@/constants/maple';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay } from '@/constants/palette';
-import { PageTitle, usePageTitle } from '@/components/ui';
 
 type Hub = VideoHub;
 const NOTHING_SAVED: readonly string[] = [];
@@ -54,16 +53,17 @@ const WAIT_FOR_WIFI = 'Downloads wait for Wi-Fi. To use mobile data, turn off �
 /** Everything both layouts need: tabs, filters, what is saved, and what the buttons do. */
 export function useVideoLessons(hub: Hub, startSubject?: string) {
   const { lockFor } = useAccess();
-  const [tab, setTab] = useState<LessonTab>('all');
-  const [subject, setSubject] = useState(startSubject && hub.subjects.includes(startSubject) ? startSubject : (hub.subjects[0] ?? ''));
-  const [level, setLevel] = useState('all');
-  const [topic, setTopic] = useState('all');
-  const [sort, setSort] = useState<LessonSort>('order');
+  const [tab, setTab] = useKept<LessonTab>('lessons.tab', 'all');
+  const [subject, setSubject] = useKept('lessons.subject', startSubject && hub.subjects.includes(startSubject) ? startSubject : (hub.subjects[0] ?? ''));
+  const [level, setLevel] = useKept('lessons.level', 'all');
+  const [topic, setTopic] = useKept('lessons.topic', 'all');
+  const [sort, setSort] = useKept<LessonSort>('lessons.sort', 'order');
+  const [words, setWords] = useKept('lessons.words', '');
   const [downloaded, setDownloaded] = useState<readonly string[]>(hub.saved?.downloaded ?? NOTHING_SAVED);
   const [later, setLater] = useState<readonly string[]>(hub.saved?.later ?? NOTHING_SAVED);
   const sorts = lessonSorts(hub.lessons);
-  const [grid, setGrid] = useState(true);
-  const [all, setAll] = useState(false);
+  const [grid, setGrid] = useKept('lessons.grid', true);
+  const [all, setAll] = useKept('lessons.all', false);
   // Saves show at once; a real hub keeps them through the API and puts one back that it couldn't keep.
   const toggle = (list: SavedList, xs: readonly string[], set: (f: (xs: readonly string[]) => readonly string[]) => void, on: string, off: string) => (l: VideoLessonItem) => {
     const has = xs.includes(l.id);
@@ -76,7 +76,7 @@ export function useVideoLessons(hub: Hub, startSubject?: string) {
     });
   };
   const flipDownload = toggle('downloaded', downloaded, setDownloaded, 'Downloaded for offline viewing.', 'Download removed.');
-  const list = filterLessons(hub.lessons, { tab, subject, level: level === 'all' ? undefined : level, topic: topic === 'all' ? undefined : topic, sort, saved: { downloaded, later } });
+  const list = filterLessons(hub.lessons, { tab, subject, level: level === 'all' ? undefined : level, topic: topic === 'all' ? undefined : topic, sort, words, saved: { downloaded, later } });
   const cont = continueWatching(hub.lessons, subject);
   const topics = topicsOf(hub.lessons, subject);
   const pathTopic = topic !== 'all' ? topic : (cont?.topic ?? topics[0]);
@@ -95,6 +95,15 @@ export function useVideoLessons(hub: Hub, startSubject?: string) {
     setTopic,
     sort,
     setSort,
+    words,
+    setWords,
+    /** Whether anything but the subject narrows the list. */
+    narrowed: level !== 'all' || topic !== 'all' || words.trim() !== '',
+    clear: () => {
+      setLevel('all');
+      setTopic('all');
+      setWords('');
+    },
     grid,
     setGrid,
     all,
@@ -312,10 +321,15 @@ function Path({ v }: { v: V }) {
 function Filters({ v, phone = false }: { v: V; phone?: boolean }) {
   return (
     <View style={phone ? s.filtersP : s.filters}>
+      {phone ? <LessonSearch label="Search these lessons" value={v.words} onChange={v.setWords} /> : null}
       <Picker label="Subject" icon="layers" value={v.subject} options={v.subjectOptions} onChange={v.pickSubject} width={phone ? undefined : 264} />
       <Picker label="Level" icon="cap" value={v.level} options={v.levelOptions} onChange={v.setLevel} width={phone ? undefined : 268} />
       <Picker label="Topic" icon="flag" value={v.topic} options={v.topicOptions} onChange={v.setTopic} width={phone ? undefined : 281} />
-      {phone ? null : <View style={s.flex} />}
+      {phone ? null : (
+        <View style={s.flex}>
+          <LessonSearch label="Search lessons" value={v.words} onChange={v.setWords} />
+        </View>
+      )}
       <Picker label="Sort" icon="sync" value={v.sort} options={v.sortOptions} onChange={v.setSort} width={phone ? undefined : 232} />
     </View>
   );
@@ -323,7 +337,12 @@ function Filters({ v, phone = false }: { v: V; phone?: boolean }) {
 
 function Empty({ v }: { v: V }) {
   const text = v.tab === 'downloaded' ? 'Nothing downloaded yet. Use ⋮ on a lesson to download it for offline viewing.' : v.tab === 'later' ? 'Nothing saved yet. Use ⋮ on a lesson to watch it later.' : v.tab === 'completed' ? 'No lessons completed here yet.' : 'No lessons match these filters.';
-  return <Text style={s.empty}>{text}</Text>;
+  return (
+    <View style={s.emptyBox}>
+      <Text style={s.empty}>{text}</Text>
+      {v.narrowed ? <ClearFilters onPress={v.clear} /> : null}
+    </View>
+  );
 }
 
 function Grid({ v, phone = false }: { v: V; phone?: boolean }) {
@@ -383,24 +402,8 @@ function NoLessons() {
 export function VideoLessonsDesk({ hub, avatar, subject }: { hub: Hub; avatar?: number; subject?: string }) {
   const v = useVideoLessons(hub, subject);
   return (
-    <LightFrame>
-      {hub.hero ? (
-        <View style={s.heroPhoto} pointerEvents="none">
-          <Image decorative source={hub.hero} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="right" />
-          <LinearGradient colors={[L.canvas, Overlay.tintF6F8FDA0]} start={{ x: 0, y: 0.5 }} end={{ x: 0.45, y: 0.5 }} style={StyleSheet.absoluteFill} />
-        </View>
-      ) : null}
-      <View style={s.head}>
-        <View style={s.headIcon}>
-          <Icon name="playFill" size={28} color={L.blue} />
-        </View>
-        <View>
-          <PageTitle style={s.title}>
-            Video Lessons
-          </PageTitle>
-          <Text style={s.sub}>Watch, learn and master topics with high-quality, exam-focused video lessons.</Text>
-        </View>
-      </View>
+    <LightFrame above={<VideoPages open="lessons" />}>
+      <VideoHead hero={hub.hero} title="Video Lessons" sub="Watch, learn and master topics with high-quality, exam-focused video lessons." />
       {hub.lessons.length === 0 ? (
         <NoLessons />
       ) : (
@@ -427,22 +430,12 @@ export function VideoLessonsDesk({ hub, avatar, subject }: { hub: Hub; avatar?: 
 
 /** Video Lessons on phones. */
 export function VideoLessonsPhone({ hub, avatar, subject }: { hub: Hub; avatar?: number; subject?: string }) {
-  const titleType = usePageTitle();
   const v = useVideoLessons(hub, subject);
   return (
     <View style={s.phoneRoot}>
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={s.phone}>
-        <View style={s.headP}>
-          <View style={[s.headIcon, s.headIconP]}>
-            <Icon name="playFill" size={22} color={L.blue} />
-          </View>
-          <View style={s.flex}>
-            <Text style={[s.titleP, titleType]} {...PAGE_TITLE}>
-              Video Lessons
-            </Text>
-            <Text style={s.subP}>Exam-focused lessons to watch at your own pace.</Text>
-          </View>
-        </View>
+        <VideoPages open="lessons" />
+        <VideoHead phone title="Video Lessons" sub="Exam-focused lessons to watch at your own pace." />
         {hub.lessons.length === 0 ? (
           <NoLessons />
         ) : (
@@ -462,11 +455,6 @@ export function VideoLessonsPhone({ hub, avatar, subject }: { hub: Hub; avatar?:
 
 const s = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  heroPhoto: { position: 'absolute', top: -20, right: -16, width: 500, height: 168, overflow: 'hidden' },
-  head: { height: 92, flexDirection: 'row', alignItems: 'flex-start', gap: 20 },
-  headIcon: { width: 57, height: 57, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: Maple.blueSelected },
-  title: { fontSize: 36, lineHeight: 42, fontWeight: '700', color: L.navy },
-  sub: { marginTop: 6, fontSize: 16, color: L.body },
   tabsWrap: { width: 829, borderRadius: 14, backgroundColor: Overlay.whiteA96, borderWidth: 1, borderColor: L.line },
   tabs: { flexDirection: 'row', paddingHorizontal: 8 },
   tabsP: { paddingHorizontal: 0, gap: 4 },
@@ -539,11 +527,8 @@ const s = StyleSheet.create({
   rowThumb: { width: '34%', maxWidth: 128 },
   more: { marginTop: 14, alignSelf: 'center' },
   moreText: { fontSize: 14.5, fontWeight: '600', color: L.blue },
-  empty: { paddingVertical: 26, fontSize: 14, color: L.body, textAlign: 'center' },
+  emptyBox: { alignItems: 'center', gap: 8, paddingVertical: 26 },
+  empty: { fontSize: 14, color: L.body, textAlign: 'center' },
   phoneRoot: { flex: 1, backgroundColor: L.canvas },
   phone: { gap: 14, padding: 16, paddingBottom: 110 },
-  headP: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  headIconP: { width: 46, height: 46 },
-  titleP: { fontSize: 24, lineHeight: 30, fontWeight: '700', color: L.navy },
-  subP: { fontSize: 13.5, color: L.body },
 });

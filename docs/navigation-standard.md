@@ -226,6 +226,22 @@ A reorganization is a visible change, so it needs approval before it is built.
     Progress (`openSections`), and the other two lead to Pricing as before.
   - Parents, teachers and schools see no change: the row is drawn only in the learner's portal, and the parent's own
     Progress item and Skill Tree tab are untouched.
+- **Video Lessons holds Shorts and Recorded Live Lessons** (Edwin, 1 Jan 2027: "yes" to "three tabs in Video Lessons?").
+  One row at the top of the page switches between them. Shorts is not a menu item any more, and Live Classes has no
+  Recordings tab for a learner. Nothing fills the empty places.
+
+  | Address | Opens | Menu item |
+  | --- | --- | --- |
+  | `/learn/lessons`, `?tab=lessons`, `?subject=` | Video Lessons, as before; a wrong tab opens it too | Video Lessons |
+  | `/learn/lessons?tab=shorts`, `&short=` | Shorts; `short` plays that one | Video Lessons |
+  | `/learn/lessons?tab=recordings` | Recorded Live Lessons, every week, newest first | Video Lessons |
+  | `/learn/shorts`, `?short=` (old links, and what asks a learner without a plan for one) | the Shorts tab, in place of the old address | Video Lessons |
+  | `/learn/live?tab=recordings` (old links), a learner | Recorded Live Lessons, in place of the old address | Video Lessons |
+  | `/learn/live?tab=recordings`, a parent | Live Classes' own Recordings tab, as before | as before |
+  | `/shorts`, `/teach/shorts` | as before | as before |
+
+  - Watch Recording stays on a class that has ended, and opens that class's recording.
+  - Parents keep the Recordings tab because they have no Video Lessons page.
 
 **Open (need a design before they're built):**
 

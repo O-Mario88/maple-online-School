@@ -33,8 +33,8 @@ func TestLearnerRelationalRecordsAndIsolation(t *testing.T) {
 		t.Fatalf("seed certificate: %v", err)
 	}
 	if _, err := w.Pool.Exec(ctx, `
-		INSERT INTO maple_shorts (slug, teacher_name, title, subject, duration_seconds, likes_count, status)
-		VALUES ('sh-1', 'Ms. Achieng', 'Factorising Quadratics', 'Mathematics', 54, 120, 'published')`); err != nil {
+		INSERT INTO maple_shorts (slug, teacher_name, title, subject, duration_seconds, likes_count, board, video_url, status)
+		VALUES ('sh-1', 'Ms. Achieng', 'Factorising Quadratics', 'Mathematics', 74, 120, 'x² + 5x + 6', '/media/sh-1.mp4', 'published')`); err != nil {
 		t.Fatalf("seed short: %v", err)
 	}
 	// A squad's chat is open only in a squad that belongs to a class, where a teacher looks after it.
@@ -88,6 +88,9 @@ func TestLearnerRelationalRecordsAndIsolation(t *testing.T) {
 	shortsA := body["shorts"].([]any)
 	if len(shortsA) != 1 || shortsA[0].(map[string]any)["saved"] != true {
 		t.Fatalf("expected saved=true for A, got %v", shortsA)
+	}
+	if s := shortsA[0].(map[string]any); s["video_url"] != "/media/sh-1.mp4" || s["board"] != "x² + 5x + 6" || s["locked"] != false {
+		t.Errorf("a Short's own video: %v", s)
 	}
 
 	// 3. Projects: learnerA proposes a project; learnerB sees 0 projects.

@@ -5186,6 +5186,8 @@ type MapleShort struct {
 	LikesCount      int32
 	Status          string
 	CreatedAt       pgtype.Timestamptz
+	VideoUrl        pgtype.Text
+	Board           string
 }
 
 type MapleStaff struct {

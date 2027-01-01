@@ -142,7 +142,7 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     // The Subject Library: every subject of the learner's class, on the API in every build. A class's course
     // page opens from it, so it lights Subjects too.
     tab(2, { ...item('subjects', 'Subjects', '/learn/subjects', 'book'), also: ['/learn/course'] }),
-    { ...item('video-lessons', 'Video Lessons', '/learn/lessons', 'play'), short: 'Videos', also: ['/learn/lesson'] },
+    { ...item('video-lessons', 'Video Lessons', '/learn/lessons', 'play'), short: 'Videos', also: ['/learn/lesson', '/learn/shorts'] },
     tab(3, { ...lessons, label: 'Live Classes', short: 'Classes', icon: 'live', also: ['/learn/live', '/learn/live-room'] }),
     // Ported to the API: the designed page in every build.
     { key: 'assignments', label: 'Assignments', href: '/learn/assignments', icon: 'clipboard' },
@@ -157,7 +157,6 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     ]),
     ...inGroup('More', [
       item('explore', 'Explore', '/learn/explore', 'search'),
-      item('shorts', 'Shorts', '/learn/shorts', 'sparkle'),
       item('exam', 'Exam Practice', '/learn/paper', 'timer'),
       item('past-papers', 'Past Papers', '/learn/past-papers', 'doc'),
       item('passport', 'Achievements', '/learn/passport', 'trophy'),
