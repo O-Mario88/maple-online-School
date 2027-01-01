@@ -13,6 +13,7 @@ import type { LearnerProgress } from '@/lib/curriculum/progress';
 import { LearnerProgressScreen } from './LearnerProgressScreen';
 
 const mockSetParams = jest.fn();
+let mockParams: Record<string, string> = {};
 
 const mockProgress = {
   context: { ready: true, curriculum: '', country: 'UG', levels: [], schools: [] },
@@ -59,7 +60,7 @@ const mockProgress = {
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => mockParams,
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), setParams: (...a: unknown[]) => mockSetParams(...a) },
 }));
 jest.mock('@/lib/curriculum/progress-queries', () => ({
@@ -67,6 +68,14 @@ jest.mock('@/lib/curriculum/progress-queries', () => ({
   usePortfolio: () => ({ data: { entries: [] }, isPending: false, isError: false, error: null, refetch: jest.fn() }),
   useSubjectProgress: () => ({ data: undefined, isPending: true, isError: false, error: null, refetch: jest.fn() }),
 }));
+jest.mock('./SkillTreeWorkspace', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { MySkillTree: () => <Text>the skill tree</Text> };
+});
+jest.mock('./MasteryIntelligenceSection', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { MasteryIntelligenceSection: () => <Text>the mastery matrix</Text> };
+});
 jest.mock('@/lib/learning/queries', () => {
   const none = () => ({ data: [], isPending: false, isError: false, error: null });
   return { useAssignments: none, useSubmissions: none, useGrades: none };
@@ -113,17 +122,30 @@ function widths(node: Json | Json[] | string | null): unknown[] {
 }
 
 describe('My Learning Progress', () => {
-  beforeEach(() => mockSetParams.mockClear());
+  beforeEach(() => {
+    mockSetParams.mockClear();
+    mockParams = {};
+  });
 
-  it('shows its own views in a tab list, without a mastery view', async () => {
+  it('shows its six views in a tab list, in the order Edwin approved', async () => {
     await draw();
     const overview = screen.getByRole('tab', { name: /^Overview/ });
     expect(inTabList(overview)).toBe(true);
     expect(overview.props.accessibilityLabel).toBeUndefined();
-    expect(screen.getByRole('tab', { name: /^Subjects/ })).toBeTruthy();
-    expect(screen.queryByRole('tab', { name: /Mastery/ })).toBeNull();
+    ['Overview', 'Skill Tree', 'Mastery & Gaps', 'Subjects', 'Generic Skills', 'Portfolio'].forEach((name, i) => expect(screen.getAllByRole('tab')[i]).toHaveTextContent(new RegExp(`^${name}`)));
     await fireEvent.press(screen.getByRole('tab', { name: /^Portfolio/ }));
     expect(mockSetParams).toHaveBeenCalledWith({ view: 'portfolio', subject: undefined });
+  });
+
+  it.each([
+    ['tree', 'the skill tree'],
+    ['mastery', 'the mastery matrix'],
+    ['nonsense', 'Across Your Subjects'],
+  ])('a link to ?view=%s opens that view, and a wrong one the overview', async (view, shown) => {
+    mockParams = { view };
+    await draw();
+    expect(screen.getByText(shown)).toBeTruthy();
+    expect(screen.getAllByRole('tab', { selected: true })).toHaveLength(1);
   });
 
   it.each([false, true])('names its title as the page’s one h1 (wide: %s)', async (wide) => {

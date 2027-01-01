@@ -588,3 +588,11 @@ The design's controls the live page does not show (first 12), desktop.
   - Kept as drawn and for Edwin to say: Invite and the join code, where a squad has a code. A code opens nothing now.
   25 December 2026: messages stand under the day they were sent, the weekly goal's bar is empty when the squad has no
   goal, and a squad without a picture shows the people icon.
+- **My Plan, Progress and Career Compass (`/learn/plan`, `/learn/progress`, `/learn/careers`)**: approved by Edwin on
+  1 January 2027 from the drawing "Progress and Career Compass inside My Plan", and built the same day.
+  - One white card across the top of the three pages names them in order, with the open one in navy. On a phone each has
+    its icon over its name. Each page below the row is the approved page as it was.
+  - Progress gained the Skill Tree and Mastery & Gaps tabs after Overview, moved from My Plan. My Plan's "My Plan" tab
+    is now "Overview".
+  - Career Compass always shows its sections as tabs; they had been listed under its menu item.
+  - Who owns each address is in `docs/navigation-standard.md`, section 8.

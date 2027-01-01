@@ -1,6 +1,6 @@
 /**
  * Python-Powered Evidence-Based Mastery Intelligence Section:
- * Shared cleanly across My Progress (/learn/progress) and My Plan (/learn/plan?tab=progress).
+ * The Mastery & Gaps view of Progress (/learn/progress?view=mastery).
  *
  * Implements:
  * - Separate Academic Indicators (Mastery vs Assessment Completion vs Engagement vs Exam Readiness)
@@ -40,7 +40,7 @@ export function MasteryIntelligenceSection() {
   const [selectedSkill, setSelectedSkill] = useState<SkillMasteryNode | null>(null);
   const [heatmapMode, setHeatmapMode] = useState<'grid' | 'table'>('grid');
 
-  if (query.isPending) return <Loading label="Loading Python mastery intelligence" />;
+  if (query.isPending) return <Loading label="Loading your mastery" />;
   if (query.isError) {
     return (
       <View style={st.panel}>

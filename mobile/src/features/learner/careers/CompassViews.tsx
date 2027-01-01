@@ -4,9 +4,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ScrollHost } from '@/components/shell/bring-into-view';
-import { useNavMode } from '@/components/shell/LearnerChrome';
 import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
+import { PlanPages } from '@/features/learner/frame/SectionTabs';
 
 import { BRAND_BLUE } from './CareerParts';
 import { CareerSheet, ProgramSheet } from './CareerSheets';
@@ -119,16 +119,14 @@ interface Props {
   keeper?: CompassKeeper;
 }
 
-/** Career Compass on wide screens: the desktop reference, in the light learner frame with its sections in the sidebar. */
+/** Career Compass on wide screens: the desktop reference, in the light learner frame with its sections as tabs. */
 export function CompassDesk({ cc, tab, keeper }: Props) {
   const x = useCompass(cc, tab, keeper);
   const sec = sectionOf(x.tab);
-  // With no sidebar (a browser tab's top bar), the sections show as tabs on the page.
-  const sectionTabs = useNavMode() !== 'sidebar';
   return (
-    <LightFrame>
+    <LightFrame above={<PlanPages open="careers" />}>
       <View style={s.desk}>
-        {sectionTabs ? <PhoneTabs x={x} /> : null}
+        <PhoneTabs x={x} />
         {!OWN_HERO.includes(x.tab) ? <SectionHead icon={sec.icon} title={sec.label} sub={SUB[x.tab]} /> : null}
         <Section x={x} phone={false} />
       </View>
@@ -164,6 +162,7 @@ export function CompassPhone({ cc, avatar, tab, keeper }: Props) {
   return (
     <View style={s.phoneRoot}>
       <ScrollView ref={scroll} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={s.phone}>
+        <PlanPages open="careers" />
         <SectionHead phone icon="map" title="Career Compass" sub={SUB.home} />
         <PhoneTabs x={x} />
         {x.tab !== 'home' && !(x.tab === 'interests' && x.step) ? (

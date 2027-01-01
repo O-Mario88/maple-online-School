@@ -37,12 +37,14 @@ interface ScreenProps {
   width?: 'narrow' | 'wide';
   /** Drawn edge to edge under the top bar, above the page's content box (a designed page's banner); it lines its own content up with the top bar's. */
   hero?: ReactNode;
+  /** Drawn over the title, such as the row that joins a page to the others its menu item holds. */
+  above?: ReactNode;
   children: ReactNode;
 }
 
 const NARROW_WIDTH = 720;
 
-export function Screen({ title, subtitle, eyebrow, back = false, actions, width = 'narrow', hero, children }: ScreenProps) {
+export function Screen({ title, subtitle, eyebrow, back = false, actions, width = 'narrow', hero, above, children }: ScreenProps) {
   const { styles } = useStyles(makeStyles);
   const shell = useShell();
   // In the shell the tab bar owns the bottom inset and the sidebar the left.
@@ -56,6 +58,7 @@ export function Screen({ title, subtitle, eyebrow, back = false, actions, width 
   const box = [styles.container, shell.wide && styles.containerWide, hero ? styles.underHero : null, { maxWidth }];
   const content = (
     <>
+      {above}
       {back || title ? <PageHeader title={title} subtitle={subtitle} eyebrow={eyebrow} back={back} actions={actions} /> : null}
       {leftColumn ? <View style={styles.column}>{children}</View> : children}
     </>

@@ -66,7 +66,8 @@ describe('My Plan', () => {
 
 describe('plan tabs from links', () => {
   test('a link’s ?tab= opens that tab, and anything else leaves the tab alone', () => {
-    expect(planTabFromLink('progress')).toBe('progress');
+    // The Skill Tree is Progress's; the page sends an old link to it there.
+    expect(planTabFromLink('progress')).toBeNull();
     expect(planTabFromLink('career')).toBe('career');
     expect(planTabFromLink('recs')).toBe('recs');
     expect(planTabFromLink('settings')).toBeNull();

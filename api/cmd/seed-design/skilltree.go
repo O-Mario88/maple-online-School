@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// The skill tree (My Plan › My Skill Tree & Progress) shows a branch topic's learning outcomes as its key skills,
+// The skill tree (Progress › Skill Tree) shows a branch topic's learning outcomes as its key skills,
 // each coloured by the CBC level a teacher last recorded. A level only exists as a teacher's assessment of an
 // Activity of Integration, so for each branch with a level the seed marks the learner's attempt at Maple's own activity
 // on that topic: the assessment, the level of each criterion and one competency_evidence row per assessed outcome. The

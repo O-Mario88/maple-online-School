@@ -69,6 +69,11 @@ export function usePortal(): PortalState {
   return state;
 }
 
+/** The portal in use, for parts also drawn outside the signed-in app: null there. */
+export function useOptionalPortal(): Portal | null {
+  return useContext(PortalContext)?.portal ?? null;
+}
+
 const styles = StyleSheet.create({
   wait: { flex: 1, justifyContent: 'center', backgroundColor: Maple.blueSoft },
 });

@@ -40,12 +40,12 @@ function matches(pattern: string, parts: readonly string[]): boolean {
   return want.length === parts.length && want.every((w, i) => w === '*' || w === parts[i]);
 }
 
-/** A menu item, or one of its sections, whose address is exactly this page's. */
+/** A menu item, or one of the pages inside it, whose address is exactly this page's. */
 function menuLabel(path: string, menu: readonly NavItem[]): string | undefined {
   for (const item of menu) {
+    const inside = item.sections?.find((s) => s.href === path);
+    if (inside) return inside.label;
     if (item.href === path) return item.label;
-    const child = item.children?.find((c) => c.href === path);
-    if (child) return child.label;
   }
   return undefined;
 }

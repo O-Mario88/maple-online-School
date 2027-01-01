@@ -61,7 +61,7 @@ In `lib/navigation.ts` (`NavItem`):
 | `label`, `short` | The design's words; `short` is the phone tab's and the top bar's. |
 | `href` | The route the item opens. Unique within the portal. |
 | `also` | Other routes this item owns (sub-pages, legacy paths, design-approved crumbs). |
-| `children` | Sections shown under the item while it is active (Career Compass). |
+| `sections` | The pages inside the item, its own first, switched between in one row at the top of each (`SectionTabs`). The item owns them all and stays lit on every one. No menu, More page or phone tab lists them (My Plan). |
 | `group` | `'More'` puts the item in the More group, drawer and page. |
 | `tab` | The phone tab's position, when the design numbers the tabs (the learner's). |
 | `preview` | Shown only in the design build: the real page isn't built yet. |
@@ -205,6 +205,27 @@ A reorganization is a visible change, so it needs approval before it is built.
     parent's Messages shows the same unread count.
 - A parent with a school child and an independent child gets the menu of whichever child is chosen. The API checks
   the child on every request.
+
+- **My Plan holds Progress and Career Compass** (Edwin, 1 Jan 2027: "can we move progress page under my plan and remove
+  it from the main page", then "you can build them inside My plan"). One row at the top of the three pages goes from
+  My Plan to Progress to Career Compass. Neither is a menu item any more: not in the top bar, the phone's More page or a
+  saved menu, and nothing fills the empty places (the learner's top bar shows six pages before More). Their addresses
+  are unchanged.
+
+  | Address | Opens | The row shows | Menu item |
+  | --- | --- | --- | --- |
+  | `/learn/plan`, `?tab=career, subject, schedule, goals, recs` | My Plan, on that tab | My Plan | My Plan |
+  | `/learn/plan?tab=progress` (old links) | Progress on its Skill Tree, in place of the old address, with any subject it named | Progress | My Plan |
+  | `/learn/progress`, `?view=tree, mastery, subjects, skills, portfolio` | Progress, on that view; a wrong view opens the overview | Progress | My Plan |
+  | `/learn/careers`, `?tab=…` | Career Compass, on that section | Career Compass | My Plan |
+  | `/universities`, `/universities/…` | The public pages, as before | none | My Plan |
+
+  - The Skill Tree and Mastery & Gaps are Progress's now and no longer inside My Plan. My Plan's first tab is Overview;
+    its Career Path tab keeps the learner's chosen steps.
+  - Progress is free and the other two come with Premium. So for a learner without Premium, My Plan in the menu opens
+    Progress (`openSections`), and the other two lead to Pricing as before.
+  - Parents, teachers and schools see no change: the row is drawn only in the learner's portal, and the parent's own
+    Progress item and Skill Tree tab are untouched.
 
 **Open (need a design before they're built):**
 

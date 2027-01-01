@@ -1,5 +1,5 @@
 import { Image } from '@/components/picture';
-import { type Href, router, useGlobalSearchParams, usePathname } from 'expo-router';
+import { type Href, router, usePathname } from 'expo-router';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
@@ -12,12 +12,11 @@ import { Breakpoints } from '@/constants/theme';
 import { useOptionalAccess } from '@/lib/access/access-context';
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
-import { isLiveSection } from '@/lib/careers/sections';
 import { useUnreadCount } from '@/lib/inbox/queries';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH, pageWidth } from '@/lib/layout';
 import { useUnreadMessages } from '@/lib/messages/unread';
 import { mockData } from '@/lib/mock';
-import { activeKey, type NavItem, type NavMode, navMode, type Portal, PORTAL_LABELS, topBarSplit } from '@/lib/navigation';
+import { activeKey, type NavItem, type NavMode, navMode, type Portal, PORTAL_LABELS, topBarMax, topBarSplit } from '@/lib/navigation';
 import { usePortal } from '@/lib/portal-context';
 import { useInstalled } from '@/lib/use-installed';
 import { useSwitcher } from '@/lib/switcher-context';
@@ -196,41 +195,6 @@ function Item({
   );
 }
 
-/** The current child of an open section, such as Career Compass's tab. */
-function useActiveChild(item: NavItem): string | undefined {
-  const path = usePathname();
-  const { tab } = useGlobalSearchParams<{ tab?: string }>();
-  if (item.key !== 'careers') return undefined;
-  if (path.startsWith('/universities')) return 'careers-programs';
-  return `careers-${isLiveSection(tab) ? tab : 'home'}`;
-}
-
-function Children({ item, rail, onNavigate }: { item: NavItem; rail: boolean; onNavigate?: () => void }) {
-  const path = usePathname();
-  const current = useActiveChild(item);
-  const here = path === item.href;
-  return (
-    <View style={s.children}>
-      {(item.children ?? []).map((c) => (
-        <Item
-          key={c.key}
-          item={c}
-          sub
-          rail={rail}
-          active={c.key === current}
-          onPress={() => {
-            const q = c.href.split('?tab=')[1];
-            onNavigate?.();
-            // Inside the section, switch its tab in place; from elsewhere, open it.
-            if (here) router.setParams({ tab: q });
-            else openMenuPage(c.href as Href);
-          }}
-        />
-      ))}
-    </View>
-  );
-}
-
 function GoPremium({ onNavigate }: { onNavigate?: () => void }) {
   const access = useOptionalAccess()?.access;
   if (!access || (access.phase === 'paid' && access.tier === 'premium')) return null;
@@ -277,7 +241,7 @@ function namedGroups(items: readonly NavItem[]): [string, NavItem[]][] {
   return [...out.entries()];
 }
 
-/** A portal's menu: the main pages, the open section's children, its named groups, More, and (for learners) Go Premium. */
+/** A portal's menu: the main pages, its named groups, More, and (for learners) Go Premium. */
 export function PortalNav({ portal, rail, onNavigate }: { portal: Portal; rail: boolean; onNavigate?: () => void }) {
   const path = usePathname();
   // Only what this account's role may open (the API would refuse the rest).
@@ -306,10 +270,7 @@ export function PortalNav({ portal, rail, onNavigate }: { portal: Portal; rail: 
     <>
       <ScrollView contentContainerStyle={s.nav} role="navigation" accessibilityLabel="Main menu">
         {main.map((i) => (
-          <View key={i.key}>
-            <Item item={i} active={i.key === active} rail={rail} onPress={() => go(i.href)} />
-            {i.children && i.key === active ? <Children item={i} rail={rail} onNavigate={onNavigate} /> : null}
-          </View>
+          <Item key={i.key} item={i} active={i.key === active} rail={rail} onPress={() => go(i.href)} />
         ))}
         {sections.map(([group, list]) => (
           <View key={group} style={s.section} accessibilityRole="list" accessibilityLabel={group}>
@@ -363,7 +324,7 @@ function TopTabs({ portal }: { portal: Portal }) {
   const active = activeKey(items, path);
   const row = pageWidth(width) - PAGE_GUTTER * 2;
   const slots = Math.floor((row - TOP_BRAND - TOP_RIGHT) / TOP_TAB) - 1;
-  const { tabs, more } = topBarSplit(items, slots);
+  const { tabs, more } = topBarSplit(items, slots, topBarMax(portal));
   const [open, setOpen] = useState(false);
   const moreOn = more.some((i) => i.key === active);
   return (
@@ -567,7 +528,6 @@ const s = StyleSheet.create({
   hover: { backgroundColor: Maple.blueSoft },
   itemText: { flex: 1, fontSize: 14.5, fontWeight: '500', color: C.ink },
   itemTextOn: { fontWeight: '600', color: C.white },
-  children: { gap: 2, marginTop: 4, marginBottom: 6 },
   section: { gap: 3, marginTop: 10 },
   sectionHead: { ...TypeScale.meta, marginHorizontal: 24, marginBottom: 2, fontWeight: '600', color: Maple.muted },
   sub: { marginHorizontal: 12, height: 36, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 18, borderRadius: 10 },

@@ -1,6 +1,6 @@
 /**
  * The Skill Tree samples of Daniel's four Senior Three subjects whose NCDC syllabus Maple holds, as the real app draws
- * them (plan/skill-tree-data.ts): the subject's first topic is the root, the next four its branches, and a branch's key
+ * them (progress/skill-tree-data.ts): the subject's first topic is the root, the next four its branches, and a branch's key
  * skills are the topic's learning outcomes, word for word as the syllabus has them (the seeder refuses any other). The
  * levels are the ones his teacher recorded; seed-design stores them as marked Activities of Integration.
  */

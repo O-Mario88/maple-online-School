@@ -36,15 +36,12 @@ const MEASURES_NOTE =
 
 interface ProgressOverviewProps {
   progress: LearnerProgress;
-  /** When embedded inside My Plan, omit sections already covered by My Plan tabs. */
-  embedded?: boolean;
   onInspectSubject?: (subjectKey: string) => void;
   onViewAllSubjects?: () => void;
 }
 
 export function ProgressOverview({
   progress,
-  embedded = false,
   onInspectSubject,
   onViewAllSubjects,
 }: ProgressOverviewProps) {
@@ -72,8 +69,8 @@ export function ProgressOverview({
         <NextSteps recommendations={progress.recommendations} />
       </Grid>
 
-      {/* Subject Snapshot Strip (omitted when embedded inside My Plan to prevent duplication) */}
-      {!embedded && progress.subjects.length > 0 ? (
+      {/* Subject Snapshot Strip */}
+      {progress.subjects.length > 0 ? (
         <View style={st.panel}>
           <View style={st.panelHead}>
             <View style={st.grow}>

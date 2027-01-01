@@ -8,6 +8,8 @@ describe('the page title', () => {
   it("names a menu page by its menu label in the person's portal", () => {
     expect(pageTitle('/learn/assignments', navFor('learner'))).toBe('Assignments · Maple');
     expect(pageTitle('/admin/finance/fees', navFor('school'))).toMatch(/^Fee.* · Maple$/);
+    // The pages inside My Plan keep their own names.
+    expect(['/learn/plan', '/learn/progress', '/learn/careers'].map((p) => pageTitle(p, navFor('learner')))).toEqual(['My Plan · Maple', 'Progress · Maple', 'Career Compass · Maple']);
   });
 
   it("names each portal's home by its menu label", () => {
