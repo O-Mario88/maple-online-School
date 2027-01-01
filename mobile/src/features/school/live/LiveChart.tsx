@@ -98,10 +98,6 @@ function SchoolChart({ school, person }: { school: SchoolChoice; person: ChartDa
   };
 
   const importAccounts = async () => {
-    if (!pickUpload) {
-      toast('Import a spreadsheet of accounts from Maple on the web.');
-      return;
-    }
     const file = await pickUpload('.csv,text/csv');
     if (!file) return;
     const read = accountsFromCsv(await file.blob.text());

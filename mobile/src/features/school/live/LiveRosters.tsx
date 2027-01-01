@@ -31,7 +31,6 @@ const TITLE = 'Roster Manager';
 const SEARCH = 'Search students, teachers, classes, or reports...';
 const ACCEPT = '.csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const SAVE_FAILED = 'Couldn’t save the file. Please try again.';
-const NO_PICKER = 'Upload a roster from Maple on the web: this app can’t open files yet.';
 
 const save = (name: string, csv: string, done: string) =>
   saveCsv(name, csv)
@@ -82,10 +81,6 @@ function SchoolRosters({ school }: { school: SchoolRef }) {
       audience: design.audience,
       hasImport: id !== null,
       upload: async (audience) => {
-        if (!pickUpload) {
-          toast(NO_PICKER);
-          return false;
-        }
         const file = await pickUpload(ACCEPT);
         if (!file) return false;
         const r = await act.upload(audienceKey(audience), file);

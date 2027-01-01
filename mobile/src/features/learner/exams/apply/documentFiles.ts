@@ -3,11 +3,11 @@
  * reading it back. Shared by the Documents step and My applications.
  */
 import { useQueries } from '@tanstack/react-query';
-import * as DocumentPicker from 'expo-document-picker';
 import { Platform } from 'react-native';
 
 import type { Picture } from '@/components/picture';
 import { API_URL, session } from '@/lib/api/client';
+import { chooseFiles } from '@/lib/files/choose-files';
 import { localUri } from '@/lib/files/local-file';
 import { byName } from '@/lib/files/name-order';
 import { saveFile } from '@/lib/files/save-file';
@@ -24,9 +24,7 @@ const isWeb = Platform.OS === 'web';
 
 /** The files the person chooses, several of them in the order of their names. */
 export async function pickFiles(many: boolean, types: readonly string[] = DOCUMENT_TYPES): Promise<LocalFile[]> {
-  const picked = await DocumentPicker.getDocumentAsync({ type: [...types], copyToCacheDirectory: true, multiple: many });
-  if (picked.canceled) return [];
-  return byName(picked.assets).map((a) => ({ uri: a.uri, name: a.name, type: a.mimeType ?? '', ...(a.size == null ? {} : { size: a.size }), ...(a.file ? { file: a.file } : {}) }));
+  return byName(await chooseFiles(types, many)).map((a) => ({ uri: a.uri, name: a.name, type: a.mimeType ?? '', ...(a.size == null ? {} : { size: a.size }), ...(a.file ? { file: a.file } : {}) }));
 }
 
 const APPLICATIONS = '/api/v1/national-exams/applications';

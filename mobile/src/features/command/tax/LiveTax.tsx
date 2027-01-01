@@ -17,7 +17,7 @@ import { type TaxDoc, TaxDesk, type TaxLive, TaxPhone } from '@/features/command
 import { useMe } from '@/lib/auth/auth-context';
 import { saveFile } from '@/lib/files/save-file';
 import { useUnreadCount } from '@/lib/inbox/queries';
-import { pickUpload } from '@/lib/pick-file';
+import { type PickedFile, pickUpload } from '@/lib/pick-file';
 import type { TaxRow } from '@/mock/command-center/billing';
 
 import { type TaxActions, useMapleTax, useTaxActions } from './tax-api';
@@ -28,12 +28,10 @@ const SEARCH = 'Search invoices, transactions, tax filings, institutions, or ref
 const PAY = 'Pay with URA’s PRN';
 const FILE = 'Record the filed return';
 const PDF = '.pdf,application/pdf';
-const WEB_ONLY = 'Choosing a PDF needs Maple Command on the web.';
 const ugx = (n: number) => `UGX ${n.toLocaleString('en-US')}`;
 
 /** Asks for a PDF straight from the admin's tap (browsers only open the chooser from one), then sends it. */
-async function withPdf(send: (file: NonNullable<Awaited<ReturnType<NonNullable<typeof pickUpload>>>>) => Promise<string | undefined>): Promise<string | undefined> {
-  if (!pickUpload) return WEB_ONLY;
+async function withPdf(send: (file: PickedFile) => Promise<string | undefined>): Promise<string | undefined> {
   const file = await pickUpload(PDF);
   if (!file) return 'Choose the PDF to send.';
   return send(file);

@@ -27,7 +27,6 @@ import { toast } from '@/lib/toast';
 const TITLE = 'School Profile Management';
 const SEARCH = 'Search for learners, classes, resources, or school network...';
 const PICTURES = '.png,.jpg,.jpeg,.webp';
-const NO_PICKER = 'Choosing a picture works in the web app for now.';
 
 type Dialog = 'map' | 'results' | null;
 
@@ -61,10 +60,6 @@ function SchoolProfile({ school }: { school: SchoolRef }) {
       curricula: () => toast('Curricula are verified by Maple. Ask support to add one.'),
       submitResults: () => setDialog('results'),
       addPhotos: () => {
-        if (!pickUpload) {
-          toast(NO_PICKER);
-          return;
-        }
         void pickUpload(PICTURES).then(async (picture) => {
           if (!picture) return;
           toast((await act.sendPhoto(picture)).detail);
@@ -161,10 +156,6 @@ function ResultsSheet({ visible, onClose, send }: { visible: boolean; onClose: (
     const r = Number(rate);
     if (!exam.trim() || !source.trim() || !/^\d{4}$/.test(year.trim()) || rate.trim() === '' || !Number.isInteger(r) || r < 0 || r > 100) {
       setProblem('Give the exam, a four-digit year, a whole pass rate from 0 to 100 and where the results come from.');
-      return;
-    }
-    if (!pickUpload) {
-      setProblem(NO_PICKER);
       return;
     }
     const picture = await pickUpload(PICTURES);

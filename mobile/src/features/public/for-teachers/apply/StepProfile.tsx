@@ -40,7 +40,7 @@ function Photo({ application, uploads }: Pick<StepProps, 'application' | 'upload
         ) : (
           <Text style={s.photoLinkText}>Profile Photo</Text>
         )}
-        <Text style={s.note}>{uploads.pickPhoto ? 'JPG or PNG, up to 5 MB. A clear, professional photo helps build trust.' : 'Add your photo from Maple on the web.'}</Text>
+        <Text style={s.note}>JPG or PNG, up to 5 MB. A clear, professional photo helps build trust.</Text>
       </View>
     </View>
   );

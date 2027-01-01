@@ -187,8 +187,9 @@ describe('pages stay on the Maple palette', () => {
 
   it('draws every image through the Maple Image, which needs a label or the decorative flag', () => {
     const direct = sourceFiles()
-      // picture.tsx is the Maple Image; image-view(.web).tsx is the element it draws on each platform.
-      .filter((file) => !['components/picture.tsx', 'components/image-view.tsx', 'components/image-view.web.tsx'].includes(path.relative(SRC, file)))
+      // picture.tsx is the Maple Image; image-view(.web).tsx is the element it draws on each platform. picture-size.ts
+      // only measures a picture just chosen on a phone; it draws nothing.
+      .filter((file) => !['components/picture.tsx', 'components/image-view.tsx', 'components/image-view.web.tsx', 'lib/picture-size.ts'].includes(path.relative(SRC, file)))
       .filter((file) => {
         const text = fs.readFileSync(file, 'utf8');
         return /from 'expo-image'/.test(text) || /import \{[^}]*\b(Image|ImageBackground)\b[^}]*\} from 'react-native'/.test(text);

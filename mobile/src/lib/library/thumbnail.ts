@@ -1,3 +1,6 @@
+import { deviceAddress } from '@/lib/form-file';
+import { pictureSize } from '@/lib/picture-size';
+
 /**
  * Thumbnail upload rules shared across all content upload forms:
  * - Books, textbooks, class notes, worksheets and past papers require PORTRAIT thumbnails (3:4, height > width).
@@ -73,8 +76,15 @@ export interface ChosenThumbnail {
   readonly sizeBytes: number;
 }
 
-/** Reads natural pixel dimensions and a local object preview URL for a picked image blob (web). */
+/** A picked picture's own width and height, and an address to show it from while it is chosen. */
 export function readImageMeta(blob: Blob): Promise<{ previewUrl: string; width: number; height: number }> {
+  const onPhone = deviceAddress(blob);
+  if (onPhone !== undefined) {
+    return pictureSize(onPhone).then(
+      (size) => ({ previewUrl: onPhone, ...size }),
+      () => Promise.reject(new Error('Could not read that image file.')),
+    );
+  }
   return new Promise((resolve, reject) => {
     if (typeof URL === 'undefined' || typeof window === 'undefined' || typeof window.Image === 'undefined') {
       reject(new Error('Image preview is not available on this device.'));

@@ -5,7 +5,7 @@ export interface PickedFile {
 }
 
 /** Opens the browser's file chooser for an upload (accept: e.g. ".pdf,.jpg,.jpeg,.png"); null if they cancel. */
-export const pickUpload: ((accept: string) => Promise<PickedFile | null>) | undefined = (accept) =>
+export const pickUpload = (accept: string): Promise<PickedFile | null> =>
   new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';

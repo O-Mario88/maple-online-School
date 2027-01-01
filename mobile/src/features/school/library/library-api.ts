@@ -9,6 +9,7 @@ import { useMemo } from 'react';
 
 import { api, API_URL, session } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
+import { addFile } from '@/lib/form-file';
 import type { PickedFile } from '@/lib/pick-file';
 
 import type { ApiKind, LibraryQuery } from './library-data';
@@ -117,7 +118,7 @@ export function useLibraryActions(school: number): LibraryActions {
           form.append('kind', f.kind);
           if (f.level) form.append('level', f.level);
           if (f.folder) form.append('folder_id', String(f.folder));
-          form.append('file', file.blob, file.name);
+          addFile(form, 'file', file.blob, file.name);
           const url = `${API_URL.replace(/\/+$/, '')}/api/v1/schools/${school}/library/items/`;
           const response = await session.fetch(new Request(url, { method: 'POST', body: form }));
           const body = (await response.json().catch(() => ({}))) as Resource & { detail?: string };

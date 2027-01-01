@@ -84,7 +84,6 @@ export function LiveResourceLibrary() {
       newCollection: () => setDialog('collection'),
       paperClasses: classes ?? [],
       upload: async ({ title, type, thumbnail, paper }) => {
-        if (!pickUpload) return 'Upload files from Maple on the web for now.';
         const file = await pickUpload(FILE_TYPES);
         if (!file) return null;
         try {
@@ -114,7 +113,7 @@ export function LiveResourceLibrary() {
       openVersion: (version) => {
         if (selected) follow(actions.versionLink(selected.id, version));
       },
-      addVersion: () => (pickUpload ? setDialog('version') : toast('Add a version from Maple on the web for now.')),
+      addVersion: () => setDialog('version'),
       libraryReview: () => router.push('/library-review'),
       more: () => (selected ? setDialog('more') : toast('Choose a file first.')),
       filter: () => toast('Choose a file type above to show only those files.'),
@@ -145,12 +144,12 @@ export function LiveResourceLibrary() {
             sharedWith={selected.shared.slice(1).map((p) => p.id)}
             save={(ids) => actions.share(selected.id, ids)}
           />
-          {dialog === 'version' && pickUpload ? (
+          {dialog === 'version' ? (
             <NewVersion
               title={shownName(selected)}
               versions={versionRows(selected.versions)}
               used={selected.used_in}
-              pick={() => pickUpload!(FILE_TYPES)}
+              pick={() => pickUpload(FILE_TYPES)}
               add={(v) =>
                 actions.addVersion(selected.id, v).then(
                   () => {

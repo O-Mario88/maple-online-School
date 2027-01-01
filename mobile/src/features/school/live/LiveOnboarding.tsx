@@ -9,7 +9,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { type Href, router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button, ErrorText, Loading, Screen, useShell } from '@/components/ui';
 import { SchoolDesk } from '@/features/portal/PortalFrame';
@@ -23,6 +23,7 @@ import { api, API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { csv } from '@/lib/files/csv';
 import { saveCsv } from '@/lib/files/save-csv';
+import { deviceAddress } from '@/lib/form-file';
 import { useUnreadCount } from '@/lib/inbox/queries';
 import { pickUpload } from '@/lib/pick-file';
 import { adminMe } from '@/lib/school/admin-me';
@@ -34,7 +35,6 @@ import { toast } from '@/lib/toast';
 const SEARCH = 'Search for anything...';
 const PICTURES = '.png,.jpg,.jpeg,.webp';
 const SHEETS = '.csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const NO_PICKER = 'Choosing a file works in the web app for now.';
 const SCHOOL_FIRST = 'Save step 1 first: Maple needs your school before the rest.';
 const SAVE_FAILED = 'Couldn’t save the file. Please try again.';
 const CLAIM_LATER = 'Claiming teachers’ existing class spaces isn’t available yet.';
@@ -49,8 +49,8 @@ const NO_SCHOOL_YET: PlansDesk = {
 };
 const CLASSES_FILE = 'classes-template.csv';
 
-/** How the wizard shows a picture just chosen, before it is saved: the file itself on the web. */
-const shownPicture = (blob: Blob) => (Platform.OS === 'web' ? { uri: URL.createObjectURL(blob) } : null);
+/** How the wizard shows a picture just chosen, before it is saved: the file itself. */
+const shownPicture = (blob: Blob) => ({ uri: deviceAddress(blob) ?? URL.createObjectURL(blob) });
 
 const audienceOf = (tab: string) => (tab === 'Teachers' ? 'teachers' : 'students');
 
@@ -109,10 +109,6 @@ export function LiveOnboarding({ plan }: { plan?: string }) {
         return said(await act.choosePlan(at, state.plan));
       },
       changePicture: async (kind: PictureKind) => {
-        if (!pickUpload) {
-          toast(NO_PICKER);
-          return null;
-        }
         const picked = await pickUpload(PICTURES);
         if (!picked) return null;
         const up = await uploadPicture(picked);
@@ -127,7 +123,6 @@ export function LiveOnboarding({ plan }: { plan?: string }) {
       chooseFile: (tab) => {
         const at = needSchool();
         if (at === null) return;
-        if (!pickUpload) return toast(NO_PICKER);
         void pickUpload(SHEETS).then(async (file) => {
           if (!file) return;
           if (tab === 'Classes') {

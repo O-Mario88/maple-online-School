@@ -21,7 +21,6 @@ const SPEED = 12;
 const TICK_MS = 100;
 /** What a teacher may add as the draft's source file. */
 const SOURCES = '.pdf,.docx,.pptx,.png,.jpg,.jpeg';
-const WEB_ONLY = 'Add files from Maple on the web for now.';
 
 /** The API answers with paths; the app opens them on the API's host. */
 const absolute = (url: string): string => (/^https?:\/\//.test(url) ? url : `${API_URL.replace(/\/+$/, '')}${url}`);
@@ -102,10 +101,6 @@ export function useLiveStudio(opened: number | null): StudioLive {
   );
 
   const chooseFile = useCallback(() => {
-    if (!pickUpload) {
-      toast(WEB_ONLY);
-      return;
-    }
     void (async () => {
       const file = await pickUpload(SOURCES);
       if (!file) return;

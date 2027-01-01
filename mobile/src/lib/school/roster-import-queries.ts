@@ -8,6 +8,7 @@ import { useMemo } from 'react';
 
 import { api, API_URL, session } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
+import { addFile } from '@/lib/form-file';
 
 import { learnersKey } from './learners';
 
@@ -78,7 +79,7 @@ export function useRosterActions(school: number): RosterActions {
         run(async () => {
           const form = new FormData();
           form.append('audience', audience);
-          form.append('file', file.blob, file.name);
+          addFile(form, 'file', file.blob, file.name);
           const url = `${API_URL.replace(/\/+$/, '')}/api/v1/schools/${school}/roster-imports/`;
           const response = await session.fetch(new Request(url, { method: 'POST', body: form }));
           const error: unknown = response.ok ? undefined : await response.json().catch(() => ({}));

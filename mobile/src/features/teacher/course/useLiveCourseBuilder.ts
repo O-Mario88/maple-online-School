@@ -43,7 +43,6 @@ const SAVE_AFTER_MS = 800;
 const DOCUMENTS = '.pdf,.docx,.pptx,.xlsx,.doc,.ppt';
 const IMAGES = '.png,.jpg,.jpeg';
 const VIDEOS = '.mp4';
-const WEB_ONLY = 'Upload files from Maple on the web for now.';
 
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : 'Something went wrong. Please try again.');
 const absolute = (url: string): string => (/^https?:\/\//.test(url) ? url : `${API_URL.replace(/\/+$/, '')}${url}`);
@@ -240,18 +239,10 @@ export function useLiveCourseBuilder(course: ApiCourse, files: readonly ApiFile[
     void run(async () => {
       if (lesson) await actions.blocks(id, lesson.id, list);
     }, done);
-  const pick = async (accept: string) => {
-    if (!pickUpload) {
-      toast(WEB_ONLY);
-      return null;
-    }
-    return pickUpload(accept);
-  };
-
   const uploadVideo = () =>
     void run(async () => {
       if (!lesson) return;
-      const file = await pick(VIDEOS);
+      const file = await pickUpload(VIDEOS);
       if (!file) return;
       const [up, seconds] = await Promise.all([actions.upload(id, { file, lessonId: lesson.id, listed: false }), videoSeconds(file.blob)]);
       const list = apiBlocks.map(toInput);
@@ -268,7 +259,7 @@ export function useLiveCourseBuilder(course: ApiCourse, files: readonly ApiFile[
     const done = `${NEW_BLOCK[kind].prefix} block added to the end of this lesson.`;
     if (kind === 'pdf' || kind === 'image') {
       void run(async () => {
-        const file = await pick(kind === 'pdf' ? DOCUMENTS : IMAGES);
+        const file = await pickUpload(kind === 'pdf' ? DOCUMENTS : IMAGES);
         if (!file) return;
         const up = await actions.upload(id, { file, lessonId: lesson.id, listed: kind === 'pdf' });
         await actions.blocks(id, lesson.id, [...apiBlocks.map(toInput), { kind, title: stem(file.name), file_id: up.id }]);
@@ -371,7 +362,7 @@ export function useLiveCourseBuilder(course: ApiCourse, files: readonly ApiFile[
     resources: resourcesFromApi(files, course),
     uploadResource: () =>
       void run(async () => {
-        const file = await pick(DOCUMENTS);
+        const file = await pickUpload(DOCUMENTS);
         if (!file) return;
         const up = await actions.upload(id, { file, title: file.name });
         toast(`Uploaded ${up.title}`);
@@ -391,7 +382,7 @@ export function useLiveCourseBuilder(course: ApiCourse, files: readonly ApiFile[
     saveSetup: (form: SetupForm) => change(form, 'Subject setup saved.'),
     changeCover: () =>
       void run(async () => {
-        const file = await pick(IMAGES);
+        const file = await pickUpload(IMAGES);
         if (!file) return;
         const up = await actions.upload(id, { file, title: 'Subject cover', listed: false });
         await actions.change(id, { cover_file_id: up.id });

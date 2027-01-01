@@ -10,6 +10,7 @@ import { useCallback } from 'react';
 import { paperFields, type PaperUpload } from '@/features/teacher/papers/paper-upload';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
+import { addFile } from '@/lib/form-file';
 
 import type { LibraryPlace } from './library-data';
 
@@ -91,8 +92,8 @@ export function useLibraryActions() {
       if (u.folder !== undefined) form.append('folder_id', String(u.folder));
       if (u.collection !== undefined) form.append('collection_id', String(u.collection));
       if (u.paper) Object.entries(paperFields(u.paper)).forEach(([name, value]) => form.append(name, value));
-      form.append('file', u.file.blob, u.file.name);
-      if (u.thumbnail) form.append('thumbnail', u.thumbnail.blob, u.thumbnail.name);
+      addFile(form, 'file', u.file.blob, u.file.name);
+      if (u.thumbnail) addFile(form, 'thumbnail', u.thumbnail.blob, u.thumbnail.name);
       const { data, error } = await api.POST('/api/v1/teacher/library/files/', {
         body: form as never,
         bodySerializer: (body: unknown) => body as FormData,
@@ -165,7 +166,7 @@ export function useLibraryActions() {
       const form = new FormData();
       form.append('what_changed', v.whatChanged);
       form.append('open_in_work', String(v.openInWork));
-      form.append('file', v.file.blob, v.file.name);
+      addFile(form, 'file', v.file.blob, v.file.name);
       const { error } = await api.POST('/api/v1/teacher/library/files/{id}/versions/', {
         params: { path: { id } },
         body: form as never,

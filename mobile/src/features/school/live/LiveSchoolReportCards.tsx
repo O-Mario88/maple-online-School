@@ -128,7 +128,6 @@ function ReportCards({ school, runsProgramme }: { school: SchoolRef; runsProgram
       },
       importCsv: () => {
         if (!marksAt) return needsSubject();
-        if (!pickUpload) return toast('Import marks from a spreadsheet on Maple’s website.');
         void pickUpload('.csv,text/csv').then(async (file) => {
           if (!file) return;
           const r = await act.importCsv(marksAt, await file.blob.text());

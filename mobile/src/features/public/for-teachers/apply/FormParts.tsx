@@ -205,16 +205,13 @@ export function Radios<K extends string>({ choices, value, onChange }: { choices
   );
 }
 
-/**
- * A dashed tile that opens the file chooser. Choosing files is web-only for now (the phone apps have
- * no document picker), so on a phone the tile says where to upload instead of pretending to.
- */
+/** A dashed tile that opens the file chooser; with nothing to press once the application can't be changed. */
 export function UploadTile({ title, onPress, busy = false }: { title: string; onPress?: () => void; busy?: boolean }) {
   const body = (
     <>
       <Icon name="cloudUpload" size={IconSize.section} color={Maple.blue} />
       <Text style={s.uploadTitle}>{busy ? 'Uploading…' : title}</Text>
-      <Text style={s.uploadNote}>{onPress ? 'PDF, JPG or PNG (Max 10 MB)' : 'Upload this from Maple on the web.'}</Text>
+      <Text style={s.uploadNote}>PDF, JPG or PNG (Max 10 MB)</Text>
     </>
   );
   if (!onPress) return <View style={s.upload}>{body}</View>;

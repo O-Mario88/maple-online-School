@@ -5,6 +5,7 @@ import { api, API_URL, session } from '@/lib/api/client';
 import { collectPages } from '@/lib/api/pages';
 import { useSubmit } from '@/lib/api/use-submit';
 import type { components } from '@/lib/api/schema';
+import { addFile } from '@/lib/form-file';
 
 import type { AssignedReading, ContinueItem, LibraryItem, LibraryShelf } from './library';
 
@@ -118,7 +119,7 @@ export function useUploadThumbnail() {
   return useMutation({
     mutationFn: async ({ id, blob, name }: { id: string; blob: Blob; name: string }): Promise<LibraryItem> => {
       const form = new FormData();
-      form.append('file', blob, name);
+      addFile(form, 'file', blob, name);
       const url = `${API_URL.replace(/\/+$/, '')}/api/v1/library/items/${encodeURIComponent(id)}/thumbnail/`;
       const res = await session.fetch(new Request(url, { method: 'PUT', body: form }));
       if (!res.ok) {
