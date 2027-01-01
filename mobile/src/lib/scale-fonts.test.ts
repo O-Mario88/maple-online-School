@@ -17,6 +17,8 @@ describe('scaleFonts', () => {
   test('scales line height by the same ratio as its font size', () => {
     const out = scaleFonts({ body: { fontSize: 10, lineHeight: 15 } }, rule);
     expect(out.body).toEqual({ fontSize: 12, lineHeight: 18 });
+    // The phone apps keep line heights whole (lib/line-height).
+    expect(scaleFonts({ body: { fontSize: 11, lineHeight: 17 } }, rule).body.lineHeight).toBe(20);
   });
 
   test('leaves styles without text untouched and does not change the input', () => {
