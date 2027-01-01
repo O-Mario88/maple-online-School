@@ -35,6 +35,9 @@ export function draftsFrom(written: string): Drafts {
   }
 }
 
+/** What a try counts for (api/internal/mastery/snapshot.go): the first shows what they know; after it they have seen the answers. */
+export const FIRST_TRY_NOTE = 'Your first try can count in your Skill Tree, and your teacher sees it. After that it is practice, so try it as often as you like.';
+
 export const DIFFICULTY: Readonly<Record<Difficulty, string>> = { foundation: 'Foundation', standard: 'Standard', advanced: 'Advanced' };
 
 /** How a try reads once marked; check until every written answer has the learner's word on it. */

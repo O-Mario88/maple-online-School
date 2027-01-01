@@ -4,18 +4,19 @@
  * difficulty and its marks. The learner answers every question and checks their work; Maple marks what has one right
  * answer at once, and for a written answer the learner reads the model answer and says how close they came. The
  * marked try shows what was expected and why, the score and what it says about the outcome, and on a gap the
- * topic's resources that cover the outcome. They may try again as often as they like; practice is never part of
- * their competency record.
+ * topic's resources that cover the outcome. They may try again as often as they like; the first
+ * try can count in their Skill Tree, and no try is a teacher's assessment of an outcome.
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useNextInSight } from '@/components/shell/bring-into-view';
 import { Badge, Banner, Button, ErrorText, Loading, Type } from '@/components/ui';
 import { useKeptText } from '@/lib/work/kept-words';
 
 import { st } from './ActivityWorkspace';
-import { ATTEMPT_STATUS, DIFFICULTY, draftsFrom, type ExercisePractice, followUps, missingLine, toAnswers } from './exercise';
+import { ATTEMPT_STATUS, DIFFICULTY, draftsFrom, type ExercisePractice, FIRST_TRY_NOTE, followUps, missingLine, toAnswers } from './exercise';
 import { AnswerQuestion, MarkedQuestion } from './ExerciseQuestions';
 import { Heading, ResourceRow, RowList } from './SubjectParts';
 import { useExerciseTries, useLearnerExercise, useProgress, useSubjectTopic } from './subjects-api';
@@ -50,8 +51,7 @@ export function ExerciseWorkspace({ subjectKey, exercise, inTopic = false }: Exe
     <View style={st.stack}>
       <Heading icon="edit" title={view.data.exercise.title} action={back} />
       <About practice={view.data} />
-      {/* Keyed by the try, so a new try starts with a clean page. */}
-      <Practice key={view.data.attempt?.id ?? 0} subjectKey={subjectKey} practice={view.data} inTopic={inTopic} />
+      <Practice key={view.data.exercise.id} subjectKey={subjectKey} practice={view.data} inTopic={inTopic} />
     </View>
   );
 }
@@ -69,7 +69,7 @@ function About({ practice }: { practice: ExercisePractice }) {
       <Type role="label">{e.topic_name}</Type>
       {e.outcome ? <Type role="bodySecondary">{`Practises: ${e.outcome}`}</Type> : null}
       {e.instructions ? <Type role="bodySecondary">{e.instructions}</Type> : null}
-      <Type role="meta">Practice only: it never counts towards your competency record, so try it as often as you like.</Type>
+      <Type role="meta">{FIRST_TRY_NOTE}</Type>
     </View>
   );
 }
@@ -80,10 +80,28 @@ interface PracticeProps {
   inTopic: boolean;
 }
 
+/** The questions to answer, or the marked try. Going from one to the other starts at its top: the button is at the foot. */
 function Practice({ subjectKey, practice, inTopic }: PracticeProps) {
+  const { attempt } = practice;
+  // The try being bettered, so a new try's marks show as soon as they are in.
+  const [again, setAgain] = useState<number | null>(null);
+  const answering = attempt === null || again === attempt.id;
+  const top = useNextInSight(`${attempt?.id ?? 0} ${answering ? 'answering' : 'marked'}`, true, true);
+  return (
+    <View ref={top}>
+      {answering ? (
+        // Keyed by the try, so a new try starts with a clean page.
+        <Answering key={attempt?.id ?? 0} subjectKey={subjectKey} practice={practice} onCancel={attempt ? () => setAgain(null) : undefined} />
+      ) : (
+        <MarkedTry key={attempt.id} subjectKey={subjectKey} practice={practice} inTopic={inTopic} onAgain={() => setAgain(attempt.id)} />
+      )}
+    </View>
+  );
+}
+
+function MarkedTry({ subjectKey, practice, inTopic, onAgain }: PracticeProps & { onAgain: () => void }) {
   const { exercise: e, attempt } = practice;
-  const [answering, setAnswering] = useState(attempt === null);
-  if (answering || !attempt) return <Answering subjectKey={subjectKey} practice={practice} onCancel={attempt ? () => setAnswering(false) : undefined} />;
+  if (!attempt) return null;
   const open = e.status === 'published';
   return (
     <View style={st.stack}>
@@ -91,7 +109,7 @@ function Practice({ subjectKey, practice, inTopic }: PracticeProps) {
       {attempt.status === 'gap' || attempt.status === 'developing' ? <Revisit subjectKey={subjectKey} practice={practice} inTopic={inTopic} /> : null}
       {open ? (
         <View style={st.actions}>
-          <Button label="Try again" icon="restart" onPress={() => setAnswering(true)} />
+          <Button label="Try again" icon="restart" onPress={onAgain} />
         </View>
       ) : (
         <Banner tone="warning" title="This exercise is closed" body="Your tries stay here to read." />

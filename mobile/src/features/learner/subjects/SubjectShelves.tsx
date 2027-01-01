@@ -24,6 +24,7 @@ import { mockData } from '@/lib/mock';
 import { isDigitalBook, onTopic, plural, type PracticePaper, shelfOf, type ShelfKey, strandGroups, type SubjectPage, type SubjectResource, type TopicStatus, topicStatus } from './subject-library';
 import { subjectSlug } from './subject-nav';
 import { ActivityWorkspace } from './ActivityWorkspace';
+import { FIRST_TRY_NOTE } from './exercise';
 import { ExerciseWorkspace } from './ExerciseWorkspace';
 import { ProjectWorkspace } from './ProjectWorkspace';
 import { ActivityRow, BookCard, ExerciseRow, FileTile, Heading, LessonRow, PaperRow, ProjectRow, ResourceRow, RowList } from './SubjectParts';
@@ -100,7 +101,7 @@ function Exercises({ page, exercise }: { page: SubjectPage; exercise: number | n
   return (
     <View style={st.stack}>
       <Heading icon="edit" title={`Exercises (${page.exercises.length})`} />
-      <Type role="bodySecondary">Short practice on one learning outcome at a time. Maple marks your answers as soon as you check your work, and shows what was expected and why. Try them as often as you like: practice never counts towards your record.</Type>
+      <Type role="bodySecondary">Short practice on one learning outcome at a time. Maple marks your answers as soon as you check your work, and shows what was expected and why. {FIRST_TRY_NOTE}</Type>
       <RowList>
         {page.exercises.map((e) => (
           <ExerciseRow key={e.id} exercise={e} />
