@@ -4,7 +4,8 @@
 -- name: LearnerSubjectClasses :many
 -- The classes a learner is actively enrolled in, each as a subject: its curriculum subject (when the school's
 -- subject maps to one), class level, curriculum and country, school, the curriculum's topics for that subject
--- and class, the lessons a learner can see (not drafts) and how many of them the learner attended. The level's
+-- and class, the lessons a learner can see (not drafts) and how many of them the learner finished, by the rule of
+-- course.LessonDone: attended for the recordings' length, or the recording watched to its end. The level's
 -- exam board and the curriculum subject's own name match the class to its past papers. A stream such as Senior 1 East
 -- is where a learner is registered, not a subject, unless lessons are taught in it.
 SELECT c.id AS class_id, t.id AS track_id, cl.id AS level_id, cl.name AS level_name, cs.id AS subject_id,
@@ -15,8 +16,12 @@ SELECT c.id AS class_id, t.id AS track_id, cl.id AS level_id, cl.name AS level_n
        (SELECT count(*) FROM lessons_lesson l WHERE l.parent_class_id = c.id AND l.access_mode <> 'draft')::bigint AS lessons,
        (SELECT count(*) FROM lessons_lesson l
         WHERE l.parent_class_id = c.id AND l.access_mode <> 'draft'
-          AND EXISTS (SELECT 1 FROM lessons_lessonattendance a
-                      WHERE a.lesson_id = l.id AND a.student_id = sqlc.arg(learner_id) AND a.status IN ('present', 'late')))::bigint AS done
+          AND (EXISTS (SELECT 1 FROM lesson_watch_progress w
+                       WHERE w.lesson_id = l.id AND w.user_id = sqlc.arg(learner_id) AND w.completed)
+               OR EXISTS (SELECT 1 FROM lessons_lessonattendance a
+                          WHERE a.lesson_id = l.id AND a.student_id = sqlc.arg(learner_id) AND a.status IN ('present', 'late')
+                            AND COALESCE(a.duration_minutes, 2147483647)::bigint * 60
+                                >= COALESCE((SELECT sum(r.duration) FROM lessons_lessonrecording r WHERE r.lesson_id = l.id), 0))))::bigint AS done
 FROM classes_classenrollment e
 JOIN classes_class c ON c.id = e.enrolled_class_id
 JOIN curriculum_classlevel cl ON cl.id = c.class_level_id

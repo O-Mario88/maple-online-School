@@ -144,6 +144,43 @@ func list(v any) []map[string]any {
 	return out
 }
 
+// The library's figure and the subject's own page answer the same question, so they use one rule: a lesson is done once
+// its recording was watched to the end, or it was attended live for as long as its recording lasts.
+func TestALearnersLibraryCountsALessonWatchedToTheEnd(t *testing.T) {
+	l := newLibraryWorld(t)
+	same := func(want float64, why string) {
+		t.Helper()
+		_, body := l.get(l.learner, "")
+		if got := list(body["subjects"])[0]["done"]; got != want {
+			t.Errorf("%s: the library says %v lessons done, want %v", why, got, want)
+		}
+		_, page := l.get(l.learner, fmt.Sprintf("class-%d/", l.class))
+		done := 0.0
+		for _, lesson := range list(page["lessons"]) {
+			if lesson["done"] == true {
+				done++
+			}
+		}
+		if done != want {
+			t.Errorf("%s: the subject's page says %v lessons done, want %v", why, done, want)
+		}
+	}
+	same(1, "one attended")
+
+	l.exec(`UPDATE lessons_lessonattendance SET status = 'absent' WHERE lesson_id = $1 AND student_id = $2`, l.lessons[0], l.learner)
+	same(0, "marked absent")
+
+	l.exec(`INSERT INTO lesson_watch_progress (user_id, lesson_id, seconds, completed, watched_at) VALUES ($1, $2, 300, false, now())`, l.learner, l.lessons[0])
+	same(0, "half watched")
+
+	l.exec(`UPDATE lesson_watch_progress SET seconds = 600, completed = true WHERE lesson_id = $1 AND user_id = $2`, l.lessons[0], l.learner)
+	same(1, "watched to the end")
+
+	l.exec(`DELETE FROM lesson_watch_progress WHERE lesson_id = $1 AND user_id = $2`, l.lessons[0], l.learner)
+	l.exec(`UPDATE lessons_lessonattendance SET status = 'present', duration_minutes = 2 WHERE lesson_id = $1 AND student_id = $2`, l.lessons[0], l.learner)
+	same(0, "left a ten-minute lesson after two")
+}
+
 func TestALearnersLibraryListsTheirClassesThenTheirSetUpsOtherSubjects(t *testing.T) {
 	l := newLibraryWorld(t)
 	l.catalogue()
