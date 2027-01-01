@@ -12,14 +12,14 @@ import { ui } from '@/features/learner/activity/page-style';
 import { LinkButton, PageButton, TextBox } from '@/features/learner/activity/parts';
 import type { IconName } from '@/lib/icons';
 
-import { type LineTool, planText, type SubmissionView, type WorkingLine } from './marking-page';
+import { lineName, type LineTool, planText, type SubmissionView, type WorkingLine } from './marking-page';
 import { DataTable, Inner } from './marking-parts';
 import type { MarkingPageState } from './useMarkingPage';
 
-const TOOLS: readonly { readonly key: LineTool; readonly icon: IconName; readonly label: string; readonly does: string }[] = [
-  { key: 'highlight', icon: 'highlighter', label: 'Highlight', does: 'highlight it' },
-  { key: 'pen', icon: 'edit', label: 'Tick or cross', does: 'tick it, cross it or clear the mark' },
-  { key: 'comment', icon: 'chatBubble', label: 'Comment', does: 'comment on it' },
+const TOOLS: readonly { readonly key: LineTool; readonly icon: IconName; readonly label: string }[] = [
+  { key: 'highlight', icon: 'highlighter', label: 'Highlight' },
+  { key: 'pen', icon: 'edit', label: 'Tick or cross' },
+  { key: 'comment', icon: 'chatBubble', label: 'Comment' },
 ];
 
 const COMMENT_LIMIT = 300;
@@ -52,7 +52,6 @@ function Tools({ s }: { s: MarkingPageState }) {
 function Line({ line, s }: { line: WorkingLine; s: MarkingPageState }) {
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState('');
-  const tool = TOOLS.find((t) => t.key === s.tool) ?? TOOLS[0];
   const press = () => {
     // A refused mark is said on the page; nothing else is left to do with it here.
     if (s.tool === 'highlight') return void Promise.resolve(s.actions.highlight(line.id)).catch(() => undefined);
@@ -67,15 +66,15 @@ function Line({ line, s }: { line: WorkingLine; s: MarkingPageState }) {
   return (
     <View style={ui.stack}>
       {line.heading ? <Text style={ui.strong}>{line.heading}</Text> : null}
-      <Tap onPress={press} label={`${line.text.replace(/\.$/, '')}. Press to ${tool.does}`} style={[styles.line, line.highlighted && styles.lineOn]} hoverStyle={styles.lineHover}>
+      <Tap onPress={press} label={lineName(line, s.tool)} style={[styles.line, line.highlighted && styles.lineOn]} hoverStyle={styles.lineHover}>
         {line.mark ? (
-          <View style={[styles.sign, line.mark === 'tick' ? styles.signTick : styles.signCross]} accessible accessibilityLabel={line.mark === 'tick' ? 'Marked correct' : 'Marked as an error'}>
+          <View style={[styles.sign, line.mark === 'tick' ? styles.signTick : styles.signCross]}>
             <Icon name={line.mark === 'tick' ? 'tick' : 'close'} size={14} color={Maple.white} strokeWidth={3} />
           </View>
         ) : null}
         <Text style={[styles.lineText, ui.grow]}>{line.text}</Text>
         {line.comments.length > 0 ? (
-          <View style={ui.row} accessible accessibilityLabel={`${line.comments.length} ${line.comments.length === 1 ? 'comment' : 'comments'}`}>
+          <View style={ui.row}>
             <Icon name="chatBubble" size={18} color={Maple.blueText} />
             <Text style={styles.commentCount}>{line.comments.length}</Text>
           </View>

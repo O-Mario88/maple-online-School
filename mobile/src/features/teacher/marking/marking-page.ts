@@ -588,3 +588,23 @@ export function planText({ strategy, why, steps, prediction }: SubmissionView['p
   const listed = steps.filter((s) => s.trim()).map((s, i) => `${i + 1}. ${s.trim()}`);
   return [strategy && `Strategy chosen: ${strategy}`, why, listed.join('\n'), prediction && `Expected answer: ${prediction}`].filter(Boolean).join('\n');
 }
+
+const LINE_TOOL_DOES: Readonly<Record<LineTool, string>> = {
+  highlight: 'highlight it',
+  pen: 'tick it, cross it or clear the mark',
+  comment: 'comment on it',
+};
+
+/** What a line of the working says aloud: its words, what the teacher has put on it, and what a press does now. */
+export function lineName(line: Pick<WorkingLine, 'text' | 'highlighted' | 'mark' | 'comments'>, tool: LineTool): string {
+  const count = line.comments.length;
+  return [
+    line.text.replace(/\.$/, ''),
+    line.highlighted ? 'Highlighted' : '',
+    line.mark === 'tick' ? 'Marked correct' : line.mark === 'cross' ? 'Marked as an error' : '',
+    count > 0 ? `${count} ${count === 1 ? 'comment' : 'comments'}` : '',
+    `Press to ${tool === 'highlight' && line.highlighted ? 'take the highlight off' : LINE_TOOL_DOES[tool]}`,
+  ]
+    .filter(Boolean)
+    .join('. ');
+}
