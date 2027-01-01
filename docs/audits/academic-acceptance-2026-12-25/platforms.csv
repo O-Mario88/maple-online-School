@@ -49,9 +49,9 @@ AUTH11,Open a deep link signed out,PASS,"31 Dec, retest.md, after a fix",PASS,af
 AUTH12,"Sign out, then Back",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"Back leaves Maple, and a teacher's page asks for sign-in"
 AUTH13,Sign in by phone code,PASS,"25 or 30 Dec, handoffs.csv",N/A,"the server decides it, the same for every device",N/A,"the server decides it, the same for every device"
 SUBJ01,The list of subjects,PASS,"25 or 30 Dec, handoffs.csv",PASS,"two subjects, as enrolled; the lessons attended figure was wrong and is fixed",PASS,"two subjects, as enrolled; the lessons attended figure was wrong and is fixed"
-SUBJ02,Each tab,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
+SUBJ02,Each tab,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,"resources, exercises, topics and projects each open"
 SUBJ03,Topics in order with prerequisites,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-SUBJ04,Next and previous,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
+SUBJ04,Next and previous,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,the first lesson names the next one and has no previous
 SUBJ05,A subject the learner does not take,PASS,"25 or 30 Dec, handoffs.csv",PASS,"""That subject isn't one of yours"", with a way back",PASS,"""That subject isn't one of yours"", with a way back"
 SUBJ06,No class and no set-up,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 SUBJ07,A completed activity,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
@@ -60,7 +60,7 @@ LIB01,Every shelf and its count,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,N
 LIB02,Carousel both ways,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
 LIB03,View All of each shelf,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
 LIB04,"Class, subject, topic and kind filters",PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-LIB05,"Search, sort, clear",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+LIB05,"Search, sort, clear",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"a search with no match says so, and clearing it brings the books back"
 LIB06,Paging,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
 LIB07,A missing cover and a long title,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 LIB08,Access has expired,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
@@ -109,11 +109,11 @@ PP07,Try again,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PP08,A paper set as timed,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PP09,Mark written answers,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
 PP10,Navigation owner,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-AL01,"All, Due soon, Offline drafts, Submitted, Marked",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+AL01,"All, Due soon, Offline drafts, Submitted, Marked",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"Due soon, Offline drafts, Submitted and Marked each list their own work"
 AL02,Due just before and after midnight in Kampala,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 AL03,Scores and badges,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 AL04,Project milestones and activities,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-AL05,Another learner's or a wrong id,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+AL05,Another learner's or a wrong id,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,another class's assignment and its feedback are refused in plain words
 AL06,None,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 AL07,Open an activity,PASS,"25 or 30 Dec, handoffs.csv",PASS,the activity opened with its own state,PASS,the activity opened with its own state
 AE01,"Instructions, scenario and attachments",PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
@@ -149,7 +149,7 @@ FB05,"Video chapters, captions, transcript",PASS,"25 or 30 Dec, handoffs.csv",NO
 FB06,"The five questions, score, retry",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 FB07,Ask the teacher; book tutoring,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
 FB08,The same on a phone,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-FB09,Another learner's feedback,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+FB09,Another learner's feedback,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,another class's assignment and its feedback are refused in plain words
 SQ01,Create a squad,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,a squad made from the class
 SQ02,Invite a learner,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
 SQ03,"Accept, decline",PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
@@ -162,17 +162,17 @@ SQ09,Moderate,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 SQ10,Resources and unread counts,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 SQ11,Plan and hold a session,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
 SQ12,Individual marks,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-SQ13,Open a squad of another class,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+SQ13,Open a squad of another class,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,a squad that is not theirs is not found
 PJ01,Create a project with milestones and teams,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PJ02,"Plan, milestone, evidence",PASS,"25 or 30 Dec, handoffs.csv",PASS,milestones handed in,PASS,milestones handed in
 PJ03,A teammate saves at the same time,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PJ04,"Final report, defence",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PJ05,"Review, return, mark",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PJ06,Verify a practical,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-PJ07,The board,PASS,"25 or 30 Dec, handoffs.csv",PASS,the board lists the projects and opens each at its top,NOT RUN,
+PJ07,The board,PASS,"25 or 30 Dec, handoffs.csv",PASS,the board lists the projects and opens each at its top,PASS,"the board counts 2 in progress, 1 upcoming and lists them"
 PJ08,Portfolio,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PJ09,Showcase: approve and withdraw,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-PR01,Topic and subject figures,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+PR01,Topic and subject figures,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,after a fix: the study figures match the records
 PR02,Set and change goals and schedule,PASS,"31 Dec, retest.md, after a fix",PASS,the learning plan changed and kept,NOT RUN,
 PR03,Missing evidence,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PR04,"Reading, watching, squads and a parent's tick",PASS,"25 or 30 Dec, handoffs.csv",N/A,"the server decides it, the same for every device",N/A,"the server decides it, the same for every device"
@@ -180,7 +180,7 @@ PR05,Override or correct,PASS,"25 or 30 Dec, handoffs.csv",N/A,"the server decid
 PR06,"Analytics stopped, then started",PASS,"25 or 30 Dec, handoffs.csv",N/A,"the server decides it, the same for every device",N/A,"the server decides it, the same for every device"
 PR07,A late mark,BLOCKED,handoffs.csv,N/A,"the server decides it, the same for every device",N/A,"the server decides it, the same for every device"
 PR08,The resource does not open,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-PR09,Achievements,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+PR09,Achievements,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,the passport shows the verified term record and says what is not there yet
 PR10,No AI for learners,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PT01,Switch between two children,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PT02,The digest,PASS,"31 Dec, retest.md, after a fix",PASS,"the week's marks are the ones the teacher gave, the changed one included",NOT RUN,

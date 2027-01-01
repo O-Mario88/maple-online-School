@@ -3,27 +3,34 @@ AE03,iphone,PASS,"photos and files chosen, listed, opened and removed"
 AE05,iphone,PASS,"six pages kept, the seventh refused"
 AE06,iphone,PASS,camera refused: it says so and offers Photos and Files
 AE07,iphone,PASS,"recorded with a pause, played back, handed in"
+AL01,android,PASS,"Due soon, Offline drafts, Submitted and Marked each list their own work"
+AL05,android,PASS,another class's assignment and its feedback are refused in plain words
 AL07,android,PASS,the activity opened with its own state
 AL07,iphone,PASS,the activity opened with its own state
 AUTH06,android,PASS,an unknown email is refused with a plain sentence
 AUTH11,android,PASS,after a fix: signing in opens the page the link named
 AUTH11,iphone,PASS,after a fix: signing in opens the page the link named
 AUTH12,android,PASS,"Back leaves Maple, and a teacher's page asks for sign-in"
+FB09,android,PASS,another class's assignment and its feedback are refused in plain words
 J04a,android,PASS,"an exercise with one wrong answer: 2 of 3, as worked out by hand, and the right answer explained"
 J06b,iphone,PASS,"work returned, changed and handed in again; marked 15 of 20"
 J06c,android,PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
 J06c,iphone,PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
 J06d,android,PASS,the parent was told and read the mark
 J06d,iphone,PASS,the parent was told and read the mark
+LIB05,android,PASS,"a search with no match says so, and clearing it brings the books back"
 LIB10,android,PASS,forwards to the library
 PJ02,android,PASS,milestones handed in
 PJ02,iphone,PASS,milestones handed in
+PJ07,android,PASS,"the board counts 2 in progress, 1 upcoming and lists them"
 PJ07,iphone,PASS,the board lists the projects and opens each at its top
 PP03,android,PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
 PP03,iphone,PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
 PP06,android,PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
 PP06,iphone,PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
+PR01,android,PASS,after a fix: the study figures match the records
 PR02,iphone,PASS,the learning plan changed and kept
+PR09,android,PASS,the passport shows the verified term record and says what is not there yet
 PT02,iphone,PASS,"the week's marks are the ones the teacher gave, the changed one included"
 PT05,iphone,PASS,an absence excused; kept
 PT06,android,PASS,"the figures equal the parent's Skill Tree; the scores started past the edge of the screen, fixed"
@@ -47,12 +54,15 @@ SM12,iphone,PASS,an activity marked by levels
 SQ01,android,PASS,a squad made from the class
 SQ08,android,PASS,wrote in the squad chat; kept
 SQ08,iphone,PASS,wrote in the squad chat; kept
+SQ13,android,PASS,a squad that is not theirs is not found
 SR01,iphone,PASS,"a lesson that collides was refused, another was added"
 SR02,android,PASS,a register corrected with a reason
 SR02,iphone,PASS,a register corrected with a reason
 SR07,android,PASS,"genuine, replaced with its date, and unknown each say so"
 SUBJ01,android,PASS,"two subjects, as enrolled; the lessons attended figure was wrong and is fixed"
 SUBJ01,iphone,PASS,"two subjects, as enrolled; the lessons attended figure was wrong and is fixed"
+SUBJ02,android,PASS,"resources, exercises, topics and projects each open"
+SUBJ04,android,PASS,the first lesson names the next one and has no previous
 SUBJ05,android,PASS,"""That subject isn't one of yours"", with a way back"
 SUBJ05,iphone,PASS,"""That subject isn't one of yours"", with a way back"
 VID03,android,PASS,"the place was kept in every way of leaving, and on another device"
