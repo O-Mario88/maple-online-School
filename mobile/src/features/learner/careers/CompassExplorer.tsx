@@ -7,6 +7,7 @@ import { Icon } from '@/components/icon';
 import { L } from '@/features/learner/frame/LightFrame';
 import { Picker } from '@/features/learner/lessons/LessonParts';
 import { type CompassSection, isLiveSection } from '@/lib/careers/sections';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
 import type { Career } from '@/mock/career-compass';
 
@@ -218,7 +219,7 @@ function Hero({ x }: { x: Compass }) {
           <Icon name="map" size={18} color={L.white} />
           <Text style={s.kickerText}>Career Explorer</Text>
         </View>
-        <Text style={[s.heroTitle, titleType]}>Explore Careers</Text>
+        <Text style={[s.heroTitle, titleType]} {...PAGE_TITLE}>Explore Careers</Text>
         <Text style={s.heroSub}>Discover careers, what they involve, the skills you need, and the education paths that can take you there.</Text>
         <View style={s.heroBtns}>
           <Pressable style={s.heroBtn} onPress={() => x.setHowTo(true)} accessibilityRole="button">

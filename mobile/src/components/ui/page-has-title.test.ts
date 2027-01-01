@@ -16,6 +16,7 @@ const TITLES: readonly (readonly [page: string, file: string, title: RegExp])[] 
   ['the QR Scanner', 'features/school/admin/Scanner.tsx', /styles\.screenTitle\} \{\.\.\.PAGE_TITLE\}/],
   ['Claim your child on a desktop', 'app/claim-child.tsx', /styles\.hero\} accessibilityRole="header" aria-level=\{1\}/],
   ['a Career Compass page on a desktop', 'features/learner/careers/CompassCards.tsx', /h\.titleP\]\} accessibilityRole="header" aria-level=\{phone \? 2 : 1\}/],
+  ['Explore Careers on a desktop', 'features/learner/careers/CompassExplorer.tsx', /s\.heroTitle, titleType\]\} \{\.\.\.PAGE_TITLE\}/],
   ['Earnings & Payouts', 'features/teacher/earnings/TeacherEarningsScreen.tsx', /styles\.heroTitleLine\} \{\.\.\.PAGE_TITLE\}/],
   ['a teacher’s course on a phone', 'features/teacher/course/CourseTop.tsx', /styles\.titleP\} \{\.\.\.PAGE_TITLE\}/],
   ['the host console on a desktop', 'features/teacher/host/HostViews.tsx', /d\.courseTitle\} \{\.\.\.PAGE_TITLE\}/],
