@@ -1,0 +1,69 @@
+# The phone apps and a real screen reader
+
+Kept apart from the web results, as the brief asks. Nothing here was inferred from a web page at phone width.
+
+## iPhone
+
+- **What ran:** the app itself, in Expo Go 58 on an iPhone 17 simulator, against the audit's own server and records, on 31 December 2026 and 1 January 2027. The simulator is Apple's iPhone software on a Mac; it is not a phone in the hand.
+- **Not shown by this:** a built and signed app, a real camera (the simulator has none, so refusing it was seen and taking a photo was not; pages were chosen from Photos and Files instead), notices that arrive while the app is closed, a slow network, and a link that opens the app when it is closed.
+
+| Who | What they did on the phone | Result |
+| --- | --- | --- |
+| Learner | signed in with a badge and a PIN; opened the assignments; added pages of work, and was refused a seventh; recorded an oral answer with a pause and played it back; handed in | PASS |
+| Learner | sat a practice paper; did an activity of four steps; wrote in a squad's chat; read a library book and kept a note | PASS |
+| Teacher | marked the assignment and the activity handed in from that phone; made herself a squad's moderator and opened its chat; changed a learner's attendance with a reason | PASS |
+| Parent | was told of both marks and read them; opened attendance, approvals, the report cards, the Skill Tree and the weekly summary; wrote to the teacher | PASS |
+| Head teacher | opened the structure, rosters, attendance, lessons, library, report cards, growth and counselling; was refused a lesson that would collide, and added one that did not | PASS |
+| Anyone | opens a learner's file inside Maple | MISSING: "Open" brings up the phone's share sheet. A page for it needs a drawing and Edwin's approval |
+
+Each change was looked up in the database afterwards.
+
+### Faults found on the iPhone
+
+22 were found. 21 are fixed, and the last is the missing page above. Almost none of them show in a browser at phone width.
+
+| Fault | Now |
+| --- | --- |
+| Several pages stopped the app: the phone's own engine lacks newer list functions such as `toSorted` | 19 uses in 14 files changed, and a test keeps them out |
+| After a mark, the page stayed where it was, on the next learner's mark boxes, so a mark could go to the wrong learner | the page goes up to the next learner's name |
+| With the keyboard up, the first press on a button only closed the keyboard | one press is enough, on 76 scrolling areas |
+| The box to write in a squad's chat was behind the keyboard | it stays above it |
+| Typed letters were cut off in search boxes | 12 styles in 11 files |
+| Words beside a button were squeezed into a thin column | 21 styles in 20 files, and 54 more pages with their tabs measured |
+| The open tab of a row was off the edge of the screen | it is brought into view, in 17 rows |
+| "Record viva", "Submit" and "Start" opened their part out of sight, and after handing in the receipt was out of sight | each is brought into view; the receipt was seen on a second hand-in, `MA-00018` |
+| Files chosen together came back in a different order | they keep the order of their names |
+| A book's words were hidden from a screen reader | they are read |
+| A book's page was off centre; the writing page did not fill the screen; the teacher's calendar did not say which month | each put right |
+
+## A real screen reader
+
+Android's own screen reader, TalkBack 16, read Maple in Chrome on an Android 16 test phone (an emulator) on 1 January 2027. It was moved from item to item with its own keys, and what it said was written down.
+
+It read 26 pages: 12 as a learner, 7 as a teacher, 3 as a parent and 4 as a head teacher. Every page starts with its name, is read in a sensible order, and names every button, tab and box that was reached. The list for each page is long, so each was heard from the top to between 20 and 50 items, not always to the last.
+
+**Done with TalkBack's keys and a keyboard alone:**
+
+| Who | What they did | What they heard at the end | In the database |
+| --- | --- | --- | --- |
+| Learner | found the answer box, wrote the solution and the final answer, pressed Submit, read the work back and said yes | "Saved just now", the question before it is sent, then "Submitted today at 04:15" | submission 687, handed in |
+| Teacher | found that work, read it, gave each criterion its marks, wrote a comment and sent it | "Sent to Liam Okello (16/20)." | 16 out of 20, graded |
+
+| Fault heard | Now |
+| --- | --- |
+| A progress bar was announced with no figure | it says its figure, such as "50 percent of submissions marked". Heard again |
+| A group named as one thing, such as "3 members", was read in pieces or had its name ignored. React Native's web layer drops the name of a group with no role | about 110 such groups now say their name once. Heard again, a squad's streak days and leaderboard among them |
+| Marks between words were read out: "Slash", "bullet", and a person's initials before their name | silent, and a test keeps them so. A dot inside a sentence is still read on some lines |
+| A book's cover in the Library was read as a second button for the same book | silent. Heard again |
+| A figure on a card, and a report card's step, were read twice or as a button that does nothing | each is read once, a step with "done", "now" or "to come". Heard again |
+| The + and − beside a criterion changed the mark and said nothing | the new mark is said, and the same for a rubric's weights and a class's size. Heard again: "10/12", then "8/12" |
+| The title of Create Assignment was not a heading | it is |
+| A short video's card hid its own buttons | the card no longer covers them. Not heard again |
+
+**Left as they are, none of them stopping anyone:** the attendance register has one silent stop before each learner; the writing tools' names are said twice; "En dash" is said where a score is not there yet; the timetable's filters say their choice and not what they filter.
+
+Not tried: VoiceOver on an iPhone or a Mac, and TalkBack in the Android app.
+
+## Android
+
+**NOT RUN in the Android app.** The app needs Expo Go for Android, a 214 MB file from Expo's own page, and Edwin has not yet said whether it may be downloaded. A build made on this Mac without the internet could not finish. Chrome on the Android test phone was used for TalkBack above; that says nothing about the app.

@@ -51,10 +51,12 @@ The verdict above and every figure below are the baseline of 25 and 30 December,
 | A parent read "wrote to you" about a message written to their child | the notice names who wrote and in whose messages |
 | Six notices opened "Page not found", among them the one that tells a teacher of a problem reported in a squad | each opens the page it is about, and a test reads every such link |
 
-- **62 of the 63 remaining P2 and P3 faults are fixed.** Edwin asked for all of them on 31 December and approved the 14 pages that change. 39 had their cases tried again and passed, 5 in part, and 18 rest on their tests; [retest.md](retest.md) says which. The last, A30 (options in the assignment form that do nothing), is drawn and waits for his approval, with a line that states the late-work rule.
+- **All 63 remaining P2 and P3 faults are fixed.** Edwin asked for them on 31 December and approved the pages that change, the last of them A30, the options in the assignment form that did nothing. Every one of the 63 has now been looked at again in the browser; [retest.md](retest.md) says what was seen. Doing that showed 7 more small faults, all fixed.
 - **Trying them again found two more:** the head teacher's dashboard bell stayed at 0 (part of A80), and Explore still named UNEB on four of Maple's own papers (part of A47). Both are fixed.
+- **The iPhone app and a screen reader have been tried**, on a simulator and a test phone on a Mac: see [phones.md](phones.md). A learner, a teacher, a parent and a head teacher each did their academic work in the iPhone app. TalkBack read 26 pages, and with it alone a learner handed in an assignment and the teacher marked it. 22 faults of the iPhone app were found and 21 are fixed. The last is missing: a page inside Maple to open a file a learner handed in, which needs a drawing and Edwin's approval.
+- **New Year's Eve showed a fault in the server's clock.** Times and days in 14 places followed the server's own clock, three hours behind Uganda: a parent's message could show the wrong hour, and a teacher's tax statement refused the new year until 3 in the morning. All follow Uganda's clock now, and a test keeps it so.
 
-**The verdict stays NO-GO until** real Teams calls, the phone apps, a real screen reader and A30 have been dealt with or accepted by Edwin.
+**The verdict stays NO-GO until** real Teams calls, the Android app and the page for a learner's file have been dealt with or accepted by Edwin. Still unproven: a built app on a real phone with a camera, VoiceOver, notices while the app is closed, and real payment and message providers.
 
 ## 2. What fails, and where the handoff breaks
 
