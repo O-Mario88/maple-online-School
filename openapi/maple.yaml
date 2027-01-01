@@ -40031,7 +40031,7 @@ components:
         checklist: { type: array, items: { type: object, required: [key, title, sub, done], properties: { key: { type: string }, title: { type: string }, sub: { type: string }, done: { type: boolean } } } }
         uploads: { type: array, items: { $ref: "#/components/schemas/AssignmentUpload" } }
         files: { type: array, items: { $ref: "#/components/schemas/AssignmentFile" } }
-        viva: { type: object, required: [required, max_seconds, frame, tips], properties: { required: { type: boolean }, max_seconds: { type: integer }, frame: { type: string }, tips: { type: array, items: { type: string } } } }
+        viva: { type: object, required: [required, alone, max_seconds, frame, tips], properties: { required: { type: boolean }, alone: { type: boolean, description: "Work set as a viva: the recording is all of it, so nothing written is asked for." }, max_seconds: { type: integer }, frame: { type: string }, tips: { type: array, items: { type: string } } } }
         attempts_used: { type: integer }
         attempts_max: { type: integer }
         assessment_label: { type: string }

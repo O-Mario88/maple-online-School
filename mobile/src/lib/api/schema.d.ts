@@ -85368,6 +85368,8 @@ export interface components {
             files: components["schemas"]["AssignmentFile"][];
             viva: {
                 required: boolean;
+                /** @description Work set as a viva: the recording is all of it, so nothing written is asked for. */
+                alone: boolean;
                 max_seconds: number;
                 frame: string;
                 tips: string[];

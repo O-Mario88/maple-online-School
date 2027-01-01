@@ -4,7 +4,8 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
-import { useVoiceNote } from '@/features/network/qa/use-voice-note';
+import { type Recording, useVoiceNote } from '@/features/network/qa/use-voice-note';
+import { forgetFile } from '@/lib/files/forget-file';
 import { useSound } from '@/lib/media/use-sound';
 
 import type { Workspace } from '../useWorkspace';
@@ -44,15 +45,35 @@ export function VivaPane({ s }: { s: Workspace }) {
   const { viva, editable } = s.work;
   const voice = useVoiceNote();
   const [keeping, setKeeping] = useState(false);
+  const { unsent, keep, hold } = s.voice;
   const made = s.work.uploads.find((u) => u.kind === 'voice');
   const elapsed = voice.elapsedMs / SECOND;
 
+  const send = async (recording: Recording) => {
+    setKeeping(true);
+    const sent = await s.add('voice', [{ uri: recording.uri, ...FILE }], recording.durationMs / SECOND);
+    keep(sent ? null : recording);
+    if (sent) forgetFile(recording.uri);
+    setKeeping(false);
+  };
   const finish = async () => {
     setKeeping(true);
     const recording = await voice.stop();
-    if (recording) await s.add('voice', [{ uri: recording.uri, ...FILE }], recording.durationMs / SECOND);
+    if (recording) await send(recording);
     setKeeping(false);
   };
+  const letGo = () => {
+    if (unsent) forgetFile(unsent.uri);
+    keep(null);
+  };
+  const startAgain = async () => {
+    if (await voice.start()) letGo();
+  };
+  const { recording } = voice;
+  useEffect(() => {
+    hold(recording);
+    return () => hold(false);
+  }, [recording, hold]);
   // It stops itself at the longest the teacher asked for.
   const latest = useRef(finish);
   useEffect(() => {
@@ -63,6 +84,10 @@ export function VivaPane({ s }: { s: Workspace }) {
     if (full) void latest.current();
   }, [full]);
 
+  const limit = `Up to ${viva.max_seconds} seconds. You can listen back and record again before you submit.`;
+  const waiting = unsent ? 'It is not sent yet. Check your connection, then try again before you leave this page.' : limit;
+  const said = voice.paused ? 'Paused. Carry on when you are ready, or press Stop to keep what you have.' : voice.recording ? 'Recording. Press Stop when you finish.' : waiting;
+
   return (
     <View style={styles.pane}>
       <View style={[styles.stage, voice.recording && styles.stageOn]}>
@@ -70,18 +95,19 @@ export function VivaPane({ s }: { s: Workspace }) {
           <Icon name="mic" size={30} color={voice.recording ? Maple.white : Maple.blue} />
         </View>
         <Text style={styles.clock} accessibilityLiveRegion="polite">
-          {voice.recording ? `${clockText(elapsed)} / ${clockText(viva.max_seconds)}` : made ? 'Your viva is recorded' : 'Explain your work aloud'}
+          {voice.recording ? `${clockText(elapsed)} / ${clockText(viva.max_seconds)}` : made || unsent ? 'Your viva is recorded' : 'Explain your work aloud'}
         </Text>
-        <Text style={[card.text, styles.centre]}>{voice.paused ? 'Paused. Carry on when you are ready, or press Stop to keep what you have.' : voice.recording ? 'Recording. Press Stop when you finish.' : `Up to ${viva.max_seconds} seconds. You can listen back and record again before you submit.`}</Text>
+        <Text style={[card.text, styles.centre]}>{said}</Text>
         {editable && voice.recording ? (
           <View style={styles.controls}>
             <WorkButton label={voice.paused ? 'Carry on' : 'Pause'} icon={voice.paused ? 'mic' : 'pause'} look="quiet" onPress={voice.paused ? voice.resume : voice.pause} />
             <WorkButton label="Stop" icon="stop" onPress={() => void finish()} />
           </View>
         ) : null}
-        {editable && !voice.recording ? <WorkButton label={made ? 'Record again' : 'Start recording'} icon="mic" busy={keeping} onPress={() => void voice.start()} /> : null}
-        {made && !voice.recording ? <VivaPlayer upload={made} s={s} /> : null}
-        {made && editable && !voice.recording ? <WorkButton label="Remove recording" icon="trash" look="small" onPress={() => void s.remove(made.id)} /> : null}
+        {editable && !voice.recording ? <WorkButton label={made || unsent ? 'Record again' : 'Start recording'} icon="mic" busy={keeping} onPress={() => void startAgain()} /> : null}
+        {unsent && !voice.recording ? <WorkButton label="Not sent. Try again" icon="sync" look="small" busy={keeping} onPress={() => void send(unsent)} /> : null}
+        {made && !unsent && !voice.recording ? <VivaPlayer upload={made} s={s} /> : null}
+        {(made || unsent) && editable && !voice.recording ? <WorkButton label="Remove recording" icon="trash" look="small" onPress={unsent ? letGo : () => void (made && s.remove(made.id))} /> : null}
       </View>
       {viva.tips.length > 0 ? (
         <View style={card.note}>

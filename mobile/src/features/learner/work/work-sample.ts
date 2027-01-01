@@ -60,7 +60,7 @@ function pageFrom(w: Sample, thinking: Thinking | null): WorkPage {
     checklist: [...w.checklist],
     uploads: scans,
     files: w.files.map((f) => ({ key: f.key, name: f.name, kind: f.kind, content_type: '', size_bytes: f.sizeBytes, pages: f.pages, duration_secs: 0, path: '' })),
-    viva: { required: true, max_seconds: w.viva.maxSeconds, frame: '', tips: [...w.viva.tips] },
+    viva: { required: true, alone: false, max_seconds: w.viva.maxSeconds, frame: '', tips: [...w.viva.tips] },
     attempts_used: w.attempts.used,
     attempts_max: w.attempts.max,
     assessment_label: w.assessment,

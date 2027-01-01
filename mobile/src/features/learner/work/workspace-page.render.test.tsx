@@ -1,6 +1,7 @@
 /** On a phone the learner's work sits above the checklist, so a button that opens part of it must also bring it into sight. */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { toast } from '@/lib/toast';
 import { assignmentWork } from '@/mock/assignment-work';
 
 import type { WorkActions, WorkPage } from './workspace';
@@ -23,7 +24,8 @@ jest.mock('@/components/shell/bring-into-view', () => {
 jest.mock('@/lib/window-size', () => ({ useWindowDimensions: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }) }));
 jest.mock('expo-audio', () => ({}));
 jest.mock('./SubmitReview', () => ({ SubmitReview: ({ onSent }: { onSent: () => void }) => jest.requireActual('react').createElement(jest.requireActual('react-native').Text, { onPress: onSent }, 'submit') }));
-jest.mock('./EditorCard', () => ({ EditorCard: ({ tab }: { tab: string }) => jest.requireActual('react').createElement(jest.requireActual('react-native').Text, null, `editor ${tab}`) }));
+jest.mock('./EditorCard', () => ({ EditorCard: ({ s, tab, onTab }: { s: { voice: { hold: (on: boolean) => void } }; tab: string; onTab: (tab: string) => void }) => jest.requireActual('react').createElement(jest.requireActual('react-native').Text, { onPress: () => onTab('files'), onLongPress: () => s.voice.hold(true) }, `editor ${tab}`) }));
+jest.mock('@/lib/toast', () => ({ toast: jest.fn() }));
 
 const work = {
   ...assignmentWork,
@@ -36,7 +38,7 @@ const work = {
   checklist: [],
   uploads: [],
   rubric: [],
-  viva: { required: true, max_seconds: 60, tips: [] },
+  viva: { required: true, alone: false, max_seconds: 60, tips: [] },
   editable: true,
   closed: false,
 } as unknown as WorkPage;
@@ -47,6 +49,21 @@ const actions = { save: jest.fn(async () => 'v2'), submit: jest.fn(async () => u
 beforeEach(() => {
   mockBring.mockClear();
   mockWidth = 390;
+});
+
+it('opens work set as a viva at its recorder', async () => {
+  await render(<WorkspacePage work={{ ...work, viva: { ...work.viva, alone: true } } as WorkPage} actions={actions} />);
+  expect(screen.getByText('editor viva')).toBeTruthy();
+});
+
+it('stays at the recorder while it records, whichever tab is pressed, so what was said is kept', async () => {
+  await render(<WorkspacePage work={{ ...work, viva: { ...work.viva, alone: true } } as WorkPage} actions={actions} />);
+  await fireEvent(screen.getByText('editor viva'), 'longPress');
+  await fireEvent.press(screen.getByText('editor viva'));
+  await fireEvent.press(screen.getByRole('tab', { name: 'Submit' }));
+  expect(screen.getByText('editor viva')).toBeTruthy();
+  expect(toast).toHaveBeenCalledTimes(2);
+  expect(toast).toHaveBeenLastCalledWith('Press Stop first, so your recording is kept.');
 });
 
 it('brings the recorder into sight when Record viva is pressed below it on a phone', async () => {

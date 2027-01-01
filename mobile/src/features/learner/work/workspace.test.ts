@@ -26,12 +26,24 @@ test('sizes, lengths and progress', () => {
   expect(progressOf([]).percent).toBe(0);
 });
 
+const NONE = { required: false, alone: false };
+const BOTH = { required: true, alone: false };
+const SPOKEN = { required: true, alone: true };
 test('what is missing before work can go in', () => {
-  expect(missingFrom(EMPTY, [], true)).toEqual(['work', 'viva']);
-  expect(missingFrom({ ...EMPTY, solution: '# Solution\nx = 10' }, [], true)).toEqual(['viva']);
-  expect(missingFrom(EMPTY, [upload('scan'), upload('voice')], true)).toEqual([]);
-  expect(missingFrom({ ...EMPTY, code: 'print(1)' }, [], false)).toEqual([]);
+  expect(missingFrom(EMPTY, [], BOTH)).toEqual(['work', 'viva']);
+  expect(missingFrom({ ...EMPTY, solution: '# Solution\nx = 10' }, [], BOTH)).toEqual(['viva']);
+  expect(missingFrom(EMPTY, [upload('scan'), upload('voice')], BOTH)).toEqual([]);
+  expect(missingFrom({ ...EMPTY, code: 'print(1)' }, [], NONE)).toEqual([]);
   expect(missingText(['viva'])).toBe('Record your viva, then submit.');
+  // Work set as a viva: the recording is all of it.
+  expect(missingFrom(EMPTY, [], SPOKEN)).toEqual(['viva']);
+  expect(missingFrom(EMPTY, [upload('voice')], SPOKEN)).toEqual([]);
+  expect(missingFrom({ ...EMPTY, solution: 'x = 10' }, [], SPOKEN)).toEqual(['viva']);
+  // A newer recording that is not with Maple yet holds the work back, or the older one would go in without a word.
+  expect(missingFrom(EMPTY, [upload('voice')], SPOKEN, true)).toEqual(['unsent']);
+  expect(missingFrom(EMPTY, [], BOTH, true)).toEqual(['work', 'unsent']);
+  expect(missingText(['unsent'])).toBe('Your viva is not sent yet. Send it or remove it, then submit.');
+  expect(missingText(['work', 'unsent'])).toBe('Add your work and send your viva, then submit.');
 });
 
 test('each file opens where it is changed', () => {
@@ -49,7 +61,7 @@ test('code is offered only where the work can be code', () => {
 });
 
 test('the viva is offered only where the teacher asked for one or it is recorded', () => {
-  const viva = { required: false, max_seconds: 60, frame: '', tips: [] };
+  const viva = { required: false, alone: false, max_seconds: 60, frame: '', tips: [] };
   expect(takesViva({ viva, uploads: [] })).toBe(false);
   expect(takesViva({ viva: { ...viva, required: true }, uploads: [] })).toBe(true);
   expect(takesViva({ viva, uploads: [upload('voice')] })).toBe(true);

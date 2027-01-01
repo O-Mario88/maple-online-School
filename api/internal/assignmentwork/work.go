@@ -49,9 +49,11 @@ type Resource struct {
 	FileName string `json:"file_name"`
 }
 
-// Viva is the learner's spoken explanation: whether the teacher asked for one, and how long it may be.
+// Viva is the learner's spoken explanation: whether the teacher asked for one, whether it is the whole of the work, and
+// how long it may be.
 type Viva struct {
 	Required   bool     `json:"required"`
+	Alone      bool     `json:"alone"`
 	MaxSeconds int      `json:"max_seconds"`
 	Frame      string   `json:"frame"`
 	Tips       []string `json:"tips"`

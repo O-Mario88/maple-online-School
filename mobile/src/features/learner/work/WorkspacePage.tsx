@@ -7,6 +7,7 @@ import { useWindowDimensions } from '@/lib/window-size';
 import { ScrollHost, useBringIntoView } from '@/components/shell/bring-into-view';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Maple, Space } from '@/constants/maple';
+import { toast } from '@/lib/toast';
 import type { DeviceCopy } from '@/lib/work/device-copy';
 
 import { InstructionsCard, ResourcesCard } from './BriefCards';
@@ -62,12 +63,21 @@ export function WorkspacePage({ work, actions, copy }: { work: WorkPage; actions
   const { width } = useWindowDimensions();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [tab, setTab] = useState<PageTab>('work');
-  const [workTab, setWorkTab] = useState<WorkTab>('text');
+  const [workTab, setWorkTab] = useState<WorkTab>(work.viva.alone ? 'viva' : 'text');
   const [asked, setAsked] = useState(NOT_ASKED);
   const phone = width < PHONE;
   const wide = width >= WIDE;
 
+  /** Another tab would take the recorder away with what is being said, so Stop comes first. */
+  const speaking = () => {
+    if (s.voice.speaking) toast('Press Stop first, so your recording is kept.');
+    return s.voice.speaking;
+  };
+  const onEditor = (next: WorkTab) => {
+    if (next === workTab || !speaking()) setWorkTab(next);
+  };
   const onTab = (next: PageTab) => {
+    if (next !== tab && speaking()) return;
     setAsked((was) => ({ ...was, work: 0 }));
     if (next === 'feedback' && work.status === 'graded') router.push({ pathname: '/learn/assignments/[id]/feedback', params: { id: work.ref } });
     else setTab(next);
@@ -81,6 +91,7 @@ export function WorkspacePage({ work, actions, copy }: { work: WorkPage; actions
     toStart();
   };
   const onWork = (next: WorkTab) => {
+    if (next !== workTab && speaking()) return;
     setWorkTab(next);
     setTab('work');
     if (!wide) setAsked((was) => ({ ...was, work: was.work + 1 }));
@@ -98,7 +109,7 @@ export function WorkspacePage({ work, actions, copy }: { work: WorkPage; actions
       <>
         <ThinkFirst s={s} phone={phone} />
         <InSight asked={asked.work}>
-          <EditorCard s={s} tab={workTab} onTab={setWorkTab} phone={phone} />
+          <EditorCard s={s} tab={workTab} onTab={onEditor} phone={phone} />
         </InSight>
       </>
     );

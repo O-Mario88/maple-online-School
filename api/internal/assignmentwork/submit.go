@@ -120,7 +120,7 @@ func (h *Handler) handIn(ctx context.Context, tx pgx.Tx, id int64, in draftIn) (
 	if b.work.Closed {
 		return false, errClosed
 	}
-	if missing := c.missing(b.vivaRequired); len(missing) > 0 {
+	if missing := c.missing(b.vivaRequired, b.spoken); len(missing) > 0 {
 		return false, refusal{status: http.StatusConflict, code: "incomplete", detail: missingDetail(missing), missing: missing}
 	}
 	if err := h.save(ctx, tx, b, in); err != nil {
@@ -173,10 +173,10 @@ func record(ctx context.Context, tx pgx.Tx, b brief, content []byte, ids []int64
 	return worknotes.HandedIn(ctx, tx, *b.assessment, b.learner)
 }
 
-// missing is what the work still needs before it can be handed in.
-func (c content) missing(viva bool) []string {
+// missing is what the work still needs before it can be handed in. Spoken work needs its recording and nothing else.
+func (c content) missing(viva, spoken bool) []string {
 	out := []string{}
-	if !c.typed() && strings.TrimSpace(c.Code) == "" && len(c.scans()) == 0 && len(c.attached()) == 0 {
+	if !spoken && !c.typed() && strings.TrimSpace(c.Code) == "" && len(c.scans()) == 0 && len(c.attached()) == 0 {
 		out = append(out, checkWork)
 	}
 	if viva && c.voice() == nil {

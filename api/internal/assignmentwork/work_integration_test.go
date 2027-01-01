@@ -193,6 +193,28 @@ func TestHandingInNeedsWorkAndTheVivaTheTeacherAskedFor(t *testing.T) {
 	}
 }
 
+// Work set as a viva is answered by speaking: the recording is all of it.
+func TestASpokenAssignmentNeedsOnlyItsRecording(t *testing.T) {
+	r := newRoom(t, `{"format":"viva","require_viva":true}`)
+	code, body := r.Call(r.learner, http.MethodPost, r.path+"/submit/", map[string]any{})
+	if code != http.StatusConflict || fmt.Sprint(body["missing"]) != "[viva]" {
+		t.Fatalf("nothing recorded = %d %v", code, body)
+	}
+	steps := []string{}
+	for _, c := range r.work()["checklist"].([]any) {
+		steps = append(steps, c.(map[string]any)["key"].(string))
+	}
+	if viva := r.work()["viva"].(map[string]any); viva["alone"] != true || fmt.Sprint(steps) != "[read viva]" {
+		t.Errorf("viva = %v, steps = %v, want no written solution asked for", viva, steps)
+	}
+	if code, body := r.send(r.learner, "voice", "viva.webm", "42", []byte("\x1A\x45\xDF\xA3\x93\x42\x82\x88webm")); code != http.StatusCreated {
+		t.Fatalf("viva = %d %s", code, body)
+	}
+	if code, body = r.Call(r.learner, http.MethodPost, r.path+"/submit/", map[string]any{}); code != http.StatusCreated || body["status"] != "submitted" {
+		t.Fatalf("hand in = %d %v", code, body)
+	}
+}
+
 func TestWhatIsHandedInReachesTheTeacherAsItWas(t *testing.T) {
 	r := newRoom(t, `{"allow_resubmit":true}`)
 	if code, body := r.send(r.learner, "scan", "page.jpg", "", jpegOf(t, picture(60, 90))); code != http.StatusCreated {

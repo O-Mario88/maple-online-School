@@ -99,20 +99,25 @@ export function progressOf(checks: readonly { done: boolean }[]): { done: number
   return { done, total: checks.length, percent: checks.length ? Math.round((done / checks.length) * 100) : 0 };
 }
 
-export type Missing = 'work' | 'viva';
+export type Missing = 'work' | 'viva' | 'unsent';
 
-/** What the work still needs before it can go in; the API holds the same rule. */
-export function missingFrom(typed: Typed, uploads: readonly WorkUpload[], vivaRequired: boolean): Missing[] {
+/**
+ * What the work still needs before it can go in; the API holds the same rule. Work set as a viva needs only its
+ * recording. `unsent` is a recording this device still holds.
+ */
+export function missingFrom(typed: Typed, uploads: readonly WorkUpload[], viva: Pick<WorkPage['viva'], 'required' | 'alone'>, unsent = false): Missing[] {
   const has = (kind: UploadKind) => uploads.some((u) => u.kind === kind);
-  const work = hasWriting(typed.solution) || typed.final_answer.trim() !== '' || typed.code.trim() !== '' || has('scan') || has('file');
-  return [...(work ? [] : (['work'] as const)), ...(vivaRequired && !has('voice') ? (['viva'] as const) : [])];
+  const work = viva.alone || hasWriting(typed.solution) || typed.final_answer.trim() !== '' || typed.code.trim() !== '' || has('scan') || has('file');
+  const spoken: Missing[] = unsent ? ['unsent'] : viva.required && !has('voice') ? ['viva'] : [];
+  return [...(work ? [] : (['work'] as const)), ...spoken];
 }
 
 /** Why nothing more can be handed in; said beside a greyed Submit assignment. */
 export const CLOSED = 'This assignment has closed, so work can no longer be submitted.';
 
 export function missingText(missing: readonly Missing[]): string {
-  if (missing.length === 2) return 'Add your work and record your viva, then submit.';
+  if (missing.length === 2) return `Add your work and ${missing[1] === 'unsent' ? 'send' : 'record'} your viva, then submit.`;
+  if (missing[0] === 'unsent') return 'Your viva is not sent yet. Send it or remove it, then submit.';
   return missing[0] === 'work' ? 'Type your solution, scan your pages or upload a file, then submit.' : 'Record your viva, then submit.';
 }
 

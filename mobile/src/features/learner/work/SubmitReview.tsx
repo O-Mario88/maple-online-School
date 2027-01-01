@@ -93,7 +93,7 @@ export function SubmitReview({ s, onWork, onSent }: { s: Workspace; onWork: (tab
           {!work.closed && s.missing.length > 0 ? (
             <>
               <Text style={card.text}>{missingText(s.missing)}</Text>
-              <WorkButton label={s.missing[0] === 'work' ? 'Go to my work' : 'Record viva'} icon={s.missing[0] === 'work' ? 'squarePen' : 'mic'} look="quiet" onPress={() => onWork(s.missing[0] === 'work' ? 'text' : 'viva')} />
+              <WorkButton label={s.missing[0] === 'work' ? 'Go to my work' : s.missing[0] === 'unsent' ? 'Go to my viva' : 'Record viva'} icon={s.missing[0] === 'work' ? 'squarePen' : 'mic'} look="quiet" onPress={() => onWork(s.missing[0] === 'work' ? 'text' : 'viva')} />
             </>
           ) : null}
           <SendWork s={s} onSent={onSent} />

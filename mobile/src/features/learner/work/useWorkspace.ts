@@ -2,8 +2,10 @@
  * What a learner is doing in the workspace: what they typed and ticked, kept a moment after they stop (useAutosave),
  * what they add, and handing it in.
  */
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
 
+import type { Recording } from '@/features/network/qa/use-voice-note';
+import { forgetFile } from '@/lib/files/forget-file';
 import type { LocalFile } from '@/lib/network/feedback-media';
 import { toast } from '@/lib/toast';
 import { ChangedElsewhereError } from '@/lib/work/changed-elsewhere';
@@ -19,12 +21,25 @@ const JOINED = 'You also wrote in this assignment on another device. The words f
 const typedFrom = ({ solution, final_answer, code, code_language }: Words): Typed => ({ solution, final_answer, code, code_language });
 const thoughtsFrom = ({ understanding, plan }: Words): Thoughts => ({ understanding, plan });
 
+/** What the learner said, held by the page so that it outlasts the Viva tab; the page's own copy goes when the page does. */
+function useSaid() {
+  const [unsent, keep] = useState<Recording | null>(null);
+  const [speaking, hold] = useState(false);
+  const leave = useEffectEvent(() => {
+    if (unsent) forgetFile(unsent.uri);
+  });
+  useEffect(() => () => leave(), []);
+  /** `unsent`: recorded, but not with Maple yet. `speaking`: the microphone is on or paused. */
+  return { unsent, keep, speaking, hold };
+}
+
 export function useWorkspace(work: WorkPage, actions: WorkActions, copy?: DeviceCopy<UnsentDraft>) {
   const [opened] = useState(() => openWith(work, copy));
   const [typed, setTyped] = useState<Typed>(() => typedFrom(opened.shown));
   const [thoughts, setThoughts] = useState<Thoughts>(() => thoughtsFrom(opened.shown));
   const [ticks, setTicks] = useState<Readonly<Record<string, boolean>>>({});
   const [busy, setBusy] = useState<'upload' | 'submit' | null>(null);
+  const voice = useSaid();
   /** Counts the times another device's words were brought in: the typed page fills itself once, so it opens afresh. */
   const [joins, setJoins] = useState(0);
   const onJoined = useCallback((shown: Words) => {
@@ -85,7 +100,7 @@ export function useWorkspace(work: WorkPage, actions: WorkActions, copy?: Device
     }
   };
 
-  const missing = missingFrom(typed, work.uploads, work.viva.required);
+  const missing = missingFrom(typed, work.uploads, work.viva, voice.unsent !== null);
   const canSubmit = missing.length === 0 && work.editable && !work.closed;
   const submit = async (): Promise<boolean> => {
     setBusy('submit');
@@ -105,7 +120,7 @@ export function useWorkspace(work: WorkPage, actions: WorkActions, copy?: Device
     }
   };
 
-  return { work, typed, thoughts, think, write, type, checklist, tick, progress: progressOf(checklist), saving, joins, retry: flush, busy, add, remove, open, address: actions.address, missing, canSubmit, submit };
+  return { work, typed, thoughts, think, write, type, checklist, tick, progress: progressOf(checklist), saving, joins, retry: flush, busy, add, remove, open, address: actions.address, missing, canSubmit, submit, voice };
 }
 
 export type Workspace = ReturnType<typeof useWorkspace>;

@@ -133,10 +133,12 @@ type brief struct {
 	work         Work
 	graph        string
 	vivaRequired bool
-	allowLate    bool
-	withdrawn    bool
-	paper        bool
-	guidance     guidance
+	// spoken is work set as a viva: the recording is all of it, so nothing written is asked for.
+	spoken    bool
+	allowLate bool
+	withdrawn bool
+	paper     bool
+	guidance  guidance
 }
 
 const loadBrief = `
@@ -145,7 +147,8 @@ const loadBrief = `
 	       b.code_language, b.code_filename, b.expected_output, b.expected_output_hint, b.viva_frame_asset, b.viva_max, b.viva_tips,
 	       b.attempts_used, b.attempts_max + (SELECT count(*) FROM work_returns t WHERE t.submission_id = sub.id), b.assessment_label, b.weight_label,
 	       b.receipt_code, COALESCE(back.hand_in_by, a.due_at), a.withdrawn_at IS NOT NULL, a.practice_paper_id IS NOT NULL, back.note, back.hand_in_by, back.returned_at,
-	       COALESCE(a.builder_config ->> 'require_viva' = 'true', false), COALESCE(a.builder_config ->> 'allow_late' <> 'false', true),
+	       COALESCE(a.builder_config ->> 'require_viva' = 'true', false),
+	       COALESCE(a.builder_config ->> 'require_viva' = 'true' AND a.builder_config ->> 'format' = 'viva', false), COALESCE(a.builder_config ->> 'allow_late' <> 'false', true),
 	       d.saved_at, COALESCE(sub.submitted_at, own.submitted_at),
 	       COALESCE(b.guidance, a.builder_config -> 'guidance', '{}'), fw.labels, b.understanding, b.plan, b.reflection,
 	       CASE WHEN g.id IS NOT NULL OR sub.status = 'graded' OR (b.assessment_id IS NULL AND b.status = 'graded') THEN 'graded'
@@ -183,7 +186,7 @@ func load(ctx context.Context, q db, id int64, lock bool) (brief, error) {
 		&w.CompetencyTag, &steps, &checks, &w.Diagram, &b.graph, &w.Solution, &w.FinalAnswer, &w.Code,
 		&w.CodeLanguage, &w.CodeFilename, &w.ExpectedOutput, &w.ExpectedOutputHint, &w.Viva.Frame, &w.Viva.MaxSeconds, &w.Viva.Tips,
 		&w.AttemptsUsed, &w.AttemptsMax, &w.AssessmentLabel, &w.Weight, &w.ReceiptCode, &w.DueAt, &b.withdrawn, &b.paper, &note, &by, &at,
-		&b.vivaRequired, &b.allowLate, &w.SavedAt, &w.SubmittedAt, &support, &labels, &said.Understanding, &said.Plan, &said.Reflection, &w.Status)
+		&b.vivaRequired, &b.spoken, &b.allowLate, &w.SavedAt, &w.SubmittedAt, &support, &labels, &said.Understanding, &said.Plan, &said.Reflection, &w.Status)
 	if err != nil {
 		return b, fmt.Errorf("read the learner's copy: %w", err)
 	}
@@ -203,7 +206,7 @@ func load(ctx context.Context, q db, id int64, lock bool) (brief, error) {
 	if note != nil && by != nil && at != nil {
 		w.Returned = &Returned{Note: *note, HandInBy: *by, ReturnedAt: *at}
 	}
-	w.Ref, w.AssessmentID, w.Graph, w.Viva.Required = b.ref, b.assessment, b.graph, b.vivaRequired
+	w.Ref, w.AssessmentID, w.Graph, w.Viva.Required, w.Viva.Alone = b.ref, b.assessment, b.graph, b.vivaRequired, b.spoken
 	w.Closed = (b.paper || !b.allowLate) && w.DueAt != nil && time.Now().After(*w.DueAt)
 	w.Editable = b.refuses() == nil
 	return b, nil
@@ -225,11 +228,14 @@ func (b brief) refuses() error {
 }
 
 // checklist is the learner's own list with done applied to it. The viva's step is there when the teacher asked for
-// one, and is ticked by recording it, never by hand.
+// one, and is ticked by recording it, never by hand. Work that is spoken has no written solution to complete.
 func (b brief) checklist(done map[string]bool, recorded bool) []Check {
 	out := make([]Check, 0, len(b.work.Checklist)+1)
 	seen := false
 	for _, c := range b.work.Checklist {
+		if b.spoken && c.Key == checkWork {
+			continue
+		}
 		if v, ok := done[c.Key]; ok {
 			c.Done = v
 		}
