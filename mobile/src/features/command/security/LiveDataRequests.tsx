@@ -15,6 +15,7 @@ import { DataRequestsDesk, DataRequestsPhone, type RequestsLive } from '@/featur
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { saveCsv } from '@/lib/files/save-csv';
+import { schoolDay } from '@/lib/format/dates';
 import { useUnreadCount } from '@/lib/inbox/queries';
 import { toast } from '@/lib/toast';
 
@@ -51,7 +52,7 @@ export function LiveDataRequests(_: { title?: string }) {
       verify: (r, what) =>
         void act.verify(r.id, what).then((a) => a && toast(what === 'identity' ? `${r.name}'s identity is marked verified by you.` : `${r.name} is marked verified as parent or guardian by you.`)),
       exportRequests: (rows) => {
-        const file = `data-requests-${new Date().toISOString().slice(0, 10)}.csv`;
+        const file = `data-requests-${schoolDay(new Date())}.csv`;
         saveCsv(file, requestsCsv(rows))
           .then(() => toast(`${file} saved with the ${rows.length} request${rows.length === 1 ? '' : 's'} shown.`))
           .catch(() => toast(SAVE_FAILED));

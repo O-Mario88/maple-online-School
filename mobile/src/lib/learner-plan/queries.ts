@@ -5,6 +5,7 @@ import { useCallback, useMemo } from 'react';
 import { api } from '@/lib/api/client';
 import { latestSave } from '@/lib/api/latest-save';
 import type { components } from '@/lib/api/schema';
+import { schoolDay } from '@/lib/format/dates';
 import { toast } from '@/lib/toast';
 
 type LearnerPlan = components['schemas']['LearnerPlan'];
@@ -62,7 +63,7 @@ export function useStudyPlan(enabled = true) {
 }
 
 /** The day as YYYY-MM-DD, so opening a task is told to the teacher at most once a day. */
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => schoolDay(new Date());
 
 /** Tells the teacher who set some study that the learner cannot open it, and what happens when they try. */
 export async function reportStudyProblem(rec: number, why: string): Promise<void> {

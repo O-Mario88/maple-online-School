@@ -11,6 +11,7 @@ import type { CmdMe } from '@/features/command/kit/CommandFrame';
 import { api } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { saveCsv } from '@/lib/files/save-csv';
+import { schoolDay } from '@/lib/format/dates';
 import { useUnreadCount } from '@/lib/inbox/queries';
 
 import { changed, type UsersController } from './controller';
@@ -57,7 +58,7 @@ async function readPerson(id: number): Promise<Person> {
   return data;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => schoolDay(new Date());
 
 /** The account to show: the one the address names, else the first in the list who isn't the admin reading it. */
 function useOpened(page: UserPage | undefined, me: number | undefined): number | null {

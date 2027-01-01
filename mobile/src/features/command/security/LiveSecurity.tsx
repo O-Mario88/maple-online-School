@@ -12,6 +12,7 @@ import { SecurityDesk, type SecurityLive, SecurityPhone } from '@/features/comma
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { saveCsv } from '@/lib/files/save-csv';
+import { schoolDay } from '@/lib/format/dates';
 import { useUnreadCount } from '@/lib/inbox/queries';
 import { toast } from '@/lib/toast';
 
@@ -43,7 +44,7 @@ export function LiveSecurity(_: { title?: string }) {
       setRange,
       refresh,
       exportReport: () => {
-        const name = `security-report-${new Date().toISOString().slice(0, 10)}.csv`;
+        const name = `security-report-${schoolDay(new Date())}.csv`;
         saveCsv(name, securityCsv(page.security, ranAt))
           .then(() => toast(`${name} saved.`))
           .catch(() => toast(SAVE_FAILED));

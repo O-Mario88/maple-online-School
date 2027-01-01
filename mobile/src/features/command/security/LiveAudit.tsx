@@ -13,6 +13,7 @@ import { AuditDesk, type AuditLive, AuditPhone } from '@/features/command/views/
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { saveCsv } from '@/lib/files/save-csv';
+import { schoolDay } from '@/lib/format/dates';
 import { useUnreadCount } from '@/lib/inbox/queries';
 import { toast } from '@/lib/toast';
 
@@ -49,7 +50,7 @@ export function LiveAudit(_: { title?: string }) {
       exportLogs: (reason, rows) =>
         void act.recordExport(reason, rows.length).then((ok) => {
           if (!ok) return;
-          const file = `audit-log-${new Date().toISOString().slice(0, 10)}.csv`;
+          const file = `audit-log-${schoolDay(new Date())}.csv`;
           saveCsv(file, auditCsv(rows, { by: name || 'A Maple admin', at: new Date(), reason }))
             .then(() => toast(`${file} saved, masked and marked with your name. The export is in the log.`))
             .catch(() => toast(SAVE_FAILED));

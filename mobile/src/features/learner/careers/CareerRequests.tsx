@@ -8,6 +8,7 @@ import { toast } from '@/lib/toast';
 
 import { cs, BRAND_BLUE, shortDate, Tag } from './CareerParts';
 import { Maple, Radii } from '@/constants/maple';
+import { schoolDay } from '@/lib/format/dates';
 
 const MIN = 3;
 const MAX = 500;
@@ -45,7 +46,7 @@ export function CareerRequestForm({ kind, intro, placeholder, sentToast, onSent 
           <View key={r.id} style={s.row}>
             <View style={s.flex}>
               <Text style={cs.body}>{r.body}</Text>
-              <Text style={cs.small}>{shortDate(r.created_at.slice(0, 10))}</Text>
+              <Text style={cs.small}>{shortDate(schoolDay(r.created_at))}</Text>
             </View>
             <Tag text={st.label} tone={st.tone} />
           </View>

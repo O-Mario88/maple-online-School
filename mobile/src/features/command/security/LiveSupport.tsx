@@ -14,6 +14,7 @@ import { SupportDesk, type SupportLive, SupportPhone } from '@/features/command/
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { saveCsv } from '@/lib/files/save-csv';
+import { schoolDay } from '@/lib/format/dates';
 import { useUnreadCount } from '@/lib/inbox/queries';
 import { toast } from '@/lib/toast';
 
@@ -47,7 +48,7 @@ export function LiveSupport(_: { title?: string }) {
       ip: page.ip,
       refresh: () => void q.refetch().then((r) => toast(r.isError ? LOAD_FAILED : 'Tickets refreshed.')),
       exportTickets: (rows) => {
-        const file = `support-tickets-${new Date().toISOString().slice(0, 10)}.csv`;
+        const file = `support-tickets-${schoolDay(new Date())}.csv`;
         saveCsv(file, supportCsv(rows))
           .then(() => toast(`${file} saved with the ${rows.length} ticket${rows.length === 1 ? '' : 's'} shown.`))
           .catch(() => toast(SAVE_FAILED));

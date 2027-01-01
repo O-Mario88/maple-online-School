@@ -13,6 +13,7 @@ import { type CaseDetail, type HubDetail, type HubRow, type TrustHubData, TrustH
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { saveCsv } from '@/lib/files/save-csv';
+import { schoolDay } from '@/lib/format/dates';
 import { useUnreadCount } from '@/lib/inbox/queries';
 import { toast } from '@/lib/toast';
 
@@ -63,7 +64,7 @@ function useLive(details: Readonly<Record<string, HubDetail>>, caseDetails: Read
         void openMapleDocument(user, index, reload);
       },
       exportTab: (tab, apps, cases) => {
-        const name = `trust-and-safety-${slug(tab)}-${new Date().toISOString().slice(0, 10)}.csv`;
+        const name = `trust-and-safety-${slug(tab)}-${schoolDay(new Date())}.csv`;
         const rows = tab === 'Teacher Verification' ? `${apps.length} applications` : `${cases.length} cases`;
         saveCsv(name, hubCsv(tab, apps, cases, details))
           .then(() => toast(`${name} saved: ${rows}.`))

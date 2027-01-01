@@ -8,6 +8,7 @@ import { APPLY_CHOICES, NETWORK_COPY, type NetApply, type NetVacancy, recentYear
 import { categoryCounts, type SchoolPrefs, type Stay } from '@/features/learner/schools/schoolNetwork';
 import { apiLink } from '@/lib/api/api-url';
 import type { components } from '@/lib/api/schema';
+import { schoolDay } from '@/lib/format/dates';
 
 type ApiSchool = components['schemas']['NetworkSchool'];
 type Submission = components['schemas']['NetworkSubmission'];
@@ -53,7 +54,7 @@ export function toCard(s: ApiSchool, apiBase: string): SchoolCard {
     est: s.established,
     scholarships: s.scholarships,
     views: s.views ?? 0,
-    added: s.listed_at.slice(0, 10),
+    added: schoolDay(s.listed_at),
     tags: s.tags.length ? s.tags : [...s.curricula, ...s.levels, s.mode === 'Physical' ? s.stay : s.mode].slice(0, MAX_TAGS),
     passLabel: pass ? `${pass.exam} Pass Rate` : 'Pass rate',
     passSource: pass ? `${pass.board} ${pass.exam} ${pass.year}, ${pass.source}` : 'Not published yet',

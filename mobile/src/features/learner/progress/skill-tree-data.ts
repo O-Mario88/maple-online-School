@@ -8,6 +8,7 @@ import type { SubjectProgressPage } from '@/lib/curriculum/progress';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import type { Progress } from '@/features/learner/progress/useProgress';
+import { schoolDay } from '@/lib/format/dates';
 import { subjectArt } from '@/lib/library/hub-from-api';
 import type { ActivityDay, MasteryIntelligence, SkillMasteryNode, TopicHeatmapCell } from '@/lib/mastery/mastery';
 import { bandOf, type CbcLevel, type Feedback, LEVEL_BAND, type Leaf, type Recommendation, type SkillTree, type Topic } from '@/lib/progress';
@@ -224,7 +225,7 @@ export function activityChart(days: readonly ActivityDay[], now: Date): { week: 
   return { week, month };
 }
 
-const sameMonth = (iso: string, now: Date) => iso.slice(0, 7) === now.toISOString().slice(0, 7);
+const sameMonth = (iso: string, now: Date) => schoolDay(iso).slice(0, 7) === schoolDay(now).slice(0, 7);
 
 /** Points the share of skills mastered rose this month: skills mastered on this month's evidence over all skills. */
 function monthGain(api: MasteryIntelligence, now: Date): number {

@@ -13,6 +13,7 @@ import { type QueueRow, type TrustQueueData, TrustQueueDesk, type TrustQueueLive
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { saveCsv } from '@/lib/files/save-csv';
+import { schoolDay } from '@/lib/format/dates';
 import { useUnreadCount } from '@/lib/inbox/queries';
 import { toast } from '@/lib/toast';
 
@@ -53,7 +54,7 @@ function useLive(details: TrustQueueLive['details'], reload: () => void): TrustQ
         void openMapleDocument(user, index, reload);
       },
       exportQueue: (rows, all) => {
-        const name = `verification-queue-${new Date().toISOString().slice(0, 10)}.csv`;
+        const name = `verification-queue-${schoolDay(new Date())}.csv`;
         saveCsv(name, queueCsv(rows, all))
           .then(() => toast(`${name} saved: ${rows.length} applications.`))
           .catch(() => toast(SAVE_FAILED));
