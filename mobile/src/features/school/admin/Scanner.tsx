@@ -1,10 +1,11 @@
 import { Image } from '@/components/picture';
 import { router } from 'expo-router';
-import { type ReactNode, useEffect, useReducer, useState } from 'react';
+import { type ComponentRef, type ReactNode, useEffect, useReducer, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
+import { ScrollHost, useNextInSight } from '@/components/shell/bring-into-view';
 import { Btn, Card, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, NAVY, RED, WHITE } from '@/features/portal/tokens';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -184,10 +185,27 @@ export function ScannerPanel({ modes, queue, live = false, onPrint }: { modes: r
   );
 }
 
+/**
+ * The check-in form opens under the day's scans, past the foot of a phone, so the page goes to it: again once it is laid
+ * out, since Android scrolls no further than the page's height before the form was on it.
+ */
+function CheckInForm({ children }: { children: ReactNode }) {
+  const open = Boolean(children);
+  const [laidOut, setLaidOut] = useState(false);
+  if (!open && laidOut) setLaidOut(false);
+  const place = useNextInSight(open ? 'open' : null, open && laidOut, open);
+  return open ? (
+    <View ref={place} collapsable={false} onLayout={() => setLaidOut(true)}>
+      {children}
+    </View>
+  ) : null;
+}
+
 /** The full-screen mobile scanner for gate and academic-office staff. */
 export function ScannerScreen({ a, live }: { a: ScannerData; live?: ScannerLive }) {
   const s = useScanner(a.attendance.scanQueue);
   const insets = useSafeAreaInsets();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const lesson = a.attendance.lessonNow;
   const log = live ? live.log : s.log;
   const last = live ? live.last : s.last;
@@ -196,7 +214,8 @@ export function ScannerScreen({ a, live }: { a: ScannerData; live?: ScannerLive 
   const pending = live ? live.pending : s.log.filter((x) => !x.synced).length;
   const toggleNet = live ? live.toggleOffline : () => (s.offline ? s.sync() : s.goOffline());
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={styles.screen} contentContainerStyle={[styles.screenBody, { paddingTop: insets.top + 8 }]}>
+    <ScrollHost.Provider value={scroll}>
+    <ScrollView ref={scroll} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={styles.screen} contentContainerStyle={[styles.screenBody, { paddingTop: insets.top + 8 }]}>
       <View style={styles.screenHead}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/admin/attendance' as never))} accessibilityRole="button" accessibilityLabel="Close scanner" hitSlop={10}>
           <Icon name="close" size={26} color={WHITE} />
@@ -243,7 +262,7 @@ export function ScannerScreen({ a, live }: { a: ScannerData; live?: ScannerLive 
             {x.synced ? <Icon name="check" size={14} color={GREEN} /> : <Pill label="Queued" tone="orange" size={11} />}
           </View>
         ))}
-        {live?.manual ? live.manual(s.mode) : null}
+        <CheckInForm>{live?.manual ? live.manual(s.mode) : null}</CheckInForm>
         <View style={styles.sheetBtns}>
           <Btn
             label="Manual Check-in"
@@ -258,6 +277,7 @@ export function ScannerScreen({ a, live }: { a: ScannerData; live?: ScannerLive 
         <Text style={styles.security}>Badges are signed and can be revoked. Scanners sign in, duplicate scans are ignored, and offline scans sync safely.</Text>
       </View>
     </ScrollView>
+    </ScrollHost.Provider>
   );
 }
 
@@ -288,7 +308,7 @@ const styles = StyleSheet.create({
   br: { bottom: 0, right: 0, borderBottomWidth: 5, borderRightWidth: 5, borderBottomRightRadius: 10 },
   sweep: { position: 'absolute', left: 12, top: 0, height: 3, borderRadius: 2, backgroundColor: BLUE, opacity: 0.8 },
   finderHint: { fontSize: 12, color: BODY },
-  finderHintBig: { color: Maple.blue },
+  finderHintBig: { color: Maple.blueLine },
   result: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 12, borderRadius: 14, borderWidth: 2 },
   resultFace: { width: 52, height: 52, borderRadius: 26 },
   resultHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
