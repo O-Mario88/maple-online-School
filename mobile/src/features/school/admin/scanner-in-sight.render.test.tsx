@@ -49,12 +49,12 @@ it('brings the check-in form into sight when it opens', async () => {
   await drawn.rerender(page(true));
   expect(screen.getByText('the form')).toBeTruthy();
   // Android scrolls no further than the page's height before the form was on it, so it goes again once the form is laid out.
-  expect(mockWho).toHaveBeenLastCalledWith('open', false, true);
+  expect(mockWho).toHaveBeenLastCalledWith('check-in', false, true);
   await fireEvent(screen.getByText('the form'), 'layout', { nativeEvent: {} });
-  expect(mockWho).toHaveBeenLastCalledWith('open', true, true);
+  expect(mockWho).toHaveBeenLastCalledWith('check-in', true, true);
   await drawn.rerender(page(false));
   await drawn.rerender(page(true));
-  expect(mockWho).toHaveBeenLastCalledWith('open', false, true);
+  expect(mockWho).toHaveBeenLastCalledWith('check-in', false, true);
 });
 
 it('writes the line on the dark frame in a light colour', async () => {

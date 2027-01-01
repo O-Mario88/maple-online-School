@@ -5,7 +5,8 @@ import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { ScrollHost, useNextInSight } from '@/components/shell/bring-into-view';
+import { ScrollHost } from '@/components/shell/bring-into-view';
+import { OpensInSight } from '@/components/shell/OpensInSight';
 import { Btn, Card, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, NAVY, RED, WHITE } from '@/features/portal/tokens';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -185,22 +186,6 @@ export function ScannerPanel({ modes, queue, live = false, onPrint }: { modes: r
   );
 }
 
-/**
- * The check-in form opens under the day's scans, past the foot of a phone, so the page goes to it: again once it is laid
- * out, since Android scrolls no further than the page's height before the form was on it.
- */
-function CheckInForm({ children }: { children: ReactNode }) {
-  const open = Boolean(children);
-  const [laidOut, setLaidOut] = useState(false);
-  if (!open && laidOut) setLaidOut(false);
-  const place = useNextInSight(open ? 'open' : null, open && laidOut, open);
-  return open ? (
-    <View ref={place} collapsable={false} onLayout={() => setLaidOut(true)}>
-      {children}
-    </View>
-  ) : null;
-}
-
 /** The full-screen mobile scanner for gate and academic-office staff. */
 export function ScannerScreen({ a, live }: { a: ScannerData; live?: ScannerLive }) {
   const s = useScanner(a.attendance.scanQueue);
@@ -262,7 +247,7 @@ export function ScannerScreen({ a, live }: { a: ScannerData; live?: ScannerLive 
             {x.synced ? <Icon name="check" size={14} color={GREEN} /> : <Pill label="Queued" tone="orange" size={11} />}
           </View>
         ))}
-        <CheckInForm>{live?.manual ? live.manual(s.mode) : null}</CheckInForm>
+        <OpensInSight who={live?.manual ? 'check-in' : null}>{live?.manual?.(s.mode)}</OpensInSight>
         <View style={styles.sheetBtns}>
           <Btn
             label="Manual Check-in"

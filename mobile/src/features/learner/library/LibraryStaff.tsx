@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { OpensInSight } from '@/components/shell/OpensInSight';
 import { Badge } from '@/components/ui';
 import { Choice, Choices, FORM, FormCard, FormLabel, FormMessage, FormRow, Input, OutlineButton, PrimaryButton } from '@/features/shared/DesignForm';
 import { useTopicOutcomes } from '@/features/teacher/activities/activities-api';
@@ -88,6 +89,7 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
       : null;
     const message = linkProblem ?? thumbProblem ?? placementProblem(placement, where.scope, outcomes.outcomes.length > 0) ?? partsProblem(where.scope, type, parts);
     setProblem(message);
+    setSaved(null);
     if (message) return;
     const audience = where.scope === 'institution' ? { visibility_scope: 'institution' as const, owner_institution: where.school } : { visibility_scope: where.scope };
     const body = { title: title.trim(), content_type: type, ...(fileOnly ? {} : { external_url: link.trim() }), ...audience, ...(placing ? placementInput(placement) : {}), ...partsInput(where.scope, type, parts, companion) };
@@ -160,7 +162,9 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
       {placing ? <PlacementFields placement={placement} onChange={setPlacement} outcomes={outcomes.outcomes} outcomesLoading={outcomes.loading} /> : null}
       {confirming ? <BookPartsFields type={type} parts={parts} onParts={setParts} companion={companion} onCompanion={setCompanion} classLevel={placement.classLevel} subject={placement.subject} /> : null}
       <FormMessage text={problem ?? add.error?.message ?? revise.error?.message ?? uploadThumb.error?.message ?? answer.error?.message} />
-      <FormMessage text={saved} good />
+      <OpensInSight who={saved}>
+        <FormMessage text={saved} good />
+      </OpensInSight>
       <PrimaryButton label={action} busy={busy} onPress={save} />
       {editing || task ? (
         <View style={styles.actions}>
