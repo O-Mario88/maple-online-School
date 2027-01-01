@@ -278,7 +278,7 @@ func (s *PostgresStore) ByUser(ctx context.Context, userID int64) (Storefront, e
 			}
 			return Storefront{}, fmt.Errorf("storefront user %d: %w", userID, iErr)
 		}
-		pub := true
+		unsaved := false // it has no public page until the teacher saves it
 		out := Storefront{
 			Handle:      defaultHandle(info.FullName, userID),
 			Name:        info.FullName,
@@ -289,7 +289,7 @@ func (s *PostgresStore) ByUser(ctx context.Context, userID int64) (Storefront, e
 			Highlights:  []string{},
 			Badges:      []Badge{},
 			Credentials: []Credential{},
-			Published:   &pub,
+			Published:   &unsaved,
 		}
 		if info.TutorPriceMinor.Valid {
 			out.Tutoring = &Tutoring{

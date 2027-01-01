@@ -16,6 +16,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/messages"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 const messagesPrefix = "/api/v1/family/messages/"
@@ -344,7 +345,7 @@ func (s *PostgresStore) SendParentMessage(ctx context.Context, userID int64, thr
 		return ParentChatMessage{}, err
 	}
 
-	nowLbl := time.Now().Format("3:04 PM")
+	nowLbl := schoolday.Now().Format("3:04 PM")
 	text := strings.TrimSpace(in.Text)
 
 	var msg ParentChatMessage

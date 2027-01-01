@@ -22,3 +22,7 @@ func AgeOn(born, now time.Time) int {
 	}
 	return age
 }
+
+// Now is the time on Kampala's clock. Read a day, a month, a year or a time of day from this, never from the server's
+// own clock: a server runs in UTC, three hours behind the people using Maple.
+func Now() time.Time { return time.Now().In(Zone) }

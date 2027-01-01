@@ -11,9 +11,10 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
+	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
-func day(offset int) string { return time.Now().AddDate(0, 0, offset).Format(time.DateOnly) }
+func day(offset int) string { return testkit.UgandaNow().AddDate(0, 0, offset).Format(time.DateOnly) }
 
 // planBody is a follow-up plan as the marking workspace sends it: the gap in the teacher's words, what to study,
 // the days, how the teacher will know it worked, and the words for the learner and the parent.

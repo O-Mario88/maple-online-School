@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
-	"time"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
 // The monthly "Your Investment in Learning" report on the parent's Fees & learning progress page (Edwin, 18 Dec
@@ -56,7 +57,7 @@ func TestTheParentsMonthlyReportComesFromTheChildsMonth(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("monthly report = %d %v", code, body)
 	}
-	now := time.Now()
+	now := testkit.UgandaNow()
 	if body["month"] != now.Format("2006-01") || body["month_name"] != now.Format("January 2006") || body["child_name"] != "Test" {
 		t.Errorf("month = %v / %v, child %v", body["month"], body["month_name"], body["child_name"])
 	}

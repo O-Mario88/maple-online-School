@@ -20,6 +20,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 const pathParentMonthlyReport = "/api/v1/parent/children/{id}/monthly-report/"
@@ -75,7 +76,7 @@ func (h *Handler) parentMonthlyReport(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusForbidden, "forbidden", "Verified guardian relationship required to view this child's report.")
 		return
 	}
-	since, until, err := reportMonth(r.URL.Query().Get("month"), time.Now())
+	since, until, err := reportMonth(r.URL.Query().Get("month"), schoolday.Now())
 	if err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "bad_request", "Choose a month up to this one, as 2026-12.")
 		return

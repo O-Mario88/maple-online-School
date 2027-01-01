@@ -198,7 +198,7 @@ func (h *Handler) offerTo(ctx context.Context, userID int64) (Template, place, e
 	if err != nil {
 		return Template{}, place{}, err
 	}
-	return p.offer(t, time.Now()), p, nil
+	return p.offer(t, schoolday.Now()), p, nil
 }
 
 func (h *Handler) template(ctx context.Context) (Template, error) {
@@ -271,7 +271,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		failed(w, err)
 		return
 	}
-	out := Plan{Plan: served(t), Mine: class.fresh(t, time.Now()), Week: 1}
+	out := Plan{Plan: served(t), Mine: class.fresh(t, schoolday.Now()), Week: 1}
 	if ok {
 		out.Mine, out.Week = s.mine, weekOf(s.started, time.Now(), s.mine.Weeks)
 	}

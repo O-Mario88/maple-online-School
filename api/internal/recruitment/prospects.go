@@ -13,6 +13,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 const maxInvited = 50
@@ -142,7 +143,7 @@ func (h *Handler) invite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	now := time.Now()
+	now := schoolday.Now()
 	invited := 0
 	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
 		name, err := listedName(ctx, tx, school)

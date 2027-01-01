@@ -10,6 +10,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/network"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 const (
@@ -77,7 +78,7 @@ func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	out := pageOut{AsOf: time.Now(), MinCohort: network.MinCohort}
+	out := pageOut{AsOf: schoolday.Now(), MinCohort: network.MinCohort}
 	err := pgx.BeginTxFunc(ctx, h.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(ctx, `SELECT name FROM institutions_institution WHERE id = $1`, school).Scan(&out.SchoolName); err != nil {
 			return fmt.Errorf("school: %w", err)

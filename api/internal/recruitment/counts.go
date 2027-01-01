@@ -56,7 +56,7 @@ func counts(ctx context.Context, q Querier, school int64, from, to time.Time) (C
 	var b Counts
 	err = q.QueryRow(ctx, `SELECT COALESCE(sum(engaged), 0), COALESCE(sum(applied), 0), COALESCE(sum(offered), 0), COALESCE(sum(declined), 0),
 		COALESCE(sum(enrolled), 0), COALESCE(sum(independent), 0)
-		FROM school_recruitment_brought_forward WHERE school_id = $1 AND day > $2::timestamptz::date AND day <= $3::timestamptz::date`,
+		FROM school_recruitment_brought_forward WHERE school_id = $1 AND day > ($2::timestamptz AT TIME ZONE 'Africa/Kampala')::date AND day <= ($3::timestamptz AT TIME ZONE 'Africa/Kampala')::date`,
 		school, from, to).Scan(&b.Engaged, &b.Applied, &b.Offered, &b.Declined, &b.Enrolled, &b.Independent)
 	if err != nil {
 		return c, fmt.Errorf("brought forward: %w", err)
@@ -68,7 +68,7 @@ func counts(ctx context.Context, q Querier, school int64, from, to time.Time) (C
 func views(ctx context.Context, q Querier, school int64, from, to time.Time) (int64, error) {
 	var n int64
 	err := q.QueryRow(ctx, `SELECT COALESCE(sum(views), 0) FROM network_profile_views
-		WHERE school_id = $1 AND day > $2::timestamptz::date AND day <= $3::timestamptz::date`, school, from, to).Scan(&n)
+		WHERE school_id = $1 AND day > ($2::timestamptz AT TIME ZONE 'Africa/Kampala')::date AND day <= ($3::timestamptz AT TIME ZONE 'Africa/Kampala')::date`, school, from, to).Scan(&n)
 	if err != nil {
 		return 0, fmt.Errorf("profile views: %w", err)
 	}
@@ -82,8 +82,8 @@ func standing(ctx context.Context, q Querier, school int64, at time.Time) (open,
 		(SELECT count(*) FROM network_applications WHERE school_id = $1 AND status <> 'started' AND submitted_at <= $2
 		   AND NOT (status = 'declined' AND decided_at <= $2) AND NOT (status = 'enrolled' AND enrolled_at <= $2)),
 		(SELECT count(*) FROM institutions_institutionmembership WHERE institution_id = $1 AND role = 'student' AND status = 'active' AND joined_at <= $2),
-		(SELECT COALESCE(sum(applied - declined - enrolled), 0) FROM school_recruitment_brought_forward WHERE school_id = $1 AND day <= $2::timestamptz::date),
-		(SELECT COALESCE(sum(learners), 0) FROM school_recruitment_brought_forward WHERE school_id = $1 AND day <= $2::timestamptz::date)`,
+		(SELECT COALESCE(sum(applied - declined - enrolled), 0) FROM school_recruitment_brought_forward WHERE school_id = $1 AND day <= ($2::timestamptz AT TIME ZONE 'Africa/Kampala')::date),
+		(SELECT COALESCE(sum(learners), 0) FROM school_recruitment_brought_forward WHERE school_id = $1 AND day <= ($2::timestamptz AT TIME ZONE 'Africa/Kampala')::date)`,
 		school, at).Scan(&open, &learners, &bfOpen, &bfLearners)
 	if err != nil {
 		return 0, 0, fmt.Errorf("standing: %w", err)

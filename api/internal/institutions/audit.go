@@ -6,9 +6,9 @@ import (
 	"net"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 // The School Roster Manager's shared helpers. School admin › Settings is schoolperm's (docs/school-settings), so the
@@ -62,7 +62,7 @@ func (s *PostgresStore) resolveAdminInstitution(ctx context.Context, user identi
 var ErrForbidden = errors.New("forbidden")
 
 func (s *PostgresStore) appendAudit(ctx context.Context, instID int64, actor, action, detail, ip string) {
-	whenLbl := time.Now().Format("Jan 2, 3:04 PM")
+	whenLbl := schoolday.Now().Format("Jan 2, 3:04 PM")
 	_, _ = s.pool.Exec(ctx, `
 		INSERT INTO school_audit_log (institution_id, when_label, actor_name, action, detail, ip_address)
 		VALUES ($1, $2, $3, $4, $5, $6)`,

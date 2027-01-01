@@ -15,6 +15,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
@@ -125,7 +126,7 @@ func summary(ctx context.Context, q *dbgen.Queries, s dbgen.CounselLeadSchoolRow
 	}
 	out.Sessions, out.Individual, out.Group = counts.Sessions, counts.Individual, counts.Grouped
 	out.Academic, out.Career, out.Psychosocial, out.Referred = counts.Academic, counts.Career, counts.Psychosocial, counts.Referred
-	if out.FollowUps, err = followUps(ctx, q, s.ID, time.Now()); err != nil {
+	if out.FollowUps, err = followUps(ctx, q, s.ID, schoolday.Now()); err != nil {
 		return out, err
 	}
 	if out.Counsellors, out.Nameable, err = counsellors(ctx, q, s.ID); err != nil {

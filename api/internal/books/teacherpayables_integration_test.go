@@ -38,7 +38,7 @@ func payablesTeacher(t *testing.T, w *testkit.World, admin, teacher int64) map[s
 }
 
 // kampalaNow is the time in Uganda, whose days, months and years the books keep.
-func kampalaNow() time.Time { return time.Now().In(time.FixedZone("EAT", 3*3600)) }
+func kampalaNow() time.Time { return testkit.UgandaNow() }
 
 // yesterdayThisYear is a day ago or, on New Year's Day, the start of the year: this year's figures count it.
 func yesterdayThisYear() time.Time {

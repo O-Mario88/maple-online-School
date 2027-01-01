@@ -17,12 +17,12 @@ func profiled(t *testing.T, s world) {
 			blurb, pass_rate, pass_exam, pass_year, pass_source, admissions_deadline, fee_min_ugx, fee_max_ugx, requirements,
 			apply_intake, verified_at, published_at)
 		VALUES ($1, 'growth-school', 'Kampala', 'Kampala', '{UNEB}', '{O-Level}', 'Day', 'Physical', '{Sciences}', '{Library}',
-			'A school on the network.', 90, 'UCE', 2025, 'UNEB UCE 2025', current_date - 5, 100, 200, '{Report card}',
+			'A school on the network.', 90, 'UCE', 2025, 'UNEB UCE 2025', (now() AT TIME ZONE 'Africa/Kampala')::date - 5, 100, 200, '{Report card}',
 			'Term 1, 2027', now(), now())`, s.school)
 	exec(t, s.World, `UPDATE network_profiles SET established = 2010 WHERE school_id = $1`, s.school)
-	exec(t, s.World, `INSERT INTO network_profile_views (school_id, day, views) VALUES ($1, current_date, 7)`, s.school)
+	exec(t, s.World, `INSERT INTO network_profile_views (school_id, day, views) VALUES ($1, (now() AT TIME ZONE 'Africa/Kampala')::date, 7)`, s.school)
 	exec(t, s.World, `INSERT INTO network_profile_views (school_id, day, views)
-		VALUES ($1, (date_trunc('month', current_date) - interval '1 day')::date, 5)`, s.school)
+		VALUES ($1, (date_trunc('month', (now() AT TIME ZONE 'Africa/Kampala')::date) - interval '1 day')::date, 5)`, s.school)
 	exec(t, s.World, `INSERT INTO network_saves (user_id, school_id) VALUES ($1, $2)`, s.teacher, s.school)
 	forward := func(page string, term int64, measure string, amount int) {
 		exec(t, s.World, `INSERT INTO school_brought_forward (school_id, page, measure, term_id, amount) VALUES ($1, $2, $3, $4, $5)`,
@@ -44,7 +44,7 @@ func profiled(t *testing.T, s world) {
 func lastMonth(t *testing.T, s world) string {
 	t.Helper()
 	var m string
-	if err := s.Pool.QueryRow(t.Context(), `SELECT to_char(current_date - interval '1 month', 'YYYY-MM')`).Scan(&m); err != nil {
+	if err := s.Pool.QueryRow(t.Context(), `SELECT to_char((now() AT TIME ZONE 'Africa/Kampala')::date - interval '1 month', 'YYYY-MM')`).Scan(&m); err != nil {
 		t.Fatal(err)
 	}
 	return m
@@ -70,7 +70,7 @@ func TestSchoolGrowthAddsItsRecordsToWhatWasBroughtForward(t *testing.T) {
 	profiled(t, s)
 	page := s.growth(t, s.head, "")
 
-	views := float64(scalar(t, s.World, `SELECT sum(views) FROM network_profile_views WHERE school_id = $1 AND day >= current_date - 30`, s.school))
+	views := float64(scalar(t, s.World, `SELECT sum(views) FROM network_profile_views WHERE school_id = $1 AND day >= (now() AT TIME ZONE 'Africa/Kampala')::date - 30`, s.school))
 	for key, want := range map[string][2]float64{"views": {views, 0}, "impressions": {500, 0}, "clicks": {100, 50}, "saves": {1, 0}, "likes": {0, 0}} {
 		if now, before := growthKpi(t, page, key); now != want[0] || before != want[1] {
 			t.Errorf("%s: %v then %v, want %v", key, now, before, want)
