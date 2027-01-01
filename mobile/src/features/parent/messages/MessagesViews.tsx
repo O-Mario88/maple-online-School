@@ -245,7 +245,7 @@ export function MessagesPhone({ p, live, tab }: { p: ParentMessagesPortalData; l
   return (
     <View style={styles.phoneRoot}>
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.phoneScroll}>
-        <Text style={styles.phoneTitle} accessibilityRole="header">
+        <Text style={styles.phoneTitle} {...PAGE_TITLE}>
           Messages
         </Text>
         <UnderTabs items={MESSAGE_TABS} active={inbox.tab} onChange={inbox.setTab} size={16} spread style={styles.phoneTabs} />

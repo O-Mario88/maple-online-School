@@ -1,0 +1,28 @@
+{
+ "Back to Course": {
+  "trace": [
+   "pause@2.4",
+   "go -1",
+   "replaceState /learn/course?id=112&lesson=155"
+  ],
+  "now": [],
+  "later": [],
+  "url": "/learn/course?id=112&lesson=155"
+ },
+ "reopened": {
+  "vids": [],
+  "clock": "0:02 / 31:40"
+ },
+ "browser Back": {
+  "trace": [
+   "pause@4.4"
+  ],
+  "now": [],
+  "later": [],
+  "url": "/learn/course?id=112&lesson=155"
+ },
+ "saved": {
+  "seconds": 0,
+  "done": true
+ }
+}

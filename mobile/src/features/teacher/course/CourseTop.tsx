@@ -135,7 +135,7 @@ export function CourseHeaderPhone({ c, b }: { c: CourseBuilder; b: Builder }) {
     <View style={styles.headerP}>
       <Image decorative source={c.course.thumb} style={styles.thumbP} contentFit="cover" />
       <View style={styles.flex}>
-        <Text style={styles.titleP}>{c.course.title}</Text>
+        <Text style={styles.titleP} {...PAGE_TITLE}>{c.course.title}</Text>
         <Text
           style={styles.metaP}
         >{`${b.modules.length} modules  •  ${b.lessonCount} lessons`}</Text>

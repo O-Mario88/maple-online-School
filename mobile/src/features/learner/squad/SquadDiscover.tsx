@@ -97,7 +97,7 @@ export function SquadDiscover({ squads, s, ask, phone = false }: { squads: reado
   const groups = bySubject(squads);
   return (
     <View style={styles.card}>
-      <Text style={styles.title} accessibilityRole="header">
+      <Text style={styles.title} accessibilityRole="header" aria-level={s ? 2 : 1}>
         Discover Squads
       </Text>
       {groups.length === 0 ? <Text style={styles.size}>{NO_SQUADS}</Text> : null}

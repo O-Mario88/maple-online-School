@@ -282,7 +282,7 @@ export function PurpleHero({ kicker, icon, title, sub, photo, buttons, phone = f
           <Icon name={icon} size={phone ? 15 : 18} color={L.white} />
           <Text style={[h.kickerText, phone && h.kickerTextP]}>{kicker}</Text>
         </View>
-        <Text style={[h.title, phone && h.titleP]} accessibilityRole="header">
+        <Text style={[h.title, phone && h.titleP]} accessibilityRole="header" aria-level={phone ? 2 : 1}>
           {title}
         </Text>
         <Text style={[h.sub, phone && h.subP]}>{sub}</Text>

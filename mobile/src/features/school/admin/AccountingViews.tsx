@@ -6,6 +6,7 @@ import type { BooksPeriod } from '@/features/school/accounting/BooksFrame';
 import { Bar, Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import type { Stat } from '@/lib/school/accounting-design';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 
@@ -277,7 +278,7 @@ export function AccountingPhone({ a, live }: { a: AccountingData; live?: Account
   return (
     <AdminPhone me={a.me}>
       <View style={styles.phoneHead}>
-        <Text style={styles.phoneTitle} accessibilityRole="header">
+        <Text style={styles.phoneTitle} {...PAGE_TITLE}>
           Accounting
         </Text>
         <SelectBox value={term} options={terms} onChange={setTerm} width={150} />

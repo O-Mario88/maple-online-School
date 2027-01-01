@@ -80,7 +80,7 @@ function useActions(id: number, on: boolean): LessonActions | undefined {
         // Opened again before Maple has it, the lesson still starts from here.
         client.setQueryData<Found>([KEY, id], (found) => (found && 'lesson' in found ? { lesson: { ...found.lesson, place: { ...found.lesson.place, seconds: at } } } : found));
         keepMyPlace(client, `teacher-lesson.${id}`, { seconds: at, finished }, async (place, heldMs) => {
-          const { response } = await api.PUT('/api/v1/learner/teacher-courses/lessons/{id}/progress/', { ...path, body: { ...place, held_ms: heldMs } });
+          const { response } = await api.PUT('/api/v1/learner/teacher-courses/lessons/{id}/progress/', { ...path, body: { ...place, held_ms: heldMs }, keepalive: true });
           const sent = sentFrom(response.status);
           if (sent === 'kept') refresh();
           return sent;

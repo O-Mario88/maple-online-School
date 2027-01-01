@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icon';
 import { drawCandidate } from '@/lib/excalidraw-livekit';
 import type { IconName } from '@/lib/icons';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import { toast } from '@/lib/toast';
 import { EndClassDialog } from './EndClassDialog';
 import { HOST_NOT_CONNECTED, HOST_QUIZ_SECONDS, type HostClock, hostClock, type HostLive, type HostMaterial, type HostPage, type HostToolKey } from './host-frame';
@@ -105,7 +106,7 @@ export function HostDesk({ h, live }: { h: HostPage; live?: HostLive }) {
 
         {/* Course & Topic */}
         <View style={d.courseCluster}>
-          <Text style={d.courseTitle}>{h.course}</Text>
+          <Text style={d.courseTitle} {...PAGE_TITLE}>{h.course}</Text>
           <Text style={d.courseTopic}>{h.topic}</Text>
         </View>
 
@@ -467,7 +468,7 @@ export function HostPhone({ h, live }: { h: HostPage; live?: HostLive }) {
       <View style={[p.header, { paddingTop: insets.top + 8 }]}>
         <View style={p.headerTop}>
           <View style={p.flex}>
-            <Text style={p.title} numberOfLines={1}>
+            <Text style={p.title} numberOfLines={1} {...PAGE_TITLE}>
               {h.course}
             </Text>
             <Text style={p.sub} numberOfLines={1}>

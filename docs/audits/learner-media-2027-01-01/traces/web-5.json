@@ -1,0 +1,48 @@
+{
+ "before": [
+  {
+   "paused": false,
+   "t": 10.4
+  }
+ ],
+ "just": [
+  [
+   {
+    "paused": false,
+    "t": 8.2
+   }
+  ],
+  "0:10 / 1:00"
+ ],
+ "then": [
+  [
+   {
+    "paused": false,
+    "t": 9.1
+   }
+  ],
+  "0:08 / 1:00"
+ ],
+ "left": [
+  {
+   "paused": true,
+   "t": 9.2
+  }
+ ],
+ "back": [
+  [
+   {
+    "paused": true,
+    "t": 9.2
+   }
+  ],
+  "0:09 / 1:00"
+ ],
+ "reloaded": [
+  [],
+  "0:09 / 1:00"
+ ],
+ "puts": [
+  "PUT {\"seconds\":9,\"held_ms\":0}"
+ ]
+}

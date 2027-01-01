@@ -1,0 +1,58 @@
+{
+ "left while the file loads": {
+  "trace": [
+   "pause@17.0",
+   "pushState /learn/assignments"
+  ],
+  "now": [
+   {
+    "paused": true,
+    "t": 17
+   }
+  ],
+  "later": [
+   {
+    "paused": true,
+    "t": 17
+   }
+  ],
+  "url": "/learn/assignments"
+ },
+ "afterItLoaded": [
+  {
+   "paused": true,
+   "t": 17
+  }
+ ],
+ "left right after moving to 0:40": {
+  "trace": [
+   "pause@40.1",
+   "pushState /learn/assignments"
+  ],
+  "now": [
+   {
+    "paused": true,
+    "t": 40.1
+   }
+  ],
+  "later": [
+   {
+    "paused": true,
+    "t": 40.1
+   }
+  ],
+  "url": "/learn/assignments"
+ },
+ "beforeRewind": [
+  {
+   "paused": false,
+   "t": 42.4
+  }
+ ],
+ "rewound": 404,
+ "rewoundClock": "0:08 / 1:00",
+ "buttons": [
+  "Viva",
+  "Open Viva.m4a"
+ ]
+}

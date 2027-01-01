@@ -11,8 +11,9 @@ Kept apart from the web results, as the brief asks. Nothing here was inferred fr
 | --- | --- | --- |
 | Learner | signed in with a badge and a PIN; opened the assignments; added pages of work, and was refused a seventh; recorded an oral answer with a pause and played it back; handed in | PASS |
 | Learner | sat a practice paper; did an activity of four steps; wrote in a squad's chat; read a library book and kept a note | PASS |
+| Learner | on 1 January: handed in two milestones of a project; changed a learning plan; watched a lesson and left it in every way the phone has; heard an oral answer recorded in a browser, and handed it in | PASS |
 | Teacher | marked the assignment and the activity handed in from that phone; made herself a squad's moderator and opened its chat; changed a learner's attendance with a reason | PASS |
-| Parent | was told of both marks and read them; opened attendance, approvals, the report cards, the Skill Tree and the weekly summary; wrote to the teacher | PASS |
+| Parent | was told of both marks and read them; opened attendance, approvals, the report cards, the Skill Tree and the weekly summary; wrote to the teacher; told the school of an absence | PASS |
 | Head teacher | opened the structure, rosters, attendance, lessons, library, report cards, growth and counselling; was refused a lesson that would collide, and added one that did not | PASS |
 | Anyone | opens a learner's file inside Maple | MISSING: "Open" brings up the phone's share sheet. A page for it needs a drawing and Edwin's approval |
 
@@ -66,4 +67,39 @@ Not tried: VoiceOver on an iPhone or a Mac, and TalkBack in the Android app.
 
 ## Android
 
-**NOT RUN in the Android app.** The app needs Expo Go for Android, a 214 MB file from Expo's own page, and Edwin has not yet said whether it may be downloaded. A build made on this Mac without the internet could not finish. Chrome on the Android test phone was used for TalkBack above; that says nothing about the app.
+- **What ran:** the app itself, in Expo Go 58 on an Android 16 test phone (an emulator) on 1 January 2027, against the audit's own server and records. Edwin agreed to the download of Expo Go that morning.
+- **Not shown by this:** a built and signed app, a phone in the hand, a real camera or microphone (the emulator ran without sound), notices that arrive while the app is closed, and a link that opens the app when it is closed.
+
+| Who | What they did on the phone | Result |
+| --- | --- | --- |
+| Learner | signed in with a badge and a PIN; wrote and handed in an assignment; handed in a project's first milestone; wrote in a squad's chat and said they would come to its session | PASS |
+| Learner | sat a timed past paper: was warned of the question left blank, handed in, had 3 of 4 marked and was offered the worked solution | PASS |
+| Learner | watched a recorded lesson and left it in every way the phone has; came back to the same place, paused | PASS |
+| Learner whose free month is over | opened the paid pages | PASS: each shows the plans |
+| Teacher | set an assignment; marked work handed in from the iPhone; changed a learner's attendance with a reason; marked an activity; made a Study Squad | PASS |
+| Parent | read the day's marks; saved a time to help; wrote to the teacher | PASS |
+| Head teacher | added a lesson to the timetable; opened report cards, the structure, rosters, growth, the library, lessons and attendance | PASS |
+| Anyone | opened the app, and a page, while Maple could not be reached | PASS: it says so, and the page opens by itself when the connection is back |
+| Anyone | opens a learner's file inside Maple | MISSING, as on the iPhone |
+
+Each change was looked up in the database afterwards.
+
+**Between the phones:** work set on one phone was handed in on the other, marked, and the mark read on the first, both ways round. A page left open went from "Submitted" to "Marked" by itself when its reader came back to the app, on both phones.
+
+### Faults found on the phones on 1 January 2027
+
+| Fault | Where | Now |
+| --- | --- | --- |
+| A learner's typed answer of more than one line was blank to the teacher | iPhone | it is read whole |
+| What was being typed was behind the keyboard, and the page would not scroll past the writing box to Submit | Android | it stays above, and the page scrolls |
+| The Create Assignment form was empty | Android | it shows every field |
+| An oral assignment asked for typed work as well, and a recording that could not be sent was lost | both | the recording is enough; one not sent is kept and can be sent again |
+| A page that had been open did not read new marks | both | it reads again when someone comes back |
+| A lesson went on playing behind the next page | both, and the web | it stops at once and keeps the place |
+| Maple opened on Sign in when it could not be reached, and a restart of the server ended the saved sign-in | all three | the person stays signed in |
+| An oral answer recorded in a browser was silent | iPhone | a browser now records the sound the phones do; one that cannot be played says so |
+| A learning plan made last year refused every change from 1 January, because its target date was no longer offered | all three | what a learner chose stays theirs |
+| The head teacher's timetable opened on Monday, whatever the day | both | it opens on today |
+| On Projects, pressing a summary card filtered a list that was out of sight, and a project opened part-way down its page | iPhone; the same page serves both | the list, or the project's top, is brought into view |
+
+**What is still so:** a recording made in a browser that can only record WebM (Firefox) is silent on an iPhone, which now says it could not be played. The saved sign-in is renewed with a key that works once: if the answer is lost on the way back, the person signs in again.

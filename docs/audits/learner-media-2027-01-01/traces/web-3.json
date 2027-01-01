@@ -1,0 +1,78 @@
+{
+ "menu": {
+  "trace": [
+   "pause@11.3",
+   "pushState /learn/assignments"
+  ],
+  "now": [
+   {
+    "paused": true,
+    "t": 11.3
+   }
+  ],
+  "later": [
+   {
+    "paused": true,
+    "t": 11.3
+   }
+  ],
+  "url": "/learn/assignments"
+ },
+ "returned": {
+  "vids": [
+   {
+    "paused": true,
+    "t": 11.3
+   }
+  ],
+  "clock": "0:11 / 1:00"
+ },
+ "opened from a link, Back to Course": {
+  "trace": [
+   "pause@13.5",
+   "replaceState /learn/course?id=112&lesson=154"
+  ],
+  "now": [],
+  "later": [],
+  "url": "/learn/course?id=112&lesson=154"
+ },
+ "openModule": true,
+ "tab hidden": {
+  "trace": [
+   "pause@15.4"
+  ],
+  "now": [
+   {
+    "paused": true,
+    "t": 15.4
+   }
+  ],
+  "later": [
+   {
+    "paused": true,
+    "t": 15.4
+   }
+  ],
+  "url": "/learn/lesson?id=154"
+ },
+ "shownAgain": [
+  {
+   "paused": true,
+   "t": 15.4
+  }
+ ],
+ "failed": [
+  "PUT {\"seconds\":17,\"held_ms\":0}"
+ ],
+ "retried": [
+  "PUT {\"seconds\":17,\"held_ms\":0}",
+  "PUT {\"seconds\":17,\"held_ms\":2031}"
+ ],
+ "clockAfterFail": "0:17 / 1:00",
+ "rapid": [
+  {
+   "paused": true,
+   "t": 17
+  }
+ ]
+}

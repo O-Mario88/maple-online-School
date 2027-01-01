@@ -227,7 +227,7 @@ export function AcademicsPhone({ p, live }: { p: ParentAcademicsPortalData; live
   return (
     <View style={styles.phoneRoot}>
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.phoneScroll}>
-        <Text style={styles.phoneTitle} accessibilityRole="header">
+        <Text style={styles.phoneTitle} {...PAGE_TITLE}>
           Academics
         </Text>
         <ChildCards list={p.children} />

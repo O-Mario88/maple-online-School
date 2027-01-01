@@ -59,7 +59,7 @@ export function SettingsPhone({ p, live }: { p: ParentSettingsPortalData; live?:
   return (
     <View style={styles.phoneRoot}>
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.phoneScroll}>
-        <Text style={styles.phoneTitle} accessibilityRole="header">
+        <Text style={styles.phoneTitle} {...PAGE_TITLE}>
           Settings
         </Text>
         <Text style={styles.phoneSub}>Manage your children, notifications, and privacy.</Text>

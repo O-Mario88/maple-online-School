@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icon';
 import { Btn, Card, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, NAVY, RED, WHITE } from '@/features/portal/tokens';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 import type { ScanMode, ScanPerson, ScanResult } from '@/mock/school-admin';
@@ -201,7 +202,7 @@ export function ScannerScreen({ a, live }: { a: ScannerData; live?: ScannerLive 
           <Icon name="close" size={26} color={WHITE} />
         </Pressable>
         <View style={styles.flex}>
-          <Text style={styles.screenTitle}>QR Scanner</Text>
+          <Text style={styles.screenTitle} {...PAGE_TITLE}>QR Scanner</Text>
           <Text style={styles.screenSub}>{`Main Gate • ${live ? live.school : 'Kampala Hill School'}`}</Text>
         </View>
         <Pressable style={[styles.netPill, offline && styles.netPillOff]} onPress={toggleNet} accessibilityRole="button" accessibilityHint={offline ? `Sends the ${pending} scans waiting` : 'Works offline and keeps the scans until you are back'}>

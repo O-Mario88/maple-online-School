@@ -36,6 +36,7 @@ import { Panel } from '@/features/learner/home/DashboardKit';
 import { useTeacherClassSpacesApi } from '@/features/teacher/class-spaces/class-spaces-api';
 import type { IconName } from '@/lib/icons';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import { toast } from '@/lib/toast';
 import type { EarningsLedger } from '@/mock/teacher-earnings';
 
@@ -1043,7 +1044,7 @@ function EarningsBoard({
             />
 
             <View style={styles.heroLeft}>
-              <View style={styles.heroTitleLine}>
+              <View style={styles.heroTitleLine} {...PAGE_TITLE}>
                 <Text style={[page.title, styles.heroTitleWhite]}>Earnings & </Text>
                 <Text style={[page.title, styles.heroTitleGold]}>Payouts</Text>
               </View>

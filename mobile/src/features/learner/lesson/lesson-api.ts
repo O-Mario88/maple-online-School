@@ -86,7 +86,7 @@ function useLessonActions(lesson: number | undefined): LessonActions | undefined
         // Opened again before Maple has it, the lesson still starts from here.
         client.setQueriesData<Found>({ queryKey: [KEY] }, (found) => placedAt(found, lesson, at));
         keepMyPlace(client, `lesson.${lesson}`, { seconds: at, finished }, async (place, heldMs) => {
-          const { response } = await api.PUT('/api/v1/learner/video-lessons/{id}/progress/', { ...path, body: { seconds: place.seconds, held_ms: heldMs } });
+          const { response } = await api.PUT('/api/v1/learner/video-lessons/{id}/progress/', { ...path, body: { seconds: place.seconds, held_ms: heldMs }, keepalive: true });
           const sent = sentFrom(response.status);
           if (sent !== 'kept') return sent;
           for (const queryKey of COUNTED_IN) void client.invalidateQueries({ queryKey });

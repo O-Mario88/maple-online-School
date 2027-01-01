@@ -268,7 +268,7 @@ function Desktop({ c, f }: { c: Claim; f: Form }) {
       </View>
       <View style={styles.panel}>
         <Image source={c.art.panel} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="A parent and child smiling at a phone" />
-        <Text style={styles.hero} accessibilityRole="header">
+        <Text style={styles.hero} accessibilityRole="header" aria-level={1}>
           {'Connect\nwith '}
           <Text style={styles.heroAccent}>Your Child</Text>
         </Text>
