@@ -261,7 +261,7 @@ function ParentHeroBanner({
                 <FacePhoto source={c.avatar} name={c.fullName} size={28} />
                 <View>
                   <Text style={[styles.childPillName, on && styles.childPillNameOn]}>{c.tabName}</Text>
-                  <Text style={styles.childPillGrade}>{c.tabGrade}</Text>
+                  {c.tabGrade ? <Text style={styles.childPillGrade}>{c.tabGrade}</Text> : null}
                 </View>
               </Pressable>
             );

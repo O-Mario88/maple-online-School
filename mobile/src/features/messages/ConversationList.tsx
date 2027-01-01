@@ -89,6 +89,7 @@ export function FolderRail({ threads, folder, onFolder, marks, me, horizontal = 
                 on ? styles.countOn : f.key === 'unread' ? styles.countUnread : styles.countDefault,
               ]}>
               <Text
+                allowFontScaling={false}
                 style={[
                   TypeScale.meta,
                   styles.countText,
