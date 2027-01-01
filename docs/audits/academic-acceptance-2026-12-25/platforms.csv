@@ -52,7 +52,7 @@ SUBJ01,The list of subjects,PASS,"25 or 30 Dec, handoffs.csv",PASS,"two subjects
 SUBJ02,Each tab,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
 SUBJ03,Topics in order with prerequisites,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 SUBJ04,Next and previous,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-SUBJ05,A subject the learner does not take,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"""That subject isn't one of yours"", with a way back"
+SUBJ05,A subject the learner does not take,PASS,"25 or 30 Dec, handoffs.csv",PASS,"""That subject isn't one of yours"", with a way back",PASS,"""That subject isn't one of yours"", with a way back"
 SUBJ06,No class and no set-up,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 SUBJ07,A completed activity,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 SUBJ08,The same on a phone,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,

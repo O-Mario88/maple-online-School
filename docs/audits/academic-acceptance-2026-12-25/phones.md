@@ -21,7 +21,7 @@ Each change was looked up in the database afterwards.
 
 ### Faults found on the iPhone
 
-22 were found. 21 are fixed, and the last is the missing page above. Almost none of them show in a browser at phone width.
+22 were found up to 31 December, and all are fixed: the last was the missing page for a learner's file, built on 1 January. Those found on 1 January are in the list further down. Almost none of them show in a browser at phone width.
 
 | Fault | Now |
 | --- | --- |
@@ -110,5 +110,10 @@ Each change was looked up in the database afterwards.
 | Past Papers offered "paper 1" and "Paper 1" as two choices, and each hid the other's papers | Android; the same on all three | one name |
 | The class heatmap's scores started past the edge of the screen when a subject had its real number of topics, and a laptop showed four of fourteen | Android, and the web | every column is as wide as it needs |
 | Pressing a learner in the heatmap opened their panel out of sight, below | Android; the same page serves the iPhone | the panel comes into view |
+| The last words of some longer text were cut off: "…insurance and discoun" | iPhone wider than 390 points | the lines are a whole number of points high, and every word shows |
+| An exercise said practice never counts, while a learner's first try does count in the Skill Tree and their teacher sees it | all three | the page says what a try counts for |
+| After Check my work the score was above, out of sight, and Try again started half-way down the questions | iPhone; the same page serves all three | the score comes first, and a new try starts at question 1 |
+| A new try at an exercise opened with the last try's answers still in it | iPhone; the same page serves all three | it opens empty |
+| A pop-up left open stayed on top of whatever page a link or a notice opened next. With Create Assignment open, seven pages were hidden behind it | iPhone; the same pop-ups serve both phones and the web | a pop-up goes with its page, and is back when the page is |
 
 **What is still so:** a recording made in a browser that can only record WebM (Firefox) is silent on an iPhone, which now says it could not be played. The saved sign-in is renewed with a key that works once: if the answer is lost on the way back, the person signs in again.

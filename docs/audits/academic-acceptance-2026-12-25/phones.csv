@@ -43,6 +43,7 @@ SR07,android,PASS,"genuine, replaced with its date, and unknown each say so"
 SUBJ01,android,PASS,"two subjects, as enrolled; the lessons attended figure was wrong and is fixed"
 SUBJ01,iphone,PASS,"two subjects, as enrolled; the lessons attended figure was wrong and is fixed"
 SUBJ05,android,PASS,"""That subject isn't one of yours"", with a way back"
+SUBJ05,iphone,PASS,"""That subject isn't one of yours"", with a way back"
 VID03,android,PASS,"the place was kept in every way of leaving, and on another device"
 VID03,iphone,PASS,"the place was kept in every way of leaving, and on another device"
 VID10,android,PASS,the recording opened from Recorded Live Lessons
