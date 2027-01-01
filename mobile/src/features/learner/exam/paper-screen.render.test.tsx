@@ -250,6 +250,27 @@ describe('the exam simulator on a practice paper from the API', () => {
     expect(mockKeep).toHaveBeenCalledWith({ id: 7, answers: { 1: 0 }, completed: false, current: 1, flagged: [], seconds_left: expect.any(Number), mode: 'practice' });
   });
 
+  it('keeps the question they moved to soon after they move, so closing the app outright loses nothing', async () => {
+    jest.useFakeTimers();
+    mockPlace.mockClear();
+    try {
+      await practise();
+      await fireEvent.press(screen.getByRole('button', { name: 'Next question' }));
+      await act(() => jest.advanceTimersByTime(3000));
+      // Nothing is answered yet, so there is no sitting to keep a place in.
+      expect(mockPlace).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByRole('button', { name: 'Previous question' }));
+      await fireEvent.press(screen.getByRole('radio', { name: /^A\. 7 cm/ }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Check Answer' }));
+      await act(() => jest.advanceTimersByTime(3000));
+      await fireEvent.press(screen.getByRole('button', { name: 'Next question' }));
+      await act(() => jest.advanceTimersByTime(3000));
+      expect(mockPlace).toHaveBeenLastCalledWith({ id: 7, current: 2, flagged: [], seconds_left: expect.any(Number) });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('says so when Maple has no practice papers yet', async () => {
     mockPapers = [];
     await draw();

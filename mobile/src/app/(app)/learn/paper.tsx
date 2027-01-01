@@ -467,28 +467,41 @@ function useKeepAttempt(s: ExamState, keep?: Keep): boolean {
   return failed;
 }
 
-/** Keeps the flags as they are put, once there is a sitting to keep them with; one that fails goes with the next, or on leaving. */
-function useKeepFlags(s: ExamState, keepPlace?: (place: SittingPlace) => Promise<void>) {
+/** How long a question stays open before it is kept as the place, so skipping along the numbers sends one request. */
+const PLACE_KEPT_AFTER_MS = 1000;
+
+/**
+ * Keeps the flags as they are put and the question they moved to, once there is a sitting to keep them with, so
+ * closing the app or the tab outright loses neither. One that fails goes with the next, or on leaving.
+ */
+function useKeepSittingAt(s: ExamState, keepPlace?: (place: SittingPlace) => Promise<void>) {
   const { flagged, current } = s.sheet;
-  const kept = useRef(flagged);
+  const kept = useRef({ flagged, current });
   const begun = !s.done && (s.mock || s.marks.answered > 0);
   const where = useRef<SittingPlace>({});
   useEffect(() => {
     where.current = { current, flagged, ...(s.mock ? {} : { seconds_left: s.left }) };
   });
   useEffect(() => {
-    if (!keepPlace || !begun || kept.current === flagged) return;
-    kept.current = flagged;
-    keepPlace(where.current).catch((error: unknown) => {
-      if (__DEV__) console.warn('Could not keep the flags', error);
-    });
-  }, [flagged, begun, keepPlace]);
+    if (!keepPlace || !begun) return;
+    const flagsChanged = kept.current.flagged !== flagged;
+    if (!flagsChanged && kept.current.current === current) return;
+    const send = () => {
+      kept.current = { flagged, current };
+      keepPlace(where.current).catch((error: unknown) => {
+        if (__DEV__) console.warn('Could not keep the place in the paper', error);
+      });
+    };
+    if (flagsChanged) return send();
+    const soon = setTimeout(send, PLACE_KEPT_AFTER_MS);
+    return () => clearTimeout(soon);
+  }, [flagged, current, begun, keepPlace]);
 }
 
 function ExamView({ exam, keep, keepPlace, markAnswer, copy }: { exam: Exam; keep?: Keep; keepPlace?: (place: SittingPlace) => Promise<void>; markAnswer?: MarkAnswer; copy?: DeviceCopy<KeptAnswers> }) {
   const s = useExam(exam, markAnswer, copy);
   const keepFailed = useKeepAttempt(s, keep);
-  useKeepFlags(s, keepPlace);
+  useKeepSittingAt(s, keepPlace);
   const [sheet, setSheet] = useState(false);
   const { wide } = useShell();
   const width = useContentWidth();
