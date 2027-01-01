@@ -73,7 +73,9 @@ jest.mock('@/features/auth/consent/consent-api', () => ({
 }));
 
 const qr = sample.publicPages.qrSignIn;
-const mockQr = { state: { status: 'showing', code: qr.code, device: qr.device, expiresAt: Date.now() + qr.expiresInSeconds * 1000 }, renew: jest.fn() };
+/** The moment every page is drawn at: the sign-in code's countdown must not move between the two drawings. */
+const NOW = Date.now();
+const mockQr = { state: { status: 'showing', code: qr.code, device: qr.device, expiresAt: NOW + qr.expiresInSeconds * 1000 }, renew: jest.fn() };
 jest.mock('@/features/auth/quick/quick-api', () => ({
   ...jest.requireActual('@/features/auth/quick/quick-api'),
   useQrSignIn: () => mockQr,
@@ -97,6 +99,9 @@ describe.each([
   ['/qr-sign-in', {}, qr.device, () => <QrSignInScreen />],
   ['/verify?id=CERT-7F3K-21', { id: 'CERT-7F3K-21' }, `Signature check: ${cred.signature}`, () => <VerifyScreen />],
 ])('%s', (_route, params, designText, page) => {
+  beforeEach(() => void jest.spyOn(Date, 'now').mockReturnValue(NOW));
+  afterEach(() => jest.restoreAllMocks());
+
   it('draws the approved design from the API', async () => {
     mockParams = params;
     const design = await drawn(page, true);
