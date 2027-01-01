@@ -74,12 +74,15 @@ Android:
 | Tried | Result | On |
 |---|---|---|
 | Each tab, its old link, and a wrong tab in the address | the right tab, one page lit in the menu, nothing wider than the screen | web; the tabs and old links on the iPhone; the tabs on Android |
-| Play on a Short; Close | the very Short played; the video was gone once closed | web, iPhone |
+| Play on a Short; Close | the very Short played; the video was gone once closed | web, iPhone, Android |
+| Save to flashcards, open the page again, Full subject, Back | the Short stayed saved; the learner's own subject page opened; Back returned to Shorts | web |
 | A link opened while a Short was playing | first try: the box stayed over the next page. Fixed: it closes | iPhone |
 | A Short with no video | says so, and nothing plays | web, iPhone |
 | Recorded Live Lessons, a recording, Back | the list said Resume at the second reached | web |
 | The same learner on a second device | Android offered the place left on the web, 0:14, and the lesson opened there | web to Android |
 | Search, another tab, and back | the search was kept; Clear filters emptied it | web |
+| The internet goes while a lesson plays, and comes back | the video went on; two saves failed, the next one kept the right second (144) | web |
+| A teacher takes the recording down while the learner watches | the part already loaded played on and no place was saved (404); opened again, the lesson has no video, and the list says Not available | web |
 | The list fails to load | the three tabs stay, with Try again | web |
 | A learner without a plan | no video's address is sent to them, and Play asks for a plan | web |
 | A class that has ended, Watch Recording, then Videos | the class's own recording opened and played; Videos offered it once, under Continue Watching | web |
@@ -111,5 +114,6 @@ Written first, and seen to fail, in `mobile/src`: `lib/media/places`, `playback`
 - **A phone in the hand, and a signed app.** Both phones were simulated.
 - **Full screen and picture-in-picture:** no Maple page offers them.
 - **Uploading a Short's video:** no page does it, so today's Shorts have none until one is drawn and approved.
-- **Not run on any platform:** a library video and back; access taken away while a video plays.
+- **A Library video plays in a tab of its own, outside Maple,** and Back to Library works. Maple can't see that tab, so it
+  keeps no place in the video. Playing it inside Maple needs a page Edwin has not seen yet.
 - **A voice recorded in a browser that can only record WebM** (Firefox) is silent on an iPhone, which now says so.

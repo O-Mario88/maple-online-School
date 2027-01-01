@@ -48,13 +48,13 @@ test.describe('Admissions & Leads on the API', () => {
     await expect(page.getByText('+317 more')).toBeVisible();
 
     // A family that hasn't authorised contact stays at New, with no details shown.
-    await page.getByRole('button', { name: /^Nalongo M\.,/ }).click();
+    await page.getByRole('button', { name: /^Nalongo M\./ }).click();
     await expect(page.getByText(/hasn’t authorised contact from your school/)).toBeVisible();
     await expect(page.getByRole('button', { name: /^Move to/ })).toHaveCount(0);
     await page.getByRole('button', { name: 'Close' }).click();
 
     // A family that authorised email shows their email only, and moves on to Contacted.
-    await page.getByRole('button', { name: /^Akello R\.,/ }).click();
+    await page.getByRole('button', { name: /^Akello R\./ }).click();
     await expect(page.getByText('akello.family@example.com')).toBeVisible();
     await page.getByRole('button', { name: 'Move to Contacted' }).click();
     await expect.poll(() => stageOf(MOVED)).toBe('Contacted');
@@ -82,7 +82,7 @@ test.describe('Admissions & Leads on the API', () => {
     await page.getByRole('button', { name: /Term 3, 2026/ }).click();
     await expect(page.getByRole('button', { name: /Term 2, 2026/ })).toBeVisible();
     await expect(page.getByText('229', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Akello R\.,/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Akello R\./ })).toHaveCount(0);
     await context.close();
   });
 
@@ -91,7 +91,7 @@ test.describe('Admissions & Leads on the API', () => {
     const page = await context.newPage();
     await open(page);
     await expect(page.getByText('Admissions & Leads').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Nalongo M\.,/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Nalongo M\./ })).toBeVisible();
     await context.close();
   });
 });
