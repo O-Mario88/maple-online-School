@@ -134,9 +134,9 @@ SM03,"Submit just before, at and after the deadline",PASS,"31 Dec, retest.md, af
 SM04,Interrupted upload,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 SM05,See the handed-in version,PASS,"25 or 30 Dec, handoffs.csv",PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner",PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
 SM06,Mark by the rubric,PASS,"25 or 30 Dec, handoffs.csv",PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner",PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
-SM07,A mark over the maximum,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+SM07,A mark over the maximum,PASS,"25 or 30 Dec, handoffs.csv",PASS,the marks stop at each criterion's maximum,NOT RUN,
 SM08,"Draft, finish, release",PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-SM09,Change a released mark,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
+SM09,Change a released mark,PASS,"31 Dec, retest.md, after a fix",PASS,"a released 16 became 18, only with a reason; the 16 is kept as version 1, and the parent was told the new mark and why",NOT RUN,
 SM10,Two teachers mark at once,PASS,"25 or 30 Dec, handoffs.csv",N/A,"the server decides it, the same for every device",N/A,"the server decides it, the same for every device"
 SM11,Open another teacher's queue,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,another teacher's assignment: not found
 SM12,Mark an activity by levels,PASS,"25 or 30 Dec, handoffs.csv",PASS,an activity marked by levels,PASS,an activity marked by levels
@@ -183,7 +183,7 @@ PR08,The resource does not open,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT R
 PR09,Achievements,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PR10,No AI for learners,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PT01,Switch between two children,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-PT02,The digest,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
+PT02,The digest,PASS,"31 Dec, retest.md, after a fix",PASS,"the week's marks are the ones the teacher gave, the changed one included",NOT RUN,
 PT03,Write to a teacher and get a reply,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
 PT04,Approve and refuse a request,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PT05,Excuse an absence,PASS,"25 or 30 Dec, handoffs.csv",PASS,an absence excused; kept,NOT RUN,

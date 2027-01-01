@@ -14,6 +14,8 @@ Kept apart from the web results, as the brief asks. Nothing here was inferred fr
 | Learner | on 1 January: handed in two milestones of a project; changed a learning plan; watched a lesson and left it in every way the phone has; heard an oral answer recorded in a browser, and handed it in | PASS |
 | Teacher | marked the assignment and the activity handed in from that phone; made herself a squad's moderator and opened its chat; changed a learner's attendance with a reason | PASS |
 | Parent | was told of both marks and read them; opened attendance, approvals, the report cards, the Skill Tree and the weekly summary; wrote to the teacher; told the school of an absence | PASS |
+| Teacher | on 1 January: highlighted a line of an activity, marked it 15 of 20 with a level on each criterion and released it; changed a released mark from 16 to 18 | PASS: 7 out of 5 is refused, the work can't be sent until every mark and level is in, and a changed mark asks for a reason |
+| Parent | on 1 January, minutes later: read both marks in the notices, the grades and the weekly summary; turned a notice off and on | PASS: the notice gives the new mark and the teacher's reason; the choice is in the database |
 | Head teacher | opened the structure, rosters, attendance, lessons, library, report cards, growth and counselling; was refused a lesson that would collide, and added one that did not | PASS |
 | Anyone | opens a learner's file inside Maple | PASS, built 1 January after Edwin approved the drawing. Teacher: a scan of five pages (made larger, page 2 of 5), a picture, a recording (played, and stopped when the file was changed) and a Word file, which Maple can't draw and offers to save. Learner: the recording of an earlier attempt, opened from inside its pop-up, with Back returning to the pop-up |
 
@@ -114,6 +116,7 @@ Each change was looked up in the database afterwards.
 | An exercise said practice never counts, while a learner's first try does count in the Skill Tree and their teacher sees it | all three | the page says what a try counts for |
 | After Check my work the score was above, out of sight, and Try again started half-way down the questions | iPhone; the same page serves all three | the score comes first, and a new try starts at question 1 |
 | A new try at an exercise opened with the last try's answers still in it | iPhone; the same page serves all three | it opens empty |
+| A line the teacher had highlighted or ticked said nothing of it to a screen reader, and still offered to highlight it | all three | the line says what is on it |
 | A pop-up left open stayed on top of whatever page a link or a notice opened next. With Create Assignment open, seven pages were hidden behind it | iPhone; the same pop-ups serve both phones and the web | a pop-up goes with its page, and is back when the page is |
 
 **What is still so:** a recording made in a browser that can only record WebM (Firefox) is silent on an iPhone, which now says it could not be played. The saved sign-in is renewed with a key that works once: if the answer is lost on the way back, the person signs in again.
