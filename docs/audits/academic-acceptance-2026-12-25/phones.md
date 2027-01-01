@@ -80,7 +80,12 @@ Not tried: VoiceOver on an iPhone or a Mac, and TalkBack in the Android app.
 | Parent | read the day's marks; saved a time to help; wrote to the teacher | PASS |
 | Head teacher | added a lesson to the timetable; opened report cards, the structure, rosters, growth, the library, lessons and attendance | PASS |
 | Anyone | opened the app, and a page, while Maple could not be reached | PASS: it says so, and the page opens by itself when the connection is back |
-| Anyone | opens a learner's file inside Maple | PASS for the learner: a scan of six photos (4.3 MB) in about 3 seconds on the test build, made larger and turned to page 2; the recording with the day and time it was made; the phone's Back stops it and closes the page. NOT RUN for the teacher on Android |
+| Anyone | opens a learner's file inside Maple | PASS for the learner: a scan of six photos (4.3 MB) in about 3 seconds on the test build, made larger and turned to page 2; the recording with the day and time it was made; the phone's Back stops it and closes the page. PASS for the teacher: a Word file, which Maple can't draw, says so and offers Save |
+| Learner | did an exercise with one wrong answer; searched the library and the past papers and saved one of each; opened a subject that isn't theirs | PASS: 2 of 3, as worked out by hand, with the right answer explained; both saves are in the database; the subject is refused with a way back |
+| Teacher | kept a mark as a draft, then sent it; opened another teacher's assignment; read the class heatmap | PASS: no grade was released by the draft; the other teacher's work is refused. The heatmap had two faults, below |
+| Parent | read eight pages; downloaded a report card; opened the privacy switches | PASS: the marks and the Skill Tree agree with the teacher's; the card is a PDF Android offers to save, print or share |
+| Head teacher | read eight pages; opened a class's marks, the learner menu and counselling | PASS: counselling shows no session to a head teacher who isn't a counsellor |
+| A visitor | checked three report card numbers | PASS: one genuine, one replaced (with the day its correction was published), one unknown |
 
 Each change was looked up in the database afterwards.
 
@@ -101,5 +106,9 @@ Each change was looked up in the database afterwards.
 | A learning plan made last year refused every change from 1 January, because its target date was no longer offered | all three | what a learner chose stays theirs |
 | The head teacher's timetable opened on Monday, whatever the day | both | it opens on today |
 | On Projects, pressing a summary card filtered a list that was out of sight, and a project opened part-way down its page | iPhone; the same page serves both | the list, or the project's top, is brought into view |
+| Subjects counted only live attendance, so a learner who had watched two recorded lessons to the end read 0 of 3 | Android; the same on all three | it counts a lesson as the subject's own page does: 2 of 3 |
+| Past Papers offered "paper 1" and "Paper 1" as two choices, and each hid the other's papers | Android; the same on all three | one name |
+| The class heatmap's scores started past the edge of the screen when a subject had its real number of topics, and a laptop showed four of fourteen | Android, and the web | every column is as wide as it needs |
+| Pressing a learner in the heatmap opened their panel out of sight, below | Android; the same page serves the iPhone | the panel comes into view |
 
 **What is still so:** a recording made in a browser that can only record WebM (Firefox) is silent on an iPhone, which now says it could not be played. The saved sign-in is renewed with a key that works once: if the answer is lost on the way back, the person signs in again.
