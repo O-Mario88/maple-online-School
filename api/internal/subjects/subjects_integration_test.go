@@ -555,7 +555,7 @@ func TestAMarkedAssignmentStartsItsTopicAndLeadsToANextStep(t *testing.T) {
 		t.Errorf("after 15 out of 20: %v", got)
 	}
 	l.exec(`UPDATE grading_graderecord SET score = 18 WHERE submission_id = $1`, submission)
-	if got := next(); len(got) != 0 {
-		t.Errorf("after 18 out of 20: %v", got)
+	if got := next(); len(got) != 1 || got[0] != "Fractions move_on" {
+		t.Errorf("after 18 out of 20 that topic needs nothing, and the next one not started follows: %v", got)
 	}
 }

@@ -70723,7 +70723,7 @@ export interface components {
                 /** @description Null where only an exercise tied to no outcome shows the gap */
                 outcome: components["schemas"]["ProgressOutcomeRef"] | null;
                 /** @enum {string} */
-                reason: "study_set" | "further_practice" | "developing" | "practice_gap" | "marked_below" | "go_further";
+                reason: "study_set" | "further_practice" | "developing" | "practice_gap" | "marked_below" | "practice_developing" | "go_further" | "move_on";
                 /** @description What a teacher set for the outcome, which stands in place of Maple's own suggestion */
                 study: {
                     /** Format: int64 */

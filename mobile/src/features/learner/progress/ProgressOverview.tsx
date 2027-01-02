@@ -200,8 +200,8 @@ function ToDo({ progress }: { progress: LearnerProgress }) {
   );
 }
 
-const REASON_BADGE: Readonly<Record<Recommendation['reason'], string>> = { study_set: 'Set', further_practice: 'Practice', practice_gap: 'Gap', developing: 'Developing', marked_below: 'Practice', go_further: 'Go further' };
-const CALM: readonly Recommendation['reason'][] = ['developing', 'study_set', 'go_further'];
+const REASON_BADGE: Readonly<Record<Recommendation['reason'], string>> = { study_set: 'Set', further_practice: 'Practice', practice_gap: 'Gap', developing: 'Developing', marked_below: 'Practice', practice_developing: 'Developing', go_further: 'Go further', move_on: 'Next topic' };
+const CALM: readonly Recommendation['reason'][] = ['developing', 'practice_developing', 'study_set', 'go_further', 'move_on'];
 
 function open(r: Recommendation) {
   if (r.study) router.push((r.study.link || '/learn/plan') as Href);
@@ -214,7 +214,7 @@ function nextStep(r: Recommendation): string {
   if (r.study) return r.study.title;
   if (r.exercise) return `Practise: ${r.exercise.title}`;
   if (r.activity) return `Try: ${r.activity.title}`;
-  return `Revisit ${r.topic_name}`;
+  return `${r.reason === 'move_on' ? 'Start' : 'Revisit'} ${r.topic_name}`;
 }
 
 function NextSteps({ recommendations }: { recommendations: Recommendation[] }) {

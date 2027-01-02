@@ -24675,7 +24675,7 @@ components:
                 description: Null where only an exercise tied to no outcome shows the gap
                 nullable: true
                 allOf: [{ $ref: "#/components/schemas/ProgressOutcomeRef" }]
-              reason: { type: string, enum: [study_set, further_practice, developing, practice_gap, marked_below, go_further] }
+              reason: { type: string, enum: [study_set, further_practice, developing, practice_gap, marked_below, practice_developing, go_further, move_on] }
               study:
                 type: object
                 nullable: true

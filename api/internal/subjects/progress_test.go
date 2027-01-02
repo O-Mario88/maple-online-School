@@ -283,3 +283,74 @@ func TestAnAssignmentThatFellShortAndATopicShownWellBothLeadSomewhere(t *testing
 		t.Errorf("with an outcome to work on: %+v", recs)
 	}
 }
+
+// The brief of 1 January 2027: a learner who is doing well, or half way there, never stops being told what to do next.
+func TestALearnerAlwaysHasSomethingToDoNext(t *testing.T) {
+	practice := func(id, topic int64, outcome int64, best int32) dbgen.ProgressExercisesRow {
+		e := dbgen.ProgressExercisesRow{ID: id, Title: "Practice", Published: true, TopicID: topic, Difficulty: "standard", Best: best}
+		if best >= 0 {
+			e.Attempts = 1
+		}
+		if outcome != 0 {
+			e.OutcomeID = pgtype.Int8{Int64: outcome, Valid: true}
+		}
+		return e
+	}
+	s := subjectInput{Subject: Subject{Key: "subject-2", Name: "Maths"},
+		topics:   []Topic{{ID: 10, Name: "Fractions"}, {ID: 11, Name: "Ratio"}, {ID: 12, Name: "Sets"}},
+		outcomes: []dbgen.CoverageOutcomesRow{{ID: 1, TopicID: 10}, {ID: 2, TopicID: 11}, {ID: 3, TopicID: 12}}}
+	read := func(exercises []dbgen.ProgressExercisesRow, marked map[int64]float64) []Recommendation {
+		return recommendationsOf([]view{{s: s, teams: map[int64]dbgen.ProgressTeamsRow{}, marked: marked, exercises: exercises}}, nil)
+	}
+	for name, c := range map[string]struct {
+		exercises []dbgen.ProgressExercisesRow
+		marked    map[int64]float64
+		topic     int64
+		reason    string
+	}{
+		"a secure topic leads to the next one":               {[]dbgen.ProgressExercisesRow{practice(100, 10, 1, 100)}, nil, 11, reasonMoveOn},
+		"which is the first not started":                     {[]dbgen.ProgressExercisesRow{practice(100, 10, 1, 100), practice(101, 11, 2, 90)}, nil, 12, reasonMoveOn},
+		"a good mark leads on too":                           {nil, map[int64]float64{10: 85}, 11, reasonMoveOn},
+		"half way there is more practice of the same":        {[]dbgen.ProgressExercisesRow{practice(100, 10, 1, 67)}, nil, 10, reasonPracticeDeveloping},
+		"on practice tied to no outcome as well":             {[]dbgen.ProgressExercisesRow{practice(100, 10, 0, 67)}, nil, 10, reasonPracticeDeveloping},
+		"and a secure try of other practice on it is enough": {[]dbgen.ProgressExercisesRow{practice(100, 10, 1, 67), practice(103, 10, 1, 90)}, nil, 11, reasonMoveOn},
+		"a gap comes before what is half way there":          {[]dbgen.ProgressExercisesRow{practice(100, 10, 1, 67), practice(101, 11, 2, 20)}, nil, 11, reasonPracticeGap},
+	} {
+		recs := read(c.exercises, c.marked)
+		if len(recs) == 0 || recs[0].TopicID != c.topic || recs[0].Reason != c.reason {
+			t.Errorf("%s: %+v", name, recs)
+			continue
+		}
+		if step := recs[0].step(2); step.Why == "" || step.Link == "" || step.Title == "" {
+			t.Errorf("%s: the step says %+v", name, step)
+		}
+	}
+	// Nobody is moved on from nothing, or while their own answers wait to be checked; and there is an end to a subject.
+	if recs := read([]dbgen.ProgressExercisesRow{practice(100, 10, 1, -1)}, nil); len(recs) != 0 {
+		t.Errorf("before any work: %+v", recs)
+	}
+	waiting := practice(100, 10, 1, -1)
+	waiting.Attempts = 1
+	if recs := read([]dbgen.ProgressExercisesRow{waiting}, nil); len(recs) != 0 {
+		t.Errorf("while answers wait to be checked: %+v", recs)
+	}
+	if recs := read([]dbgen.ProgressExercisesRow{practice(100, 10, 1, 100), practice(101, 11, 2, 100), practice(102, 12, 3, 100)}, nil); len(recs) != 0 {
+		t.Errorf("with every topic shown: %+v", recs)
+	}
+	shown := view{s: s, teams: map[int64]dbgen.ProgressTeamsRow{}, exercises: []dbgen.ProgressExercisesRow{practice(100, 10, 1, 100)}, begun: map[int64]bool{11: true}}
+	if recs := recommendationsOf([]view{shown}, nil); len(recs) != 1 || recs[0].TopicID != 12 {
+		t.Errorf("work that waits to be marked has started its topic: %+v", recs)
+	}
+	shown.begun, shown.s.toCome = nil, map[int64]bool{11: true}
+	if recs := recommendationsOf([]view{shown}, nil); len(recs) != 1 || recs[0].TopicID != 12 {
+		t.Errorf("a term that has not begun waits: %+v", recs)
+	}
+	shown.s.toCome[12] = true
+	if recs := recommendationsOf([]view{shown}, nil); len(recs) != 1 || recs[0].TopicID != 11 {
+		t.Errorf("unless nothing else is left: %+v", recs)
+	}
+	// Moving on is for the learner's own list, and is not something a parent is asked to help with.
+	if help := needsHelp(read([]dbgen.ProgressExercisesRow{practice(100, 10, 1, 100)}, nil)); len(help) != 0 {
+		t.Errorf("asked of a parent: %+v", help)
+	}
+}

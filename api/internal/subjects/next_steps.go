@@ -24,11 +24,13 @@ const (
 // whySuggested says what in the learner's record shows the need, in words that read the same to the learner, their
 // parent and their teacher.
 var whySuggested = map[string]string{
-	levelFurtherPractice: "Marked work shows this needs more practice.",
-	levelDeveloping:      "Marked work shows this is still developing.",
-	reasonPracticeGap:    "Practice on this shows a gap.",
-	reasonMarkedBelow:    "The last assignment on this lost marks.",
-	reasonGoFurther:      "Marked work shows this well. This is harder work on it.",
+	levelFurtherPractice:     "Marked work shows this needs more practice.",
+	levelDeveloping:          "Marked work shows this is still developing.",
+	reasonPracticeGap:        "Practice on this shows a gap.",
+	reasonMarkedBelow:        "The last assignment on this lost marks.",
+	reasonPracticeDeveloping: "Practice on this is part of the way there.",
+	reasonGoFurther:          "Marked work shows this well. This is harder work on it.",
+	reasonMoveOn:             "The work so far is shown well, and this topic has not been started.",
 }
 
 // NextSteps is what the learner should do next, as v may see it: the one list their plan, Progress and Skill Tree show.
@@ -81,7 +83,7 @@ func startersOf(views []view, low []int64, steps []nextsteps.Step) []nextsteps.S
 	for _, v := range views {
 		id := v.s.Subject.Subject
 		if id == nil || !slices.Contains(low, *id) || slices.ContainsFunc(steps, func(s nextsteps.Step) bool {
-			return s.SubjectKey == v.s.Key && s.Reason != reasonGoFurther
+			return s.SubjectKey == v.s.Key && !isStretch(s.Reason)
 		}) {
 			continue
 		}
@@ -135,7 +137,7 @@ func stepsOf(views []view, recs []Recommendation) []nextsteps.Step {
 func (r Recommendation) step(subject int64) nextsteps.Step {
 	s := nextsteps.Step{SubjectKey: r.SubjectKey, SubjectID: subject, Subject: r.SubjectName, TopicID: r.TopicID, Topic: r.TopicName,
 		Reason: r.Reason, Why: whySuggested[r.Reason], Purpose: nextsteps.Support}
-	if r.Reason == reasonGoFurther {
+	if isStretch(r.Reason) {
 		s.Purpose = nextsteps.Challenge
 	}
 	if r.Outcome != nil {
@@ -156,11 +158,18 @@ func (r Recommendation) step(subject int64) nextsteps.Step {
 		s.Kind, s.Title, s.Minutes = r.Activity.Kind, "Try: "+r.Activity.Title, activityMinutes
 		s.Link, s.Ref = r.activityLink(), fmt.Sprintf("activity:%d", r.Activity.ID)
 	default:
-		s.Kind, s.Title, s.Minutes = "topic", "Revisit "+r.TopicName, topicMinutes
+		verb := "Revisit "
+		if r.Reason == reasonMoveOn {
+			verb = "Start "
+		}
+		s.Kind, s.Title, s.Minutes = "topic", verb+r.TopicName, topicMinutes
 		s.Link = fmt.Sprintf("/learn/subjects/%s?tab=topics&topic=%d", r.SubjectKey, r.TopicID)
 	}
 	return s
 }
+
+// isStretch is whether the reason takes a learner who is doing well further, and so asks for no help with anything.
+func isStretch(reason string) bool { return reason == reasonGoFurther || reason == reasonMoveOn }
 
 func (r Recommendation) activityLink() string {
 	return learnerlink.Work{Kind: r.Activity.Kind, Subject: r.SubjectKey, Activity: r.Activity.ID}.Link()

@@ -41,7 +41,9 @@ export const REASON_LABELS: Readonly<Record<Recommendation['reason'], string>> =
   developing: 'Developing: keep practising',
   practice_gap: 'Your practice shows a gap',
   marked_below: 'Your last assignment on this lost marks',
+  practice_developing: 'Your practice is part of the way there',
   go_further: 'You have shown this well: try harder work',
+  move_on: 'Your work so far is shown well: start this next',
 };
 
 export type MeasureKey = keyof Measures;
