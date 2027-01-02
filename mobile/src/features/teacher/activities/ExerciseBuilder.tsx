@@ -48,6 +48,7 @@ function ExerciseEditor({ saved }: { saved: StaffExercise | null }) {
   const [problems, setProblems] = useState<string[]>([]);
   const { save, archive } = useExerciseWriting();
   const school = useSchoolChoice(saved);
+  const { outcomes } = useTopicOutcomes(form.topic === null ? [] : [form.topic]);
   const shownLevel = levelId ?? levelOfClass(levels, form.classLevel);
   const level = levels.find((l) => l.id === shownLevel);
   const set = (patch: Partial<ExerciseForm>) => {
@@ -118,7 +119,7 @@ function ExerciseEditor({ saved }: { saved: StaffExercise | null }) {
       <ExercisePlaceCard form={form} school={school.id} savedLesson={saved?.lesson_id ? { id: saved.lesson_id, title: saved.lesson_title } : null} set={set} />
       <OutcomeCard form={form} set={set} />
       <Card title="Questions" icon="list" subtitle={`Up to ${MAX_QUESTIONS}. Learners see the answers, model answers and explanations only after they check their work.`}>
-        <QuestionList questions={form.questions} onChange={(questions) => set({ questions })} />
+        <QuestionList questions={form.questions} outcomes={outcomes} own={form.outcome} onChange={(questions) => set({ questions })} />
       </Card>
       {problems.length > 0 ? <Banner tone="warning" title="Before you save" body={problems.join('\n')} /> : null}
       <ErrorText message={save.error?.message ?? archive.error?.message} />

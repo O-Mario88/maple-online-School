@@ -1989,6 +1989,20 @@ type CurriculumJurisdiction struct {
 	CountryCode string
 }
 
+type CurriculumReviewScope struct {
+	LevelID     int64
+	Kind        string
+	Ref         string
+	Title       string
+	Type        string
+	ClassName   string
+	SubjectName string
+	Status      string
+	PaperLabel  string
+	ReviewedAt  pgtype.Timestamptz
+	Mappings    int64
+}
+
 type CurriculumSkill struct {
 	ID                  int64
 	SkillCode           string
@@ -2278,6 +2292,8 @@ type Exercise struct {
 	UpdatedAt           pgtype.Timestamptz
 	PublishedAt         pgtype.Timestamptz
 	LessonID            pgtype.Int8
+	OutcomesCheckedBy   pgtype.Int8
+	OutcomesCheckedAt   pgtype.Timestamptz
 }
 
 type ExerciseAttempt struct {

@@ -57,6 +57,13 @@ func (s *Service) mountExerciseStaff(r chi.Router) {
 		}
 		return s.store.replaceExercise(r.Context(), user, id, in)
 	}))
+	r.Put(base+"{id}/outcomes/", s.staffExercise(func(r *http.Request, user identity.User, id int64) (any, error) {
+		var in OutcomesInput
+		if err := httpx.DecodeJSON(r, &in); err != nil {
+			return nil, bad("Send the exercise's outcome and each question's.")
+		}
+		return s.store.confirmOutcomes(r.Context(), user, id, in)
+	}))
 	r.Post(base+"{id}/archive/", s.staffExercise(func(r *http.Request, user identity.User, id int64) (any, error) {
 		return s.store.archiveExercise(r.Context(), user, id)
 	}))

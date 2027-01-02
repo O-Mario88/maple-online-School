@@ -9778,6 +9778,23 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/exercises/{id}/outcomes/:
+    put:
+      summary: Confirm which learning outcome an exercise and each of its questions practises
+      description: >-
+        For whoever writes the exercise, a platform admin for Maple's own, and also once learners have tried it: the
+        questions and every score stay as they are. Each question answers, null for the exercise's own outcome. Past tries
+        are read by the outcomes confirmed, and every change is kept with who made it.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ExerciseOutcomesInput" } } }
+      responses:
+        "200": { description: The exercise, content: { application/json: { schema: { $ref: "#/components/schemas/Exercise" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/activities/exercises/{id}/archive/:
     post:
       summary: Archive an exercise
@@ -12551,7 +12568,7 @@ paths:
     get:
       summary: A level's resources and past papers for curriculum review (platform admins)
       description: >-
-        Every catalogue resource and past paper in an education level, with how each stands against the level's
+        Every catalogue resource and past paper in an education level, and each exercise of Maple's own, with how each stands against the level's
         curriculum version (docs/curriculum-cbc.md, phase 3). A resource belongs to its own class's level (a paper to
         the level whose exam it is) and to every level it has been mapped to. One with no review is unverified:
         nothing is ever marked CBC or official on its own. 50 a page, by title.
@@ -25680,7 +25697,7 @@ components:
         publish: { type: boolean }
     Exercise:
       type: object
-      required: [id, title, instructions, class_level_id, class_name, subject_id, subject_name, topic_id, topic_name, outcome_id, outcome, difficulty, origin, school_id, school_name, status, author_name, tried, updated_at, published_at, lesson_id, lesson_title, questions]
+      required: [id, title, instructions, class_level_id, class_name, subject_id, subject_name, topic_id, topic_name, outcome_id, outcome, difficulty, origin, school_id, school_name, status, author_name, tried, updated_at, published_at, lesson_id, lesson_title, outcomes_checked_by, outcomes_checked_at, questions]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
@@ -25704,7 +25721,22 @@ components:
         published_at: { type: string, format: date-time, nullable: true }
         lesson_id: { type: integer, format: int64, nullable: true, description: The lesson it is placed after; null at the end of its topic }
         lesson_title: { type: string }
+        outcomes_checked_by: { type: string, description: Who confirmed what each question practises; empty until somebody has }
+        outcomes_checked_at: { type: string, format: date-time, nullable: true }
         questions: { type: array, items: { $ref: "#/components/schemas/ExerciseQuestion" } }
+    ExerciseOutcomesInput:
+      type: object
+      required: [outcome_id, questions]
+      properties:
+        outcome_id: { type: integer, format: int64, description: The outcome of its topic the exercise practises }
+        questions:
+          type: array
+          items:
+            type: object
+            required: [id, outcome_id]
+            properties:
+              id: { type: integer, format: int64 }
+              outcome_id: { type: integer, format: int64, nullable: true, description: Null where the question practises the exercise's own }
     ExercisePlaces:
       type: object
       required: [lessons, topics]
@@ -33106,7 +33138,7 @@ components:
       type: object
       required: [kind, id, title, type, class_name, subject_name, status, paper_label, mappings, reviewed_at]
       properties:
-        kind: { type: string, enum: [items, papers] }
+        kind: { type: string, enum: [items, papers, exercises], description: "Maple's own exercises are reviewed at activities/exercises/{id}/outcomes/" }
         id: { type: string }
         title: { type: string }
         type: { type: string, example: textbook }

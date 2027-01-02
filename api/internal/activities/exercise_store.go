@@ -116,7 +116,7 @@ func loadExercise(ctx context.Context, q *dbgen.Queries, id int64) (Exercise, er
 		SubjectID: row.SubjectID, SubjectName: row.SubjectName, TopicID: row.TopicID, TopicName: row.TopicName, OutcomeID: int8Ptr(row.OutcomeID),
 		Outcome: row.Outcome, Difficulty: row.Difficulty, Origin: row.Origin, SchoolID: int8Ptr(row.InstitutionID), SchoolName: row.SchoolName,
 		Status: row.Status, AuthorName: row.AuthorName, Tried: row.Tried, UpdatedAt: row.UpdatedAt.Time, PublishedAt: timePtr(row.PublishedAt),
-		LessonID: int8Ptr(row.LessonID), LessonTitle: row.LessonTitle, Questions: qs}, nil
+		LessonID: int8Ptr(row.LessonID), LessonTitle: row.LessonTitle, CheckedBy: row.CheckedBy, CheckedAt: timePtr(row.OutcomesCheckedAt), Questions: qs}, nil
 }
 
 // createExercise writes a new exercise and its questions.

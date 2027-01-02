@@ -272,3 +272,36 @@ func TestArchivingForReviewKeepsTheResource(t *testing.T) {
 		t.Errorf("an unknown resource: %d", code)
 	}
 }
+
+// Maple's own exercises stand in the review beside the books, unverified until a person confirms what they teach.
+func TestTheReviewListsMaplesExercises(t *testing.T) {
+	f := newAlignmentFixture(t)
+	id := f.scalar(`INSERT INTO exercises (title, class_level_id, subject_id, topic_id, origin, status, curriculum_version_id, difficulty, published_at)
+		SELECT 'AAA cells practice (alignment test)', $1, $2, $3, 'maple', 'published', v.id, 'standard', now() FROM curriculum_curriculumversion v WHERE v.education_level_id = $4 RETURNING id`,
+		f.s1, f.biology, f.topic, f.level)
+	t.Cleanup(func() {
+		if _, err := f.w.Pool.Exec(context.Background(), `DELETE FROM exercises WHERE id = $1`, id); err != nil {
+			t.Error(err)
+		}
+	})
+	listed := func(status string) bool {
+		t.Helper()
+		code, page := f.w.Call(f.admin, http.MethodGet, f.levelPath+"?status="+status, nil)
+		if code != http.StatusOK {
+			t.Fatalf("list = %d %v", code, page)
+		}
+		for _, r := range page["resources"].([]any) {
+			if x := r.(map[string]any); x["kind"] == "exercises" && x["id"] == fmt.Sprint(id) {
+				return true
+			}
+		}
+		return false
+	}
+	if !listed("unverified") || listed("aligned") {
+		t.Error("an exercise nobody has confirmed is unverified")
+	}
+	f.scalar(`UPDATE exercises SET outcome_id = $2, outcomes_checked_at = now() WHERE id = $1 RETURNING id`, id, f.competency)
+	if listed("unverified") || !listed("aligned") {
+		t.Error("a confirmed exercise is aligned")
+	}
+}

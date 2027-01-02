@@ -74,7 +74,7 @@ export interface QuestionForm {
   modelAnswer: string;
   explanation: string;
   marks: string;
-  /** The outcome it practises where that isn't the exercise's own; kept as saved until the form offers it. */
+  /** The outcome it practises where that isn't the exercise's own. */
   outcomeId: number | null;
 }
 

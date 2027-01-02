@@ -115,6 +115,7 @@ function count(n: number, one: string): string {
 /** "Textbook · S1 · Biology · 2 mappings" */
 export function summaryDetail(r: AlignmentResource): string {
   const parts = [typeName(r.type), r.class_name, r.subject_name];
+  if (r.kind === 'exercises') return [...parts, r.mappings > 0 ? 'outcome named' : 'no outcome yet'].filter(Boolean).join(' · ');
   if (r.kind === 'papers') parts.push(paperLabelName(r.paper_label));
   parts.push(r.mappings > 0 ? count(r.mappings, 'mapping') : 'not mapped');
   return parts.filter(Boolean).join(' · ');

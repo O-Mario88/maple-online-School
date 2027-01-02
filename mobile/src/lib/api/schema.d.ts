@@ -26446,6 +26446,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/exercises/{id}/outcomes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Confirm which learning outcome an exercise and each of its questions practises
+         * @description For whoever writes the exercise, a platform admin for Maple's own, and also once learners have tried it: the questions and every score stay as they are. Each question answers, null for the exercise's own outcome. Past tries are read by the outcomes confirmed, and every change is kept with who made it.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ExerciseOutcomesInput"];
+                };
+            };
+            responses: {
+                /** @description The exercise */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Exercise"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/exercises/{id}/archive/": {
         parameters: {
             query?: never;
@@ -34424,7 +34472,7 @@ export interface paths {
         };
         /**
          * A level's resources and past papers for curriculum review (platform admins)
-         * @description Every catalogue resource and past paper in an education level, with how each stands against the level's curriculum version (docs/curriculum-cbc.md, phase 3). A resource belongs to its own class's level (a paper to the level whose exam it is) and to every level it has been mapped to. One with no review is unverified: nothing is ever marked CBC or official on its own. 50 a page, by title.
+         * @description Every catalogue resource and past paper in an education level, and each exercise of Maple's own, with how each stands against the level's curriculum version (docs/curriculum-cbc.md, phase 3). A resource belongs to its own class's level (a paper to the level whose exam it is) and to every level it has been mapped to. One with no review is unverified: nothing is ever marked CBC or official on its own. 50 a page, by title.
          */
         get: {
             parameters: {
@@ -71597,7 +71645,27 @@ export interface components {
              */
             lesson_id: number | null;
             lesson_title: string;
+            /** @description Who confirmed what each question practises; empty until somebody has */
+            outcomes_checked_by: string;
+            /** Format: date-time */
+            outcomes_checked_at: string | null;
             questions: components["schemas"]["ExerciseQuestion"][];
+        };
+        ExerciseOutcomesInput: {
+            /**
+             * Format: int64
+             * @description The outcome of its topic the exercise practises
+             */
+            outcome_id: number;
+            questions: {
+                /** Format: int64 */
+                id: number;
+                /**
+                 * Format: int64
+                 * @description Null where the question practises the exercise's own
+                 */
+                outcome_id: number | null;
+            }[];
         };
         ExercisePlaces: {
             lessons: {
@@ -78934,8 +79002,11 @@ export interface components {
             };
         };
         AlignmentResource: {
-            /** @enum {string} */
-            kind: "items" | "papers";
+            /**
+             * @description Maple's own exercises are reviewed at activities/exercises/{id}/outcomes/
+             * @enum {string}
+             */
+            kind: "items" | "papers" | "exercises";
             id: string;
             title: string;
             /** @example textbook */

@@ -12,12 +12,12 @@ JOIN LATERAL (
 WHERE el.id = $1;
 
 -- name: AlignmentCounts :many
-SELECT status, count(*)::bigint AS n FROM resource_alignment_scope WHERE level_id = $1 GROUP BY status;
+SELECT status, count(*)::bigint AS n FROM curriculum_review_scope WHERE level_id = $1 GROUP BY status;
 
 -- name: AlignmentResources :many
 SELECT kind, ref, title, type, class_name, subject_name, status, paper_label, reviewed_at, mappings::bigint AS mappings,
        count(*) OVER ()::bigint AS total
-FROM resource_alignment_scope
+FROM curriculum_review_scope
 WHERE level_id = sqlc.arg(level_id) AND (sqlc.arg(status)::text = '' OR status = sqlc.arg(status)::text)
 ORDER BY title, ref
 LIMIT sqlc.arg(page_size)::int OFFSET sqlc.arg(page_offset)::int;
