@@ -13,7 +13,6 @@ export interface PayPlan {
   /** The name on its Choose button, when it is shorter than the full name. */
   short?: string;
   /** The phone design's wording, when it differs. */
-  phoneBlurb?: string;
   /** UGX a month; for a school, per learner. */
   monthly: number;
   blurb: string;
@@ -39,7 +38,6 @@ export const plans: Readonly<Record<'learner' | 'teacher' | 'school', readonly P
       name: 'Basic',
       monthly: 60000,
       blurb: 'Recorded lessons, past papers and digital library.',
-      phoneBlurb: 'Recorded lessons, past papers\nand digital library.',
       icon: 'layers',
       tint: Maple.blue,
       features: ['Recorded lessons (all subjects)', 'Past papers & mark schemes', 'Digital library & study resources', 'Track your learning progress', 'No ads'],
@@ -50,7 +48,6 @@ export const plans: Readonly<Record<'learner' | 'teacher' | 'school', readonly P
       name: 'Pro Study Pass',
       monthly: 90000,
       blurb: 'Live classes, assignments and step-by-step past paper solutions.',
-      phoneBlurb: 'Live classes, assignments and\nstep-by-step past paper\nsolutions (no video).',
       icon: 'cap',
       tint: Maple.warning,
       popular: true,
@@ -63,7 +60,6 @@ export const plans: Readonly<Record<'learner' | 'teacher' | 'school', readonly P
       short: 'Premium',
       monthly: 150000,
       blurb: 'Everything in Pro, plus a private tutor and video explainers.',
-      phoneBlurb: 'Everything in Pro, plus\na private tutor and\nvideo explainers.',
       icon: 'diamond',
       tint: Maple.blue,
       features: ['Everything in Pro Study Pass', 'Your own private tutor', 'Question interpretation videos', 'Projects and study squads', 'Personalized learning plan'],
@@ -119,7 +115,6 @@ export const freePlan: PayPlan & { items: readonly { label: string; href: string
   name: 'Free',
   monthly: 0,
   blurb: '5 lessons and 10 past papers a month, 2 live classes a week, and every library book. With ads.',
-  phoneBlurb: '5 lessons and 10 past papers\na month, 2 live classes a week,\nevery library book. With ads.',
   icon: 'gift',
   tint: Maple.successText,
   features: ['5 video lessons a month', '2 live classes a week', '10 past papers a month', 'Every book in the Digital Library'],

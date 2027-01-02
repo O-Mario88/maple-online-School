@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import fs from 'node:fs';
 import path from 'node:path';
 import { StyleSheet } from 'react-native';
@@ -10,7 +10,6 @@ import { PricingDesk } from './PricingDesk';
 import { PricingPhone } from './PricingPhone';
 
 const pay = jest.fn();
-const setChosen = jest.fn();
 
 let mockWidth = 1536;
 jest.mock('@/lib/window-size', () => ({ useWindowDimensions: () => ({ width: mockWidth, height: 900 }) }));
@@ -29,12 +28,8 @@ function mockPricing() {
     copy: { pill: 'Free Trial', tone: 'blue', title: '13 days left of your free month', subtitle: 'Everything is open until 5 Jan 2027.' },
     plans: all.learner,
     school: false,
-    chosen: 'pro',
-    setChosen,
     currentId: undefined,
-    phonePlans: all.learner,
     pay,
-    onPlan: false,
     lengths: true,
     cycle: 'monthly',
     setCycle: jest.fn(),
@@ -59,7 +54,6 @@ const flat = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props
 describe('the Plans page in the role’s own frame', () => {
   beforeEach(() => {
     pay.mockClear();
-    setChosen.mockClear();
     mockWidth = 1536;
   });
 
@@ -78,6 +72,7 @@ describe('the Plans page in the role’s own frame', () => {
     expect(flat(screen.getByText('Recorded lessons (all subjects)')).fontSize).toBe(12.5);
     expect(read('features/access/PricingDesk.tsx')).not.toMatch(/RefScale/);
     expect(read('features/access/PricingPhone.tsx')).not.toMatch(/RefScale/);
+    expect(read('features/access/PlanCards.tsx')).not.toMatch(/RefScale/);
   });
 
   it("draws each plan as the standard's card: white, its border, 16 corners, no shadow", async () => {
@@ -98,15 +93,22 @@ describe('the Plans page in the role’s own frame', () => {
     expect(plans.learner).toHaveLength(3);
   });
 
-  it('on a phone leaves the brand to the top bar above it and lists every plan to choose from', async () => {
+  // Edwin, 2 January 2027: "can you make sure those cards remain exactly the same on mobile but placed below each other".
+  it('on a phone draws the same cards one below the other, each with its own button', async () => {
+    const texts = (plan: string) => within(screen.getByLabelText(`${plan} plan`)).getAllByText(/./).map((t) => [t.props.children, flat(t).fontSize]);
+    const names = plans.learner.map((x) => x.name);
+    await render(<PricingDesk />);
+    const laptop = names.map(texts);
+    await screen.unmount();
     mockWidth = 390;
     await render(<PricingPhone />);
     expect(screen.queryByText('Global Online School')).toBeNull();
     expect(flat(screen.getByRole('header', { name: '13 days left of your free month' })).fontSize).toBe(27);
-    fireEvent.press(screen.getByRole('radio', { name: /Basic, / }));
-    expect(setChosen).toHaveBeenCalledWith('basic');
-    fireEvent.press(screen.getByRole('button', { name: 'Pay to Continue' }));
-    expect(pay).toHaveBeenCalledWith('pro');
+    expect(names.map(texts)).toEqual(laptop);
+    expect(screen.queryByRole('radio')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Choose Basic' }));
+    expect(pay).toHaveBeenCalledWith('basic');
+    expect(screen.getByText('The Free plan includes:')).toBeTruthy();
   });
 
   it("is on the standard's ground with its border colour", () => {
