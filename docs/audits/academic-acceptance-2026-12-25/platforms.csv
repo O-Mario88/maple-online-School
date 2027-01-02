@@ -188,7 +188,7 @@ PT03,Write to a teacher and get a reply,PASS,"31 Dec, retest.md, after a fix",NO
 PT04,Approve and refuse a request,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PT05,Excuse an absence,PASS,"25 or 30 Dec, handoffs.csv",PASS,an absence excused; kept,NOT RUN,
 PT06,Heatmap and gaps,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,"the figures equal the parent's Skill Tree; the scores started past the edge of the screen, fixed"
-PT07,Set a group intervention and follow it up,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
+PT07,Set a group intervention and follow it up,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,"a support group for the three learners with the same gap became a squad and told each of them. Saving the same group twice wrote it down twice, and three of the page tabs were hidden, both fixed"
 PT08,A parent whose link ended,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PT09,Another family's child by address,PASS,"25 or 30 Dec, handoffs.csv",N/A,"the server decides it, the same for every device",N/A,"the server decides it, the same for every device"
 PT10,Notices and permissions,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,

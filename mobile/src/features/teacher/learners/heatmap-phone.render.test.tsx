@@ -68,3 +68,16 @@ test('on a laptop the panel stands beside the heatmap, so the page stays where i
   await draw(sample, true);
   expect(mockFollow.mock.lastCall?.[2]).toBe(false);
 });
+
+test('on a phone the tabs have the row to themselves, with the search under them, and a figure’s words are never cut', async () => {
+  await draw(sample, false);
+  const row = StyleSheet.flatten(screen.getByTestId('students-toolbar').props.style);
+  expect(row.flexDirection).toBe('column');
+  expect(row.alignItems).toBe('stretch');
+  expect(screen.getByText(/^Needs Support \(/).props.numberOfLines).toBeUndefined();
+});
+
+test('on a laptop the search stands beside the tabs', async () => {
+  await draw(sample, true);
+  expect(StyleSheet.flatten(screen.getByTestId('students-toolbar').props.style).flexDirection).toBe('row');
+});

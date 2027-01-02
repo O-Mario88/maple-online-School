@@ -242,7 +242,8 @@ func (h *Handler) move(w http.ResponseWriter, r *http.Request) {
 		if err := record(ctx, tx, sq, teacher, "Moved a learner between study squads", fmt.Sprintf("%s · learner %d", c.title, learner)); err != nil {
 			return err
 		}
-		return joinSquad(ctx, tx, to, teacher, []int64{learner})
+		_, err = joinSquad(ctx, tx, to, teacher, []int64{learner})
+		return err
 	})
 }
 

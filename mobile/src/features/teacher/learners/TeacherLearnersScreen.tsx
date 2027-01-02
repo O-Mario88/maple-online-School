@@ -455,6 +455,7 @@ function TeacherLearnersBoard({
   }
 
   function pickGroupTopic(topic: CompetencyItem | undefined) {
+    setGroupError(null);
     setGroupTopic(topic?.id ?? null);
     setGroupComp(topic?.label ?? '');
     setGroupName(topic ? `${topic.label} Support Group` : '');
@@ -468,7 +469,7 @@ function TeacherLearnersBoard({
     }
     setGroupError(null);
     try {
-      await onLogIntervention({
+      const missed = await onLogIntervention({
         cohort_id: vm.activeCohort.id,
         student_ids: groupStudents.map((s) => s.id),
         kind: 'small_group',
@@ -479,7 +480,8 @@ function TeacherLearnersBoard({
       });
       setGroupSheetOpen(false);
       setCheckedIds({});
-      toast(`Added ${namesOf(groupStudents)} to ${groupName.trim()}.`);
+      const joined = groupStudents.filter((s) => !missed.some((m) => m.student_id === s.id));
+      toast(reachedWords(`Added ${namesOf(joined)} to ${groupName.trim()}.`, missed, groupStudents));
     } catch (e) {
       setGroupError(e instanceof Error ? e.message : 'Could not add to intervention group.');
     }
@@ -693,7 +695,7 @@ function TeacherLearnersBoard({
                   </View>
                   <View style={styles.kpiText}>
                     <Type role="sectionTitle">{k.value}</Type>
-                    <Type role="meta" lines={1}>
+                    <Type role="meta" lines={wide ? 1 : undefined}>
                       {k.label} ({k.pct})
                     </Type>
                   </View>
@@ -707,7 +709,7 @@ function TeacherLearnersBoard({
             <View style={styles.mainCol}>
               <Panel style={styles.mainPanel}>
                 {/* Sub-tabs + Search */}
-                <View style={styles.toolbarRow}>
+                <View testID="students-toolbar" style={[styles.toolbarRow, !wide && styles.toolbarPhone]}>
                   <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabList}>
                     {(
                       [
@@ -734,7 +736,7 @@ function TeacherLearnersBoard({
                   </ScrollView>
 
                   {mainTab === 'heatmap' ? (
-                    <View style={styles.searchWrap}>
+                    <View style={[styles.searchWrap, !wide && styles.searchPhone]}>
                       <Icon name="search" size={14} color={Maple.muted} />
                       <TextInput
                         value={query}
@@ -1659,6 +1661,8 @@ const styles = StyleSheet.create({
     borderBottomColor: Maple.border,
     paddingBottom: Space.sm,
   },
+  // Beside the search box a phone's row had room for one tab, with no sign of the other three.
+  toolbarPhone: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
   tabList: { gap: Space.xs },
   tabBtn: {
     paddingHorizontal: Space.sm,
@@ -1680,6 +1684,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Maple.border,
   },
+  searchPhone: { maxWidth: '100%' },
   searchInput: {
     flex: 1,
     color: Maple.navy,

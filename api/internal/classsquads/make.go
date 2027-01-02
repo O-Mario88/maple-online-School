@@ -171,7 +171,8 @@ func (s *store) addMembers(ctx context.Context, teacher, squad int64, learners [
 		if sq, _, err = teachersSquad(ctx, tx, squad, teacher); err != nil {
 			return err
 		}
-		return joinSquad(ctx, tx, sq, teacher, learners)
+		_, err = joinSquad(ctx, tx, sq, teacher, learners)
+		return err
 	})
 	if err != nil {
 		return Detail{}, err
@@ -180,17 +181,17 @@ func (s *store) addMembers(ctx context.Context, teacher, squad int64, learners [
 }
 
 // joinSquad places learners in a squad that is already running, and writes down those who were not in it.
-func joinSquad(ctx context.Context, tx pgx.Tx, sq squadRef, teacher int64, learners []int64) error {
+func joinSquad(ctx context.Context, tx pgx.Tx, sq squadRef, teacher int64, learners []int64) ([]int64, error) {
 	added, err := place(ctx, tx, sq, learners, false)
 	if err != nil || len(added) == 0 {
-		return err
+		return nil, err
 	}
 	for _, learner := range added {
 		if err := (event{kind: "member_added", learner: learner}).write(ctx, tx, sq.id, teacher); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	return record(ctx, tx, sq, teacher, "Added learners to a study squad", fmt.Sprintf("%s · %s · %d learners", sq.title, sq.name, len(added)))
+	return added, record(ctx, tx, sq, teacher, "Added learners to a study squad", fmt.Sprintf("%s · %s · %d learners", sq.title, sq.name, len(added)))
 }
 
 // place puts learners in the squad, up to its maximum, and returns those who were not in it before. Each has a place
