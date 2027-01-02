@@ -217,11 +217,11 @@ export function SubjectWorkspaceHeader({
           </View>
         </View>
 
-        <View style={st.metrics}>
-          <MetricCell icon="book" value={String(metrics.terms)} label="Terms" />
-          <MetricCell icon="layers" value={String(metrics.topics)} label="Topics" divided />
-          <MetricCell icon="target" value={String(metrics.outcomes)} label="Outcomes" divided />
-          <MetricCell icon="clipboard" value={String(metrics.resources)} label="Resources" divided />
+        <View style={[st.metrics, !wide && st.metricsPhone]}>
+          <MetricCell icon="book" value={String(metrics.terms)} label="Terms" even={!wide} />
+          <MetricCell icon="layers" value={String(metrics.topics)} label="Topics" divided even={!wide} />
+          <MetricCell icon="target" value={String(metrics.outcomes)} label="Outcomes" divided even={!wide} />
+          <MetricCell icon="clipboard" value={String(metrics.resources)} label="Resources" divided even={!wide} />
         </View>
       </View>
 
@@ -277,15 +277,17 @@ function MetricCell({
   value,
   label,
   divided = false,
+  even = false,
 }: {
   icon: IconName;
   value: string;
   label: string;
   divided?: boolean;
+  even?: boolean;
 }) {
   return (
     <View
-      style={[st.metric, divided && st.metricRule]}
+      style={[st.metric, even && st.metricEven, divided && st.metricRule]}
       accessible
       accessibilityLabel={`${label}: ${value}`}>
       <Icon name={icon} size={IconSize.inline} color={Maple.blue} />
@@ -378,6 +380,9 @@ const st = StyleSheet.create({
     gap: Space.xxs,
     minWidth: 64,
   },
+  /** A phone's row holds all four, each an equal share. */
+  metricsPhone: { width: '100%', flexWrap: 'nowrap', gap: 0 },
+  metricEven: { flex: 1, minWidth: 0, paddingHorizontal: Space.xxs },
   metricRule: { borderLeftWidth: 1, borderLeftColor: Maple.blueLine },
   tabStrip: {
     flexDirection: 'row',
