@@ -77,23 +77,23 @@ READ08,"Save offline, reopen, delete, expire",BLOCKED,offline learning is switch
 READ09,Interrupted download,BLOCKED,offline learning is switched off until Edwin opens it,NOT RUN,,NOT RUN,
 READ10,Two devices edit a note,PASS,"31 Dec, summary.md: a note changed on two devices was overwritten unseen, fixed",NOT RUN,,NOT RUN,
 READ11,The file itself,PASS,"25 or 30 Dec, handoffs.csv",N/A,"the server decides it, the same for every device",N/A,"the server decides it, the same for every device"
-PUB01,"Upload with title, subject, level",PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
+PUB01,"Upload with title, subject, level",PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,a worksheet and class notes uploaded with their title; the subject and level are shown
 PUB02,"Wrong type, empty, too big, same name",PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-PUB03,Preview,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-PUB04,Send for moderation,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-PUB05,Reject with a reason,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-PUB06,Approve,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-PUB07,Share with a class,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-PUB08,Replace the file,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-PUB09,Withdraw,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
+PUB03,Preview,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"the file opens, in the phone browser"
+PUB04,Send for moderation,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"an item refused without its topic and outcomes, then sent for review. The page jumped away from the message, fixed"
+PUB05,Reject with a reason,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,"changes asked for without a note is refused; with one, the author was told what to change"
+PUB06,Approve,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,approval waits for all nine checks; then the learner had the item and its author was told
+PUB07,Share with a class,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,a worksheet given to a class with its date; an impossible date refused; the learner had it at once
+PUB08,Replace the file,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,a corrected file added with its reason; both versions are kept and open
+PUB09,Withdraw,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,a file the class had been given was moved to Trash and left the learner at once; another was put back whole
 PUB10,A tutor with no school publishes,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-VID01,"List, filter, counts",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+VID01,"List, filter, counts",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"two finished lessons listed, with the same count in the progress card"
 VID02,"Play, seek, speed, captions, transcript",BLOCKED,"play, seek, speed and transcript work; Maple stores no captions for a real recording",NOT RUN,,NOT RUN,
 VID03,Resume and complete,PASS,"31 Dec, retest.md, after a fix",PASS,"the place was kept in every way of leaving, and on another device",PASS,"the place was kept in every way of leaving, and on another device"
 VID04,Shorts,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-VID05,Schedule a class,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-VID06,Move it,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-VID07,Cancel it,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
+VID05,Schedule a class,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,a teacher scheduled a class of 45 minutes; all eight learners were told. A past time and a missing meeting link are refused
+VID06,Move it,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,moved it from 10:00 AM to 2:00 PM with a reason; the calendar and the learners notices say so
+VID07,Cancel it,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,"cancelled it with a reason; eight learners and the two linked parents were told, and it left the calendar"
 VID08,"Join, drop, join again",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 VID09,End it,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 VID10,Publish the recording,PASS,"31 Dec, retest.md, after a fix",PASS,the recording opened from Recorded Live Lessons,PASS,the recording opened from Recorded Live Lessons
@@ -102,7 +102,7 @@ VID12,Join another school's class,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT
 PP01,"Board, level, subject and year",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,board and filters narrow the list of papers
 PP02,"Order, figures, maths and instructions",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PP03,"Timer, expiry",PASS,"25 or 30 Dec, handoffs.csv",PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered",PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
-PP04,"Flag, skip, move between questions",PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
+PP04,"Flag, skip, move between questions",PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,"flagged question 1, answered and checked it, then moved on and back"
 PP05,Reload and lost connection,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
 PP06,"Submit, score, review",PASS,"25 or 30 Dec, handoffs.csv",PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered",PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
 PP07,Try again,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
@@ -151,26 +151,26 @@ FB07,Ask the teacher; book tutoring,PASS,"31 Dec, retest.md, after a fix",NOT RU
 FB08,The same on a phone,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 FB09,Another learner's feedback,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,another class's assignment and its feedback are refused in plain words
 SQ01,Create a squad,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,a squad made from the class
-SQ02,Invite a learner,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-SQ03,"Accept, decline",PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-SQ04,Discover and join,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-SQ05,Leave,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-SQ06,Remove a member,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-SQ07,Hand the lead to another,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+SQ02,Invite a learner,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,"a teacher invited two learners with the purpose, what to do instead and a day to answer by"
+SQ03,"Accept, decline",PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,one joined and was in the squad at once; the other said no and was told how to join later
+SQ04,Discover and join,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,"found squads grouped by subject, asked to join one, and was in it once the teacher added them; a full squad has no Ask button"
+SQ05,Leave,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,left the squad after the page said what changes; the members list and the way back are right
+SQ06,Remove a member,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"the teacher removed a member, who left the list at once"
+SQ07,Hand the lead to another,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,the teacher made another learner the coordinator; it was kept
 SQ08,"Write in the chat, react, report",PASS,"25 or 30 Dec, handoffs.csv",PASS,wrote in the squad chat; kept,PASS,wrote in the squad chat; kept
 SQ09,Moderate,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"the moderation queue opens, empty, with its resolved cases"
-SQ10,Resources and unread counts,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-SQ11,Plan and hold a session,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
+SQ10,Resources and unread counts,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,the teacher gave the squad a book from the class library; it moved to what the squad studies from
+SQ11,Plan and hold a session,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,"planned a session with its question, and closed an earlier one with a summary; each changed the list of planned sessions"
 SQ12,Individual marks,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 SQ13,Open a squad of another class,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,a squad that is not theirs is not found
 PJ01,Create a project with milestones and teams,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PJ02,"Plan, milestone, evidence",PASS,"25 or 30 Dec, handoffs.csv",PASS,milestones handed in,PASS,milestones handed in
 PJ03,A teammate saves at the same time,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PJ04,"Final report, defence",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-PJ05,"Review, return, mark",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+PJ05,"Review, return, mark",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"a step sent back with a note and one accepted; the report returned, handed in again and assessed; no level chosen is refused by name; the team left the queue"
 PJ06,Verify a practical,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PJ07,The board,PASS,"25 or 30 Dec, handoffs.csv",PASS,the board lists the projects and opens each at its top,PASS,"the board counts 2 in progress, 1 upcoming and lists them"
-PJ08,Portfolio,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+PJ08,Portfolio,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"23 pieces of work: 4 activities, 2 projects, 3 exercises, 14 assignments"
 PJ09,Showcase: approve and withdraw,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 PR01,Topic and subject figures,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,after a fix: the study figures match the records
 PR02,Set and change goals and schedule,PASS,"31 Dec, retest.md, after a fix",PASS,the learning plan changed and kept,NOT RUN,
@@ -193,15 +193,15 @@ PT08,A parent whose link ended,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RU
 PT09,Another family's child by address,PASS,"25 or 30 Dec, handoffs.csv",N/A,"the server decides it, the same for every device",N/A,"the server decides it, the same for every device"
 PT10,Notices and permissions,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
 PT11,A private counselling note,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-SR01,"Lessons, clashes, cover",PASS,"31 Dec, retest.md, after a fix",PASS,"a lesson that collides was refused, another was added",NOT RUN,
+SR01,"Lessons, clashes, cover",PASS,"31 Dec, retest.md, after a fix",PASS,"a lesson that collides was refused, another was added",PASS,"a lesson added; the same hour again is refused, naming the lesson in the way"
 SR02,Take and correct a register,PASS,"25 or 30 Dec, handoffs.csv",PASS,a register corrected with a reason,PASS,a register corrected with a reason
-SR03,The day's figures,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-SR04,Enter term marks,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-SR05,Moderation and two sign-offs,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-SR06,Publish and download,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
+SR03,The day's figures,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"a learner checked in by hand, late; the day shows it at once. The form opened out of sight, fixed"
+SR04,Enter term marks,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,a mark over 100 is refused and a real one kept; a late mark reopens the approvals
+SR05,Moderation and two sign-offs,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,moderation waits for every mark; one person cannot give both approvals
+SR06,Publish and download,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,two cards published after a warning about missing records; the card and its PDF are right
 SR07,Verify a card,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,"genuine, replaced with its date, and unknown each say so"
 SR08,Close the term,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
-SR09,Promote and transfer,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
+SR09,Promote and transfer,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,"a learner transferred with a letter, refused without a reason; their place at the school and its classes ended. Promotion not tried"
 SR10,After leaving,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 EX01,Home and requirements,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 EX02,"Centres, filters",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
@@ -222,6 +222,6 @@ ADJ04,Apply to a school,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 ADJ05,Network feed,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 ADJ06,"Sandbox pay, cancel, expire, restore",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 ADJ07,Book tutoring in the sandbox,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-ADJ08,Each notice,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+ADJ08,Each notice,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"a changed mark, assessed work, a squad session, returned work and new work each open their own page; the head teacher's scheme notice too"
 ADJ09,Help and report a concern,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 ADJ10,Another school's records,PASS,"25 or 30 Dec, handoffs.csv",N/A,"the server decides it, the same for every device",N/A,"the server decides it, the same for every device"

@@ -1,4 +1,5 @@
 id,platform,status,seen
+ADJ08,android,PASS,"a changed mark, assessed work, a squad session, returned work and new work each open their own page; the head teacher's scheme notice too"
 AE03,iphone,PASS,"photos and files chosen, listed, opened and removed"
 AE05,iphone,PASS,"six pages kept, the seventh refused"
 AE06,iphone,PASS,camera refused: it says so and offers Photos and Files
@@ -22,12 +23,15 @@ LIB05,android,PASS,"a search with no match says so, and clearing it brings the b
 LIB10,android,PASS,forwards to the library
 PJ02,android,PASS,milestones handed in
 PJ02,iphone,PASS,milestones handed in
+PJ05,android,PASS,"a step sent back with a note and one accepted; the report returned, handed in again and assessed; no level chosen is refused by name; the team left the queue"
 PJ07,android,PASS,"the board counts 2 in progress, 1 upcoming and lists them"
 PJ07,iphone,PASS,the board lists the projects and opens each at its top
+PJ08,android,PASS,"23 pieces of work: 4 activities, 2 projects, 3 exercises, 14 assignments"
 PLN-told,android,PASS,the head teacher opened the waiting scheme from the notice and approved it; the teacher was told
 PP01,android,PASS,board and filters narrow the list of papers
 PP03,android,PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
 PP03,iphone,PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
+PP04,android,PASS,"flagged question 1, answered and checked it, then moved on and back"
 PP06,android,PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
 PP06,iphone,PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
 PR01,android,PASS,after a fix: the study figures match the records
@@ -38,6 +42,14 @@ PT02,iphone,PASS,"the week's marks are the ones the teacher gave, the changed on
 PT03,android,PASS,"the parent wrote to the teacher, who answered; both are kept"
 PT05,iphone,PASS,an absence excused; kept
 PT06,android,PASS,"the figures equal the parent's Skill Tree; the scores started past the edge of the screen, fixed"
+PUB01,android,PASS,a worksheet and class notes uploaded with their title; the subject and level are shown
+PUB03,android,PASS,"the file opens, in the phone browser"
+PUB04,android,PASS,"an item refused without its topic and outcomes, then sent for review. The page jumped away from the message, fixed"
+PUB05,android,PASS,"changes asked for without a note is refused; with one, the author was told what to change"
+PUB06,android,PASS,approval waits for all nine checks; then the learner had the item and its author was told
+PUB07,android,PASS,a worksheet given to a class with its date; an impossible date refused; the learner had it at once
+PUB08,android,PASS,a corrected file added with its reason; both versions are kept and open
+PUB09,android,PASS,a file the class had been given was moved to Trash and left the learner at once; another was put back whole
 READ01,iphone,PASS,a book opened and its pages turned
 READ02,android,PASS,searching the book finds page 5 and opens it
 READ04,iphone,PASS,a note kept
@@ -58,21 +70,39 @@ SM11,android,PASS,another teacher's assignment: not found
 SM12,android,PASS,an activity marked by levels
 SM12,iphone,PASS,an activity marked by levels
 SQ01,android,PASS,a squad made from the class
+SQ02,android,PASS,"a teacher invited two learners with the purpose, what to do instead and a day to answer by"
+SQ03,android,PASS,one joined and was in the squad at once; the other said no and was told how to join later
+SQ04,android,PASS,"found squads grouped by subject, asked to join one, and was in it once the teacher added them; a full squad has no Ask button"
+SQ05,android,PASS,left the squad after the page said what changes; the members list and the way back are right
+SQ06,android,PASS,"the teacher removed a member, who left the list at once"
+SQ07,android,PASS,the teacher made another learner the coordinator; it was kept
 SQ08,android,PASS,wrote in the squad chat; kept
 SQ08,iphone,PASS,wrote in the squad chat; kept
 SQ09,android,PASS,"the moderation queue opens, empty, with its resolved cases"
+SQ10,android,PASS,the teacher gave the squad a book from the class library; it moved to what the squad studies from
+SQ11,android,PASS,"planned a session with its question, and closed an earlier one with a summary; each changed the list of planned sessions"
 SQ13,android,PASS,a squad that is not theirs is not found
+SR01,android,PASS,"a lesson added; the same hour again is refused, naming the lesson in the way"
 SR01,iphone,PASS,"a lesson that collides was refused, another was added"
 SR02,android,PASS,a register corrected with a reason
 SR02,iphone,PASS,a register corrected with a reason
+SR03,android,PASS,"a learner checked in by hand, late; the day shows it at once. The form opened out of sight, fixed"
+SR04,android,PASS,a mark over 100 is refused and a real one kept; a late mark reopens the approvals
+SR05,android,PASS,moderation waits for every mark; one person cannot give both approvals
+SR06,android,PASS,two cards published after a warning about missing records; the card and its PDF are right
 SR07,android,PASS,"genuine, replaced with its date, and unknown each say so"
+SR09,android,PASS,"a learner transferred with a letter, refused without a reason; their place at the school and its classes ended. Promotion not tried"
 SUBJ01,android,PASS,"two subjects, as enrolled; the lessons attended figure was wrong and is fixed"
 SUBJ01,iphone,PASS,"two subjects, as enrolled; the lessons attended figure was wrong and is fixed"
 SUBJ02,android,PASS,"resources, exercises, topics and projects each open"
 SUBJ04,android,PASS,the first lesson names the next one and has no previous
 SUBJ05,android,PASS,"""That subject isn't one of yours"", with a way back"
 SUBJ05,iphone,PASS,"""That subject isn't one of yours"", with a way back"
+VID01,android,PASS,"two finished lessons listed, with the same count in the progress card"
 VID03,android,PASS,"the place was kept in every way of leaving, and on another device"
 VID03,iphone,PASS,"the place was kept in every way of leaving, and on another device"
+VID05,android,PASS,a teacher scheduled a class of 45 minutes; all eight learners were told. A past time and a missing meeting link are refused
+VID06,android,PASS,moved it from 10:00 AM to 2:00 PM with a reason; the calendar and the learners notices say so
+VID07,android,PASS,"cancelled it with a reason; eight learners and the two linked parents were told, and it left the calendar"
 VID10,android,PASS,the recording opened from Recorded Live Lessons
 VID10,iphone,PASS,the recording opened from Recorded Live Lessons
