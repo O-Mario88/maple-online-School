@@ -34,7 +34,7 @@ const (
 	maxEffort    = 600
 	maxTextField = 2000
 	noteKind     = "study"
-	learnerLink  = "/learn/plan"
+	learnerLink  = "/learn/plan?tab=recs"
 	parentSeen   = "seen"
 	parentTried  = "tried"
 )

@@ -39,8 +39,8 @@ interface Props {
 }
 
 const WORDS = {
-  support: { title: 'Set support', who: (n: number) => `The ${n} who need it` },
-  challenge: { title: 'Set a challenge', who: (n: number) => `The ${n} who are ready` },
+  support: { title: 'Set support', who: (n: number) => (n === 1 ? 'The one who needs it' : `The ${n} who need it`) },
+  challenge: { title: 'Set a challenge', who: (n: number) => (n === 1 ? 'The one who is ready' : `The ${n} who are ready`) },
 } as const;
 
 function LeftOutList({ rows }: { rows: readonly LeftOut[] }) {
