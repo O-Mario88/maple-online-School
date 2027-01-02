@@ -1,8 +1,8 @@
 /** What classmates said about the work being marked. The teacher reads it first and can hold any of it back. */
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Badge, Button, Type } from '@/components/ui';
-import { Maple, Radii, Space } from '@/constants/maple';
+import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { peerAnswerLabel } from '@/features/learner/review/review-live';
 import { countOf } from '@/lib/plural';
 
@@ -24,12 +24,22 @@ function standing(r: PeerReviewed['reviews'][number], name: string, marked: bool
   return marked && r.decision === '' ? { label: 'Came after the mark: share it?', tone: 'warning' } : { label: 'Goes with the mark', tone: 'neutral' };
 }
 
+/** What the review says under its label, both read as one. */
+function Said({ label, words }: { label: string; words: string }) {
+  return (
+    <Text style={[TypeScale.body, styles.said]}>
+      <Text style={styles.says}>{`${label}: `}</Text>
+      {words}
+    </Text>
+  );
+}
+
 export function PeerReviewsCard({ reviewed, name, marked, onDecide, busy = false }: PeerReviewsCardProps) {
   const first = name.split(' ')[0];
   return (
     <View style={styles.card}>
       <Type role="label">Peer Review</Type>
-      <Type role="meta">{`${first} has reviewed ${countOf(reviewed.given, 'classmate')}.${reviewed.reviews.length === 0 ? ' Nobody has reviewed this work yet.' : ''}`}</Type>
+      <Type role="meta">{`${reviewed.given === 0 ? `${first} hasn’t reviewed a classmate yet.` : `${first} has reviewed ${countOf(reviewed.given, 'classmate')}.`}${reviewed.reviews.length === 0 ? ' Nobody has reviewed this work yet.' : ''}`}</Type>
       {reviewed.reviews.map((r) => {
         const at = standing(r, first, marked);
         return (
@@ -38,8 +48,8 @@ export function PeerReviewsCard({ reviewed, name, marked, onDecide, busy = false
               <Type role="label">{r.reviewer}</Type>
               <Badge label={at.label} tone={at.tone} />
             </View>
-            <Type role="body">{`What works well: ${r.strengths}`}</Type>
-            <Type role="body">{`What to improve: ${r.improve}`}</Type>
+            <Said label="What works well" words={r.strengths} />
+            <Said label="What to improve" words={r.improve} />
             {r.criteria.length > 0 ? <Type role="meta">{r.criteria.map((c) => `${c.name}: ${peerAnswerLabel(c.answer)}`).join(' · ')}</Type> : null}
             {onDecide ? (
               <View style={styles.row}>
@@ -57,5 +67,7 @@ export function PeerReviewsCard({ reviewed, name, marked, onDecide, busy = false
 const styles = StyleSheet.create({
   card: { gap: Space.sm, padding: Space.md, borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border },
   review: { gap: Space.xs, paddingTop: Space.sm, borderTopWidth: 1, borderTopColor: Maple.border },
+  said: { color: Maple.body },
+  says: { ...TypeScale.label, color: Maple.navy },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
 });

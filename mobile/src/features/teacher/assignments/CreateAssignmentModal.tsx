@@ -931,7 +931,7 @@ function CreateAssignmentDialogBody({
                   label="Peer Review"
                   value={peerReview}
                   onChange={setPeerReview}
-                  note={peerReview ? 'Once the work is due, each learner reads two classmates’ typed work without names and says what is good and what to improve. You read every review, and none is a mark.' : null}
+                  note={peerReview ? 'Once the work is due, each learner comments on two classmates’ typed work without names. You read every comment, and none is a mark.' : null}
                 />
                 <CompactToggle
                   label="Originality Check"

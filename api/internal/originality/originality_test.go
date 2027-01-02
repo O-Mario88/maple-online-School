@@ -60,10 +60,25 @@ func TestAWholeClassIsComparedQuickly(t *testing.T) {
 	}
 	began := time.Now()
 	got := Compare(works, task)
-	if took := time.Since(began); took > 5*time.Second {
+	if took := time.Since(began); took > 20*time.Second { // two seconds on a quiet machine
 		t.Errorf("took %s", took)
 	}
 	if m := got[1].Matches; len(m) != maxMatches || m[0].Percent != 100 || len([]rune(m[0].Passages[0])) > maxPassage+1 {
 		t.Errorf("%d matches", len(m))
+	}
+}
+
+// Words the task gave are left out of the count as well as the total, so the share is never more than it is.
+func TestTheShareLeavesOutTheTasksWordsOnBothSides(t *testing.T) {
+	given := "The square is ten metres by ten metres wide."
+	shared := "I tried five by fifteen and then eight by twelve, and each time the area grew as the two sides came closer together"
+	works := []Work{
+		{ID: 1, Name: "Liam", Text: shared + " ten metres by ten metres so that settles the whole question for me"},
+		{ID: 2, Name: "Sarah", Text: shared + " ten metres by ten metres which holds more than anything else I drew today"},
+	}
+	// Liam typed 23 words of Sarah's, 5 of the task's and 8 of nobody's.
+	got := Compare(works, given)[1].Matches
+	if len(got) != 1 || got[0].Percent != 74 {
+		t.Fatalf("23 of Liam's own 31 words are shared, got %+v", got)
 	}
 }

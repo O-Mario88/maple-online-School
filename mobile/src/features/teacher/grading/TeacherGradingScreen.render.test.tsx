@@ -94,6 +94,7 @@ it('lets the teacher hold a classmate’s review back, and share one that came a
   expect(onDecideReview).toHaveBeenCalledWith(4, 'held');
   await screen.unmount();
   await draw(undefined, { ...page, submissions: [{ ...liam, status: 'graded', score: 70, peer: { given: 0, reviews: [review] } }] }, { onDecideReview });
+  expect(screen.getByText('Amina hasn’t reviewed a classmate yet.')).toBeTruthy();
   await fireEvent.press(screen.getByText('Share with Amina'));
   expect(onDecideReview).toHaveBeenLastCalledWith(4, 'shared');
 });

@@ -6,7 +6,7 @@ import { Icon } from '@/components/icon';
 import { Maple, Space } from '@/constants/maple';
 import { card } from '@/features/learner/work/work-style';
 import { WorkButton } from '@/features/learner/work/WorkButton';
-import { designWhen } from '@/lib/format/dates';
+import { whenText } from '@/features/learner/work/workspace';
 
 import { type ReviewPageData, usePeerReview } from './review-live';
 
@@ -16,7 +16,7 @@ export function reviewWords(page: Pick<ReviewPageData, 'wait' | 'given' | 'wante
     case 'hand_in':
       return { text: 'Once this is due, two classmates read your typed work and you read theirs. No names are shown.', open: false };
     case 'due':
-      return { text: `You can read classmates’ work from ${page.opens_at ? designWhen(page.opens_at) : 'the due time'}. No names are shown.`, open: false };
+      return { text: `Your work is in. Classmates’ work opens ${page.opens_at ? whenText(page.opens_at) : 'once it is due'}. No names are shown.`, open: false };
     case 'nobody':
       return { text: 'There is no classmate’s typed work to read yet.', open: false };
     case 'finished':

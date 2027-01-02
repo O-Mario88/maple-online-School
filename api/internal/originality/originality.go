@@ -55,6 +55,7 @@ type piece struct {
 	Work
 	words []word
 	runs  []string // the run starting at each word, "" where it is the task's own wording
+	given []bool   // whether each word is part of the task's own wording
 	own   int      // words that aren't the task's
 }
 
@@ -93,17 +94,17 @@ func Compare(works []Work, given string) map[int64]Result {
 func read(w Work, task map[string]bool) piece {
 	p := piece{Work: w, words: wordsOf(w.Text)}
 	p.runs = runsOf(w.Text, p.words)
-	theirs := make([]bool, len(p.words))
+	p.given = make([]bool, len(p.words))
 	for i, r := range p.runs {
 		if task[r] {
 			p.runs[i] = ""
 			for w := i; w < i+run; w++ {
-				theirs[w] = true
+				p.given[w] = true
 			}
 		}
 	}
-	for _, t := range theirs {
-		if !t {
+	for _, g := range p.given {
+		if !g {
 			p.own++
 		}
 	}
@@ -137,12 +138,12 @@ func (p piece) matches(at int, all []piece, holders map[string][]int) []Match {
 			continue
 		}
 		n := 0
-		for _, s := range same {
-			if s {
+		for w, s := range same {
+			if s && !p.given[w] {
 				n++
 			}
 		}
-		percent := min(100, int(math.Round(100*float64(n)/float64(p.own))))
+		percent := int(math.Round(100 * float64(n) / float64(p.own)))
 		if n >= minShared && percent >= minPercent {
 			out = append(out, Match{SubmissionID: all[other].ID, StudentName: all[other].Name, Percent: percent, Passages: p.passages(same)})
 		}

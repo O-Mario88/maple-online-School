@@ -826,8 +826,6 @@ export function TeacherSpeedGraderBoard({
                       </View>
 
                       {attempt ? <AttemptsCard attempts={currentSub.attempts} open={attempt} onOpen={(number) => setPicked({ work: currentSub.id, attempt: number })} /> : null}
-                      {currentSub.peer ? <PeerReviewsCard reviewed={currentSub.peer} name={currentSub.studentName} marked={currentSub.status === 'graded'} onDecide={onDecideReview} busy={deciding} /> : null}
-                      {currentSub.shared ? <SharedWording found={currentSub.shared} onOpen={setSelectedId} /> : null}
 
                       {vm.activeAssignment.instructions ? (
                         <View style={styles.promptBox}>
@@ -895,6 +893,8 @@ export function TeacherSpeedGraderBoard({
                         </View>
                       )}
                       {earlier ? null : <EarlierAnswers answers={earlierAnswers(currentSub)} name={currentSub.studentName} title={vm.activeAssignment.title} />}
+                      {currentSub.peer ? <PeerReviewsCard reviewed={currentSub.peer} name={currentSub.studentName} marked={currentSub.status === 'graded'} onDecide={onDecideReview} busy={deciding} /> : null}
+                      {currentSub.shared ? <SharedWording found={currentSub.shared} onOpen={setSelectedId} /> : null}
                     </View>
 
                     <View style={styles.paperFooter}>

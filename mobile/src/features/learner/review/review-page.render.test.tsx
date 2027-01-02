@@ -40,9 +40,22 @@ it('sends an answer for each criterion with both comments', async () => {
   expect(actions.give).toHaveBeenCalledWith(9, { strengths: 'Your reason is clear.', improve: 'Say how you know.', criteria: { c1: 'partly' } });
 });
 
+it('takes away what was wrong with the last try once the learner writes again', async () => {
+  await show(page({ work }), { error: 'Write a little more about what to improve.' });
+  expect(screen.getByText('Write a little more about what to improve.')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('What to improve'), 'Say how you know.');
+  expect(screen.queryByText('Write a little more about what to improve.')).toBeNull();
+});
+
+it('does not repeat the warning before the second piece of work', async () => {
+  await show(page({ given: 1 }));
+  expect(screen.queryByText(/you can’t hand your own work in again/)).toBeNull();
+  expect(screen.getByRole('button', { name: 'Open the next one' })).toBeTruthy();
+});
+
 it('says why there is nothing to read, and offers it only when there is', () => {
   expect(reviewWords(page({ wait: 'hand_in' })).open).toBe(false);
-  expect(reviewWords(page({ wait: 'due' })).text).toMatch(/^You can read classmates’ work from /);
+  expect(reviewWords(page({ wait: 'due' })).text).toMatch(/^Your work is in\. Classmates’ work opens /);
   expect(reviewWords(page({ wait: 'finished', given: 2 })).open).toBe(false);
   expect(reviewWords(page({ given: 1 }))).toEqual({ text: '1 of 2 reviewed. One more to read.', open: true });
 });

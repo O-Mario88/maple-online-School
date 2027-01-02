@@ -59,6 +59,16 @@ function ReviewForm({ id, criteria, actions }: { id: number; criteria: ReviewPag
   const [said, setSaid] = useState<Readonly<Record<string, PeerAnswer>>>({});
   const [strengths, setStrengths] = useState('');
   const [improve, setImprove] = useState('');
+  // What was wrong with the last try goes once they write again.
+  const [changed, setChanged] = useState(false);
+  const write = (set: (words: string) => void) => (words: string) => {
+    set(words);
+    setChanged(true);
+  };
+  const send = () => {
+    setChanged(false);
+    actions.give(id, { strengths, improve, criteria: said });
+  };
   return (
     <View style={card.card}>
       <Text style={card.title} accessibilityRole="header">
@@ -81,10 +91,10 @@ function ReviewForm({ id, criteria, actions }: { id: number; criteria: ReviewPag
           </View>
         </View>
       ))}
-      <TextBox label="What works well" tall maxLength={MAX_WORDS} value={strengths} onChangeText={setStrengths} placeholder="Name one thing they did well and where you saw it" />
-      <TextBox label="What to improve" tall maxLength={MAX_WORDS} value={improve} onChangeText={setImprove} placeholder="Name one thing that would make it better" />
-      <ErrorText message={actions.error} />
-      <WorkButton label="Send review" busy={actions.busy} onPress={() => actions.give(id, { strengths, improve, criteria: said })} />
+      <TextBox label="What works well" tall maxLength={MAX_WORDS} value={strengths} onChangeText={write(setStrengths)} placeholder="Name one thing they did well and where you saw it" />
+      <TextBox label="What to improve" tall maxLength={MAX_WORDS} value={improve} onChangeText={write(setImprove)} placeholder="Name one thing that would make it better" />
+      <ErrorText message={changed ? null : actions.error} />
+      <WorkButton label="Send review" busy={actions.busy} onPress={send} />
       <Text style={card.quiet}>Your classmate doesn’t see your name. Your teacher does, and reads every review. You can’t change it once it is sent.</Text>
     </View>
   );
@@ -128,7 +138,7 @@ export function ReviewPage({ page, assignment, actions }: { page: ReviewPageData
       ) : (
         <View style={[card.card, styles.wait]} accessibilityLiveRegion="polite">
           <Text style={styles.sub}>{text}</Text>
-          {open ? <Text style={card.text}>Once you open it, you can’t hand your own work in again unless your teacher returns it.</Text> : null}
+          {open && page.given === 0 ? <Text style={card.text}>Once you open it, you can’t hand your own work in again unless your teacher returns it.</Text> : null}
           <ErrorText message={actions.error} />
           {open ? (
             <WorkButton label={page.given > 0 ? 'Open the next one' : 'Open a classmate’s work'} busy={actions.busy} onPress={actions.open} />
