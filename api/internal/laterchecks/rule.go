@@ -100,7 +100,8 @@ func (s Schedule) Standings(work []Work) []Standing {
 				order = append(order, w.Topic)
 			}
 		case at.Missed != 0:
-			if w.Good && w.On > at.Missed {
+			// On the same day, only questions they hadn't met before: the answers to the others have just been seen.
+			if w.Good && (w.On > at.Missed || w.First) {
 				*at = *s.start(w)
 			}
 		case at.Due == 0 || w.On < at.Due:

@@ -51,6 +51,7 @@ func TestWhatALearnersWorkSaysOfATopic(t *testing.T) {
 		"shown again, on a try seen before":        {[]Work{good(10), again(12)}, &Standing{Topic: 1, Shown: 10, Last: 12, Due: 17}},
 		"slipped":                                  {[]Work{good(10), poor(13)}, &Standing{Topic: 1, Shown: 10, Last: 10, Missed: 13}},
 		"the answers just seen don't mend it":      {[]Work{good(10), poor(13), again(13)}, &Standing{Topic: 1, Shown: 10, Last: 10, Missed: 13}},
+		"other questions the same day do":          {[]Work{good(10), poor(13), good(13)}, &Standing{Topic: 1, Shown: 13, Last: 13, Due: 15}},
 		"shown again after a slip, it starts over": {[]Work{good(10), poor(13), again(15)}, &Standing{Topic: 1, Shown: 15, Last: 15, Due: 17}},
 		"kept to the end":                          {[]Work{good(10), again(12), again(17), again(31), again(55)}, &Standing{Topic: 1, Shown: 10, Last: 55}},
 	} {

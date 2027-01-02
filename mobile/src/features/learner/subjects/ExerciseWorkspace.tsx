@@ -16,7 +16,7 @@ import { Badge, Banner, Button, ErrorText, Loading, Type } from '@/components/ui
 import { useKeptText } from '@/lib/work/kept-words';
 
 import { st } from './ActivityWorkspace';
-import { ATTEMPT_STATUS, DIFFICULTY, draftsFrom, type ExercisePractice, FIRST_TRY_NOTE, followUps, missingLine, toAnswers } from './exercise';
+import { ATTEMPT_STATUS, DIFFICULTY, draftsFrom, type ExercisePractice, firstTryNote, followUps, missingLine, toAnswers } from './exercise';
 import { AnswerQuestion, MarkedQuestion } from './ExerciseQuestions';
 import { Heading, ResourceRow, RowList } from './SubjectParts';
 import { useExerciseTries, useLearnerExercise, useProgress, useSubjectTopic } from './subjects-api';
@@ -53,13 +53,13 @@ export function ExerciseWorkspace({ subjectKey, exercise, inTopic = false }: Exe
   return (
     <View style={st.stack}>
       <Heading icon="edit" title={view.data.exercise.title} action={back} />
-      <About practice={view.data} />
+      <About subjectKey={subjectKey} practice={view.data} />
       <Practice key={`${view.data.exercise.id} ${afresh}`} subjectKey={subjectKey} practice={view.data} inTopic={inTopic} afresh={afresh && view.data.exercise.status === 'published'} />
     </View>
   );
 }
 
-function About({ practice }: { practice: ExercisePractice }) {
+function About({ subjectKey, practice }: { subjectKey: string; practice: ExercisePractice }) {
   const e = practice.exercise;
   const tries = practice.attempts === 0 ? 'Not tried yet' : `${practice.attempts} ${practice.attempts === 1 ? 'try' : 'tries'}${practice.best === null ? '' : `, best ${practice.best}%`}`;
   return (
@@ -72,7 +72,7 @@ function About({ practice }: { practice: ExercisePractice }) {
       <Type role="label">{e.topic_name}</Type>
       {e.outcome ? <Type role="bodySecondary">{`Practises: ${e.outcome}`}</Type> : null}
       {e.instructions ? <Type role="bodySecondary">{e.instructions}</Type> : null}
-      <Type role="meta">{FIRST_TRY_NOTE}</Type>
+      <Type role="meta">{firstTryNote(subjectKey)}</Type>
     </View>
   );
 }

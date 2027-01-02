@@ -30,6 +30,11 @@ test('an exercise says its first try can count, and never that it counts for not
   expect(screen.queryByText(/never counts/)).toBeNull();
 });
 
+test('a learner studying alone is not told of a teacher they do not have', async () => {
+  await render(<ExerciseWorkspace subjectKey="subject-2" exercise={2} />);
+  expect(screen.getByText(/first try can count in your Skill Tree\. After that/)).toBeTruthy();
+});
+
 test('checking the work and trying again each start at the top of what opens', async () => {
   const marked = { id: 11, score: 1, max_score: 1, percent: 100, status: 'secure', answers: { 6: { choice: 1 } }, self_checks: {}, results: [{ question: 6, correct: true, marks: 1 }], thoughts: [] };
   const view = await render(<ExerciseWorkspace subjectKey="class-112" exercise={2} />);

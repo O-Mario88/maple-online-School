@@ -36,8 +36,14 @@ export function draftsFrom(written: string): Drafts {
   }
 }
 
-/** What a try counts for (api/internal/mastery/snapshot.go): the first shows what they know; after it they have seen the answers. */
-export const FIRST_TRY_NOTE = 'Your first try can count in your Skill Tree, and your teacher sees it. After that it is practice, so try it as often as you like.';
+/**
+ * What a try counts for (api/internal/mastery/snapshot.go): the first shows what they know; after it they have seen the
+ * answers. A subject studied alone is keyed subject-ID and has no teacher to see it.
+ */
+export function firstTryNote(subjectKey: string): string {
+  const seen = subjectKey.startsWith('class-') ? ', and your teacher sees it' : '';
+  return `Your first try can count in your Skill Tree${seen}. After that it is practice, so try it as often as you like.`;
+}
 
 export const DIFFICULTY: Readonly<Record<Difficulty, string>> = { foundation: 'Foundation', standard: 'Standard', advanced: 'Advanced' };
 
