@@ -34,6 +34,7 @@ const (
 	pathOutcomes = "/api/v1/teacher/outcomes/"
 	pathTopic    = pathOutcomes + "{topic}/"
 	pathSupport  = "/api/v1/teacher/support/"
+	pathHelps    = "/api/v1/teacher/what-helps/"
 
 	maxClasses = 40
 )
@@ -108,6 +109,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathOutcomes, h.outcomes)
 		r.Get(pathTopic, h.topic)
 		r.Get(pathSupport, h.support)
+		r.Get(pathHelps, h.helps)
 	})
 }
 

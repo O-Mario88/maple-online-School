@@ -1,4 +1,4 @@
-/** The results tabs' reads and writes: GET teacher/results/, GET teacher/outcomes/, GET teacher/support/, GET teacher/study-options/, POST teacher/study-recommendations/. */
+/** The results tabs' reads and writes: GET teacher/results/, GET teacher/outcomes/, GET teacher/support/, GET teacher/what-helps/, GET teacher/study-options/, POST teacher/study-recommendations/. */
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 
@@ -7,6 +7,7 @@ import type { components } from '@/lib/api/schema';
 import { useFreshInFront } from '@/lib/api/fresh-in-front';
 import { newIdempotencyKey } from '@/lib/api/use-submit';
 
+import type { Help } from './helps-data';
 import type { Topic, TopicDetail } from './outcomes-data';
 import type { Support } from './support-data';
 import type { Results, StudyOption, StudyOptions, Target, Purpose, WorkResult } from './results-data';
@@ -73,6 +74,19 @@ export function useSupport(classes: readonly number[], term: string, asked: bool
     useQuery({
       queryKey: [...KEY, 'support', classes.join(','), term],
       queryFn: async (): Promise<readonly Support[]> => take(await api.GET('/api/v1/teacher/support/', { params: { query: { ...among(classes), ...(term ? { term: Number(term) } : {}) } } }), 'Could not load what you have set.').support,
+      enabled: asked,
+      placeholderData: keepPreviousData,
+    }),
+  );
+}
+
+/** How marks stood before and after each kind of study. Topic 0 is every one. */
+export function useHelps(classes: readonly number[], term: string, topic: number, asked: boolean) {
+  return useFreshInFront(
+    useQuery({
+      queryKey: [...KEY, 'helps', classes.join(','), term, topic],
+      queryFn: async (): Promise<readonly Help[]> =>
+        take(await api.GET('/api/v1/teacher/what-helps/', { params: { query: { ...among(classes), ...(term ? { term: Number(term) } : {}), ...(topic ? { topic } : {}) } } }), 'Could not load the marks before and after study.').kinds,
       enabled: asked,
       placeholderData: keepPreviousData,
     }),

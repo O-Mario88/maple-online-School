@@ -10481,6 +10481,32 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/what-helps/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { in: query, name: classes, required: false, description: "The classes to read, by number and split by commas; every one of the teacher's here when left out.", schema: { type: string } }
+    get:
+      summary: How marks stood before and after each kind of study set for learners of the teacher's classes
+      description: >-
+        Only study a learner finished counts, and only where marked work on the same outcome came before and after it. It
+        says what came after a kind of study, not what caused it, and names no learner.
+      parameters:
+        - { in: query, name: term, required: false, description: "Only what was set in this term.", schema: { type: integer, format: int64 } }
+        - { in: query, name: topic, required: false, description: "Only what was set on this topic.", schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The kinds of study, those with the most learners first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [kinds]
+                properties:
+                  kinds: { type: array, items: { $ref: "#/components/schemas/StudyKindHelp" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/outcomes/:
     parameters:
       - { $ref: "#/components/parameters/TeacherWorkspace" }
@@ -40121,6 +40147,15 @@ components:
         days: { type: array, items: { type: integer }, description: "Days after the skill is first shown, the soonest first" }
         end_of_term: { type: boolean, description: Whether it also comes back two weeks before the term ends }
         can_change: { type: boolean }
+    StudyKindHelp:
+      type: object
+      required: [kind, learners, before, after, change]
+      properties:
+        kind: { type: string, enum: [practice, video, recording, activity, practical, textbook, notes, reading, past_paper, live_session, project, squad, other, assignment] }
+        learners: { type: integer, description: How many finished it and were marked before and after }
+        before: { type: integer, nullable: true, description: Their average before it; null for fewer than five learners }
+        after: { type: integer, nullable: true }
+        change: { type: integer, nullable: true }
     SupportLine:
       type: object
       required: [key, subject, topic, topic_id, outcome, outcome_id, purpose, class, squad, set_on, due_on, review_on, stage, finished, checked, improved, kept, next_on, studies, learners]

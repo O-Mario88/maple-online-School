@@ -8,6 +8,7 @@ export const STUDENTS_TABS = [
   { key: 'assessments', label: 'Assessments' },
   { key: 'outcomes', label: 'Outcomes' },
   { key: 'support', label: 'Support' },
+  { key: 'helps', label: 'What helps' },
 ] as const;
 
 export type StudentsTab = (typeof STUDENTS_TABS)[number]['key'];
@@ -34,12 +35,16 @@ export interface TopicsAt {
 /** What the Support tab shows: the same filters, over one list. */
 export type SupportAt = Pick<TopicsAt, 'filters' | 'onFilters'>;
 
+/** What the What helps tab shows: the same filters again. */
+export type HelpsAt = SupportAt;
+
 export interface StudentsAt {
   readonly tab: StudentsTab;
   readonly onTab: (tab: StudentsTab) => void;
   readonly results: ResultsAt;
   readonly topics: TopicsAt;
   readonly support: SupportAt;
+  readonly helps: HelpsAt;
 }
 
 type Params = Readonly<Record<string, string | string[] | undefined>>;
@@ -68,6 +73,7 @@ const SHUT = { work: undefined, on: undefined, listed: undefined };
 export function useStudentsTabs(): StudentsAt {
   const params = useLocalSearchParams();
   const filters = filtersIn(params);
+  const list: SupportAt = { filters, onFilters: (f) => router.setParams({ ...asParams(f), ...SHUT }) };
   const onBack = () => {
     if (one(params.listed) && router.canGoBack()) router.back();
     else router.setParams(SHUT);
@@ -91,6 +97,7 @@ export function useStudentsTabs(): StudentsAt {
       onOpen: (topic, alone) => (alone ? router.push(topicHref(topic, filters)) : router.setParams({ on: String(topic) })),
       onBack,
     },
-    support: { filters, onFilters: (f) => router.setParams({ ...asParams(f), ...SHUT }) },
+    support: list,
+    helps: list,
   };
 }

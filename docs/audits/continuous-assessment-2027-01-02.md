@@ -130,6 +130,10 @@ A tab row is a visible change, so it is drawn first.
    Maple marked at 80% or more; a later try can't be what first showed it. Work before a check's day says nothing.
    A topic with no exercise is left to its teacher. Learners with no school always follow Maple's days.
 5. Which resources help.
+   Built 2 January (`internal/classresults/helps.go`, GET teacher/what-helps/). A learner counts once for each kind of
+   study, only where they finished it before the later work and both pieces carry marks on the outcome. Work judged by a
+   level alone has no percentage and is left out. Fewer than five learners show no marks. The kinds marks rose after are
+   offered first when support is set; the rest stay on the list.
 6. The parent's "I have seen this" and the improvement afterwards.
 7. Linking exercises and library items to outcomes, with a person confirming each.
 8. The brief's 19 acceptance tests, on the web, iPhone and Android.

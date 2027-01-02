@@ -199,8 +199,9 @@ func (h *Handler) squads(ctx context.Context, classes []int64) ([]StudySquad, er
 }
 
 // options is what there is on the topic, Maple's picks first. A challenge leaves out the easiest exercises and begins
-// with an activity; support begins with something to watch, then practice. Only what the class's own rules open is
-// offered: a published item, Maple's, their school's or the teacher's.
+// with an activity; support begins with the kinds the classes' marks have risen after, then something to watch, then
+// practice. Only what the class's own rules open is offered: a published item, Maple's, their school's or the
+// teacher's.
 func (h *Handler) options(ctx context.Context, teacher int64, classes []int64, topic, outcome int64, purpose string) ([]StudyOption, error) {
 	rows, err := h.pool.Query(ctx, `
 		WITH schools AS (SELECT DISTINCT institution_id AS id FROM classes_class WHERE id = ANY($1)),
@@ -250,7 +251,15 @@ func (h *Handler) options(ctx context.Context, teacher int64, classes []int64, t
 	if err != nil {
 		return nil, fmt.Errorf("what there is to study on the topic: %w", err)
 	}
-	return suggest(out, purpose), nil
+	if purpose == forChallenge {
+		return suggest(out, purpose, nil), nil
+	}
+	kinds, err := h.afterStudy(ctx, classes, 0, nil)
+	if err != nil {
+		return nil, err
+	}
+	rise := rises(kinds)
+	return suggest(wentWell(out, rise), purpose, rise), nil
 }
 
 func minutesOf(o StudyOption, seconds int) int {
@@ -268,9 +277,10 @@ func minutesOf(o StudyOption, seconds int) int {
 	}
 }
 
-// suggest marks Maple's picks: for support, one thing to watch and one exercise, or one thing to read where there is
-// neither; for a challenge, the first of what there is.
-func suggest(options []StudyOption, purpose string) []StudyOption {
+// suggest marks Maple's picks: for support, one exercise and one thing to learn from first, which is the kind marks
+// have risen after, else something to watch, or one thing to read where there is none of these; for a challenge, the
+// first of what there is.
+func suggest(options []StudyOption, purpose string, rise map[string]int) []StudyOption {
 	out := slices.Clone(options)
 	if len(out) == 0 {
 		return out
@@ -280,8 +290,15 @@ func suggest(options []StudyOption, purpose string) []StudyOption {
 		return out
 	}
 	picked := false
-	for _, kinds := range [][]string{{"video", "recording"}, {"exercise"}} {
-		if i := slices.IndexFunc(out, func(o StudyOption) bool { return slices.Contains(kinds, o.Kind) }); i >= 0 {
+	exercise := func(o StudyOption) bool { return o.Kind == "exercise" }
+	risen := func(o StudyOption) bool { return !exercise(o) && rise[helpOf(o)] > 0 }
+	watched := func(o StudyOption) bool { return o.Kind == "video" || o.Kind == "recording" }
+	first := slices.IndexFunc(out, risen)
+	if first < 0 {
+		first = slices.IndexFunc(out, watched)
+	}
+	for _, i := range []int{first, slices.IndexFunc(out, exercise)} {
+		if i >= 0 {
 			out[i].Suggested, picked = true, true
 		}
 	}

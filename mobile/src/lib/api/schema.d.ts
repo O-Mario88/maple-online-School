@@ -28326,6 +28326,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/what-helps/": {
+        parameters: {
+            query?: {
+                /** @description The classes to read, by number and split by commas; every one of the teacher's here when left out. */
+                classes?: string;
+            };
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How marks stood before and after each kind of study set for learners of the teacher's classes
+         * @description Only study a learner finished counts, and only where marked work on the same outcome came before and after it. It says what came after a kind of study, not what caused it, and names no learner.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The classes to read, by number and split by commas; every one of the teacher's here when left out. */
+                    classes?: string;
+                    /** @description Only what was set in this term. */
+                    term?: number;
+                    /** @description Only what was set on this topic. */
+                    topic?: number;
+                };
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The kinds of study, those with the most learners first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            kinds: components["schemas"]["StudyKindHelp"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/outcomes/": {
         parameters: {
             query?: {
@@ -86496,6 +86557,16 @@ export interface components {
             /** @description Whether it also comes back two weeks before the term ends */
             end_of_term: boolean;
             can_change: boolean;
+        };
+        StudyKindHelp: {
+            /** @enum {string} */
+            kind: "practice" | "video" | "recording" | "activity" | "practical" | "textbook" | "notes" | "reading" | "past_paper" | "live_session" | "project" | "squad" | "other" | "assignment";
+            /** @description How many finished it and were marked before and after */
+            learners: number;
+            /** @description Their average before it; null for fewer than five learners */
+            before: number | null;
+            after: number | null;
+            change: number | null;
         };
         SupportLine: {
             key: string;

@@ -4,6 +4,8 @@ import type { SampleOutcomes } from '@/features/teacher/learners/results/Outcome
 import type { Outcome, TopicDetail } from '@/features/teacher/learners/results/outcomes-data';
 import type { Learner, Question, Work, WorkResult } from '@/features/teacher/learners/results/results-data';
 import type { SampleSupport } from '@/features/teacher/learners/results/SupportTab';
+import type { Help } from '@/features/teacher/learners/results/helps-data';
+import type { SampleHelps } from '@/features/teacher/learners/results/HelpsTab';
 import type { Support, SupportLearner } from '@/features/teacher/learners/results/support-data';
 import { bandOf } from '@/lib/bands';
 
@@ -172,7 +174,16 @@ const SUPPORT: readonly Support[] = (
   ] satisfies Set[]
 ).map(support);
 
-export const classResults: SampleResults & SampleOutcomes & SampleSupport = {
+const HELPS: readonly Help[] = [
+  { kind: 'practice', learners: 31, before: 56, after: 78, change: 22 },
+  { kind: 'video', learners: 18, before: 42, after: 76, change: 34 },
+  { kind: 'squad', learners: 12, before: 51, after: 81, change: 30 },
+  { kind: 'textbook', learners: 9, before: 48, after: 59, change: 11 },
+  { kind: 'recording', learners: 3, before: null, after: null, change: null },
+];
+
+export const classResults: SampleResults & SampleOutcomes & SampleSupport & SampleHelps = {
+  helps: HELPS,
   support: SUPPORT,
   topics: TOPICS,
   results: {
