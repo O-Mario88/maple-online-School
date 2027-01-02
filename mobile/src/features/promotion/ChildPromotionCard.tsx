@@ -1,6 +1,6 @@
 /** A child's promotion on their parent's Academics page: where the year stands, then the Headteacher's decision. */
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { ui } from '@/features/learner/activity/page-style';
 import { PageButton, TextBox } from '@/features/learner/activity/parts';
@@ -34,7 +34,7 @@ export function ChildPromotion({ name, standing: s, ask }: CardProps) {
   const says = standingWords(s, child);
   const supported = d?.decided === 'promote_support' ? supportSubjects(s).join(', ') : '';
   return (
-    <Shell title={`${child}’s promotion`} line={d ? `${levelLabel(d.from)}, ${d.year}` : classesLine(s)}>
+    <Shell testID="child-promotion" style={st.card} title={`${child}’s promotion`} line={d ? `${levelLabel(d.from)}, ${d.year}` : classesLine(s)}>
       {d ? (
         <>
           <StatePill label={decidedWords(d.decided as Kind, d.from)} tone={decisionTone(d.decided as Kind)} />
@@ -119,7 +119,7 @@ export function ChildPromotionCard({ child }: { child: { readonly learnerId: num
   const ask = useAskReview(child.learnerId);
   if (standing.isError) {
     return (
-      <Shell title="Promotion">
+      <Shell title="Promotion" style={st.card}>
         <Text style={ui.text}>{standing.error.message}</Text>
         <PageButton label="Try again" look="quiet" onPress={() => void standing.refetch()} />
       </Shell>
@@ -131,3 +131,8 @@ export function ChildPromotionCard({ child }: { child: { readonly learnerId: num
     </AtNotice>
   ) : null;
 }
+
+const st = StyleSheet.create({
+  // The gap the page leaves under its other cards (HelpCard).
+  card: { marginBottom: 20 },
+});

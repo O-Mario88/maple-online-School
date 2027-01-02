@@ -5,7 +5,7 @@
  */
 import { type Href, router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Tap } from '@/components/ui';
@@ -186,9 +186,9 @@ function Alone({ s, progression: p, addToPlan }: AloneProps) {
   );
 }
 
-export function Shell({ title, line, pill, children }: { title: string; line?: string; pill?: ReactNode; children: ReactNode }) {
+export function Shell({ title, line, pill, style, testID, children }: { title: string; line?: string; pill?: ReactNode; style?: StyleProp<ViewStyle>; testID?: string; children: ReactNode }) {
   return (
-    <View style={[ui.card, ui.cardWide]}>
+    <View style={[ui.card, ui.cardWide, style]} testID={testID}>
       {pill}
       <View style={ui.stackTight}>
         <Text style={st.title} accessibilityRole="header">

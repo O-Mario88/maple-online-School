@@ -73,6 +73,11 @@ describe('the parent', () => {
   const ask = jest.fn();
   beforeEach(() => ask.mockReset().mockResolvedValue(undefined));
 
+  it('keeps the page’s gap below it, as the card above it does', async () => {
+    await render(<ChildPromotion name="Liam Okello" standing={decided()} ask={ask} />);
+    expect(screen.getByTestId('child-promotion')).toHaveStyle({ marginBottom: 20 });
+  });
+
   it('reads the decision, the teacher’s words and the support planned', async () => {
     await render(<ChildPromotion name="Liam Okello" standing={decided()} ask={ask} />);
     expect(screen.getByText('Liam’s promotion')).toBeTruthy();

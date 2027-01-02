@@ -54,6 +54,7 @@ The same learner can be "at risk" on one page and fine on another:
 | --- | --- | --- |
 | Class alerts (`insights/risk.go`) | below 40% high, below 55% medium | none |
 | Students heatmap (`teacherlearners/heatmap.go`) | average below 64%, or a topic below 55% | 80% |
+| The heatmap's colours and legend (`learners-data.ts`) | 55 to 69% needs support, below 55% at risk | 70% on track, 85% mastered |
 | Support case and weekly report (`mastery/intelligence.go`) | below 50% | 75% |
 | Practice (`studyrecs/exercise.go`) | below 50% | 80% |
 | Study after a paper (`library/study_next.go`), school's reports | below 50% | none |
@@ -106,11 +107,15 @@ tabs:
 
 | Tab on Students | Views from the brief |
 | --- | --- |
-| Overview (today's page, unchanged) | Overview, Classes, Learners |
+| Overview (today's page) | Overview, Classes, Learners |
 | Assessments | Subjects, Assessments, Questions |
 | Outcomes | Learning Outcomes, Competencies, Learning Gaps |
 | Support | Recommendations, Interventions, Retention |
 | What helps | Resource Effectiveness |
+
+Overview keeps today's page and its four inner tabs (Mastery Heatmap, Competency Analysis, Interventions, Parent
+Updates). Two things in it change: its colour legend takes the bands in section 4, and its Interventions list reads the
+same records as Support.
 
 A tab row is a visible change, so it is drawn first.
 
