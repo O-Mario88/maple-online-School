@@ -63,7 +63,7 @@ type planCheck struct {
 }
 
 // learnerRows are the recommendations the learner still has something to do about, oldest first. An exercise they have
-// tried is done; whether it helped is for their marked work to show.
+// tried, or a video or book they have finished, is done; whether it helped is for their marked work to show.
 func (s *Store) learnerRows(ctx context.Context, learner int64) ([]planItem, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT r.id, r.subject, r.skill, r.goal, r.criterion, r.purpose, r.required, r.resource_kind,
@@ -76,8 +76,8 @@ func (s *Store) learnerRows(ctx context.Context, learner int64) ([]planItem, err
 		JOIN accounts_user u ON u.id = r.author_id
 		LEFT JOIN curriculum_topiccompetency c ON c.id = r.competency_id
 		LEFT JOIN competency_evidence_work b ON b.id = rr.evidence_id
-		WHERE rr.learner_id = $1 AND r.status = 'active' AND r.in_plan AND rr.state NOT IN ('removed', 'attempted', 'reassessed', 'retained')
-		ORDER BY r.id`, learner)
+		WHERE rr.learner_id = $1 AND r.status = 'active' AND r.in_plan AND rr.state <> ALL($2)
+		ORDER BY r.id`, learner, doneStates)
 	if err != nil {
 		return nil, fmt.Errorf("plan: %w", err)
 	}
@@ -139,7 +139,7 @@ func (s *Store) place(ctx context.Context, learner int64, items []planItem) erro
 				it.Resource["link"] = link
 			}
 			it.Resource["available"] = at[learner].link != ""
-			if at[learner].link == "" && it.State != "awaiting_marking" {
+			if at[learner].link == "" {
 				for _, id := range it.Recommendations {
 					// The learner gets their plan all the same; the teacher is told the next time it is opened.
 					if err := s.tellClosed(ctx, id); err != nil {

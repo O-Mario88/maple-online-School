@@ -187,6 +187,9 @@ func TestTheNextFreshMarkedWorkShowsWhetherAStudyHelped(t *testing.T) {
 	if got := s.stands(t, rec); got["state"] != "awaiting_marking" || got["result"] != "" {
 		t.Fatalf("still waiting for its check: %v", got)
 	}
+	if next := s.next(t, s.learner); next != nil {
+		t.Errorf("the learner has done their part, so it is not asked of them again: %v", next)
+	}
 	check := s.marked(t, s.learner, s.percent, "demonstrating", "Exercise books", -12)
 	got := s.stands(t, rec)
 	if got["state"] != "reassessed" || got["result"] != "improved" || got["checked_by"] != "Exercise books" || got["next_check_on"] == "" {
