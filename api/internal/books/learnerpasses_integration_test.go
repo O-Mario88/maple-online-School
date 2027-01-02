@@ -254,3 +254,51 @@ func TestALearnerTurnsAutoRenewOffAndOn(t *testing.T) {
 		t.Errorf("on again: %+v", got)
 	}
 }
+
+// The number that pays can be anybody's, typed at the moment of paying (the owner's rule of 2 January 2027): a learner
+// needs no saved number, the provider asks the number typed, and nothing is saved that the learner didn't ask to save.
+func TestALearnersPassIsPaidFromAnyNumberTyped(t *testing.T) {
+	w, _, _ := payWorld(t)
+	plan := testPlan(t, w, "learner", 50_000)
+	learner := w.Person("student", "", 0)
+	joined(t, w, learner, -60)
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM access_pass_orders WHERE learner_id = $1`, learner)
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM access_subscriptions WHERE user_id = $1`, learner)
+	})
+
+	for _, c := range []struct{ typed, phone, method string }{
+		{"0772 000 222", "+256772000222", "mtn_momo"},
+		{"+256 701 000 333", "+256701000333", "airtel_money"},
+	} {
+		code, out := w.Call(learner, http.MethodPost, passPath, map[string]any{"plan": plan, "billing": "Monthly", "phone": c.typed})
+		if code != http.StatusAccepted || out["status"] != "pending" {
+			t.Fatalf("pay from %s: %d %v", c.typed, code, out)
+		}
+		var phone, method string
+		if err := w.Pool.QueryRow(t.Context(), `SELECT phone, method FROM access_pass_orders WHERE learner_id = $1 ORDER BY id DESC LIMIT 1`,
+			learner).Scan(&phone, &method); err != nil {
+			t.Fatal(err)
+		}
+		if phone != c.phone || method != c.method {
+			t.Errorf("typed %s: asked %s by %s", c.typed, phone, method)
+		}
+	}
+	var saved int
+	if err := w.Pool.QueryRow(t.Context(), `SELECT count(*) FROM payment_methods WHERE holder_id = $1`, learner).Scan(&saved); err != nil {
+		t.Fatal(err)
+	}
+	if saved != 0 {
+		t.Errorf("paying saved %d numbers, want none", saved)
+	}
+
+	for name, body := range map[string]map[string]any{
+		"a number no network has": {"plan": plan, "billing": "Monthly", "phone": "0312 000 222"},
+		"too few digits":          {"plan": plan, "billing": "Monthly", "phone": "0772 00"},
+		"no number at all":        {"plan": plan, "billing": "Monthly"},
+	} {
+		if code, out := w.Call(learner, http.MethodPost, passPath, body); code != http.StatusBadRequest {
+			t.Errorf("%s: %d %v", name, code, out)
+		}
+	}
+}

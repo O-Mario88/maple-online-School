@@ -55,6 +55,18 @@ export function validMobileMoney(raw: string, network: Network): string | null {
   return `+256 ${national.slice(0, 3)} ${national.slice(3, 6)} ${national.slice(6)}`;
 }
 
+/** A Ugandan mobile money number on whichever network it belongs to, or null where no network Maple asks has it. */
+export function mobileMoneyNumber(raw: string): { network: Network; number: string } | null {
+  for (const network of ['mtn', 'airtel'] as const) {
+    const number = validMobileMoney(raw, network);
+    if (number) return { network, number };
+  }
+  return null;
+}
+
+/** "+256 772 123 456" as its owner types it: "0772 123 456". */
+export const nationalNumber = (number: string) => number.replace(/^\+256 /, '0');
+
 export interface Purchase {
   id: string;
   title: string;

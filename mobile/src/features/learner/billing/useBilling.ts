@@ -67,12 +67,12 @@ export interface Hub {
  * with the message to show; the live page refetches its records afterwards, so the hub always shows them.
  */
 export interface BillingOps {
-  topUp: (amount: number, method: Method | undefined) => Promise<string>;
+  topUp: (amount: number, from: Method) => Promise<string>;
   addMethod: (kind: 'mtn' | 'airtel', phone: string) => Promise<string>;
   makePrimary: (id: string) => Promise<string>;
   removeMethod: (id: string) => Promise<string>;
   /** Buying or switching a pass (a cheaper one waits for the renewal date) and turning auto-renew off or on. */
-  payPlan: (plan: Plan['id'], cycle: Cycle, method: Method | undefined) => Promise<string>;
+  payPlan: (plan: Plan['id'], cycle: Cycle, from?: Method) => Promise<string>;
   setAutoRenew: (on: boolean) => Promise<string>;
 }
 export type PhoneTab = 'overview' | 'wallet' | 'history';
@@ -80,8 +80,6 @@ export type PhoneTab = 'overview' | 'wallet' | 'history';
 /** What is being paid for in the payment dialog. */
 export type PayFor = { type: 'credits'; pack: number } | { type: 'plan'; plan: Plan['id']; cycle: Cycle };
 export type Dialog = { kind: 'pay'; what: PayFor } | { kind: 'switch'; plan: Plan['id']; cycle: Cycle } | { kind: 'manage' } | { kind: 'compare' } | { kind: 'method' } | { kind: 'receipt'; id: string } | null;
-
-const ADD_A_NUMBER = 'Add a mobile money number to pay with first.';
 
 /** A pass's place in the list: the passes come cheapest first, so a lower place is a downgrade. */
 const rankOf = (hub: Hub, id: Plan['id']) => hub.plans.findIndex((p) => p.id === id);
@@ -120,7 +118,6 @@ const PAY_MS = 1200;
  */
 export function useBilling(hub: Hub, ops?: BillingOps, wanted?: string, wantedCycle: Cycle = 'monthly') {
   const asked = wanted ? choiceDialog(hub, hub.current, wanted, wantedCycle) : null;
-  const needsMethod = asked?.kind === 'pay' && hub.methods.length === 0;
   const [cycleTab, setCycleTab] = useState<Cycle>(wanted ? wantedCycle : 'monthly');
   const [samplePending, setPending] = useState<{ plan: Plan['id']; cycle: Cycle } | null>(null);
   const [sampleBalance, setBalance] = useState(hub.credits.balance);
@@ -133,15 +130,11 @@ export function useBilling(hub: Hub, ops?: BillingOps, wanted?: string, wantedCy
   const purchases = ops ? hub.purchases : samplePurchases;
   const current = ops ? hub.current : sampleCurrent;
   const pending = ops ? (hub.current.next ?? null) : samplePending;
-  const [dialog, setDialog] = useState<Dialog>(needsMethod ? { kind: 'method' } : asked);
-  /** The payment a missing method held up: it opens once a number is saved. */
-  const [held, setHeld] = useState<Dialog>(needsMethod ? asked : null);
-  const [chosen, setPayWith] = useState<string | null>(null);
-  const payWith = chosen && methods.some((m) => m.id === chosen) ? chosen : (methods.find((m) => m.primary)?.id ?? methods[0]?.id ?? '');
+  const [dialog, setDialog] = useState<Dialog>(asked);
   const [paying, setPaying] = useState(false);
   const [phoneTab, setPhoneTab] = useState<PhoneTab>('overview');
   const [allPurchases, setAllPurchases] = useState(false);
-  const [toastText, setToastText] = useState<string | null>(needsMethod ? ADD_A_NUMBER : null);
+  const [toastText, setToastText] = useState<string | null>(null);
   const toast = (m: string) => {
     setToastText(m);
     setTimeout(() => setToastText((t) => (t === m ? null : t)), toastMs(m));
@@ -166,15 +159,8 @@ export function useBilling(hub: Hub, ops?: BillingOps, wanted?: string, wantedCy
     const p = plan(what.plan);
     return { title: `${p.name} (${CYCLES[what.cycle].label})`, amount: planPrice(p.monthly, what.cycle).total, icon: hub.icons.pass };
   };
-  /** Paying needs a saved method: without one, adding a number comes first and the payment opens after it. */
-  const show = (d: Dialog) => {
-    const waits = d?.kind === 'pay' && methods.length === 0;
-    setHeld(waits ? d : null);
-    setDialog(waits ? { kind: 'method' } : d);
-    if (waits) toast(ADD_A_NUMBER);
-  };
-  const record = (title: string, amount: number, icon: Picture) =>
-    setPurchases((list) => [{ id: `r-${1043 + list.length - hub.purchases.length}`, title, amount, date: hub.today, method: method(payWith)?.label ?? '', icon }, ...list]);
+  const record = (title: string, amount: number, icon: Picture, from: Method) =>
+    setPurchases((list) => [{ id: `r-${1043 + list.length - hub.purchases.length}`, title, amount, date: hub.today, method: from.label, icon }, ...list]);
 
   return {
     hub,
@@ -199,16 +185,16 @@ export function useBilling(hub: Hub, ops?: BillingOps, wanted?: string, wantedCy
     purchase: (id: string) => purchases.find((p) => p.id === id),
     dialog,
     close: () => {
-      if (!paying) show(null);
+      if (!paying) setDialog(null);
     },
-    open: show,
+    open: setDialog,
     choose: (id: Plan['id'], cycle: Cycle) => {
-      if (!isHeld(current, id, cycle)) show(choiceDialog(hub, current, id, cycle));
+      if (!isHeld(current, id, cycle)) setDialog(choiceDialog(hub, current, id, cycle));
     },
     confirmSwitch: (id: Plan['id'], cycle: Cycle) => {
       if (ops) {
         setDialog(null);
-        void call(() => ops.payPlan(id, cycle, method(payWith)));
+        void call(() => ops.payPlan(id, cycle));
         return;
       }
       setPending({ plan: id, cycle });
@@ -216,15 +202,14 @@ export function useBilling(hub: Hub, ops?: BillingOps, wanted?: string, wantedCy
       toast(`${plan(id).name} starts on ${current.renews}. No charge today.`);
     },
     priceOf,
-    payWith,
-    setPayWith,
     paying,
-    pay: (what: PayFor) => {
+    /** Takes the payment from a number typed there and then, or a saved card. */
+    pay: (what: PayFor, from: Method) => {
       if (ops) {
         setPaying(true);
         const run = what.type === 'credits'
-          ? () => ops.topUp(hub.credits.packs[what.pack].amount, method(payWith))
-          : () => ops.payPlan(what.plan, what.cycle, method(payWith));
+          ? () => ops.topUp(hub.credits.packs[what.pack].amount, from)
+          : () => ops.payPlan(what.plan, what.cycle, from);
         void call(run).then((ok) => {
           setPaying(false);
           if (ok) setDialog(null);
@@ -234,7 +219,7 @@ export function useBilling(hub: Hub, ops?: BillingOps, wanted?: string, wantedCy
       setPaying(true);
       setTimeout(() => {
         const p = priceOf(what);
-        record(p.title, p.amount, p.icon);
+        record(p.title, p.amount, p.icon, from);
         if (what.type === 'credits') setBalance((b) => b + hub.credits.packs[what.pack].amount);
         else {
           setCurrent((c) => ({ ...c, plan: what.plan, standing: 'paid', cycle: what.cycle, autoRenew: true }));
@@ -255,12 +240,10 @@ export function useBilling(hub: Hub, ops?: BillingOps, wanted?: string, wantedCy
     },
     makePrimary: (id: string) => {
       if (ops) {
-        setPayWith(id);
         void call(() => ops.makePrimary(id));
         return;
       }
       setMethods((list) => list.map((m) => ({ ...m, primary: m.id === id })));
-      setPayWith(id);
       toast(`${method(id)?.label ?? 'That method'} is now your primary method`);
     },
     removeMethod: (id: string) => {
@@ -269,23 +252,18 @@ export function useBilling(hub: Hub, ops?: BillingOps, wanted?: string, wantedCy
         return;
       }
       setMethods((list) => list.filter((m) => m.id !== id));
-      if (payWith === id) setPayWith(methods.find((m) => m.primary && m.id !== id)?.id ?? null);
       toast(`${method(id)?.label ?? 'That method'} removed`);
     },
     addMethod: (m: Method) => {
       if (ops && m.kind !== 'card') {
         const kind = m.kind;
         void call(() => ops.addMethod(kind, m.sub)).then((ok) => {
-          if (ok) {
-            setDialog(held);
-            setHeld(null);
-          }
+          if (ok) setDialog(null);
         });
         return;
       }
       setMethods((list) => [...list, m]);
-      setDialog(held);
-      setHeld(null);
+      setDialog(null);
       toast(`${m.label} added`);
     },
     phoneTab,

@@ -50631,7 +50631,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A learner buys or changes their own study pass through a saved payment method (Termly is 4 months at 10% off, Annual 20% off); a cheaper pass waits for the renewal date */
+        /** A learner buys or changes their own study pass, paid from a phone number typed now (anybody's) or a saved payment method (Termly is 4 months at 10% off, Annual 20% off); a cheaper pass waits for the renewal date and needs neither */
         post: {
             parameters: {
                 query?: never;
@@ -50645,8 +50645,13 @@ export interface paths {
                         plan: string;
                         /** @enum {string} */
                         billing: "Monthly" | "Termly" | "Annual";
-                        /** Format: int64 */
-                        method_id: number;
+                        /**
+                         * Format: int64
+                         * @description A saved payment method
+                         */
+                        method_id?: number;
+                        /** @description The mobile money number that is asked to pay, for example 0772 123 456 */
+                        phone?: string;
                     };
                 };
             };

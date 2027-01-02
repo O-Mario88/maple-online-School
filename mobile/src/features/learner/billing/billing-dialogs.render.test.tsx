@@ -75,12 +75,43 @@ describe('paying for a pass on Billing', () => {
     expect(payPlan).toHaveBeenCalledWith('basic', 'annual', expect.anything());
   });
 
-  it('asks for a number first where none is saved, then goes on to the payment', async () => {
+  // Edwin, 2 January 2027: "the paying number can be any number. so the learners or whoever is paying can enter the phone
+  // number then confirm payment".
+  const number = () => screen.getByLabelText('Phone number that pays');
+  const settle = () =>
+    act(async () => {
+      await jest.runAllTimersAsync();
+    });
+
+  it('takes any MTN or Airtel number, with none saved first', async () => {
     await render(<Page hub={{ ...standing({ plan: '', standing: 'ended' }), methods: [] }} wanted="pro" />);
-    await fireEvent.changeText(screen.getByLabelText('Mobile money number'), '0772123456');
-    await fireEvent.press(screen.getByText('Add Number'));
-    expect(addMethod).toHaveBeenCalled();
     expect(screen.getByText('Confirm Payment')).toBeTruthy();
+    await fireEvent.changeText(number(), '0701 000 333');
+    expect(screen.getByText(/We'll send a prompt to \+256 701 000 333/)).toBeTruthy();
+    await fireEvent.press(screen.getByText(/^Pay UGX/));
+    await settle();
+    expect(payPlan).toHaveBeenCalledWith('pro', 'monthly', expect.objectContaining({ kind: 'airtel', sub: '+256 701 000 333' }));
+    expect(addMethod).not.toHaveBeenCalled();
+  });
+
+  it('starts with the saved number, which whoever pays may change', async () => {
+    await render(<Page hub={standing({ plan: '', standing: 'ended' })} wanted="pro" />);
+    expect(number().props.value).toBe('0772 123 456');
+    await fireEvent.changeText(number(), '0785000444');
+    await fireEvent.press(screen.getByText(/^Pay UGX/));
+    await settle();
+    expect(payPlan).toHaveBeenCalledWith('pro', 'monthly', expect.objectContaining({ kind: 'mtn', sub: '+256 785 000 444' }));
+  });
+
+  it('says what is wrong with a number no network has, and asks nobody', async () => {
+    await render(<Page hub={{ ...standing({ plan: '', standing: 'ended' }), methods: [] }} wanted="pro" />);
+    await fireEvent.press(screen.getByText(/^Pay UGX/));
+    expect(screen.getByText('Type the phone number that pays.')).toBeTruthy();
+    await fireEvent.changeText(number(), '0312 000 222');
+    await fireEvent.press(screen.getByText(/^Pay UGX/));
+    await settle();
+    expect(screen.getByText('Enter an MTN or Airtel number, e.g. 0772 123 456.')).toBeTruthy();
+    expect(payPlan).not.toHaveBeenCalled();
   });
 
   it('says the design build takes no money, in the design build only', async () => {

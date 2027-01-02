@@ -18358,18 +18358,19 @@ paths:
         "409": { description: "The month's free ones are used (code used_up)" }
   /api/v1/access/pass/:
     post:
-      summary: A learner buys or changes their own study pass through a saved payment method (Termly is 4 months at 10% off, Annual 20% off); a cheaper pass waits for the renewal date
+      summary: A learner buys or changes their own study pass, paid from a phone number typed now (anybody's) or a saved payment method (Termly is 4 months at 10% off, Annual 20% off); a cheaper pass waits for the renewal date and needs neither
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [plan, billing, method_id]
+              required: [plan, billing]
               properties:
                 plan: { type: string }
                 billing: { type: string, enum: [Monthly, Termly, Annual] }
-                method_id: { type: integer, format: int64 }
+                method_id: { type: integer, format: int64, description: A saved payment method, where no phone is given }
+                phone: { type: string, description: "The mobile money number that is asked to pay, for example 0772 123 456" }
       responses:
         "200":
           description: A cheaper pass, scheduled for the renewal date; nothing charged

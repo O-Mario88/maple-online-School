@@ -2,8 +2,8 @@ package books
 
 // A learner buys or changes their own study pass on the Billing page (mobile/src/features/learner/billing), priced
 // as Edwin decided on 10 Dec 2026: Monthly, a Termly Pass of 4 months at 10% off and an Annual one at 20% off
-// (access.CycleCharge). The pass is collected through one of the learner's saved payment methods and counts only
-// once the provider's signed confirmation arrives. A dearer pass, or another cycle, starts once the days already
+// (access.CycleCharge). The pass is collected from the phone number typed when paying, which can be anybody's, or
+// through one of the learner's saved payment methods, and counts only once the provider's signed confirmation arrives. A dearer pass, or another cycle, starts once the days already
 // paid for end; a cheaper one waits for the renewal date and charges nothing today. Auto-renew off keeps the pass
 // until its paid days end.
 
@@ -24,6 +24,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/finance"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/momo"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -54,11 +55,16 @@ func learnersOnly(next http.Handler) http.Handler {
 	})
 }
 
+// passIn is the pass chosen and what pays for it: a number typed now, which can be anybody's, or a saved method.
 type passIn struct {
 	Plan     string `json:"plan"`
 	Billing  string `json:"billing"`
 	MethodID int64  `json:"method_id"`
+	Phone    string `json:"phone"`
 }
+
+// learnerPhoneCountry is where a learner's pass is collected by phone: passes are priced and paid in Uganda shillings.
+const learnerPhoneCountry = "UG"
 
 // passOrder is a pass waiting for the provider, or nothing to collect when a cheaper pass waits for renewal.
 type passOrder struct {
@@ -139,16 +145,31 @@ func (c currentPass) stillPaid(today time.Time) bool {
 	return c.hasPass && c.paidUntil.Valid && !c.paidUntil.Time.Before(today)
 }
 
-// orderPass records a pass to collect, or schedules a cheaper one for the renewal date.
-func (h *Handler) orderPass(ctx context.Context, tx pgx.Tx, learner int64, in passIn) (passOrder, error) {
-	var kind, phone string
-	err := tx.QueryRow(ctx, `SELECT kind, phone FROM payment_methods WHERE id = $1 AND holder_id = $2`, in.MethodID, learner).Scan(&kind, &phone)
+// passPayer is how the pass is paid and the phone that is asked: the number typed, or the learner's saved method.
+func passPayer(ctx context.Context, tx pgx.Tx, learner int64, in passIn) (method, phone string, err error) {
+	if strings.TrimSpace(in.Phone) != "" {
+		phone, method, ok := momo.Number(learnerPhoneCountry, in.Phone)
+		if !ok {
+			return "", "", refused{http.StatusBadRequest, "invalid", "Enter an MTN or Airtel number, for example 0772 123 456."}
+		}
+		return method, phone, nil
+	}
+	if in.MethodID == 0 {
+		return "", "", refused{http.StatusBadRequest, "invalid", "Enter the phone number that pays."}
+	}
+	var kind string
+	err = tx.QueryRow(ctx, `SELECT kind, phone FROM payment_methods WHERE id = $1 AND holder_id = $2`, in.MethodID, learner).Scan(&kind, &phone)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return passOrder{}, refused{http.StatusNotFound, "not_found", "Choose one of your saved payment methods."}
+		return "", "", refused{http.StatusNotFound, "not_found", "Choose one of your saved payment methods."}
 	}
 	if err != nil {
-		return passOrder{}, fmt.Errorf("read the payment method: %w", err)
+		return "", "", fmt.Errorf("read the payment method: %w", err)
 	}
+	return methodKinds[kind], phone, nil
+}
+
+// orderPass records a pass to collect, or schedules a cheaper one for the renewal date.
+func (h *Handler) orderPass(ctx context.Context, tx pgx.Tx, learner int64, in passIn) (passOrder, error) {
 	q := dbgen.New(tx)
 	plan, err := q.CommandPlanPrice(ctx, in.Plan)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && plan.Payer != "learner") {
@@ -168,7 +189,11 @@ func (h *Handler) orderPass(ctx context.Context, tx pgx.Tx, learner int64, in pa
 		}
 		return passOrder{scheduledStart: current.paidUntil.Time.Format(time.DateOnly)}, nil
 	}
-	o := passOrder{amount: access.CycleCharge("learner", plan.MonthlyMinor/accessMinorPerUGX, in.Billing), method: methodKinds[kind], phone: phone}
+	method, phone, err := passPayer(ctx, tx, learner, in)
+	if err != nil {
+		return passOrder{}, err
+	}
+	o := passOrder{amount: access.CycleCharge("learner", plan.MonthlyMinor/accessMinorPerUGX, in.Billing), method: method, phone: phone}
 	err = tx.QueryRow(ctx, `INSERT INTO access_pass_orders (learner_id, plan_id, billing, amount_ugx, method, phone)
 		VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`, learner, in.Plan, in.Billing, o.amount, o.method, phone).Scan(&o.id)
 	if err != nil {

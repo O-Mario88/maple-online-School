@@ -4,7 +4,7 @@ import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, Vi
 
 import { Icon } from '@/components/icon';
 import { Modal } from '@/components/ui/Modal';
-import { type Cycle, CYCLES, type Network, planPrice, receiptText, validMobileMoney } from '@/lib/billing';
+import { type Cycle, CYCLES, mobileMoneyNumber, nationalNumber, type Network, planPrice, receiptText, validMobileMoney } from '@/lib/billing';
 import { formatMoney } from '@/lib/finance/fees';
 
 import type { BillingState, PayFor, Plan } from './useBilling';
@@ -53,9 +53,32 @@ function Frame({ title, onClose, children }: { title: string; onClose: () => voi
   );
 }
 
+const WALLETS = { mtn: { label: 'MTN Mobile Money', pin: 'MTN MoMo' }, airtel: { label: 'Airtel Money', pin: 'Airtel Money' } } as const;
+
+/**
+ * Who pays: any MTN or Airtel number, typed here (Edwin, 2 January 2027). It starts with the saved number, which whoever is
+ * paying may change for this payment; a saved card can pay instead.
+ */
 function PayDialog({ s, what }: { s: BillingState; what: PayFor }) {
   const p = s.priceOf(what);
-  const m = s.method(s.payWith);
+  const first = s.methods.find((m) => m.primary) ?? s.methods[0];
+  const saved = s.methods.filter((m) => m.kind !== 'card');
+  const cards = s.methods.filter((m) => m.kind === 'card');
+  const [phone, setPhone] = useState(saved.length > 0 ? nationalNumber((saved.find((m) => m.primary) ?? saved[0]).sub) : '');
+  const [card, setCard] = useState(first?.kind === 'card' ? first.id : null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const typed = mobileMoneyNumber(phone);
+  const paysBy = cards.find((m) => m.id === card);
+  const type = (text: string) => {
+    setPhone(text);
+    setCard(null);
+    setProblem(null);
+  };
+  const pay = () => {
+    if (paysBy) return s.pay(what, paysBy);
+    if (!typed) return setProblem(phone.trim() ? 'Enter an MTN or Airtel number, e.g. 0772 123 456.' : 'Type the phone number that pays.');
+    s.pay(what, { id: '', kind: typed.network, label: WALLETS[typed.network].label, sub: typed.number, logo: s.hub.logos[typed.network], primary: false });
+  };
   return (
     <Frame title="Confirm Payment" onClose={s.close}>
       <View style={styles.summary}>
@@ -64,11 +87,49 @@ function PayDialog({ s, what }: { s: BillingState; what: PayFor }) {
         <Text style={styles.sumAmount}>{ugx(p.amount)}</Text>
       </View>
       {what.type === 'plan' && s.current.standing === 'trial' ? <Text style={styles.note}>{`Your free days are kept: the time you pay for starts on ${s.current.renews}.`}</Text> : null}
-      <Text style={styles.label}>Pay with</Text>
-      {s.methods.map((x) => {
-        const on = x.id === s.payWith;
+      <Text style={styles.label}>Phone number that pays</Text>
+      <View style={[styles.numberBox, !paysBy && typed ? styles.optionOn : null]}>
+        <TextInput
+          style={styles.number}
+          value={phone}
+          onChangeText={type}
+          placeholder="0772 123 456"
+          placeholderTextColor={Maple.muted}
+          keyboardType="phone-pad"
+          editable={!s.paying}
+          accessibilityLabel="Phone number that pays"
+        />
+        {typed ? <Image source={s.hub.logos[typed.network]} style={styles.logo} contentFit="contain" accessibilityLabel={WALLETS[typed.network].label} /> : null}
+      </View>
+      <Text style={styles.note}>Any MTN or Airtel number can pay: yours, a parent’s or a friend’s.</Text>
+      {problem ? (
+        <Text style={styles.error} role="alert">
+          {problem}
+        </Text>
+      ) : null}
+      {saved.length > 1 ? (
+        <View style={styles.picks}>
+          {saved.map((m) => (
+            <Pressable key={m.id} style={styles.pick} onPress={() => type(nationalNumber(m.sub))} disabled={s.paying} accessibilityRole="button" accessibilityLabel={`Use ${m.label}, ${m.sub}`}>
+              <Text style={styles.pickText}>{nationalNumber(m.sub)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {cards.length > 0 ? <Text style={styles.label}>Or pay by card</Text> : null}
+      {cards.map((x) => {
+        const on = x.id === card;
         return (
-          <Pressable key={x.id} style={[styles.option, on && styles.optionOn]} onPress={() => s.setPayWith(x.id)} disabled={s.paying} accessibilityRole="radio" accessibilityState={{ checked: on }}>
+          <Pressable
+            key={x.id}
+            style={[styles.option, on && styles.optionOn]}
+            onPress={() => {
+              setCard(x.id);
+              setProblem(null);
+            }}
+            disabled={s.paying}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}>
             <Image decorative source={x.logo} style={styles.logo} contentFit="contain" />
             <View style={styles.flex}>
               <Text style={styles.optTitle}>{x.label}</Text>
@@ -78,8 +139,9 @@ function PayDialog({ s, what }: { s: BillingState; what: PayFor }) {
           </Pressable>
         );
       })}
-      {m ? <Text style={styles.note}>{m.kind === 'card' ? `${m.label} will be charged.` : `We'll send a prompt to ${m.sub}. Approve it with your ${m.kind === 'mtn' ? 'MTN MoMo' : 'Airtel Money'} PIN.`}</Text> : null}
-      <Pressable style={[styles.primary, s.paying && styles.busy]} onPress={() => s.pay(what)} disabled={s.paying} accessibilityRole="button">
+      {paysBy ? <Text style={styles.note}>{`${paysBy.label} will be charged.`}</Text> : null}
+      {!paysBy && typed ? <Text style={styles.note}>{`We'll send a prompt to ${typed.number}. It is approved there with the ${WALLETS[typed.network].pin} PIN.`}</Text> : null}
+      <Pressable style={[styles.primary, s.paying && styles.busy]} onPress={pay} disabled={s.paying} accessibilityRole="button">
         <Text style={styles.primaryText}>{s.paying ? 'Waiting for confirmation…' : `Pay ${ugx(p.amount)}`}</Text>
       </Pressable>
       {s.preview ? <Text style={styles.fine}>Design preview on sample data: no real payment is made.</Text> : null}
@@ -334,6 +396,11 @@ const styles = StyleSheet.create({
   kinds: { flexDirection: 'row', gap: 8 },
   kind: { flex: 1, alignItems: 'center', gap: 4, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: Maple.border },
   input: { height: 44, paddingVertical: 0, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueLine, fontSize: 15, color: NAVY },
+  numberBox: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueLine },
+  number: { flex: 1, minWidth: 0, height: 46, paddingVertical: 0, fontSize: 16, color: NAVY },
+  picks: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pick: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: Maple.border },
+  pickText: { fontSize: 13, fontWeight: '600', color: BLUE },
   error: { fontSize: 12, color: Maple.error },
   receipt: { gap: 4, padding: 14, borderRadius: 10, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.blueSoft },
   receiptHead: { fontSize: 13, fontWeight: '700', color: NAVY },
