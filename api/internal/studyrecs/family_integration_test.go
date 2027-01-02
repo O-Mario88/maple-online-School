@@ -26,7 +26,7 @@ func TestAParentIsToldWhatWasSetAndHowToHelp(t *testing.T) {
 		t.Fatalf("the learner's parent is told once: %d", n)
 	}
 	_, body, link := s.lastNote(t, s.parent, "assignment")
-	if !strings.Contains(body, "Algebra in Context") || !strings.Contains(body, "ask why a minus sign changes both terms") || link != "/family/academics" {
+	if !strings.Contains(body, "Algebra in Context") || !strings.Contains(body, "ask why a minus sign changes both terms") || link != fmt.Sprintf("/family/academics?learner=%d", s.learner) {
 		t.Errorf("what was set, how to help and where: %q %q", body, link)
 	}
 	if strings.Contains(body, "Watch the sign") {
@@ -102,7 +102,7 @@ func TestAParentIsRemindedAtTheTimeTheyChose(t *testing.T) {
 	if n := tell(second.Add(2 * time.Minute)); n != 1 {
 		t.Errorf("reminded once: %d", n)
 	}
-	if _, body, link := s.lastNote(t, s.parent, "reminder"); !strings.Contains(body, "quiet minutes") || link != "/family/academics" {
+	if _, body, link := s.lastNote(t, s.parent, "reminder"); !strings.Contains(body, "quiet minutes") || link != fmt.Sprintf("/family/academics?learner=%d", s.learner) {
 		t.Errorf("the reminder says what to do: %q %q", body, link)
 	}
 }

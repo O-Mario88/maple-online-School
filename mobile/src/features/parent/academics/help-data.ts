@@ -71,7 +71,10 @@ function itemOf(set: readonly ApiSupport[], child: string, now: Date): HelpItem 
 export function helpItems(list: readonly ApiSupport[], child: string, now: Date): readonly HelpItem[] {
   const sets = new Map<string, readonly ApiSupport[]>();
   for (const s of list) sets.set(s.set_together, [...(sets.get(s.set_together) ?? []), s]);
-  return [...sets.values()].map((set) => itemOf(set, child, now));
+  const items = [...sets.values()].map((set) => itemOf(set, child, now));
+  // What the family helped with, or the child finished, waits for the next check: it stands after what still needs them.
+  const settled = (i: HelpItem) => i.done !== null || i.finished;
+  return [...items.filter((i) => !settled(i)), ...items.filter(settled)];
 }
 
 export interface Better {

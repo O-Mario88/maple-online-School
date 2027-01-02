@@ -37,6 +37,12 @@ describe('how a parent can help', () => {
     expect(read({ ...one, actions: [later, did('tried', '2026-12-31T16:30:00Z')] })[0]).toMatchObject({ planned: null, done: 'Thu, 31 Dec' });
   });
 
+  test('what still needs the family stands before what they helped with or the child finished', () => {
+    const helped = { ...one, id: 1, set_together: 'helped', actions: [did('tried', '2026-12-31T08:00:00Z')] };
+    const finished = { ...one, id: 2, set_together: 'finished', state: 'attempted' };
+    expect(read(helped, finished, { ...one, id: 3, set_together: 'new' }, { ...one, id: 4, set_together: 'next' }).map((i) => i.id)).toEqual([3, 4, 1, 2]);
+  });
+
   test('once the child has done all of it, there is no time to set aside', () => {
     expect(read({ ...one, state: 'attempted' })[0]).toMatchObject({ finished: true, action: 'Liam has finished it. Marked work will show what changed.' });
   });

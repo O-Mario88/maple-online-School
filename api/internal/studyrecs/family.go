@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	// Where a parent reads what was set and how to help.
-	familyLink = "/family/academics"
+	// Where a parent reads what was set for a child and how to help: a parent of two opens on the right one.
+	familyLink = "/family/academics?learner=%d"
 	// A reminder still goes out this long after the time the parent chose, if Maple was down then.
 	familyWindow = 3 * time.Hour
 	familyBatch  = 100
@@ -47,7 +47,7 @@ func tellFamilies(ctx context.Context, q *dbgen.Queries, teacherName, title stri
 		due = ", due " + at.Format("Mon, 2 Jan")
 	}
 	for _, r := range to {
-		note := inbox.Note{Kind: "assignment", Title: fmt.Sprintf("Study set for %s: %s", firstName(r.Name), in.Subject), Link: familyLink,
+		note := inbox.Note{Kind: "assignment", Title: fmt.Sprintf("Study set for %s: %s", firstName(r.Name), in.Subject), Link: fmt.Sprintf(familyLink, r.Learner),
 			Body: fmt.Sprintf("%s set %s for %s, about %d minutes%s. How you can help: %s", teacherName, title, unended(in.Skill), in.EffortMinutes, due,
 				homeAction(in.ParentPrompt, in.EffortMinutes, title))}
 		if err := inbox.NotifyParents(ctx, q, r.Learner, note); err != nil {
@@ -145,7 +145,7 @@ func RemindFamilies(ctx context.Context, pool *pgxpool.Pool, now time.Time) (int
 			), told AS (
 			    UPDATE study_support_actions a SET reminded_at = $1 FROM due WHERE a.id = due.id RETURNING a.*
 			)
-			SELECT t.parent_id, u.full_name, r.skill, r.parent_prompt, r.effort_minutes, r.resource_title
+			SELECT t.parent_id, t.learner_id, u.full_name, r.skill, r.parent_prompt, r.effort_minutes, r.resource_title
 			  FROM told t
 			  JOIN study_recommendations r ON r.id = t.recommendation_id AND r.status = 'active'
 			  JOIN study_recommendation_recipients rr ON rr.recommendation_id = r.id AND rr.learner_id = t.learner_id
@@ -163,20 +163,20 @@ func RemindFamilies(ctx context.Context, pool *pgxpool.Pool, now time.Time) (int
 			return fmt.Errorf("claim the families' times: %w", err)
 		}
 		type reminder struct {
-			parent                      int64
+			parent, learner             int64
 			child, skill, prompt, title string
 			minutes                     int
 		}
 		due, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (reminder, error) {
 			var r reminder
-			return r, row.Scan(&r.parent, &r.child, &r.skill, &r.prompt, &r.minutes, &r.title)
+			return r, row.Scan(&r.parent, &r.learner, &r.child, &r.skill, &r.prompt, &r.minutes, &r.title)
 		})
 		if err != nil {
 			return fmt.Errorf("read the families' times: %w", err)
 		}
 		q := dbgen.New(tx)
 		for _, r := range due {
-			note := inbox.Note{Kind: "reminder", Title: fmt.Sprintf("Time to help %s: %s", firstName(r.child), unended(r.skill)), Link: familyLink,
+			note := inbox.Note{Kind: "reminder", Title: fmt.Sprintf("Time to help %s: %s", firstName(r.child), unended(r.skill)), Link: fmt.Sprintf(familyLink, r.learner),
 				Body: fmt.Sprintf("%s About %d minutes.", homeAction(r.prompt, r.minutes, r.title), r.minutes)}
 			if err := inbox.Notify(ctx, q, r.parent, note); err != nil {
 				return err
