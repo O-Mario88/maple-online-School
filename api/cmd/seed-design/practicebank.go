@@ -22,12 +22,15 @@ type choiceQuestion struct {
 }
 
 type practiceBank struct {
+	// outcomes are what a topic of the sample's own teaches, in Maple's words; none for a syllabus's topic, which has its own.
+	outcomes  []string
 	ideas     []activityIdea
 	questions []choiceQuestion
 }
 
 // The outcomes the ideas are marked on. Mathematics and Biology follow a syllabus Maple holds, and name one of the topic's
-// outcomes by how it opens. English and Geography are on topics of the sample's own, whose outcome is added with them.
+// outcomes by how it opens. English and Geography are on topics of the sample's own, as Maple holds no ordinary Lower
+// Secondary syllabus for either, so their outcomes are Maple's wording and never shown as NCDC's.
 const (
 	quadraticRoots  = "Determine the roots of quadratic equations"
 	quadraticGraph  = "Make a table of values for a quadratic function"
@@ -83,7 +86,13 @@ var practiceBanks = map[string]practiceBank{
 		{"What can happen when cells divide without control?", [4]string{"A tumour can form", "The cells stop needing food", "The chromosomes disappear", "The skin heals faster"}, "Uncontrolled division can form a tumour."},
 		{"What does a spindle do?", [4]string{"Moves the chromosomes", "Makes energy", "Stores starch", "Copies the DNA"}, "Spindle fibres hold and move the chromosomes."},
 	}},
-	"English": {ideas: []activityIdea{
+	"English": {outcomes: []string{
+		persuadeReaders,
+		"Recognise a writer's purpose, a claim, the evidence for it and the argument against it.",
+		"Organise an argument in clear paragraphs, with linking words and a call to action.",
+		"Use rhetorical questions and groups of three to make an argument stronger.",
+		"Choose a formal tone and wording that suit the reader.",
+	}, ideas: []activityIdea{
 		{"A letter to the town council in %s", "Rubbish is left beside the road to a school in %s. Learners want the council to put bins there.",
 			[]string{"List three reasons the council will care about.", "Write the letter with one reason in each paragraph.", "End with exactly what you want done."}, "A letter of about 250 words", persuadeReaders},
 		{"A speech on starting school later in %s", "A school in %s is thinking about starting lessons one hour later.",
@@ -108,7 +117,13 @@ var practiceBanks = map[string]practiceBank{
 		{"Which sentence is the most formal?", [4]string{"We request that you repair the road.", "Fix the road now!", "That road is a mess, right?", "Roads, eh?"}, "Formal writing is polite and complete."},
 		{"Which group of words uses the rule of three?", [4]string{"Safer, cleaner and healthier", "Very, very clean", "Clean", "Not only clean"}, "Three related words together are easy to remember."},
 	}},
-	"Geography": {ideas: []activityIdea{
+	"Geography": {outcomes: []string{
+		explainWeather,
+		"Tell weather from climate, and read a climate graph.",
+		"Choose, place and read the instruments that measure the weather.",
+		"Explain how height, distance from the Equator and large lakes affect temperature and rainfall.",
+		"Explain how rain forms, and recognise the clouds that bring it.",
+	}, ideas: []activityIdea{
 		{"A week of weather records in %s", "A school in %s is setting up a simple weather station with a thermometer and a rain gauge.",
 			[]string{"Choose a good place for each instrument and say why.", "Record the weather twice a day for a week.", "Draw a graph and describe the pattern."}, "A table, a graph and a paragraph", explainWeather},
 		{"When to plant beans in %s", "A farmer in %s asks when to plant so that the beans get enough rain.",

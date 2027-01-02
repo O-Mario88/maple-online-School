@@ -47,6 +47,7 @@ type practiceExercise struct {
 }
 
 type practiceWork struct {
+	outcomes   []string
 	activities []practiceActivity
 	exercises  []practiceExercise
 }
@@ -57,7 +58,7 @@ func practiceFor(t practiceTarget) (practiceWork, error) {
 	if !ok {
 		return practiceWork{}, fmt.Errorf("no practice is written for %s", t.Name)
 	}
-	var out practiceWork
+	out := practiceWork{outcomes: bank.outcomes}
 	for _, place := range practicePlaces {
 		for _, idea := range bank.ideas {
 			out.activities = append(out.activities, practiceActivity{title: fmt.Sprintf(idea.title, place), scenario: fmt.Sprintf(idea.scenario, place),
@@ -161,6 +162,11 @@ func topUpPractice(ctx context.Context, tx pgx.Tx, p practicePlace, t practiceTa
 			p.level, p.subject).Scan(&have)
 		return want - have, err
 	}
+	for i, words := range work.outcomes {
+		if _, err := practiceOutcome(ctx, tx, p, words, i+1); err != nil {
+			return fmt.Errorf("the outcome %q: %w", words, err)
+		}
+	}
 	activities, err := missing("learning_activities", t.Activities)
 	if err != nil {
 		return fmt.Errorf("count the activities: %w", err)
@@ -248,7 +254,7 @@ func assessPracticeOutcome(ctx context.Context, tx pgx.Tx, p practicePlace, a pr
 	if err != nil {
 		return err
 	}
-	outcome, err := practiceOutcome(ctx, tx, p, a.assesses)
+	outcome, err := practiceOutcome(ctx, tx, p, a.assesses, 1)
 	if err != nil {
 		return err
 	}
@@ -262,8 +268,8 @@ func assessPracticeOutcome(ctx context.Context, tx pgx.Tx, p practicePlace, a pr
 }
 
 // practiceOutcome finds the topic's outcome that opens with these words. A topic of the sample's own has none, and is
-// given it; a syllabus's topic is never added to.
-func practiceOutcome(ctx context.Context, tx pgx.Tx, p practicePlace, words string) (int64, error) {
+// given it in this place of its list; a syllabus's topic is never added to.
+func practiceOutcome(ctx context.Context, tx pgx.Tx, p practicePlace, words string, position int) (int64, error) {
 	var id int64
 	err := tx.QueryRow(ctx, `SELECT id FROM curriculum_topiccompetency WHERE topic_id = $1 AND starts_with(description, $2) ORDER BY position, id LIMIT 1`, p.topic, words).Scan(&id)
 	if err == nil || !errors.Is(err, pgx.ErrNoRows) {
@@ -271,7 +277,7 @@ func practiceOutcome(ctx context.Context, tx pgx.Tx, p practicePlace, words stri
 	}
 	err = tx.QueryRow(ctx, `
 		INSERT INTO curriculum_topiccompetency (description, curriculum_version_id, topic_id, position)
-		SELECT $2::text, $3::bigint, t.id, 1 FROM curriculum_topic t WHERE t.id = $1 AND t.version_id IS NULL AND coalesce(t.code, '') = '' RETURNING id`, p.topic, words, p.version).Scan(&id)
+		SELECT $2::text, $3::bigint, t.id, $4::int FROM curriculum_topic t WHERE t.id = $1 AND t.version_id IS NULL AND coalesce(t.code, '') = '' RETURNING id`, p.topic, words, p.version, position).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, fmt.Errorf("the syllabus's topic has no outcome that opens %q: align the sample", words)
 	}

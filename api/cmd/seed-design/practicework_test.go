@@ -52,6 +52,34 @@ func TestTheSamplePracticeHasEnoughDifferentWorkForEachSubject(t *testing.T) {
 	}
 }
 
+// English and Geography are on topics of the sample's own, so what their questions test has to be written here: without
+// it nobody can confirm which outcome an exercise teaches.
+func TestTheSamplesOwnTopicsSayWhatTheirQuestionsTeach(t *testing.T) {
+	for name, want := range map[string]int{"English": 5, "Geography": 5} {
+		outcomes := practiceBanks[name].outcomes
+		if len(outcomes) != want {
+			t.Errorf("%s has %d outcomes, want %d", name, len(outcomes), want)
+		}
+		listed := map[string]bool{}
+		for _, o := range outcomes {
+			if listed[o] || !strings.HasSuffix(o, ".") || strings.Contains(o, "NCDC") {
+				t.Errorf("%s: the outcome %q", name, o)
+			}
+			listed[o] = true
+		}
+		for _, idea := range practiceBanks[name].ideas {
+			if !listed[idea.assesses] {
+				t.Errorf("%s: %q is marked on an outcome the topic doesn't list: %q", name, idea.title, idea.assesses)
+			}
+		}
+	}
+	for _, name := range []string{"Mathematics", "Biology"} {
+		if n := len(practiceBanks[name].outcomes); n != 0 {
+			t.Errorf("%s follows a syllabus, and is given %d outcomes of the sample's", name, n)
+		}
+	}
+}
+
 func TestAPracticeSubjectWithNothingWrittenIsRefused(t *testing.T) {
 	if _, err := practiceFor(practiceTarget{Name: "Astronomy", Level: "S3", Topic: "Stars", Activities: 1, Exercises: 1}); err == nil {
 		t.Error("accepted a subject the bank doesn't have")
