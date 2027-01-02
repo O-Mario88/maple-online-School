@@ -1,8 +1,9 @@
 package books
 
-// A school's learners each have their own Maple plan, paid by their parent (Edwin, 31 December 2026). While the school
-// is set up, or when a learner joins later, its staff ask the parent: the parent's network shows the request on the
-// phone, the parent enters their own PIN, and the plan starts once the provider confirms it (confirmPass). Until then
+// A school's learners each have their own Maple plan, paid from any phone the school is given (Edwin, 31 December 2026:
+// the parent's; 2 January 2027: any number, a relative's or a sponsor's too). While the school is set up, or when a
+// learner joins later, its staff ask for the payment: the network shows the request on that phone, whoever pays enters
+// their own PIN, and the plan starts once the provider confirms it (confirmPass). Until then
 // the learner stays on the Free plan. The school never sees or types a PIN, and nothing here marks a plan as paid.
 
 import (
@@ -61,7 +62,7 @@ var (
 	networkName = map[string]string{momo.MTN: "MTN", momo.Airtel: "Airtel", momo.MPesa: "M-Pesa"}
 
 	errNoSchool       = refused{http.StatusNotFound, "not_found", "Not found."}
-	errNotSchoolStaff = refused{http.StatusForbidden, "permission_denied", "Only the school's leaders and registrar ask parents to pay."}
+	errNotSchoolStaff = refused{http.StatusForbidden, "permission_denied", "Only the school's leaders and registrar ask for learners' payments."}
 )
 
 // LearnerPlans is the school's learners with the plan each has or could have, in the money the school's parents pay in.
@@ -166,11 +167,11 @@ func (h *Handler) priced(ctx context.Context, tx pgx.Tx, s *plansSchool) error {
 			return fmt.Errorf("the Kenyan shilling's rate: %w", err)
 		}
 	default:
-		s.closed = "Asking parents to pay from their phone works in Uganda and Kenya for now."
+		s.closed = "Paying from a phone works in Uganda and Kenya for now."
 		return nil
 	}
 	if !slices.ContainsFunc(methods, func(m string) bool { return h.providers[m] != nil }) {
-		s.closed = "Maple isn't connected to the mobile money networks yet, so parents can't be asked."
+		s.closed = "Maple isn't connected to the mobile money networks yet, so nobody can be asked to pay."
 	}
 	return nil
 }
@@ -312,7 +313,7 @@ func (h *Handler) setParentPhone(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := httpx.DecodeJSON(r, &in); err != nil {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Type the parent's phone number.")
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Type the phone number that pays.")
 		return
 	}
 	h.onPlans(w, r, "a parent's number", learner, func(ctx context.Context, tx pgx.Tx, s plansSchool) error {
@@ -359,11 +360,11 @@ func (h *Handler) askParents(w http.ResponseWriter, r *http.Request) {
 		Learners []askedParent `json:"learners"`
 	}
 	if err := httpx.DecodeJSON(r, &in); err != nil || len(in.Learners) == 0 || len(in.Learners) > maxAsked {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", fmt.Sprintf("Tick from 1 to %d learners whose parents have agreed.", maxAsked))
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", fmt.Sprintf("Tick from 1 to %d learners whose payment is agreed.", maxAsked))
 		return
 	}
 	if !in.Agreed {
-		httpx.WriteError(w, http.StatusBadRequest, "not_agreed", "Ask only parents who have agreed and have their phone and the money ready.")
+		httpx.WriteError(w, http.StatusBadRequest, "not_agreed", "Ask only people who have agreed and have the phone and the money ready.")
 		return
 	}
 	ctx := r.Context()
@@ -459,9 +460,9 @@ func (h *Handler) mayAsk(ctx context.Context, tx pgx.Tx, plans []PassChoice, l L
 	case c < 0:
 		return PassPrice{}, refused{http.StatusBadRequest, "invalid", "Choose a month, a term or a year."}
 	case l.Status == planWaiting:
-		return no("waiting", "is waiting for their parent's PIN. Give them a few minutes.")
+		return no("waiting", "is waiting for the PIN of whoever pays. Give them a few minutes.")
 	case l.method == "":
-		return no("no_phone", "has no parent's phone number that can be asked. Add one first.")
+		return no("no_phone", "has no phone number that can be asked to pay. Add one first.")
 	case !l.CanAsk:
 		return no("paid", "is already paid for.")
 	case h.providers[l.method] == nil:

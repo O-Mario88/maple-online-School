@@ -97,7 +97,7 @@ var routes = []route{
 	at(post, `^/api/v1/schools/(?P<school>\d+)/learner-invitations/$`, "students.edit", "Invited a student", "records"),
 	at(reads, `^/api/v1/schools/(?P<school>\d+)/learner-plans/$`, "students.view"),
 	at([]string{http.MethodPut}, `^/api/v1/schools/(?P<school>\d+)/learner-plans/phones/\d+/$`, "students.edit", "Changed a parent's phone number", "records"),
-	at(post, `^/api/v1/schools/(?P<school>\d+)/learner-plans/requests/$`, "students.edit", "Asked parents to pay for learners' plans", "payments"),
+	at(post, `^/api/v1/schools/(?P<school>\d+)/learner-plans/requests/$`, "students.edit", "Asked for payment of learners' plans", "payments"),
 	at(reads, `^/api/v1/schools/(?P<school>\d+)/year-move/$`, "students.view"),
 	at(post, `^/api/v1/schools/(?P<school>\d+)/year-move/$`, "students.edit", "Moved students up a class", "records"),
 	at(reads, `^/api/v1/schools/(?P<school>\d+)/promotion/(classes/\d+/(learners/\d+/study/)?|rules/\d+/|review-requests/)?$`, "students.view"),

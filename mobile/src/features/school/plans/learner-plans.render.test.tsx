@@ -1,5 +1,5 @@
 /**
- * Learners' own plans (Edwin, 31 December 2026): the school ticks the learners whose parents agreed, sees what each is
+ * Learners' own plans (Edwin, 31 December 2026): the school ticks the learners whose payment is agreed, sees what each is
  * asked for, says they agreed, and the page shows who has paid. The school is never asked for a PIN.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { type LearnerPlan, type LearnerPlans, localPhone, paidLine, type PlansDesk } from '@/lib/school/learner-plans';
 
 import { LearnerPlansStep } from './LearnerPlansStep';
-import { AskParentBox } from './PlanBoxes';
+import { AskPaymentBox } from './PlanBoxes';
 
 jest.mock('@/lib/api/client', () => ({ API_URL: 'http://localhost' }));
 const mockToast = jest.fn();
@@ -29,17 +29,17 @@ const press = (role: 'button' | 'checkbox' | 'tab', name: string | RegExp) => ac
 
 beforeEach(() => jest.clearAllMocks());
 
-it('asks only the ticked learners’ parents, once the school says they agreed', async () => {
+it('asks for only the ticked learners’ payments, once the school says they are agreed', async () => {
   const d = desk(page([learner(1, 'Diana Auma'), learner(2, 'Joy Nabirye'), learner(3, 'Mark Okot', NO_PHONE)]));
   await render(<LearnerPlansStep desk={d} />);
   expect(screen.getAllByText('UGX 216,000')).toHaveLength(3);
   await press('checkbox', 'Select row 2');
   await press('checkbox', 'Select row 3');
-  expect(mockToast).toHaveBeenCalledWith('Add the parent’s number first.');
-  await press('button', 'Ask 1 parent to pay');
+  expect(mockToast).toHaveBeenCalledWith('Add the number that pays first.');
+  await press('button', 'Ask for 1 payment');
   await press('button', 'Send the request');
   expect(d.ask).not.toHaveBeenCalled();
-  await press('checkbox', 'These parents have agreed');
+  await press('checkbox', 'The people paying have agreed');
   await press('button', 'Send the request');
   expect(d.ask).toHaveBeenCalledWith([{ learner_id: 1, plan: 'basic', billing: 'Termly' }]);
   expect(screen.queryByLabelText(/PIN/)).toBeNull();
@@ -54,8 +54,8 @@ it('switches everybody between a month, a term and a year, with the prices', asy
   expect(screen.getAllByText('UGX 576,000')).toHaveLength(2);
   await press('tab', /^Monthly/);
   expect(screen.getAllByText('UGX 60,000')).toHaveLength(2);
-  await press('button', 'Ask 2 parents to pay');
-  await press('checkbox', 'These parents have agreed');
+  await press('button', 'Ask for 2 payments');
+  await press('checkbox', 'The people paying have agreed');
   await press('button', 'Send the requests');
   expect(d.ask).toHaveBeenCalledWith([{ learner_id: 1, plan: 'basic', billing: 'Monthly' }, { learner_id: 2, plan: 'basic', billing: 'Monthly' }]);
 });
@@ -67,7 +67,7 @@ it('shows who has paid, and asks again only where a request wasn’t paid', asyn
     learner(3, 'Sarah Nambi', { status: 'not_paid', reason: 'Not enough money', plan: 'basic', billing: 'Monthly', amount: 60000 }),
   ]));
   await render(<LearnerPlansStep desk={d} />);
-  expect(screen.getByText('1 of 3 parents have paid. The others stay on the Free plan until they do.')).toBeTruthy();
+  expect(screen.getByText('1 of 3 plans are paid. The others stay on the Free plan until they are.')).toBeTruthy();
   expect(screen.getByText('Paid to 30 Apr 2027')).toBeTruthy();
   expect(screen.getByText('Waiting for the PIN')).toBeTruthy();
   expect(screen.getByText('Not enough money')).toBeTruthy();
@@ -78,13 +78,15 @@ it('shows who has paid, and asks again only where a request wasn’t paid', asyn
 it('says why nobody can be asked instead of offering it', async () => {
   await render(<LearnerPlansStep desk={desk(page([learner(1, 'Diana Auma', { can_ask: false })], { closed: 'Maple isn’t connected yet.', plans: [] }))} />);
   expect(screen.getByText('Maple isn’t connected yet.')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: /to pay/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Ask for/ })).toBeNull();
 });
 
-it('saves a changed number before asking one parent', async () => {
+it('saves a changed number before asking for one payment', async () => {
   const d = desk(page([learner(7, 'Una Atim')]));
-  await render(<AskParentBox calls={d} learner={{ id: 7, name: 'Una Atim' }} onClose={jest.fn()} />);
-  await act(async () => fireEvent.changeText(screen.getByLabelText('Parent’s phone'), '0701 553 904'));
+  await render(<AskPaymentBox calls={d} learner={{ id: 7, name: 'Una Atim' }} onClose={jest.fn()} />);
+  await act(async () => fireEvent.changeText(screen.getByLabelText('Phone that pays'), '0701 553 904'));
+  // Whose number it is doesn't matter (Edwin, 2 Jan 2027).
+  expect(screen.getByText('Any MTN or Airtel number can pay: a parent’s, a relative’s or a sponsor’s.')).toBeTruthy();
   await press('button', 'Send the request');
   expect(d.setPhone).toHaveBeenCalledWith(7, '0701 553 904');
   expect(d.ask).toHaveBeenCalledWith([{ learner_id: 7, plan: 'basic', billing: 'Termly' }]);
@@ -99,5 +101,5 @@ it('on a phone finishes once everybody has been asked', async () => {
 
 it('writes numbers and counts as people read them', () => {
   expect(localPhone('+256772410226')).toBe('0772 410 226');
-  expect(paidLine(page([learner(1, 'A', { status: 'paid' })]))).toBe('The parent has paid.');
+  expect(paidLine(page([learner(1, 'A', { status: 'paid' })]))).toBe('The plan is paid.');
 });

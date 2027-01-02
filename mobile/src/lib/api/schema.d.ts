@@ -46310,7 +46310,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** The school's learners with the Maple plan each has, and what a plan costs their parent. For the school's leaders and registrar. */
+        /** The school's learners with the Maple plan each has, and what a plan costs. For the school's leaders and registrar. */
         get: {
             parameters: {
                 query?: {
@@ -46357,7 +46357,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Keep the phone number the school asks a learner's parent on */
+        /** Keep the phone number that pays for a learner's plan; any number its network answers, whoever it belongs to */
         put: {
             parameters: {
                 query?: never;
@@ -46411,8 +46411,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Ask parents to pay for their child's plan from their own phone; all of those sent or none
-         * @description The parent's network shows the request, and the parent enters their own PIN. No plan starts until the provider confirms the payment.
+         * Ask for learners' plans to be paid, each from the phone kept for it; all of those sent or none
+         * @description The phone's network shows the request, and whoever pays enters their own PIN. No plan starts until the provider confirms the payment.
          */
         post: {
             parameters: {
@@ -46426,7 +46426,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description These parents have agreed and have their phone and the money ready */
+                        /** @description The people paying have agreed and have the phone and the money ready */
                         agreed: boolean;
                         learners: {
                             /** Format: int64 */

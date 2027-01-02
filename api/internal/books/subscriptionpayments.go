@@ -70,7 +70,7 @@ func (h *Handler) retryPayment(ctx context.Context, tx pgx.Tx, q *dbgen.Queries,
 		return retryOutcome{}, err
 	}
 	if abroad {
-		return retryOutcome{}, refused{http.StatusConflict, schoolAsks, fmt.Sprintf("%s's school asks the parent to pay again, from Rosters.", s.Name)}
+		return retryOutcome{}, refused{http.StatusConflict, schoolAsks, fmt.Sprintf("%s's school asks for the payment again, from Rosters.", s.Name)}
 	}
 	if s, err = takeScheduledChange(ctx, tx, q, x, s, today); err != nil {
 		return retryOutcome{}, err

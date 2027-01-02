@@ -46,7 +46,7 @@ export interface OnboardingLive {
 const firstPlan = (o: Onboarding, ...keys: (string | null | undefined)[]) =>
   keys.map((k) => o.plans.find((p) => p.key === k)?.key).find(Boolean) ?? o.plans.find((p) => p.recommended)?.key ?? o.plans[0]?.key ?? '';
 
-/** Learners' Plans, the last step: done once a parent has been asked. */
+/** Learners' Plans, the last step: done once a payment has been asked for. */
 const LEARNERS = 4;
 
 /** The wizard's state: the profile being edited, the choices, the current step and the finished ones. */
@@ -148,7 +148,7 @@ export function OnboardingDesk({ o, plans, plan, live }: { o: Onboarding; plans:
         </View>
       </View>
       <Card style={styles.step5}>
-        <StepHead n={5} title="Step 5: Learners’ Plans" body="Each learner has their own Maple plan, paid by their parent. The parent gets a request on their phone and enters their PIN." />
+        <StepHead n={5} title="Step 5: Learners’ Plans" body="Each learner has their own Maple plan. Whoever pays for it gets a request on their phone and enters their own PIN." />
         <LearnerPlansStep desk={plans} />
       </Card>
     </SchoolDesk>
