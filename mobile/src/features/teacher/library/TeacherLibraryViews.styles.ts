@@ -728,6 +728,8 @@ export const s = StyleSheet.create({
     fontWeight: '900',
     color: Maple.surface,
   },
+  // PDF and IMG, in the same tile as W.
+  wordBigTileLong: { fontSize: 10, letterSpacing: -0.2 },
   inspectorFileTitle: {
     fontSize: 11.5,
     fontWeight: '800',

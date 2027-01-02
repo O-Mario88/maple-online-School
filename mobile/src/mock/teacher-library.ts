@@ -212,6 +212,7 @@ export const teacherLibrary: TeacherLibrary = {
       { version: 2, name: 'Functions Worksheet 3.docx', line: '8 Oct 2026 · used in 1 assignment', changed: 'Question 4 had the wrong total.', badge: 'In use' },
       { version: 1, name: 'Functions Worksheet 3.docx', line: '1 Oct 2026', changed: '', badge: '' },
     ],
+    badge: { color: Maple.blue, text: 'W' },
     preview: {
       head: 'O-Level Maths',
       title: 'Worksheet 3 – Functions',

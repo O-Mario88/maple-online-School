@@ -185,6 +185,14 @@ describe('libraryFromApi', () => {
     });
   });
 
+  it('marks the selected file as the kind it is', () => {
+    const open = (page() as unknown as { selected: object }).selected;
+    const chosen = (file_name: string, mime: string) => libraryFromApi(page({ selected: { ...open, file_name, mime } }), base).selectedFile.badge.text;
+    expect(chosen('Profit and Loss Reader.pdf', 'application/pdf')).toBe('PDF');
+    expect(chosen('Cover.png', 'image/png')).toBe('IMG');
+    expect(chosen('Worksheet.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')).toBe('W');
+  });
+
   it('shows the selected file with the first three faces it is shared with and how many more', () => {
     expect(lib.selectedFile).toMatchObject({
       id: 'f9',

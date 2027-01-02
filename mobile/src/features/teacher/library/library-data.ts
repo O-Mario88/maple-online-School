@@ -83,6 +83,8 @@ export interface LibrarySelectedFile {
   description: string;
   sharedFaces: LibraryPicture[];
   sharedExtra: string;
+  /** The kind of file it is, as its tile says it. */
+  badge: { color: string; text: string };
   /** What the preview sheet shows: its heading, title and first lines. */
   preview: { head: string; title: string; lines: string[] };
   canManage?: boolean;
@@ -252,6 +254,7 @@ const NO_FILE: LibrarySelectedFile = {
   description: 'Choose a file to see its details.',
   sharedFaces: [],
   sharedExtra: '',
+  badge: { color: Maple.blue, text: '' },
   preview: { head: '', title: '', lines: [] },
   versions: [],
   usedIn: NOT_USED,
@@ -273,6 +276,7 @@ function selectedFile(s: ApiPage['selected'], base: string): LibrarySelectedFile
     description: s.description,
     sharedFaces: shown,
     sharedExtra: more(s.shared.length, shown.length),
+    badge: LIBRARY_COPY.kinds[kind],
     preview: { head, title, lines },
     canManage: s.can_manage,
     favorite: s.favorite,

@@ -494,8 +494,8 @@ export function TeacherLibraryDesk({
 
             {/* File Title Row */}
             <View style={s.inspectorTitleRow}>
-              <View style={s.wordBigTile}>
-                <Text style={s.wordBigTileText}>W</Text>
+              <View style={[s.wordBigTile, { backgroundColor: lib.selectedFile.badge.color }]}>
+                <Text style={[s.wordBigTileText, lib.selectedFile.badge.text.length > 1 && s.wordBigTileLong]}>{lib.selectedFile.badge.text}</Text>
               </View>
               <View style={{ flex: 1, gap: 1 }}>
                 <Text style={s.inspectorFileTitle} numberOfLines={1}>
