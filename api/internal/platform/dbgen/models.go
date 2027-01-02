@@ -3652,6 +3652,12 @@ type LearnerShortFlashcard struct {
 	SavedAt       pgtype.Timestamptz
 }
 
+type LearnerShortLike struct {
+	ShortID       int64
+	LearnerUserID int64
+	LikedAt       pgtype.Timestamptz
+}
+
 type LearnerSidebarPreference struct {
 	ID             int64
 	UserID         int64

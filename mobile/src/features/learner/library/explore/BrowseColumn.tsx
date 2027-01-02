@@ -10,6 +10,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { FILTER_COLUMN, FilterGroup, FilterRow } from '@/components/ui/filter-column';
 import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { useCanOpen } from '@/lib/access/use-role';
 import { classChoices } from '@/lib/library/explore';
@@ -22,7 +23,7 @@ import { type CollectionsApi, StudyCollections } from './Collections';
 import { MoreChoices } from './FilterSheet';
 
 /** The width of the column beside the books on a laptop. */
-export const BROWSE_COLUMN = 264;
+export const BROWSE_COLUMN = FILTER_COLUMN;
 
 /** Which of the learner's shelves the books come from; a collection by its id. */
 export type ShelfView = { kind: 'all' } | { kind: 'saved' } | { kind: 'teacher' } | { kind: 'exams' } | { kind: 'finished' } | { kind: 'collection'; id: number };
@@ -40,44 +41,6 @@ export const SHELF_NAMES: Readonly<Record<ShelfKind, string>> = {
 
 /** The learner's shelves, each with the books on it, for the column's counts and the page's results. */
 export type Shelves = Readonly<Record<ShelfKind, readonly ShelfBook[]>>;
-
-interface RowProps {
-  label: string;
-  on: boolean;
-  onPress: () => void;
-  count?: number;
-  icon?: IconName;
-  /** A topic under its subject. */
-  nested?: boolean;
-}
-
-function Row({ label, on, onPress, count, icon, nested = false }: RowProps) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ hovered }: { hovered?: boolean }) => [styles.row, nested && styles.nested, hovered && !on && styles.rowHover, on && styles.rowOn]}
-      // Read by its words and count as shown, so voice control finds "Mathematics 12" by what is on screen.
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}>
-      {icon ? <Icon name={icon} size={16} color={on ? Maple.navy : Maple.secondary} /> : null}
-      <Text style={[styles.rowText, nested && styles.nestedText, on && styles.rowTextOn]} numberOfLines={1}>
-        {label}
-      </Text>
-      {count === undefined ? null : <Text style={[styles.count, on && styles.rowTextOn]}>{count.toLocaleString('en-US')}</Text>}
-    </Pressable>
-  );
-}
-
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={styles.group}>
-      <Text style={styles.groupTitle} accessibilityRole="header">
-        {title}
-      </Text>
-      {children}
-    </View>
-  );
-}
 
 interface BrowseColumnProps {
   hub: Hub;
@@ -104,10 +67,10 @@ export function BrowseColumn({ hub, s, view, onView, shelves, collections, searc
   return (
     <View style={styles.column}>
       {search}
-      <Group title="My library">
-        <Row label="All books" icon="library" on={view.kind === 'all'} onPress={() => onView(ALL_BOOKS)} />
+      <FilterGroup title="My library">
+        <FilterRow label="All books" icon="library" on={view.kind === 'all'} onPress={() => onView(ALL_BOOKS)} />
         {offered.map((kind) => (
-          <Row key={kind} label={SHELF_NAMES[kind]} icon={SHELF_ICONS[kind]} count={shelves[kind].length} on={view.kind === kind} onPress={() => onView(view.kind === kind ? ALL_BOOKS : { kind })} />
+          <FilterRow key={kind} label={SHELF_NAMES[kind]} icon={SHELF_ICONS[kind]} count={shelves[kind].length} on={view.kind === kind} onPress={() => onView(view.kind === kind ? ALL_BOOKS : { kind })} />
         ))}
         {/* Past papers are the learner's pages: a role that can't open them isn't offered the link. */}
         {mayOpen('/learn/past-papers') ? (
@@ -116,21 +79,21 @@ export function BrowseColumn({ hub, s, view, onView, shelves, collections, searc
             <Icon name="arrowRight" size={13} color={Maple.blue} />
           </Pressable>
         ) : null}
-      </Group>
+      </FilterGroup>
       {collections ? (
         <View style={styles.group}>
           <StudyCollections api={collections} open={view.kind === 'collection' ? view.id : undefined} onOpen={(id) => onView({ kind: 'collection', id })} />
         </View>
       ) : null}
-      <Group title="Subjects">
-        <Row label="All subjects" on={!s.subject} onPress={() => s.chooseSubject(undefined)} />
+      <FilterGroup title="Subjects">
+        <FilterRow label="All subjects" on={!s.subject} onPress={() => s.chooseSubject(undefined)} />
         {subjects.map((x) => (
           <View key={x.name}>
-            <Row label={x.name} count={x.count} on={s.subject === x.name} onPress={() => s.setSubject(x.name)} />
-            {s.subject === x.name ? s.topics.map((t) => <Row key={t} label={t} nested on={s.topic === t} onPress={() => s.setTopic(t)} />) : null}
+            <FilterRow label={x.name} count={x.count} on={s.subject === x.name} onPress={() => s.setSubject(x.name)} />
+            {s.subject === x.name ? s.topics.map((t) => <FilterRow key={t} label={t} nested on={s.topic === t} onPress={() => s.setTopic(t)} />) : null}
           </View>
         ))}
-      </Group>
+      </FilterGroup>
       <Pressable
         onPress={() => setMore((open) => !open)}
         style={({ hovered }: { hovered?: boolean }) => [styles.more, hovered && styles.rowHover]}
@@ -142,12 +105,12 @@ export function BrowseColumn({ hub, s, view, onView, shelves, collections, searc
         <Icon name={more ? 'chevronUp' : 'chevronDown'} size={15} color={Maple.secondary} />
       </Pressable>
       {more && classes.length > 1 ? (
-        <Group title="Class">
-          <Row label="All classes" on={s.level === ALL_CLASSES} onPress={() => s.setLevel(ALL_CLASSES)} />
+        <FilterGroup title="Class">
+          <FilterRow label="All classes" on={s.level === ALL_CLASSES} onPress={() => s.setLevel(ALL_CLASSES)} />
           {classes.map((lv) => (
-            <Row key={lv} label={lv} on={s.level === lv} onPress={() => s.setLevel(lv)} />
+            <FilterRow key={lv} label={lv} on={s.level === lv} onPress={() => s.setLevel(lv)} />
           ))}
-        </Group>
+        </FilterGroup>
       ) : null}
       {more ? (
         <View style={styles.group}>
@@ -161,15 +124,7 @@ export function BrowseColumn({ hub, s, view, onView, shelves, collections, searc
 const styles = StyleSheet.create({
   column: { gap: Space.md },
   group: { gap: 2, paddingTop: Space.sm, borderTopWidth: 1, borderTopColor: Maple.border },
-  groupTitle: { ...TypeScale.label, marginBottom: 4, paddingHorizontal: Space.xs, fontWeight: '700', color: Maple.navy },
-  row: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: Space.xs, paddingHorizontal: Space.xs, borderRadius: Radii.control },
   rowHover: { backgroundColor: Maple.subtle },
-  rowOn: { backgroundColor: Maple.blueSelected },
-  nested: { minHeight: 34, marginLeft: Space.md, paddingLeft: Space.sm, borderLeftWidth: 2, borderLeftColor: Maple.border, borderRadius: 0, borderTopRightRadius: Radii.control, borderBottomRightRadius: Radii.control },
-  rowText: { ...TypeScale.bodySecondary, flex: 1, color: Maple.body },
-  nestedText: { ...TypeScale.meta },
-  rowTextOn: { fontWeight: '700', color: Maple.navy },
-  count: { ...TypeScale.meta, color: Maple.secondary, fontVariant: ['tabular-nums'] },
   more: { minHeight: ControlHeight.standard, flexDirection: 'row', alignItems: 'center', gap: Space.xs, paddingHorizontal: Space.xs, borderRadius: Radii.control, borderTopWidth: 1, borderTopColor: Maple.border },
   moreText: { ...TypeScale.label, flex: 1, fontWeight: '700', color: Maple.navy },
   link: { minHeight: ControlHeight.compact, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: Space.xs },

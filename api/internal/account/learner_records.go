@@ -42,6 +42,7 @@ func (h *Handler) mountLearnerRecords(r chi.Router) {
 		r.With(identity.RateLimit(passportSharesAMinute, time.Minute)).Post(pathPassportShare, h.sharePassport)
 		r.Get(pathLearnerShorts, h.getLearnerShorts)
 		r.Post(pathLearnerShorts+"{slug}/save/", h.postLearnerShortSave)
+		r.Put(pathLearnerShorts+"{slug}/like/", h.putLearnerShortLike)
 		r.Get(pathLearnerProjects, h.getLearnerProjects)
 		r.Post(pathLearnerProjects, h.postLearnerProject)
 		r.Patch(pathLearnerProjects+"{slug}/tasks/{taskId}/", h.patchLearnerProjectTask)
@@ -221,7 +222,9 @@ type LearnerShortItem struct {
 	Teacher string `json:"teacher"`
 	Seconds int    `json:"seconds"`
 	Likes   int    `json:"likes"`
-	Saved   bool   `json:"saved"`
+	// Liked is whether the learner likes it, counted in Likes.
+	Liked bool `json:"liked"`
+	Saved bool `json:"saved"`
 	// Board is what its card writes on the chalkboard; empty for its subject.
 	Board string `json:"board"`
 	// VideoURL is its video; nil while Maple has none, or while Locked.
@@ -239,7 +242,10 @@ func (h *Handler) getLearnerShorts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, err := h.pool.Query(ctx, `
-		SELECT s.slug, s.title, s.subject, s.teacher_name, s.duration_seconds, s.likes_count, s.board, NULLIF(s.video_url, ''),
+		SELECT s.slug, s.title, s.subject, s.teacher_name, s.duration_seconds,
+		       s.likes_count + (SELECT count(*) FROM learner_short_likes k WHERE k.short_id = s.id),
+		       EXISTS (SELECT 1 FROM learner_short_likes k WHERE k.short_id = s.id AND k.learner_user_id = $1) AS liked,
+		       s.board, NULLIF(s.video_url, ''),
 		       EXISTS (
 		           SELECT 1 FROM learner_short_flashcards f
 		            WHERE f.learner_user_id = $1 AND f.short_ref = s.slug
@@ -255,7 +261,7 @@ func (h *Handler) getLearnerShorts(w http.ResponseWriter, r *http.Request) {
 	items := []LearnerShortItem{}
 	for rows.Next() {
 		var it LearnerShortItem
-		if err := rows.Scan(&it.ID, &it.Title, &it.Subject, &it.Teacher, &it.Seconds, &it.Likes, &it.Board, &it.VideoURL, &it.Saved); err != nil {
+		if err := rows.Scan(&it.ID, &it.Title, &it.Subject, &it.Teacher, &it.Seconds, &it.Likes, &it.Liked, &it.Board, &it.VideoURL, &it.Saved); err != nil {
 			serverError(w, err)
 			return
 		}
@@ -300,6 +306,44 @@ func (h *Handler) postLearnerShortSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"id": id, "short_ref": slug, "saved": true})
+}
+
+// putLearnerShortLike likes a Short, or takes the like back. Sent again it changes nothing.
+func (h *Handler) putLearnerShortLike(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	user := identity.UserFrom(ctx)
+	var in struct {
+		Liked bool `json:"liked"`
+	}
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Say whether you like it.")
+		return
+	}
+	var id, before int64
+	err := h.pool.QueryRow(ctx, `
+		SELECT id, likes_count FROM maple_shorts WHERE slug = $1 AND status = 'published'`, chi.URLParam(r, "slug")).Scan(&id, &before)
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Short not found.")
+		return
+	}
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	change := `DELETE FROM learner_short_likes WHERE short_id = $1 AND learner_user_id = $2`
+	if in.Liked {
+		change = `INSERT INTO learner_short_likes (short_id, learner_user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`
+	}
+	if _, err := h.pool.Exec(ctx, change, id, user.ID); err != nil {
+		serverError(w, fmt.Errorf("like a short: %w", err))
+		return
+	}
+	var likes int64
+	if err := h.pool.QueryRow(ctx, `SELECT count(*) FROM learner_short_likes WHERE short_id = $1`, id).Scan(&likes); err != nil {
+		serverError(w, fmt.Errorf("count a short's likes: %w", err))
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"likes": before + likes, "liked": in.Liked})
 }
 
 // ---- 3. Learner Projects -----------------------------------------------------

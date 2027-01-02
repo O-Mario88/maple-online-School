@@ -15,7 +15,7 @@ import { Overlay, Palette } from '@/constants/palette';
 const MAX_WORDS = 100;
 
 /** A lesson's thumbnail: a chalkboard with what the lesson writes on it, its running time, and how far it is watched. */
-export function ChalkThumb({ l, height, big = false }: { l: VideoLessonItem; height: number; big?: boolean }) {
+export function ChalkThumb({ l, height, big = false }: { l: Pick<VideoLessonItem, 'title' | 'seconds' | 'watched' | 'board'>; height: number; big?: boolean }) {
   const pct = Math.min(1, l.watched / l.seconds);
   return (
     <View style={[s.thumb, { height }]} accessible accessibilityLabel={`${l.title}, ${clock(l.seconds)}`}>
@@ -46,8 +46,12 @@ const STATUS: Readonly<Record<LessonStatus | 'locked', { label: string; icon: 'p
   locked: { label: 'Locked', icon: 'lock', fg: L.body, bg: Maple.blueSoft },
 };
 
-export function StatusChip({ l, locked, small = false }: { l: VideoLessonItem; locked: boolean; small?: boolean }) {
-  const st = STATUS[locked ? 'locked' : lessonStatus(l)];
+export function StatusChip({ l, locked, small = false }: { l: Pick<VideoLessonItem, 'seconds' | 'watched'>; locked: boolean; small?: boolean }) {
+  return <StateChip state={locked ? 'locked' : lessonStatus(l)} small={small} />;
+}
+
+export function StateChip({ state, small = false }: { state: LessonStatus | 'locked'; small?: boolean }) {
+  const st = STATUS[state];
   return (
     <View style={[s.chip, { backgroundColor: st.bg }]}>
       <Icon name={st.icon} size={small ? 11 : 12} color={st.fg} />

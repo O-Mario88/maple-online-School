@@ -66,6 +66,7 @@ export interface ApiLearnerShort {
   teacher: string;
   seconds: number;
   likes: number;
+  liked: boolean;
   saved: boolean;
   board: string;
   video_url: string | null;
@@ -90,6 +91,24 @@ export function useSaveLearnerShort() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['learner', 'shorts'] });
     },
+  });
+}
+
+/** Likes a Short or takes the like back. It shows at once, and goes back to what it was when it couldn't be kept. */
+export function useLikeLearnerShort() {
+  const qc = useQueryClient();
+  const key = ['learner', 'shorts'];
+  const show = (slug: string, change: (x: ApiLearnerShort) => ApiLearnerShort) =>
+    qc.setQueryData<{ shorts: ApiLearnerShort[] }>(key, (was) => was && { ...was, shorts: was.shorts.map((x) => (x.id === slug ? change(x) : x)) });
+  return useMutation({
+    mutationFn: ({ slug, liked }: { slug: string; liked: boolean }) =>
+      apiJson<{ likes: number; liked: boolean }>(`/api/v1/learner/shorts/${encodeURIComponent(slug)}/like/`, { method: 'PUT', body: JSON.stringify({ liked }) }),
+    onMutate: async ({ slug, liked }) => {
+      await qc.cancelQueries({ queryKey: key });
+      show(slug, (x) => (x.liked === liked ? x : { ...x, liked, likes: x.likes + (liked ? 1 : -1) }));
+    },
+    onSuccess: (now, { slug }) => show(slug, (x) => ({ ...x, ...now })),
+    onError: () => void qc.invalidateQueries({ queryKey: key }),
   });
 }
 

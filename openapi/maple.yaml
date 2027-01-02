@@ -21353,6 +21353,21 @@ paths:
         "400": { description: "Short id is required. (missing_short)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { description: "Short not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learner/shorts/{slug}/like/:
+    put:
+      summary: "Like a short lesson, or take the like back"
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [liked], properties: { liked: { type: boolean } } } } }
+      responses:
+        "200":
+          description: Its likes now
+          content: { application/json: { schema: { type: object, required: [likes, liked], properties: { likes: { type: integer, format: int64 }, liked: { type: boolean } } } } }
+        "400": { description: "Say whether you like it. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Short not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/learner/project-board/:
     get:
       summary: "The learner's own project board"
@@ -41263,7 +41278,7 @@ components:
     AccountLearnerPassportResponse:
       { type: object, required: [learner, id, records, certificates, self_study], properties: { learner: { type: string }, id: { type: string }, records: { type: array, items: { $ref: "#/components/schemas/AccountPassportSchoolRecord" } }, certificates: { type: array, items: { $ref: "#/components/schemas/AccountPassportCertificate" } }, self_study: { type: array, items: { $ref: "#/components/schemas/AccountPassportSelfStudy" } } } }
     AccountLearnerShortItem:
-      { type: object, required: [id, title, subject, teacher, seconds, likes, saved, board, video_url, locked], properties: { id: { type: string }, title: { type: string }, subject: { type: string }, teacher: { type: string }, seconds: { type: integer }, likes: { type: integer }, saved: { type: boolean }, board: { type: string, description: What its card writes on the chalkboard }, video_url: { type: string, nullable: true, description: "Its video; null while Maple has none, or while locked" }, locked: { type: boolean, description: The learner needs a plan to play it } } }
+      { type: object, required: [id, title, subject, teacher, seconds, likes, liked, saved, board, video_url, locked], properties: { id: { type: string }, title: { type: string }, subject: { type: string }, teacher: { type: string }, seconds: { type: integer }, likes: { type: integer }, liked: { type: boolean, description: "The learner likes it, counted in likes" }, saved: { type: boolean }, board: { type: string, description: What its card writes on the chalkboard }, video_url: { type: string, nullable: true, description: "Its video; null while Maple has none, or while locked" }, locked: { type: boolean, description: The learner needs a plan to play it } } }
     AccountProjectDTO:
       { type: object, required: [id, title, subject, status, date, progress, milestones_done, milestones_total, thumb, hero, card, description, objectives, skills, tasks, instructions], properties: { id: { type: string }, title: { type: string }, subject: { type: string }, status: { type: string }, date: { type: string }, progress: { type: number }, team: { type: string }, milestones_done: { type: integer }, milestones_total: { type: integer }, thumb: { type: string }, hero: { type: string }, card: { type: string }, description: { type: string }, objectives: { type: object, additionalProperties: { type: string } }, skills: { type: array, items: { type: string } }, tasks: { type: array, items: { $ref: "#/components/schemas/AccountProjectTaskDTO" } }, instructions: { type: array, items: { type: string } }, race: { type: object, additionalProperties: { type: integer } }, competency: { type: object, additionalProperties: { type: array, items: { type: integer } } }, feedback: { type: object, additionalProperties: { type: string } }, attachments: { type: array, items: { $ref: "#/components/schemas/AccountProjectAttachmentDTO" } }, discussion: { type: array, items: { $ref: "#/components/schemas/AccountProjectDiscussionDTO" } } } }
     AccountProjectAttachmentDTO:

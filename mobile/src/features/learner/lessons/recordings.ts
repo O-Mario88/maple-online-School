@@ -20,16 +20,6 @@ export interface RecordingsAsked {
 export const EVERYTHING: RecordingsAsked = { words: '', subject: '', days: 0, page: 1 };
 export const narrowed = (a: RecordingsAsked) => a.words.trim() !== '' || a.subject !== '' || a.days > 0;
 
-const HOUR_MIN = 60;
-
-/** "40 min", "1 h 18 min". */
-export function lengthLabel(seconds: number): string {
-  const min = Math.max(1, Math.round(seconds / 60));
-  const h = Math.floor(min / HOUR_MIN);
-  if (!h) return `${min} min`;
-  return min % HOUR_MIN ? `${h} h ${min % HOUR_MIN} min` : `${h} h`;
-}
-
 /** "Wed 30 Dec 2026", the day at the school. */
 export function heldOn(iso: string): string {
   const day = schoolDay(iso);

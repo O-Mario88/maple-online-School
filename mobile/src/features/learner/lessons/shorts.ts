@@ -6,6 +6,8 @@ export interface ShortItem {
   teacher: string;
   seconds: number;
   likes: number;
+  /** Whether the learner likes it, counted in its likes. */
+  liked?: boolean;
   /** What its card writes on the chalkboard. */
   board?: string;
   /** Its video; missing while Maple has none. */

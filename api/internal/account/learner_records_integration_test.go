@@ -92,6 +92,27 @@ func TestLearnerRelationalRecordsAndIsolation(t *testing.T) {
 	if s := shortsA[0].(map[string]any); s["video_url"] != "/media/sh-1.mp4" || s["board"] != "x² + 5x + 6" || s["locked"] != false {
 		t.Errorf("a Short's own video: %v", s)
 	}
+	// Liking twice counts once; the other learner sees the count and not the like; taking it back is the count before.
+	before := shortsA[0].(map[string]any)["likes"].(float64)
+	for range 2 {
+		if code, body = w.Call(learnerA, http.MethodPut, pathLearnerShorts+"sh-1/like/", map[string]any{"liked": true}); code != http.StatusOK || body["likes"] != before+1 || body["liked"] != true {
+			t.Fatalf("like a Short = %d %v", code, body)
+		}
+	}
+	_, body = w.Call(learnerB, http.MethodGet, pathLearnerShorts, nil)
+	if s := body["shorts"].([]any)[0].(map[string]any); s["likes"] != before+1 || s["liked"] != false {
+		t.Errorf("what another learner sees of a like: %v", s)
+	}
+	_, body = w.Call(learnerA, http.MethodGet, pathLearnerShorts, nil)
+	if s := body["shorts"].([]any)[0].(map[string]any); s["liked"] != true {
+		t.Errorf("the learner's own like: %v", s)
+	}
+	if code, body = w.Call(learnerA, http.MethodPut, pathLearnerShorts+"sh-1/like/", map[string]any{"liked": false}); code != http.StatusOK || body["likes"] != before {
+		t.Errorf("take a like back = %d %v", code, body)
+	}
+	if code, _ = w.Call(learnerA, http.MethodPut, pathLearnerShorts+"none/like/", map[string]any{"liked": true}); code != http.StatusNotFound {
+		t.Errorf("like a Short that is not there = %d", code)
+	}
 
 	// 3. Projects: learnerA proposes a project; learnerB sees 0 projects.
 	code, body = w.Call(learnerA, http.MethodPost, pathLearnerProjects, map[string]any{

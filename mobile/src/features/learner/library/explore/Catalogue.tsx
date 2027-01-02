@@ -7,9 +7,11 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { FILTER_COLUMN_GAP } from '@/components/ui/filter-column';
+import { PageNumbers } from '@/components/ui/page-numbers';
 import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { CATALOGUE_TABS, type CatalogueTab } from '@/lib/library/catalogue';
-import { gridColumns, pageNumbers, type Paged } from '@/lib/library/explore';
+import { gridColumns, type Paged } from '@/lib/library/explore';
 import type { ShelfBook } from '@/lib/library/hub';
 
 import type { ShelfState } from '../useShelf';
@@ -18,7 +20,7 @@ import { CARD_MIN_WIDTH, type CardLayout, ResourceCard } from './ResourceCard';
 
 export const GRID_GAP = 16;
 /** The space between the left column and the books. */
-export const COLUMN_GAP = 28;
+export const COLUMN_GAP = FILTER_COLUMN_GAP;
 /** The most columns, even on the widest screens: three books to a row on a laptop, as Edwin asked (30 Dec 2026). */
 const MAX_COLUMNS = 3;
 /** Rows of cards on a page. */
@@ -98,38 +100,6 @@ function LayoutSwitch({ layout, onLayout }: { layout: CardLayout; onLayout: (l: 
   );
 }
 
-function Pages({ paged, onPage }: { paged: Paged<ShelfBook>; onPage: (p: number) => void }) {
-  if (paged.pages <= 1) return null;
-  const marks = pageNumbers(paged.page, paged.pages);
-  return (
-    <View style={styles.pages} role="navigation" accessibilityLabel="Pages of books">
-      {paged.page > 1 ? (
-        <Pressable onPress={() => onPage(paged.page - 1)} style={styles.pageWide} accessibilityRole="button" accessibilityLabel="Previous page">
-          <Icon name="chevronLeft" size={14} color={Maple.navy} />
-          <Text style={styles.pageText}>Previous</Text>
-        </Pressable>
-      ) : null}
-      {marks.map((m, i) =>
-        m === 'gap' ? (
-          <Text key={`gap${i}`} style={styles.gap}>
-            …
-          </Text>
-        ) : (
-          <Pressable key={m} onPress={() => onPage(m)} style={[styles.page, m === paged.page && styles.pageOn]} accessibilityRole="button" accessibilityLabel={`Page ${m}`} accessibilityState={{ selected: m === paged.page }}>
-            <Text style={[styles.pageText, m === paged.page && styles.pageTextOn]}>{m}</Text>
-          </Pressable>
-        ),
-      )}
-      {paged.page < paged.pages ? (
-        <Pressable onPress={() => onPage(paged.page + 1)} style={styles.pageWide} accessibilityRole="button" accessibilityLabel="Next page">
-          <Text style={styles.pageText}>Next</Text>
-          <Icon name="arrowRight" size={14} color={Maple.navy} />
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
 export function Catalogue(p: CatalogueProps) {
   const { s, paged, width, layout } = p;
   const cols = layout === 'list' ? 1 : gridColumns(width, CARD_MIN_WIDTH, GRID_GAP, MAX_COLUMNS);
@@ -202,7 +172,7 @@ export function Catalogue(p: CatalogueProps) {
           ))}
         </View>
       )}
-      <Pages paged={paged} onPage={p.onPage} />
+      <PageNumbers page={paged.page} pages={paged.pages} onPage={p.onPage} label="Pages of books" />
     </View>
   );
 }
@@ -234,11 +204,4 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: 6, paddingVertical: 40, borderRadius: Radii.panel, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   emptyTitle: { ...TypeScale.cardTitle, color: Maple.navy },
   emptyText: { ...TypeScale.bodySecondary, color: Maple.secondary, textAlign: 'center' },
-  pages: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 6 },
-  page: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
-  pageOn: { borderColor: Maple.navy, backgroundColor: Maple.navy },
-  pageWide: { height: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
-  pageText: { ...TypeScale.label, fontWeight: '600', color: Maple.navy, fontVariant: ['tabular-nums'] },
-  pageTextOn: { color: Maple.white },
-  gap: { ...TypeScale.label, color: Maple.secondary },
 });

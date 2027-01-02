@@ -61187,6 +61187,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/shorts/{slug}/like/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Like a short lesson, or take the like back */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        liked: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Its likes now */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            likes: number;
+                            liked: boolean;
+                        };
+                    };
+                };
+                /** @description Say whether you like it. (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Short not found. (not_found) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/project-board/": {
         parameters: {
             query?: never;
@@ -88146,6 +88213,8 @@ export interface components {
             teacher: string;
             seconds: number;
             likes: number;
+            /** @description The learner likes it, counted in likes */
+            liked: boolean;
             saved: boolean;
             /** @description What its card writes on the chalkboard */
             board: string;
