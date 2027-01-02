@@ -4217,6 +4217,14 @@ type LibraryFile struct {
 	WhatChanged string
 }
 
+type LibraryFileFront struct {
+	ItemID      pgtype.UUID
+	Version     int32
+	StorageKey  string
+	ContentType string
+	MadeAt      pgtype.Timestamptz
+}
+
 type LibraryFileVersion struct {
 	ItemID      pgtype.UUID
 	Version     int32
