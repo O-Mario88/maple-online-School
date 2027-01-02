@@ -168,6 +168,8 @@ type createAssessmentRequest struct {
 	TimeLimit *int `json:"time_limit_minutes"`
 	// OriginalityCheck shows the teacher the wording learners share.
 	OriginalityCheck bool `json:"originality_check"`
+	// PeerReview has learners read each other's work once it is due, so the work needs a due time.
+	PeerReview bool `json:"peer_review"`
 	// Paper sets a past paper: which one, whether it is taken in its own minutes, and when it opens. It closes at due_at.
 	Paper *struct {
 		ID      int64      `json:"id"`
@@ -255,6 +257,10 @@ func validateAssessment(req createAssessmentRequest, author int64, now time.Time
 		return NewAssessment{}, "A time limit is between 5 minutes and 5 hours."
 	case req.TimeLimit != nil && req.Paper != nil:
 		return NewAssessment{}, "A past paper is timed by its own minutes."
+	case req.PeerReview && req.IsPublished && req.DueAt == nil:
+		return NewAssessment{}, "Peer review opens at the due time. Give the work a due date."
+	case req.PeerReview && req.Paper != nil:
+		return NewAssessment{}, "Learners don't review each other's past papers."
 	case !assessmentTypes[kind]:
 		return NewAssessment{}, "Type must be assignment, quiz, test, exam or exercise."
 	}
@@ -300,7 +306,7 @@ func validateAssessment(req createAssessmentRequest, author int64, now time.Time
 	}
 	return NewAssessment{Paper: paper, Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished,
 		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces, SchoolClasses: schoolClasses, Alignment: aligned, Attached: attached,
-		ModelAnswer: answer, TimeLimit: req.TimeLimit, OriginalityCheck: req.OriginalityCheck}, ""
+		ModelAnswer: answer, TimeLimit: req.TimeLimit, OriginalityCheck: req.OriginalityCheck, PeerReview: req.PeerReview}, ""
 }
 
 // maxClasses bounds how many classes one piece of work can be set for.

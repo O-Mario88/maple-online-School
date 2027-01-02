@@ -23,6 +23,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerview"
 	"github.com/O-Mario88/maple-online-School/api/internal/messages"
 	"github.com/O-Mario88/maple-online-School/api/internal/nextsteps"
+	"github.com/O-Mario88/maple-online-School/api/internal/peerreview"
 	"github.com/O-Mario88/maple-online-School/api/internal/workfiles"
 )
 
@@ -273,6 +274,13 @@ func (h *Handler) describe(ctx context.Context, m mark) (Feedback, error) {
 	out := m.feedback()
 	if out.NextSteps == "" {
 		out.NextSteps = h.nextStep(ctx, m)
+	}
+	var err error
+	if out.PeerReview, err = peerreview.Asked(ctx, h.pool, m.assessment); err != nil {
+		return out, err
+	}
+	if out.PeerReviews, err = peerreview.For(ctx, h.pool, m.assessment, m.submission); err != nil {
+		return out, err
 	}
 	photos, err := h.links.Links(ctx, []int64{m.teacher})
 	if err != nil {

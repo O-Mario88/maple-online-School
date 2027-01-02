@@ -48,6 +48,8 @@ const work: MarkedPageData = {
   attempts: [],
   late_seconds: 0,
   model_answer: '',
+  peer_review: false,
+  peer_reviews: [],
 };
 
 const actionsWith = (over: Partial<MarkedActions> = {}): MarkedActions => ({
@@ -69,6 +71,14 @@ const show = async (over: Partial<MarkedPageData> = {}, actions = actionsWith())
 const tab = (name: string) => fireEvent.press(screen.getByRole('tab', { name }));
 
 beforeEach(() => jest.clearAllMocks());
+
+it('shows what classmates said without saying who, and apart from the mark', async () => {
+  await show({ peer_reviews: [{ strengths: 'Your reason is clear.', improve: 'Say why it is a square.', criteria: [{ name: 'Explains why', answer: 'partly' }] }] });
+  expect(screen.getByText('What your classmates said')).toBeTruthy();
+  expect(screen.getByText('These are not part of your mark.')).toBeTruthy();
+  expect(screen.getByText(/Your reason is clear\./)).toBeTruthy();
+  expect(screen.getByText('Explains why: Partly')).toBeTruthy();
+});
 
 it('draws a low mark in its level’s own colour, with no tick beside what is to be worked on', async () => {
   await show({ score: 9, max_score: 20, percent: 45, level: 'Developing', verdict: "Let's work on this", summary: '' });

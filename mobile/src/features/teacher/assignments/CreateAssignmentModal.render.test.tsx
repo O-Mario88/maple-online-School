@@ -198,6 +198,14 @@ describe('work opened to be changed (audit A27)', () => {
     expect(onSubmit.mock.lastCall?.[0]).not.toHaveProperty('time_limit_minutes');
   });
 
+  it('asks for peer review only with a due date, which is when it opens', async () => {
+    const onSubmit = await open('set');
+    await fireEvent(screen.getByLabelText('Peer Review'), 'valueChange', true);
+    expect(screen.getByText(/two classmates’ typed work without names/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Save changes'));
+    expect(onSubmit.mock.lastCall?.[0]).toMatchObject({ peer_review: true });
+  });
+
   it('asks for the wording to be compared only when it is switched on', async () => {
     const onSubmit = await open('draft');
     await fireEvent.press(screen.getByText('Save Draft'));
@@ -237,10 +245,6 @@ it('offers only what Maple does with the work, and says what happens to late wor
       />
     </SafeAreaProvider>,
   );
-  for (const gone of ['Enable Peer Review']) {
-    expect(screen.queryByText(gone)).toBeNull();
-  }
-
   expect(screen.getByText('Handing in closes at the due time.')).toBeTruthy();
   await fireEvent(screen.getByLabelText('Allow Late Submissions'), 'valueChange', true);
   expect(screen.getByText('Late work is still taken. You and the learner both see how late it was.')).toBeTruthy();

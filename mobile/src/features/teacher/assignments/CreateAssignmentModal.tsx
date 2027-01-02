@@ -155,6 +155,7 @@ function CreateAssignmentDialogBody({
   const [allowResubmit, setAllowResubmit] = useState(config.allow_resubmit ?? false);
   const [timeLimit, setTimeLimit] = useState<number | null>(saved?.timeLimit ?? null);
   const [originality, setOriginality] = useState(saved?.originality ?? false);
+  const [peerReview, setPeerReview] = useState(saved?.peerReview ?? false);
   const [showModel, setShowModel] = useState(Boolean(saved?.modelAnswer));
   const [modelAnswer, setModelAnswer] = useState(saved?.modelAnswer ?? '');
 
@@ -363,6 +364,7 @@ function CreateAssignmentDialogBody({
       modelAnswer: showModel ? modelAnswer : null,
       timeLimit,
       originality,
+      peerReview,
       // Work of a kind this form doesn't offer, such as a test, stays that kind while its format does.
       type: saved && format === initialFmt ? saved.type : undefined,
     });
@@ -925,6 +927,12 @@ function CreateAssignmentDialogBody({
                 <CompactToggle label="60-Second Student Viva" value={requireViva} onChange={handleToggleViva} />
                 <CompactToggle label="Allow Late Submissions" value={allowLate} onChange={setAllowLate} note={lateWorkNote(allowLate, dueISO)} />
                 <CompactToggle label="Allow Resubmission" value={allowResubmit} onChange={setAllowResubmit} />
+                <CompactToggle
+                  label="Peer Review"
+                  value={peerReview}
+                  onChange={setPeerReview}
+                  note={peerReview ? 'Once the work is due, each learner reads two classmates’ typed work without names and says what is good and what to improve. You read every review, and none is a mark.' : null}
+                />
                 <CompactToggle
                   label="Originality Check"
                   value={originality}

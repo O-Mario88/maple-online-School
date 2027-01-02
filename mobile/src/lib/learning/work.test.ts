@@ -17,6 +17,7 @@ const assignment = (id: number, title: string, dueAt: string | null = null): Ass
     questions: [],
     paper: null,
     time_limit_minutes: null,
+    peer_review: false,
   }) as Assessment;
 
 const submission = (id: number, assessment: number, status: 'submitted' | 'graded' = 'submitted'): Submission =>

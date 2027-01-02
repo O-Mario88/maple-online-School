@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
+	"github.com/O-Mario88/maple-online-School/api/internal/peerreview"
 	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/workband"
 	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
@@ -60,6 +61,9 @@ type (
 		Thinking *assignmentwork.Thinking `json:"thinking"`
 		// ModelAnswer is the answer the teacher would give; "" where they wrote none, or someone can still hand the work in.
 		ModelAnswer string `json:"model_answer"`
+		// PeerReview is whether learners read each other's work, and PeerReviews what classmates said about this one.
+		PeerReview  bool                  `json:"peer_review"`
+		PeerReviews []peerreview.Received `json:"peer_reviews"`
 	}
 	// Skill is something the teacher saw the learner do.
 	Skill struct {
@@ -126,6 +130,7 @@ type (
 // mark is a teacher's mark on a learner's work with everything sent with it.
 type mark struct {
 	brief, grade, assessment, teacher      int64
+	submission                             int64
 	ref, title, subject, track             string
 	submittedAt                            *time.Time
 	markedAt                               time.Time
@@ -193,7 +198,7 @@ const readMarkSQL = `
 
 func readMark(ctx context.Context, pool *pgxpool.Pool, brief int64) (mark, error) {
 	m := mark{brief: brief}
-	var learner, submission int64
+	var learner int64
 	var scores, notes, skills, chapters, transcript, practice, quick []byte
 	if err := pool.QueryRow(ctx, readMarkSQL, brief).Scan(&m.grade, &m.assessment, &m.ref, &m.title, &m.subject, &m.track, &m.submittedAt, &m.markedAt,
 		&m.score, &m.maxScore, &m.comment, &scores,
@@ -201,7 +206,7 @@ func readMark(ctx context.Context, pool *pgxpool.Pool, brief int64) (mark, error
 		&m.summary, &m.nextSteps, &notes, &skills,
 		&m.voice, &m.voiceSeconds, &m.video, &m.videoFrame, &m.videoSeconds,
 		&m.videoTitle, &m.videoText, &chapters, &transcript, &m.practiceSubject, &practice, &m.thread, &learner,
-		&quick, &m.reason, &submission, &m.model); err != nil {
+		&quick, &m.reason, &m.submission, &m.model); err != nil {
 		return m, fmt.Errorf("read the mark: %w", err)
 	}
 	for _, part := range []struct {
@@ -223,7 +228,7 @@ func readMark(ctx context.Context, pool *pgxpool.Pool, brief int64) (mark, error
 	if err != nil {
 		return m, err
 	}
-	m.attempts = attempts[submission]
+	m.attempts = attempts[m.submission]
 	m.paper, err = setpapers.Lines(ctx, pool, m.assessment)
 	return m, err
 }

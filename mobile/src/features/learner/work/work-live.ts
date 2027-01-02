@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { drawablePath, postFile } from '@/features/learner/exams/apply/documentFiles';
 import { openWorkFile } from '@/features/files/open-file';
 import { learnerAssetSource } from '@/features/learner/records-api';
+import { reviewKey } from '@/features/learner/review/review-live';
 import { api } from '@/lib/api/client';
 import { saveRefused } from '@/lib/work/changed-elsewhere';
 
@@ -55,6 +56,7 @@ export function useWorkActions(ref: string): WorkActions {
     const path = `/api/v1/learner/assignments/${encodeURIComponent(ref)}/uploads/`;
     /** The files, checklist and list of assignments all follow what was changed. */
     const refresh = async () => {
+      void client.invalidateQueries({ queryKey: reviewKey(ref) });
       await Promise.all([client.invalidateQueries({ queryKey: workKey(ref) }), client.invalidateQueries({ queryKey: ['learner', 'work'] })]);
     };
     return {

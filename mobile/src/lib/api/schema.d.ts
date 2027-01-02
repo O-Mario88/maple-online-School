@@ -21022,6 +21022,196 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/assignments/{ref}/peer-review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        /** Where the learner is with reviewing classmates' work */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The reviewing */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PeerReviewPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /**
+         * Open the next classmate's work to review
+         * @description The work fewest have read. Asked again before that one is reviewed, it is the same one. From here the learner's own work can't be handed in again unless it is returned to them.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The reviewing, with the work to read where there is one */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PeerReviewPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/assignments/{ref}/peer-review/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Give the review */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        strengths: string;
+                        improve: string;
+                        /** @description An answer for every criterion by its key */
+                        criteria: {
+                            [key: string]: "yes" | "partly" | "not_yet";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Given */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PeerReviewPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description It was given already */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/peer-reviews/{id}/decision/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Share a classmate's review with the learner, or hold it back */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "shared" | "held";
+                    };
+                };
+            };
+            responses: {
+                /** @description Decided */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            decision: "shared" | "held";
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/assignments/{ref}/start/": {
         parameters: {
             query?: never;
@@ -80027,10 +80217,65 @@ export interface components {
             learners_reached?: number;
             /** @description How long a learner has once they start. Until then the instructions and builder_config are kept from them and their parents */
             time_limit_minutes: number | null;
+            /** @description Whether learners read each other's work once it is due */
+            peer_review: boolean;
             /** @description Staff only: whether the learners' wording is compared */
             originality_check?: boolean;
             /** @description Staff only: the answer its teacher would give. Left out where there is none. A learner reads it with their released mark */
             model_answer?: string;
+        };
+        PeerReviewPage: {
+            title: string;
+            /** @description Empty until the learner has handed their own work in and it is due */
+            instructions: string;
+            /** Format: date-time */
+            opens_at: string | null;
+            /**
+             * @description Why there is nothing to review now; empty when there is
+             * @enum {string}
+             */
+            wait: "" | "hand_in" | "due" | "nobody" | "finished";
+            given: number;
+            wanted: number;
+            criteria: {
+                key: string;
+                name: string;
+                description: string;
+            }[];
+            /** @description A classmate's typed work, without their name or files; null until the learner opens one */
+            work: {
+                /** Format: int64 */
+                review_id: number;
+                solution: string;
+                final_answer: string;
+                code: string;
+                code_language: string;
+            } | null;
+        };
+        PeerReviewAnswers: {
+            name: string;
+            /** @enum {string} */
+            answer: "yes" | "partly" | "not_yet";
+        }[];
+        PeerReviewGiven: {
+            /** Format: int64 */
+            id: number;
+            reviewer: string;
+            strengths: string;
+            improve: string;
+            criteria: components["schemas"]["PeerReviewAnswers"];
+            /** Format: date-time */
+            given_at: string;
+            /** @enum {string} */
+            decision: "" | "shared" | "held";
+            /** @description Whether the learner can read it now */
+            reached: boolean;
+        };
+        /** @description What a classmate said. It doesn't say who. */
+        PeerReviewReceived: {
+            strengths: string;
+            improve: string;
+            criteria: components["schemas"]["PeerReviewAnswers"];
         };
         /** @description The time a teacher gave the work and where the learner is in it. Until they start, nothing of the task itself is sent. */
         TimedWork: {
@@ -80124,6 +80369,8 @@ export interface components {
             title: string;
             /** @description How long a learner has once they start; left out or null, there is no limit. Not for a past paper, which has its own */
             time_limit_minutes?: number | null;
+            /** @description Has learners read two classmates' typed work, without names, once it is due. Needs a due time; not for a past paper */
+            peer_review?: boolean;
             /** @description Shows the teacher the wording learners share, on the marking page. Learners aren't told */
             originality_check?: boolean;
             /** @description The answer the teacher would give. Learners read it with their released mark once the work is due; left out or empty, there is none */
@@ -87414,6 +87661,8 @@ export interface components {
             tone: "good" | "warning" | "danger";
         };
         TeacherGradingAssignment: {
+            /** @description Whether learners review each other's work; told of the active assignment only */
+            peer_review: boolean;
             /** @description Null for work that is marked as a whole */
             paper: components["schemas"]["SetPaper"] | null;
             /** Format: int64 */
@@ -87533,6 +87782,10 @@ export interface components {
             completed_at: string;
         };
         MarkedWork: {
+            /** @description Whether learners review each other's work */
+            peer_review: boolean;
+            /** @description What classmates said about this work */
+            peer_reviews: components["schemas"]["PeerReviewReceived"][];
             /** @description The answer the teacher would give. Empty where they wrote none, before the work is due, and while anyone has the work back to put right */
             model_answer: string;
             /** @description The short remarks the teacher picked */
@@ -87636,6 +87889,8 @@ export interface components {
             thread_id: number | null;
         };
         AssignmentWork: {
+            /** @description Whether learners read each other's work, without names, once it is due */
+            peer_review: boolean;
             /** @description Null for work with no time limit */
             timed: components["schemas"]["TimedWork"] | null;
             /**
@@ -87792,6 +88047,10 @@ export interface components {
             }[];
         };
         TeacherGradingSubmission: {
+            /** @description What classmates said about this work */
+            peer_reviews: components["schemas"]["PeerReviewGiven"][];
+            /** @description How many classmates' work this learner has reviewed */
+            reviews_given: number;
             /** @description The wording the work shares with classmates', or null where the teacher didn't ask for it. It never changes a mark */
             originality: components["schemas"]["SharedWording"] | null;
             /** @description Every time the learner handed the work in, the newest last */

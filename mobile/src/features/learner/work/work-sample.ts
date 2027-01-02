@@ -69,6 +69,7 @@ function pageFrom(w: Sample, thinking: Thinking | null): WorkPage {
     status: 'draft',
     returned: null,
     timed: null,
+    peer_review: false,
     editable: true,
     closed: false,
     receipt_code: '',

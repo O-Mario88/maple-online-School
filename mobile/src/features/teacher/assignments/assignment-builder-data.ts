@@ -96,6 +96,8 @@ export interface SavedWork {
   readonly timeLimit?: number | null;
   /** Whether learners' wording is compared for the teacher. */
   readonly originality?: boolean;
+  /** Whether learners review each other's work once it is due. */
+  readonly peerReview?: boolean;
 }
 
 /** The curriculum chosen, or the saved one word for word while the choice is still the same. */
@@ -137,6 +139,8 @@ export interface RecentAssignmentItem {
   readonly timeLimit?: number | null;
   /** Whether learners' wording is compared for the teacher. */
   readonly originality?: boolean;
+  /** Whether learners review each other's work once it is due. */
+  readonly peerReview?: boolean;
   readonly id: number;
   readonly title: string;
   readonly instructions: string;
@@ -186,6 +190,7 @@ export interface CreateAssignmentPayload {
   readonly model_answer?: string;
   readonly time_limit_minutes?: number;
   readonly originality_check?: boolean;
+  readonly peer_review?: boolean;
   readonly builder_config: AssignmentBuilderConfig;
 }
 
@@ -451,6 +456,7 @@ export function buildAssignmentPayload(input: {
   modelAnswer?: string | null;
   timeLimit?: number | null;
   originality?: boolean;
+  peerReview?: boolean;
   /** The kind saved work already is; left out, its format says. */
   type?: AssessmentType;
 }): { payload?: CreateAssignmentPayload; error?: string } {
@@ -463,6 +469,7 @@ export function buildAssignmentPayload(input: {
   }
   const modelAnswer = input.modelAnswer?.trim();
   if (modelAnswer === '') return { error: 'Write the model answer, or switch off Show Model Answer.' };
+  if (input.peerReview && input.isPublished && !input.dueAt) return { error: 'Peer review opens at the due time. Choose a due date, or switch off Peer Review.' };
   const weight = totalRubricWeight(input.rubric);
   if (input.rubric.length > 0 && weight !== 100) {
     return { error: `Rubric weights currently total ${weight}%. Normalize or adjust them to 100%.` };
@@ -486,6 +493,7 @@ export function buildAssignmentPayload(input: {
       ...(modelAnswer ? { model_answer: modelAnswer } : {}),
       ...(input.timeLimit ? { time_limit_minutes: input.timeLimit } : {}),
       ...(input.originality ? { originality_check: true } : {}),
+      ...(input.peerReview ? { peer_review: true } : {}),
       builder_config: {
         format: input.format,
         require_viva: input.requireViva,

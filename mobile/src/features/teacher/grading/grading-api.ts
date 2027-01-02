@@ -9,6 +9,7 @@ import { useCallback, useRef } from 'react';
 import { TEACHER_HOME_KEY } from '@/features/teacher/home/home-api';
 import { rereadEvery, suggestionUse } from '@/features/teacher/marking/suggestion';
 import { api } from '@/lib/api/client';
+import { toast } from '@/lib/toast';
 import type { components } from '@/lib/api/schema';
 
 import type { KeptMark } from './grading-data';
@@ -134,6 +135,19 @@ export function useReturnWork() {
       if (error) throw new Error(problem(error, 'Could not return this work. Try again.'));
     },
     onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: TEACHER_GRADING_KEY }), client.invalidateQueries({ queryKey: TEACHER_HOME_KEY })]),
+  });
+}
+
+/** Shares a classmate's review with the learner, or holds it back. */
+export function useDecideReview() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, decision }: { id: number; decision: 'shared' | 'held' }) => {
+      const { error } = await api.PUT('/api/v1/teacher/peer-reviews/{id}/decision/', { params: { path: { id } }, body: { decision } });
+      if (error) throw new Error(problem(error, 'Could not save that. Try again.'));
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: TEACHER_GRADING_KEY }),
+    onError: (e) => toast(e.message),
   });
 }
 

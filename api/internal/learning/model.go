@@ -69,6 +69,8 @@ type Assessment struct {
 	TimeLimitMinutes *int `json:"time_limit_minutes"`
 	// OriginalityCheck is whether the learners' wording is compared for their teacher. Only staff are sent it.
 	OriginalityCheck bool `json:"originality_check,omitempty"`
+	// PeerReview is whether learners read each other's work, without names, once it is due.
+	PeerReview bool `json:"peer_review"`
 }
 
 type Submission struct {
@@ -124,6 +126,8 @@ type NewAssessment struct {
 	TimeLimit *int
 	// OriginalityCheck compares the learners' wording for the teacher.
 	OriginalityCheck bool
+	// PeerReview has learners read each other's work once it is due.
+	PeerReview bool
 }
 
 // config is how the work was built, as the database keeps it.

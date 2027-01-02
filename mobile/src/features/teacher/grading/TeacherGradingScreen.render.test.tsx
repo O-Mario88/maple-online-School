@@ -20,7 +20,7 @@ jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), setParams: jest.fn() },
 }));
 
-const assignment = { id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0, paper: null };
+const assignment = { id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0, paper: null, peer_review: false };
 
 const page = fromApi({
   assignments: [assignment],
@@ -58,7 +58,7 @@ const page = fromApi({
       suggestion: null,
       returns: [],
       attempts: [],
-      originality: null,
+      originality: null, peer_reviews: [], reviews_given: 0,
     },
   ],
   assistant: false,
@@ -81,6 +81,22 @@ const draw = async (onSaveGrade = jest.fn(async () => undefined), vm = page, ext
   );
   return onSaveGrade;
 };
+
+it('lets the teacher hold a classmate’s review back, and share one that came after the mark', async () => {
+  const [liam] = page.submissions;
+  const review = { id: 4, reviewer: 'Sarah N.', strengths: 'Your reason is clear.', improve: 'Say why it is a square.', criteria: [], given_at: '2027-01-02T09:00:00Z', decision: '' as const, reached: false };
+  const onDecideReview = jest.fn();
+  await draw(undefined, { ...page, submissions: [{ ...liam, peer: { given: 1, reviews: [review] } }] }, { onDecideReview });
+  expect(screen.getByText('Amina has reviewed 1 classmate.')).toBeTruthy();
+  expect(screen.getByText('Goes with the mark')).toBeTruthy();
+  expect(screen.queryByText('Share with Amina')).toBeNull();
+  await fireEvent.press(screen.getByText('Hold back'));
+  expect(onDecideReview).toHaveBeenCalledWith(4, 'held');
+  await screen.unmount();
+  await draw(undefined, { ...page, submissions: [{ ...liam, status: 'graded', score: 70, peer: { given: 0, reviews: [review] } }] }, { onDecideReview });
+  await fireEvent.press(screen.getByText('Share with Amina'));
+  expect(onDecideReview).toHaveBeenLastCalledWith(4, 'shared');
+});
 
 it('shows the wording shared with a classmate only where the teacher asked, and opens that work', async () => {
   await draw();

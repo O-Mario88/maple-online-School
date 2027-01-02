@@ -7,6 +7,7 @@ import { useWindowDimensions } from '@/lib/window-size';
 import { ScrollHost, useBringIntoView } from '@/components/shell/bring-into-view';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Maple, Space } from '@/constants/maple';
+import { ReviewCard } from '@/features/learner/review/ReviewCard';
 import { toast } from '@/lib/toast';
 import type { DeviceCopy } from '@/lib/work/device-copy';
 
@@ -146,6 +147,7 @@ function Workbench({ work: given, actions, copy }: PageProps) {
     <ScrollHost.Provider value={scroll}>
       <PageScroll ref={scroll} style={styles.page} contentContainerStyle={[styles.content, phone && styles.contentPhone]} keyboardShouldPersistTaps="handled">
         <WorkHead s={s} tab={tab} onTab={onTab} phone={phone} />
+        {given.peer_review ? <ReviewCard id={work.ref} /> : null}
         {work.returned ? <ReturnedCard returned={work.returned} /> : null}
         {width >= DESKTOP ? (
           <View style={styles.columns}>

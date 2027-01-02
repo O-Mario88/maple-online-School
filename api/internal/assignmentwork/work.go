@@ -106,6 +106,8 @@ type Work struct {
 	Thinking *Thinking `json:"thinking"`
 	// Version names the words as they are here; a save sends it back in If-Match.
 	Version string `json:"version"`
+	// PeerReview is whether learners read each other's work once it is due.
+	PeerReview bool `json:"peer_review"`
 	// Timed is the time the teacher gave the work; null for work with no limit.
 	Timed *Timed `json:"timed"`
 	// Returned is what the teacher asked to be changed, while the learner has the work back; null otherwise.

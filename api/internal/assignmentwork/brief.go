@@ -137,6 +137,7 @@ type brief struct {
 	spoken    bool
 	allowLate bool
 	withdrawn bool
+	reviewing bool // they have opened a classmate's work
 	paper     bool
 	guidance  guidance
 }
@@ -150,6 +151,8 @@ const loadBrief = `
 	       COALESCE(a.builder_config ->> 'require_viva' = 'true', false),
 	       COALESCE(a.builder_config ->> 'require_viva' = 'true' AND a.builder_config ->> 'format' = 'viva', false), COALESCE(a.builder_config ->> 'allow_late' <> 'false', true),
 	       d.saved_at, COALESCE(sub.submitted_at, own.submitted_at),
+	       COALESCE(a.peer_review, false),
+	       EXISTS (SELECT 1 FROM peer_reviews p JOIN assessments_submission ps ON ps.id = p.submission_id WHERE ps.assessment_id = b.assessment_id AND p.reviewer_id = b.learner_user_id),
 	       a.time_limit_minutes, sit.started_at, sit.ends_at, COALESCE(b.guidance, a.builder_config -> 'guidance', '{}'), fw.labels, b.understanding, b.plan, b.reflection,
 	       CASE WHEN g.id IS NOT NULL OR sub.status = 'graded' OR (b.assessment_id IS NULL AND b.status = 'graded') THEN 'graded'
 	            WHEN sub.status = 'returned' THEN 'draft'
@@ -188,7 +191,7 @@ func load(ctx context.Context, q db, id int64, lock bool) (brief, error) {
 		&w.CompetencyTag, &steps, &checks, &w.Diagram, &b.graph, &w.Solution, &w.FinalAnswer, &w.Code,
 		&w.CodeLanguage, &w.CodeFilename, &w.ExpectedOutput, &w.ExpectedOutputHint, &w.Viva.Frame, &w.Viva.MaxSeconds, &w.Viva.Tips,
 		&w.AttemptsUsed, &w.AttemptsMax, &w.AssessmentLabel, &w.Weight, &w.ReceiptCode, &w.DueAt, &b.withdrawn, &b.paper, &note, &by, &at,
-		&b.vivaRequired, &b.spoken, &b.allowLate, &w.SavedAt, &w.SubmittedAt, &minutes, &started, &ends, &support, &labels, &said.Understanding, &said.Plan, &said.Reflection, &w.Status)
+		&b.vivaRequired, &b.spoken, &b.allowLate, &w.SavedAt, &w.SubmittedAt, &w.PeerReview, &b.reviewing, &minutes, &started, &ends, &support, &labels, &said.Understanding, &said.Plan, &said.Reflection, &w.Status)
 	if err != nil {
 		return b, fmt.Errorf("read the learner's copy: %w", err)
 	}
@@ -236,6 +239,8 @@ func (b brief) ended() error {
 		return errWithdrawn
 	case b.paper:
 		return errPaper
+	case b.reviewing && b.work.Returned == nil:
+		return errReviewing
 	case b.work.AttemptsUsed >= b.work.AttemptsMax:
 		return errNoAttempts
 	}

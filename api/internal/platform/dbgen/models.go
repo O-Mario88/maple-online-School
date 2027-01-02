@@ -562,6 +562,8 @@ type AssessmentsAssessment struct {
 	ModelAnswer      string
 	TimeLimitMinutes pgtype.Int2
 	OriginalityCheck bool
+	PeerReview       bool
+	PeerReviewToldAt pgtype.Timestamptz
 }
 
 type AssessmentsAssessmentwindow struct {
@@ -6404,6 +6406,20 @@ type PayrollRun struct {
 	ApprovedAt       pgtype.Timestamptz
 	AccrualJournalID pgtype.Int8
 	PaydayJournalID  pgtype.Int8
+}
+
+type PeerReview struct {
+	ID           int64
+	SubmissionID int64
+	ReviewerID   int64
+	StartedAt    pgtype.Timestamptz
+	Strengths    string
+	Improve      string
+	Criteria     []byte
+	GivenAt      pgtype.Timestamptz
+	Decision     pgtype.Text
+	DecidedByID  pgtype.Int8
+	DecidedAt    pgtype.Timestamptz
 }
 
 type PracticalBrief struct {

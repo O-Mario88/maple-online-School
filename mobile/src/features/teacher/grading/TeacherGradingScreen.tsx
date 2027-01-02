@@ -41,7 +41,7 @@ import type { SpeedGrader } from '@/mock/teacher-speed-grader';
 import { AttemptsCard } from './AttemptsCard';
 import { CountsTowards } from './CountsTowards';
 import { HandInWork } from './HandInWork';
-import { useAskForSuggestion, useKeepMark, useReturnWork, useSaveTeacherGrade, useTeacherGradingApi } from './grading-api';
+import { useAskForSuggestion, useKeepMark, useDecideReview, useReturnWork, useSaveTeacherGrade, useTeacherGradingApi } from './grading-api';
 import {
   criterionMaxes,
   earlierAnswers,
@@ -73,6 +73,7 @@ import {
 } from './grading-data';
 import { PaperMarking, PaperStudentView } from './PaperMarking';
 import { EarlierAnswers, ReturnBox, type ReturnRequest, WithLearnerNote } from './ReturnWork';
+import { PeerReviewsCard } from './PeerReviewsCard';
 import { SharedWording } from './SharedWording';
 import { StepTap } from './StepTap';
 import { type KeepMark, useKeptMarks } from './useKeptMarks';
@@ -139,6 +140,7 @@ export function LiveTeacherGradingScreen({
   const saveGrade = useSaveTeacherGrade();
   const keepMark = useKeepMark();
   const returnWork = useReturnWork();
+  const decide = useDecideReview();
   const askForSuggestion = useAskForSuggestion(query.data);
   const activityWork = useWaitingActivityWork();
   const teams = useWaitingTeams();
@@ -226,6 +228,8 @@ export function LiveTeacherGradingScreen({
         await saveGrade.mutateAsync({ submissionId, body });
       }}
       onKeepMark={keepMark}
+      onDecideReview={(id, decision) => decide.mutate({ id, decision })}
+      deciding={decide.isPending}
       onReturnWork={(submissionId, request) => returnWork.mutateAsync({ submissionId, ...request })}
     />
   );
@@ -357,6 +361,8 @@ interface BoardProps {
   /** Keeps a mark the teacher hasn't finished; none in the sample. */
   onKeepMark?: KeepMark;
   /** Sends a hand-in back for changes. Rejects with the server's reason. */
+  onDecideReview?: (id: number, decision: 'shared' | 'held') => void;
+  deciding?: boolean;
   onReturnWork?: (submissionId: number, request: ReturnRequest) => Promise<void>;
   onSaveGrade: (
     submissionId: number,
@@ -385,6 +391,8 @@ export function TeacherSpeedGraderBoard({
   onSelectAssignment,
   onOpenWork,
   onKeepMark,
+  onDecideReview,
+  deciding = false,
   onReturnWork,
   onSaveGrade,
 }: BoardProps) {
@@ -818,6 +826,7 @@ export function TeacherSpeedGraderBoard({
                       </View>
 
                       {attempt ? <AttemptsCard attempts={currentSub.attempts} open={attempt} onOpen={(number) => setPicked({ work: currentSub.id, attempt: number })} /> : null}
+                      {currentSub.peer ? <PeerReviewsCard reviewed={currentSub.peer} name={currentSub.studentName} marked={currentSub.status === 'graded'} onDecide={onDecideReview} busy={deciding} /> : null}
                       {currentSub.shared ? <SharedWording found={currentSub.shared} onOpen={setSelectedId} /> : null}
 
                       {vm.activeAssignment.instructions ? (

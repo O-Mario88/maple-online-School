@@ -138,6 +138,12 @@ export interface SharedWords {
   readonly matches: readonly { readonly submissionId: number; readonly studentName: string; readonly percent: number; readonly passages: readonly string[] }[];
 }
 
+/** What classmates said about a piece of work, and how many its learner reviewed. */
+export interface PeerReviewed {
+  readonly given: number;
+  readonly reviews: readonly components['schemas']['PeerReviewGiven'][];
+}
+
 export interface GradingSubmission {
   readonly id: number;
   readonly assessmentId: number;
@@ -172,6 +178,8 @@ export interface GradingSubmission {
   readonly attempts: readonly Attempt[];
   /** What the work shares with classmates'; absent where the teacher didn't ask for it. */
   readonly shared?: SharedWords;
+  /** Absent where learners don't review each other's work. */
+  readonly peer?: PeerReviewed;
 }
 
 export interface GradingViewModel {
@@ -460,6 +468,7 @@ export function fromApi(data: components['schemas']['TeacherGradingPage']): Grad
     kept: s.draft ? { score: s.draft.score ?? null, feedback: s.draft.feedback, rubricScores: s.draft.rubric_scores, quickComments: s.draft.quick_comments, reason: s.draft.reason } : null,
     returns: s.returns.map((r) => ({ id: r.id, note: r.note, handInBy: r.hand_in_by, returnedAt: r.returned_at, handedInAt: r.handed_in_at, cameBackAt: r.came_back_at, answerText: r.answer_text, handIn: handInOf(r) })),
     attempts: s.attempts.map((a) => ({ number: a.number, handedInAt: a.handed_in_at, lateSeconds: a.late_seconds, understanding: a.understanding, plan: a.plan, answerText: a.answer_text, handIn: handInOf(a) })),
+    peer: data.active_assignment?.peer_review ? { given: s.reviews_given, reviews: s.peer_reviews } : undefined,
     shared: s.originality ? { compared: s.originality.compared, matches: s.originality.matches.map((m) => ({ submissionId: m.submission_id, studentName: m.student_name, percent: m.percent, passages: m.passages })) } : undefined,
   }));
   return {
