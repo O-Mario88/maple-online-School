@@ -246,6 +246,14 @@ judged by level alone and a project, at laptop and phone size. Their places in t
 13. A learner's notice of set study opened My Plan at its first tab, and not at the study.
 14. "The 1 who are ready" where one learner was meant.
 
+### Found after results moved into the daily work, fixed
+
+15. A teacher who teaches one class Mathematics and another only English read totals for a Mathematics exercise, or an
+    assignment set for several classes, that counted the learners they teach only English. No name showed, but an average
+    and a count did. Marks are now read only for the learners whose subject the teacher teaches. Set support counted
+    "already set for" and "already met" the same way, and is mended too. Found on the test school as its English teacher;
+    it was never in a version anybody uses.
+
 ### Worth knowing
 
 - A work's results list the learners in the class today. One who has left keeps their mark, but no longer counts in that

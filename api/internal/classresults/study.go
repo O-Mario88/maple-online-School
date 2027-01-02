@@ -205,7 +205,9 @@ func (h *Handler) squads(ctx context.Context, classes []int64) ([]StudySquad, er
 func (h *Handler) options(ctx context.Context, teacher int64, classes []int64, topic, outcome int64, purpose string) ([]StudyOption, error) {
 	rows, err := h.pool.Query(ctx, `
 		WITH schools AS (SELECT DISTINCT institution_id AS id FROM classes_class WHERE id = ANY($1)),
-		learners AS (SELECT DISTINCT student_id AS id FROM classes_classenrollment WHERE enrolled_class_id = ANY($1) AND status = 'active'),
+		-- Those the teacher teaches the topic's own subject. Another of their classes may hold more of its learners.
+		learners AS (SELECT DISTINCT e.student_id AS id FROM classes_class c JOIN institutions_institutionsubject o ON o.id = c.institution_subject_id
+		    JOIN curriculum_topic t ON t.id = $3 AND t.subject_id = o.subject_id JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.status = 'active' WHERE c.id = ANY($1)),
 		found AS (
 		    SELECT 'exercise' AS kind, 'exercise:' || e.id AS ref, '' AS item, e.title, 'Exercise' AS what, 0 AS seconds, n.questions,
 		           $4::bigint <> 0 AND (COALESCE(e.outcome_id, 0) = $4 OR n.named) AS on_outcome, CASE WHEN $5 = 'challenge' THEN 1 ELSE 2 END AS place,
@@ -233,11 +235,11 @@ func (h *Handler) options(ctx context.Context, teacher int64, classes []int64, t
 		           $4::bigint <> 0 AND EXISTS (SELECT 1 FROM assessment_rubric_criteria k WHERE k.rubric_id = a.rubric_id AND k.competency_id = $4), CASE WHEN $5 = 'challenge' THEN 0 ELSE 3 END, 1, false
 		    FROM learning_activities a JOIN learning_activity_topics k ON k.activity_id = a.id AND k.topic_id = $3
 		    WHERE a.status = 'published' AND a.kind IN ('integration', 'practical') AND NOT a.follow_up_only AND (a.origin = 'maple' OR a.institution_id IN (SELECT id FROM schools))
-		      AND NOT EXISTS (SELECT 1 FROM activity_attempts t JOIN classes_classenrollment n ON n.student_id = t.learner_id AND n.enrolled_class_id = ANY($1) WHERE t.activity_id = a.id AND t.submitted_at IS NOT NULL)
+		      AND NOT EXISTS (SELECT 1 FROM activity_attempts t JOIN learners n ON n.id = t.learner_id WHERE t.activity_id = a.id AND t.submitted_at IS NOT NULL)
 		), ranked AS (SELECT f.*, row_number() OVER (PARTITION BY f.what ORDER BY f.on_outcome DESC, f.met, f.fit, f.title, f.ref, f.item) AS n FROM found f)
 		SELECT r.kind, r.ref, r.item, r.title, r.what, r.seconds, r.questions, r.on_outcome,
 		       (SELECT count(DISTINCT rr.learner_id) FROM study_recommendations s JOIN study_recommendation_recipients rr ON rr.recommendation_id = s.id AND rr.state <> 'removed'
-		        JOIN classes_classenrollment e ON e.student_id = rr.learner_id AND e.enrolled_class_id = ANY($1) AND e.status = 'active'
+		        JOIN learners e ON e.id = rr.learner_id
 		        WHERE s.status = 'active' AND s.resource_ref = r.ref AND COALESCE(s.content_item_id::text, '') = r.item)::int
 		FROM ranked r WHERE r.n <= $6 ORDER BY r.place, r.on_outcome DESC, r.met, r.fit, r.title, r.ref, r.item`, classes, teacher, topic, outcome, purpose, eachKind)
 	if err != nil {

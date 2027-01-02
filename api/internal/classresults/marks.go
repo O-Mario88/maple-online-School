@@ -21,10 +21,13 @@ type marked struct {
 	rubric  bool
 }
 
-// learnersOf is the learners of the classes, for a query whose $1 is the classes.
-const learnersOf = `(SELECT e.student_id FROM classes_classenrollment e WHERE e.enrolled_class_id = ANY($1) AND e.status = 'active')`
-
-func (h *Handler) marks(ctx context.Context, in scopeOf) (marked, error) {
+// marks is what the learners got on the work. They are those it is counted for: a teacher's other classes may hold more
+// of the learners who did it, taught another subject, and those marks are not the teacher's to read.
+func (h *Handler) marks(ctx context.Context, in scopeOf, people []Person) (marked, error) {
+	learners := make([]int64, 0, len(people))
+	for _, p := range people {
+		learners = append(learners, p.ID)
+	}
 	kind, number, _ := strings.Cut(in.key, "-")
 	id, err := strconv.ParseInt(number, 10, 64)
 	if err != nil {
@@ -32,19 +35,19 @@ func (h *Handler) marks(ctx context.Context, in scopeOf) (marked, error) {
 	}
 	switch kind {
 	case "activity":
-		return h.activityMarks(ctx, in.classes, id)
+		return h.activityMarks(ctx, learners, id)
 	case "exercise":
-		return h.exerciseMarks(ctx, in.classes, id)
+		return h.exerciseMarks(ctx, learners, id)
 	default:
-		return h.workMarks(ctx, in.classes, id)
+		return h.workMarks(ctx, learners, id)
 	}
 }
 
 // workMarks is an assignment's marks: a past paper's by question, any other work's by the rubric it was marked with.
-func (h *Handler) workMarks(ctx context.Context, classes []int64, id int64) (marked, error) {
+func (h *Handler) workMarks(ctx context.Context, learners []int64, id int64) (marked, error) {
 	rows, err := h.pool.Query(ctx, `SELECT b.student_id, r.score::float8, a.max_score::float8, r.rubric_scores
 		FROM assessments_submission b JOIN assessments_assessment a ON a.id = b.assessment_id AND a.max_score > 0 JOIN grading_graderecord r ON r.submission_id = b.id
-		WHERE b.assessment_id = $2 AND b.student_id IN `+learnersOf+` ORDER BY b.student_id`, classes, id)
+		WHERE b.assessment_id = $2 AND b.student_id = ANY($1) ORDER BY b.student_id`, learners, id)
 	if err != nil {
 		return marked{}, fmt.Errorf("the work's marks: %w", err)
 	}
@@ -127,7 +130,7 @@ func parts(rows pgx.Rows, err error) ([]part, error) {
 
 // activityMarks is an activity's or a project's marks by its rubric. A criterion judged by a level alone counts as
 // shown where the learner demonstrated it, and adds nothing to their percentage.
-func (h *Handler) activityMarks(ctx context.Context, classes []int64, id int64) (marked, error) {
+func (h *Handler) activityMarks(ctx context.Context, learners []int64, id int64) (marked, error) {
 	out := marked{rubric: true}
 	var err error
 	if out.parts, err = parts(h.pool.Query(ctx, `SELECT c.id::text, c.name, c.evidence, COALESCE(t.name, ''), COALESCE(o.description, ''), t.id, o.id, COALESCE(NULLIF(c.max_marks, 0), 1)::float8
@@ -139,7 +142,7 @@ func (h *Handler) activityMarks(ctx context.Context, classes []int64, id int64) 
 	rows, err := h.pool.Query(ctx, `SELECT p.learner_id, k.criterion_id::text, k.level = 'demonstrating', k.marks::float8, COALESCE(r.max_marks, 0)::float8
 		FROM activity_attempts p JOIN activity_assessments x ON x.attempt_id = p.id AND x.outcome = 'assessed' AND x.superseded_at IS NULL
 		JOIN activity_assessment_criteria k ON k.assessment_id = x.id JOIN assessment_rubric_criteria r ON r.id = k.criterion_id
-		WHERE p.activity_id = $2 AND p.learner_id IN `+learnersOf+` ORDER BY p.learner_id, r.position`, classes, id)
+		WHERE p.activity_id = $2 AND p.learner_id = ANY($1) ORDER BY p.learner_id, r.position`, learners, id)
 	if err != nil {
 		return out, fmt.Errorf("the activity's marks: %w", err)
 	}
@@ -182,7 +185,7 @@ func (h *Handler) activityMarks(ctx context.Context, classes []int64, id int64) 
 }
 
 // exerciseMarks is an exercise's marks by question, each learner's first try.
-func (h *Handler) exerciseMarks(ctx context.Context, classes []int64, id int64) (marked, error) {
+func (h *Handler) exerciseMarks(ctx context.Context, learners []int64, id int64) (marked, error) {
 	var out marked
 	var err error
 	if out.parts, err = parts(h.pool.Query(ctx, `SELECT q.id::text, q.prompt,
@@ -193,7 +196,7 @@ func (h *Handler) exerciseMarks(ctx context.Context, classes []int64, id int64) 
 		return out, err
 	}
 	rows, err := h.pool.Query(ctx, `SELECT f.learner_id, (f.score * 100.0 / f.max_score)::float8, f.results FROM (`+firstTries+`) f
-		WHERE f.exercise_id = $2 AND f.marked AND f.learner_id IN `+learnersOf+` ORDER BY f.learner_id`, classes, id)
+		WHERE f.exercise_id = $2 AND f.marked AND f.learner_id = ANY($1) ORDER BY f.learner_id`, learners, id)
 	if err != nil {
 		return out, fmt.Errorf("the exercise's marks: %w", err)
 	}

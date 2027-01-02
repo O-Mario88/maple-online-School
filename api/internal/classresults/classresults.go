@@ -231,11 +231,11 @@ func (h *Handler) detail(ctx context.Context, in scopeOf) (*Detail, error) {
 	if err != nil || in.key == "" || len(works) == 0 {
 		return nil, err
 	}
-	m, err := h.marks(ctx, in)
+	people, err := h.people(ctx, in)
 	if err != nil {
 		return nil, err
 	}
-	people, err := h.people(ctx, in)
+	m, err := h.marks(ctx, in, people)
 	if err != nil {
 		return nil, err
 	}
