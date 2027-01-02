@@ -10,8 +10,8 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 )
 
-// HostLearner is one learner of the session's class, as the host console shows them. Avatar is the picture's
-// path on the API, where one is stored. VideoOff is a parent or guardian's choice on /consent that the learner
+// HostLearner is one learner of the session's class, as the host console shows them. Avatar is a link to
+// their own profile photo, else to the picture their account or their teacher's list holds; null when there is none. VideoOff is a parent or guardian's choice on /consent that the learner
 // joins with video off by default: classes run on Teams, so the teacher is told rather than a camera switched.
 type HostLearner struct {
 	ID       int64   `json:"id"`
@@ -54,7 +54,34 @@ func (h *Handler) hostConsole(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "host console", err)
 		return
 	}
+	if console.Learners, err = h.withPhotos(r.Context(), console.Learners); err != nil {
+		serverError(w, "host console", err)
+		return
+	}
 	httpx.WriteJSON(w, http.StatusOK, console)
+}
+
+// withPhotos puts the photo a learner uploaded ahead of any other picture of them.
+func (h *Handler) withPhotos(ctx context.Context, learners []HostLearner) ([]HostLearner, error) {
+	if h.photos == nil || len(learners) == 0 {
+		return learners, nil
+	}
+	ids := make([]int64, len(learners))
+	for i, l := range learners {
+		ids[i] = l.ID
+	}
+	links, err := h.photos.Links(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("learners' photos: %w", err)
+	}
+	out := make([]HostLearner, len(learners))
+	for i, l := range learners {
+		if link, ok := links[l.ID]; ok {
+			l.Avatar = &link
+		}
+		out[i] = l
+	}
+	return out, nil
 }
 
 // HostConsole loads the class's title and level, the class's active learners (by name, with whether they have joined the
@@ -80,7 +107,7 @@ func (s *PostgresStore) HostConsole(ctx context.Context, sess Session) (HostCons
 
 func (s *PostgresStore) hostLearners(ctx context.Context, sess Session) ([]HostLearner, error) {
 	rows, err := s.pool.Query(ctx, `SELECT u.id, u.full_name,
-		  (SELECT cs.avatar_key FROM teacher_cohort_students cs WHERE cs.student_id = u.id AND cs.avatar_key <> '' LIMIT 1),
+		  COALESCE(NULLIF(u.photo_key, ''), (SELECT cs.avatar_key FROM teacher_cohort_students cs WHERE cs.student_id = u.id AND cs.avatar_key <> '' LIMIT 1)),
 		  EXISTS (SELECT 1 FROM live_class_register r WHERE r.session_id = $3 AND r.student_id = u.id AND r.joined_at IS NOT NULL)
 		    OR EXISTS (SELECT 1 FROM lessons_lessonattendance a WHERE a.lesson_id = $2 AND a.student_id = u.id AND a.status IN ('present', 'late')),
 		  COALESCE((SELECT gp.video_off FROM guardian_permissions gp WHERE gp.learner_id = u.id), false)

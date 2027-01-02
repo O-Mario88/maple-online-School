@@ -587,6 +587,9 @@ export const s = StyleSheet.create({
     bottom: 0,
     left: 0,
   },
+  tileFace: { alignItems: 'center', justifyContent: 'center', paddingBottom: 22, backgroundColor: Maple.blueSelected },
+  tileFaceRound: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: Maple.blue },
+  tileFaceText: { fontSize: 16, fontWeight: '700', color: Maple.surface },
   // Phone versions are whole styles, not overrides of `flex: 1`: inside a scroll view the web reads a
   // `flex: 0` override as zero height, which hid the board.
   colPhone: { gap: 8 },

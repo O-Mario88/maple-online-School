@@ -182,9 +182,11 @@ func run() error {
 	catalog := curriculum.NewHandler(curriculum.NewPostgresStore(pool), signedIn)
 	plans := lessons.NewHandler(lessons.NewPostgresStore(pool), signedIn)
 	allowance := access.NewLiveAllowance(pool)
+	signer := media.NewSigner(cfg.JWTSigningKey, time.Hour)
 	live := livesessions.NewHandler(livesessions.NewPostgresStore(pool), allowance, signedIn,
 		livesessions.WithTeams(msteams.New(cfg.Teams, nil)),
-		livesessions.WithRecordings(filepath.Join(cfg.MediaDir, "live-recordings")))
+		livesessions.WithRecordings(filepath.Join(cfg.MediaDir, "live-recordings")),
+		livesessions.WithPhotos(media.NewPhotoLinks(pool, signer)))
 	pay := payments(cfg.Finance)
 	// Maple's own invoices take payments from their links through the same providers; their webhooks
 	// arrive at finance, which hands Maple's references to books.
@@ -210,7 +212,6 @@ func run() error {
 	compass := careers.NewHandler(careers.NewPostgresStore(pool), signedIn)
 	standing := access.NewHandler(access.NewPostgresStore(pool), signedIn)
 	saved := offline.NewHandler(offline.NewPostgresStore(pool), access.NewPostgresStore(pool), library.NewPostgresStore(pool), signedIn, offline.Settings{Enabled: cfg.Offline.Enabled, Key: cfg.Offline.Key})
-	signer := media.NewSigner(cfg.JWTSigningKey, time.Hour)
 	talk := messages.NewHandler(messages.NewPostgresStore(pool).WithFiles(media.NewPhotoLinks(pool, signer)), signedIn)
 	fees.WithPhotos(media.NewPhotoLinks(pool, signer))
 	households := family.NewHandler(family.NewPostgresStore(pool).WithPhotos(media.NewPhotoLinks(pool, signer)), signedIn)

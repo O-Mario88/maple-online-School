@@ -81150,7 +81150,7 @@ export interface components {
                 /** Format: int64 */
                 id: number;
                 name: string;
-                /** @description The path of the learner's picture on the API (/api/v1/site/images/…), where one is stored */
+                /** @description A link to the learner's own profile photo, else the path of the picture their account holds; null when they have none */
                 avatar: string | null;
                 /** @description On the lesson's register */
                 joined: boolean;

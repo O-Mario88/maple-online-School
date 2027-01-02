@@ -89,7 +89,16 @@ type Handler struct {
 	requireUser func(http.Handler) http.Handler
 	teams       Meetings
 	recordings  string // the folder Teams classes' recordings are kept in
+	photos      Photos
 }
+
+// Photos signs links to the profile photos people uploaded (media.PhotoLinks).
+type Photos interface {
+	Links(ctx context.Context, users []int64) (map[int64]string, error)
+}
+
+// WithPhotos shows each learner's own profile photo on the host console.
+func WithPhotos(p Photos) Option { return func(h *Handler) { h.photos = p } }
 
 // Meetings makes a live session's online meeting (msteams.Client for Microsoft Teams).
 type Meetings interface {
