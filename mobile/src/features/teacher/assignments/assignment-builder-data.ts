@@ -90,6 +90,8 @@ export interface SavedWork {
   readonly type: AssessmentType;
   readonly dueAt: string | null;
   readonly config: Partial<AssignmentBuilderConfig>;
+  /** The answer the teacher would give; left out when they wrote none. */
+  readonly modelAnswer?: string;
 }
 
 /** The curriculum chosen, or the saved one word for word while the choice is still the same. */
@@ -127,6 +129,7 @@ export interface RecentAssignmentItem {
   /** The kind of work the server has it as, and how it was built. */
   readonly type?: string;
   readonly config?: Partial<AssignmentBuilderConfig>;
+  readonly modelAnswer?: string;
   readonly id: number;
   readonly title: string;
   readonly instructions: string;
@@ -172,6 +175,8 @@ export interface CreateAssignmentPayload {
   readonly max_score: string;
   readonly is_published: boolean;
   readonly due_at?: string;
+  /** Apart from builder_config, which learners are sent with the work. */
+  readonly model_answer?: string;
   readonly builder_config: AssignmentBuilderConfig;
 }
 
@@ -261,6 +266,9 @@ export const DUE_PRESETS: readonly { key: DuePreset; label: string; days: number
   { key: 'two_weeks', label: 'In 2 weeks', days: 14 },
   { key: 'none', label: 'No due date', days: null },
 ];
+
+/** When learners read the model answer. */
+export const modelAnswerNote = (dueAt: string | null): string => `Learners see it with their mark${dueAt ? ', once the due time has passed' : ''}.`;
 
 /** What happens to work handed in after the due time; null when the work has none. */
 export function lateWorkNote(allowed: boolean, dueAt: string | null): string | null {
@@ -422,6 +430,8 @@ export function buildAssignmentPayload(input: {
   rubric: readonly RubricRow[];
   curriculum?: CurriculumAlignmentRef;
   steps?: StepsChoice;
+  /** The answer learners read with their mark; null when it is switched off. */
+  modelAnswer?: string | null;
   /** The kind saved work already is; left out, its format says. */
   type?: AssessmentType;
 }): { payload?: CreateAssignmentPayload; error?: string } {
@@ -432,6 +442,8 @@ export function buildAssignmentPayload(input: {
   if (!Number.isFinite(input.maxScore) || input.maxScore <= 0 || input.maxScore > 999) {
     return { error: 'Maximum score must be between 1 and 999.' };
   }
+  const modelAnswer = input.modelAnswer?.trim();
+  if (modelAnswer === '') return { error: 'Write the model answer, or switch off Show Model Answer.' };
   const weight = totalRubricWeight(input.rubric);
   if (input.rubric.length > 0 && weight !== 100) {
     return { error: `Rubric weights currently total ${weight}%. Normalize or adjust them to 100%.` };
@@ -452,6 +464,7 @@ export function buildAssignmentPayload(input: {
       max_score: String(Math.round(input.maxScore)),
       is_published: input.isPublished,
       ...(input.dueAt ? { due_at: input.dueAt } : {}),
+      ...(modelAnswer ? { model_answer: modelAnswer } : {}),
       builder_config: {
         format: input.format,
         require_viva: input.requireViva,

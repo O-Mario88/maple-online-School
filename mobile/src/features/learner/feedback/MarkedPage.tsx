@@ -49,6 +49,19 @@ function LostMarks({ work, onHandIn }: { work: MarkedPageData; onHandIn: () => v
   );
 }
 
+/** The answer the teacher would give, for the learner to set beside their own. */
+function ModelAnswer({ text }: { text: string }) {
+  return (
+    <View style={card.card}>
+      <Text style={card.title} accessibilityRole="header">
+        Model answer
+      </Text>
+      <Text style={card.text}>One way to get every mark. Compare it with what you handed in.</Text>
+      <Words text={text} style={card.text} />
+    </View>
+  );
+}
+
 export function MarkedPage({ work, actions }: { work: MarkedPageData; actions: MarkedActions }) {
   const { width } = useWindowDimensions();
   const [tab, setTab] = useState<MarkedTab>('overview');
@@ -112,6 +125,7 @@ export function MarkedPage({ work, actions }: { work: MarkedPageData; actions: M
     <PageScroll style={styles.page} contentContainerStyle={[styles.content, phone && styles.contentPhone]} keyboardShouldPersistTaps="handled">
       <MarkedHead work={work} tab={tab} onTab={onTab} wide={wide} phone={phone} />
       {body[tab]()}
+      {work.model_answer && (tab === 'overview' || tab === 'detail') ? <ModelAnswer text={work.model_answer} /> : null}
       {tab === 'overview' ? <AttemptsCard work={work} onHandIn={onHandIn} /> : null}
       {work.thinking && tab === 'overview' ? <LookBack thinking={work.thinking} onKeep={actions.reflect} phone={phone} /> : null}
       <NextSteps work={work} actions={actions} onPractice={() => onTab('practice')} wide={wide} phone={phone} />

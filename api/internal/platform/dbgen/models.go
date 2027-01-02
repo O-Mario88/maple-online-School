@@ -559,6 +559,7 @@ type AssessmentsAssessment struct {
 	PracticePaperID pgtype.Int8
 	OpensAt         pgtype.Timestamptz
 	PaperTimed      bool
+	ModelAnswer     string
 }
 
 type AssessmentsAssessmentwindow struct {

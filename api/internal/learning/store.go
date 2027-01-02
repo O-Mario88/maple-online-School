@@ -173,8 +173,11 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 	if row.TopicID, row.TermID, err = align(ctx, q, row.ID, in.Alignment); err != nil {
 		return Assessment{}, err
 	}
+	if err := keepModelAnswer(ctx, tx, row.ID, in.ModelAnswer); err != nil {
+		return Assessment{}, err
+	}
 	a := toAssessment(dbgen.ListVisibleAssessmentsRow(row))
-	a.Questions = []Question{}
+	a.Questions, a.ModelAnswer = []Question{}, in.ModelAnswer
 	if in.IsPublished {
 		reached, err := q.CountAssessmentLearners(ctx, row.ID)
 		if err != nil {
@@ -227,7 +230,7 @@ func forPaper(ctx context.Context, tx pgx.Tx, in NewAssessment) (NewAssessment, 
 	return in, nil
 }
 
-// attachParts adds each piece of work's questions, and its past paper where it is one.
+// attachParts adds each piece of work's questions, its past paper where it is one, and for staff its model answer.
 func (s *PostgresStore) attachParts(ctx context.Context, list []Assessment, withAnswers bool) error {
 	if err := s.attachQuestions(ctx, list, withAnswers); err != nil || len(list) == 0 {
 		return err
@@ -243,7 +246,39 @@ func (s *PostgresStore) attachParts(ctx context.Context, list []Assessment, with
 	for i := range list {
 		list[i].Paper = papers[list[i].ID]
 	}
+	if !withAnswers {
+		return nil
+	}
+	answers, err := modelAnswers(ctx, s.pool, ids)
+	if err != nil {
+		return err
+	}
+	for i := range list {
+		list[i].ModelAnswer = answers[list[i].ID]
+	}
 	return nil
+}
+
+func keepModelAnswer(ctx context.Context, tx pgx.Tx, id int64, answer string) error {
+	if _, err := tx.Exec(ctx, `UPDATE assessments_assessment SET model_answer = $2 WHERE id = $1 AND model_answer <> $2`, id, answer); err != nil {
+		return fmt.Errorf("keep the model answer: %w", err)
+	}
+	return nil
+}
+
+// modelAnswers are the model answers of the work that has one, by the work's id. Only staff are sent them from here.
+func modelAnswers(ctx context.Context, pool *pgxpool.Pool, ids []int64) (map[int64]string, error) {
+	rows, err := pool.Query(ctx, `SELECT id, model_answer FROM assessments_assessment WHERE id = ANY($1) AND model_answer <> ''`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("the model answers: %w", err)
+	}
+	out := map[int64]string{}
+	var id int64
+	var answer string
+	if _, err := pgx.ForEachRow(rows, []any{&id, &answer}, func() error { out[id] = answer; return nil }); err != nil {
+		return nil, fmt.Errorf("read the model answers: %w", err)
+	}
+	return out, nil
 }
 
 func (s *PostgresStore) attachQuestions(ctx context.Context, list []Assessment, withAnswers bool) error {

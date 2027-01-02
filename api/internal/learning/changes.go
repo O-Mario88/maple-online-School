@@ -96,6 +96,9 @@ func (s *PostgresStore) UpdateAssessment(ctx context.Context, id int64, in NewAs
 		if err := rewrite(ctx, tx, q, id, in, was.handedIn > 0); err != nil {
 			return err
 		}
+		if err := keepModelAnswer(ctx, tx, id, in.ModelAnswer); err != nil {
+			return err
+		}
 		if in.IsPublished {
 			if err := tellOfChange(ctx, tx, q, id, was, had, said); err != nil {
 				return err

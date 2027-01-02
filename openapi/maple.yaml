@@ -34116,6 +34116,7 @@ components:
         withdrawn_at: { type: [string, "null"], format: date-time, description: "When its teacher took set work back; null for a draft and for work that is set" }
         paper: { nullable: true, allOf: [{ $ref: "#/components/schemas/SetPaper" }], description: Null for work that is not a past paper }
         learners_reached: { type: integer, description: "On creating published work: how many learners it reaches, each counted once" }
+        model_answer: { type: string, description: "Staff only: the answer its teacher would give. Left out where there is none. A learner reads it with their released mark" }
     AssignmentClasses:
       type: object
       required: [results]
@@ -34197,6 +34198,7 @@ components:
                   levels: { type: integer, minimum: 2, maximum: 6, default: 4 }
                   outcome_id: { type: integer, format: int64, description: One of the outcome_ids chosen }
         title: { type: string, maxLength: 255 }
+        model_answer: { type: string, maxLength: 10000, description: "The answer the teacher would give. Learners read it with their released mark once the work is due; left out or empty, there is none" }
         instructions: { type: string, maxLength: 20000 }
         type: { type: string, enum: [assignment, quiz, test, exam, exercise], default: assignment }
         max_score: { type: string, description: "Defaults to 100" }
@@ -40977,8 +40979,9 @@ components:
         completed_at: { type: string, format: date-time }
     MarkedWork:
       type: object
-      required: [ref, assessment_id, title, subject, submitted_at, marked_at, score, max_score, percent, framework, level, bands, verdict, summary, comment, rubric, criteria, skills, teacher, voice, video, pages, pdf_path, next_steps, practice, thread_id, thinking, quick_comments, change_reason, attempts, late_seconds]
+      required: [ref, assessment_id, title, subject, submitted_at, marked_at, score, max_score, percent, framework, level, bands, verdict, summary, comment, rubric, criteria, skills, teacher, voice, video, pages, pdf_path, next_steps, practice, thread_id, thinking, quick_comments, change_reason, attempts, late_seconds, model_answer]
       properties:
+        model_answer: { type: string, description: "The answer the teacher would give. Empty where they wrote none, before the work is due, and while anyone has the work back to put right" }
         quick_comments: { type: array, items: { type: string }, description: The short remarks the teacher picked }
         change_reason: { type: string, description: "Why the mark changed, or empty where it never did" }
         attempts: { type: array, items: { $ref: "#/components/schemas/WorkAttempt" }, description: "Every time the learner handed the work in, the marked one last" }

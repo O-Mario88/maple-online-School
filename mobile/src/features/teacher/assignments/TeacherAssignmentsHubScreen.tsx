@@ -110,6 +110,7 @@ function toAssignmentItem(a: AssessmentWithConfig): RecentAssignmentItem {
     isWithdrawn: a.withdrawn_at !== null,
     type: a.type,
     config: cfg,
+    modelAnswer: a.model_answer,
     dueAt: a.due_at ?? null,
     format: cfg.format ?? (a.type === 'quiz' ? 'quiz' : 'homework'),
     requireViva: Boolean(cfg.require_viva),
@@ -279,6 +280,7 @@ export function SampleTeacherAssignmentsHubScreen({
             requireViva: payload.builder_config.require_viva,
             rubricCount: payload.builder_config.rubric.length,
             config: payload.builder_config,
+            modelAnswer: payload.model_answer,
           };
           return saved ? prev.map((a) => (a.id === saved ? now : a)) : [now, ...prev];
         });
@@ -398,7 +400,7 @@ function AssignmentsHubBoard({
       maxScore: item.maxScore,
       requireViva: item.requireViva,
       attachments: config.attachments,
-      saved: { id: item.id, standing: standingOf(item), type: (item.type as AssessmentType | undefined) ?? apiTypeForFormat(item.format), dueAt: item.dueAt, config },
+      saved: { id: item.id, standing: standingOf(item), type: (item.type as AssessmentType | undefined) ?? apiTypeForFormat(item.format), dueAt: item.dueAt, config, modelAnswer: item.modelAnswer },
     });
     setCreateOpen(true);
   };

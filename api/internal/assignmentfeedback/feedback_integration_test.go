@@ -286,3 +286,35 @@ func TestAMarkUnderTheTeachersOwnRubricReadsByItsCriteria(t *testing.T) {
 		t.Errorf("second criterion = %v", c)
 	}
 }
+
+// The model answer comes with a learner's released mark, and never while classmates can still hand the work in.
+func TestTheModelAnswerComesWithTheMarkOnceTheWorkIsOver(t *testing.T) {
+	m := newMarked(t)
+	if f := m.feedback(); f["model_answer"] != "" {
+		t.Errorf("work with no model answer shows %v", f["model_answer"])
+	}
+	m.run(`UPDATE assessments_assessment a SET model_answer = 'a = 6 / 2 = 3 m/s²', due_at = now() + interval '1 day' FROM assessments_submission s WHERE s.id = $1 AND a.id = s.assessment_id`, m.submission)
+	if f := m.feedback(); f["model_answer"] != "" {
+		t.Errorf("before the work is due it shows %v", f["model_answer"])
+	}
+	m.run(`UPDATE assessments_assessment a SET due_at = now() - interval '1 hour' FROM assessments_submission s WHERE s.id = $1 AND a.id = s.assessment_id`, m.submission)
+	if f := m.feedback(); f["model_answer"] != "a = 6 / 2 = 3 m/s²" {
+		t.Errorf("once the work is over it shows %v", f["model_answer"])
+	}
+	// A classmate has theirs back to put right.
+	back := m.id(`INSERT INTO assessments_submission (status, submitted_at, answers_data, assessment_id, student_id)
+		SELECT 'returned', now(), '{}', assessment_id, $2 FROM assessments_submission WHERE id = $1 RETURNING id`, m.submission, m.outsider)
+	m.run(`INSERT INTO work_returns (submission_id, note, hand_in_by, returned_by_id, answers) VALUES ($1, 'Show your working.', now() + interval '1 day', $2, '{}')`, back, m.teacher)
+	if f := m.feedback(); f["model_answer"] != "" {
+		t.Errorf("with a classmate's work still out it shows %v", f["model_answer"])
+	}
+	m.run(`UPDATE work_returns SET came_back_at = now() WHERE submission_id = $1`, back)
+	if f := m.feedback(); f["model_answer"] == "" {
+		t.Error("it stayed hidden after the last work came back")
+	}
+	// Nothing of it before the mark.
+	m.run(`DELETE FROM grading_graderecord WHERE id = $1`, m.grade)
+	if code, out := m.Call(m.learner, http.MethodGet, m.path+"feedback/", nil); code != http.StatusNotFound || strings.Contains(fmt.Sprint(out), "m/s²") {
+		t.Errorf("unmarked work answers %d %v", code, out)
+	}
+}

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 
@@ -26,6 +27,7 @@ type Paging = httpx.Page
 const (
 	maxTitle        = 255
 	maxInstructions = 20_000
+	maxModelAnswer  = 10_000
 	maxFeedback     = 5_000
 	maxReason       = 500
 )
@@ -157,6 +159,8 @@ type createAssessmentRequest struct {
 	DueAt *string `json:"due_at"`
 	// BuilderConfig holds optional format, rubric criteria, target classes, and delivery settings.
 	BuilderConfig json.RawMessage `json:"builder_config"`
+	// ModelAnswer stands apart from the builder config, which learners are sent with the work.
+	ModelAnswer string `json:"model_answer"`
 	// Paper sets a past paper: which one, whether it is taken in its own minutes, and when it opens. It closes at due_at.
 	Paper *struct {
 		ID      int64      `json:"id"`
@@ -228,6 +232,7 @@ func queryID(r *http.Request, name string) int64 {
 func validateAssessment(req createAssessmentRequest, author int64, now time.Time) (NewAssessment, string) {
 	title := strings.TrimSpace(req.Title)
 	instructions := strings.TrimSpace(req.Instructions)
+	answer := strings.TrimSpace(req.ModelAnswer)
 	kind := strings.TrimSpace(req.Type)
 	if kind == "" {
 		kind = "assignment"
@@ -237,6 +242,8 @@ func validateAssessment(req createAssessmentRequest, author int64, now time.Time
 		return NewAssessment{}, "A title of up to 255 characters is required."
 	case instructions == "" && req.Paper == nil || len(instructions) > maxInstructions:
 		return NewAssessment{}, "Instructions are required (up to 20,000 characters)."
+	case utf8.RuneCountInString(answer) > maxModelAnswer:
+		return NewAssessment{}, "Keep the model answer under 10,000 characters."
 	case !assessmentTypes[kind]:
 		return NewAssessment{}, "Type must be assignment, quiz, test, exam or exercise."
 	}
@@ -281,7 +288,8 @@ func validateAssessment(req createAssessmentRequest, author int64, now time.Time
 		paper, aligned = &setpapers.Paper{ID: req.Paper.ID, Timed: req.Paper.Timed, OpensAt: req.Paper.OpensAt}, Alignment{}
 	}
 	return NewAssessment{Paper: paper, Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished,
-		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces, SchoolClasses: schoolClasses, Alignment: aligned, Attached: attached}, ""
+		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces, SchoolClasses: schoolClasses, Alignment: aligned, Attached: attached,
+		ModelAnswer: answer}, ""
 }
 
 // maxClasses bounds how many classes one piece of work can be set for.

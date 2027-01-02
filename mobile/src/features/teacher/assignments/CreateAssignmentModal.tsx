@@ -44,6 +44,7 @@ import {
   generateRubricFor,
   lateWorkNote,
   learnersReached,
+  modelAnswerNote,
   normalizeRubricWeights,
   publishedLine,
   type RubricRow,
@@ -115,6 +116,8 @@ export function CreateAssignmentModal({
   );
 }
 
+/** As long as the server takes. */
+const MODEL_ANSWER_MAX = 10_000;
 const WEB_ADDRESS = /^https?:\/\/[^\s/]+/i;
 
 function CreateAssignmentDialogBody({
@@ -149,6 +152,8 @@ function CreateAssignmentDialogBody({
 
   const [maxScoreText, setMaxScoreText] = useState(String(seed?.maxScore ?? 100));
   const [allowResubmit, setAllowResubmit] = useState(config.allow_resubmit ?? false);
+  const [showModel, setShowModel] = useState(Boolean(saved?.modelAnswer));
+  const [modelAnswer, setModelAnswer] = useState(saved?.modelAnswer ?? '');
 
   const [rubric, setRubric] = useState<RubricRow[]>(() => (saved ? (config.rubric ?? []).map((r, i) => ({ ...r, id: r.id || `saved-${i}`, levels: r.levels ?? 4 })) : generateRubricFor(initialFmt, initialViva)));
 
@@ -352,6 +357,7 @@ function CreateAssignmentDialogBody({
       rubric,
       curriculum: curriculumToSend(curriculumRef, config.curriculum, { level: currClassId, subject: currSubjectId, topic: currTopicId, outcomes: currOutcomeIds }),
       steps,
+      modelAnswer: showModel ? modelAnswer : null,
       // Work of a kind this form doesn't offer, such as a test, stays that kind while its format does.
       type: saved && format === initialFmt ? saved.type : undefined,
     });
@@ -898,6 +904,18 @@ function CreateAssignmentDialogBody({
                 <CompactToggle label="60-Second Student Viva" value={requireViva} onChange={handleToggleViva} />
                 <CompactToggle label="Allow Late Submissions" value={allowLate} onChange={setAllowLate} note={lateWorkNote(allowLate, dueISO)} />
                 <CompactToggle label="Allow Resubmission" value={allowResubmit} onChange={setAllowResubmit} />
+                <CompactToggle label="Show Model Answer" value={showModel} onChange={setShowModel} note={showModel ? modelAnswerNote(dueISO) : null} />
+                {showModel ? (
+                  <Field
+                    label="Model answer"
+                    value={modelAnswer}
+                    onChangeText={setModelAnswer}
+                    multiline
+                    short
+                    maxLength={MODEL_ANSWER_MAX}
+                    placeholder="The answer you would give, step by step"
+                  />
+                ) : null}
               </View>
             </View>
 

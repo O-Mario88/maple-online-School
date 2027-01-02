@@ -128,13 +128,13 @@ describe('work opened to be changed (audit A27)', () => {
     guidance: { mode: 'guided' as const, prompts: { plan: 'What will you find first?' } },
   };
   const dueAt = '2027-03-01T20:59:00.000Z';
-  const open = async (standing: 'draft' | 'set' | 'withdrawn', type: 'assignment' | 'test' = 'assignment') => {
+  const open = async (standing: 'draft' | 'set' | 'withdrawn', type: 'assignment' | 'test' = 'assignment', modelAnswer?: string) => {
     const onSubmit = jest.fn(async (_payload: unknown, _id?: number) => ({ status: 'ignored' as const }));
     await render(
       <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1280, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
         <CreateAssignmentModal
           visible
-          seed={{ title: 'Profit', instructions: 'Find the profit.', format: 'homework', maxScore: 20, requireViva: false, attachments: config.attachments, saved: { id: 88, standing, type, dueAt, config } }}
+          seed={{ title: 'Profit', instructions: 'Find the profit.', format: 'homework', maxScore: 20, requireViva: false, attachments: config.attachments, saved: { id: 88, standing, type, dueAt, config, modelAnswer } }}
           classes={[
             { kind: 'space', id: 1, title: 'Another class', detail: '', learnerIds: [8] },
             { kind: 'school_class', id: 5, title: 'S1', detail: '', learnerIds: [1] },
@@ -171,6 +171,31 @@ describe('work opened to be changed (audit A27)', () => {
     expect(sent).toMatchObject({ is_published: true, type: 'test' });
     expect(sent).not.toHaveProperty('due_at');
   });
+
+  it('keeps the model answer it was saved with, apart from what learners are sent with the work', async () => {
+    const onSubmit = await open('set', 'assignment', 'Profit = 500 − 400 = 100');
+    expect(screen.getByLabelText('Model answer').props.value).toBe('Profit = 500 − 400 = 100');
+    await fireEvent.press(screen.getByText('Save changes'));
+    const sent = onSubmit.mock.lastCall?.[0] as { model_answer?: string; builder_config: unknown };
+    expect(sent.model_answer).toBe('Profit = 500 − 400 = 100');
+    expect(JSON.stringify(sent.builder_config)).not.toContain('400');
+    await fireEvent(screen.getByLabelText('Show Model Answer'), 'valueChange', false);
+    await fireEvent.press(screen.getByText('Save changes'));
+    expect(onSubmit.mock.lastCall?.[0]).not.toHaveProperty('model_answer');
+  });
+
+  it('asks for the model answer once it is switched on, and says when learners read it', async () => {
+    const onSubmit = await open('draft');
+    expect(screen.queryByLabelText('Model answer')).toBeNull();
+    await fireEvent(screen.getByLabelText('Show Model Answer'), 'valueChange', true);
+    expect(screen.getByText('Learners see it with their mark, once the due time has passed.')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Save Draft'));
+    expect(screen.getByText('Write the model answer, or switch off Show Model Answer.')).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText('Model answer'), ' Profit is 100. ');
+    await fireEvent.press(screen.getByText('Save Draft'));
+    expect(onSubmit.mock.lastCall?.[0]).toMatchObject({ model_answer: 'Profit is 100.' });
+  });
 });
 
 it('offers only what Maple does with the work, and says what happens to late work (audit A30)', async () => {
@@ -188,7 +213,7 @@ it('offers only what Maple does with the work, and says what happens to late wor
       />
     </SafeAreaProvider>,
   );
-  for (const gone of ['Enable Peer Review', 'AI Originality Check', 'Show Model Answer', 'Time Limit', '45 min']) {
+  for (const gone of ['Enable Peer Review', 'AI Originality Check', 'Time Limit', '45 min']) {
     expect(screen.queryByText(gone)).toBeNull();
   }
 

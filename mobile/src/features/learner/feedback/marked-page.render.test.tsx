@@ -47,6 +47,7 @@ const work: MarkedPageData = {
   change_reason: '',
   attempts: [],
   late_seconds: 0,
+  model_answer: '',
 };
 
 const actionsWith = (over: Partial<MarkedActions> = {}): MarkedActions => ({
@@ -163,4 +164,12 @@ it('says it was late, shows what the teacher picked and why the mark changed, an
   expect(screen.getByText('Divide by the cost.')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'See What You Handed In, attempt 2' }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/assignments/[id]', params: { id: 'm7' } });
+});
+
+it('sets the teacher’s model answer beside the mark, and nothing where there is none', async () => {
+  await show();
+  expect(screen.queryByText('Model answer')).toBeNull();
+  await show({ model_answer: 'The resultant force is 6 N, so the trolley speeds up.' });
+  expect(screen.getByText('Model answer')).toBeTruthy();
+  expect(screen.getByText('The resultant force is 6 N, so the trolley speeds up.')).toBeTruthy();
 });

@@ -58,6 +58,8 @@ type (
 		LateSeconds int64                    `json:"late_seconds"`
 		// Thinking is the learner's own plan and look back; null for work that asks for no steps.
 		Thinking *assignmentwork.Thinking `json:"thinking"`
+		// ModelAnswer is the answer the teacher would give; "" where they wrote none, or someone can still hand the work in.
+		ModelAnswer string `json:"model_answer"`
 	}
 	// Skill is something the teacher saw the learner do.
 	Skill struct {
@@ -146,6 +148,7 @@ type mark struct {
 	bands                                  []workband.Band   // what a mark on this work is called
 	quick                                  []string
 	reason                                 string // why the mark changed
+	model                                  string // the answer the teacher would give
 	attempts                               []assignmentwork.Attempt
 }
 
@@ -160,7 +163,11 @@ const readMarkSQL = `
 	       COALESCE(f.video_title, ''), COALESCE(f.video_text, ''), COALESCE(f.video_chapters, '[]'), COALESCE(f.video_transcript, '[]'),
 	       COALESCE(f.practice_topic, ''), COALESCE(f.practice, '[]'),
 	       (SELECT m.id FROM msg_threads m WHERE m.kind = 'direct' AND m.staff_id = t.id AND m.student_id = b.learner_user_id), b.learner_user_id,
-	       g.quick_comments, CASE WHEN g.version > 1 THEN g.change_reason ELSE '' END, s.id
+	       g.quick_comments, CASE WHEN g.version > 1 THEN g.change_reason ELSE '' END, s.id,
+	       CASE WHEN COALESCE(a.due_at, now()) <= now() AND NOT EXISTS (
+	                SELECT 1 FROM work_returns o JOIN assessments_submission os ON os.id = o.submission_id
+	                WHERE os.assessment_id = a.id AND o.came_back_at IS NULL AND o.hand_in_by > now())
+	            THEN a.model_answer ELSE '' END
 	FROM learner_assignment_briefs b
 	JOIN assessments_assessment a ON a.id = b.assessment_id
 	JOIN accounts_user t ON t.id = a.created_by_id
@@ -194,7 +201,7 @@ func readMark(ctx context.Context, pool *pgxpool.Pool, brief int64) (mark, error
 		&m.summary, &m.nextSteps, &notes, &skills,
 		&m.voice, &m.voiceSeconds, &m.video, &m.videoFrame, &m.videoSeconds,
 		&m.videoTitle, &m.videoText, &chapters, &transcript, &m.practiceSubject, &practice, &m.thread, &learner,
-		&quick, &m.reason, &submission); err != nil {
+		&quick, &m.reason, &submission, &m.model); err != nil {
 		return m, fmt.Errorf("read the mark: %w", err)
 	}
 	for _, part := range []struct {
@@ -255,7 +262,7 @@ func (m mark) feedback() Feedback {
 	}
 	out := Feedback{Ref: m.ref, AssessmentID: m.assessment, Title: m.title, Subject: m.subject, SubmittedAt: m.submittedAt, MarkedAt: m.markedAt,
 		Score: m.score, MaxScore: m.maxScore, Percent: percent, Framework: framework, Level: level, Bands: bands, Verdict: band.Verdict, Summary: m.summary, Comment: m.comment,
-		Rubric: rubric, Criteria: criteria, Skills: m.skills, NextSteps: m.nextSteps, ThreadID: m.thread, Pages: []Page{},
+		Rubric: rubric, Criteria: criteria, Skills: m.skills, NextSteps: m.nextSteps, ModelAnswer: m.model, ThreadID: m.thread, Pages: []Page{},
 		QuickComments: append([]string{}, m.quick...), ChangeReason: m.reason, Attempts: append([]assignmentwork.Attempt{}, m.attempts...),
 		Teacher: Teacher{ID: m.teacher, Name: m.name, Role: role, CountryCode: m.country, Verified: m.verified, Photo: photo, Handle: m.handle}}
 	if out.Summary == "" {

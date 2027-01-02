@@ -79970,6 +79970,8 @@ export interface components {
             paper: components["schemas"]["SetPaper"] | null;
             /** @description On creating published work: how many learners it reaches, each counted once */
             learners_reached?: number;
+            /** @description Staff only: the answer its teacher would give. Left out where there is none. A learner reads it with their released mark */
+            model_answer?: string;
         };
         AssignmentClasses: {
             results: components["schemas"]["AssignmentClass"][];
@@ -80048,6 +80050,8 @@ export interface components {
                 [key: string]: unknown;
             };
             title: string;
+            /** @description The answer the teacher would give. Learners read it with their released mark once the work is due; left out or empty, there is none */
+            model_answer?: string;
             instructions: string;
             /**
              * @default assignment
@@ -87453,6 +87457,8 @@ export interface components {
             completed_at: string;
         };
         MarkedWork: {
+            /** @description The answer the teacher would give. Empty where they wrote none, before the work is due, and while anyone has the work back to put right */
+            model_answer: string;
             /** @description The short remarks the teacher picked */
             quick_comments: string[];
             /** @description Why the mark changed, or empty where it never did */

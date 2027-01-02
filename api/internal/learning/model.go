@@ -63,6 +63,8 @@ type Assessment struct {
 	LearnersReached *int64 `json:"learners_reached,omitempty"`
 	// WithdrawnAt is when its teacher took set work back; null for a draft and for work that is set.
 	WithdrawnAt *time.Time `json:"withdrawn_at"`
+	// ModelAnswer is the answer its teacher would give, sent only to staff; a learner reads it with their released mark.
+	ModelAnswer string `json:"model_answer,omitempty"`
 }
 
 type Submission struct {
@@ -112,6 +114,8 @@ type NewAssessment struct {
 	Paper *setpapers.Paper
 	// Attached are the library items that go with the work (builder_config.attachments).
 	Attached []string
+	// ModelAnswer is the answer the teacher would give; "" for none.
+	ModelAnswer string
 }
 
 // config is how the work was built, as the database keeps it.

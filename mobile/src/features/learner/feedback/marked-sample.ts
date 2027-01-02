@@ -53,6 +53,7 @@ function pageFrom(f: Sample, thinking: Thinking | null): MarkedPageData {
     change_reason: '',
     attempts: [],
     late_seconds: 0,
+    model_answer: '',
   };
 }
 
