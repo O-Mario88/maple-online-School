@@ -746,10 +746,10 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 			SELECT * FROM (
 			  SELECT g.id, g.sender_key, COALESCE(NULLIF(g.time_label, ''), to_char(g.created_at AT TIME ZONE 'Africa/Kampala', 'FMHH12:MI AM')),
 			         g.body, g.image_asset, g.voice_seconds, g.from_staff, COALESCE(u.full_name, ''),
-			         g.pinned_at IS NOT NULL, g.verified_at IS NOT NULL, g.correction, g.created_at, `+squadchat.ThreadColumns+`
+			         g.pinned_at IS NOT NULL, g.verified_at IS NOT NULL, g.correction, g.created_at, g.held_at IS NOT NULL, `+squadchat.ThreadColumns+`
 			    FROM study_squad_messages g LEFT JOIN accounts_user u ON u.id = g.sender_user_id
-			   WHERE g.squad_id = $1 AND g.removed_at IS NULL AND g.held_at IS NULL AND g.activity_id IS NULL AND `+squadchat.OpenToLearners+`
-			   ORDER BY g.id DESC LIMIT 100) latest ORDER BY id`, sr.dbID)
+			   WHERE g.squad_id = $1 AND g.removed_at IS NULL AND (g.held_at IS NULL OR (g.sender_user_id = $2 AND EXISTS (SELECT 1 FROM study_squad_message_files f WHERE f.message_id = g.id))) AND g.activity_id IS NULL AND `+squadchat.OpenToLearners+`
+			   ORDER BY g.id DESC LIMIT 100) latest ORDER BY id`, sr.dbID, user.ID)
 		var ids []int64
 		var threads []squadchat.Thread
 		if err == nil {
@@ -757,11 +757,11 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 				var id int64
 				var sk, tl, body, img string
 				var vs int
-				var staff, pinned, verified bool
+				var staff, pinned, verified, held bool
 				var author, correction string
 				var sent time.Time
 				var thread squadchat.Thread
-				if cRows.Scan(append([]any{&id, &sk, &tl, &body, &img, &vs, &staff, &author, &pinned, &verified, &correction, &sent}, thread.Dest()...)...) == nil {
+				if cRows.Scan(append([]any{&id, &sk, &tl, &body, &img, &vs, &staff, &author, &pinned, &verified, &correction, &sent, &held}, thread.Dest()...)...) == nil {
 					ids, threads = append(ids, id), append(threads, thread)
 					msg := map[string]any{
 						"id":       strconv.FormatInt(id, 10),
@@ -772,6 +772,8 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 						"staff":    staff,
 						"pinned":   pinned,
 						"verified": verified,
+						// Its writer sees their working while it waits for a moderator; nobody else does.
+						"held": held,
 					}
 					if staff {
 						people[sk] = map[string]any{"name": author, "face": nil}
@@ -804,7 +806,7 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 		}
 		for i, p := range parts {
 			chat[i]["reactions"], chat[i]["reacted"] = reactions[ids[i]].Counts, reactions[ids[i]].Mine
-			chat[i]["kind"], chat[i]["reply_to"], chat[i]["source"], chat[i]["file"] = p.Kind, p.ReplyTo, p.Source, p.File
+			chat[i]["kind"], chat[i]["reply_to"], chat[i]["source"], chat[i]["files"] = p.Kind, p.ReplyTo, p.Source, p.Files
 			chat[i]["answered"], chat[i]["reopened"], chat[i]["disputed"] = p.Answered, p.Reopened, p.Disputed
 		}
 

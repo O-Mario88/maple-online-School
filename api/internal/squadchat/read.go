@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -16,10 +19,13 @@ import (
 const Disputed = `(g.correction = '' AND EXISTS (SELECT 1 FROM study_squad_messages c WHERE c.parent_id = g.id AND c.kind = 'challenge'
 	AND c.removed_at IS NULL AND c.held_at IS NULL AND (g.verified_at IS NULL OR c.created_at > g.verified_at)))`
 
+// FileNames are the names of the working sent with message g, page by page.
+const FileNames = `ARRAY(SELECT f.name FROM study_squad_message_files f WHERE f.message_id = g.id ORDER BY f.page)`
+
 // ThreadColumns reads a Thread from study_squad_messages g; scan them into Thread.Dest.
 const ThreadColumns = `g.kind, g.parent_id, g.source_ref, g.source_at, g.answered_at IS NOT NULL, g.reopened_at IS NOT NULL,
 	` + Disputed + `,
-	COALESCE((SELECT f.name FROM study_squad_message_files f WHERE f.message_id = g.id), ''), g.session_id`
+	` + FileNames + `, g.session_id`
 
 // OpenToLearners is true of a message g that learners may read today: not one about a paper that somebody in the squad
 // still has to sit alone.
@@ -34,19 +40,41 @@ type Thread struct {
 	Answered bool
 	Reopened bool
 	Disputed bool
-	File     string
+	Files    []string
 	Session  *int64
 }
 
 // Dest is where ThreadColumns are scanned.
 func (t *Thread) Dest() []any {
-	return []any{&t.Kind, &t.ReplyTo, &t.Ref, &t.At, &t.Answered, &t.Reopened, &t.Disputed, &t.File, &t.Session}
+	return []any{&t.Kind, &t.ReplyTo, &t.Ref, &t.At, &t.Answered, &t.Reopened, &t.Disputed, &t.Files, &t.Session}
 }
 
-// Attached is a file sent with a message, and where the person reading opens it.
+// Attached is a page of working sent with a message, and where the person reading opens it. Image is a photograph, which
+// the chat draws; the rest are PDFs.
 type Attached struct {
-	Name string `json:"name"`
-	Path string `json:"path"`
+	Name  string `json:"name"`
+	Path  string `json:"path"`
+	Image bool   `json:"image"`
+}
+
+// Pages are the working of a message whose first page opens at path; never nil, so that none is an empty list.
+func Pages(names []string, path string) []Attached {
+	out := make([]Attached, len(names))
+	for i, name := range names {
+		out[i] = Attached{Name: name, Path: path, Image: !strings.EqualFold(filepath.Ext(name), ".pdf")}
+		if i > 0 {
+			out[i].Path += "?page=" + strconv.Itoa(i+1)
+		}
+	}
+	return out
+}
+
+// PageOf is the page a request asks for: the first unless it names another.
+func PageOf(r *http.Request) int {
+	if page, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil {
+		return page
+	}
+	return 1
 }
 
 // Part is a Thread as it is sent. ReplyTo is the message it answers, or "".
@@ -57,7 +85,7 @@ type Part struct {
 	Answered bool               `json:"answered"`
 	Reopened bool               `json:"reopened"`
 	Disputed bool               `json:"disputed"`
-	File     *Attached          `json:"file"`
+	Files    []Attached         `json:"files"`
 	Session  *int64             `json:"session_id"`
 }
 
@@ -79,7 +107,7 @@ func Parts(ctx context.Context, db squadstudy.DB, squad int64, ids []int64, thre
 	out := make([]Part, len(threads))
 	next := 0
 	for i, t := range threads {
-		p := Part{Kind: t.Kind, Answered: t.Answered, Reopened: t.Reopened, Disputed: t.Disputed, Session: t.Session}
+		p := Part{Kind: t.Kind, Answered: t.Answered, Reopened: t.Reopened, Disputed: t.Disputed, Session: t.Session, Files: Pages(t.Files, path(ids[i]))}
 		if t.ReplyTo != nil {
 			p.ReplyTo = strconv.FormatInt(*t.ReplyTo, 10)
 		}
@@ -87,19 +115,24 @@ func Parts(ctx context.Context, db squadstudy.DB, squad int64, ids []int64, thre
 			p.Source = &sources[next]
 			next++
 		}
-		if t.File != "" {
-			p.File = &Attached{Name: t.File, Path: path(ids[i])}
-		}
 		out[i] = p
 	}
 	return out, nil
 }
 
-// FileOf is the file sent with a message of the squad. A moderator reads one that is held or taken out too.
-func FileOf(ctx context.Context, db Querier, squad, message int64, moderator bool) (File, error) {
+// Reader is who opens a page of working. A moderator reads what is held or taken out too, and a learner what they sent
+// themselves while it waits.
+type Reader struct {
+	User      int64
+	Moderator bool
+}
+
+// FileOf is a page of the working sent with a message of the squad.
+func FileOf(ctx context.Context, db Querier, squad, message int64, page int, reader Reader) (File, error) {
 	var f File
 	err := db.QueryRow(ctx, `SELECT f.name, f.content_type, f.bytes FROM study_squad_message_files f JOIN study_squad_messages g ON g.id = f.message_id
-		WHERE g.id = $1 AND g.squad_id = $2 AND ($3 OR (g.removed_at IS NULL AND g.held_at IS NULL AND `+OpenToLearners+`))`, message, squad, moderator).Scan(&f.Name, &f.ContentType, &f.Data)
+		WHERE g.id = $1 AND g.squad_id = $2 AND f.page = $3
+		  AND ($4 OR (g.removed_at IS NULL AND (g.held_at IS NULL OR g.sender_user_id = $5) AND `+OpenToLearners+`))`, message, squad, page, reader.Moderator, reader.User).Scan(&f.Name, &f.ContentType, &f.Data)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return File{}, ErrGone
 	}

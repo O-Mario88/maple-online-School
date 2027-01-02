@@ -4,10 +4,10 @@ import { Linking } from 'react-native';
 
 import { iconArt, type Picture } from '@/components/picture';
 import type { Page } from '@/features/learner/projects/useProjects';
-import { pickFiles, postFile } from '@/features/learner/exams/apply/documentFiles';
+import { postFiles } from '@/features/learner/exams/apply/documentFiles';
 import type { Asking } from '@/mock/squad-room';
 import { useAskToJoin, useLeaveSquad } from '@/features/learner/squad/invitations';
-import type { DayMark, Notices, Room, SquadLive } from '@/features/learner/squad/useSquad';
+import type { DayMark, Notices, Room, SquadLive, SquadPage } from '@/features/learner/squad/useSquad';
 import { API_URL, session } from '@/lib/api/client';
 import { setReminder } from '@/lib/classes-hub/queries';
 
@@ -238,7 +238,7 @@ export interface ApiLearnerSquadsResponse {
     /** Mates who switched the squad leaderboard off: no points, not on the board. */
     offBoard?: string[];
     activity: { questions: number; sessions: number; resources: number; messages: number };
-    chat: { id: string; who: string; time: string; sent?: string; text: string; image?: string; voice?: number; reactions: Record<string, number>; reacted?: string[] }[];
+    chat: { id: string; who: string; time: string; sent?: string; text: string; image?: string; voice?: number; reactions: Record<string, number>; reacted?: string[]; files?: SquadPage[]; held?: boolean }[];
     sessions: { id: string; when: string; title: string; going: string[]; count: number; live: boolean; icon: string; call?: boolean; reminder?: string; reminded?: boolean; way?: string; question?: string; message?: string }[];
     resources: { id: string; title: string; meta: string; by: string; kind: 'pdf' | 'video' | 'link' | 'sheet' }[];
     tasks: { db_id?: number; id: string; title: string; who: string; due: string; done: boolean; link?: string }[];
@@ -323,9 +323,6 @@ type ApiSquadMessage = ApiSquad['chat'][number];
 /** What a report from the squad's menu says: the menu has no box to write in. */
 const MENU_REPORT = "Reported from the squad's menu, with no message chosen.";
 
-/** The files the squad takes: a photograph of working, or a PDF. */
-const WORKING_TYPES = ['image/jpeg', 'image/png', 'application/pdf'];
-
 /**
  * The squad page's calls to the API: messages and files, reactions, tasks, reports, a session's call, reminders and
  * notices. A sent message joins the squad's chat as the server stored it; a refusal rejects with the server's reason.
@@ -353,12 +350,12 @@ export function useSquadLive(slug: string, tasks: readonly { id: string; db_id?:
         change((q) => ({ ...q, chat: [...q.chat.filter((m) => m.id !== stored.id), { ...stored, reactions: {} }] }));
         return { held: false };
       },
-      sendFile: async (text, answers) => {
-        const [file] = await pickFiles(false, WORKING_TYPES);
-        if (!file) return false;
-        await postFile(`${base}/messages/`, { message: JSON.stringify({ body: text, client_key: keyOf(text), reply_to: answers }) }, file);
-        unanswered.delete(text);
-        return true;
+      sendWorking: async (text, pages, answers) => {
+        // Other pages under the same words are another message.
+        const what = [text, ...pages.map((p) => p.uri)].join('\n');
+        await postFiles(`${base}/messages/`, { message: JSON.stringify({ body: text, client_key: keyOf(what), reply_to: answers }) }, pages);
+        unanswered.delete(what);
+        await qc.invalidateQueries({ queryKey: ['learner', 'squads'] });
       },
       react: async (message, emoji, on) => {
         const now = await apiJson<Pick<ApiSquadMessage, 'reactions' | 'reacted'>>(`${base}/messages/${message}/reactions/`, { method: 'PUT', body: JSON.stringify({ emoji, on }) });

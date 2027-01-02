@@ -57,8 +57,8 @@ type ThreadMessage struct {
 	Text    string    `json:"text"`
 	State   string    `json:"state"`
 	Flagged bool      `json:"flagged"`
-	// File is the working sent with it, which a moderator reads before the squad may; null for none.
-	File *squadchat.Attached `json:"file"`
+	// Files are the pages of working sent with it, which a moderator reads before the squad may.
+	Files []squadchat.Attached `json:"files"`
 }
 
 // Case is one thing a moderator decides: a message learners reported (or the squad itself, with no message), one
@@ -148,7 +148,7 @@ func (s *store) withThreads(ctx context.Context, cases []Case) ([]Case, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT k.id, g.id, g.sender_user_id, COALESCE(NULLIF(u.full_name, ''), mm.display_name, 'Learner'), COALESCE(NULLIF(mm.avatar_asset, ''), $3 || NULLIF(u.photo_key, ''), ''),
 		       g.from_staff, g.created_at, g.body, `+stateOf+`, k.message_id IS NOT NULL AND g.id = k.message_id,
-		       COALESCE((SELECT f.name FROM study_squad_message_files f WHERE f.message_id = g.id), '')
+		       `+squadchat.FileNames+`
 		  FROM study_squad_cases k
 		  LEFT JOIN study_squad_messages about ON about.id = k.message_id
 		  CROSS JOIN LATERAL (
@@ -165,12 +165,9 @@ func (s *store) withThreads(ctx context.Context, cases []Case) ([]Case, error) {
 	}
 	var id int64
 	var m ThreadMessage
-	var file string
-	if _, err := pgx.ForEachRow(rows, []any{&id, &m.ID, &m.Learner, &m.Name, &m.Photo, &m.Staff, &m.Sent, &m.Text, &m.State, &m.Flagged, &file}, func() error {
-		m.File = nil
-		if file != "" {
-			m.File = &squadchat.Attached{Name: file, Path: messageFilePath(cases[at[id]].Squad, m.ID)}
-		}
+	var files []string
+	if _, err := pgx.ForEachRow(rows, []any{&id, &m.ID, &m.Learner, &m.Name, &m.Photo, &m.Staff, &m.Sent, &m.Text, &m.State, &m.Flagged, &files}, func() error {
+		m.Files = squadchat.Pages(files, messageFilePath(cases[at[id]].Squad, m.ID))
 		cases[at[id]].Thread = append(cases[at[id]].Thread, m)
 		return nil
 	}); err != nil {
@@ -300,6 +297,9 @@ func settle(ctx context.Context, tx pgx.Tx, sq squadRef, staff int64, c openCase
 		if _, err := tx.Exec(ctx, `UPDATE study_squad_reports SET resolved_at = now(), resolved_by = $2, resolution = $3
 			WHERE case_id = $1 AND resolved_at IS NULL`, c.id, staff, note); err != nil {
 			return fmt.Errorf("answer the reports: %w", err)
+		}
+		if err := tellSender(ctx, tx, sq, c.id, decision); err != nil {
+			return err
 		}
 	}
 	if err := (event{kind: "case_decided", caseID: c.id, reason: note}).write(ctx, tx, sq.id, staff); err != nil {

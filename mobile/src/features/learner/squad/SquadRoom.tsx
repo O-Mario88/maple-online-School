@@ -37,7 +37,7 @@ function ChatCard({ room, s, phone = false }: { room: Room; s: SquadState; phone
           )
         }
       />
-      <SquadChat s={s} phone={phone} onAttach={() => void s.attach()} />
+      <SquadChat s={s} phone={phone} />
     </View>
   );
 }

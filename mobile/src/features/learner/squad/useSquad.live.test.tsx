@@ -12,7 +12,8 @@ import { Linking } from 'react-native';
 
 const mockFetch = jest.fn();
 const mockPick = jest.fn();
-jest.mock('@/features/learner/exams/apply/documentFiles', () => ({ pickFiles: () => mockPick(), postFile: jest.fn() }));
+const mockPost = jest.fn();
+jest.mock('@/features/learner/exams/apply/documentFiles', () => ({ pickFiles: () => mockPick(), postFiles: (...a: unknown[]) => mockPost(...a) }));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: (to: unknown) => mockPush(to) } }));
 jest.mock('@/lib/api/client', () => ({
@@ -41,13 +42,13 @@ const live = (over: Partial<SquadLive> = {}): SquadLive => ({
   remind: jest.fn(async () => undefined),
   react: jest.fn(async () => undefined),
   setNotice: jest.fn(async () => undefined),
-  sendFile: jest.fn(async () => true),
+  sendWorking: jest.fn(async () => undefined),
   leave: jest.fn(async () => undefined),
   ask: jest.fn(async () => undefined),
   ...over,
 });
 
-afterEach(() => [mockFetch, mockPick, mockPush].forEach((m) => m.mockReset()));
+afterEach(() => [mockFetch, mockPick, mockPost, mockPush].forEach((m) => m.mockReset()));
 
 describe('the squad page with the API behind it', () => {
   it('offers no invitation where the teacher made the squad, which has no join code', async () => {
@@ -231,21 +232,48 @@ describe('the squad page with the API behind it', () => {
     expect(second.result.current.notice('chat')).toBe(true);
   });
 
-  it('sends a photo of working with the words written, where the squad takes files', async () => {
+  // Edwin, 2 Jan 2027: "attach photos of their work in the study squad discussion chat. and Camera scan too".
+  it('sends photos and scanned pages with a message, up to six, where the squad takes files', async () => {
+    const page = (n: number) => ({ uri: `file:///${n}.jpg`, name: `${n}.jpg`, type: 'image/jpeg' });
     const api = live();
     const { result } = await renderHook(() => useSquad(room, { ...squad, files: true }, api));
-    await act(async () => result.current.attach());
-    expect(api.sendFile).not.toHaveBeenCalled();
-    expect(result.current.held).toBe('Write what your photo or PDF shows, then attach it.');
+    expect(result.current.takesPages()).toBe(true);
+    mockPick.mockResolvedValueOnce([page(1), page(2)]);
+    await act(async () => result.current.choosePages());
+    await act(async () => void (await result.current.addPage(page(3))));
+    await act(async () => result.current.dropPage('file:///1.jpg'));
     await act(async () => result.current.setDraft('My working for 60 cards'));
-    await act(async () => result.current.attach());
-    expect(api.sendFile).toHaveBeenCalledWith('My working for 60 cards');
-    expect(result.current.draft).toBe('');
-    expect(result.current.toastText).toBe('Your teacher looks at files first. The squad sees yours once it is kept.');
+    await act(async () => result.current.send());
+    expect(api.sendWorking).toHaveBeenCalledWith('My working for 60 cards', [page(2), page(3)]);
+    expect(api.send).not.toHaveBeenCalled();
+    expect(result.current).toMatchObject({ draft: '', pages: [], toastText: 'Your teacher looks at your pages first. The squad sees them after that.' });
 
-    const closed = await renderHook(() => useSquad(room, squad, live()));
-    await act(async () => closed.result.current.attach());
-    expect(closed.result.current.tab).toBe('Resources');
+    // No words are needed, and a seventh page is refused.
+    mockPick.mockResolvedValueOnce([1, 2, 3, 4, 5, 6, 7].map(page));
+    await act(async () => result.current.choosePages());
+    expect(result.current.pages).toHaveLength(6);
+    let seventh: unknown;
+    await act(async () => void (seventh = await result.current.addPage(page(8))));
+    expect(seventh).toBe('You can send up to 6 pages at a time.');
+    await act(async () => result.current.send());
+    expect(api.sendWorking).toHaveBeenLastCalledWith('My working', [1, 2, 3, 4, 5, 6].map(page));
+  });
+
+  it('keeps the pages when they could not be sent, and says why', async () => {
+    const api = live({ sendWorking: jest.fn(async () => Promise.reject(new Error('Each page can be up to 10 MB.'))) });
+    const { result } = await renderHook(() => useSquad(room, { ...squad, files: true }, api));
+    await act(async () => void (await result.current.addPage({ uri: 'file:///1.jpg', name: '1.jpg', type: 'image/jpeg' })));
+    await act(async () => result.current.send());
+    expect(result.current.pages).toHaveLength(1);
+    expect(result.current.held).toBe('Each page can be up to 10 MB.');
+  });
+
+  it('says so where the teacher has closed the squad to files', async () => {
+    const { result } = await renderHook(() => useSquad(room, squad, live()));
+    let takes: unknown;
+    await act(async () => void (takes = result.current.takesPages()));
+    expect(takes).toBe(false);
+    expect(result.current.toastText).toMatch(/has not opened this squad to files/);
   });
 
   it('says what is not there, and never that something was saved, planned or recorded', async () => {
@@ -396,12 +424,19 @@ describe('the squad page’s calls to the API', () => {
     expect(await (mockFetch.mock.calls[2][0] as Request).json()).toEqual({ chat: false });
   });
 
-  it('sends nothing when no file is chosen', async () => {
+  it('sends the pages as one message, named afresh when the pages change', async () => {
     const { wrapper } = setUp();
     const { result } = await renderHook(() => useSquadLive('fractions-cohort', stored.squads[0].tasks), { wrapper });
-    mockPick.mockResolvedValueOnce([]);
-    await expect(result.current.sendFile('My working')).resolves.toBe(false);
-    expect(mockFetch).not.toHaveBeenCalled();
+    const page = (n: number) => ({ uri: `file:///${n}.jpg`, name: `${n}.jpg`, type: 'image/jpeg' });
+    const keyOf = (call: number) => JSON.parse(mockPost.mock.calls[call][1].message).client_key;
+    mockPost.mockRejectedValueOnce(new Error('No connection.')).mockRejectedValueOnce(new Error('No connection.')).mockResolvedValueOnce({});
+    await expect(result.current.sendWorking('My working', [page(1)])).rejects.toThrow('No connection.');
+    await expect(result.current.sendWorking('My working', [page(1)])).rejects.toThrow('No connection.');
+    await act(async () => result.current.sendWorking('My working', [page(1), page(2)]));
+    expect(mockPost.mock.calls[2][0]).toBe('/api/v1/learner/squads/fractions-cohort/messages/');
+    expect(mockPost.mock.calls[2][2]).toEqual([page(1), page(2)]);
+    expect(keyOf(1)).toBe(keyOf(0));
+    expect(keyOf(2)).not.toBe(keyOf(0));
   });
 
   it('names the message an answer is to', async () => {

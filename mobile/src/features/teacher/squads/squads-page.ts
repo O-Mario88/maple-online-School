@@ -3,6 +3,7 @@
  * group work, a live session and the activity log. The page draws this whether it came from the sample or the Go API.
  * Pure: no colours, no fetching.
  */
+import type { SquadPage } from '@/features/learner/squad/useSquad';
 import type { Picture } from '@/components/picture';
 import { designClock, MONTH_SHORT } from '@/lib/format/dates';
 
@@ -111,6 +112,8 @@ export interface ThreadMessage {
   readonly by: Person;
   readonly time: string;
   readonly text: string;
+  /** The pages of working sent with it, for the moderator to look at. */
+  readonly pages?: readonly SquadPage[];
   /** The message the case is about. */
   readonly reported: boolean;
 }

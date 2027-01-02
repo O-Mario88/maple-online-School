@@ -8257,6 +8257,7 @@ type StudySquadMessageFile struct {
 	Name        string
 	ContentType string
 	Bytes       []byte
+	Page        int16
 }
 
 type StudySquadOutcome struct {

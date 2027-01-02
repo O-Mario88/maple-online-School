@@ -61488,11 +61488,8 @@ export interface paths {
                     "multipart/form-data": {
                         /** @description The SquadMessageInput as JSON */
                         message: string;
-                        /**
-                         * Format: binary
-                         * @description A JPEG or PNG photograph of the learner's working, or a PDF, up to 10 MB, where the squad takes files. It waits for a moderator before the squad sees it
-                         */
-                        file: string;
+                        /** @description The pages of the learner's working, each a JPEG or PNG photograph or a PDF of up to 10 MB, 30 MB in all, where the squad takes files. They wait for a moderator before the squad sees them */
+                        file: string[];
                     };
                 };
             };
@@ -61636,7 +61633,9 @@ export interface paths {
         /** The working sent with a message the squad may read */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    page?: number;
+                };
                 header?: never;
                 path: {
                     slug: string;
@@ -65026,7 +65025,9 @@ export interface paths {
         /** The working sent with a message, before and after the squad may see it */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    page?: number;
+                };
                 header?: never;
                 path: {
                     squad: number;
@@ -68009,10 +68010,13 @@ export interface components {
          * @enum {string}
          */
         SquadMessageKind: "message" | "question" | "challenge";
+        /** @description A page of working sent with a message */
         SquadMessageFile: {
             name: string;
             /** @description Where the reader opens it */
             path: string;
+            /** @description A photograph; the rest are PDFs */
+            image: boolean;
         };
         /** @description The place in the squad's study a message is about */
         SquadMessageSource: {
@@ -68368,7 +68372,7 @@ export interface components {
             /** @description Whether the caller may decide it now */
             may_decide: boolean;
             thread: {
-                file: components["schemas"]["SquadMessageFile"] | null;
+                files: components["schemas"]["SquadMessageFile"][];
                 /** Format: int64 */
                 id: number;
                 /** Format: int64 */
@@ -68441,7 +68445,7 @@ export interface components {
                 reopened: boolean;
                 /** @description A learner challenged it and the teacher has not verified or corrected it since */
                 disputed: boolean;
-                file: components["schemas"]["SquadMessageFile"] | null;
+                files: components["schemas"]["SquadMessageFile"][];
                 /** Format: int64 */
                 id: number;
                 /**

@@ -3,6 +3,7 @@
  * what the page's forms send back. Nothing here is sample data. A learner goes by the short name the squads use, and by
  * their whole name where two in one list would read the same.
  */
+import { countOf } from '@/lib/plural';
 import type { Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
 import { designClock, designWhen, schoolDay } from '@/lib/format/dates';
@@ -87,7 +88,7 @@ export function squadsOf(squads: readonly ApiSquad[], base: string): readonly Sq
 /** What a case is about, in a few words: what the learners who reported it wrote, or what Maple held. */
 function aboutOf(c: ApiCase): string {
   if (c.kind === 'link') return 'External link';
-  if (c.kind === 'file') return 'Shared file';
+  if (c.kind === 'file') return countOf(c.thread.find((m) => m.flagged)?.files.length ?? 1, 'page of working', 'pages of working');
   if (c.kind === 'staff') return 'Escalated by staff';
   return [...new Set(c.reasons)].join(' · ');
 }
@@ -109,7 +110,7 @@ export function casesOf(cases: readonly ApiCase[], base: string, now: Date): rea
       squadName: c.squad,
       about: aboutOf(c),
       ago: timeAgo(c.opened_at, now),
-      thread: c.thread.map((m) => ({ id: m.id, by: { name: m.staff ? m.name : called(m), face: picture(base, m.photo) }, time: designClock(m.sent_at), text: m.text, reported: m.flagged })),
+      thread: c.thread.map((m) => ({ id: m.id, by: { name: m.staff ? m.name : called(m), face: picture(base, m.photo) }, time: designClock(m.sent_at), text: m.text, pages: m.files, reported: m.flagged })),
       decided: decidedOf(c),
     };
   });
@@ -199,7 +200,8 @@ export function newSquadBody(squad: NewSquad, roster: ApiRoster): NewSquadBody {
     ends_on: squad.end,
     co_moderator_id: roster.co_moderators.find((m) => m.name === squad.coModerator)?.id ?? null,
     rules: squad.rules.trim(),
-    allow_files: false,
+    // Learners may send photographs of their working unless the teacher switches it off in the squad's settings.
+    allow_files: true,
     allow_video: squad.video,
     allow_group_work: squad.groupWork,
   };
@@ -246,6 +248,7 @@ function messageOf(m: ApiMessage, called: (p: Named) => string, base: string): R
     time: designClock(m.sent_at),
     text: m.text,
     file: '',
+    pages: m.files,
     state: m.state,
     pinned: m.pinned,
     verified: m.verified,
