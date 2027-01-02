@@ -114,6 +114,30 @@ func TestALearnerBelowSixtyStaysAndCanCatchUp(t *testing.T) {
 	}
 }
 
+// Passing a class comes from marked work only (Edwin, 2 January 2027). Lessons watched to the end are progress.
+func TestWatchingEveryLessonNeverMovesALearnerUp(t *testing.T) {
+	a := newAlone(t)
+	a.marked(t, "quiz", 9, "2026-03-10")
+	a.marked(t, "assignment", 12, "2026-07-01")
+	class := a.Class(a.School("Watching School"), a.teacher)
+	for range 20 {
+		lesson := a.one(t, `INSERT INTO lessons_lesson (title, access_mode, kind, scheduled_at, published_at, created_at, parent_class_id, topic_id)
+			VALUES ('Recorded', 'published', 'video', '2026-08-01', '2026-08-01', '2026-08-01', $1, $2) RETURNING id`, class, a.topic)
+		a.one(t, `INSERT INTO lesson_watch_progress (user_id, lesson_id, seconds, completed, watched_at) VALUES ($1, $2, 3600, true, '2026-08-02') RETURNING lesson_id`, a.learner, lesson)
+	}
+	t.Cleanup(func() {
+		for _, q := range []string{`DELETE FROM lesson_watch_progress WHERE lesson_id IN (SELECT id FROM lessons_lesson WHERE parent_class_id = $1)`, `DELETE FROM lessons_lesson WHERE parent_class_id = $1`} {
+			if _, err := a.Pool.Exec(context.Background(), q, class); err != nil {
+				t.Errorf("cleanup: %v", err)
+			}
+		}
+	})
+	a.check(t, "2026-12-05")
+	if a.class(t) != a.s2 {
+		t.Error("twenty lessons watched moved up a learner whose marked work averages 53")
+	}
+}
+
 func TestTheNextYearsWorkIsNotLastYearsCatchUp(t *testing.T) {
 	a := newAlone(t)
 	a.marked(t, "quiz", 9, "2026-03-10")
