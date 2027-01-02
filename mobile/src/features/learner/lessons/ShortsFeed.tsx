@@ -198,6 +198,7 @@ export function ShortsFeed({ items, start, onShown, stage, top, ...actions }: Sh
     <View testID="shorts-feed" style={s.feed} onLayout={(e) => setRoom({ width: Math.round(e.nativeEvent.layout.width), height: Math.round(e.nativeEvent.layout.height) })}>
       {height ? (
         <FlatList
+          keyboardShouldPersistTaps="handled"
           ref={list}
           testID="shorts-list"
           style={s.list}
@@ -205,7 +206,6 @@ export function ShortsFeed({ items, start, onShown, stage, top, ...actions }: Sh
           keyExtractor={(x) => x.id}
           pagingEnabled
           showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
           initialScrollIndex={first}
           getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
           onViewableItemsChanged={onViewable}

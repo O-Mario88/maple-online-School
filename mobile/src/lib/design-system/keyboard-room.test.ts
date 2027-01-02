@@ -21,6 +21,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'components/shell/PageScroll.tsx': 'the iPhone page passes it down',
   'features/auth/AuthPage.tsx': 'the page around it lifts it already',
   'features/public/shorts/ShortsViewer.tsx': 'full-screen videos: comments open in a sheet',
+  'features/learner/lessons/ShortsFeed.tsx': 'one full Short at a time: its search is typed in a box of its own on a phone',
   'features/messages/ConversationPane.tsx': LIFTED,
   'features/parent/messages/MessagesParts.tsx': 'its conversation is lifted by MessagesViews, which holds it',
   'features/learner/careers/CounselingCall.tsx': 'its chat is typed in the video call itself; only the design build draws one here',
