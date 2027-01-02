@@ -182,7 +182,7 @@ export function WorkResultView({ d, group, onGroup, support, back, onBack, onChe
     { label: 'Average', value: percentWords(s.average) },
     ...(wide ? [{ label: 'Highest', value: percentWords(s.highest) }, { label: 'Lowest', value: percentWords(s.lowest) }] : []),
     { label: wide ? 'Need support' : 'Support', value: s.support },
-    { label: wide ? 'Ready for more' : 'More', value: s.ready },
+    { label: wide ? 'Ready for more' : 'Ready', value: s.ready },
     ...(wide && s.outcomes > 0 ? [{ label: 'Outcomes to reteach', value: `${s.reteach} of ${s.outcomes}` }] : []),
   ];
   // On a phone it comes after who needs support and the button that sets it.

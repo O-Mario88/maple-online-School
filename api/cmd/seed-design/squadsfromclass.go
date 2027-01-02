@@ -20,11 +20,15 @@ type classOffer struct {
 	} `json:"groups"`
 }
 
-// came is everyone in the offer's squads, by full name.
-func (o classOffer) came() []string {
+// came is everyone in the offer's squads, by full name. The sample's own learner is in the class under the name of the
+// learner who signs in.
+func (o classOffer) came(sampleLearner, signsIn string) []string {
 	var out []string
 	for _, g := range o.Groups {
 		for _, l := range g {
+			if l.Name == sampleLearner {
+				l.Name = signsIn
+			}
 			out = append(out, l.Name)
 		}
 	}
@@ -93,6 +97,10 @@ func storeSquadsClass(s *seeder, tx pgx.Tx, c heldClass) (int64, error) {
 
 // classOffers stores the classes whose squads the sample's teacher has still to open.
 func (a *activityPageSeed) classOffers(days sampleDays) error {
+	open, err := a.sampleOpenLearner()
+	if err != nil {
+		return err
+	}
 	for _, o := range a.squads.Offers {
 		place, err := a.squadPlaceOf(o.Topic)
 		if err != nil {
@@ -104,7 +112,7 @@ func (a *activityPageSeed) classOffers(days sampleDays) error {
 			if err != nil {
 				return err
 			}
-			names := o.came()
+			names := o.came(open, a.marked.name)
 			tag, err := tx.Exec(a.s.ctx, `INSERT INTO live_class_register (session_id, student_id, joined_at, left_at)
 				SELECT $1, u.id, $3::timestamptz, $4::timestamptz FROM classes_classenrollment e JOIN accounts_user u ON u.id = e.student_id
 				 WHERE e.enrolled_class_id = $2 AND e.status = 'active' AND u.full_name = ANY($5)`, session, a.class, at, at.Add(squadClassMinutes*time.Minute), names)

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { ShellContext } from '@/components/ui';
 import { teacherLibrary } from '@/mock/teacher-library';
@@ -67,6 +67,17 @@ describe('the files', () => {
     expect(screen.getByText('Exam Revision')).toBeTruthy();
     expect(screen.queryByText('Algebra Worksheets')).toBeNull();
     expect(screen.getByText('No files match your search')).toBeTruthy();
+    await screen.unmount();
+  });
+
+  it('are counted by type in the place shown, and a type shows its own', async () => {
+    const [paper, slides] = lib.files;
+    await render(shelf({}, { files: [paper, slides] }));
+    const row = (name: string) => screen.getByRole('button', { name });
+    expect(within(row('All Resources 2')).getByText('2')).toBeTruthy();
+    await fireEvent.press(row('Slide Decks 1'));
+    expect(screen.getByText('1–1 of 1 file')).toBeTruthy();
+    expect(screen.queryByLabelText(`Open ${details}`)).toBeNull();
     await screen.unmount();
   });
 

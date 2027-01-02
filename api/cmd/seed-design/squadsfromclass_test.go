@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"slices"
 	"testing"
 	"time"
 )
@@ -20,5 +22,15 @@ func TestTheSquadsClassIsAlwaysOver(t *testing.T) {
 		if got := lastClassTime(now, zone).Format(time.RFC3339); got != c.want {
 			t.Errorf("at %s the class was at %s, want %s", c.now, got, c.want)
 		}
+	}
+}
+
+func TestWhoeverStandsInForTheSamplesLearnerCameToTheClass(t *testing.T) {
+	var o classOffer
+	if err := json.Unmarshal([]byte(`{"title": "Percentages", "groups": [[{"name": "Amina Nakato"}, {"name": "Daniel Okello"}], [{"name": "Denis Opio"}]]}`), &o); err != nil {
+		t.Fatal(err)
+	}
+	if got := o.came("Daniel Okello", "Ronald Ochieng"); !slices.Equal(got, []string{"Amina Nakato", "Ronald Ochieng", "Denis Opio"}) {
+		t.Errorf("who came: %v", got)
 	}
 }

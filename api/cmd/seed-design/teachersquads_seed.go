@@ -679,7 +679,7 @@ func (a *activityPageSeed) checkTeacherSquads() error {
 		ready[fmt.Sprint(o["title"])] = o
 	}
 	for _, o := range a.squads.Offers {
-		expect("who came to "+o.Title, ready[o.Title]["came"], len(o.came()))
+		expect("who came to "+o.Title, ready[o.Title]["came"], len(o.came("", "")))
 		expect("the squads of "+o.Title, len(anyList(ready[o.Title]["groups"])), len(o.Groups))
 	}
 	waiting, err := reads("cases/")

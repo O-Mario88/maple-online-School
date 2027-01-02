@@ -84,7 +84,10 @@ export function TeacherShelf({ lib, live, trash: inTrash = false }: TeacherShelf
   const cols = layout === 'list' ? 1 : gridColumns(width, CARD_MIN_WIDTH, GRID_GAP, MAX_COLUMNS);
   const card = Math.floor((width - GRID_GAP * (cols - 1)) / cols);
 
-  const ofType = lib.files.filter((f) => type === 'all' || !f.category || f.category === type);
+  const inType = (id: string) => lib.files.filter((f) => id === 'all' || f.category === id);
+  const ofType = inType(type);
+  // How many of each type are in the place shown, which is what choosing one shows.
+  const types = lib.categories.map((c) => ({ ...c, count: inType(c.id).length }));
   const paged = paginate(ordered(searched(ofType, query), order), page, pageSizeFor(width, layout));
   const first =
     <T,>(set: (v: T) => void) =>
@@ -109,7 +112,7 @@ export function TeacherShelf({ lib, live, trash: inTrash = false }: TeacherShelf
   const search = <SearchField label="Search files and folders" placeholder="Search files and folders" value={query} onChangeText={first(setQuery)} />;
   const active = live ? (lib.leftFolders.find((f) => f.active)?.id ?? '') : section;
   const side = (withSearch: boolean) => (
-    <LibraryColumn lib={lib} section={active} onSection={openSection} type={type} onType={first(setType)} onStorage={() => (live ? live.upgradeStorage() : say('Upgrade storage'))} search={withSearch ? search : undefined} />
+    <LibraryColumn lib={lib} types={types} section={active} onSection={openSection} type={type} onType={first(setType)} onStorage={() => (live ? live.upgradeStorage() : say('Upgrade storage'))} search={withSearch ? search : undefined} />
   );
   const none = emptyWords(query, type, inTrash);
   const count = paged.total === 0 ? 'No files' : `${paged.from}–${paged.to} of ${paged.total} ${paged.total === 1 ? 'file' : 'files'}`;

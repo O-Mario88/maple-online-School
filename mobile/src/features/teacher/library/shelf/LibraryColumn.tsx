@@ -6,12 +6,13 @@ import { FilterGroup, FilterRow } from '@/components/ui/filter-column';
 import { Maple, Space, TypeScale } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 
-import type { TeacherLibrary } from '../library-data';
+import type { LibraryCategoryTile, TeacherLibrary } from '../library-data';
 
 const SECTION_ICONS: readonly IconName[] = ['folder', 'share', 'school', 'people', 'library', 'heart'];
 
 interface LibraryColumnProps {
   lib: TeacherLibrary;
+  types: readonly LibraryCategoryTile[];
   /** The chosen section, and the chosen type of file ("all" for every type). */
   section: string;
   onSection: (id: string) => void;
@@ -22,7 +23,7 @@ interface LibraryColumnProps {
   search?: ReactNode;
 }
 
-export function LibraryColumn({ lib, section, onSection, type, onType, onStorage, search }: LibraryColumnProps) {
+export function LibraryColumn({ lib, types, section, onSection, type, onType, onStorage, search }: LibraryColumnProps) {
   // The other places count folders, which would read as files beside the types' counts.
   const favorites = lib.leftFolders.at(-1)?.id;
   return (
@@ -34,7 +35,7 @@ export function LibraryColumn({ lib, section, onSection, type, onType, onStorage
         ))}
       </FilterGroup>
       <FilterGroup title="Type">
-        {lib.categories.map((c) => (
+        {types.map((c) => (
           <FilterRow key={c.id} label={c.title} icon={c.icon} count={c.count} on={c.id === type} onPress={() => onType(c.id)} />
         ))}
       </FilterGroup>
