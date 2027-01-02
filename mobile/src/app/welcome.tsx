@@ -1,6 +1,5 @@
-import { router } from 'expo-router';
 import { lazy, Suspense, useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,7 +12,6 @@ import { useSiteHome } from '@/features/public/home/site-home';
 import { Loading } from '@/components/ui/primitives';
 import type { Landing } from '@/features/public/home/types';
 import { mockData } from '@/lib/mock';
-import { PUBLIC_PREVIEWS } from '@/lib/public-previews';
 import { LightOnly } from '@/hooks/use-theme';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -22,27 +20,14 @@ import { PageScroll } from '@/components/shell/PageScroll';
 const LiveStrip = lazy(() => import('@/features/public/LiveStrip').then((m) => ({ default: m.LiveStrip })));
 /** The sample lesson sits below the hero and live classes, so it loads after the page (its own script on the web). */
 const TryLesson = lazy(() => import('@/features/public/TryLesson').then((m) => ({ default: m.TryLesson })));
+/** Only a design build has these links, so the real home page doesn't carry them. */
+const DesignFooter = lazy(() => import('@/features/public/DesignFooter').then((m) => ({ default: m.DesignFooter })));
 
 /** From this width the page is the reference itself, scaled to fit. */
 const DESKTOP_MIN = 1200;
 /** Tablets get the phone column, centred, no wider than this. */
 const COLUMN_MAX = 720;
 const PAGE_SKY = Maple.canvas;
-
-function DesignFooter() {
-  return (
-    <View style={styles.footer}>
-      <Text style={styles.footNote}>Design preview · sample data. More public pages:</Text>
-      <View style={styles.footLinks}>
-        {PUBLIC_PREVIEWS.filter((p) => p.href !== '/welcome').map((p) => (
-          <Pressable key={p.href} accessibilityRole="link" onPress={() => router.push(p.href)}>
-            <Text style={styles.footLink}>{p.label}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
 
 /** Inventory 1, 6 and 7: the public home page, built to the homepage reference. */
 export default function WelcomeScreen() {
@@ -99,7 +84,11 @@ export default function WelcomeScreen() {
               </Suspense>
             </View>
           )}
-          {mock ? <DesignFooter /> : null}
+          {mock ? (
+            <Suspense fallback={null}>
+              <DesignFooter />
+            </Suspense>
+          ) : null}
         </PageScroll>
       </SafeAreaView>
     </LightOnly>
@@ -113,8 +102,4 @@ const styles = StyleSheet.create({
   column: { alignSelf: 'center' },
   deskGap: { height: 17 },
   phoneGap: { height: 16 },
-  footer: { marginHorizontal: 20, marginTop: 24, gap: 8 },
-  footNote: { fontSize: 12, color: Maple.secondary },
-  footLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  footLink: { fontSize: 13, fontWeight: '600', color: Maple.blue },
 });

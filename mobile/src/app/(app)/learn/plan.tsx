@@ -1,13 +1,14 @@
 /**
  * My Personalized Learning Plan (/learn/plan):
- * Renders the pixel-faithful executive Learning Plan wired to both the live Go API (on :8098)
- * and Uganda NCDC curriculum data (on :8081), including the integrated "My Skill Tree & Progress" tab.
+ * the plan on the Go API, or on the sample in a design build. Its Skill Tree is Progress's now, so an old link to it
+ * (?tab=progress) opens there, with whatever else the link asked for.
  */
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
 import { PersonalizedPlanScreen } from '@/features/learner/plan/PersonalizedPlanScreen';
 
 export default function LearningPlanScreen() {
-  const { tab } = useLocalSearchParams<{ tab?: string }>();
+  const { tab, ...rest } = useLocalSearchParams<{ tab?: string }>();
+  if (tab === 'progress') return <Redirect href={{ pathname: '/learn/progress', params: { ...rest, view: 'tree' } }} />;
   return <PersonalizedPlanScreen startTab={typeof tab === 'string' ? tab : undefined} />;
 }

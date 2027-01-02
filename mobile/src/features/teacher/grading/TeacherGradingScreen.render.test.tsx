@@ -3,11 +3,13 @@
  * scored it. The audit of 24 December 2026 (F-49) found the real page opening every unmarked hand-in
  * at 78 of 100, "B (Good)", with its save button ready, so one press recorded a mark nobody gave.
  */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { TeacherSpeedGraderBoard } from './TeacherGradingScreen';
 import { fromApi } from './grading-data';
+import { HOLD_STEP_MS } from './StepTap';
 import { KEEP_AFTER_MS } from './useKeptMarks';
 
 const mockPaper = jest.fn();
@@ -18,7 +20,7 @@ jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), setParams: jest.fn() },
 }));
 
-const assignment = { id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0, paper: null };
+const assignment = { id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0, paper: null, peer_review: false };
 
 const page = fromApi({
   assignments: [assignment],
@@ -56,6 +58,7 @@ const page = fromApi({
       suggestion: null,
       returns: [],
       attempts: [],
+      originality: null, peer_reviews: [], reviews_given: 0,
     },
   ],
   assistant: false,
@@ -79,6 +82,36 @@ const draw = async (onSaveGrade = jest.fn(async () => undefined), vm = page, ext
   return onSaveGrade;
 };
 
+it('lets the teacher hold a classmate’s review back, and share one that came after the mark', async () => {
+  const [liam] = page.submissions;
+  const review = { id: 4, reviewer: 'Sarah N.', strengths: 'Your reason is clear.', improve: 'Say why it is a square.', criteria: [], given_at: '2027-01-02T09:00:00Z', decision: '' as const, reached: false };
+  const onDecideReview = jest.fn();
+  await draw(undefined, { ...page, submissions: [{ ...liam, peer: { given: 1, reviews: [review] } }] }, { onDecideReview });
+  expect(screen.getByText('Amina has reviewed 1 classmate.')).toBeTruthy();
+  expect(screen.getByText('Goes with the mark')).toBeTruthy();
+  expect(screen.queryByText('Share with Amina')).toBeNull();
+  await fireEvent.press(screen.getByText('Hold back'));
+  expect(onDecideReview).toHaveBeenCalledWith(4, 'held');
+  await screen.unmount();
+  await draw(undefined, { ...page, submissions: [{ ...liam, status: 'graded', score: 70, peer: { given: 0, reviews: [review] } }] }, { onDecideReview });
+  expect(screen.getByText('Amina hasn’t reviewed a classmate yet.')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Share with Amina'));
+  expect(onDecideReview).toHaveBeenLastCalledWith(4, 'shared');
+});
+
+it('shows the wording shared with a classmate only where the teacher asked, and opens that work', async () => {
+  await draw();
+  expect(screen.queryByText('Originality Check')).toBeNull();
+  await screen.unmount();
+  const [liam] = page.submissions;
+  const shared = { compared: true, matches: [{ submissionId: 8, studentName: 'Sarah N.', percent: 64, passages: ['the area grows fastest when the sides are equal'] }] };
+  await draw(undefined, { ...page, submissions: [{ ...liam, shared }, { ...liam, id: 8, studentName: 'Sarah N.', shared: { compared: true, matches: [] } }] });
+  expect(screen.getByText('64% of these words are also in Sarah N.’s work.')).toBeTruthy();
+  expect(screen.getByText('the area grows fastest when the sides are equal')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('link', { name: 'Open Sarah N.’s work' }));
+  expect(screen.getByText('Nothing shared')).toBeTruthy();
+});
+
 const isOff = (name: string) => screen.getByRole('button', { name }).props.accessibilityState?.disabled === true;
 
 const CRITERIA = ['Correctness', 'Working & Method', 'Communication', 'Presentation'] as const;
@@ -86,6 +119,24 @@ const CRITERIA = ['Correctness', 'Working & Method', 'Communication', 'Presentat
 const markEach = async (names: readonly string[]) => {
   for (const name of names) await fireEvent.press(screen.getByRole('button', { name: `Increase ${name}` }));
 };
+
+/** Beside Return for changes and Check Hints, a phone gave the learner's name no width at all (iPhone, 1 January 2027). */
+it('opens how the class did from the work being marked, and offers nothing in the sample', async () => {
+  const onResults = jest.fn();
+  await draw(undefined, page, { onResults });
+  await fireEvent.press(screen.getByRole('button', { name: 'Class Results' }));
+  expect(onResults).toHaveBeenCalledWith(page.activeAssignment?.id);
+  await screen.unmount();
+  await draw();
+  expect(screen.queryByRole('button', { name: 'Class Results' })).toBeNull();
+});
+
+it('keeps room for the learner’s name beside the buttons', async () => {
+  await draw(undefined, page, { onReturnWork: jest.fn() });
+  const head = screen.getByTestId('work-head-words');
+  expect(within(head).getByText('Amina K.')).toBeTruthy();
+  expect(StyleSheet.flatten(head.props.style)).toMatchObject({ minWidth: 220 });
+});
 
 describe('marking work nobody has marked', () => {
   it('shows no score, and offers neither a draft nor Submit before anything is marked', async () => {
@@ -114,8 +165,8 @@ describe('marking work nobody has marked', () => {
     expect(screen.queryByRole('button', { name: 'Save Draft' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Submit & Next Student' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Submit' }));
-    await screen.findByText(/Rubric total 6\/100/);
-    expect(save).toHaveBeenCalledWith(7, expect.objectContaining({ score: 6, rubric_scores: { correctness: 2, method: 2, communication: 2, presentation: 0 } }));
+    await screen.findByText(/Rubric total 3\/100/);
+    expect(save).toHaveBeenCalledWith(7, expect.objectContaining({ score: 3, rubric_scores: { correctness: 1, method: 1, communication: 1, presentation: 0 } }));
   });
 
   it('keeps the draft at once when Save Draft is pressed, with only what was marked', async () => {
@@ -123,8 +174,35 @@ describe('marking work nobody has marked', () => {
     await draw(undefined, page, { onKeepMark });
     await markEach(['Correctness']);
     await fireEvent.press(screen.getByRole('button', { name: 'Save Draft' }));
-    await waitFor(() => expect(onKeepMark).toHaveBeenCalledWith(7, { score: null, feedback: '', rubricScores: { correctness: 2 }, quickComments: [], reason: '' }));
+    await waitFor(() => expect(onKeepMark).toHaveBeenCalledWith(7, { score: null, feedback: '', rubricScores: { correctness: 1 }, quickComments: [], reason: '' }));
   });
+});
+
+/** A criterion out of forty went up two at a time: no teacher could give 35 (iPhone, 1 January 2027). */
+it('gives any whole mark: a press moves it by one, and holding the button runs it on', async () => {
+  jest.useFakeTimers();
+  try {
+    await draw();
+    const more = screen.getByRole('button', { name: 'Increase Correctness' });
+    /** Time goes by, with the page drawn after each step as it is for a person. */
+    const wait = async (steps: number) => {
+      for (let i = 0; i < steps; i += 1) await act(async () => void jest.advanceTimersByTime(HOLD_STEP_MS));
+    };
+    await fireEvent.press(more);
+    expect(screen.getByText('1/40')).toBeTruthy();
+    await fireEvent(more, 'longPress');
+    await wait(10);
+    await fireEvent(more, 'pressOut');
+    expect(screen.getByText('11/40')).toBeTruthy();
+    await wait(10);
+    expect(screen.getByText('11/40')).toBeTruthy();
+    // It stops at the top.
+    await fireEvent(more, 'longPress');
+    await wait(35);
+    expect(screen.getByText('40/40')).toBeTruthy();
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 it('shows what a mark counts towards and saves the level it shows (audit A09)', async () => {
@@ -215,7 +293,7 @@ describe('returning work for changes, and a mark left unfinished (audit A27)', (
       await fireEvent.press(screen.getByRole('button', { name: 'Increase Correctness' }));
       await act(async () => void jest.advanceTimersByTime(KEEP_AFTER_MS));
       expect(onKeepMark).toHaveBeenCalledTimes(2);
-      expect(onKeepMark).toHaveBeenLastCalledWith(7, { score: null, feedback: 'Good start.', rubricScores: { correctness: 4 }, quickComments: [], reason: '' });
+      expect(onKeepMark).toHaveBeenLastCalledWith(7, { score: null, feedback: 'Good start.', rubricScores: { correctness: 2 }, quickComments: [], reason: '' });
 
       await markEach(CRITERIA);
       await fireEvent.press(screen.getByRole('button', { name: 'Submit' }));
@@ -269,6 +347,6 @@ describe('attempts, late work and a mark that changes (audit A31, A33, A34)', ()
     expect(isOff('Submit Change')).toBe(true);
     await fireEvent.changeText(screen.getByLabelText('Why the mark changes'), ' I missed line 3. ');
     await fireEvent.press(screen.getByRole('button', { name: 'Submit Change' }));
-    await waitFor(() => expect(save).toHaveBeenCalledWith(7, expect.objectContaining({ score: 62, reason: 'I missed line 3.' })));
+    await waitFor(() => expect(save).toHaveBeenCalledWith(7, expect.objectContaining({ score: 61, reason: 'I missed line 3.' })));
   });
 });

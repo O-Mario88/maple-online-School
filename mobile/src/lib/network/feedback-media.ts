@@ -3,10 +3,10 @@
  * recorded voice note. Each goes up to /api/v1/media/ as the kind it is (the API checks it by its
  * contents), and the feedback then carries its id.
  */
-import * as DocumentPicker from 'expo-document-picker';
 import { Platform } from 'react-native';
 
 import { API_URL, session } from '@/lib/api/client';
+import { chooseFiles } from '@/lib/files/choose-files';
 
 /** A file on the device (or in the browser) ready to upload. */
 export interface LocalFile {
@@ -23,8 +23,7 @@ const DOCUMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/web
 
 /** A PDF or picture the person picks, or null when they change their mind. */
 export async function pickFeedbackFile(): Promise<LocalFile | null> {
-  const picked = await DocumentPicker.getDocumentAsync({ type: DOCUMENT_TYPES, copyToCacheDirectory: true, multiple: false });
-  const asset = picked.canceled ? undefined : picked.assets[0];
+  const [asset] = await chooseFiles(DOCUMENT_TYPES);
   if (!asset) return null;
   return { uri: asset.uri, name: asset.name, type: asset.mimeType ?? 'application/octet-stream', ...(asset.size ? { size: asset.size } : {}), ...(asset.file ? { file: asset.file } : {}) };
 }

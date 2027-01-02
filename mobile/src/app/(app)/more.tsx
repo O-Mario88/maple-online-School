@@ -16,6 +16,8 @@ import {
   toggleCommandGroup,
   useCommandNavState,
 } from '@/features/command/navigation/command-navigation-state';
+import { useParentKind } from '@/features/parent/parent-menu';
+import { parentPhoneTabs, useFittedTabs } from '@/features/portal/PortalFrame';
 import {
   buildVisibleSchoolNav,
   resolveActiveSchoolItem,
@@ -186,14 +188,17 @@ export default function MoreScreen() {
   const all = useOptionalPortalMenu(portal);
   // Lists what this phone's tab bar has no room for (the bar fits more tabs on a wider phone).
   const { width } = useWindowDimensions();
+  // A parent's bar is their design's, which skips a page whose name is too long for a tab: More lists that page.
+  const parent = portal === 'parent';
+  const parentTabs = useFittedTabs(parentPhoneTabs(useParentKind(parent)), 'parent');
   if (portal === 'command') {
     return <CommandAdminMoreMenu />;
   }
   if (portal === 'school') {
     return <SchoolAdminMoreMenu />;
   }
-  const { tabs } = tabBar(all, phoneTabSlots(width));
-  const rest = all.filter((i) => !tabs.includes(i));
+  const onBar: readonly { href: string }[] = parent ? parentTabs : tabBar(all, phoneTabSlots(width)).tabs;
+  const rest = all.filter((i) => !onBar.some((t) => t.href === i.href));
   return (
     <Screen title="More" subtitle={`Everything in ${PORTAL_LABELS[portal]}`}>
       {/* The rest of the portal's menu, so it is the page's navigation landmark (audit D-41). */}

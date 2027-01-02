@@ -2,9 +2,10 @@ import { Image } from '@/components/picture';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type Href, router } from 'expo-router';
 import { createContext, type ReactNode, useContext, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { PremiumTiles } from '@/features/portal/Premium';
 import { LanguageMenu } from '@/components/shell/LanguageMenu';
 import { Bar } from '@/features/learner/dashboard/DashParts';
@@ -260,7 +261,7 @@ function ParentHeroBanner({
                 <FacePhoto source={c.avatar} name={c.fullName} size={28} />
                 <View>
                   <Text style={[styles.childPillName, on && styles.childPillNameOn]}>{c.tabName}</Text>
-                  <Text style={styles.childPillGrade}>{c.tabGrade}</Text>
+                  {c.tabGrade ? <Text style={styles.childPillGrade}>{c.tabGrade}</Text> : null}
                 </View>
               </Pressable>
             );
@@ -808,7 +809,7 @@ export function ParentHomePhone({ p, live }: { p: ParentHomeData; live?: ParentH
     <OpenPage.Provider value={openForChild(live, activeChild)}>
     <ParentSheetContext.Provider value={phoneStyles}>
       <View style={styles.phoneRoot}>
-        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
+        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.phoneScroll}>
           <ParentHeroBanner
             p={p}
             childrenList={childrenList}

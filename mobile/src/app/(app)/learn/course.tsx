@@ -2,7 +2,7 @@ import { Image } from '@/components/picture';
 import { pageContentWidth } from '@/lib/layout';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
@@ -12,7 +12,7 @@ import { Bar } from '@/features/learner/dashboard/DashParts';
 import { WhereSubjectLeads } from '@/features/learner/careers/CareerLinks';
 import { BadgesCard, type Course, LessonRow, ModuleCard, ProgressCard, ResourcesCard, SquadCard } from '@/features/learner/course/CourseParts';
 import { NotOpenError, useJoinCourseSquad, useLearnerCourse, useTeacherCourse } from '@/features/learner/course/course-api';
-import { courseFromApi, lessonHref, progressText } from '@/features/learner/course/course-data';
+import { courseFromApi, lessonHref, moduleOf, progressText } from '@/features/learner/course/course-data';
 import { subjectHrefFor } from '@/features/learner/subjects/subject-nav';
 import { RefScale } from '@/features/public/home/RefScale';
 import { API_URL } from '@/lib/api/client';
@@ -21,6 +21,7 @@ import { domainOf } from '@/lib/cbc';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
+import { Switch } from '@/components/ui/switch';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
 const INK = Maple.navy;
@@ -273,12 +274,12 @@ function Phone({ c, s, live }: { c: Course; s: State; live?: Live }) {
 }
 
 /** A real build: the class (?id=, else the one studied last) as a course of its curriculum topics. */
-function LiveCourse({ id }: { id?: string }) {
+function LiveCourse({ id, lesson }: { id?: string; lesson?: number }) {
   const classId = id && /^\d+$/.test(id) ? Number(id) : null;
   const course = useLearnerCourse(classId);
   const join = useJoinCourseSquad();
   const [open, setOpen] = useState<number | undefined>(undefined);
-  const c = useMemo(() => (course.data ? courseFromApi(course.data, API_URL, open) : null), [course.data, open]);
+  const c = useMemo(() => (course.data ? courseFromApi(course.data, API_URL, open ?? moduleOf(course.data, lesson)) : null), [course.data, open, lesson]);
   const courseId = course.data?.id;
   const live = useMemo<Live | undefined>(
     () =>
@@ -305,10 +306,10 @@ function LiveCourse({ id }: { id?: string }) {
 }
 
 /** A real build: a course a teacher published (?course=), with its files opening where the teacher keeps them. */
-function LiveTeacherCourse({ course }: { course: number }) {
+function LiveTeacherCourse({ course, lesson }: { course: number; lesson?: number }) {
   const found = useTeacherCourse(course);
   const [open, setOpen] = useState<number | undefined>(undefined);
-  const c = useMemo(() => (found.data ? courseFromApi(found.data, API_URL, open, new Date(), course) : null), [found.data, open, course]);
+  const c = useMemo(() => (found.data ? courseFromApi(found.data, API_URL, open ?? moduleOf(found.data, lesson), new Date(), course) : null), [found.data, open, course, lesson]);
   if (c) return <CourseView c={c} live={{ open: c.open, next: c.next, course, onOpen: setOpen, onJoin: () => undefined }} />;
   const closed = found.error instanceof NotOpenError;
   return (
@@ -330,11 +331,13 @@ function LiveTeacherCourse({ course }: { course: number }) {
 /** Inventory 12: a course overview with the 3-tap module map, offline downloads, progress and the study squad. */
 export default function CourseScreen() {
   const mock = useMemo(() => mockData(), []);
-  const { id, course } = useLocalSearchParams<{ id?: string; course?: string }>();
+  const { id, course, lesson } = useLocalSearchParams<{ id?: string; course?: string; lesson?: string }>();
+  // The lesson the learner is back from: its module is open.
+  const from = typeof lesson === 'string' && /^\d+$/.test(lesson) ? Number(lesson) : undefined;
   const classId = typeof id === 'string' ? id : undefined;
-  if (!mock && typeof course === 'string' && /^\d+$/.test(course)) return <LiveTeacherCourse key={course} course={Number(course)} />;
+  if (!mock && typeof course === 'string' && /^\d+$/.test(course)) return <LiveTeacherCourse key={course} course={Number(course)} lesson={from} />;
   // Keyed by the class, so another class opens on its own next lesson.
-  if (!mock) return <LiveCourse key={classId ?? ''} id={classId} />;
+  if (!mock) return <LiveCourse key={classId ?? ''} id={classId} lesson={from} />;
   return <CourseView c={mock.learner.courseOverview} />;
 }
 

@@ -62,6 +62,12 @@ func criteriaOf(scores map[string]float64, notes map[string]string, maxScore flo
 	return name, out
 }
 
+// CriteriaOf is the criteria the scores were given under, each with what it was marked out of.
+func CriteriaOf(scores map[string]float64, maxScore float64, own []workrubric.Line) []Criterion {
+	_, out := criteriaOf(scores, nil, maxScore, own)
+	return out
+}
+
 // questionsOf is a past paper's result line by line.
 func questionsOf(lines []setpapers.Line, scores map[string]float64) []Criterion {
 	out := make([]Criterion, len(lines))
@@ -105,15 +111,19 @@ func weightedShares(total float64, lines []rubricLine) []float64 {
 }
 
 // summaryOf says where the marks went, when the teacher wrote no line of their own. A criterion is only named best, or
-// the one to work on, when no other ties with it.
+// the one to work on, when no other ties with it, and a criterion is never both. One on its own has nothing to be
+// best of.
 func summaryOf(criteria []Criterion) string {
 	lost := func(c Criterion) float64 { return c.Max - c.Score }
 	most := only(criteria, lost)
 	if len(criteria) > 0 && !slices.ContainsFunc(criteria, func(c Criterion) bool { return lost(c) > 0 }) {
 		return "You earned every mark under each criterion."
 	}
+	if len(criteria) < 2 {
+		return ""
+	}
 	var said []string
-	if best := only(criteria, share); best != "" {
+	if best := only(criteria, share); best != "" && best != most {
 		said = append(said, "You did best on "+strings.ToLower(best)+".")
 	}
 	if most != "" {

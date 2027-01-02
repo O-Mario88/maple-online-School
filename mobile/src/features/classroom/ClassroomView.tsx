@@ -211,7 +211,7 @@ export function ClassroomView({ room, lowData = false }: { room: Room; lowData?:
             setRail('class');
           }}
         />
-        <ScrollView automaticallyAdjustKeyboardInsets style={styles.flex} contentContainerStyle={styles.page}>
+        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={styles.flex} contentContainerStyle={styles.page}>
           {layout === 'focus' ? (
             <View style={styles.focus}>{stage}</View>
           ) : wide ? (

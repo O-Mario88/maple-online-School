@@ -8,14 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/bands"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
-)
-
-// A learner is on track with everything they were marked on strong, and at risk when it averages low or one topic is.
-const (
-	strongAverage = 80
-	lowAverage    = 64
-	lowTopic      = 55
 )
 
 // Gap is a topic of the class a learner has shown a weakness in: what their own page says of it, and the learning
@@ -178,10 +172,12 @@ func (s *sheet) row(l dbgen.ListCohortStudentsRow) StudentRow {
 	}
 	avg := average(sum, count)
 	out.Overall = &avg
-	switch {
-	case avg < lowAverage || lowest < lowTopic:
+	// At risk when the whole of it, or any one topic, asks to be taught again; on track once nothing asks even for more
+	// practice.
+	switch band := bands.Of(float64(avg)); {
+	case band == bands.Reteach || bands.Of(float64(lowest)) == bands.Reteach:
 		out.Status = "at_risk"
-	case avg < strongAverage || weak >= 0:
+	case band == bands.Practice || weak >= 0:
 		out.Status = "needs_support"
 	default:
 		out.Status = "on_track"
@@ -231,10 +227,10 @@ func (s *sheet) draw(resp *LearnersResponse) {
 		if counts[i] > 0 {
 			avg := average(sums[i], counts[i])
 			comp.Avg = &avg
-			switch {
-			case avg >= 76:
+			switch bands.Of(float64(avg)) {
+			case bands.Ready, bands.CarryOn:
 				comp.AvgTone = "green"
-			case avg >= 70:
+			case bands.Practice:
 				comp.AvgTone = "yellow"
 			default:
 				comp.AvgTone = "red"

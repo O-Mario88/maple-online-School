@@ -257,6 +257,7 @@ export const s = StyleSheet.create({
     flex: 1,
     fontSize: 10,
     color: INK,
+    alignSelf: 'stretch',
     paddingVertical: 0,
   },
   filterBtn: {

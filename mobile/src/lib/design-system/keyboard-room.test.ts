@@ -21,6 +21,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'components/shell/PageScroll.tsx': 'the iPhone page passes it down',
   'features/auth/AuthPage.tsx': 'the page around it lifts it already',
   'features/public/shorts/ShortsViewer.tsx': 'full-screen videos: comments open in a sheet',
+  'features/learner/lessons/ShortsFeed.tsx': 'one full Short at a time: its search is typed in a box of its own on a phone',
   'features/messages/ConversationPane.tsx': LIFTED,
   'features/parent/messages/MessagesParts.tsx': 'its conversation is lifted by MessagesViews, which holds it',
   'features/learner/careers/CounselingCall.tsx': 'its chat is typed in the video call itself; only the design build draws one here',
@@ -44,8 +45,30 @@ describe('room for the keyboard', () => {
     expect(scrollsWithoutRoom()).toEqual([]);
   });
 
+  // Without this the first press after typing only puts the keyboard away: a teacher pressed Submit twice (iPhone, 1 Jan 2027).
+  it('lets a button be pressed while the keyboard is up', () => {
+    const deaf = sourceFiles().flatMap((file) => {
+      const name = path.relative(SRC, file);
+      const text = fs.readFileSync(file, 'utf8');
+      return EXEMPT[name] === MENU
+        ? []
+        : [...text.matchAll(SCROLL)]
+            .filter(([, props]) => !/\bhorizontal\b/.test(props) && !/keyboardShouldPersistTaps="(?:handled|always)"/.test(props))
+            .map((m) => `${name}:${text.slice(0, m.index).split('\n').length}`);
+    });
+    expect(deaf).toEqual([]);
+  });
+
   it('is made by AboveKeyboard where a message box sits under the list', () => {
     const lifted = Object.keys(EXEMPT).filter((name) => EXEMPT[name] === LIFTED);
     expect(lifted.filter((name) => !fs.readFileSync(path.join(SRC, name), 'utf8').includes('<AboveKeyboard'))).toEqual([]);
+  });
+
+  // The squad's chat is part of its page: each message sent pushed the box under the keyboard (iPhone, 1 Jan 2027).
+  it.each([
+    ['features/learner/squad/SquadRoom.tsx', '<TypingScroll'],
+    ['features/learner/activity/ActivityPage.tsx', '<PageScroll'],
+  ])('follows the message box as the chat above it grows in %s', (name, scroll) => {
+    expect(fs.readFileSync(path.join(SRC, name), 'utf8')).toContain(scroll);
   });
 });

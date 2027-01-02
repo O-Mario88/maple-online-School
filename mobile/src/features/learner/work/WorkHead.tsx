@@ -1,15 +1,18 @@
 /** The top of the workspace: where it is, what it is, when it is due, how far along the learner is, and its tabs. */
 import Head from 'expo-router/head';
+import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
 
 import { Crumbs } from './Crumbs';
+import { TimeLeft } from './Timed';
 import type { Workspace } from './useWorkspace';
-import { dueText, type PageTab, whenText } from './workspace';
+import { dueText, type PageTab, type WorkPage, whenText } from './workspace';
 import { Badge, usePageTitle } from '@/components/ui';
 
 const TABS: readonly { key: PageTab; label: string; icon: IconName }[] = [
@@ -20,8 +23,8 @@ const TABS: readonly { key: PageTab; label: string; icon: IconName }[] = [
 ];
 const PROGRESS_WIDTH = 232;
 
-function Due({ s }: { s: Workspace }) {
-  const { status, submitted_at, due_at } = s.work;
+function Due({ work }: { work: WorkPage }) {
+  const { status, submitted_at, due_at } = work;
   const handedIn = status === 'submitted' || status === 'graded';
   const text = status === 'graded' ? 'Marked' : handedIn ? `Submitted ${submitted_at ? whenText(submitted_at) : ''}`.trim() : dueText(due_at);
   return (
@@ -48,11 +51,11 @@ function Progress({ s, phone }: { s: Workspace; phone: boolean }) {
   );
 }
 
-export function WorkHead({ s, tab, onTab, phone }: { s: Workspace; tab: PageTab; onTab: (tab: PageTab) => void; phone: boolean }) {
+/** Where the work is, what it is and when it is due; `clock` is the time left of timed work. */
+export function WorkTitle({ work, phone, clock, children }: { work: WorkPage; phone: boolean; clock?: number | null; children?: ReactNode }) {
   const titleType = usePageTitle();
-  const { work } = s;
   return (
-    <View style={styles.head}>
+    <>
       <Head>
         <title>{`${work.title} · Maple`}</title>
       </Head>
@@ -67,16 +70,28 @@ export function WorkHead({ s, tab, onTab, phone }: { s: Workspace; tab: PageTab;
           <View style={styles.kind}>
             <Text style={styles.kindText}>{work.kind}</Text>
           </View>
-          <Due s={s} />
+          <Due work={work} />
+          {clock === null || clock === undefined ? null : <TimeLeft seconds={clock} />}
           {work.late_seconds > 0 ? <Badge label="Handed in late" tone="warning" /> : null}
         </View>
-        <Progress s={s} phone={phone} />
+        {children}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabRow} accessibilityRole="tablist">
+    </>
+  );
+}
+
+export function WorkHead({ s, tab, onTab, phone }: { s: Workspace; tab: PageTab; onTab: (tab: PageTab) => void; phone: boolean }) {
+  const [strip, placed] = useOpenTabInView(tab);
+  return (
+    <View style={styles.head}>
+      <WorkTitle work={s.work} phone={phone} clock={s.secondsLeft}>
+        <Progress s={s} phone={phone} />
+      </WorkTitle>
+      <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabRow} accessibilityRole="tablist">
         {TABS.map((t, i) => {
           const on = t.key === tab;
           return (
-            <View key={t.key} style={styles.tabHolder}>
+            <View key={t.key} style={styles.tabHolder} onLayout={placed(t.key)}>
               {i > 0 && !on && TABS[i - 1].key !== tab ? <View style={styles.rule} /> : null}
               <Pressable style={[styles.tab, phone && styles.tabPhone, on && styles.tabOn]} onPress={() => onTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
                 <Icon name={t.icon} size={18} color={on ? Maple.white : Maple.navy} />

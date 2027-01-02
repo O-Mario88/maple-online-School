@@ -3,11 +3,12 @@
  * its length, a file opens in the browser or the device's viewer, and while the teacher is still writing
  * each has a remove button. A recording in progress shows its running time.
  */
-import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Tap } from '@/components/ui';
+import { useSound } from '@/lib/media/use-sound';
+
 import { type FeedbackFile, voiceLength } from '@/lib/network/review';
 
 import { Qa } from './qa-style';
@@ -21,17 +22,7 @@ function Remove({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 function VoiceNote({ file, onRemove }: { file: FeedbackFile; onRemove?: () => void }) {
-  const player = useAudioPlayer(file.url);
-  const status = useAudioPlayerStatus(player);
-  const playing = status.playing;
-  const toggle = () => {
-    if (playing) {
-      player.pause();
-      return;
-    }
-    if (status.didJustFinish || (status.duration > 0 && status.currentTime >= status.duration)) void player.seekTo(0);
-    player.play();
-  };
+  const { status, playing, toggle } = useSound(file.url);
   const shown = playing || status.currentTime > 0 ? status.currentTime * 1000 : file.durationMs;
   return (
     <View style={s.chip}>

@@ -149,7 +149,7 @@ export function MessagesDesk({ p, live, tab }: { p: ParentMessagesPortalData; li
                   <Icon name="filter" size={20} color={BLUE} />
                 </Pressable>
               </View>
-              <ScrollView automaticallyAdjustKeyboardInsets>
+              <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
                 {shown.map((t) => (
                   <ThreadRow key={t.id} t={t} selected={t.id === inbox.open?.id} onPress={() => inbox.setOpenId(t.id)} />
                 ))}
@@ -229,7 +229,7 @@ export function MessagesPhone({ p, live, tab }: { p: ParentMessagesPortalData; l
   if (view === 'book') {
     return (
       <View style={styles.phoneRoot}>
-        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
+        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.phoneScroll}>
           <Pressable style={styles.back} onPress={() => setView('list')} accessibilityRole="button" accessibilityLabel="Back to messages">
             <Icon name="arrowLeft" size={22} color={NAVY} />
             <Text style={styles.backText}>Messages</Text>
@@ -244,8 +244,8 @@ export function MessagesPhone({ p, live, tab }: { p: ParentMessagesPortalData; l
   }
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
-        <Text style={styles.phoneTitle} accessibilityRole="header">
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.phoneScroll}>
+        <Text style={styles.phoneTitle} {...PAGE_TITLE}>
           Messages
         </Text>
         <UnderTabs items={MESSAGE_TABS} active={inbox.tab} onChange={inbox.setTab} size={16} spread style={styles.phoneTabs} />

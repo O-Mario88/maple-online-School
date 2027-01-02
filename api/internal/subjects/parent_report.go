@@ -152,7 +152,7 @@ func workState(v view, a dbgen.ProgressActivitiesRow, in progressInput) string {
 	return ""
 }
 
-// needsHelp is the recommendations that ask for support, leaving out harder work on what the child has shown.
+// needsHelp is the recommendations that ask for support, leaving out what takes a child who is doing well further.
 func needsHelp(recs []Recommendation) []Recommendation {
-	return slices.DeleteFunc(slices.Clone(recs), func(r Recommendation) bool { return r.Reason == reasonGoFurther })
+	return slices.DeleteFunc(slices.Clone(recs), func(r Recommendation) bool { return isStretch(r.Reason) })
 }

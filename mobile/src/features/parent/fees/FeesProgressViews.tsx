@@ -5,10 +5,11 @@
  */
 import { useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
+import { Modal } from '@/components/ui/Modal';
 import { ChildCards, ParentDesk } from '@/features/portal/PortalFrame';
 import { Btn, Card, IconTile } from '@/features/portal/PortalParts';
 import type { FeePayment, ParentFeesData, ParentFeesPortalData } from '@/features/portal/portalTypes';
@@ -298,7 +299,7 @@ export function FeesProgressPhone({ p, live }: { p: ParentFeesPortalData; live?:
   const f = p.fees;
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.phoneScroll}>
         <Text style={styles.phoneTitle} {...PAGE_TITLE}>
           Fees & learning progress
         </Text>

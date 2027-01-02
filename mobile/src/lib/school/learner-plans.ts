@@ -1,6 +1,6 @@
 /**
- * Learners' own Maple plans, each paid by their parent from the parent's phone: what the Go API answers for a school,
- * the words the pages show, and asking the parents. The school never sees or types a PIN.
+ * Learners' own Maple plans, each paid from the phone of whoever pays: what the Go API answers for a school, the
+ * words the pages show, and asking for the payments. The school never sees or types a PIN.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
@@ -39,7 +39,7 @@ export interface PlansDesk extends PlansCalls {
 
 /** The API takes this many learners at a time. */
 const AT_A_TIME = 50;
-/** How often the page looks again while a parent is entering their PIN. */
+/** How often the page looks again while somebody is entering their PIN. */
 const WAITING_MS = 5000;
 const SEND_FAILED = 'That didn’t go through. Please try again.';
 const TERM: Billing = 'Termly';
@@ -91,20 +91,20 @@ export function statusWords(l: LearnerPlan): string {
   }
 }
 
-/** Whether the school has asked any parent yet. */
+/** Whether the school has asked for any payment yet. */
 export const anyAsked = (page: LearnerPlans | null) => page?.learners.some((l) => ['paid', 'waiting', 'not_paid'].includes(l.status)) ?? false;
 
-/** "3 of 6 parents have paid. The others stay on the Free plan until they do." */
+/** "3 of 6 plans are paid. The others stay on the Free plan until they are." */
 export function paidLine(page: LearnerPlans): string {
   const paid = page.learners.filter((l) => l.status === 'paid').length;
   const all = page.learners.length;
-  if (paid === all) return all === 1 ? 'The parent has paid.' : `All ${all} parents have paid.`;
-  return `${paid} of ${all} ${all === 1 ? 'parent has' : 'parents have'} paid. The others stay on the Free plan until they do.`;
+  if (paid === all) return all === 1 ? 'The plan is paid.' : `All ${all} plans are paid.`;
+  return `${paid} of ${all} ${all === 1 ? 'plan is' : 'plans are'} paid. The others stay on the Free plan until they are.`;
 }
 
-export const parentsCount = (n: number) => `${n} ${n === 1 ? 'parent' : 'parents'}`;
+export const paymentsCount = (n: number) => `${n} ${n === 1 ? 'payment' : 'payments'}`;
 
-/** The networks a school's parents pay through. */
+/** The networks that can pay, in the school's country. */
 export const networks = (page: LearnerPlans) => (page.currency === 'KES' ? 'Safaricom or Airtel' : 'MTN or Airtel');
 
 /** A page whose one learner has changed. */
@@ -171,7 +171,7 @@ export function useLearnerPlans(school: number): PlansDesk {
 
 const SAMPLE_NETWORK = (phone: string) => (/^0?7[05]|^0?74/.test(phone.replace(/\s/g, '')) ? 'Airtel' : 'MTN');
 
-/** Design builds: the same step on a copy of the sample; a parent asked stays waiting for the PIN. */
+/** Design builds: the same step on a copy of the sample; a payment asked for stays waiting for the PIN. */
 export function useSampleLearnerPlans(sample: LearnerPlans): PlansDesk {
   const [page, setPage] = useState(sample);
   const find = (id: number) => page.learners.find((l) => l.id === id);

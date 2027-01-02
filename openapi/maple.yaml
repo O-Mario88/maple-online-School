@@ -6029,7 +6029,9 @@ paths:
                   version: { type: integer }
                   recipients: { type: integer }
                   excluded: { type: array, items: { $ref: "#/components/schemas/StudyRecipient" } }
-        "400": { $ref: "#/components/responses/BadRequest" }
+        "400":
+          description: The request is wrong, or nobody chosen can receive it (code no_learners), with why for each
+          content: { application/json: { schema: { $ref: "#/components/schemas/StudyRefusal" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/teacher/study-recommendations/{rec}/:
@@ -6137,9 +6139,9 @@ paths:
     parameters:
       - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
       - { name: rec, in: path, required: true, schema: { type: integer, format: int64 } }
-      - { name: action, in: path, required: true, schema: { type: string, enum: [schedule, tried, other_format, request_help] } }
+      - { name: action, in: path, required: true, schema: { type: string, enum: [schedule, tried, other_format, request_help, seen] } }
     post:
-      summary: A parent's help with one recommendation. It never marks the work done. The teacher is told of help given, once, and of a request for help or another format; the parent is reminded at a time they schedule, which must be to come.
+      summary: A parent's help with one recommendation. It never marks the work done. That they have seen it, and that they helped, count for everything set together and show in the teacher's Support list. The teacher is told of help given, once, and of a request for help or another format; the parent is reminded at a time they schedule, which must be to come.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -7290,10 +7292,10 @@ paths:
       description: Replaces their answers, saves, steps and event sign-ups; every id must be in the directory.
       requestBody:
         required: true
-        content: { application/json: { schema: { $ref: "#/components/schemas/CompassMine" } } }
+        content: { application/json: { schema: { $ref: "#/components/schemas/CompassSave" } } }
       responses:
         "200":
-          description: What was saved
+          description: What is stored now, with what another device saved since
           content: { application/json: { schema: { $ref: "#/components/schemas/CompassMine" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -7423,6 +7425,13 @@ paths:
               properties:
                 seconds: { type: integer, minimum: 0 }
                 finished: { type: boolean, description: Whether they reached the end }
+                held_ms:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: >-
+                    How long the app held this place because it couldn't be sent, in milliseconds. A place the
+                    learner reached since, on another device, is kept instead.
       responses:
         "204": { description: Kept }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -7618,6 +7627,89 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: The work isn't marked yet
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/learner/assignments/{ref}/peer-review/:
+    parameters:
+      - { name: ref, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Where the learner is with reviewing classmates' work
+      responses:
+        "200":
+          description: The reviewing
+          content: { application/json: { schema: { $ref: "#/components/schemas/PeerReviewPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      summary: Open the next classmate's work to review
+      description: The work fewest have read. Asked again before that one is reviewed, it is the same one. From here the learner's own work can't be handed in again unless it is returned to them.
+      responses:
+        "200":
+          description: The reviewing, with the work to read where there is one
+          content: { application/json: { schema: { $ref: "#/components/schemas/PeerReviewPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/assignments/{ref}/peer-review/{id}/:
+    parameters:
+      - { name: ref, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    put:
+      summary: Give the review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [strengths, improve, criteria]
+              properties:
+                strengths: { type: string, minLength: 10, maxLength: 1000 }
+                improve: { type: string, minLength: 10, maxLength: 1000 }
+                criteria: { type: object, additionalProperties: { type: string, enum: [yes, partly, not_yet] }, description: An answer for every criterion by its key }
+      responses:
+        "200":
+          description: Given
+          content: { application/json: { schema: { $ref: "#/components/schemas/PeerReviewPage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: It was given already
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/teacher/peer-reviews/{id}/decision/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    put:
+      summary: Share a classmate's review with the learner, or hold it back
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [decision], properties: { decision: { type: string, enum: [shared, held] } } } } }
+      responses:
+        "200":
+          description: Decided
+          content: { application/json: { schema: { type: object, required: [decision], properties: { decision: { type: string, enum: [shared, held] } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/assignments/{ref}/start/:
+    parameters:
+      - { name: ref, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Start timed work
+      description: >-
+        Opens timed work and sets its clock going. A second press changes nothing. 409 when the work has no time limit
+        (not_timed), or nothing can be handed in any more.
+      responses:
+        "200":
+          description: The work, open
+          content: { application/json: { schema: { $ref: "#/components/schemas/AssignmentWork" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: It can't be started
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/learner/assignments/{ref}/submit/:
     parameters:
@@ -9769,6 +9861,23 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/activities/exercises/{id}/outcomes/:
+    put:
+      summary: Confirm which learning outcome an exercise and each of its questions practises
+      description: >-
+        For whoever writes the exercise, a platform admin for Maple's own, and also once learners have tried it: the
+        questions and every score stay as they are. Each question answers, null for the exercise's own outcome. Past tries
+        are read by the outcomes confirmed, and every change is kept with who made it.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ExerciseOutcomesInput" } } }
+      responses:
+        "200": { description: The exercise, content: { application/json: { schema: { $ref: "#/components/schemas/Exercise" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/activities/exercises/{id}/archive/:
     post:
       summary: Archive an exercise
@@ -9794,6 +9903,27 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/LearnerVideoLessons" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/learner/video-lessons/recordings/:
+    get:
+      summary: The signed-in learner's recorded live lessons, newest first
+      description: >-
+        The live classes the learner may watch again, twenty to a page: those of the classes they are actively
+        enrolled in and the sessions of their bootcamps, once held and recorded. A recording kept on a lesson opens
+        on that lesson's page, where the learner's place is kept; one that is only a link has url. A class whose
+        recording was taken down is listed with available false and nothing to open. Attending the class is not
+        watching it. Learners only.
+      parameters:
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: subject, in: query, required: false, description: "One of the answer's subjects", schema: { type: string } }
+        - { name: days, in: query, required: false, description: Only classes held in this many last days, schema: { type: integer, minimum: 1, maximum: 3660 } }
+        - { name: q, in: query, required: false, description: "Words in the title, subject or teacher's name", schema: { type: string, maxLength: 100 } }
+      responses:
+        "200":
+          description: One page of recordings
+          content: { application/json: { schema: { $ref: "#/components/schemas/LiveRecordings" } } }
+        "400": { description: "The page or the days are not a number. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/learner/video-lessons/{id}/progress/:
     put:
       summary: Keep where the signed-in learner is in one of their video lessons
@@ -9811,6 +9941,13 @@ paths:
               required: [seconds]
               properties:
                 seconds: { type: integer, format: int64, minimum: 0 }
+                held_ms:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: >-
+                    How long the app held this place because it couldn't be sent, in milliseconds. A place the
+                    learner reached since, on another device, is kept instead.
       responses:
         "204": { description: Kept }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -10401,6 +10538,166 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/study-options/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { in: query, name: classes, required: false, description: "The classes to read, by number and split by commas; every one of the teacher's here when left out.", schema: { type: string } }
+    get:
+      summary: What a teacher can set on a topic for their learners, with Maple's picks marked
+      description: Without a topic it answers the classes' topics and squads only. Setting it is POST teacher/study-recommendations/.
+      parameters:
+        - { in: query, name: topic, required: false, schema: { type: integer, format: int64 } }
+        - { in: query, name: outcome, required: false, schema: { type: integer, format: int64 } }
+        - { in: query, name: purpose, required: false, schema: { type: string, enum: [support, challenge] } }
+      responses:
+        "200":
+          description: The topics, squads and study
+          content: { application/json: { schema: { $ref: "#/components/schemas/StudyOptions" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/support/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { in: query, name: classes, required: false, description: "The classes to read, by number and split by commas; every one of the teacher's here when left out.", schema: { type: string } }
+    get:
+      summary: What the teacher set for learners of their classes, and the stage each has reached
+      description: >-
+        Things set at one time for the same learners on the same outcome are one line, and what needs the teacher comes
+        first. Finishing the study closes nothing; the marked work after it does.
+      parameters:
+        - { in: query, name: term, required: false, description: "Only what was set in this term.", schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The support
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [support]
+                properties:
+                  support: { type: array, items: { $ref: "#/components/schemas/SupportLine" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/what-helps/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { in: query, name: classes, required: false, description: "The classes to read, by number and split by commas; every one of the teacher's here when left out.", schema: { type: string } }
+    get:
+      summary: How marks stood before and after each kind of study set for learners of the teacher's classes
+      description: >-
+        Only study a learner finished counts, and only where marked work on the same outcome came before and after it. It
+        says what came after a kind of study, not what caused it, and names no learner.
+      parameters:
+        - { in: query, name: term, required: false, description: "Only what was set in this term.", schema: { type: integer, format: int64 } }
+        - { in: query, name: topic, required: false, description: "Only what was set on this topic.", schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The kinds of study, those with the most learners first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [kinds]
+                properties:
+                  kinds: { type: array, items: { $ref: "#/components/schemas/StudyKindHelp" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/outcomes/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { in: query, name: classes, required: false, description: "The classes to read, by number and split by commas; every one of the teacher's here when left out.", schema: { type: string } }
+    get:
+      summary: How the teacher's classes stand on each topic now, by their marked work
+      description: >-
+        A learner with fewer than two pieces marked on a topic isn't counted, and work not done yet is never a nought.
+        Fewer than five counted have no average and say nothing of the class.
+      parameters:
+        - { in: query, name: term, required: false, description: "Only topics the classes' work in this term was on.", schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The topics, in the curriculum's order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [topics]
+                properties:
+                  topics: { type: array, items: { $ref: "#/components/schemas/TopicStanding" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/outcomes/{topic}/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { in: query, name: classes, required: false, description: "The classes to read, by number and split by commas; every one of the teacher's here when left out.", schema: { type: string } }
+      - { in: path, name: topic, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: One topic by its learning outcomes and the learners, with the marked work behind each
+      responses:
+        "200":
+          description: The topic
+          content: { application/json: { schema: { $ref: "#/components/schemas/TopicDetail" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/results/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { in: query, name: classes, required: false, description: "The classes to read, by number and split by commas; every one of the teacher's here when left out.", schema: { type: string } }
+    get:
+      summary: How the teacher's classes did on each test, assignment, paper, activity, project and exercise
+      description: >-
+        Work somebody in the classes handed in, the newest marked first. A learner who was not marked is left out of
+        every figure, never counted as nought. Fewer than five marked say nothing of the class.
+      parameters:
+        - { in: query, name: term, required: false, description: "Only work set in this term.", schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The classes, their school's terms and the work
+          content: { application/json: { schema: { $ref: "#/components/schemas/ClassResults" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/results/{key}/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { in: path, name: key, required: true, description: "The work by its key, such as work-194, activity-231 or exercise-12.", schema: { type: string } }
+      - { in: query, name: classes, required: false, description: "The classes to read, by number and split by commas; every one of the teacher's here when left out.", schema: { type: string } }
+    get:
+      summary: One piece of work, question by question and learner by learner
+      responses:
+        "200":
+          description: The work's results
+          content: { application/json: { schema: { $ref: "#/components/schemas/ClassResult" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/results/{key}/questions/{part}/check/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { in: path, name: key, required: true, description: "The work by its key, such as work-194, activity-231 or exercise-12.", schema: { type: string } }
+      - { in: path, name: part, required: true, description: "The question, by its key.", schema: { type: string } }
+      - { in: query, name: classes, required: false, description: "The classes to read, by number and split by commas; every one of the teacher's here when left out.", schema: { type: string } }
+    put:
+      summary: Say that a question much of the class missed is fine, or take that back
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [fine], properties: { fine: { type: boolean } } } } }
+      responses:
+        "200":
+          description: The work's results, with the question looked at
+          content: { application/json: { schema: { $ref: "#/components/schemas/ClassResult" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/learners/:
     parameters:
       - { $ref: "#/components/parameters/TeacherWorkspace" }
@@ -10964,6 +11261,46 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/library/files/{id}/front/:
+    get:
+      summary: The picture a file's card shows, by its signed link
+      security: []
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: v, required: true, schema: { type: integer }, description: The file's version }
+        - { in: query, name: exp, required: true, schema: { type: integer, format: int64 } }
+        - { in: query, name: sig, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The picture
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      summary: Keep the picture the teacher's own device drew of their file
+      parameters:
+        - { $ref: "#/components/parameters/TeacherWorkspace" }
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [front, version]
+              properties:
+                front: { type: string, format: binary, description: "JPEG or PNG, up to 1 MB and 2000 pixels each way" }
+                version: { type: integer, description: The version of the file it was drawn from }
+      responses:
+        "204": { description: Kept }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "The file has changed since, or is of a kind that isn't drawn" }
+        "415": { description: Not a JPEG or PNG }
   /api/v1/teacher/library/files/{id}/versions/:
     parameters:
       - { $ref: "#/components/parameters/TeacherWorkspace" }
@@ -12354,7 +12691,7 @@ paths:
     get:
       summary: A level's resources and past papers for curriculum review (platform admins)
       description: >-
-        Every catalogue resource and past paper in an education level, with how each stands against the level's
+        Every catalogue resource and past paper in an education level, and each exercise of Maple's own, with how each stands against the level's
         curriculum version (docs/curriculum-cbc.md, phase 3). A resource belongs to its own class's level (a paper to
         the level whose exam it is) and to every level it has been mapped to. One with no review is unverified:
         nothing is ever marked CBC or official on its own. 50 a page, by title.
@@ -12691,13 +13028,46 @@ paths:
               schema: { $ref: "#/components/schemas/LessonRecordingList" }
         "404": { $ref: "#/components/responses/NotFound" }
     post:
-      summary: Add a recording link (http or https; duration in seconds)
+      summary: Put one of the teacher's saved recordings with another of their lessons
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [lesson, url, duration], properties: { lesson: { type: integer, format: int64 }, url: { type: string }, duration: { type: integer } } }
-      responses: { "201": { description: The recording }, "400": { $ref: "#/components/responses/BadRequest" }, "403": { $ref: "#/components/responses/Forbidden" } }
+            schema: { type: object, required: [lesson, recording], properties: { lesson: { type: integer, format: int64 }, recording: { type: integer, format: int64, description: A recording from the saved list } } }
+      responses: { "201": { description: The recording }, "400": { $ref: "#/components/responses/BadRequest" }, "403": { $ref: "#/components/responses/Forbidden" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /api/v1/lessons/lesson-recording/saved/:
+    get:
+      summary: The recordings kept on Maple from the classes of the lesson's teacher in the same school, newest class first
+      parameters: [{ name: lesson, in: query, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200":
+          description: The recordings this lesson can take, without those it has
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [recordings, uploads]
+                properties:
+                  recordings: { type: array, items: { $ref: "#/components/schemas/SavedRecording" } }
+                  uploads: { type: boolean, description: Whether a video can be uploaded }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/lessons/lesson-recording/upload/:
+    post:
+      summary: Keep a class's video on Maple and put it with the lesson
+      description: An MP4 or MOV video (H.264) of at most 4 GB. Maple reads its length from the video; 30 minutes or more completes the live lesson.
+      parameters: [{ name: lesson, in: query, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
+      responses:
+        "201": { description: The recording }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413": { description: "Larger than 4 GB (`too_large`)" }
+        "415": { description: "Not a video Maple can read (`not_a_film`), or one many devices can't play (`codec`)" }
   /api/v1/lessons/lesson-recording/{id}/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     delete:
@@ -16855,7 +17225,7 @@ paths:
     parameters:
       - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
     get:
-      summary: The school's learners with the Maple plan each has, and what a plan costs their parent. For the school's leaders and registrar.
+      summary: The school's learners with the Maple plan each has, and what a plan costs. For the school's leaders and registrar.
       parameters:
         - { name: learner, in: query, schema: { type: integer, format: int64 }, description: Only this learner }
       responses:
@@ -16867,7 +17237,7 @@ paths:
       - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
       - { name: learner, in: path, required: true, schema: { type: integer, format: int64 } }
     put:
-      summary: Keep the phone number the school asks a learner's parent on
+      summary: Keep the phone number that pays for a learner's plan; any number its network answers, whoever it belongs to
       requestBody:
         required: true
         content:
@@ -16883,8 +17253,8 @@ paths:
     parameters:
       - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
     post:
-      summary: Ask parents to pay for their child's plan from their own phone; all of those sent or none
-      description: The parent's network shows the request, and the parent enters their own PIN. No plan starts until the provider confirms the payment.
+      summary: Ask for learners' plans to be paid, each from the phone kept for it; all of those sent or none
+      description: The phone's network shows the request, and whoever pays enters their own PIN. No plan starts until the provider confirms the payment.
       requestBody:
         required: true
         content:
@@ -16893,7 +17263,7 @@ paths:
               type: object
               required: [agreed, learners]
               properties:
-                agreed: { type: boolean, description: These parents have agreed and have their phone and the money ready }
+                agreed: { type: boolean, description: The people paying have agreed and have the phone and the money ready }
                 learners:
                   type: array
                   minItems: 1
@@ -16926,8 +17296,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
-      summary: Move learners up a class, keep them in theirs, or end their place; all of those sent or none
-      description: Their marks, report cards and work stay theirs. Each learner is decided once a year.
+      summary: The head teacher's or deputy's decision about learners at the end of a year, which moves them; all of those sent or none
+      description: The class's review must be agreed first, by other people (not_agreed, same_person). A remedial assessment, an academic review or missing marks leaves the learner undecided. Their marks, report cards and work stay theirs.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/YearMoveInput" } } }
@@ -16942,6 +17312,200 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "409":
           description: The list has changed (list_changed), or a class has no place left (class_full)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/promotion/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: How far the school's promotion reviews have gone; every class's for its leaders, their own for a class teacher
+      responses:
+        "200": { description: The reviews, content: { application/json: { schema: { $ref: "#/components/schemas/PromotionOverview" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/promotion/classes/{class}/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: class, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: A class at the end of its year, with each learner's evidence and what Maple suggests. For its class teacher and the school's leaders.
+      description: Opens in the year's last term (no_year before it).
+      responses:
+        "200": { description: The review, content: { application/json: { schema: { $ref: "#/components/schemas/PromotionReview" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/promotion/classes/{class}/recommendations/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: class, in: path, required: true, schema: { type: integer, format: int64 } }
+    put:
+      summary: Keep what the class teacher recommends; all of those sent or none
+      description: One that differs from Maple's suggestion needs a reason.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PromotionRecommendations" } } }
+      responses:
+        "200": { description: The review as it now is, content: { application/json: { schema: { $ref: "#/components/schemas/PromotionReview" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Already sent (already_sent), or the class has changed (list_changed)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/promotion/classes/{class}/steps/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: class, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      summary: Send the recommendations to the Director of Studies, agree to them, or send them back
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [step]
+              properties:
+                step: { type: string, enum: [send, agree, return] }
+                note: { type: string, maxLength: 1000, description: "What to look at again, for return." }
+      responses:
+        "200": { description: The review as it now is, content: { application/json: { schema: { $ref: "#/components/schemas/PromotionReview" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Someone has no recommendation (undecided), it was not sent (not_sent) or already was (already_sent), or the same person sent it (same_person)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/schools/{school}/promotion/classes/{class}/learners/{learner}/study/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: class, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: learner, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: What one learner of the class should study next, their weakest compulsory subject first
+      responses:
+        "200":
+          description: The study
+          content:
+            application/json:
+              schema: { type: object, required: [steps], properties: { steps: { type: array, items: { $ref: "#/components/schemas/PromotionWork" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/promotion/rules/{level}/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: level, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: The targets a class level's learners are measured against; version 0 is Maple's own
+      responses:
+        "200": { description: The targets, content: { application/json: { schema: { $ref: "#/components/schemas/PromotionRules" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      summary: Set the school's own targets for a class level. Each save is a new version. For the head teacher, deputy and Director of Studies.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PromotionRulesInput" } } }
+      responses:
+        "200": { description: The targets, content: { application/json: { schema: { $ref: "#/components/schemas/PromotionRules" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/later-checks/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: When the school's learners are asked to show a skill again; version 0 is Maple's own days
+      responses:
+        "200": { description: The days, content: { application/json: { schema: { $ref: "#/components/schemas/LaterChecks" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      summary: Set the school's own days. Each save is a new version. For the head teacher, deputy and Director of Studies.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [days, end_of_term]
+              properties:
+                days: { type: array, minItems: 1, maxItems: 6, items: { type: integer, minimum: 1, maximum: 365 }, description: "Days after the skill is first shown, the soonest first" }
+                end_of_term: { type: boolean }
+      responses:
+        "200": { description: The days, content: { application/json: { schema: { $ref: "#/components/schemas/LaterChecks" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/promotion/review-requests/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: Parents' requests that the school look at a promotion decision again. For the head teacher and deputy.
+      responses:
+        "200":
+          description: The requests, unanswered first
+          content:
+            application/json:
+              schema: { type: object, required: [requests], properties: { requests: { type: array, items: { $ref: "#/components/schemas/PromotionRequest" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/promotion/review-requests/{request}/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: request, in: path, required: true, schema: { type: integer, format: int64 } }
+    put:
+      summary: Answer a parent's request, once; the parent is told
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [answer], properties: { answer: { type: string, minLength: 1, maxLength: 1000 } } }
+      responses:
+        "200": { description: Answered, content: { application/json: { schema: { type: object, required: [answered], properties: { answered: { type: boolean } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Already answered (answered), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learner/promotion/:
+    get:
+      summary: The signed-in learner's readiness for the next class, from released marks only
+      responses:
+        "200": { description: Where they stand, content: { application/json: { schema: { $ref: "#/components/schemas/PromotionStanding" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learners/{id}/promotion/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: A child's readiness for the next class, for their approved parent or guardian
+      responses:
+        "200": { description: Where they stand, content: { application/json: { schema: { $ref: "#/components/schemas/PromotionStanding" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learners/{id}/promotion/review-request/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      summary: A parent asks the school to look at its decision again, within 14 days of it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [reason], properties: { reason: { type: string, minLength: 1, maxLength: 1000 } } }
+      responses:
+        "201": { description: Asked, content: { application/json: { schema: { type: object, required: [asked], properties: { asked: { type: boolean } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Nothing was decided yet (nothing_decided), it was already asked (already_asked), or 14 days have passed (too_late)
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/schools/{school}/sign-in-badges/:
     parameters:
@@ -18156,18 +18720,19 @@ paths:
         "409": { description: "The month's free ones are used (code used_up)" }
   /api/v1/access/pass/:
     post:
-      summary: A learner buys or changes their own study pass through a saved payment method (Termly is 4 months at 10% off, Annual 20% off); a cheaper pass waits for the renewal date
+      summary: A learner buys or changes their own study pass, paid from a phone number typed now (anybody's) or a saved payment method (Termly is 4 months at 10% off, Annual 20% off); a cheaper pass waits for the renewal date and needs neither
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [plan, billing, method_id]
+              required: [plan, billing]
               properties:
                 plan: { type: string }
                 billing: { type: string, enum: [Monthly, Termly, Annual] }
-                method_id: { type: integer, format: int64 }
+                method_id: { type: integer, format: int64, description: A saved payment method, where no phone is given }
+                phone: { type: string, description: "The mobile money number that is asked to pay, for example 0772 123 456" }
       responses:
         "200":
           description: A cheaper pass, scheduled for the renewal date; nothing charged
@@ -21150,6 +21715,21 @@ paths:
         "400": { description: "Short id is required. (missing_short)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { description: "Short not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/learner/shorts/{slug}/like/:
+    put:
+      summary: "Like a short lesson, or take the like back"
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [liked], properties: { liked: { type: boolean } } } } }
+      responses:
+        "200":
+          description: Its likes now
+          content: { application/json: { schema: { type: object, required: [likes, liked], properties: { likes: { type: integer, format: int64 }, liked: { type: boolean } } } } }
+        "400": { description: "Say whether you like it. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "Short not found. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/learner/project-board/:
     get:
       summary: "The learner's own project board"
@@ -21188,7 +21768,7 @@ paths:
   /api/v1/learner/squads/:
     get:
       summary: "The learner's study squads, their messages and tasks"
-      description: "A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. sessions are the study sessions still to come or to be answered, past_sessions the last ones that are over. Writing in a squad and ticking its tasks ask the same. A squad made by a teacher has its week worked out: goal, streak and activity come from the exercises and past papers its learners did in the class's subject, each question counted once. scores then holds each learner's count of different questions they got right, which the page ranks; time online, messages and marks are never counted. offBoard names the members who are left off it, by their own switch or their guardian's say, and their counts are not sent. tasks also names the group projects the learner has a part in, with the link to their page. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it. can_leave says whether the learner chose to be in the squad and so may leave it, and rejoin_by is the last day they could then come back by themselves, empty when they would have to ask their teacher."
+      description: "A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. sessions are the study sessions still to come or to be answered, past_sessions the last ones that are over. Writing in a squad and ticking its tasks ask the same. A squad made by a teacher has its week worked out: goal, streak and activity come from the exercises and past papers its learners did in the class's subject, each question counted once. scores then holds each learner's count of different questions they got right, which the page ranks; time online, messages and marks are never counted. offBoard names the members who are left off it, by their own switch or their guardian's say, and their counts are not sent. tasks also names the group projects the learner has a part in, with the link to their page. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it. can_leave says whether the learner chose to be in the squad and so may leave it, and rejoin_by is the last day they could then come back by themselves, empty when they would have to ask their teacher. from_class is the live class the squad was made from, whose lesson is its main discussion, with the first question put to that class and the lesson to open once its recording is posted; null for a squad made another way."
       responses:
         "200":
           description: OK
@@ -21210,7 +21790,7 @@ paths:
               required: [message, file]
               properties:
                 message: { type: string, description: The SquadMessageInput as JSON }
-                file: { type: string, format: binary, description: "A JPEG or PNG photograph of the learner's working, or a PDF, up to 10 MB, where the squad takes files. It waits for a moderator before the squad sees it" }
+                file: { type: array, maxItems: 6, items: { type: string, format: binary }, description: "The pages of the learner's working, each a JPEG or PNG photograph or a PDF of up to 10 MB, 30 MB in all, where the squad takes files. They wait for a moderator before the squad sees them" }
       responses:
         "200": { description: "This client_key was sent before with the same words: the message it made, in the same shape as Created" }
         "201":
@@ -21240,6 +21820,7 @@ paths:
       parameters:
         - { name: slug, in: path, required: true, schema: { type: string } }
         - { name: message, in: path, required: true, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 6, default: 1 } }
       responses:
         "200": { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -21541,6 +22122,28 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { description: "No such class among those the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "409": { description: "The class already has a squad of that name. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/from-class/:
+    get:
+      summary: "The teacher's live classes whose learners are ready in study squads"
+      description: "Each of the caller's live classes that ended in the last seven days, that at least two of its learners came to and whose squads are not open yet, newest first. Those who came are shared, in the order of their names, into as few squads of up to twelve as hold them. Nothing is made and nobody is told until the teacher opens them."
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [classes], properties: { classes: { type: array, items: { $ref: "#/components/schemas/ClassSquadOffer" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/class-squads/from-class/{session}/:
+    parameters:
+      - { name: session, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      summary: "The teacher opens the squads of a live class"
+      description: "Every group becomes a squad named after the lesson, or none does. The teacher moderates each, its chat is open and starts with the questions they put to the class, and its learners are told once. topic_id may be left out where the lesson has a topic."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [groups], properties: { topic_id: { type: integer, format: int64 }, groups: { type: array, minItems: 1, maxItems: 30, items: { type: array, minItems: 2, maxItems: 12, items: { type: integer, format: int64 } } } } } } }
+      responses:
+        "201": { description: The squads made, content: { application/json: { schema: { type: object, required: [squad_ids], properties: { squad_ids: { type: array, items: { type: integer, format: int64 } } } } } } }
+        "400": { description: "A group is wrong; the detail says how. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such live class among those the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "Its squads are open already, or it ended more than a week ago (conflict); squad chat is not switched on (setup_incomplete)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/class-squads/roster/:
     get:
       summary: "What a teacher makes a study squad of a class from"
@@ -21898,6 +22501,7 @@ paths:
       parameters:
         - { name: squad, in: path, required: true, schema: { type: integer, format: int64 } }
         - { name: message, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 6, default: 1 } }
       responses:
         "200": { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -22685,8 +23289,9 @@ components:
       description: A challenge says why the message it answers may be wrong
     SquadMessageFile:
       type: object
-      required: [name, path]
-      properties: { name: { type: string }, path: { type: string, description: Where the reader opens it } }
+      description: "A page of working sent with a message"
+      required: [name, path, image]
+      properties: { name: { type: string }, path: { type: string, description: Where the reader opens it }, image: { type: boolean, description: "A photograph; the rest are PDFs" } }
     SquadMessageSource:
       type: object
       description: "The place in the squad's study a message is about"
@@ -22870,6 +23475,8 @@ components:
         chat: { $ref: "#/components/schemas/ClassSquadChat" }
         setup: { $ref: "#/components/schemas/ClassSquadSetup" }
         people: { type: array, items: { $ref: "#/components/schemas/ClassSquadFace" } }
+    ClassSquadOffer:
+      { type: object, required: [session_id, class_id, title, started_at, topic_id, came, questions, groups], properties: { session_id: { type: integer, format: int64 }, class_id: { type: integer, format: int64 }, title: { type: string }, started_at: { type: string, format: date-time }, topic_id: { type: integer, format: int64, nullable: true }, came: { type: integer }, questions: { type: array, items: { type: string } }, groups: { type: array, items: { type: array, items: { type: object, required: [id, name], properties: { id: { type: integer, format: int64 }, name: { type: string } } } } } } }
     ClassSquadRoster:
       type: object
       required: [class_id, learners, topics, co_moderators, rules]
@@ -22916,7 +23523,7 @@ components:
         escalated: { type: object, nullable: true, required: [at, by, note], properties: { at: { type: string, format: date-time }, by: { type: string }, note: { type: string } } }
         decided: { type: object, nullable: true, required: [decision, at, by, note], properties: { decision: { type: string, enum: [keep, remove] }, at: { type: string, format: date-time }, by: { type: string }, note: { type: string } } }
         may_decide: { type: boolean, description: "Whether the caller may decide it now" }
-        thread: { type: array, items: { type: object, required: [id, learner_id, name, photo, staff, sent_at, text, state, flagged, file], properties: { file: { nullable: true, allOf: [{ $ref: "#/components/schemas/SquadMessageFile" }] }, id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64, nullable: true }, name: { type: string }, photo: { type: string }, staff: { type: boolean }, sent_at: { type: string, format: date-time }, text: { type: string }, state: { $ref: "#/components/schemas/ClassSquadMessageState" }, flagged: { type: boolean, description: "The message the case is about" } } } }
+        thread: { type: array, items: { type: object, required: [id, learner_id, name, photo, staff, sent_at, text, state, flagged, files], properties: { files: { type: array, items: { $ref: "#/components/schemas/SquadMessageFile" } }, id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64, nullable: true }, name: { type: string }, photo: { type: string }, staff: { type: boolean }, sent_at: { type: string, format: date-time }, text: { type: string }, state: { $ref: "#/components/schemas/ClassSquadMessageState" }, flagged: { type: boolean, description: "The message the case is about" } } } }
     ClassSquadDetail:
       description: "A class's study squad as the people who look after it read it"
       type: object
@@ -22934,7 +23541,7 @@ components:
         topic: { type: object, nullable: true, required: [id, name], description: "Null for a squad made before squads had topics", properties: { id: { type: integer, format: int64 }, name: { type: string } } }
         outcomes: { type: array, items: { type: string } }
         members: { type: array, items: { type: object, required: [learner_id, name, joined_at, in_class, photo, role, muted_until, removed], properties: { learner_id: { type: integer, format: int64 }, name: { type: string }, joined_at: { type: string, format: date-time }, in_class: { type: boolean }, photo: { type: string }, role: { $ref: "#/components/schemas/ClassSquadRole" }, muted_until: { type: string, description: "The last day they may not write, YYYY-MM-DD; empty when they may" }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
-        messages: { type: array, items: { type: object, required: [id, learner_id, name, photo, sent_at, text, activity_id, staff, state, pinned, verified, correction, removed, kind, reply_to, source, answered, reopened, disputed, file, session_id], properties: { session_id: { type: integer, format: int64, nullable: true, description: The study session it belongs to }, kind: { $ref: "#/components/schemas/SquadMessageKind" }, reply_to: { type: string, description: "The message it answers, or empty" }, source: { nullable: true, allOf: [{ $ref: "#/components/schemas/SquadMessageSource" }] }, answered: { type: boolean }, reopened: { type: boolean, description: A question opened again after it was answered }, disputed: { type: boolean, description: "A learner challenged it and the teacher has not verified or corrected it since" }, file: { nullable: true, allOf: [{ $ref: "#/components/schemas/SquadMessageFile" }] }, id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64, nullable: true, description: Whoever wrote it }, name: { type: string }, sent_at: { type: string, format: date-time }, text: { type: string }, activity_id: { type: integer, format: int64, nullable: true, description: "The activity whose discussion the message belongs to; null for the squad's own room" }, staff: { type: boolean, description: "Written by staff" }, photo: { type: string }, state: { $ref: "#/components/schemas/ClassSquadMessageState" }, pinned: { type: boolean }, verified: { type: boolean, description: "Marked by the teacher as a correct explanation" }, correction: { type: string, description: "The teacher's correction, or empty" }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
+        messages: { type: array, items: { type: object, required: [id, learner_id, name, photo, sent_at, text, activity_id, staff, state, pinned, verified, correction, removed, kind, reply_to, source, answered, reopened, disputed, files, session_id], properties: { session_id: { type: integer, format: int64, nullable: true, description: The study session it belongs to }, kind: { $ref: "#/components/schemas/SquadMessageKind" }, reply_to: { type: string, description: "The message it answers, or empty" }, source: { nullable: true, allOf: [{ $ref: "#/components/schemas/SquadMessageSource" }] }, answered: { type: boolean }, reopened: { type: boolean, description: A question opened again after it was answered }, disputed: { type: boolean, description: "A learner challenged it and the teacher has not verified or corrected it since" }, files: { type: array, items: { $ref: "#/components/schemas/SquadMessageFile" } }, id: { type: integer, format: int64 }, learner_id: { type: integer, format: int64, nullable: true, description: Whoever wrote it }, name: { type: string }, sent_at: { type: string, format: date-time }, text: { type: string }, activity_id: { type: integer, format: int64, nullable: true, description: "The activity whose discussion the message belongs to; null for the squad's own room" }, staff: { type: boolean, description: "Written by staff" }, photo: { type: string }, state: { $ref: "#/components/schemas/ClassSquadMessageState" }, pinned: { type: boolean }, verified: { type: boolean, description: "Marked by the teacher as a correct explanation" }, correction: { type: string, description: "The teacher's correction, or empty" }, removed: { type: object, nullable: true, required: [at, by, reason], properties: { at: { type: string, format: date-time }, by: { type: string }, reason: { type: string } } } } } }
     CommandUserAction:
       type: string
       enum: [suspend, reactivate, reset-password, sign-out, resend-verification, verify-email, verify-founder, flag, review, make-admin, remove-admin, approve-role, decline-role]
@@ -23986,8 +24593,9 @@ components:
                     started: { type: boolean, description: Attended for less than the recordings' length. }
     LearnerWork:
       type: object
-      required: [id, title, kind, level, subject, topic, due_at, max_score, state, draft_saved_at, submitted_at, score, marked_at, steps_done, steps_total, link, paper_id, opens_at]
+      required: [id, title, kind, level, subject, topic, due_at, max_score, state, draft_saved_at, submitted_at, score, marked_at, steps_done, steps_total, link, paper_id, opens_at, closed]
       properties:
+        closed: { type: boolean, description: "Its time is past and it takes nothing late, so the learner can no longer hand it in." }
         paper_id: { type: integer, format: int64, nullable: true, description: "The past paper the work is, sat on its own page; null for other work" }
         opens_at: { type: string, format: date-time, nullable: true, description: "When a past paper opens; null for other work" }
         id: { type: integer, format: int64, description: "An assignment's number, minus an activity's number, or 0 for reading, which goes by its link." }
@@ -24190,7 +24798,7 @@ components:
                 description: Null where only an exercise tied to no outcome shows the gap
                 nullable: true
                 allOf: [{ $ref: "#/components/schemas/ProgressOutcomeRef" }]
-              reason: { type: string, enum: [study_set, further_practice, developing, practice_gap, marked_below, go_further] }
+              reason: { type: string, enum: [study_set, further_practice, developing, practice_gap, marked_below, practice_developing, go_further, move_on] }
               study:
                 type: object
                 nullable: true
@@ -25212,7 +25820,7 @@ components:
         publish: { type: boolean }
     Exercise:
       type: object
-      required: [id, title, instructions, class_level_id, class_name, subject_id, subject_name, topic_id, topic_name, outcome_id, outcome, difficulty, origin, school_id, school_name, status, author_name, tried, updated_at, published_at, lesson_id, lesson_title, questions]
+      required: [id, title, instructions, class_level_id, class_name, subject_id, subject_name, topic_id, topic_name, outcome_id, outcome, difficulty, origin, school_id, school_name, status, author_name, tried, updated_at, published_at, lesson_id, lesson_title, outcomes_checked_by, outcomes_checked_at, questions]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
@@ -25236,7 +25844,22 @@ components:
         published_at: { type: string, format: date-time, nullable: true }
         lesson_id: { type: integer, format: int64, nullable: true, description: The lesson it is placed after; null at the end of its topic }
         lesson_title: { type: string }
+        outcomes_checked_by: { type: string, description: Who confirmed what each question practises; empty until somebody has }
+        outcomes_checked_at: { type: string, format: date-time, nullable: true }
         questions: { type: array, items: { $ref: "#/components/schemas/ExerciseQuestion" } }
+    ExerciseOutcomesInput:
+      type: object
+      required: [outcome_id, questions]
+      properties:
+        outcome_id: { type: integer, format: int64, description: The outcome of its topic the exercise practises }
+        questions:
+          type: array
+          items:
+            type: object
+            required: [id, outcome_id]
+            properties:
+              id: { type: integer, format: int64 }
+              outcome_id: { type: integer, format: int64, nullable: true, description: Null where the question practises the exercise's own }
     ExercisePlaces:
       type: object
       required: [lessons, topics]
@@ -27593,6 +28216,32 @@ components:
               kind: { $ref: "#/components/schemas/VideoPromptKind" }
               prompt: { type: string, maxLength: 300 }
               note: { type: string, maxLength: 1000, description: What the learner reads after answering; a comparison needs one. }
+    LiveRecordings:
+      type: object
+      required: [recordings, total, page, page_size, subjects, hero]
+      properties:
+        recordings: { type: array, items: { $ref: "#/components/schemas/LiveRecording" } }
+        total: { type: integer, format: int64, description: How many there are on every page }
+        page: { type: integer }
+        page_size: { type: integer }
+        hero: { type: string, nullable: true, description: The page's picture }
+        subjects: { type: array, description: "The subjects of all the learner's recordings, by name", items: { type: string } }
+    LiveRecording:
+      type: object
+      required: [key, title, subject, teacher, held_at, seconds, watched, done, available, locked, lesson, url]
+      properties:
+        key: { type: string }
+        title: { type: string }
+        subject: { type: string }
+        teacher: { type: string }
+        held_at: { type: string, format: date-time, description: When the class was held }
+        seconds: { type: integer, format: int64, description: "The recording's length, else how long the class was" }
+        watched: { type: integer, format: int64, description: Where the learner stopped, in seconds }
+        done: { type: boolean, description: They watched it to the end }
+        available: { type: boolean }
+        locked: { type: boolean, description: "The learner needs a plan to open url, which is then null" }
+        lesson: { type: integer, format: int64, nullable: true, description: The lesson whose page plays it }
+        url: { type: string, nullable: true, description: The recording's address when no lesson keeps it }
     LearnerVideoLessons:
       type: object
       required: [hero, lessons, saved, quizzes]
@@ -28599,6 +29248,7 @@ components:
         review_on: { type: string, description: YYYY-MM-DD }
         fallback: { type: string }
         parent_prompt: { type: string }
+        tell_parents: { type: boolean, description: Whether the learners' parents are told it was set; they are when this is left out }
         teacher_note: { type: string, description: The learner reads it }
     StudyRecipient:
       type: object
@@ -28610,6 +29260,13 @@ components:
         reason: { type: string, description: Why they can't receive it }
         before: { type: string, description: The level their latest marked work gave on the outcome }
         answers: { type: string, description: The title of that work }
+    StudyRefusal:
+      type: object
+      required: [detail]
+      properties:
+        detail: { type: string }
+        code: { type: string }
+        excluded: { type: array, items: { $ref: "#/components/schemas/StudyRecipient" }, description: Sent with no_learners }
     StudyRecommendationPreview:
       type: object
       required: [resource_title, check_title, eligible, excluded]
@@ -28707,14 +29364,14 @@ components:
       type: object
       required: [id, recommendations, subject, skill, goal, criterion, purpose, required, resource, steps, effort_minutes, due_on, fallback, state, why, teachers, outcome, answers, check, source]
       properties:
-        id: { type: string, description: "Stable while the item stands: rec- and its first recommendation, or need- and the outcome or topic for what Maple suggests" }
+        id: { type: string, description: "Stable while the item stands: rec- and its first recommendation, need- and the outcome or topic for what Maple suggests, or again- and the topic for a later check" }
         source: { type: string, enum: [teacher, maple], description: "maple is what the learner's own marked work and practice suggest where no teacher has set anything. It is never required" }
         recommendations: { type: array, items: { type: integer, format: int64 } }
         subject: { type: string }
         skill: { type: string }
         goal: { type: string }
         criterion: { type: string }
-        purpose: { type: string }
+        purpose: { type: string, description: "What it is for; retention is a later check, and challenge is harder work" }
         required: { type: boolean }
         resource:
           type: object
@@ -28758,7 +29415,7 @@ components:
               note: { type: string }
     StudyPlan:
       type: object
-      required: [next_action, alternatives, week, deferred, conflicts, ranking, rule_version, weekly_minutes]
+      required: [next_action, alternatives, week, deferred, conflicts, ranking, rule_version, weekly_minutes, not_assessed]
       properties:
         next_action:
           nullable: true
@@ -28770,6 +29427,16 @@ components:
         ranking: { type: string, enum: [python-rules, rules-fallback] }
         rule_version: { type: string }
         weekly_minutes: { type: integer }
+        not_assessed:
+          type: array
+          maxItems: 3
+          description: Topics taught in the learner's classes that no work has been set on, the latest first. Nothing is known of them, which is never a low mark.
+          items:
+            type: object
+            required: [subject, topic]
+            properties:
+              subject: { type: string }
+              topic: { type: string }
     StudyEventStored:
       type: object
       required: [stored]
@@ -28777,14 +29444,28 @@ components:
         stored: { type: boolean, description: False when the event id was already stored }
     StudySupport:
       type: object
-      required: [child, results]
+      required: [child, results, improved]
       properties:
         child: { type: string }
+        improved:
+          type: array
+          description: What marked work lately shows the child doing better in after study, newest first
+          items:
+            type: object
+            required: [subject, skill, before, after, checked_on, next_on, kept]
+            properties:
+              subject: { type: string }
+              skill: { type: string }
+              before: { type: integer, nullable: true, description: Null where the work was judged by a level alone }
+              after: { type: integer, nullable: true }
+              checked_on: { type: string }
+              next_on: { type: string, description: "The day they show it once more, or empty" }
+              kept: { type: boolean, description: Whether they have shown it again since }
         results:
           type: array
           items:
             type: object
-            required: [id, subject, skill, outcome, objective, done_when, resource_kind, resource_title, effort_minutes, due_on, required, home_action, fallback, state, teacher, actions, choices]
+            required: [topic, review_on, before_percent, parent_prompt, set_together, id, subject, skill, outcome, objective, done_when, resource_kind, resource_title, effort_minutes, due_on, required, home_action, fallback, state, teacher, actions, choices]
             properties:
               id: { type: integer, format: int64 }
               subject: { type: string }
@@ -28798,6 +29479,11 @@ components:
               due_on: { type: string }
               required: { type: boolean }
               home_action: { type: string }
+              topic: { type: string, description: "The outcome's topic, or empty" }
+              review_on: { type: string, description: "The day it is checked again, or empty" }
+              before_percent: { type: integer, nullable: true, description: What the marked work it answers was given }
+              parent_prompt: { type: string, description: "The teacher's own words on how to help, or empty" }
+              set_together: { type: string, description: The same for everything set at one time on the same thing }
               fallback: { type: string }
               state: { type: string }
               teacher: { type: string }
@@ -28805,9 +29491,10 @@ components:
                 type: array
                 items:
                   type: object
-                  required: [action, at, scheduled_for]
+                  required: [action, mine, at, scheduled_for]
                   properties:
                     action: { type: string }
+                    mine: { type: boolean, description: Whether this parent took it }
                     at: { type: string }
                     scheduled_for: { type: string, nullable: true, description: The time the parent chose }
               choices: { type: array, items: { type: string } }
@@ -29239,6 +29926,230 @@ components:
           properties:
             name: { type: string }
             start_date: { type: string, format: date }
+    PromotionDecisionKind:
+      type: string
+      enum: [promote, promote_enrichment, promote_support, conditional, remedial, academic_review, insufficient, repeat]
+    PromotionCount:
+      type: object
+      required: [met, of]
+      properties:
+        met: { type: integer }
+        of: { type: integer, description: 0 when there was nothing to do. }
+    PromotionSubject:
+      type: object
+      required: [subject_id, name, mark]
+      properties:
+        subject_id: { type: integer, format: int64 }
+        name: { type: string }
+        mark: { type: number, format: double, nullable: true, description: Null when it has no mark; never read as zero. }
+    PromotionTargets:
+      type: object
+      required: [average, outcomes, compulsory, projects, assessments]
+      properties:
+        average: { type: integer, minimum: 0, maximum: 100 }
+        outcomes: { type: integer, minimum: 0, maximum: 100 }
+        compulsory: { type: integer, minimum: 0, maximum: 100 }
+        projects: { type: integer, minimum: 0, maximum: 100 }
+        assessments: { type: integer, minimum: 0, maximum: 100 }
+    PromotionWork:
+      type: object
+      required: [id, subject, subject_id, topic, skill, outcome_id, ref, set, title, why, kind, link, minutes]
+      properties:
+        id: { type: string }
+        subject_id: { type: integer, format: int64 }
+        skill: { type: string }
+        outcome_id: { type: integer, format: int64, description: 0 where only the topic is known. }
+        ref: { type: string, description: "What a teacher could set, as in StudyResource; empty for a topic to revisit." }
+        set: { type: boolean, description: A teacher already set it. }
+        subject: { type: string }
+        topic: { type: string }
+        title: { type: string }
+        why: { type: string }
+        kind: { type: string }
+        link: { type: string }
+        minutes: { type: integer }
+    PromotionLearner:
+      type: object
+      required: [id, name, average, outcomes, compulsory, critical, projects, assessments, band, below, suggested, recommended, reason, decided]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        average: { type: number, format: double, nullable: true, description: The year's average; null when nothing was marked. }
+        outcomes: { $ref: "#/components/schemas/PromotionCount" }
+        compulsory: { type: array, items: { $ref: "#/components/schemas/PromotionSubject" } }
+        critical: { type: array, items: { type: string }, description: Outcomes in compulsory subjects whose latest evidence still needs practice. }
+        projects: { $ref: "#/components/schemas/PromotionCount" }
+        assessments: { $ref: "#/components/schemas/PromotionCount" }
+        band: { type: string }
+        below: { type: array, items: { $ref: "#/components/schemas/PromotionSubject" }, description: The compulsory subjects under the target. }
+        suggested: { $ref: "#/components/schemas/PromotionDecisionKind" }
+        recommended: { type: string, description: "A PromotionDecisionKind, or empty before the class teacher has chosen." }
+        reason: { type: string }
+        decided: { type: string, description: "A PromotionDecisionKind, or empty before the head teacher has." }
+    PromotionReview:
+      type: object
+      required: [year, next_year, class_id, class, level, next, status, sent_by, sent_at, agreed_by, agreed_at, returned_note, can_recommend, can_agree, targets, marked, learners]
+      properties:
+        year: { type: string }
+        next_year: { type: string }
+        class_id: { type: integer, format: int64 }
+        class: { type: string }
+        level: { type: string }
+        next: { type: string }
+        status: { type: string, enum: [draft, sent, agreed, returned, approved] }
+        sent_by: { type: string }
+        sent_at: { type: string, format: date-time, nullable: true }
+        agreed_by: { type: string }
+        agreed_at: { type: string, format: date-time, nullable: true }
+        returned_note: { type: string }
+        can_recommend: { type: boolean }
+        can_agree: { type: boolean }
+        targets: { $ref: "#/components/schemas/PromotionTargets" }
+        marked: { $ref: "#/components/schemas/PromotionCount" }
+        learners: { type: array, items: { $ref: "#/components/schemas/PromotionLearner" } }
+    PromotionClassReview:
+      type: object
+      required: [class_id, class, teacher_id, status, sent_by, sent_at, agreed_by, agreed_at]
+      properties:
+        class_id: { type: integer, format: int64 }
+        teacher_id: { type: integer, format: int64, description: Its class teacher. }
+        class: { type: string }
+        status: { type: string, enum: [draft, sent, agreed, returned, approved] }
+        sent_by: { type: string }
+        sent_at: { type: string, format: date-time, nullable: true }
+        agreed_by: { type: string }
+        agreed_at: { type: string, format: date-time, nullable: true }
+    PromotionOverview:
+      type: object
+      required: [year, next_year, reviews, can_agree, can_approve, can_set_rules, requests]
+      properties:
+        year: { type: string, description: Empty before the year's last term. }
+        next_year: { type: string }
+        reviews: { type: array, items: { $ref: "#/components/schemas/PromotionClassReview" } }
+        can_agree: { type: boolean }
+        can_approve: { type: boolean }
+        can_set_rules: { type: boolean }
+        requests: { type: integer, description: "Parents' requests still to answer, for those who answer them." }
+    PromotionRecommendations:
+      type: object
+      additionalProperties: false
+      required: [learners]
+      properties:
+        learners:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            additionalProperties: false
+            required: [learner_id, recommend]
+            properties:
+              learner_id: { type: integer, format: int64 }
+              recommend: { $ref: "#/components/schemas/PromotionDecisionKind" }
+              reason: { type: string, maxLength: 1000 }
+    PromotionRulesInput:
+      type: object
+      additionalProperties: false
+      required: [average, outcomes, compulsory, projects, assessments, subject_ids]
+      properties:
+        average: { type: integer, minimum: 0, maximum: 100 }
+        outcomes: { type: integer, minimum: 0, maximum: 100 }
+        compulsory: { type: integer, minimum: 0, maximum: 100 }
+        projects: { type: integer, minimum: 0, maximum: 100 }
+        assessments: { type: integer, minimum: 0, maximum: 100 }
+        subject_ids: { type: array, nullable: true, items: { type: integer, format: int64 }, description: The compulsory subjects; null follows the school's subject offerings. }
+    PromotionRules:
+      type: object
+      required: [average, outcomes, compulsory, projects, assessments, subject_ids, version, can_change, subjects]
+      properties:
+        average: { type: integer }
+        outcomes: { type: integer }
+        compulsory: { type: integer }
+        projects: { type: integer }
+        assessments: { type: integer }
+        subject_ids: { type: array, nullable: true, items: { type: integer, format: int64 } }
+        version: { type: integer }
+        can_change: { type: boolean }
+        subjects:
+          type: array
+          description: The subjects taught to the level. A core one is compulsory where subject_ids is null.
+          items:
+            type: object
+            required: [subject_id, name, core]
+            properties:
+              subject_id: { type: integer, format: int64 }
+              name: { type: string }
+              core: { type: boolean }
+    PromotionReviewRequest:
+      type: object
+      required: [id, reason, asked_at, answer, answered_at]
+      properties:
+        id: { type: integer, format: int64 }
+        reason: { type: string }
+        asked_at: { type: string, format: date-time }
+        answer: { type: string }
+        answered_at: { type: string, format: date-time, nullable: true }
+    PromotionRequest:
+      type: object
+      required: [id, reason, asked_at, answer, answered_at, learner, class, decided, asked_by]
+      properties:
+        id: { type: integer, format: int64 }
+        reason: { type: string }
+        asked_at: { type: string, format: date-time }
+        answer: { type: string }
+        answered_at: { type: string, format: date-time, nullable: true }
+        learner: { type: string }
+        class: { type: string }
+        decided: { type: string }
+        asked_by: { type: string }
+    PromotionStanding:
+      type: object
+      required: [kind, level, next, targets, average, outcomes, compulsory, critical, projects, assessments, standing, work, decision, progression]
+      properties:
+        kind: { type: string, enum: [school, independent] }
+        level: { type: string }
+        next: { type: string, description: Empty for the last class of a stage. }
+        targets: { $ref: "#/components/schemas/PromotionTargets" }
+        average: { type: number, format: double, nullable: true, description: The year's average; null when nothing was marked. }
+        outcomes: { $ref: "#/components/schemas/PromotionCount" }
+        compulsory: { type: array, items: { $ref: "#/components/schemas/PromotionSubject" } }
+        critical: { type: array, items: { type: string }, description: Outcomes in compulsory subjects whose latest evidence still needs practice. }
+        projects: { $ref: "#/components/schemas/PromotionCount" }
+        assessments: { $ref: "#/components/schemas/PromotionCount" }
+        standing: { type: string, enum: [on_course, with_support, below, not_enough] }
+        work: { type: array, items: { $ref: "#/components/schemas/PromotionWork" } }
+        decision:
+          type: object
+          nullable: true
+          description: The school's decision, once it is approved.
+          required: [decided, decided_at, year, from, class, starts_on, reason, condition, due_on, ask_until, can_ask, request]
+          properties:
+            decided: { $ref: "#/components/schemas/PromotionDecisionKind" }
+            decided_at: { type: string, format: date-time }
+            year: { type: string }
+            from: { type: string }
+            class: { type: string, description: The class they go to or stay in. }
+            starts_on: { type: string, format: date, nullable: true, description: "The next year's first day, where the school has set it." }
+            reason: { type: string }
+            condition: { type: string }
+            due_on: { type: string, format: date, nullable: true }
+            ask_until: { type: string, format: date }
+            can_ask: { type: boolean }
+            request: { nullable: true, allOf: [{ $ref: "#/components/schemas/PromotionReviewRequest" }] }
+        progression:
+          type: object
+          nullable: true
+          description: An independent learner's last finished year.
+          required: [year, from, to, moved, met_all, current, average, outcomes]
+          properties:
+            year: { type: integer }
+            from: { type: string }
+            to: { type: string }
+            moved: { type: boolean }
+            met_all: { type: boolean }
+            current: { type: boolean, description: The year is the latest one begun. }
+            average: { type: number, format: double, nullable: true }
+            outcomes: { $ref: "#/components/schemas/PromotionCount" }
     YearMove:
       type: object
       required: [year_id, year, next_year, levels]
@@ -29250,7 +30161,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, next, streams, learners]
+            required: [id, name, next, streams, learners, reviews]
             properties:
               id: { type: integer, format: int64 }
               name: { type: string }
@@ -29268,13 +30179,20 @@ components:
                 type: array
                 items:
                   type: object
-                  required: [id, name, class, average, stream_id]
+                  required: [id, name, class, average, stream_id, suggested, recommended, reason, decided, condition, due_on]
                   properties:
                     id: { type: integer, format: int64 }
                     name: { type: string }
                     class: { type: string }
                     average: { type: integer, nullable: true, description: "Their average over the year's terms; null when nothing was assessed." }
                     stream_id: { type: integer, format: int64, nullable: true, description: The class they would move to. }
+                    suggested: { type: string, description: What Maple suggested; empty before the class's review was sent. }
+                    recommended: { type: string, description: What the class teacher recommended. }
+                    reason: { type: string }
+                    decided: { type: string, description: "The head teacher's decision so far, for one still waiting." }
+                    condition: { type: string }
+                    due_on: { type: string, format: date, nullable: true }
+              reviews: { type: array, items: { $ref: "#/components/schemas/PromotionClassReview" }, description: How far each of the level's classes has gone in its promotion review. }
     YearMoveInput:
       type: object
       additionalProperties: false
@@ -29288,11 +30206,13 @@ components:
           items:
             type: object
             additionalProperties: false
-            required: [learner_id, next]
+            required: [learner_id, decision]
             properties:
               learner_id: { type: integer, format: int64 }
-              next: { type: string, enum: [up, stay, leave] }
-              stream_id: { type: integer, format: int64, description: "The class they move to, for up." }
+              decision: { type: string, enum: [promote, promote_enrichment, promote_support, conditional, remedial, academic_review, insufficient, repeat, leave] }
+              stream_id: { type: integer, format: int64, description: "The class they move to, for a promotion." }
+              condition: { type: string, maxLength: 1000, description: "What must be met, for conditional and remedial." }
+              due_on: { type: string, format: date, description: "By when, for conditional and remedial." }
     TermTally:
       type: object
       required: [done, of]
@@ -30248,9 +31168,26 @@ components:
               text: { type: string, minLength: 1, maxLength: 200 }
               due: { type: string, format: date }
               done: { type: boolean }
+              source:
+                type: object
+                description: What the step is for; absent for a step the learner wrote or one from before this was kept
+                required: [kind, id]
+                properties:
+                  kind: { type: string, enum: [career, program, scholarship, event] }
+                  id: { type: string, minLength: 1, maxLength: 100 }
+                  step: { type: string, maxLength: 200, description: "The words the step was added with, once the learner has changed them" }
         registrations:
           type: object
           additionalProperties: { type: string, enum: [registered, interested] }
+    CompassSave:
+      description: >-
+        The learner's Career Compass as a page holds it. With `base`, the copy the page started from, only what changed
+        from it is saved, so what the learner did on another device since is kept. Without it, this replaces what is stored.
+      allOf:
+        - $ref: "#/components/schemas/CompassMine"
+        - type: object
+          properties:
+            base: { $ref: "#/components/schemas/CompassMine" }
     ShortComment:
       type: object
       required: [id, author, body, at]
@@ -32324,7 +33261,7 @@ components:
       type: object
       required: [kind, id, title, type, class_name, subject_name, status, paper_label, mappings, reviewed_at]
       properties:
-        kind: { type: string, enum: [items, papers] }
+        kind: { type: string, enum: [items, papers, exercises], description: "Maple's own exercises are reviewed at activities/exercises/{id}/outcomes/" }
         id: { type: string }
         title: { type: string }
         type: { type: string, example: textbook }
@@ -33279,7 +34216,7 @@ components:
         correct_answer: { type: string, description: Staff only }
     Assessment:
       type: object
-      required: [id, title, instructions, type, source, max_score, is_published, created_at, created_by, due_at, questions, withdrawn_at, paper]
+      required: [id, title, instructions, type, source, max_score, is_published, created_at, created_by, due_at, questions, withdrawn_at, paper, time_limit_minutes, peer_review]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
@@ -33302,6 +34239,77 @@ components:
         withdrawn_at: { type: [string, "null"], format: date-time, description: "When its teacher took set work back; null for a draft and for work that is set" }
         paper: { nullable: true, allOf: [{ $ref: "#/components/schemas/SetPaper" }], description: Null for work that is not a past paper }
         learners_reached: { type: integer, description: "On creating published work: how many learners it reaches, each counted once" }
+        time_limit_minutes: { type: [integer, "null"], description: "How long a learner has once they start. Until then the instructions and builder_config are kept from them and their parents" }
+        peer_review: { type: boolean, description: "Whether learners read each other's work once it is due" }
+        originality_check: { type: boolean, description: "Staff only: whether the learners' wording is compared" }
+        model_answer: { type: string, description: "Staff only: the answer its teacher would give. Left out where there is none. A learner reads it with their released mark" }
+    PeerReviewPage:
+      type: object
+      required: [title, instructions, opens_at, wait, given, wanted, criteria, work]
+      properties:
+        title: { type: string }
+        instructions: { type: string, description: Empty until the learner has handed their own work in and it is due }
+        opens_at: { type: [string, "null"], format: date-time }
+        wait: { type: string, enum: ["", hand_in, due, nobody, finished], description: "Why there is nothing to review now; empty when there is" }
+        given: { type: integer }
+        wanted: { type: integer }
+        criteria:
+          type: array
+          items:
+            type: object
+            required: [key, name, description]
+            properties:
+              key: { type: string }
+              name: { type: string }
+              description: { type: string }
+        work:
+          nullable: true
+          description: A classmate's typed work, without their name or files; null until the learner opens one
+          type: object
+          required: [review_id, solution, final_answer, code, code_language]
+          properties:
+            review_id: { type: integer, format: int64 }
+            solution: { type: string }
+            final_answer: { type: string }
+            code: { type: string }
+            code_language: { type: string }
+    PeerReviewAnswers:
+      type: array
+      items:
+        type: object
+        required: [name, answer]
+        properties:
+          name: { type: string }
+          answer: { type: string, enum: [yes, partly, not_yet] }
+    PeerReviewGiven:
+      type: object
+      required: [id, reviewer, strengths, improve, criteria, given_at, decision, reached]
+      properties:
+        id: { type: integer, format: int64 }
+        reviewer: { type: string }
+        strengths: { type: string }
+        improve: { type: string }
+        criteria: { $ref: "#/components/schemas/PeerReviewAnswers" }
+        given_at: { type: string, format: date-time }
+        decision: { type: string, enum: ["", shared, held] }
+        reached: { type: boolean, description: Whether the learner can read it now }
+    PeerReviewReceived:
+      type: object
+      description: What a classmate said. It doesn't say who.
+      required: [strengths, improve, criteria]
+      properties:
+        strengths: { type: string }
+        improve: { type: string }
+        criteria: { $ref: "#/components/schemas/PeerReviewAnswers" }
+    TimedWork:
+      type: object
+      description: The time a teacher gave the work and where the learner is in it. Until they start, nothing of the task itself is sent.
+      required: [minutes, started_at, ends_at, seconds_left]
+      properties:
+        minutes: { type: integer }
+        started_at: { type: [string, "null"], format: date-time }
+        ends_at: { type: [string, "null"], format: date-time, description: "When what they have written is handed in as it is. Never after the due time of work that takes nothing late" }
+        seconds_left: { type: [integer, "null"], description: "By Maple's clock, whatever the device's says" }
     AssignmentClasses:
       type: object
       required: [results]
@@ -33383,6 +34391,10 @@ components:
                   levels: { type: integer, minimum: 2, maximum: 6, default: 4 }
                   outcome_id: { type: integer, format: int64, description: One of the outcome_ids chosen }
         title: { type: string, maxLength: 255 }
+        time_limit_minutes: { type: [integer, "null"], minimum: 5, maximum: 300, description: "How long a learner has once they start; left out or null, there is no limit. Not for a past paper, which has its own" }
+        peer_review: { type: boolean, description: "Has learners read two classmates' typed work, without names, once it is due. Needs a due time; not for a past paper" }
+        originality_check: { type: boolean, description: "Shows the teacher the wording learners share, on the marking page. Learners aren't told" }
+        model_answer: { type: string, maxLength: 10000, description: "The answer the teacher would give. Learners read it with their released mark once the work is due; left out or empty, there is none" }
         instructions: { type: string, maxLength: 20000 }
         type: { type: string, enum: [assignment, quiz, test, exam, exercise], default: assignment }
         max_score: { type: string, description: "Defaults to 100" }
@@ -35126,6 +36138,16 @@ components:
         duration: { type: integer, description: Length in seconds }
         created_at: { type: string, format: date-time }
         lesson: { type: integer, format: int64 }
+    SavedRecording:
+      type: object
+      required: [id, title, class, subject, held_at, seconds]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string, description: The lesson the recording was made in }
+        class: { type: string }
+        subject: { type: string }
+        held_at: { type: string, format: date-time }
+        seconds: { type: integer }
     LessonRecordingList:
       type: object
       required: [count, results]
@@ -35157,7 +36179,7 @@ components:
             properties:
               id: { type: integer, format: int64 }
               name: { type: string }
-              avatar: { type: string, nullable: true, description: "The path of the learner's picture on the API (/api/v1/site/images/…), where one is stored" }
+              avatar: { type: string, nullable: true, description: "A link to the learner's own profile photo, else the path of the picture their account holds; null when they have none" }
               joined: { type: boolean, description: "On the lesson's register" }
               video_off: { type: boolean, description: "A parent or guardian chose on /consent that the learner joins with video off by default. Classes run on Teams, so the teacher is told; Maple doesn't switch a camera." }
         materials:
@@ -35208,11 +36230,12 @@ components:
         learners: { type: integer, description: Different learners who attended }
     LiveSession:
       type: object
-      required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, ended_at, lesson, title, short_title, hostName, subject, level, period]
+      required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, ended_at, lesson, recorded_lesson, title, short_title, hostName, subject, level, period]
       properties:
         id: { type: integer, format: int64 }
+        recorded_lesson: { type: [integer, "null"], format: int64, description: "The lesson whose page plays the class's recording, once it is over and recorded" }
         meeting_link: { type: string, description: "Empty unless you run the session (its school leaders or the class teacher); learners get it from join (T-03)" }
-        replay_url: { type: [string, "null"], description: "The class's own replay link; else, once the class is over, its lesson's newest recording, which may be a path on this API" }
+        replay_url: { type: [string, "null"], description: "The class's own replay link; else, once the class is over, its lesson's newest recording, which may be a path on this API. Null for a learner when only the lesson has it: recorded_lesson's page plays it" }
         provider: { type: string, enum: [google_meet, zoom, microsoft_teams] }
         provider_event_id: { type: [string, "null"] }
         scheduled_start: { type: [string, "null"], format: date-time }
@@ -39325,6 +40348,254 @@ components:
         student_ids: { type: array, items: { type: integer, format: int64 } }
         student_names: { type: array, items: { type: string } }
         updated_at: { type: string, format: date-time }
+    StudyOption:
+      type: object
+      required: [kind, ref, content_item, title, what, minutes, questions, on_outcome, set_for, suggested]
+      properties:
+        kind: { type: string, enum: [exercise, video, recording, library_item, activity] }
+        ref: { type: string }
+        content_item: { type: string }
+        title: { type: string }
+        what: { type: string, description: "Its kind in words, such as Video lesson" }
+        minutes: { type: integer }
+        questions: { type: integer }
+        on_outcome: { type: boolean, description: "On the very outcome, rather than its topic" }
+        set_for: { type: integer, description: How many of the classes' learners have it in their plan already }
+        suggested: { type: boolean }
+    StudyOptions:
+      type: object
+      required: [topics, options, squads]
+      properties:
+        topics: { type: array, items: { type: object, required: [id, name], properties: { id: { type: integer, format: int64 }, name: { type: string } } } }
+        options: { type: array, items: { $ref: "#/components/schemas/StudyOption" } }
+        squads: { type: array, items: { type: object, required: [id, name, learners], properties: { id: { type: integer, format: int64 }, name: { type: string }, learners: { type: integer } } } }
+    ResultBand:
+      type: string
+      description: What a result asks for next. Maple's own marks, never NCDC's or UNEB's. Unknown is too little to say, never nought.
+      enum: [ready, carry_on, practice, reteach, unknown]
+    ClassResultSummary:
+      type: object
+      required: [marked, average, highest, lowest, band, support, ready, outcomes, reteach]
+      properties:
+        marked: { type: integer }
+        average: { type: [integer, "null"] }
+        highest: { type: [integer, "null"] }
+        lowest: { type: [integer, "null"] }
+        band: { $ref: "#/components/schemas/ResultBand" }
+        support: { type: integer, description: Learners below half }
+        ready: { type: integer, description: Learners ready for harder work }
+        outcomes: { type: integer }
+        reteach: { type: integer, description: How many of the outcomes to teach again }
+    ClassAssessment:
+      type: object
+      required: [key, kind, title, subject, topics, set_at, marked_at, learners, summary]
+      properties:
+        key: { type: string }
+        kind: { type: string, enum: [assignment, test, past_paper, activity, practical, project, exercise] }
+        title: { type: string }
+        subject: { type: string }
+        topics: { type: array, items: { type: string } }
+        set_at: { type: string, format: date-time }
+        marked_at: { type: [string, "null"], format: date-time }
+        learners: { type: integer, description: How many were given it }
+        summary: { $ref: "#/components/schemas/ClassResultSummary" }
+    LaterChecks:
+      type: object
+      required: [version, days, end_of_term, can_change]
+      properties:
+        version: { type: integer, description: 0 for Maple's own days }
+        days: { type: array, items: { type: integer }, description: "Days after the skill is first shown, the soonest first" }
+        end_of_term: { type: boolean, description: Whether it also comes back two weeks before the term ends }
+        can_change: { type: boolean }
+    StudyKindHelp:
+      type: object
+      required: [kind, learners, before, after, change]
+      properties:
+        kind: { type: string, enum: [practice, video, recording, activity, practical, textbook, notes, reading, past_paper, live_session, project, squad, other, assignment] }
+        learners: { type: integer, description: How many finished it and were marked before and after }
+        before: { type: integer, nullable: true, description: Their average before it; null for fewer than five learners }
+        after: { type: integer, nullable: true }
+        change: { type: integer, nullable: true }
+    SupportLine:
+      type: object
+      required: [key, subject, topic, topic_id, outcome, outcome_id, purpose, class, squad, set_on, due_on, review_on, stage, finished, checked, improved, kept, next_on, studies, learners]
+      properties:
+        key: { type: string }
+        subject: { type: string }
+        topic: { type: string }
+        topic_id: { type: integer, format: int64, nullable: true }
+        outcome: { type: string }
+        outcome_id: { type: integer, format: int64, nullable: true }
+        purpose: { type: string, enum: [support, consolidation, challenge, exam_practice, diagnostic] }
+        class: { type: string, description: The class it was set for; empty for chosen learners }
+        squad: { type: string, description: The squad it was set for; empty for chosen learners }
+        set_on: { type: string, format: date }
+        due_on: { type: string, description: A date or empty }
+        review_on: { type: string, description: A date or empty }
+        stage: { type: string, enum: [in_progress, waiting, needs_you, improved, kept] }
+        finished: { type: integer }
+        checked: { type: integer }
+        improved: { type: integer }
+        kept: { type: integer }
+        next_on: { type: string, description: "The first day one of them shows it again, or empty" }
+        studies:
+          type: array
+          items:
+            type: object
+            required: [id, kind, title]
+            properties:
+              id: { type: integer, format: int64 }
+              kind: { type: string }
+              title: { type: string }
+        learners:
+          type: array
+          items:
+            type: object
+            required: [id, name, stage, reason, before, level, next_on, family]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              stage: { type: string, enum: [in_progress, finished, needs_you, improved, kept] }
+              reason: { type: string, enum: ["", talk, missed, slipped, blocked] }
+              before: { type: string, enum: ["", demonstrating, developing, further_practice] }
+              level: { type: string, enum: ["", demonstrating, developing, further_practice] }
+              next_on: { type: string, description: A date or empty }
+              family: { type: string, enum: ["", seen, helped], description: "What a parent has said: seen it, or helped at home" }
+    TopicStanding:
+      type: object
+      required: [id, name, strand, level, subject, learners, tried, assessed, average, band]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        strand: { type: string }
+        level: { type: string }
+        subject: { type: string }
+        learners: { type: integer }
+        tried: { type: integer, description: "Learners with anything marked on it, a level on one of its outcomes included" }
+        assessed: { type: integer, description: Learners with two pieces or more marked on it }
+        average: { type: integer, nullable: true, description: Null while fewer than five are assessed }
+        band: { $ref: "#/components/schemas/ResultBand" }
+    TopicDetail:
+      allOf:
+        - $ref: "#/components/schemas/TopicStanding"
+        - type: object
+          required: [outcomes, results]
+          properties:
+            outcomes: { type: array, items: { $ref: "#/components/schemas/OutcomeStanding" } }
+            results: { type: array, items: { $ref: "#/components/schemas/TopicLearner" } }
+    OutcomeStanding:
+      type: object
+      required: [id, name, shown, nearly, practice, learners]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        shown: { type: integer }
+        nearly: { type: integer }
+        practice: { type: integer }
+        learners:
+          type: array
+          description: What the newest marked work on it said of each learner, those who need practice first. The rest are not assessed on it.
+          items:
+            type: object
+            required: [id, name, level, work, at]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              level: { type: string, enum: [demonstrating, developing, further_practice] }
+              work: { type: string, description: "The work's title; empty for another teacher's project" }
+              at: { type: string, format: date-time }
+    TopicLearner:
+      type: object
+      required: [id, name, percent, so_far, band]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        percent: { type: integer, nullable: true, description: Null where nothing of theirs is marked }
+        so_far: { type: boolean, description: Too little is marked to judge them by }
+        band: { $ref: "#/components/schemas/ResultBand" }
+    ResultClass:
+      type: object
+      required: [id, title, level, subject, learners]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        level: { type: string }
+        subject: { type: string }
+        learners: { type: integer }
+    ClassResults:
+      type: object
+      required: [classes, terms, assessments]
+      properties:
+        classes:
+          type: array
+          items: { $ref: "#/components/schemas/ResultClass" }
+        terms:
+          type: array
+          items:
+            type: object
+            required: [id, name, year, starts, ends, active]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              year: { type: string }
+              starts: { type: string, format: date }
+              ends: { type: string, format: date }
+              active: { type: boolean }
+        assessments: { type: array, items: { $ref: "#/components/schemas/ClassAssessment" } }
+    ClassQuestionResult:
+      type: object
+      required: [key, number, name, detail, topic, outcome, topic_id, outcome_id, tried, percent, band, doubt, checked]
+      properties:
+        key: { type: string }
+        number: { type: integer }
+        name: { type: string, description: The question's words or the criterion's name }
+        detail: { type: string, description: "Its answer or marking guide, or what the criterion asks for" }
+        topic: { type: string }
+        outcome: { type: string }
+        topic_id: { type: [integer, "null"], format: int64, description: Where study for it is looked for }
+        outcome_id: { type: [integer, "null"], format: int64 }
+        tried: { type: integer }
+        percent: { type: [integer, "null"] }
+        band: { $ref: "#/components/schemas/ResultBand" }
+        doubt:
+          description: Set while the question itself may be the trouble and no teacher has said it is fine
+          oneOf:
+            - type: object
+              required: [best, best_missed]
+              properties:
+                best: { type: integer, description: How many learners did best overall }
+                best_missed: { type: integer, description: How many of them missed it too }
+            - { type: "null" }
+        checked: { type: boolean }
+    ClassLearnerResult:
+      type: object
+      required: [id, name, percent, band, parts]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        percent: { type: [integer, "null"] }
+        band: { $ref: "#/components/schemas/ResultBand" }
+        parts: { type: object, description: The percentage on each question that was marked, additionalProperties: { type: integer } }
+    ClassResult:
+      type: object
+      required: [key, kind, title, subject, topics, set_at, marked_at, learners, summary, classes, rubric, questions, results]
+      properties:
+        classes:
+          type: array
+          description: Every one of the teacher's classes that had the work, whichever of them these results are for
+          items: { $ref: "#/components/schemas/ResultClass" }
+        key: { type: string }
+        kind: { type: string, enum: [assignment, test, past_paper, activity, practical, project, exercise] }
+        title: { type: string }
+        subject: { type: string }
+        topics: { type: array, items: { type: string } }
+        set_at: { type: string, format: date-time }
+        marked_at: { type: [string, "null"], format: date-time }
+        learners: { type: integer, description: How many were given it }
+        summary: { $ref: "#/components/schemas/ClassResultSummary" }
+        rubric: { type: boolean, description: Whether the lines are a rubric's criteria rather than questions }
+        questions: { type: array, items: { $ref: "#/components/schemas/ClassQuestionResult" } }
+        results: { type: array, items: { $ref: "#/components/schemas/ClassLearnerResult" } }
     TeacherLearnersPage:
       type: object
       required: [cohorts, active_cohort, kpis, overall_avg, competencies, students, interventions, groups, classes, term]
@@ -39434,7 +40705,7 @@ components:
         photo_url: { type: string, nullable: true }
     TeacherLibraryFile:
       type: object
-      required: [id, title, file_name, mime, content_type, category, size_bytes, at, duration_seconds, thumb_url, favorite]
+      required: [id, title, file_name, mime, content_type, category, size_bytes, at, duration_seconds, thumb_url, favorite, subject, level, version, front_from]
       properties:
         id: { type: string, format: uuid }
         title: { type: string }
@@ -39445,18 +40716,20 @@ components:
         size_bytes: { type: integer, format: int64 }
         at: { type: string, format: date-time }
         duration_seconds: { type: integer, nullable: true }
-        thumb_url: { type: string, nullable: true }
+        thumb_url: { type: string, nullable: true, description: "The picture its card shows: an uploaded thumbnail, or a signed link to the front drawn from the file or to a picture file itself" }
         favorite: { type: boolean }
+        subject: { type: string }
+        level: { type: string }
+        version: { type: integer }
+        front_from: { type: string, nullable: true, description: "A signed link to the file, for its own teacher's device to draw its front from; null once it has one or when it can't be drawn" }
     TeacherLibrarySelected:
       allOf:
         - $ref: "#/components/schemas/TeacherLibraryFile"
         - type: object
-          required: [type_label, description, subject, level, tags, preview_lines, shared, can_manage, archived, versions, used_in]
+          required: [type_label, description, tags, preview_lines, shared, can_manage, archived, versions, used_in]
           properties:
             type_label: { type: string }
             description: { type: string }
-            subject: { type: string }
-            level: { type: string }
             tags: { type: array, items: { type: string } }
             preview_lines: { type: array, items: { type: string } }
             shared: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryPerson" } }
@@ -39810,8 +41083,9 @@ components:
         tone: { type: string, enum: [good, warning, danger] }
     TeacherGradingAssignment:
       type: object
-      required: [id, title, instructions, max_score, due_at, total_submissions, graded_count, paper]
+      required: [id, title, instructions, max_score, due_at, total_submissions, graded_count, paper, peer_review]
       properties:
+        peer_review: { type: boolean, description: "Whether learners review each other's work; told of the active assignment only" }
         paper: { nullable: true, allOf: [{ $ref: "#/components/schemas/SetPaper" }], description: Null for work that is marked as a whole }
         id: { type: integer, format: int64 }
         title: { type: string }
@@ -39835,7 +41109,7 @@ components:
     AssignmentFile:
       type: object
       description: One of the files that make up a piece of work.
-      required: [key, name, kind, content_type, size_bytes, pages, duration_secs, path]
+      required: [key, name, kind, content_type, size_bytes, pages, duration_secs, added_at, path]
       properties:
         key: { type: string }
         name: { type: string }
@@ -39844,6 +41118,7 @@ components:
         size_bytes: { type: integer, format: int64 }
         pages: { type: integer, description: Scanned pages; 0 for other files }
         duration_secs: { type: integer }
+        added_at: { type: string, format: date-time, nullable: true, description: When the learner added it (a scan's last page); null for the document of the typed work }
         path: { type: string }
     AssignmentUpload:
       type: object
@@ -39908,8 +41183,11 @@ components:
         completed_at: { type: string, format: date-time }
     MarkedWork:
       type: object
-      required: [ref, assessment_id, title, subject, submitted_at, marked_at, score, max_score, percent, framework, level, bands, verdict, summary, comment, rubric, criteria, skills, teacher, voice, video, pages, pdf_path, next_steps, practice, thread_id, thinking, quick_comments, change_reason, attempts, late_seconds]
+      required: [ref, assessment_id, title, subject, submitted_at, marked_at, score, max_score, percent, framework, level, bands, verdict, summary, comment, rubric, criteria, skills, teacher, voice, video, pages, pdf_path, next_steps, practice, thread_id, thinking, quick_comments, change_reason, attempts, late_seconds, model_answer, peer_review, peer_reviews]
       properties:
+        peer_review: { type: boolean, description: "Whether learners review each other's work" }
+        peer_reviews: { type: array, items: { $ref: "#/components/schemas/PeerReviewReceived" }, description: What classmates said about this work }
+        model_answer: { type: string, description: "The answer the teacher would give. Empty where they wrote none, before the work is due, and while anyone has the work back to put right" }
         quick_comments: { type: array, items: { type: string }, description: The short remarks the teacher picked }
         change_reason: { type: string, description: "Why the mark changed, or empty where it never did" }
         attempts: { type: array, items: { $ref: "#/components/schemas/WorkAttempt" }, description: "Every time the learner handed the work in, the marked one last" }
@@ -39985,8 +41263,10 @@ components:
         thread_id: { type: integer, format: int64, nullable: true, description: The learner's conversation with this teacher }
     AssignmentWork:
       type: object
-      required: [ref, assessment_id, title, subject, subtitle, kind, due_at, scenario, competency, competency_tag, steps, diagram, graph, resources, solution, final_answer, code, code_language, code_filename, expected_output, expected_output_hint, checklist, uploads, files, viva, attempts_used, attempts_max, assessment_label, rubric, weight, status, editable, closed, receipt_code, submitted_at, late_seconds, saved_at, thinking, version, returned, paper]
+      required: [ref, assessment_id, title, subject, subtitle, kind, due_at, scenario, competency, competency_tag, steps, diagram, graph, resources, solution, final_answer, code, code_language, code_filename, expected_output, expected_output_hint, checklist, uploads, files, viva, attempts_used, attempts_max, assessment_label, rubric, weight, status, editable, closed, receipt_code, submitted_at, late_seconds, saved_at, thinking, version, returned, paper, timed, peer_review]
       properties:
+        peer_review: { type: boolean, description: "Whether learners read each other's work, without names, once it is due" }
+        timed: { nullable: true, allOf: [{ $ref: "#/components/schemas/TimedWork" }], description: Null for work with no time limit }
         late_seconds: { type: integer, format: int64, description: "How long after it was due the work came in, 0 in time or while it is still to do" }
         paper: { nullable: true, allOf: [{ $ref: "#/components/schemas/SetPaper" }], description: "The past paper the work is, sat on its own page; null for other work" }
         returned: { nullable: true, allOf: [{ $ref: "#/components/schemas/WorkReturned" }], description: "What the teacher asked to be changed, while the learner has the work back" }
@@ -40016,7 +41296,7 @@ components:
         checklist: { type: array, items: { type: object, required: [key, title, sub, done], properties: { key: { type: string }, title: { type: string }, sub: { type: string }, done: { type: boolean } } } }
         uploads: { type: array, items: { $ref: "#/components/schemas/AssignmentUpload" } }
         files: { type: array, items: { $ref: "#/components/schemas/AssignmentFile" } }
-        viva: { type: object, required: [required, max_seconds, frame, tips], properties: { required: { type: boolean }, max_seconds: { type: integer }, frame: { type: string }, tips: { type: array, items: { type: string } } } }
+        viva: { type: object, required: [required, alone, max_seconds, frame, tips], properties: { required: { type: boolean }, alone: { type: boolean, description: "Work set as a viva: the recording is all of it, so nothing written is asked for." }, max_seconds: { type: integer }, frame: { type: string }, tips: { type: array, items: { type: string } } } }
         attempts_used: { type: integer }
         attempts_max: { type: integer }
         assessment_label: { type: string }
@@ -40077,10 +41357,30 @@ components:
         code: { type: string }
         code_language: { type: string }
         files: { type: array, items: { $ref: "#/components/schemas/AssignmentFile" } }
+    SharedWording:
+      type: object
+      description: How much of what a learner typed also stands in classmates' work. It doesn't say who copied.
+      required: [compared, matches]
+      properties:
+        compared: { type: boolean, description: False where too little was typed to compare }
+        matches:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            required: [submission_id, student_name, percent, passages]
+            properties:
+              submission_id: { type: integer, format: int64 }
+              student_name: { type: string }
+              percent: { type: integer, minimum: 30, maximum: 100, description: How much of this learner's own words also stand in the other's work }
+              passages: { type: array, items: { type: string }, maxItems: 3, description: "The longest shared stretches, as this learner wrote them" }
     TeacherGradingSubmission:
       type: object
-      required: [id, assessment_id, student_id, student_name, student_email, avatar_url, status, submitted_at, filename, answer_text, solution, final_answer, graph, code, code_language, files, steps, score, suggested_score, max_score, feedback, graded_at, rubric_scores, levels, quick_comments, version, draft, suggestion, returns, attempts]
+      required: [id, assessment_id, student_id, student_name, student_email, avatar_url, status, submitted_at, filename, answer_text, solution, final_answer, graph, code, code_language, files, steps, score, suggested_score, max_score, feedback, graded_at, rubric_scores, levels, quick_comments, version, draft, suggestion, returns, attempts, originality, peer_reviews, reviews_given]
       properties:
+        peer_reviews: { type: array, items: { $ref: "#/components/schemas/PeerReviewGiven" }, description: What classmates said about this work }
+        reviews_given: { type: integer, description: How many classmates' work this learner has reviewed }
+        originality: { nullable: true, allOf: [{ $ref: "#/components/schemas/SharedWording" }], description: "The wording the work shares with classmates', or null where the teacher didn't ask for it. It never changes a mark" }
         attempts: { type: array, items: { $ref: "#/components/schemas/WorkAttempt" }, description: "Every time the learner handed the work in, the newest last" }
         returns: { type: array, items: { $ref: "#/components/schemas/WorkReturn" }, description: "The times the work went back for changes, the first one first" }
         suggestion: { nullable: true, allOf: [{ $ref: "#/components/schemas/MarkingSuggestion" }], description: "The marking assistant's suggestion for the work as it stands, or null where nobody asked" }
@@ -40647,12 +41947,12 @@ components:
         work: { allOf: [{ $ref: "#/components/schemas/FamilyWeekTally" }], description: "What was due in the week so far, and what of it was handed in" }
         marked:
           type: array
-          items: { type: object, required: [title, score, max_score], properties: { title: { type: string }, score: { type: number, format: double }, max_score: { type: number, format: double } } }
+          items: { type: object, required: [title, subject, at, score, max_score], properties: { title: { type: string }, subject: { type: string }, at: { type: string, format: date-time, description: When it was marked }, score: { type: number, format: double }, max_score: { type: number, format: double } } }
         new_skills: { type: array, description: Topics a teacher first found the child demonstrating in the week, items: { type: string } }
         coming_up:
           type: array
           description: "The next seven days, soonest first; empty for an earlier week"
-          items: { type: object, required: [kind, title, at, asked], properties: { kind: { type: string, enum: [work, meeting] }, title: { type: string }, at: { type: string, format: date-time }, asked: { type: boolean, description: A meeting the teacher has not answered yet } } }
+          items: { type: object, required: [kind, title, subject, at, asked], properties: { kind: { type: string, enum: [work, meeting] }, title: { type: string }, subject: { type: string, description: "The work's subject; empty for a meeting" }, at: { type: string, format: date-time }, asked: { type: boolean, description: A meeting the teacher has not answered yet } } }
         weeks: { type: array, description: "This week and those before it, newest first", items: { $ref: "#/components/schemas/FamilyWeekSpan" } }
     FamilyParentContact:
       { type: object, description: Someone the parent can write to about one of their children, required: [thread, name, detail, child, school, avatar, teaches], properties: { thread: { type: string, description: "The conversation it opens, or the key of one that starts when the parent writes in it" }, name: { type: string }, detail: { type: string, description: "What they teach the child, or their position" }, child: { type: string }, school: { type: string }, avatar: { type: string }, teaches: { type: boolean } } }
@@ -40757,7 +42057,7 @@ components:
     AccountLearnerPassportResponse:
       { type: object, required: [learner, id, records, certificates, self_study], properties: { learner: { type: string }, id: { type: string }, records: { type: array, items: { $ref: "#/components/schemas/AccountPassportSchoolRecord" } }, certificates: { type: array, items: { $ref: "#/components/schemas/AccountPassportCertificate" } }, self_study: { type: array, items: { $ref: "#/components/schemas/AccountPassportSelfStudy" } } } }
     AccountLearnerShortItem:
-      { type: object, required: [id, title, subject, teacher, seconds, likes, saved], properties: { id: { type: string }, title: { type: string }, subject: { type: string }, teacher: { type: string }, seconds: { type: integer }, likes: { type: integer }, saved: { type: boolean } } }
+      { type: object, required: [id, title, subject, teacher, seconds, likes, liked, saved, board, video_url, locked], properties: { id: { type: string }, title: { type: string }, subject: { type: string }, teacher: { type: string }, seconds: { type: integer }, likes: { type: integer }, liked: { type: boolean, description: "The learner likes it, counted in likes" }, saved: { type: boolean }, board: { type: string, description: What its card writes on the chalkboard }, video_url: { type: string, nullable: true, description: "Its video; null while Maple has none, or while locked" }, locked: { type: boolean, description: The learner needs a plan to play it } } }
     AccountProjectDTO:
       { type: object, required: [id, title, subject, status, date, progress, milestones_done, milestones_total, thumb, hero, card, description, objectives, skills, tasks, instructions], properties: { id: { type: string }, title: { type: string }, subject: { type: string }, status: { type: string }, date: { type: string }, progress: { type: number }, team: { type: string }, milestones_done: { type: integer }, milestones_total: { type: integer }, thumb: { type: string }, hero: { type: string }, card: { type: string }, description: { type: string }, objectives: { type: object, additionalProperties: { type: string } }, skills: { type: array, items: { type: string } }, tasks: { type: array, items: { $ref: "#/components/schemas/AccountProjectTaskDTO" } }, instructions: { type: array, items: { type: string } }, race: { type: object, additionalProperties: { type: integer } }, competency: { type: object, additionalProperties: { type: array, items: { type: integer } } }, feedback: { type: object, additionalProperties: { type: string } }, attachments: { type: array, items: { $ref: "#/components/schemas/AccountProjectAttachmentDTO" } }, discussion: { type: array, items: { $ref: "#/components/schemas/AccountProjectDiscussionDTO" } } } }
     AccountProjectAttachmentDTO:

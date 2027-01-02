@@ -46,7 +46,7 @@ export interface OnboardingLive {
 const firstPlan = (o: Onboarding, ...keys: (string | null | undefined)[]) =>
   keys.map((k) => o.plans.find((p) => p.key === k)?.key).find(Boolean) ?? o.plans.find((p) => p.recommended)?.key ?? o.plans[0]?.key ?? '';
 
-/** Learners' Plans, the last step: done once a parent has been asked. */
+/** Learners' Plans, the last step: done once a payment has been asked for. */
 const LEARNERS = 4;
 
 /** The wizard's state: the profile being edited, the choices, the current step and the finished ones. */
@@ -148,7 +148,7 @@ export function OnboardingDesk({ o, plans, plan, live }: { o: Onboarding; plans:
         </View>
       </View>
       <Card style={styles.step5}>
-        <StepHead n={5} title="Step 5: Learners’ Plans" body="Each learner has their own Maple plan, paid by their parent. The parent gets a request on their phone and enters their PIN." />
+        <StepHead n={5} title="Step 5: Learners’ Plans" body="Each learner has their own Maple plan. Whoever pays for it gets a request on their phone and enters their own PIN." />
         <LearnerPlansStep desk={plans} />
       </Card>
     </SchoolDesk>
@@ -159,7 +159,7 @@ export function OnboardingDesk({ o, plans, plan, live }: { o: Onboarding; plans:
 function PhoneStep({ o, plans, w, index, onBack, onNext, live }: { o: Onboarding; plans: PlansDesk; w: ReturnType<typeof useWizard>; index: number; onBack: () => void; onNext: (next: number) => void; live?: OnboardingLive }) {
   const s = o.steps[index];
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.phoneScroll}>
       <View style={styles.phonePad}>
         <BackTitle title={`Step ${index + 1} of ${o.steps.length}`} onBack={onBack} size={26} />
         <Text style={styles.phoneStepTitle}>{s.title}</Text>
@@ -201,7 +201,7 @@ export function OnboardingPhone({ o, plans, plan, live }: { o: Onboarding; plans
   }
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.phoneScroll}>
         <View style={styles.phonePad}>
           <BackTitle title="School Onboarding" onBack={leave} size={27} />
           <Text style={styles.phoneSub}>Get your school set up in just 15 minutes.</Text>

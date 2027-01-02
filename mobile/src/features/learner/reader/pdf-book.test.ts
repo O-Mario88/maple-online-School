@@ -1,4 +1,8 @@
-import { clampPage, contentsFrom, type OutlineNode, readingProgress, startPage, ZOOM, zoomBy } from './pdf-book';
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { clampPage, contentsFrom, contentWidth, type OutlineNode, readingProgress, startPage, ZOOM, zoomBy } from './pdf-book';
 
 describe('reading an uploaded book in Maple', () => {
   test('it opens where the learner left off, or on the first page', () => {
@@ -40,5 +44,17 @@ describe('reading an uploaded book in Maple', () => {
       { title: 'Chapter 1', page: 3, depth: 1 },
       { title: 'Unit 2: Climate and Weather', page: 18, depth: 0 },
     ]);
+  });
+
+  test('a page that fits the screen is centred on it, and only a wider one slides sideways', () => {
+    expect(contentWidth(393, 373)).toBe(393);
+    expect(contentWidth(1200, 1140)).toBe(1200);
+    expect(contentWidth(393, 448)).toBeGreaterThan(448);
+  });
+
+  // A picture hides everything inside it from a screen reader, so a blind learner heard "Page 3" and no words.
+  test('a page is announced as a group, so a screen reader reads the words on it', () => {
+    const drawn = readFileSync(join(__dirname, 'PdfScroll.tsx'), 'utf8');
+    expect(drawn).toMatch(/data-page=\{n\} role="group" aria-label=/);
   });
 });

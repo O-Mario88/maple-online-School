@@ -97,7 +97,7 @@ const s = StyleSheet.create({
     borderRadius: Radii.control,
     backgroundColor: Maple.surface,
   },
-  inputText: { ...TypeScale.body, flex: 1, minWidth: 0, paddingVertical: 0, color: Maple.navy },
+  inputText: { ...TypeScale.body, flex: 1, minWidth: 0, alignSelf: 'stretch', paddingVertical: 0, color: Maple.navy },
   results: { gap: Space.sm, paddingHorizontal: Space.md, paddingVertical: Space.sm, borderRadius: Radii.card, backgroundColor: Maple.surface },
   resultsTitle: { ...TypeScale.label, fontWeight: '600', color: Maple.navy },
   empty: { ...TypeScale.bodySecondary, color: Maple.secondary },

@@ -6,6 +6,7 @@
 import type { Picture } from '@/components/picture';
 import { apiLink } from '@/lib/api/api-url';
 import type { components } from '@/lib/api/schema';
+import { schoolDay } from '@/lib/format/dates';
 
 import type { SchoolCard } from './feed';
 import { profileHref, SPACE_FRAMES } from './frames';
@@ -45,7 +46,7 @@ function highlights(s: ApiSchool, now: Date): SchoolProfile['highlights'] {
 
 function admissions(s: ApiSchool, now: Date): SchoolProfile['admissions'] {
   const { opens, deadline, requirements } = s.admissions;
-  const today = now.toISOString().slice(0, 10);
+  const today = schoolDay(now);
   const status = opens && opens > today ? `Opens ${formatDay(opens)}` : deadline && deadline < today ? 'Closed' : 'Now Open';
   return { status, detail: deadline ? `Apply by ${formatDay(deadline)}.` : 'Admissions are open all year.', steps: requirements };
 }

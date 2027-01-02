@@ -32,7 +32,8 @@ export interface HostMaterial {
 export interface HostStudentTile {
   id: string;
   name: string;
-  photo: Picture;
+  /** Their own picture, or none: the tile then shows their initials. */
+  photo?: Picture;
   muted?: boolean;
   /** Whether Maple knows the learner's microphone is on; a real class runs on Teams, which tells Maple nothing of it. */
   micKnown?: boolean;

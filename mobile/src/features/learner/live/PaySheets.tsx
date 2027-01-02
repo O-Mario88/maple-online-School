@@ -1,10 +1,11 @@
 /** The hub's booking sheets: a Homework Rescue that starts now, and a place in a tutoring session a teacher scheduled. */
 import { type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Image, type Picture } from '@/components/picture';
+import { Modal } from '@/components/ui/Modal';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 import { formatMoney } from '@/lib/finance/fees';

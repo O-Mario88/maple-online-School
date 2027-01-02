@@ -31,6 +31,13 @@ export function lineHere(): LineKind {
   return (Object.keys(LINE_TAG) as LineKind[]).find((k) => LINE_TAG[k] === tag) ?? 'text';
 }
 
+/** Where the caret's line is, from the top of the page. An empty line has no letters to measure, so its own box is. */
+export function lineAt(caret: Range): { top: number; bottom: number } | null {
+  const letters = caret.getClientRects()[0];
+  const at = letters?.height ? letters : elementAt(caret.startContainer.childNodes[caret.startOffset] ?? caret.startContainer)?.getBoundingClientRect();
+  return at ? { top: at.top + window.scrollY, bottom: at.bottom + window.scrollY } : null;
+}
+
 export const write = (pens: Pens, colour: Colour | null, body: string) => run('foreColor', colour ? pens[colour] : body);
 
 /** Letters as they are written in maths, or back to ordinary writing. */

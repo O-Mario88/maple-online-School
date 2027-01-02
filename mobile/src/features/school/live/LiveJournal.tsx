@@ -93,10 +93,6 @@ function SchoolJournal({ school, person }: { school: SchoolChoice; person: Journ
   };
 
   const importEntries = async () => {
-    if (!pickUpload) {
-      toast('Import a spreadsheet of journal entries from Maple on the web.');
-      return;
-    }
     const file = await pickUpload('.csv,text/csv');
     if (!file) return;
     const read = entriesFromCsv(await file.blob.text());

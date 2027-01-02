@@ -5,6 +5,7 @@
  */
 import type { BadgeTone } from '@/components/ui';
 import type { components } from '@/lib/api/schema';
+import { PRACTICE_FROM, READY_FROM } from '@/lib/bands';
 
 export type ExerciseSummary = components['schemas']['ExerciseSummary'];
 export type ExercisePractice = components['schemas']['ExercisePractice'];
@@ -33,6 +34,15 @@ export function draftsFrom(written: string): Drafts {
   } catch {
     return {};
   }
+}
+
+/**
+ * What a try counts for (api/internal/mastery/snapshot.go): the first shows what they know; after it they have seen the
+ * answers. A subject studied alone is keyed subject-ID and has no teacher to see it.
+ */
+export function firstTryNote(subjectKey: string): string {
+  const seen = subjectKey.startsWith('class-') ? ', and your teacher sees it' : '';
+  return `Your first try can count in your Skill Tree${seen}. After that it is practice, so try it as often as you like.`;
 }
 
 export const DIFFICULTY: Readonly<Record<Difficulty, string>> = { foundation: 'Foundation', standard: 'Standard', advanced: 'Advanced' };
@@ -143,7 +153,7 @@ export function exerciseLine(e: ExerciseSummary): string {
 /** The learner's best score as a badge, coloured by what it says about the outcome; none before they try. */
 export function exerciseBadge(e: ExerciseSummary): { label: string; tone: BadgeTone } | null {
   if (e.attempts === 0 || e.best === null) return null;
-  const tone: BadgeTone = e.best >= 80 ? 'good' : e.best >= 50 ? 'info' : 'warning';
+  const tone: BadgeTone = e.best >= READY_FROM ? 'good' : e.best >= PRACTICE_FROM ? 'info' : 'warning';
   return { label: `Best ${e.best}%`, tone };
 }
 

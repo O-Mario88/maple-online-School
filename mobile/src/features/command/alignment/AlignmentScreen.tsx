@@ -19,12 +19,13 @@ import { useUnreadCount } from '@/lib/inbox/queries';
 import { useAlignmentLevel, type ResourceRef } from './alignment-api';
 import { CoverageView } from './CoverageView';
 import { DevelopmentView } from './DevelopmentView';
+import { ExerciseSheet } from './ExerciseSheet';
 import { ReviewSheet } from './ReviewSheet';
 
 const COUNTRY = 'UG';
 const ALIGNMENT_SEARCH = 'Search curricula, subjects, learning outcomes, or past papers...';
 const ALIGNMENT_SUBTITLE =
-  "How each resource and past paper lines up with its level's curriculum, and what Maple covers for every topic and outcome. Nothing counts as aligned, CBC or official until a reviewer marks it here.";
+  "How each resource, exercise and past paper lines up with its level's curriculum, and what Maple covers for every topic and outcome. Nothing counts as aligned, CBC or official until a reviewer marks it here.";
 const ROLE_NAMES: Readonly<Record<string, string>> = { admin: 'Global Administrator' };
 
 type ReviewView = 'resources' | 'coverage' | 'development';
@@ -37,6 +38,7 @@ export function AlignmentScreen() {
   const [status, setStatus] = useState<AlignmentStatus | null>(null);
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<ResourceRef | null>(null);
+  const [exercise, setExercise] = useState<number | null>(null);
   const [view, setView] = useState<ReviewView>('resources');
   const [coverageClass, setCoverageClass] = useState<number | null>(null);
   const list = useAlignmentLevel(level, status, page);
@@ -120,12 +122,13 @@ export function AlignmentScreen() {
               <Chip key={s} label={`${STATUS_LABELS[s]} · ${list.data.counts[s] ?? 0}`} selected={status === s} onPress={() => pick({ status: s })} />
             ))}
           </ChipRow>
-          <ResourceList page={list.data} onOpen={setOpen} onPage={setPage} />
+          <ResourceList page={list.data} onOpen={setOpen} onExercise={setExercise} onPage={setPage} />
         </View>
       ) : level !== null && list.isPending ? (
         <Loading label="Loading the review" />
       ) : null}
       {open ? <ReviewSheet target={open} onClose={() => setOpen(null)} /> : null}
+      {exercise !== null ? <ExerciseSheet id={exercise} onClose={() => setExercise(null)} /> : null}
     </View>
   );
 
@@ -148,10 +151,11 @@ export function AlignmentScreen() {
 interface ResourceListProps {
   page: AlignmentLevelPage;
   onOpen: (ref: ResourceRef) => void;
+  onExercise: (id: number) => void;
   onPage: (page: number) => void;
 }
 
-function ResourceList({ page, onOpen, onPage }: ResourceListProps) {
+function ResourceList({ page, onOpen, onExercise, onPage }: ResourceListProps) {
   const pages = Math.max(1, Math.ceil(page.total / page.page_size));
   const shown = page.total === 1 ? '1 resource' : `${page.total} resources`;
   return (
@@ -160,11 +164,11 @@ function ResourceList({ page, onOpen, onPage }: ResourceListProps) {
       {page.resources.map((r) => (
         <Row
           key={`${r.kind}:${r.id}`}
-          icon={r.kind === 'papers' ? 'doc' : 'book'}
+          icon={r.kind === 'papers' ? 'doc' : r.kind === 'exercises' ? 'clipboard' : 'book'}
           title={r.title}
           detail={summaryDetail(r)}
           badge={<Badge label={STATUS_LABELS[r.status]} tone={statusTone(r.status)} />}
-          onPress={() => onOpen({ kind: r.kind, id: r.id })}
+          onPress={() => (r.kind === 'exercises' ? onExercise(Number(r.id)) : onOpen({ kind: r.kind, id: r.id }))}
           accessibilityHint="Opens its review"
         />
       ))}

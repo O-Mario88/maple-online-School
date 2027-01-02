@@ -1,5 +1,5 @@
 import { type Href, router } from 'expo-router';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useContext, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
 
@@ -8,6 +8,7 @@ import { Icon } from '@/components/icon';
 import { LanguageMenu } from '@/components/shell/LanguageMenu';
 import { Maple } from '@/constants/maple';
 import { isServed } from '@/lib/served';
+import { InSignedInSite } from '@/lib/signed-in-site';
 
 import { RefScale } from './home/RefScale';
 import { REF_WIDTH } from './home/types';
@@ -192,9 +193,11 @@ function NarrowBar({ active, width }: { active?: SiteSection; width: number }) {
 /**
  * The public site's one top bar, the homepage reference's: every public page draws it the same way, marking
  * its own section. Wide windows get the reference's bar scaled to the window, as the homepage is drawn.
+ * In the phone apps someone signed in has the app's own bars around the page instead (SignedInSite).
  */
 export function HomeNav({ active }: { active?: SiteSection }) {
   const { width } = useWindowDimensions();
+  if (useContext(InSignedInSite)) return null;
   if (width < SITE_NAV_WIDE) return <NarrowBar active={active} width={width} />;
   return (
     <RefScale width={width}>

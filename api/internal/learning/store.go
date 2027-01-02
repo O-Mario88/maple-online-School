@@ -77,7 +77,7 @@ func (s *PostgresStore) ListAssessments(ctx context.Context, sc Scope, published
 	for _, r := range rows {
 		out = append(out, toAssessment(r))
 	}
-	if err := s.attachParts(ctx, out, withAnswers); err != nil {
+	if err := s.attachParts(ctx, out, sc.Learners, withAnswers); err != nil {
 		return nil, 0, err
 	}
 	return out, count, nil
@@ -95,7 +95,7 @@ func (s *PostgresStore) GetAssessment(ctx context.Context, sc Scope, id int64, p
 		return Assessment{}, fmt.Errorf("get assignment: %w", err)
 	}
 	out := []Assessment{toAssessment(dbgen.ListVisibleAssessmentsRow(row))}
-	if err := s.attachParts(ctx, out, withAnswers); err != nil {
+	if err := s.attachParts(ctx, out, sc.Learners, withAnswers); err != nil {
 		return Assessment{}, err
 	}
 	return out[0], nil
@@ -173,8 +173,11 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 	if row.TopicID, row.TermID, err = align(ctx, q, row.ID, in.Alignment); err != nil {
 		return Assessment{}, err
 	}
+	if err := keepChoices(ctx, tx, row.ID, in); err != nil {
+		return Assessment{}, err
+	}
 	a := toAssessment(dbgen.ListVisibleAssessmentsRow(row))
-	a.Questions = []Question{}
+	a.Questions, a.ModelAnswer, a.TimeLimitMinutes, a.OriginalityCheck, a.PeerReview = []Question{}, in.ModelAnswer, in.TimeLimit, in.OriginalityCheck, in.PeerReview
 	if in.IsPublished {
 		reached, err := q.CountAssessmentLearners(ctx, row.ID)
 		if err != nil {
@@ -193,7 +196,7 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 	}
 	if in.Paper != nil {
 		list := []Assessment{a}
-		if err := s.attachParts(ctx, list, true); err != nil {
+		if err := s.attachParts(ctx, list, nil, true); err != nil {
 			return Assessment{}, err
 		}
 		return list[0], nil
@@ -227,8 +230,12 @@ func forPaper(ctx context.Context, tx pgx.Tx, in NewAssessment) (NewAssessment, 
 	return in, nil
 }
 
-// attachParts adds each piece of work's questions, and its past paper where it is one.
-func (s *PostgresStore) attachParts(ctx context.Context, list []Assessment, withAnswers bool) error {
+// shutUntilStarted is what timed work says for itself before its learner starts it.
+const shutUntilStarted = "This assignment is timed. It opens when the learner presses Start."
+
+// attachParts adds each piece of work's questions, its past paper where it is one, and what its teacher chose for it.
+// learners are who it is read for; staff read the answers too.
+func (s *PostgresStore) attachParts(ctx context.Context, list []Assessment, learners []int64, withAnswers bool) error {
 	if err := s.attachQuestions(ctx, list, withAnswers); err != nil || len(list) == 0 {
 		return err
 	}
@@ -242,6 +249,45 @@ func (s *PostgresStore) attachParts(ctx context.Context, list []Assessment, with
 	}
 	for i := range list {
 		list[i].Paper = papers[list[i].ID]
+	}
+	return s.attachChoices(ctx, list, ids, learners, withAnswers)
+}
+
+// keepChoices keeps what stands apart from the builder config, which learners are sent with the work.
+func keepChoices(ctx context.Context, tx pgx.Tx, id int64, in NewAssessment) error {
+	if _, err := tx.Exec(ctx, `UPDATE assessments_assessment SET model_answer = $2, time_limit_minutes = $3, originality_check = $4, peer_review = $5 WHERE id = $1`, id, in.ModelAnswer, in.TimeLimit, in.OriginalityCheck, in.PeerReview); err != nil {
+		return fmt.Errorf("keep the choices for the work: %w", err)
+	}
+	return nil
+}
+
+// attachChoices adds each piece of work's time limit, and for staff its model answer and whether wording is compared. Timed work none of the learners
+// has opened yet loses everything that says what the task is.
+func (s *PostgresStore) attachChoices(ctx context.Context, list []Assessment, ids, learners []int64, withAnswers bool) error {
+	rows, err := s.pool.Query(ctx, `SELECT id, time_limit_minutes, CASE WHEN $2 THEN model_answer ELSE '' END, $2 AND originality_check, peer_review, NOT $2 AND work_unopened(id, $3)
+		FROM assessments_assessment WHERE id = ANY($1)`, ids, withAnswers, some(learners))
+	if err != nil {
+		return fmt.Errorf("the choices for the work: %w", err)
+	}
+	type choices struct {
+		limit  *int
+		answer string
+		check  bool
+		review bool
+		shut   bool
+	}
+	of := make(map[int64]choices, len(list))
+	var id int64
+	var c choices
+	if _, err := pgx.ForEachRow(rows, []any{&id, &c.limit, &c.answer, &c.check, &c.review, &c.shut}, func() error { of[id] = c; return nil }); err != nil {
+		return fmt.Errorf("read the choices for the work: %w", err)
+	}
+	for i := range list {
+		c := of[list[i].ID]
+		list[i].TimeLimitMinutes, list[i].ModelAnswer, list[i].OriginalityCheck, list[i].PeerReview = c.limit, c.answer, c.check, c.review
+		if c.shut {
+			list[i].Instructions, list[i].BuilderConfig, list[i].Questions = shutUntilStarted, nil, []Question{}
+		}
 	}
 	return nil
 }

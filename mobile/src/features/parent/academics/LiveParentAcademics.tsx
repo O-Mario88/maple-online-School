@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
 
 import { Button, ErrorText, Loading, useShell } from '@/components/ui';
 import { useCurrentChild } from '@/features/portal/PortalFrame';
 import { CANVAS } from '@/features/portal/tokens';
+import { ChildPromotionCard } from '@/features/promotion/ChildPromotionCard';
 import { API_URL } from '@/lib/api/client';
 import { toast } from '@/lib/toast';
 
@@ -54,7 +55,12 @@ export function LiveParentAcademics() {
     },
     onOpenHomework: (item) => setOpened({ kind: 'homework', item }),
     onOpenGrade: (item) => setOpened({ kind: 'grade', item }),
-    help: child?.student_user_id ? <HelpCard key={child.student_user_id} child={{ learnerId: child.student_user_id, name: child.name }} /> : undefined,
+    help: child?.student_user_id ? (
+      <Fragment key={child.student_user_id}>
+        <HelpCard child={{ learnerId: child.student_user_id, name: child.name }} />
+        <ChildPromotionCard child={{ learnerId: child.student_user_id, name: child.name }} />
+      </Fragment>
+    ) : undefined,
     skillTree: child?.student_user_id ? { learnerId: child.student_user_id, name: child.name } : undefined,
   };
 

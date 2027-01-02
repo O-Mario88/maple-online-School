@@ -26,7 +26,7 @@ export const ONBOARDING_STEPS = [
   { title: 'Curriculum Template', short: 'Curriculum Template', body: 'Choose and configure your national curriculum.' },
   { title: 'Import Students & Teachers', short: 'Import Students & Teachers', body: 'Use our smart CSV import to add your school roster.' },
   { title: 'Activate Subscription', short: 'Activate Subscription', body: 'Start your plan or claim existing teacher class spaces.' },
-  { title: 'Learners’ Plans', short: 'Learners’ Plans', body: 'Each learner has their own plan, paid by their parent from their phone.' },
+  { title: 'Learners’ Plans', short: 'Learners’ Plans', body: 'Each learner has their own plan, paid by mobile money from any phone.' },
 ] as const;
 
 export const IMPORT_TABS = ['Students', 'Teachers', 'Classes (Optional)'] as const;

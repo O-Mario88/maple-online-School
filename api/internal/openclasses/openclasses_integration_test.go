@@ -305,7 +305,7 @@ func TestPaidLearnersJoiningALiveClassAreRecordedForTheTeacherPool(t *testing.T)
 	var weights map[int64]int64
 	if err := pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
 		var err error
-		weights, err = ledger.LiveWeights(ctx, tx, time.Now())
+		weights, err = ledger.LiveWeights(ctx, tx, testkit.UgandaNow())
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -316,7 +316,7 @@ func TestPaidLearnersJoiningALiveClassAreRecordedForTheTeacherPool(t *testing.T)
 	var last map[int64]int64
 	_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
 		var err error
-		last, err = ledger.LiveWeights(ctx, tx, time.Now().AddDate(0, 0, -time.Now().Day()))
+		last, err = ledger.LiveWeights(ctx, tx, testkit.UgandaNow().AddDate(0, 0, -testkit.UgandaNow().Day()))
 		return err
 	})
 	if last[host] != 0 {

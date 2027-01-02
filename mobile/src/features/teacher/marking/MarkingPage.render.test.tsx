@@ -122,7 +122,7 @@ describe('the marking workspace', () => {
 
   it('says why a mark on a line was refused, on the page', async () => {
     await drawRefusing('That line is not in the learner’s working.');
-    await press('60,000 ÷ 390,000 × 100 = 15.38%. Press to highlight it');
+    await press('60,000 ÷ 390,000 × 100 = 15.38%. Highlighted. 1 comment. Press to take the highlight off');
 
     expect(await screen.findByText('That line is not in the learner’s working.')).toBeTruthy();
   });

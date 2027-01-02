@@ -97,9 +97,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Users & Growth's pages draw a navy bar of their own over a navy tab bar.
   const navyBars = !wide && !locked && !forbidden && USERS_GROWTH_PATHS.includes(path);
   const phoneTop = !wide && !fullScreen && !navyBars;
-  // The phone host console has a dark header: white status bar icons there, the theme's (over the white
-  // top bar) everywhere else. Set here from the route so leaving the console always puts them back.
-  const darkHeader = navyBars || (!locked && !wide && design && hostConsole);
   // The top bar owns the notch, so the page under it lays out with no top inset of its own.
   const insets = useSafeAreaInsets();
   const pageInsets = useMemo(() => ({ ...insets, top: 0 }), [insets]);
@@ -147,7 +144,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <ShellContext.Provider value={shell}>
       <FrameRuleContext.Provider value={frameRule}>
-        <StatusBar style={darkHeader ? 'light' : 'dark'} />
+        <StatusBar style={navyBars ? 'light' : 'dark'} />
         {learnerChrome ? <LearnerHeader mode={mode} portal={portal} /> : null}
         {phoneTop ? <SignedInPhoneTop /> : null}
         <View style={[styles.frame, wide && !ownFrame && styles.frameWide]}>

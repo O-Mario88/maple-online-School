@@ -1,8 +1,11 @@
 import { type ComponentRef, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import type { IconName } from '@/lib/icons';
+import { MENU_GAP, menuTop } from '@/lib/menu-place';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { BLUE, BODY, INK, LINE, RED } from './TeacherParts';
 import { Maple } from '@/constants/maple';
@@ -84,11 +87,15 @@ export interface MenuItem {
  */
 export function PopMenu({ items, label, icon = 'more', children, width = 190 }: { items: readonly MenuItem[]; label: string; icon?: IconName; children?: React.ReactNode; width?: number }) {
   const anchor = useRef<ComponentRef<typeof View>>(null);
+  const screen = useWindowDimensions();
   const [at, setAt] = useState<{ top: number; left: number } | null>(null);
   const close = () => setAt(null);
   const toggle = () => {
     if (at) return close();
-    anchor.current?.measureInWindow((x, y, w, h) => setAt({ top: y + h + MENU_GAP, left: Math.max(MENU_GAP, x + w - width) }));
+    anchor.current?.measureInWindow((x, y, w, h) => {
+      const height = Math.min(MENU_MAX_HEIGHT, items.length * MENU_ROW_HEIGHT + MENU_PADDING);
+      setAt({ top: menuTop({ y, h }, height, screen.height), left: Math.max(MENU_GAP, x + w - width) });
+    });
   };
   return (
     <View ref={anchor} collapsable={false}>
@@ -98,7 +105,7 @@ export function PopMenu({ items, label, icon = 'more', children, width = 190 }: 
       <Modal visible={at !== null} transparent animationType="none" onRequestClose={close}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close the menu" />
         {at ? (
-          <ScrollView automaticallyAdjustKeyboardInsets style={[styles.menu, { top: at.top, left: at.left, width }]} accessibilityRole="menu">
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={[styles.menu, { top: at.top, left: at.left, width }]} accessibilityRole="menu">
             {items.map((m) => (
               <Pressable
                 key={m.label}
@@ -122,9 +129,11 @@ export function PopMenu({ items, label, icon = 'more', children, width = 190 }: 
   );
 }
 
-const MENU_GAP = 4;
 /** A long list scrolls inside the menu. */
 const MENU_MAX_HEIGHT = 340;
+/** One action's row, and the menu's own padding and lines: enough to tell whether it fits before it is drawn. */
+const MENU_ROW_HEIGHT = 34;
+const MENU_PADDING = 10;
 
 const styles = StyleSheet.create({
   field: { gap: 4 },

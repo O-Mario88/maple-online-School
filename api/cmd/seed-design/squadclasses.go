@@ -30,6 +30,8 @@ type sampleSquad struct {
 	Subject   string   `json:"subject"`
 	Moderator string   `json:"moderator"`
 	Members   []string `json:"members"`
+	// FromClass is the live class the squad was made from, if it was.
+	FromClass *squadCameFrom `json:"from_class"`
 }
 
 // discoveredSquad is one row of the page's list of the squads of the learner's classes.
@@ -212,6 +214,9 @@ func (s *seeder) squadClass(learner int64, q sampleSquad) error {
 			 WHERE m.squad_id = $1 AND NOT EXISTS (SELECT 1 FROM classes_classenrollment e
 			                                       WHERE e.enrolled_class_id = $2 AND e.student_id = m.user_id)`, squad, found[0].id); err != nil {
 			return fmt.Errorf("the places of %s's members in their class: %w", q.Name, err)
+		}
+		if q.FromClass != nil {
+			return s.squadFromClass(tx, squad, found[0].id, *q.FromClass)
 		}
 		return nil
 	})

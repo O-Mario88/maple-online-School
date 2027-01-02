@@ -7,17 +7,22 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
+import { KeyboardRoom } from '@/components/shell/KeyboardRoom';
+import { NotReached } from '@/components/shell/ScreenBoundary';
+import { SignedInSite } from '@/components/shell/SignedInSite';
 import { SkipLink } from '@/components/shell/SkipLink';
 import { ToastHost } from '@/components/ui/ToastHost';
 import { mapleNavTheme } from '@/lib/appearance';
 import { useReportActivity } from '@/lib/activity';
-import { mapleQueryClient } from '@/lib/api/query-client';
+import { mapleQueryClient, readAgainOnReturn } from '@/lib/api/query-client';
 import { linkOpened, pageOnScreen, takeAfterSignIn } from '@/lib/auth/after-sign-in';
+import { useLinksWhileSignedOut } from '@/lib/auth/links-while-signed-out';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
 import { INTER_FAMILY } from '@/lib/fonts/inter';
+import { InFrontScreen } from '@/lib/media/in-front';
 import { useReportPresence } from '@/lib/presence';
 import { pageTitle } from '@/lib/page-title';
-import { drawsWhileRestoring, goesHomeOnSignIn, opensSignIn, sessionOf, signedOutLanding } from '@/lib/landing';
+import { drawsWhileRestoring, goesHomeOnSignIn, opensSignIn, saysNotReached, sessionOf, signedOutLanding } from '@/lib/landing';
 import { DESIGN_DATA, DESIGN_FROM_DATABASE, mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 
@@ -36,6 +41,7 @@ const NAV_THEME = mapleNavTheme(DefaultTheme);
 
 export default function RootLayout() {
   const [queryClient] = useState(mapleQueryClient);
+  useEffect(() => (Platform.OS === 'web' ? undefined : readAgainOnReturn()), []);
   // Inter is every page's font. On iOS and Android it loads from the app in moments, so the splash
   // screen waits for it. On the web the page draws at once in the system font and swaps to Inter
   // when it arrives: waiting meant a blank page while 1.7 MB of font downloaded (18 s on a slow phone).
@@ -53,8 +59,10 @@ export default function RootLayout() {
             <link rel="manifest" href="/manifest.json" />
             <meta name="theme-color" content={Maple.blue} />
           </Head>
-          <RootNavigator />
-          <ToastHost />
+          <KeyboardRoom>
+            <RootNavigator />
+            <ToastHost />
+          </KeyboardRoom>
         </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>
@@ -70,7 +78,7 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { status, guest, demo } = useAuth();
+  const { status, unreached, guest, demo } = useAuth();
   // A teacher's page says Online now only while they have Maple open (lib/presence.ts); design builds report nothing.
   useReportPresence(mockData() == null);
   const current = sessionOf(status, demo);
@@ -94,14 +102,15 @@ function RootNavigator() {
     if (opened.current && status === 'signedOut' && !guest) linkOpened(opened.current);
     opened.current = null;
   }, [status, guest]);
+  useLinksWhileSignedOut(status === 'signedOut' && !guest);
 
   useEffect(() => {
-    if (status !== 'restoring') {
+    if (status !== 'restoring' || unreached) {
       SplashScreen.hideAsync();
     }
     if (goesHomeOnSignIn(previous.current, current)) goHome.current = true;
     previous.current = current;
-  }, [status, current]);
+  }, [status, unreached, current]);
 
   useEffect(() => {
     if (!goHome.current || status !== 'signedIn' || path === '/sign-in' || path === '/sign-up') return;
@@ -115,9 +124,8 @@ function RootNavigator() {
 
   // The splash screen stays up while the saved session is checked. Pages anyone can open draw at once,
   // so the web server sends them with their content; signed-in pages wait for the session.
-  if (status === 'restoring' && !drawsWhileRestoring(path)) {
-    return null;
-  }
+  if (unreached && saysNotReached(path)) return <NotReached onRetry={unreached.tryAgain} />;
+  if (status === 'restoring' && !drawsWhileRestoring(path)) return null;
 
   const signedIn = status === 'signedIn';
   return (
@@ -127,7 +135,13 @@ function RootNavigator() {
         <title>{pageTitle(path, null)}</title>
       </Head>
       <SkipLink />
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack
+        screenOptions={{ headerShown: false }}
+        screenLayout={({ children, route }) => (
+          <InFrontScreen>
+            <SignedInSite page={route.name}>{children}</SignedInSite>
+          </InFrontScreen>
+        )}>
         {/* Visitors browsing free get the app's pages too; each one shows them only what is free. */}
         <Stack.Protected guard={signedIn || guest}>
           <Stack.Screen name="(app)" />

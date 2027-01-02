@@ -131,7 +131,7 @@ export function TeachLive() {
   const nothing = !pending && !error && !bookings.isPending && tutoring.requests.length + tutoring.sessions.length + g.live.length + g.upcoming.length + planned.length + replays.length === 0;
 
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets style={styles.bg} contentContainerStyle={[styles.page, wide && styles.pageWide]} role="main" nativeID={MAIN_ID}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={styles.bg} contentContainerStyle={[styles.page, wide && styles.pageWide]} role="main" nativeID={MAIN_ID}>
       <View style={styles.hero}>
         <Text style={[styles.h1, titleType]} {...PAGE_TITLE}>
           Teach live

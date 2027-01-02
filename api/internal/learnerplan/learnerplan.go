@@ -188,8 +188,9 @@ func learner(w http.ResponseWriter, r *http.Request) (identity.User, bool) {
 	return user, true
 }
 
-// offerTo is what Maple offers the learner's plan, their own exam's date included, with the class that decides it.
-func (h *Handler) offerTo(ctx context.Context, userID int64) (Template, place, error) {
+// offerTo is what Maple offers the learner's plan, their own exam's date and what they chose before included, with the
+// class that decides it. own is their saved plan, nil when there is none.
+func (h *Handler) offerTo(ctx context.Context, userID int64, own *Mine) (Template, place, error) {
 	t, err := h.template(ctx)
 	if err != nil {
 		return Template{}, place{}, err
@@ -198,7 +199,11 @@ func (h *Handler) offerTo(ctx context.Context, userID int64) (Template, place, e
 	if err != nil {
 		return Template{}, place{}, err
 	}
-	return p.offer(t, time.Now()), p, nil
+	t = p.offer(t, schoolday.Now())
+	if own != nil {
+		t = t.keeping(*own)
+	}
+	return t, p, nil
 }
 
 func (h *Handler) template(ctx context.Context) (Template, error) {
@@ -217,27 +222,27 @@ func (h *Handler) template(ctx context.Context) (Template, error) {
 	return t, nil
 }
 
-// stored is the learner's plan, the day it started and the progress it brought forward; ok is false when
+// stored is the learner's plan, the day it started and the progress it brought forward; own is their choices, nil when
 // they haven't saved one.
-func (h *Handler) stored(ctx context.Context, userID int64) (saved, bool, error) {
+func (h *Handler) stored(ctx context.Context, userID int64) (s saved, own *Mine, err error) {
 	var state, before []byte
 	var out saved
-	err := h.pool.QueryRow(ctx, `SELECT state, started_on, subjects_before FROM learner_plans WHERE account_id = $1`, userID).
+	err = h.pool.QueryRow(ctx, `SELECT state, started_on, subjects_before FROM learner_plans WHERE account_id = $1`, userID).
 		Scan(&state, &out.started, &before)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return saved{}, false, nil
+		return saved{}, nil, nil
 	}
 	if err != nil {
-		return saved{}, false, fmt.Errorf("read the learner's plan: %w", err)
+		return saved{}, nil, fmt.Errorf("read the learner's plan: %w", err)
 	}
 	if err := json.Unmarshal(state, &out.mine); err != nil {
-		return saved{}, false, fmt.Errorf("read the learner's plan: %w", err)
+		return saved{}, nil, fmt.Errorf("read the learner's plan: %w", err)
 	}
 	if err := json.Unmarshal(before, &out.before); err != nil {
-		return saved{}, false, fmt.Errorf("read the progress brought forward: %w", err)
+		return saved{}, nil, fmt.Errorf("read the progress brought forward: %w", err)
 	}
 	out.mine = tidy(out.mine)
-	return out, true, nil
+	return out, &out.mine, nil
 }
 
 func failed(w http.ResponseWriter, err error) {
@@ -256,12 +261,12 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	t, class, err := h.offerTo(r.Context(), user.ID)
+	s, own, err := h.stored(r.Context(), user.ID)
 	if err != nil {
 		failed(w, err)
 		return
 	}
-	s, ok, err := h.stored(r.Context(), user.ID)
+	t, class, err := h.offerTo(r.Context(), user.ID, own)
 	if err != nil {
 		failed(w, err)
 		return
@@ -271,8 +276,8 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		failed(w, err)
 		return
 	}
-	out := Plan{Plan: served(t), Mine: class.fresh(t, time.Now()), Week: 1}
-	if ok {
+	out := Plan{Plan: served(t), Mine: class.fresh(t, schoolday.Now()), Week: 1}
+	if own != nil {
 		out.Mine, out.Week = s.mine, weekOf(s.started, time.Now(), s.mine.Weeks)
 	}
 	work, err := learnerwork.Everything(r.Context(), h.pool, user.ID)
@@ -294,7 +299,12 @@ func (h *Handler) put(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send your plan's goal, target, length, style, focus, milestones, sessions and subjects.")
 		return
 	}
-	t, _, err := h.offerTo(r.Context(), user.ID)
+	_, own, err := h.stored(r.Context(), user.ID)
+	if err != nil {
+		failed(w, err)
+		return
+	}
+	t, _, err := h.offerTo(r.Context(), user.ID, own)
 	if err != nil {
 		failed(w, err)
 		return

@@ -1,8 +1,9 @@
 import type { Picture } from '@/components/picture';
 import type { ReactNode } from 'react';
-import { Pressable, type StyleProp, StyleSheet, Switch, Text, type TextStyle, View, type ViewStyle } from 'react-native';
+import { type LayoutChangeEvent, Pressable, type StyleProp, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Switch } from '@/components/ui/switch';
 import type { IconName } from '@/lib/icons';
 
 import { FacePhoto } from './FacePhoto';
@@ -167,7 +168,7 @@ const WAVE = [5, 9, 7, 13, 17, 11, 19, 14, 8, 16, 21, 12, 18, 10, 15, 20, 13, 9,
 
 /** A voice-note waveform; bars up to `played` (0–1) are blue, the rest pale. */
 export function Wave({ played = 1, bars = 28, height = 22, color = BLUE }: { played?: number; bars?: number; height?: number; color?: string }) {
-  const list = WAVE.slice(0, bars);
+  const list = Array.from({ length: bars }, (_, i) => WAVE[i % WAVE.length]);
   return (
     <View style={[styles.wave, { height }]}>
       {list.map((h, i) => (
@@ -200,6 +201,7 @@ export function UnderTabs({
   stretch = false,
   spread = false,
   iconTop = false,
+  placed,
   style,
 }: {
   items: readonly string[];
@@ -212,6 +214,8 @@ export function UnderTabs({
   spread?: boolean;
   /** Icons above the labels (the phone Settings reference). */
   iconTop?: boolean;
+  /** Where each tab stands, for a row that scrolls to its open one (useOpenTabInView). */
+  placed?: (tab: string) => (e: LayoutChangeEvent) => void;
   style?: StyleProp<ViewStyle>;
 }) {
   return (
@@ -223,6 +227,7 @@ export function UnderTabs({
             key={t}
             style={[styles.tab, stretch && styles.tabStretch, spread && styles.tabSpread]}
             onPress={() => onChange(t)}
+            onLayout={placed?.(t)}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={t}>
@@ -264,7 +269,7 @@ export function GradeChip({ grade, size = 40 }: { grade: string; size?: number }
 export function CountBadge({ count, size = 20, style }: { count: number; size?: number; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.count, { minWidth: size, height: size, borderRadius: size / 2 }, style]}>
-      <Text style={[styles.countText, { fontSize: size * 0.6 }]}>{count}</Text>
+      <Text style={[styles.countText, { fontSize: size * 0.6 }]} allowFontScaling={false}>{count}</Text>
     </View>
   );
 }

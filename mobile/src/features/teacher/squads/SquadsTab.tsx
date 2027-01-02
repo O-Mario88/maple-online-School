@@ -7,6 +7,7 @@ import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { ui } from '@/features/learner/activity/page-style';
 import { FaceStack, PageButton, PageCard } from '@/features/learner/activity/parts';
 
+import { FromClassCard } from './FromClass';
 import { CASE_LABEL, type ChatFilter, type ModerationCase, type Squad, setupSummary, squadNameOf, squadOf, toSetUp, waiting } from './squads-page';
 import { CaseTile, ChatDot, Count, FilterButton, FilterChoices, ListRow, MarkOf, StepMark, useFold } from './squads-parts';
 import type { SquadsPageState } from './useSquadsPage';
@@ -153,6 +154,7 @@ const REVIEWS = 3;
 export function SquadsMain({ s, phone }: { s: SquadsPageState; phone: boolean }) {
   return (
     <>
+      <FromClassCard s={s} />
       <ClassSquads s={s} phone={phone} />
       <Upcoming s={s} />
     </>

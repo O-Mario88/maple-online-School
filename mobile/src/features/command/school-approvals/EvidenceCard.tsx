@@ -1,11 +1,12 @@
 /** School approvals' evidence (mockup 19): one file at a time to look at closely, and all of them on a full screen. */
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
-import { Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
 import { Button, ErrorText, Loading, Tap } from '@/components/ui';
+import { Modal } from '@/components/ui/Modal';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 import { PdfPages } from '@/features/learner/reader/PdfPages';
@@ -68,7 +69,7 @@ function Page({ e, zoom, live }: { e: Evidence; zoom: number; live?: EvidenceLiv
   return (
     <View style={s.fill} onLayout={({ nativeEvent: { layout } }) => setRoom({ width: layout.width, height: layout.height })}>
       <ScrollView horizontal nestedScrollEnabled>
-        <ScrollView automaticallyAdjustKeyboardInsets nestedScrollEnabled>
+        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" nestedScrollEnabled>
           <Image source={source} accessibilityLabel={e.name} contentFit="contain" style={{ width: room.width * zoom, height: room.height * zoom }} />
         </ScrollView>
       </ScrollView>
@@ -184,7 +185,7 @@ export function EvidenceCard({ list, live, phone }: { list: readonly Evidence[];
               </View>
               <View style={[s.split, phone && s.splitPhone]}>
                 <Viewer list={list} at={at} onAt={setAt} live={live} />
-                <ScrollView automaticallyAdjustKeyboardInsets style={phone ? s.filesPhone : s.files} contentContainerStyle={s.filesIn}>
+                <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={phone ? s.filesPhone : s.files} contentContainerStyle={s.filesIn}>
                   {list.map((e, i) => (
                     <FileRow key={e.key} e={e} on={i === at} onPress={() => setAt(i)} />
                   ))}

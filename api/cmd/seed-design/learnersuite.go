@@ -218,14 +218,14 @@ func seedLearnerSuite(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 				continue
 			}
 			if _, err := pool.Exec(ctx, `
-				INSERT INTO maple_shorts (slug, teacher_name, title, subject, duration_seconds, likes_count, status)
-				VALUES ($1, $2, $3, $4, $5, $6, 'published')
+				INSERT INTO maple_shorts (slug, teacher_name, title, subject, duration_seconds, likes_count, board, status)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, 'published')
 				ON CONFLICT (slug) DO UPDATE SET
 					teacher_name = EXCLUDED.teacher_name, title = EXCLUDED.title,
 					subject = EXCLUDED.subject, duration_seconds = EXCLUDED.duration_seconds,
-					likes_count = EXCLUDED.likes_count, status = 'published'`,
+					likes_count = EXCLUDED.likes_count, board = EXCLUDED.board, status = 'published'`,
 				slug, asString(m["teacher"]), asString(m["title"]), asString(m["subject"]),
-				asInt(m["seconds"]), asInt(m["likes"])); err != nil {
+				asInt(m["seconds"]), asInt(m["likes"]), asString(m["board"])); err != nil {
 				return 0, 0, fmt.Errorf("seed learner short %s: %w", slug, err)
 			}
 			recordsSeeded++

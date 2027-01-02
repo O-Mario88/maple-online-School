@@ -160,7 +160,7 @@ function assessesNothing(f: ActivityForm, scale: Scale): string[] {
   const criteria = written(f);
   if (criteria.length === 0) return ['Add at least one rubric criterion.'];
   if ((f.kind === 'integration' && scale.byConstructs) || criteria.some((c) => c.outcome !== null)) return [];
-  return [f.outcomes.length === 0 ? 'Choose the learning outcome this work assesses.' : `Say which learning outcome “${criteria[0].name.trim()}” assesses.`];
+  return [f.outcomes.length === 0 ? 'Choose the learning outcome this work assesses.' : `At least one criterion must say which learning outcome it assesses, for example “${criteria[0].name.trim()}”.`];
 }
 
 /** An Advanced Secondary Activity of Integration's bases and construct, or a Lower Secondary one's grid. */

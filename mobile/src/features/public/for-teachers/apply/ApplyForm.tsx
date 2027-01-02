@@ -91,30 +91,25 @@ function useUploads(setNote: (n: Note) => void, editable: boolean): Uploads {
   const failed = (r: { status: string; error?: Error }) => {
     if (r.status === 'failed' && r.error) setNote({ tone: 'error', text: r.error.message });
   };
-  const choose = pickUpload;
   if (!editable) return { busy: null, remove: () => undefined };
   return {
     busy,
-    pick: choose
-      ? async (kind: DocumentKind) => {
-          const file = await choose(DOCUMENT_TYPES);
-          if (!file) return;
-          setNote(null);
-          setBusy(kind);
-          failed(await upload.submit({ kind, file }));
-          setBusy(null);
-        }
-      : undefined,
-    pickPhoto: choose
-      ? async () => {
-          const file = await choose(PHOTO_TYPES);
-          if (!file) return;
-          setNote(null);
-          setBusy('photo');
-          failed(await photo.submit(file));
-          setBusy(null);
-        }
-      : undefined,
+    pick: async (kind: DocumentKind) => {
+      const file = await pickUpload(DOCUMENT_TYPES);
+      if (!file) return;
+      setNote(null);
+      setBusy(kind);
+      failed(await upload.submit({ kind, file }));
+      setBusy(null);
+    },
+    pickPhoto: async () => {
+      const file = await pickUpload(PHOTO_TYPES);
+      if (!file) return;
+      setNote(null);
+      setBusy('photo');
+      failed(await photo.submit(file));
+      setBusy(null);
+    },
     remove: async (id: string) => {
       setNote(null);
       failed(await remove.submit(id));

@@ -2,9 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePageName } from '@/lib/auth/after-sign-in';
 import { pageContentWidth } from '@/lib/layout';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Modal } from '@/components/ui/Modal';
 import { Icon } from '@/components/icon';
 import { Button, EmptyState, ErrorText, Loading, Screen, useContentWidth, useShell, usePageTitle } from '@/components/ui';
 import { UpgradeNote } from '@/features/access/UpgradeNote';
@@ -88,7 +89,7 @@ function WalkthroughSheet({ exam, s, open, onClose }: { exam: Exam; s: ExamState
         <View style={styles.sheet}>
           {filmed && exam.video ? <WalkthroughPlayer key={s.q.n} q={filmed} frame={exam.video} onClose={onClose} /> : null}
           {/* A pop-up's own scroll, not a page's: no site footer inside it. */}
-          <ScrollView automaticallyAdjustKeyboardInsets style={styles.sheetBody} contentContainerStyle={styles.sheetBodyIn}>
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={styles.sheetBody} contentContainerStyle={styles.sheetBodyIn}>
             <Text style={styles.sheetTeacher}>{exam.teacher ? `${exam.teacher} • Question ${s.q.n}` : `Question ${s.q.n}`}</Text>
             <SolutionTabs s={s} phone />
             <Pressable style={styles.sheetBack} onPress={onClose} accessibilityRole="button">
@@ -466,28 +467,41 @@ function useKeepAttempt(s: ExamState, keep?: Keep): boolean {
   return failed;
 }
 
-/** Keeps the flags as they are put, once there is a sitting to keep them with; one that fails goes with the next, or on leaving. */
-function useKeepFlags(s: ExamState, keepPlace?: (place: SittingPlace) => Promise<void>) {
+/** How long a question stays open before it is kept as the place, so skipping along the numbers sends one request. */
+const PLACE_KEPT_AFTER_MS = 1000;
+
+/**
+ * Keeps the flags as they are put and the question they moved to, once there is a sitting to keep them with, so
+ * closing the app or the tab outright loses neither. One that fails goes with the next, or on leaving.
+ */
+function useKeepSittingAt(s: ExamState, keepPlace?: (place: SittingPlace) => Promise<void>) {
   const { flagged, current } = s.sheet;
-  const kept = useRef(flagged);
+  const kept = useRef({ flagged, current });
   const begun = !s.done && (s.mock || s.marks.answered > 0);
   const where = useRef<SittingPlace>({});
   useEffect(() => {
     where.current = { current, flagged, ...(s.mock ? {} : { seconds_left: s.left }) };
   });
   useEffect(() => {
-    if (!keepPlace || !begun || kept.current === flagged) return;
-    kept.current = flagged;
-    keepPlace(where.current).catch((error: unknown) => {
-      if (__DEV__) console.warn('Could not keep the flags', error);
-    });
-  }, [flagged, begun, keepPlace]);
+    if (!keepPlace || !begun) return;
+    const flagsChanged = kept.current.flagged !== flagged;
+    if (!flagsChanged && kept.current.current === current) return;
+    const send = () => {
+      kept.current = { flagged, current };
+      keepPlace(where.current).catch((error: unknown) => {
+        if (__DEV__) console.warn('Could not keep the place in the paper', error);
+      });
+    };
+    if (flagsChanged) return send();
+    const soon = setTimeout(send, PLACE_KEPT_AFTER_MS);
+    return () => clearTimeout(soon);
+  }, [flagged, current, begun, keepPlace]);
 }
 
 function ExamView({ exam, keep, keepPlace, markAnswer, copy }: { exam: Exam; keep?: Keep; keepPlace?: (place: SittingPlace) => Promise<void>; markAnswer?: MarkAnswer; copy?: DeviceCopy<KeptAnswers> }) {
   const s = useExam(exam, markAnswer, copy);
   const keepFailed = useKeepAttempt(s, keep);
-  useKeepFlags(s, keepPlace);
+  useKeepSittingAt(s, keepPlace);
   const [sheet, setSheet] = useState(false);
   const { wide } = useShell();
   const width = useContentWidth();

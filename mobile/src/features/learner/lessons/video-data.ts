@@ -4,6 +4,7 @@
  * its figures, what its chalkboard writes, the learner's saved lists and each subject's topic quiz.
  */
 import type { components } from '@/lib/api/schema';
+import { schoolDay } from '@/lib/format/dates';
 
 import type { VideoHub, VideoLessonItem } from './videoLessons';
 
@@ -21,8 +22,6 @@ function subjectsByNewest(lessons: readonly VideoLessonItem[]): string[] {
   return unique(newest.map((l) => l.subject));
 }
 
-const day = (iso: string) => iso.slice(0, 10);
-
 function lessonFromApi(l: ApiLesson): VideoLessonItem {
   return {
     id: String(l.id),
@@ -33,8 +32,8 @@ function lessonFromApi(l: ApiLesson): VideoLessonItem {
     topic: l.topic || MORE_LESSONS,
     seconds: l.seconds,
     watched: l.done ? l.seconds : Math.min(l.watched, l.seconds),
-    added: day(l.added),
-    ...(l.last_watched ? { lastWatched: day(l.last_watched) } : {}),
+    added: schoolDay(l.added),
+    ...(l.last_watched ? { lastWatched: schoolDay(l.last_watched) } : {}),
     mine: true,
     // What the recording writes on the chalkboard, else the lesson's topic, else its subject.
     board: l.board || l.topic || l.subject,

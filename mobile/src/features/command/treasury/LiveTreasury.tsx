@@ -190,6 +190,12 @@ export function LiveTreasury() {
     }
   };
 
+  const actions = (
+    <View style={styles.headActions}>
+      <Button label="Refresh Controls" icon="sync" variant="secondary" onPress={() => void q.refetch()} />
+      <Button label="Record Settlement" icon="plus" onPress={() => setTab('Record Settlement')} />
+    </View>
+  );
   const body = q.isLoading ? (
     <Loading label="Loading treasury controls" />
   ) : q.isError || !data ? (
@@ -199,16 +205,16 @@ export function LiveTreasury() {
     </View>
   ) : (
     <View style={styles.content}>
-      <FinHead
-        title="Treasury & Clearing Controls"
-        subtitle="Segregated wallet reconciliation, clearing rail settlements, and daily sweep journals."
-        right={
-          <View style={styles.headActions}>
-            <Button label="Refresh Controls" icon="sync" variant="secondary" onPress={() => void q.refetch()} />
-            <Button label="Record Settlement" icon="plus" onPress={() => setTab('Record Settlement')} />
-          </View>
-        }
-      />
+      {/* A phone's frame has already drawn the page's heading. */}
+      {wide ? (
+        <FinHead
+          title="Treasury & Clearing Controls"
+          subtitle="Segregated wallet reconciliation, clearing rail settlements, and daily sweep journals."
+          right={actions}
+        />
+      ) : (
+        actions
+      )}
 
       <FinStats items={kpis} phone={!wide} title="Treasury Snapshot" />
 

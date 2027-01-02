@@ -1,0 +1,116 @@
+id,platform,status,seen
+ADJ08,android,PASS,"a changed mark, assessed work, a squad session, returned work and new work each open their own page; the head teacher's scheme notice too"
+AE03,iphone,PASS,"photos and files chosen, listed, opened and removed"
+AE05,iphone,PASS,"six pages kept, the seventh refused"
+AE06,iphone,PASS,camera refused: it says so and offers Photos and Files
+AE07,iphone,PASS,"recorded with a pause, played back, handed in"
+AL01,android,PASS,"Due soon, Offline drafts, Submitted and Marked each list their own work"
+AL05,android,PASS,another class's assignment and its feedback are refused in plain words
+AL07,android,PASS,the activity opened with its own state
+AL07,iphone,PASS,the activity opened with its own state
+AUTH06,android,PASS,an unknown email is refused with a plain sentence
+AUTH11,android,PASS,after a fix: signing in opens the page the link named
+AUTH11,iphone,PASS,after a fix: signing in opens the page the link named
+AUTH12,android,PASS,"Back leaves Maple, and a teacher's page asks for sign-in"
+FB09,android,PASS,another class's assignment and its feedback are refused in plain words
+J04a,android,PASS,"an exercise with one wrong answer: 2 of 3, as worked out by hand, and the right answer explained"
+J06b,iphone,PASS,"work returned, changed and handed in again; marked 15 of 20"
+J06c,android,PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
+J06c,iphone,PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
+J06d,android,PASS,the parent was told and read the mark
+J06d,iphone,PASS,the parent was told and read the mark
+LIB05,android,PASS,"a search with no match says so, and clearing it brings the books back"
+LIB10,android,PASS,forwards to the library
+PJ01,android,PASS,"a project for a group of two: an unnamed group and a third member are refused, each with its reason; the pair saw the project at once"
+PJ02,android,PASS,milestones handed in
+PJ02,iphone,PASS,milestones handed in
+PJ03,android,PASS,"two learners saved the same step at once; both of their words were kept and the second was told. The message stood under the wrong step, fixed"
+PJ04,android,PASS,"the final report handed in, then the learner answered the defence and their own part"
+PJ05,android,PASS,"a step sent back with a note and one accepted; the report returned, handed in again and assessed; no level chosen is refused by name; the team left the queue"
+PJ06,android,PASS,a supervised practical done by a learner; marking it is refused until the teacher says how they saw it
+PJ07,android,PASS,"the board counts 2 in progress, 1 upcoming and lists them"
+PJ07,iphone,PASS,the board lists the projects and opens each at its top
+PJ08,android,PASS,"23 pieces of work: 4 activities, 2 projects, 3 exercises, 14 assignments"
+PLN-told,android,PASS,the head teacher opened the waiting scheme from the notice and approved it; the teacher was told
+PP01,android,PASS,board and filters narrow the list of papers
+PP03,android,PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
+PP03,iphone,PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
+PP04,android,PASS,"flagged question 1, answered and checked it, then moved on and back"
+PP06,android,PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
+PP06,iphone,PASS,"a timed paper: warned of the blank one, handed in, scored, solution offered"
+PR01,android,PASS,after a fix: the study figures match the records
+PR02,iphone,PASS,the learning plan changed and kept
+PR09,android,PASS,the passport shows the verified term record and says what is not there yet
+PT02,android,PASS,the weekly summary shows the marks the teacher gave
+PT02,iphone,PASS,"the week's marks are the ones the teacher gave, the changed one included"
+PT03,android,PASS,"the parent wrote to the teacher, who answered; both are kept"
+PT05,iphone,PASS,an absence excused; kept
+PT06,android,PASS,"the figures equal the parent's Skill Tree; the scores started past the edge of the screen, fixed"
+PT07,android,PASS,"a support group for the three learners with the same gap became a squad and told each of them. Saving the same group twice wrote it down twice, and three of the page tabs were hidden, both fixed"
+PUB01,android,PASS,a worksheet and class notes uploaded with their title; the subject and level are shown
+PUB03,android,PASS,"the file opens, in the phone browser"
+PUB04,android,PASS,"an item refused without its topic and outcomes, then sent for review. The page jumped away from the message, fixed"
+PUB05,android,PASS,"changes asked for without a note is refused; with one, the author was told what to change"
+PUB06,android,PASS,approval waits for all nine checks; then the learner had the item and its author was told
+PUB07,android,PASS,a worksheet given to a class with its date; an impossible date refused; the learner had it at once
+PUB08,android,PASS,a corrected file added with its reason; both versions are kept and open
+PUB09,android,PASS,a file the class had been given was moved to Trash and left the learner at once; another was put back whole
+READ01,iphone,PASS,a book opened and its pages turned
+READ02,android,PASS,searching the book finds page 5 and opens it
+READ04,iphone,PASS,a note kept
+READ05,android,PASS,a page is bookmarked and the bookmark is kept
+SM02,android,PASS,handed in once; looked up in the database
+SM02,iphone,PASS,handed in once; looked up in the database
+SM05,android,PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
+SM05,iphone,PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
+SM06,android,PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
+SM06,iphone,PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
+SM07,android,PASS,the marks stop at each criterion's maximum
+SM07,iphone,PASS,the marks stop at each criterion's maximum
+SM07,iphone,PASS,the marks stop at each criterion's maximum
+SM08,android,PASS,two of four criteria saved as a draft and found again; the learner saw no mark until it was finished and released
+SM09,android,PASS,a released mark changes only with a reason; the old one is kept
+SM09,iphone,PASS,"a released 16 became 18, only with a reason; the 16 is kept as version 1, and the parent was told the new mark and why"
+SM09,iphone,PASS,a released mark changes only with a reason; the old one is kept
+SM11,android,PASS,another teacher's assignment: not found
+SM12,android,PASS,an activity marked by levels
+SM12,iphone,PASS,an activity marked by levels
+SQ01,android,PASS,a squad made from the class
+SQ02,android,PASS,"a teacher invited two learners with the purpose, what to do instead and a day to answer by"
+SQ03,android,PASS,one joined and was in the squad at once; the other said no and was told how to join later
+SQ04,android,PASS,"found squads grouped by subject, asked to join one, and was in it once the teacher added them; a full squad has no Ask button"
+SQ05,android,PASS,left the squad after the page said what changes; the members list and the way back are right
+SQ06,android,PASS,"the teacher removed a member, who left the list at once"
+SQ07,android,PASS,the teacher made another learner the coordinator; it was kept
+SQ08,android,PASS,wrote in the squad chat; kept
+SQ08,iphone,PASS,wrote in the squad chat; kept
+SQ09,android,PASS,"the moderation queue opens, empty, with its resolved cases"
+SQ10,android,PASS,the teacher gave the squad a book from the class library; it moved to what the squad studies from
+SQ11,android,PASS,"planned a session with its question, and closed an earlier one with a summary; each changed the list of planned sessions"
+SQ13,android,PASS,a squad that is not theirs is not found
+SR01,android,PASS,"a lesson added; the same hour again is refused, naming the lesson in the way"
+SR01,iphone,PASS,"a lesson that collides was refused, another was added"
+SR02,android,PASS,a register corrected with a reason
+SR02,iphone,PASS,a register corrected with a reason
+SR03,android,PASS,"a learner checked in by hand, late; the day shows it at once. The form opened out of sight, fixed"
+SR04,android,PASS,a mark over 100 is refused and a real one kept; a late mark reopens the approvals
+SR05,android,PASS,moderation waits for every mark; one person cannot give both approvals
+SR06,android,PASS,two cards published after a warning about missing records; the card and its PDF are right
+SR07,android,PASS,"genuine, replaced with its date, and unknown each say so"
+SR09,android,PASS,"a learner transferred with a letter, refused without a reason; their place at the school and its classes ended. Promotion not tried"
+SUBJ01,android,PASS,"two subjects, as enrolled; the lessons attended figure was wrong and is fixed"
+SUBJ01,iphone,PASS,"two subjects, as enrolled; the lessons attended figure was wrong and is fixed"
+SUBJ02,android,PASS,"resources, exercises, topics and projects each open"
+SUBJ04,android,PASS,the first lesson names the next one and has no previous
+SUBJ05,android,PASS,"""That subject isn't one of yours"", with a way back"
+SUBJ05,iphone,PASS,"""That subject isn't one of yours"", with a way back"
+VID01,android,PASS,"two finished lessons listed, with the same count in the progress card"
+VID03,android,PASS,"the place was kept in every way of leaving, and on another device"
+VID03,iphone,PASS,"the place was kept in every way of leaving, and on another device"
+VID05,android,PASS,a teacher scheduled a class of 45 minutes; all eight learners were told. A past time and a missing meeting link are refused
+VID06,android,PASS,moved it from 10:00 AM to 2:00 PM with a reason; the calendar and the learners notices say so
+VID07,android,PASS,"cancelled it with a reason; eight learners and the two linked parents were told, and it left the calendar"
+VID08,android,PASS,"joined, came back, joined again: one attendance row. The class room was a local page, not a real meeting"
+VID09,android,PASS,"the teacher ended it for everyone after being asked. The phone clock was unreadable on the navy bar, fixed"
+VID10,android,PASS,the recording opened from Recorded Live Lessons
+VID10,iphone,PASS,the recording opened from Recorded Live Lessons

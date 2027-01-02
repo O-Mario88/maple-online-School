@@ -7,7 +7,7 @@ import { PageScroll } from '@/components/shell/PageScroll';
 import { useContentWidth } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
 import { Maple } from '@/constants/maple';
-import { pageContentWidth } from '@/lib/layout';
+import { PAGE_TOP, pageContentWidth } from '@/lib/layout';
 
 /** The light learner pages' references are 1536px wide, sidebar included. */
 export const LIGHT_REF_WIDTH = 1536;
@@ -33,13 +33,15 @@ export const L = {
 
 /**
  * The light learner page: the reference's main column, scaled to the room beside the app's one
- * header and sidebar (the app shell draws those; this frame no longer does).
+ * header and sidebar (the app shell draws those; this frame no longer does). `above` is drawn over it at the page's own
+ * size, as every other page draws it.
  */
-export function LightFrame({ children }: { children: ReactNode }) {
+export function LightFrame({ above, children }: { above?: ReactNode; children: ReactNode }) {
   const width = useContentWidth();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   return (
     <PageScroll ref={scroll} style={s.root}>
+      {above ? <View style={[s.above, { width: pageContentWidth(width) }]}>{above}</View> : null}
       <RefScale width={pageContentWidth(width)} refWidth={LIGHT_MAIN_WIDTH} trim={MAIN_PAD}>
         <View style={s.main}>
           <ScrollHost.Provider value={scroll}>{children}</ScrollHost.Provider>
@@ -51,5 +53,6 @@ export function LightFrame({ children }: { children: ReactNode }) {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: L.canvas },
+  above: { alignSelf: 'center', paddingTop: PAGE_TOP },
   main: { width: LIGHT_MAIN_WIDTH, minHeight: 954, paddingLeft: MAIN_PAD.left, paddingRight: MAIN_PAD.right, paddingTop: 20, paddingBottom: 24, backgroundColor: L.canvas },
 });

@@ -1,10 +1,12 @@
 /** "My work": the typed solution, code, files, scanned pages and viva, one tab each. */
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { PageEdges } from '@/components/ui/PageEdges';
 import { WindowArea } from '@/components/ui/WindowArea';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { Maple, Space, TypeScale } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 
@@ -64,6 +66,7 @@ const PANES: Readonly<Record<WorkTab, (props: { s: Workspace }) => React.ReactNo
 
 export function EditorCard({ s, tab, onTab, phone }: { s: Workspace; tab: WorkTab; onTab: (tab: WorkTab) => void; phone: boolean }) {
   const Pane = PANES[tab];
+  const [strip, placed] = useOpenTabInView(tab);
   return (
     <View style={[card.card, styles.card]}>
       <View style={styles.head}>
@@ -72,11 +75,11 @@ export function EditorCard({ s, tab, onTab, phone }: { s: Workspace; tab: WorkTa
         </Text>
         <Saved s={s} />
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} accessibilityRole="tablist">
+      <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} accessibilityRole="tablist">
         {tabsOf(s.work).map((t, i) => {
           const on = t.key === tab;
           return (
-            <View key={t.key} style={styles.holder}>
+            <View key={t.key} style={styles.holder} onLayout={placed(t.key)}>
               {i > 0 ? <View style={styles.rule} /> : null}
               <Pressable style={[styles.tab, phone && styles.tabPhone, on && styles.tabOn]} onPress={() => onTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
                 <Icon name={t.icon} size={18} color={Maple.navy} />

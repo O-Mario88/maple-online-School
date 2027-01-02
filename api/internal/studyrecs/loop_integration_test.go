@@ -178,6 +178,9 @@ func TestTheNextFreshMarkedWorkShowsWhetherAStudyHelped(t *testing.T) {
 	s := newLoop(t)
 	s.marked(t, s.learner, s.percent, "further_practice", "Maize or beans?", -30)
 	rec := s.set(t, "loop", s.learner, s.percent, nil)
+	if _, _, link := s.lastNote(t, s.learner, "study"); link != "/learn/plan?tab=recs" {
+		t.Errorf("the notice opens where the study stands: %q", link)
+	}
 	s.back(t, rec, 20)
 	s.says(t, rec, "finished")
 	// Finishing closes nothing, and neither does work on another outcome, by another learner, or done beforehand.
@@ -186,6 +189,9 @@ func TestTheNextFreshMarkedWorkShowsWhetherAStudyHelped(t *testing.T) {
 	s.marked(t, s.learner, s.percent, "demonstrating", "Handed in before the study was set", -25)
 	if got := s.stands(t, rec); got["state"] != "awaiting_marking" || got["result"] != "" {
 		t.Fatalf("still waiting for its check: %v", got)
+	}
+	if next := s.next(t, s.learner); next != nil {
+		t.Errorf("the learner has done their part, so it is not asked of them again: %v", next)
 	}
 	check := s.marked(t, s.learner, s.percent, "demonstrating", "Exercise books", -12)
 	got := s.stands(t, rec)

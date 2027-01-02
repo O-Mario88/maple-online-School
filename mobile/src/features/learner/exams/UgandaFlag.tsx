@@ -8,7 +8,7 @@ const STRIPES = [FlagPalette.flagUgBlack, FlagPalette.flagUgYellow, FlagPalette.
 
 export function UgandaFlag() {
   return (
-    <View style={s.flag} accessibilityLabel="Uganda flag">
+    <View style={s.flag} accessible accessibilityLabel="Uganda flag">
       {STRIPES.map((c, i) => (
         <View key={i} style={[s.stripe, { backgroundColor: c }]} />
       ))}

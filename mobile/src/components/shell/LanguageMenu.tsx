@@ -1,7 +1,8 @@
 import { type ReactNode, useState } from 'react';
-import { Modal, Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 

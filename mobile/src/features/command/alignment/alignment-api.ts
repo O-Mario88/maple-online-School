@@ -13,8 +13,8 @@ import {
   type AlignmentReview,
   type AlignmentStatus,
   type PaperLabel,
-  type ResourceKind,
 } from '@/lib/curriculum/alignment';
+import type { ExerciseOutcomesInput, ReviewedExercise } from '@/lib/curriculum/exercise-outcomes';
 
 type ApiError = components['schemas']['Error'] | undefined;
 type Topic = components['schemas']['CurriculumTopic'];
@@ -44,7 +44,8 @@ export function useAlignmentLevel(level: number | null, status: AlignmentStatus 
 }
 
 export interface ResourceRef {
-  kind: ResourceKind;
+  /** One of Maple's exercises is reviewed question by question instead (useReviewedExercise). */
+  kind: 'items' | 'papers';
   id: string;
 }
 
@@ -107,6 +108,35 @@ export function useAlignmentChanges(ref: ResourceRef) {
     },
   });
   return { save, add, remove };
+}
+
+/** One of Maple's exercises with its questions and answers, and who confirmed what they teach. */
+export function useReviewedExercise(id: number) {
+  return useQuery({
+    queryKey: [...KEY, 'exercise', id],
+    queryFn: async (): Promise<ReviewedExercise> => {
+      const { data, error } = await api.GET('/api/v1/activities/exercises/{id}/', { params: { path: { id } } });
+      if (error || !data) fail(error, 'Could not load this exercise.');
+      return data;
+    },
+  });
+}
+
+/** Confirming what an exercise and its questions teach. */
+export function useConfirmOutcomes(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: ExerciseOutcomesInput): Promise<ReviewedExercise> => {
+      const { data, error } = await api.PUT('/api/v1/activities/exercises/{id}/outcomes/', { params: { path: { id } }, body });
+      if (error || !data) fail(error, 'Could not confirm these outcomes.');
+      return data;
+    },
+    onSuccess: (e) => {
+      client.setQueryData([...KEY, 'exercise', id], e);
+      void client.invalidateQueries({ queryKey: ['curriculum', 'coverage'] });
+      return client.invalidateQueries({ queryKey: [...KEY, 'level'] });
+    },
+  });
 }
 
 /** A class's topics in one subject. */

@@ -12,6 +12,7 @@ export type OpenDrawer =
   | { readonly kind: 'create' }
   | { readonly kind: 'group' }
   | { readonly kind: 'invite' }
+  | { readonly kind: 'fromClass'; readonly session: string }
   | { readonly kind: 'setup' | 'chat'; readonly squad: string }
   | { readonly kind: 'thread' | 'decide'; readonly case: string }
   | { readonly kind: 'submission'; readonly task: string }
@@ -80,6 +81,7 @@ function told(actions: SquadsActions, tell: (why: string | null) => void): Squad
     create: wrap(actions.create),
     suggest: wrap(actions.suggest),
     makeGroups: wrap(actions.makeGroups),
+    openFromClass: wrap(actions.openFromClass),
     moderate: wrap(actions.moderate),
     setChat: wrap(actions.setChat),
     decide: wrap(actions.decide),

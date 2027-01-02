@@ -196,6 +196,29 @@ func TestTheListOpensWithWhatIsDueNext(t *testing.T) {
 	}
 }
 
+// Work past its time that takes nothing late can't be handed in any more. On 1 January 2027 a learner's page still opened
+// with it as what to do next.
+func TestWorkThatTakesNothingLateIsClosedOnceItsTimeIsPast(t *testing.T) {
+	c := newWorkWorld(t)
+	closed := c.work("Closed yesterday", true, 0, false)
+	late := c.work("Still taken late", true, 1, false)
+	open := c.work("Due in two days", true, 2, false)
+	c.exec(`UPDATE assessments_assessment SET due_at = now() - interval '1 day', builder_config = '{"allow_late": false}' WHERE id = $1`, closed)
+	c.exec(`UPDATE assessments_assessment SET due_at = now() - interval '2 hours', builder_config = '{"allow_late": true}' WHERE id = $1`, late)
+	c.exec(`UPDATE assessments_assessment SET builder_config = '{"allow_late": false}' WHERE id = $1`, open)
+
+	_, body := c.w.Call(c.learner, http.MethodGet, "/api/v1/learner/work/", nil)
+
+	got := ""
+	for _, row := range body["results"].([]any) {
+		work := row.(map[string]any)
+		got += fmt.Sprintf("%s %v; ", work["title"], work["closed"])
+	}
+	if want := "Still taken late false; Due in two days false; Closed yesterday true; "; got != want {
+		t.Errorf("the work a learner can still hand in comes first: %q, want %q", got, want)
+	}
+}
+
 // A draft becomes the hand-in, so it too keeps nothing the server alone may say about the work (audit of 24 December
 // 2026, F-07).
 func TestADraftKeepsNoFieldTheServerOwns(t *testing.T) {

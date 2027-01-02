@@ -5,7 +5,7 @@
  * documents, who has it and its audit trail). Also the periods the date box offers, and the CSV of the tab shown.
  */
 import { monthRanges } from '@/features/command/invoices/invoices-data';
-import { type CaseDetail, type HubDetail, type HubRow, inRange, type TrustHubDesign } from '@/features/command/views/TrustHubViews';
+import { type CaseDetail, CLOSED_CASE, type HubDetail, type HubRow, inRange, OPEN_TEACHER, type TrustHubDesign } from '@/features/command/views/TrustHubViews';
 import type { HubCase } from '@/mock/command-center/trust';
 
 import type { TrustHubApi } from './trust-hub-sample';
@@ -124,13 +124,23 @@ function detail(a: ApiApplication): HubDetail {
   };
 }
 
-const caseDetail = (c: ApiCase): CaseDetail => ({ at: c.reported_at, postId: c.post_id ?? null, trail: c.history.map(trailLine) });
+const caseDetail = (c: ApiCase): CaseDetail => ({ at: c.reported_at, postId: c.post_id ?? null, waiting: c.post_id != null && c.status === 'Open', trail: c.history.map(trailLine) });
 
-/** The periods the date box offers: the month of the newest application or case, the month before, the quarter before. */
+/**
+ * The periods the date box offers: the month of the newest application or case, the month before, the quarter before.
+ * Where something from an earlier month still waits, the first period runs from that month, so it stays in the lists.
+ */
 function ranges(api: TrustHubApi): readonly string[] {
-  const days = [...api.applications.map((a) => isoDay(a.applied_at)), ...api.cases.map((c) => isoDay(c.reported_at))];
-  const newest = days.reduce((a, b) => (b > a ? b : a), '');
-  return monthRanges(newest || api.as_of);
+  const applications = api.applications.map((a) => ({ day: isoDay(a.applied_at), waits: OPEN_TEACHER.includes(a.status) }));
+  const cases = api.cases.map((c) => ({ day: isoDay(c.reported_at), waits: !CLOSED_CASE.includes(c.status) }));
+  const all = [...applications, ...cases];
+  const newest = all.reduce((a, { day }) => (day > a ? day : a), '') || api.as_of;
+  const oldest = all.reduce((a, { day, waits }) => (waits && day < a ? day : a), newest);
+  const months = monthRanges(newest);
+  if (oldest.slice(0, 7) === newest.slice(0, 7)) return months;
+  const [from] = monthRanges(oldest)[0].split(' – ');
+  const [, to] = months[0].split(' – ');
+  return [`${from} – ${to}`, ...months];
 }
 
 export function trustHubDesign(

@@ -1,4 +1,4 @@
-import { clock, continueWatching, filterLessons, learningPath, lessonStatus, subjectProgress, topicsOf, type VideoLessonItem } from './videoLessons';
+import { clock, continueWatching, filterLessons, lessonStatus, subjectProgress, topicsOf, type VideoLessonItem } from './videoLessons';
 
 const v = (over: Partial<VideoLessonItem>): VideoLessonItem => ({
   id: 'x',
@@ -68,8 +68,10 @@ describe('the Video Lessons page', () => {
     expect(continueWatching(LIST, 'Physics')).toBeUndefined();
   });
 
-  test('the learning path: a topic in lesson order', () => {
-    expect(learningPath(LIST, 'Mathematics', 'Quadratics').map((x) => x.id)).toEqual(['a', 'c', 'b']);
+  test('with no subject chosen: every subject’s lessons together, its progress and what to go on with', () => {
+    expect(filterLessons(LIST, { tab: 'all', subject: '', sort: 'order', saved: none }).map((x) => x.subject)).toEqual(['Mathematics', 'Mathematics', 'Mathematics', 'Mathematics', 'Physics']);
+    expect(subjectProgress(LIST, '')).toMatchObject({ completed: 1, inProgress: 2, notStarted: 2 });
+    expect(continueWatching(LIST, '')?.id).toBe('b');
   });
 
   test('topics of a subject, once each', () => {

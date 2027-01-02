@@ -6,12 +6,12 @@ import { LessonBody } from './LessonViews';
 import { currentToast } from '@/lib/toast';
 
 const mockPush = jest.fn();
-const mockNavigate = jest.fn();
+const mockDismissTo = jest.fn();
 const mockHeard: Record<string, (e: unknown) => void> = {};
 const mockPlayer = { play: jest.fn(), pause: jest.fn(), currentTime: 0 };
 jest.mock('@/lib/api/client', () => ({ API_URL: 'http://localhost' }));
 jest.mock('@/lib/lessons/queries', () => ({ useOpenLiveRoom: () => ({ open: jest.fn(), busy: false }) }));
-jest.mock('expo-router', () => ({ router: { push: (to: unknown) => mockPush(to), navigate: (to: unknown) => mockNavigate(to), canGoBack: () => false } }));
+jest.mock('expo-router', () => ({ router: { push: (to: unknown) => mockPush(to), dismissTo: (to: unknown) => mockDismissTo(to), canGoBack: () => false } }));
 jest.mock('expo', () => ({ ...jest.requireActual('expo'), useEventListener: (_p: unknown, name: string, heard: (e: unknown) => void) => void (mockHeard[name] = heard) }));
 jest.mock('expo-video', () => ({
   useVideoPlayer: (_url: string, setup: (p: typeof mockPlayer) => void) => {
@@ -70,7 +70,7 @@ test('the lessons before and after open from the course card, and Back goes to t
   await fireEvent.press(screen.getByRole('button', { name: 'Previous: Discounts' }));
   expect(mockPush).toHaveBeenLastCalledWith(href('6'));
   await fireEvent.press(screen.getByText('Back to Course'));
-  expect(mockNavigate).toHaveBeenCalledWith(course.href);
+  expect(mockDismissTo).toHaveBeenCalledWith(course.href);
   await drawn.rerender(<LessonBody page={page({ course: { ...course, n: 19, next: null } })} />);
   expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
   expect(screen.getByText('This is the last lesson of the course.')).toBeTruthy();

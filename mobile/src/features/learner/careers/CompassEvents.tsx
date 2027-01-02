@@ -250,7 +250,7 @@ function PlanAround({ x, p }: { x: Compass; p: EP }) {
   const add = () => {
     const regs = x.cc.events.filter((e) => p.status[e.id] === 'registered' && e.date >= x.today);
     if (!regs.length) return toast('Register for an event first');
-    regs.forEach((e) => x.plan(`Attend: ${e.title}`, e.date));
+    regs.forEach((e) => x.plan(`Attend: ${e.title}`, e.date, { kind: 'event', id: e.id }));
   };
   return (
     <View style={s.plan}>

@@ -5,8 +5,8 @@
  * (useSubjectLibrary, useLearnerProgress, useAssignments, useLessons, useMe) on real builds
  * and Uganda NCDC curriculum data on design preview builds.
  *
- * Includes the integrated "My Skill Tree & Progress" tab uniting the learner's study plan,
- * interactive Skill Tree, and Uganda NCDC competency progress in one place.
+ * The first of My Plan's three pages: what the learner has shown is on Progress, and where it leads on Career Compass
+ * (Edwin, 1 Jan 2027).
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { type Href, router } from 'expo-router';
@@ -16,11 +16,14 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
 import { Badge, Button, ErrorText, Loading, Screen, Tap, Type, usePageTitle, useShell } from '@/components/ui';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { Sheet } from '@/components/ui/Sheet';
 import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
+import { Breakpoints } from '@/constants/theme';
 import { CareerPathPanel } from '@/features/learner/careers/CareerPath';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
+import { PlanPages } from '@/features/learner/frame/SectionTabs';
 import type { VideoLessonItem } from '@/features/learner/lessons/videoLessons';
 import { levelLabel } from '@/features/learner/subjects/subject-library';
 import { subjectHrefFor } from '@/features/learner/subjects/subject-nav';
@@ -37,6 +40,7 @@ import { studentWork } from '@/lib/learning/work';
 import { useLearnerMastery } from '@/lib/mastery/queries';
 import { skillsSummary } from '@/lib/mastery/readiness';
 import { mockData } from '@/lib/mock';
+import { useWindowDimensions } from '@/lib/window-size';
 import type { MockData } from '@/mock';
 
 import {
@@ -53,7 +57,6 @@ import {
   type SubjectLevel,
 } from './plan';
 import { GoalsTab } from './PlanGoals';
-import { PlanProgressTab } from './PlanProgressTab';
 import { PlanReadiness } from './PlanReadiness';
 import { RecsTab } from './PlanRecs';
 import { ScheduleTab } from './PlanSchedule';
@@ -68,8 +71,7 @@ const HERO_ART = require('@/assets/images/plan-hero-banner.jpg') as number;
 const JOURNEY_ART = require('@/assets/images/plan-journey-mountains.jpg') as number;
 
 const PLAN_TAB_DEFS: readonly { key: PlanTab; label: string; icon: IconName }[] = [
-  { key: 'plan', label: 'My Plan', icon: 'layers' },
-  { key: 'progress', label: 'My Skill Tree & Progress', icon: 'chart' },
+  { key: 'plan', label: 'Overview', icon: 'layers' },
   { key: 'career', label: 'Career Path', icon: 'map' },
   { key: 'subject', label: 'By Subject', icon: 'grid' },
   { key: 'schedule', label: 'Study Schedule', icon: 'calendar' },
@@ -179,7 +181,7 @@ function useResolvedPlan(): Resolved {
       ? derived
       : [
           { id: 'live-f1', text: 'Open your Subject Library and continue your next topic', done: false, href: '/learn/subjects' as Href },
-          { id: 'live-f2', text: 'Review your learning outcomes in My Skill Tree & Progress', done: false, href: '/learn/progress' as Href },
+          { id: 'live-f2', text: 'Review your learning outcomes in Progress', done: false, href: '/learn/progress' as Href },
         ];
 
     const plan = withStudy(planFromApi(planQuery.data, {
@@ -203,7 +205,7 @@ export function PersonalizedPlanScreen({ startTab }: { startTab?: string }) {
   const persist = useCallback((kept: Kept) => save(mineOf(kept, addable ?? [])), [save, addable]);
   if (resolved.state !== 'ready') {
     return (
-      <Screen width="wide">
+      <Screen width="wide" above={<PlanPages open="plan" />}>
         {resolved.state === 'loading' ? <Loading label="Loading your learning plan" /> : <ErrorText message={resolved.message} />}
       </Screen>
     );
@@ -218,9 +220,13 @@ export function PersonalizedPlanScreen({ startTab }: { startTab?: string }) {
 function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?: string }) {
   const titleType = usePageTitle();
   const { wide } = useShell();
+  // Four cards in a row need a laptop's width; a tablet gets them two and two.
+  const { width } = useWindowDimensions();
+  const pairs = wide && width < Breakpoints.extraWide;
   const { plan, lessons, firstName, careerTitle } = resolved;
   const mastery = useLearnerMastery();
   const p = usePlan(plan, lessons, startTab);
+  const [strip, placed] = useOpenTabInView(p.tab);
   const skills = skillsSummary(mastery.data, p.subjects.map((s) => s.name));
   const topEvidenceNote = mastery.data?.motivational_feedback?.[0] ?? null;
 
@@ -249,7 +255,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
   const isOverview = p.tab === 'plan';
 
   return (
-    <Screen width="wide">
+    <Screen width="wide" above={<PlanPages open="plan" />}>
       {/* 1. FULL PANORAMIC HERO + FLOATING STAT STRIP ON OVERVIEW; COMPACT CONTEXT BAR ON SUB-TABS */}
       {isOverview ? (
         <View style={st.heroWrap}>
@@ -315,13 +321,13 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
           </View>
 
           {/* Overlapping 4-Card Stat Strip */}
-          <View style={[st.statStrip, wide && st.statStripWide]}>
+          <View style={[st.statStrip, wide && st.statStripWide, pairs && st.statStripPairs]}>
             {/* Card 1: My Goal */}
             <Tap
               role="button"
               hint="Edit"
               onPress={() => p.setAdjusting(true)}
-              style={[st.statCard, wide && st.statGoal]}
+              style={[st.statCard, wide && st.statGoal, pairs && st.statHalf]}
               hoverStyle={st.hoverSoft}>
               <View style={[st.statIconCircle, { backgroundColor: Palette.pink100b }]}>
                 <Icon name="target" size={IconSize.standard} color={Palette.pink600} />
@@ -336,7 +342,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
             </Tap>
 
             {/* Card 2: My Level */}
-            <View style={[st.statCard, wide && st.statLevel]}>
+            <View style={[st.statCard, wide && st.statLevel, pairs && st.statHalf]}>
               <View style={[st.statIconCircle, { backgroundColor: Maple.blueSelected }]}>
                 <Icon name="chart" size={IconSize.standard} color={Maple.blue} />
               </View>
@@ -349,7 +355,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
             </View>
 
             {/* Card 3: Target Date + Overall Progress */}
-            <View style={[st.statCard, st.statCombined, wide && st.statCombinedWide]}>
+            <View style={[st.statCard, st.statCombined, wide && st.statCombinedWide, pairs && st.statHalf]}>
               <Tap
                 role="button"
                 hint="Edit"
@@ -370,8 +376,8 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
 
               <Tap
                 role="button"
-                hint="Opens My Skill Tree and Progress"
-                onPress={() => selectTab('progress')}
+                hint="Review progress"
+                onPress={() => router.push('/learn/progress')}
                 style={st.combinedPart}
                 hoverStyle={st.hoverSoft}>
                 <ProgressRing
@@ -393,8 +399,8 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
             {/* Card 4: how the plan is going, in words */}
             <Tap
               role="button"
-              onPress={() => selectTab('progress')}
-              style={[st.statCard, st.greatCard, wide && st.statGreat]}
+              onPress={() => router.push('/learn/progress')}
+              style={[st.statCard, st.greatCard, wide && st.statGreat, pairs && st.statHalf]}
               hoverStyle={st.hoverWarm}>
               <View style={st.trophyBadge}>
                 <Icon name="trophy" size={IconSize.standard} color={Maple.warning} />
@@ -404,6 +410,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
                 <Type role="meta" lines={2}>
                   {cheer.body}
                 </Type>
+                <Text style={[TypeScale.meta, st.blueText, st.review]}>Review progress</Text>
               </View>
             </Tap>
           </View>
@@ -432,9 +439,9 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
         </View>
       )}
 
-      {/* 2. HORIZONTAL NAVIGATION TAB BAR (with My Skill Tree & Progress) */}
+      {/* 2. HORIZONTAL NAVIGATION TAB BAR */}
       <View style={st.tabStrip}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel="Parts of my plan" contentContainerStyle={st.tabList}>
+        <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel="Parts of my plan" contentContainerStyle={st.tabList}>
           {PLAN_TAB_DEFS.map((t) => {
             const on = p.tab === t.key;
             return (
@@ -444,6 +451,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
                 selected={on}
                 label={t.label}
                 onPress={() => selectTab(t.key)}
+                onLayout={placed(t.key)}
                 style={[st.tab, on && st.tabActive]}
                 hoverStyle={on ? undefined : st.hoverSoft}>
                 <Icon name={t.icon} size={IconSize.inline} color={on ? Maple.white : Maple.navy} />
@@ -457,9 +465,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
       </View>
 
       {/* 3. ACTIVE TAB CONTENT */}
-      {p.tab === 'progress' ? (
-        <PlanProgressTab phone={!wide} />
-      ) : p.tab === 'career' ? (
+      {p.tab === 'career' ? (
         <CareerPathPanel phone={!wide} />
       ) : p.tab === 'subject' ? (
         <SubjectsTab p={p} phone={!wide} />
@@ -562,7 +568,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
                 <View style={st.headIconSoft}>
                   <Icon name="layers" size={IconSize.standard} color={Maple.blue} />
                 </View>
-                <View style={st.grow}>
+                <View style={wide ? st.grow : st.headWords}>
                   <Type role="sectionTitle">My Subjects Plan</Type>
                   <Type role="meta">Your focus areas, progress and next steps.</Type>
                 </View>
@@ -702,7 +708,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
             </View>
 
             {/* My skills and exam readiness, moved here from the library page (Edwin, 25 Dec 2026) */}
-            {skills ? <PlanReadiness skills={skills} wide={wide} onOpenTree={() => selectTab('progress')} /> : null}
+            {skills ? <PlanReadiness skills={skills} wide={wide} onOpenTree={() => router.push({ pathname: '/learn/progress', params: { view: 'tree' } })} /> : null}
           </View>
 
           {/* RIGHT RAIL COLUMN (~34%) */}
@@ -893,6 +899,7 @@ function OptionGroup<T extends string | number>({
 
 const st = StyleSheet.create({
   grow: { flex: 1, minWidth: 0, gap: 2 },
+  headWords: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 180, gap: 2 },
   heroWrap: { gap: Space.sm },
   heroBanner: {
     borderRadius: Radii.panel,
@@ -953,6 +960,8 @@ const st = StyleSheet.create({
     marginTop: -Space.xl,
     paddingHorizontal: Space.sm,
   },
+  statStripPairs: { flexWrap: 'wrap' },
+  statHalf: { flexGrow: 1, flexShrink: 1, flexBasis: '45%' },
   statCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -988,6 +997,7 @@ const st = StyleSheet.create({
     justifyContent: 'center',
   },
   blueText: { color: Maple.blueText },
+  review: { fontWeight: '600' },
   tabStrip: {
     backgroundColor: Maple.white,
     borderWidth: 1,

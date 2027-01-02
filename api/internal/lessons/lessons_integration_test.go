@@ -147,11 +147,9 @@ func TestNotesAndRecordings(t *testing.T) {
 		t.Errorf("another school reading notes: want 404, got %d", code)
 	}
 
-	if code, _ := c.w.Call(c.teacher, http.MethodPost, recordingsURL, map[string]any{"lesson": id, "url": "javascript:alert(1)", "duration": 60}); code != http.StatusBadRequest {
-		t.Errorf("unsafe recording link: %d", code)
-	}
-	if code, body := c.w.Call(c.teacher, http.MethodPost, recordingsURL, map[string]any{"lesson": id, "url": "https://video.example/1", "duration": 1800}); code != http.StatusCreated {
-		t.Errorf("add recording: %d %v", code, body)
+	// Edwin, 2 Jan 2027: a recording is chosen from those saved on Maple, never a web address.
+	if code, _ := c.w.Call(c.teacher, http.MethodPost, recordingsURL, map[string]any{"lesson": id, "url": "https://video.example/1", "duration": 1800}); code != http.StatusBadRequest {
+		t.Errorf("a web address: %d", code)
 	}
 }
 
@@ -211,8 +209,8 @@ func TestOnlyAMeasuredRecordingKeepsALessonComplete(t *testing.T) {
 		}
 		return s
 	}
-	if code, body := c.w.Call(c.teacher, http.MethodPost, recordingsURL, map[string]any{"lesson": lesson, "url": "https://video.example/1", "duration": 5400}); code != http.StatusCreated {
-		t.Fatalf("add recording: %d %v", code, body)
+	if _, err := c.w.Pool.Exec(ctx, `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id) VALUES ('https://video.example/1', 5400, now(), $1)`, lesson); err != nil {
+		t.Fatal(err)
 	}
 	if got := status(); got != "scheduled" {
 		t.Errorf("a typed length: %s", got)

@@ -5,10 +5,12 @@
  */
 import { type Href, router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Badge, Button, ErrorText, Field, Loading, Tap, Type, useShell } from '@/components/ui';
+import { Modal } from '@/components/ui/Modal';
+import { Switch } from '@/components/ui/switch';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 import { useTopics } from '@/features/command/alignment/alignment-api';
@@ -40,7 +42,9 @@ import {
   formatDueSummary,
   formatOptionByKey,
   generateRubricFor,
+  lateWorkNote,
   learnersReached,
+  modelAnswerNote,
   normalizeRubricWeights,
   publishedLine,
   type RubricRow,
@@ -48,7 +52,7 @@ import {
   type SavedWork,
   startingChoice,
   studentsLabel,
-  TIME_LIMIT_OPTIONS,
+  timeLimitOptions,
   totalRubricWeight,
   withOutcomes,
 } from './assignment-builder-data';
@@ -113,6 +117,8 @@ export function CreateAssignmentModal({
   );
 }
 
+/** As long as the server takes. */
+const MODEL_ANSWER_MAX = 10_000;
 const WEB_ADDRESS = /^https?:\/\/[^\s/]+/i;
 
 function CreateAssignmentDialogBody({
@@ -144,13 +150,14 @@ function CreateAssignmentDialogBody({
 
   const [requireViva, setRequireViva] = useState(initialViva);
   const [allowLate, setAllowLate] = useState(config.allow_late ?? false);
-  const [peerReview, setPeerReview] = useState(config.peer_review ?? false);
 
   const [maxScoreText, setMaxScoreText] = useState(String(seed?.maxScore ?? 100));
-  const [timeLimitMinutes, setTimeLimitMinutes] = useState<number | null>(config.time_limit_minutes ?? null);
-  const [plagiarismCheck, setPlagiarismCheck] = useState(config.plagiarism_check ?? true);
   const [allowResubmit, setAllowResubmit] = useState(config.allow_resubmit ?? false);
-  const [showModelAnswer, setShowModelAnswer] = useState(config.show_model_answer ?? true);
+  const [timeLimit, setTimeLimit] = useState<number | null>(saved?.timeLimit ?? null);
+  const [originality, setOriginality] = useState(saved?.originality ?? false);
+  const [peerReview, setPeerReview] = useState(saved?.peerReview ?? false);
+  const [showModel, setShowModel] = useState(Boolean(saved?.modelAnswer));
+  const [modelAnswer, setModelAnswer] = useState(saved?.modelAnswer ?? '');
 
   const [rubric, setRubric] = useState<RubricRow[]>(() => (saved ? (config.rubric ?? []).map((r, i) => ({ ...r, id: r.id || `saved-${i}`, levels: r.levels ?? 4 })) : generateRubricFor(initialFmt, initialViva)));
 
@@ -348,16 +355,16 @@ function CreateAssignmentDialogBody({
       dueAt: dueISO,
       requireViva,
       allowLate,
-      peerReview,
-      plagiarismCheck,
       allowResubmit,
-      showModelAnswer,
-      timeLimitMinutes,
       classes: chosenClasses,
       attachments,
       rubric,
       curriculum: curriculumToSend(curriculumRef, config.curriculum, { level: currClassId, subject: currSubjectId, topic: currTopicId, outcomes: currOutcomeIds }),
       steps,
+      modelAnswer: showModel ? modelAnswer : null,
+      timeLimit,
+      originality,
+      peerReview,
       // Work of a kind this form doesn't offer, such as a test, stays that kind while its format does.
       type: saved && format === initialFmt ? saved.type : undefined,
     });
@@ -387,7 +394,9 @@ function CreateAssignmentDialogBody({
       <View style={styles.dialogHead}>
         <View style={styles.flexOne}>
           <View style={styles.headTitleRow}>
-            <Type role="cardTitle">{saved ? 'Edit Assignment' : 'Create Assignment'}</Type>
+            <View role="heading" aria-level={2}>
+              <Type role="cardTitle">{saved ? 'Edit Assignment' : 'Create Assignment'}</Type>
+            </View>
             <Badge label={activeFormat.title} tone="info" />
           </View>
           <Type role="meta">
@@ -738,20 +747,18 @@ function CreateAssignmentDialogBody({
                 <View style={styles.timeWrap}>
                   <Type role="label">Time Limit</Type>
                   <View style={styles.chipWrap}>
-                    {TIME_LIMIT_OPTIONS.map((opt) => {
-                      const on = timeLimitMinutes === opt.minutes;
+                    {timeLimitOptions(saved?.timeLimit ?? null).map((opt) => {
+                      const on = timeLimit === opt.minutes;
                       return (
-                        <Tap
-                          key={opt.label}
-                          label={opt.label}
-                          selected={on}
-                          onPress={() => setTimeLimitMinutes(opt.minutes)}
-                          style={[styles.chip, on && styles.chipOn]}>
+                        <Tap key={opt.label} label={`Time limit: ${opt.label}`} selected={on} onPress={() => setTimeLimit(opt.minutes)} style={[styles.chip, on && styles.chipOn]}>
                           <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>{opt.label}</Text>
                         </Tap>
                       );
                     })}
                   </View>
+                  {timeLimit ? (
+                    <Text style={[TypeScale.meta, styles.timeNote]}>The task opens when a learner presses Start. When time runs out, what they have written is handed in.</Text>
+                  ) : null}
                 </View>
               </View>
 
@@ -773,7 +780,7 @@ function CreateAssignmentDialogBody({
                       <Tap label={`Decrease ${row.criteria}`} onPress={() => adjustWeight(row.id, -5)} style={styles.stepBtn}>
                         <Text style={[TypeScale.meta, { color: Maple.navy }]}>−</Text>
                       </Tap>
-                      <Text style={[TypeScale.meta, styles.weightVal, { color: Maple.navy }]}>{row.weight}%</Text>
+                      <Text accessibilityLiveRegion="polite" style={[TypeScale.meta, styles.weightVal, { color: Maple.navy }]}>{row.weight}%</Text>
                       <Tap label={`Increase ${row.criteria}`} onPress={() => adjustWeight(row.id, 5)} style={styles.stepBtn}>
                         <Text style={[TypeScale.meta, { color: Maple.navy }]}>+</Text>
                       </Tap>
@@ -918,11 +925,32 @@ function CreateAssignmentDialogBody({
 
               <View style={styles.toggles}>
                 <CompactToggle label="60-Second Student Viva" value={requireViva} onChange={handleToggleViva} />
-                <CompactToggle label="Allow Late Submissions" value={allowLate} onChange={setAllowLate} />
-                <CompactToggle label="Enable Peer Review" value={peerReview} onChange={setPeerReview} />
-                <CompactToggle label="AI Originality Check" value={plagiarismCheck} onChange={setPlagiarismCheck} />
+                <CompactToggle label="Allow Late Submissions" value={allowLate} onChange={setAllowLate} note={lateWorkNote(allowLate, dueISO)} />
                 <CompactToggle label="Allow Resubmission" value={allowResubmit} onChange={setAllowResubmit} />
-                <CompactToggle label="Show Model Answer" value={showModelAnswer} onChange={setShowModelAnswer} />
+                <CompactToggle
+                  label="Peer Review"
+                  value={peerReview}
+                  onChange={setPeerReview}
+                  note={peerReview ? 'Once the work is due, each learner comments on two classmates’ typed work without names. You read every comment, and none is a mark.' : null}
+                />
+                <CompactToggle
+                  label="Originality Check"
+                  value={originality}
+                  onChange={setOriginality}
+                  note={originality ? 'Typed work is compared with classmates’. Only you see what matches, and no mark changes.' : null}
+                />
+                <CompactToggle label="Show Model Answer" value={showModel} onChange={setShowModel} note={showModel ? modelAnswerNote(dueISO) : null} />
+                {showModel ? (
+                  <Field
+                    label="Model answer"
+                    value={modelAnswer}
+                    onChangeText={setModelAnswer}
+                    multiline
+                    short
+                    maxLength={MODEL_ANSWER_MAX}
+                    placeholder="The answer you would give, step by step"
+                  />
+                ) : null}
               </View>
             </View>
 
@@ -980,12 +1008,15 @@ function CompactToggle({
   label,
   value,
   onChange,
+  note,
 }: {
   label: string;
   value: boolean;
   onChange: (next: boolean) => void;
+  /** What the choice means, under it. */
+  note?: string | null;
 }) {
-  return (
+  const row = (
     <View style={styles.toggleRow}>
       <Type role="meta" style={styles.flexOne}>
         {label}
@@ -996,6 +1027,13 @@ function CompactToggle({
         trackColor={{ true: Maple.blue, false: Maple.border }}
         accessibilityLabel={label}
       />
+    </View>
+  );
+  if (!note) return row;
+  return (
+    <View>
+      {row}
+      <Text style={[TypeScale.meta, styles.toggleNote]}>{note}</Text>
     </View>
   );
 }
@@ -1043,7 +1081,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  dialogScroll: { flex: 1 },
+  // As tall as the form, up to the box: a phone gives `flex: 1` no height in a box with only a greatest height.
+  dialogScroll: { flexGrow: 0, flexShrink: 1 },
   dialogBody: { padding: Space.md, gap: Space.md },
 
   section: {
@@ -1094,7 +1133,7 @@ const styles = StyleSheet.create({
   formRightWide: { width: 320 },
 
   subBlock: { gap: Space.xs },
-  subHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Space.xs },
+  subHeadRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Space.xs },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
   chipRow: { gap: Space.xs },
   chip: {
@@ -1126,7 +1165,8 @@ const styles = StyleSheet.create({
 
   scoreRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: Space.sm },
   scoreInputWrap: { width: 120 },
-  timeWrap: { flex: 1, minWidth: 180, gap: Space.xs },
+  timeWrap: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 180, gap: Space.xs },
+  timeNote: { color: Maple.body },
 
   rubricList: { gap: Space.xs },
   rubricRow: {
@@ -1175,6 +1215,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     color: Maple.navy,
     fontSize: TypeScale.meta.fontSize,
+    alignSelf: 'stretch',
     paddingVertical: 0,
   },
   classList: { gap: Space.xs },
@@ -1202,6 +1243,7 @@ const styles = StyleSheet.create({
   checkboxOn: { backgroundColor: Maple.blue, borderColor: Maple.blue },
 
   toggles: { gap: Space.xs },
+  toggleNote: { color: Maple.body, paddingRight: 48 },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',

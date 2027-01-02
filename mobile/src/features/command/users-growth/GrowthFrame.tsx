@@ -16,6 +16,7 @@ import { CommandDesk, type CmdMe } from '@/features/command/kit/CommandFrame';
 import { COMMAND_NAV_ITEMS } from '@/features/command/navigation/command-navigation';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { HIDDEN } from '@/lib/hidden';
+import { usePhoneApp } from '@/lib/phone-app';
 
 import { PickMenu } from './PickMenu';
 import { type Period, periodLabel, WINDOWS } from './usersGrowth';
@@ -64,7 +65,7 @@ export function GrowthDesk<D extends Period>({ me, page, sample, days, onDays, p
         <Tap role="link" label="Command" onPress={() => open('/command/overview')} hoverStyle={s.fade}>
           <Text style={s.root}>Command</Text>
         </Tap>
-        <Text style={s.slash}>/</Text>
+        <Text aria-hidden style={s.slash}>/</Text>
         <Text style={s.crumb}>Users & Growth</Text>
         <View style={s.fill} />
         <DataPill sample={sample} />
@@ -108,16 +109,19 @@ export function GrowthDesk<D extends Period>({ me, page, sample, days, onDays, p
   );
 }
 
-/** The phone's navy bar: the menu, whose data this is, and the alerts. */
+/** The phone's navy bar: the menu (not in the phone apps, where the bottom bar and More are it), whose data this is, and the alerts. */
 function NavyBar({ me, sample }: { me: CmdMe; sample: boolean | null }) {
   const insets = useSafeAreaInsets();
   const [menu, setMenu] = useState(false);
+  const phoneApp = usePhoneApp();
   return (
     <View style={[s.navy, { paddingTop: insets.top, height: BAR + insets.top }]} role="banner">
-      <Tap label="Menu" onPress={() => setMenu(true)} style={s.navyTap} hoverStyle={s.fade}>
-        <Icon name="menu" size={20} color={Maple.white} />
-      </Tap>
-      <View style={s.navyMid}>
+      {phoneApp ? null : (
+        <Tap label="Menu" onPress={() => setMenu(true)} style={s.navyTap} hoverStyle={s.fade}>
+          <Icon name="menu" size={20} color={Maple.white} />
+        </Tap>
+      )}
+      <View style={[s.navyMid, phoneApp && s.navyMidApp]}>
         <Text style={s.navyTitle}>Maple Command</Text>
       </View>
       {sample === null ? null : (
@@ -131,7 +135,7 @@ function NavyBar({ me, sample }: { me: CmdMe; sample: boolean | null }) {
           {me.notifications ? <View style={s.unread} {...HIDDEN} /> : null}
         </Tap>
       </View>
-      <NavDrawer open={menu} onClose={() => setMenu(false)} />
+      {phoneApp ? null : <NavDrawer open={menu} onClose={() => setMenu(false)} />}
     </View>
   );
 }
@@ -206,6 +210,8 @@ const s = StyleSheet.create({
   navy: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Space.xs, backgroundColor: Maple.navyDeep },
   navyTap: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   navyMid: { flex: 1, alignItems: 'center' },
+  // In line with the page's own heading.
+  navyMidApp: { alignItems: 'flex-start', paddingLeft: Space.xs },
   navyTitle: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: Maple.white },
   navyPill: { height: 24, justifyContent: 'center', paddingHorizontal: 9, borderRadius: 6, backgroundColor: Growth.mint },
   navyPillText: { fontSize: 12.5, lineHeight: 16, fontWeight: '600', color: Growth.mintText },

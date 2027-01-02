@@ -5,11 +5,13 @@ import { ShellContext } from '@/components/ui/screen';
 
 const mockFetch = jest.fn();
 const mockGet = jest.fn();
+// A child with no class yet has no promotion card, so these tests are about the rest of the page.
+const mockNoClass = { data: undefined, error: { code: 'no_class' } };
 
 jest.mock('@/lib/api/client', () => ({
   API_URL: 'http://test-api',
   session: { fetch: (...args: unknown[]) => mockFetch(...args) },
-  api: { GET: (...args: unknown[]) => mockGet(...args) },
+  api: { GET: (path: string, ...rest: unknown[]) => (path.endsWith('/promotion/') ? Promise.resolve(mockNoClass) : mockGet(path, ...rest)) },
 }));
 const mockSave = jest.fn();
 jest.mock('@/lib/files/save-file', () => ({ saveFile: (...args: unknown[]) => mockSave(...args) }));
@@ -22,6 +24,7 @@ jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
   usePathname: () => '/family/academics',
+  useIsFocused: () => true,
 }));
 
 // eslint-disable-next-line import/first -- load after mocks
@@ -150,15 +153,15 @@ describe('LiveParentAcademics', () => {
   // Fault A25: what the teachers set, and how to help with it, was shown on no page.
   it('shows how to help with what was set on the Overview, for the child who is open', async () => {
     mockFetch.mockImplementation(async () => ({ ok: true, status: 200, json: async () => mockPayload }) as Response);
-    const set = { id: 7, subject: 'Mathematics', skill: 'Profit', resource_kind: 'exercise', resource_title: 'Profit and Loss Exercise', effort_minutes: 10, due_on: '2030-01-01', home_action: 'Ask about one thing you sold.', teacher: 'Tessa Nakimuli', actions: [] };
-    mockGet.mockResolvedValue({ data: { child: 'Daniel', results: [set] } });
+    const set = { id: 7, subject: 'Mathematics', skill: 'Profit', resource_kind: 'exercise', resource_title: 'Profit and Loss Exercise', effort_minutes: 10, due_on: '2030-01-01', home_action: '', parent_prompt: 'Ask about one thing you sold.', topic: 'Profit', review_on: '', before_percent: null, set_together: 'a', state: 'assigned', teacher: 'Tessa Nakimuli', actions: [] };
+    mockGet.mockResolvedValue({ data: { child: 'Daniel', results: [set], improved: [] } });
     await renderLive();
 
-    expect(await screen.findByText('How you can help Daniel this week')).toBeTruthy();
+    expect(await screen.findByText('Helping Daniel with Mathematics')).toBeTruthy();
     expect(screen.getByText('Ask about one thing you sold.')).toBeTruthy();
     expect(mockGet).toHaveBeenCalledWith('/api/v1/parent/children/{id}/study-support/', { params: { path: { id: 5 } } });
     await fireEvent.press(screen.getByRole('tab', { name: 'Assignments' }));
-    expect(screen.queryByText('How you can help Daniel this week')).toBeNull();
+    expect(screen.queryByText('Helping Daniel with Mathematics')).toBeNull();
   });
 
   // Audit finding F-015: the page opens the child's own work, and never a learner's page a parent can't use.

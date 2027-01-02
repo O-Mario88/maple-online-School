@@ -71,7 +71,6 @@ export interface TeacherCalendarData {
   todayISO: string;
   /** The earliest slot still bookable this week (live calendars only; the sample keeps its own day). */
   earliestSlot?: { day: number; hour: number };
-  monthLabel: string;
   weekRangeLabel: string;
   days: readonly CalendarDayInfo[];
   settings: CalendarSettings;
@@ -151,7 +150,13 @@ function kampalaParts(iso: string): { dateISO: string; hour: number; dayOfWeek: 
   return { dateISO: `${y}-${pad2(mo)}-${pad2(da)}`, hour: hr + mn / 60, dayOfWeek: dow };
 }
 
-function buildWeekDays(weekStartISO: string, todayISO: string): { days: CalendarDayInfo[]; monthLabel: string; weekRangeLabel: string } {
+/** The month a day is in, such as "January 2027". */
+export function monthOf(dayISO: string): string {
+  const [year, month] = dayISO.split('-');
+  return `${MONTH_NAMES[Number(month) - 1] ?? ''} ${year}`;
+}
+
+function buildWeekDays(weekStartISO: string, todayISO: string): { days: CalendarDayInfo[]; weekRangeLabel: string } {
   const days: CalendarDayInfo[] = [];
   for (let i = 0; i < 7; i++) {
     const iso = addDaysISO(weekStartISO, i);
@@ -167,11 +172,10 @@ function buildWeekDays(weekStartISO: string, todayISO: string): { days: Calendar
       today: iso === todayISO,
     });
   }
-  const midISO = addDaysISO(weekStartISO, 3);
-  const [yMid, mMid] = midISO.split('-');
-  const monthLabel = `${MONTH_NAMES[Number(mMid) - 1] ?? ''} ${yMid}`;
-  const weekRangeLabel = `${days[0].label} – ${days[6].label}, ${yMid}`;
-  return { days, monthLabel, weekRangeLabel };
+  const [first, last] = [days[0], days[6]];
+  const [yFirst, yLast] = [first.iso.slice(0, 4), last.iso.slice(0, 4)];
+  const weekRangeLabel = `${first.label}${yFirst === yLast ? '' : `, ${yFirst}`} – ${last.label}, ${yLast}`;
+  return { days, weekRangeLabel };
 }
 
 function shortTimeRange(startHour: number, durationHours: number): string {
@@ -221,7 +225,7 @@ function earliestSlotIn(weekStartISO: string, now: Date): { day: number; hour: n
 }
 
 export function calendarFromApi(api: ApiTeacherCalendar, now: Date = new Date()): TeacherCalendarData {
-  const { days, monthLabel, weekRangeLabel } = buildWeekDays(api.week_start, api.today);
+  const { days, weekRangeLabel } = buildWeekDays(api.week_start, api.today);
   const dayIndexByISO = new Map(days.map((d) => [d.iso, d.index]));
 
   const events: CalendarEvent[] = [];
@@ -256,7 +260,6 @@ export function calendarFromApi(api: ApiTeacherCalendar, now: Date = new Date())
     weekStartISO: api.week_start,
     todayISO: api.today,
     earliestSlot: earliestSlotIn(api.week_start, now),
-    monthLabel,
     weekRangeLabel,
     days,
     settings: {
@@ -323,11 +326,10 @@ function parseMins(raw: string, fallback: number): number {
 export function calendarFromSample(sample: SampleCalendarInput): TeacherCalendarData {
   const weekStartISO = '2026-10-26';
   const todayISO = '2026-10-29';
-  const { days, monthLabel, weekRangeLabel } = buildWeekDays(weekStartISO, todayISO);
+  const { days, weekRangeLabel } = buildWeekDays(weekStartISO, todayISO);
   return {
     weekStartISO,
     todayISO,
-    monthLabel,
     weekRangeLabel,
     days,
     settings: {

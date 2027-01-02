@@ -1,4 +1,4 @@
-import { addDaysISO, type ApiTeacherCalendar, buildStartISO, calendarFromApi } from './calendar-data';
+import { addDaysISO, type ApiTeacherCalendar, buildStartISO, calendarFromApi, monthOf } from './calendar-data';
 
 const sampleApi: ApiTeacherCalendar = {
   week_start: '2026-10-26',
@@ -63,10 +63,20 @@ const sampleApi: ApiTeacherCalendar = {
 };
 
 describe('teacher calendar data mappers', () => {
+  it('names both years for a week that crosses New Year, and one year for any other', () => {
+    expect(calendarFromApi({ ...sampleApi, week_start: '2026-12-28', events: [] }).weekRangeLabel).toBe('28 Dec, 2026 – 3 Jan, 2027');
+    expect(calendarFromApi({ ...sampleApi, events: [] }).weekRangeLabel).toBe('26 Oct – 1 Nov, 2026');
+  });
+
+  it('names the month of the day chosen, so 1 January is not under December', () => {
+    const week = calendarFromApi({ ...sampleApi, week_start: '2026-12-28', events: [] });
+    expect(monthOf(week.days[3].iso)).toBe('December 2026');
+    expect(monthOf(week.days[4].iso)).toBe('January 2027');
+  });
+
   test('maps API week, events, settings, upcoming and recurring rules cleanly', () => {
     const d = calendarFromApi(sampleApi);
     expect(d.weekStartISO).toBe('2026-10-26');
-    expect(d.monthLabel).toBe('October 2026');
     expect(d.days).toHaveLength(7);
     expect(d.days[3].today).toBe(true);
     expect(d.days[3].short).toBe('Thu');

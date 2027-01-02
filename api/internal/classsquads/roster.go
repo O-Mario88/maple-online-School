@@ -198,25 +198,25 @@ func shareOut(ctx context.Context, tx pgx.Tx, c taught, teacher, topicID int64, 
 }
 
 // Group puts learners together on a topic of a class this teacher teaches, in the caller's transaction: in the class's
-// running squad of that name, or in a new one.
-func Group(ctx context.Context, tx pgx.Tx, teacher, class, topic int64, name string, learners []int64) error {
+// running squad of that name, or in a new one. It answers who joined: one already in the squad did not.
+func Group(ctx context.Context, tx pgx.Tx, teacher, class, topic int64, name string, learners []int64) ([]int64, error) {
 	c, err := classTaughtBy(ctx, tx, class, teacher)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	var running int64
 	err = tx.QueryRow(ctx, `SELECT id FROM study_squads WHERE class_id = $1 AND ended_at IS NULL AND lower(name) = lower($2)`,
 		class, strings.Join(strings.Fields(name), " ")).Scan(&running)
 	if errors.Is(err, pgx.ErrNoRows) {
 		_, err = shareOut(ctx, tx, c, teacher, topic, name, max(len(learners), squadMax), learners)
-		return err
+		return learners, err
 	}
 	if err != nil {
-		return fmt.Errorf("find the squad: %w", err)
+		return nil, fmt.Errorf("find the squad: %w", err)
 	}
 	sq, _, err := teachersSquad(ctx, tx, running, teacher)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	return joinSquad(ctx, tx, sq, teacher, learners)
 }

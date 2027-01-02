@@ -7,7 +7,6 @@
  */
 import { commandShellNavItems } from '@/features/command/navigation/command-navigation';
 import { schoolShellNavItems } from '@/features/school/navigation/school-navigation';
-import { compassHref, LIVE_COMPASS_SECTIONS } from './careers/sections';
 import type { IconName } from './icons';
 import { PUBLIC_PREVIEWS } from './public-previews';
 
@@ -49,8 +48,11 @@ export interface NavItem {
   designHref?: string;
   /** The collapsible sidebar heading the item sits under (the learner's More). */
   group?: string;
-  /** Sections shown under the item while it's open, such as Career Compass's. */
-  children?: readonly NavItem[];
+  /**
+   * The pages inside this one, its own first, switched between in a row at the top of each (SectionTabs). The item owns
+   * them all, so it stays lit on every one, and no menu, More page or phone tab lists them (My Plan, Edwin, 1 Jan 2027).
+   */
+  sections?: readonly NavItem[];
   /** Its place in the phone tab bar, when the menu names its tabs. */
   tab?: number;
   /** Shown only in the teacher's personal (independent tutor) workspace, such as Storefront and Earnings. */
@@ -122,29 +124,31 @@ const pricing = p('pricing', 'Pricing', '/plans', 'wallet');
 
 const inGroup = (group: string, items: readonly NavItem[]): NavItem[] => items.map((i) => ({ ...i, group }));
 const tab = (n: number, i: NavItem): NavItem => ({ ...i, tab: n });
-// Home has its own address (?tab=home), apart from Career Compass itself (audit D-08, Edwin agreed 22 Dec 2026).
-const compassSections: readonly NavItem[] = LIVE_COMPASS_SECTIONS.map((sec) =>
-  item(`careers-${sec.key}`, sec.nav, sec.key === 'home' ? '/learn/careers?tab=home' : compassHref(sec.key), sec.icon),
-);
+
+/** A learner plans, reads what they have shown, then explores where it leads: My Plan's three pages, in that order. */
+const planSections: readonly NavItem[] = [
+  item('plan', 'My Plan', '/learn/plan', 'target'),
+  item('progress', 'Progress', '/learn/progress', 'chart'),
+  item('careers', 'Career Compass', '/learn/careers', 'map'),
+];
 
 const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
   // The one learner menu: the sidebar on wide screens (in the references' order, the rest under More),
   // and on phones the four numbered tabs plus More (the Dec 2026 home design: Home, Subjects, Classes, Library).
   learner: [
     tab(1, home),
-    item('plan', 'My Plan', '/learn/plan', 'target'),
+    // Universities and programs are Career Compass's, so My Plan stays lit on them.
+    { ...item('plan', 'My Plan', '/learn/plan', 'target'), also: ['/universities'], sections: planSections },
     // The Subject Library: every subject of the learner's class, on the API in every build. A class's course
     // page opens from it, so it lights Subjects too.
     tab(2, { ...item('subjects', 'Subjects', '/learn/subjects', 'book'), also: ['/learn/course'] }),
-    { ...item('video-lessons', 'Video Lessons', '/learn/lessons', 'play'), short: 'Videos', also: ['/learn/lesson'] },
+    { ...item('video-lessons', 'Video Lessons', '/learn/lessons', 'play'), short: 'Videos', also: ['/learn/lesson', '/learn/shorts'] },
     tab(3, { ...lessons, label: 'Live Classes', short: 'Classes', icon: 'live', also: ['/learn/live', '/learn/live-room'] }),
     // Ported to the API: the designed page in every build.
     { key: 'assignments', label: 'Assignments', href: '/learn/assignments', icon: 'clipboard' },
-    item('progress', 'Progress', '/learn/progress', 'chart'),
     tab(4, library),
     // School Network: the shared network, on the API in every build (school discovery is inside it).
     { ...item('schools', 'School Network', '/network', 'building'), short: 'Network', also: ['/learn/schools', '/learn/apply'] },
-    { ...item('careers', 'Career Compass', '/learn/careers', 'map'), short: 'Careers', also: ['/universities'], children: compassSections },
     // School Connect for independent learners. Saved Schools joins it when its page is built.
     ...inGroup('Examinations & Schools', [
       { ...item('exams-registration', 'National Exam Registration', '/learn/exams', 'clipboard'), short: 'Exams', also: ['/learn/exams/apply', '/learn/exams/visit', '/learn/exams/pass', '/learn/exams/confirmed'], exact: true, independentOnly: true },
@@ -153,7 +157,6 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     ]),
     ...inGroup('More', [
       item('explore', 'Explore', '/learn/explore', 'search'),
-      item('shorts', 'Shorts', '/learn/shorts', 'sparkle'),
       item('exam', 'Exam Practice', '/learn/paper', 'timer'),
       item('past-papers', 'Past Papers', '/learn/past-papers', 'doc'),
       item('passport', 'Achievements', '/learn/passport', 'trophy'),
@@ -276,6 +279,26 @@ export function parentActiveLabel(items: readonly NavItem[], label: string, path
   return (onTab ?? opens[0])?.label ?? '';
 }
 
+/** Whether a bottom-bar item is the page on screen: the same page, and the same tab of it where the item names one. */
+export function opensThis(href: string, path: string, tab: string | undefined): boolean {
+  const [page, query] = href.split('?');
+  const wanted = new URLSearchParams(query ?? '').get('tab');
+  return page === path && (wanted === null || wanted === tab);
+}
+
+/**
+ * The bottom-bar tab a page lights: its own; the one whose page it sits under (the week's page under Academics); or
+ * More, which holds every other page of the menu. None for a page no menu lists.
+ */
+export function litTab(tabs: readonly { href: string }[], menu: readonly NavItem[], path: string, tab: string | undefined): string | undefined {
+  const own = tabs.find((t) => opensThis(t.href, path, tab));
+  if (own) return own.href;
+  const owned = activeKey(menu, path);
+  const owner = menu.find((i) => i.href.includes('?') && opensThis(i.href, path, tab)) ?? menu.find((i) => i.key === owned);
+  if (!owner) return undefined;
+  return tabs.find((t) => t.href === owner.href)?.href ?? tabs.find((t) => t.href === '/more')?.href;
+}
+
 /** The parent home sidebar's items for this build (the design build shows the whole design). */
 export function parentHomeMenu(mock = false): readonly NavItem[] {
   return forBuild(PARENT_HOME_MENU, mock);
@@ -350,7 +373,7 @@ function isUnder(path: string, href: string): boolean {
 export function activeKey(items: readonly NavItem[], pathname: string): string | undefined {
   if (pathname === '/') return items.find((i) => i.href === '/')?.key;
   const under = (href: string) => isUnder(pathname, href);
-  const claims = (i: NavItem) => (i.exact ? pathname === i.href : under(i.href)) || (i.also ?? []).some(under);
+  const claims = (i: NavItem) => (i.exact ? pathname === i.href : under(i.href)) || (i.also ?? []).some(under) || (i.sections ?? []).some((s) => under(s.href.split('?')[0]));
   return items.find((i) => i.href !== '/' && claims(i))?.key;
 }
 
@@ -387,9 +410,15 @@ export function navMode(d: { os: string; width: number; installed: boolean }): N
 /** The most pages a top bar shows before More: past seven, a menu stops being scannable (Nov 2026 audit). */
 export const TOP_BAR_MAX = 7;
 
-export function topBarSplit(items: readonly NavItem[], slots: number): { tabs: NavItem[]; more: NavItem[] } {
+/** The learner's top bar: the place Progress had stays empty now it is inside My Plan (Edwin, 1 Jan 2027). */
+const LEARNER_TOP_BAR_MAX = 6;
+
+/** The most pages a portal's top bar shows before More. */
+export const topBarMax = (portal: Portal): number => (portal === 'learner' ? LEARNER_TOP_BAR_MAX : TOP_BAR_MAX);
+
+export function topBarSplit(items: readonly NavItem[], slots: number, most: number = TOP_BAR_MAX): { tabs: NavItem[]; more: NavItem[] } {
   const main = items.filter((i) => !i.group);
-  const n = Math.max(1, Math.min(slots, main.length, TOP_BAR_MAX));
+  const n = Math.max(1, Math.min(slots, main.length, most));
   return { tabs: main.slice(0, n), more: [...main.slice(n), ...items.filter((i) => i.group)] };
 }
 
@@ -457,5 +486,22 @@ export function hiddenInWorkspace(
 }
 
 export function onlyAllowed(items: readonly NavItem[], may: (href: string) => boolean): NavItem[] {
-  return items.filter((i) => may(i.href)).map((i) => (i.children ? { ...i, children: i.children.filter((c) => may(c.href)) } : i));
+  return items.filter((i) => may(i.href)).map((i) => (i.sections ? { ...i, sections: i.sections.filter((s) => may(s.href)) } : i));
+}
+
+/** The pages inside a menu item, for the row that switches between them; none when the menu has no such item. */
+export function sectionsOf(items: readonly NavItem[], key: string): readonly NavItem[] {
+  return items.find((i) => i.key === key)?.sections ?? [];
+}
+
+/**
+ * Where an item with pages inside it opens, for someone whose plan doesn't open the first: the first page that is open
+ * to them, so what they may read never goes out of reach with the item that holds it (Progress is free, My Plan is not).
+ */
+export function openSections(items: readonly NavItem[], locked: (href: string) => boolean): NavItem[] {
+  return items.map((i) => {
+    if (!i.sections || !locked(i.href)) return i;
+    const open = i.sections.find((s) => !locked(s.href));
+    return open ? { ...i, href: open.href } : i;
+  });
 }

@@ -117,7 +117,7 @@ function FinTopBar({ search, me, collapsed, onToggleSidebar }: { search: string;
           <Image decorative source={me.avatar} style={styles.meAvatar} contentFit="cover" />
         ) : (
           <View style={[styles.meAvatar, styles.meInitials]}>
-            <Text style={styles.meInitialsText}>{initialsOf(me.name)}</Text>
+            <Text aria-hidden style={styles.meInitialsText}>{initialsOf(me.name)}</Text>
           </View>
         )}
         <View>

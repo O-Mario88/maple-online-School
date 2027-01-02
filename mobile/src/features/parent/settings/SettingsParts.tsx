@@ -1,9 +1,10 @@
 import { Image, type Picture } from '@/components/picture';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { useCurrentChild } from '@/features/portal/PortalFrame';
 import { FacePhoto } from '@/features/portal/FacePhoto';
 import { Avatar, Btn, Card, CardHead, Pill, Toggle } from '@/features/portal/PortalParts';

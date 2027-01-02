@@ -215,7 +215,7 @@ export function DeskInspector({ p, onSheet }: { p: Person | null; onSheet: (shee
           <Text style={s.quiet}>{billingLine(p)}</Text>
           {paidUp(p) ? (
             <>
-              <Text style={s.quiet}>·</Text>
+              <Text aria-hidden style={s.quiet}>·</Text>
               <View style={[s.pill, s.primary]}>
                 <View style={s.activeDot} />
                 <Text style={[s.pillText, { color: Growth.mintText }]}>Active</Text>

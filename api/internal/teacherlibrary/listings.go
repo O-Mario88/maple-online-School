@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -31,13 +32,24 @@ type file struct {
 	Duration    *int32    `json:"duration_seconds"`
 	Thumb       *string   `json:"thumb_url"`
 	Favorite    bool      `json:"favorite"`
+	Subject     string    `json:"subject"`
+	Level       string    `json:"level"`
+	Version     int       `json:"version"`
+	// FrontFrom is a link to the file for its own teacher's device to draw its front from, until it has one.
+	FrontFrom *string `json:"front_from"`
+
+	front, mine bool
 }
 
 // fileColumns are what a file row reads; $1 is always the viewer.
 const fileColumns = `SELECT i.id::text, i.title, lf.file_name, lf.content_type, i.content_type, lf.size_bytes, lf.created_at,
 	i.duration_seconds, COALESCE(i.thumbnail, ''),
-	EXISTS (SELECT 1 FROM teacher_library_favorites fv WHERE fv.item_id = i.id AND fv.user_id = $1)
-	FROM resources_contentitem i JOIN library_files lf ON lf.item_id = i.id WHERE `
+	EXISTS (SELECT 1 FROM teacher_library_favorites fv WHERE fv.item_id = i.id AND fv.user_id = $1),
+	COALESCE(NULLIF(d.subject, ''), s.name, ''), COALESCE(NULLIF(d.level, ''), l.name, ''), lf.version,
+	EXISTS (SELECT 1 FROM library_file_fronts fr WHERE fr.item_id = i.id AND fr.version = lf.version),
+	i.uploaded_by_id = $1 AND i.archived_at IS NULL
+	FROM resources_contentitem i JOIN library_files lf ON lf.item_id = i.id LEFT JOIN teacher_library_item_details d ON d.item_id = i.id
+	LEFT JOIN curriculum_subject s ON s.id = i.subject_id LEFT JOIN curriculum_classlevel l ON l.id = i.class_level_id WHERE `
 
 const fileOrder = ` ORDER BY lf.created_at DESC, i.id LIMIT 200`
 
@@ -50,13 +62,26 @@ func (h *Handler) filesOrdered(ctx context.Context, where, order string, args ..
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, scanFile)
+	files, err := pgx.CollectRows(rows, scanFile)
+	if err != nil {
+		return nil, err
+	}
+	return h.pictures(files, time.Now()), nil
+}
+
+// maxOwnPicture is the largest picture file shown on its own card; a larger one would be slow on mobile data.
+const maxOwnPicture = 2 << 20
+
+// ownPicture reports whether a file is a picture to show on its own card.
+func ownPicture(f file) bool {
+	return strings.HasPrefix(f.Mime, "image/") && f.SizeBytes <= maxOwnPicture
 }
 
 func scanFile(row pgx.CollectableRow) (file, error) {
 	var f file
 	var thumb string
-	if err := row.Scan(&f.ID, &f.Title, &f.FileName, &f.Mime, &f.ContentType, &f.SizeBytes, &f.At, &f.Duration, &thumb, &f.Favorite); err != nil {
+	if err := row.Scan(&f.ID, &f.Title, &f.FileName, &f.Mime, &f.ContentType, &f.SizeBytes, &f.At, &f.Duration, &thumb, &f.Favorite,
+		&f.Subject, &f.Level, &f.Version, &f.front, &f.mine); err != nil {
 		return f, err
 	}
 	f.Category, f.Thumb, f.At = category(f.ContentType), library.CoverURL(f.ID, thumb), f.At.In(kampala)
@@ -319,8 +344,6 @@ type selected struct {
 	file
 	TypeLabel    string   `json:"type_label"`
 	Description  string   `json:"description"`
-	Subject      string   `json:"subject"`
-	Level        string   `json:"level"`
 	Tags         []string `json:"tags"`
 	PreviewLines []string `json:"preview_lines"`
 	Shared       []person `json:"shared"`
@@ -361,10 +384,9 @@ func (h *Handler) selected(ctx context.Context, v viewer, out *pageView, pick st
 	s := &selected{file: found[0], TypeLabel: typeLabel(found[0].ContentType)}
 	var owner int64
 	if err := h.pool.QueryRow(ctx, `SELECT i.description, i.uploaded_by_id, i.archived_at IS NOT NULL,
-		COALESCE(NULLIF(d.subject, ''), s.name, ''), COALESCE(NULLIF(d.level, ''), l.name, ''), COALESCE(d.tags, '{}'), COALESCE(d.preview_lines, '{}')
-		FROM resources_contentitem i LEFT JOIN teacher_library_item_details d ON d.item_id = i.id
-		LEFT JOIN curriculum_subject s ON s.id = i.subject_id LEFT JOIN curriculum_classlevel l ON l.id = i.class_level_id WHERE i.id = $1::uuid`, id).
-		Scan(&s.Description, &owner, &s.Archived, &s.Subject, &s.Level, &s.Tags, &s.PreviewLines); err != nil {
+		COALESCE(d.tags, '{}'), COALESCE(d.preview_lines, '{}')
+		FROM resources_contentitem i LEFT JOIN teacher_library_item_details d ON d.item_id = i.id WHERE i.id = $1::uuid`, id).
+		Scan(&s.Description, &owner, &s.Archived, &s.Tags, &s.PreviewLines); err != nil {
 		return nil, err
 	}
 	s.CanManage = owner == v.id

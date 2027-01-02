@@ -9,6 +9,7 @@ import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { Icon } from '@/components/icon';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Button, Chip, ChipRow, ErrorText, Loading, Tap, Type, useShell, useStandardPage } from '@/components/ui';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { IconDisc, Panel, Tinted } from '@/features/learner/home/DashboardKit';
@@ -45,6 +46,7 @@ import {
   type CalendarSettings,
   CATEGORY_MAP,
   DAILY_HOUR_OPTIONS,
+  monthOf,
   type SampleCalendarInput,
   SESSION_MINUTE_OPTIONS,
   type TeacherCalendarData,
@@ -102,12 +104,13 @@ interface ViewProps {
   initialAdding?: boolean;
   /** The title the schedule form opens with; the design's sample has one. */
   initialTitle?: string;
+  initialClass?: number;
   actions: CalendarActions;
   problem?: string | null;
   onRetry?: () => void;
 }
 
-function CalendarView({ data, initialAdding = false, initialTitle, actions, problem, onRetry }: ViewProps) {
+function CalendarView({ data, initialAdding = false, initialTitle, initialClass, actions, problem, onRetry }: ViewProps) {
   const page = useStandardPage();
   const { wide } = useShell();
   const [section, setSection] = useState<TabSection>('Schedule');
@@ -170,7 +173,7 @@ function CalendarView({ data, initialAdding = false, initialTitle, actions, prob
                 <Icon name="chevronLeft" size={IconSize.inline} color={Maple.navy} />
               </Tap>
               <Type role="label" lines={1}>
-                {wide ? data.weekRangeLabel : data.monthLabel}
+                {wide ? data.weekRangeLabel : monthOf(data.days[selectedDay].iso)}
               </Type>
               <Tap onPress={() => actions.onStepWeek(1)} label="Next week" style={s.stepBtn}>
                 <Icon name="chevronRight" size={IconSize.inline} color={Maple.navy} />
@@ -273,6 +276,7 @@ function CalendarView({ data, initialAdding = false, initialTitle, actions, prob
           initialDay={addDayDefault}
           initialWeekly={addWeeklyDefault}
           initialTitle={initialTitle}
+          initialClass={initialClass}
           onClose={() => setAdding(false)}
           onSubmit={actions.onCreateEvent}
           learners={actions.tutoringLearners}
@@ -387,16 +391,18 @@ function DayTimeline({
   onAddOnDay: (dayIndex: number) => void;
 }) {
   const activeDay = days[selectedDay] ?? days[0];
+  const [strip, placed] = useOpenTabInView(activeDay.iso);
   const dayEvents = events.filter((e) => e.day === activeDay.index).sort((a, b) => a.start - b.start);
 
   return (
     <View style={s.dayTimeline}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.dayStrip}>
+      <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.dayStrip}>
         {days.map((d) => {
           const on = d.index === selectedDay;
           return (
             <Tap
               key={d.iso}
+              onLayout={placed(d.iso)}
               onPress={() => onSelectDay(d.index)}
               selected={on}
               hint={d.label}
@@ -776,7 +782,8 @@ export function SampleTeacherCalendar({ sample, initialAdding = false }: { sampl
 }
 
 /** Real build: wired to GET/PUT/POST/DELETE /api/v1/teacher/calendar/. */
-export function LiveTeacherCalendar({ initialAdding = false }: { initialAdding?: boolean }) {
+/** `initialTitle` and `initialClass` fill the box a link opens, such as a revision lesson planned from Students. */
+export function LiveTeacherCalendar({ initialAdding = false, initialTitle, initialClass }: { initialAdding?: boolean; initialTitle?: string; initialClass?: number }) {
   const [weekISO, setWeekISO] = useState<string | undefined>(undefined);
   const cal = useTeacherCalendarApi(weekISO);
   const saveSettings = useSaveCalendarSettings();
@@ -906,6 +913,8 @@ export function LiveTeacherCalendar({ initialAdding = false }: { initialAdding?:
     <CalendarView
       data={data}
       initialAdding={initialAdding}
+      initialTitle={initialTitle}
+      initialClass={initialClass}
       actions={{
         onStepWeek,
         onGoToday,

@@ -4,8 +4,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ScrollHost } from '@/components/shell/bring-into-view';
-import { useNavMode } from '@/components/shell/LearnerChrome';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
+import { PlanPages } from '@/features/learner/frame/SectionTabs';
 
 import { BRAND_BLUE } from './CareerParts';
 import { CareerSheet, ProgramSheet } from './CareerSheets';
@@ -77,7 +78,7 @@ function Sheets({ x }: { x: Compass }) {
           onPlan={() => {
             if (!x.saves.careers.includes(c.id)) x.toggleCareer(c.id);
             x.setGoal(c.id);
-            x.plan(`Explore the ${c.title} pathway`, x.today);
+            x.plan(`Explore the ${c.title} pathway`, x.today, { kind: 'career', id: c.id });
             x.openCareer(null);
             x.openPlan();
           }}
@@ -118,16 +119,14 @@ interface Props {
   keeper?: CompassKeeper;
 }
 
-/** Career Compass on wide screens: the desktop reference, in the light learner frame with its sections in the sidebar. */
+/** Career Compass on wide screens: the desktop reference, in the light learner frame with its sections as tabs. */
 export function CompassDesk({ cc, tab, keeper }: Props) {
   const x = useCompass(cc, tab, keeper);
   const sec = sectionOf(x.tab);
-  // With no sidebar (a browser tab's top bar), the sections show as tabs on the page.
-  const sectionTabs = useNavMode() !== 'sidebar';
   return (
-    <LightFrame>
+    <LightFrame above={<PlanPages open="careers" />}>
       <View style={s.desk}>
-        {sectionTabs ? <PhoneTabs x={x} /> : null}
+        <PhoneTabs x={x} />
         {!OWN_HERO.includes(x.tab) ? <SectionHead icon={sec.icon} title={sec.label} sub={SUB[x.tab]} /> : null}
         <Section x={x} phone={false} />
       </View>
@@ -137,13 +136,14 @@ export function CompassDesk({ cc, tab, keeper }: Props) {
 }
 
 function PhoneTabs({ x }: { x: Compass }) {
+  const [strip, placed] = useOpenTabInView(x.tab);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabsP} contentContainerStyle={s.tabsRow}>
+    <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={s.tabsP} contentContainerStyle={s.tabsRow}>
       <View style={s.tabsRow} accessibilityRole="tablist">
         {LIVE_COMPASS_SECTIONS.map((t) => {
           const on = x.tab === t.key;
           return (
-            <Pressable key={t.key} style={s.tabP} onPress={() => x.setTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+            <Pressable key={t.key} style={s.tabP} onLayout={placed(t.key)} onPress={() => x.setTab(t.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
               <Text style={[s.tabText, on && s.tabOn]}>{t.short}</Text>
               {on ? <View style={s.tabLine} /> : null}
             </Pressable>
@@ -161,7 +161,8 @@ export function CompassPhone({ cc, avatar, tab, keeper }: Props) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   return (
     <View style={s.phoneRoot}>
-      <ScrollView ref={scroll} automaticallyAdjustKeyboardInsets contentContainerStyle={s.phone}>
+      <ScrollView ref={scroll} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={s.phone}>
+        <PlanPages open="careers" />
         <SectionHead phone icon="map" title="Career Compass" sub={SUB.home} />
         <PhoneTabs x={x} />
         {x.tab !== 'home' && !(x.tab === 'interests' && x.step) ? (

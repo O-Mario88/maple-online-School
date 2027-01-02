@@ -1,6 +1,7 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { Overlay } from '@/constants/palette';
 import { Btn } from '@/features/portal/PortalParts';
 import type { MessageContact } from '@/features/portal/portalTypes';
@@ -36,7 +37,7 @@ export function StartMessage({ open, contacts, onPick, onClose }: { open: boolea
               <Icon name="close" size={20} color={NAVY} />
             </Pressable>
           </View>
-          <ScrollView automaticallyAdjustKeyboardInsets style={styles.list} contentContainerStyle={styles.listBody}>
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={styles.list} contentContainerStyle={styles.listBody}>
             {groups.map((g) => (
               <View key={g.title} style={styles.group}>
                 <Text style={styles.sub}>{g.title}</Text>

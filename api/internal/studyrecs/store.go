@@ -34,7 +34,9 @@ const (
 	maxEffort    = 600
 	maxTextField = 2000
 	noteKind     = "study"
-	learnerLink  = "/learn/plan"
+	learnerLink  = "/learn/plan?tab=recs"
+	parentSeen   = "seen"
+	parentTried  = "tried"
 )
 
 var (
@@ -42,7 +44,7 @@ var (
 	eventKinds     = []string{"opened", "resumed", "finished", "too_easy", "too_difficult", "already_know", "other_format", "no_data_or_device", "broken_link", "ask_teacher"}
 	barrierKinds   = []string{"too_difficult", "other_format", "no_data_or_device", "broken_link", "ask_teacher"}
 	tellTeacher    = []string{"ask_teacher", "broken_link", "no_data_or_device"}
-	parentActions  = []string{"schedule", "tried", "other_format", "request_help"}
+	parentActions  = []string{"schedule", "tried", "other_format", "request_help", parentSeen}
 	parentToldKind = []string{"other_format", "request_help"}
 	states         = []string{"assigned", "started", "attempted", "blocked", "awaiting_marking", "reassessed", "retained", "removed"}
 )
@@ -90,6 +92,8 @@ type Input struct {
 	ReviewOn      string   `json:"review_on"`
 	Fallback      string   `json:"fallback"`
 	ParentPrompt  string   `json:"parent_prompt"`
+	// TellParents is whether the learners' parents are told it was set. They are unless the teacher says not to.
+	TellParents *bool `json:"tell_parents"`
 	// TeacherNote is the teacher's words to the learner, who reads them in their plan.
 	TeacherNote string `json:"teacher_note"`
 }
@@ -427,13 +431,13 @@ func deliver(ctx context.Context, tx pgx.Tx, teacher int64, teacherName string, 
 			continue
 		}
 		if err := inbox.Notify(ctx, q, r.Learner, inbox.Note{
-			Kind: noteKind, Title: kind + " study: " + in.Skill, Link: link,
-			Body: fmt.Sprintf("%s set you %s for %s, about %d minutes. It's %s.", teacherName, title, in.Skill, in.EffortMinutes, where),
+			Kind: noteKind, Title: kind + " study: " + unended(in.Skill), Link: link,
+			Body: fmt.Sprintf("%s set you %s for %s, about %d minutes. It's %s.", teacherName, title, unended(in.Skill), in.EffortMinutes, where),
 		}); err != nil {
 			return err
 		}
 	}
-	if how.family {
+	if how.family && (in.TellParents == nil || *in.TellParents) {
 		return tellFamilies(ctx, q, teacherName, title, in, to)
 	}
 	return nil
@@ -551,7 +555,7 @@ func unblock(ctx context.Context, tx pgx.Tx, id int64) error {
 	q := dbgen.New(tx)
 	for _, l := range told {
 		if err := inbox.Notify(ctx, q, l.Learner, inbox.Note{Kind: noteKind, Title: "Your teacher answered about your study", Link: learnerLink,
-			Body: fmt.Sprintf("%s has changed your study on %s so you can go on. It's in your plan.", l.Teacher, l.Skill)}); err != nil {
+			Body: fmt.Sprintf("%s has changed your study on %s so you can go on. It's in your plan.", l.Teacher, unended(l.Skill))}); err != nil {
 			return fmt.Errorf("tell the learner of the answer: %w", err)
 		}
 	}

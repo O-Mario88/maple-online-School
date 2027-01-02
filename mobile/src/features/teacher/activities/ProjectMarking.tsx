@@ -10,6 +10,8 @@ import { StyleSheet, View } from 'react-native';
 import { Badge, type BadgeTone, Button, Card, EmptyState, ErrorText, Loading, Row, useShell } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 
+import { ResultsButton } from '../results/ResultsButton';
+import { activityKey } from '../results/results-place';
 import { useStaffActivities, type StaffActivitySummary } from './activities-api';
 import { useWaitingTeams } from './projects-api';
 import { TeamReview } from './TeamReview';
@@ -59,7 +61,7 @@ function YourProjects() {
       {projects.map((a) => {
         const s = STATUS[a.status];
         const where = [a.class_name, a.subject_name, a.school_name || 'Maple'].join(' · ');
-        return (
+        const row = (
           <Row
             key={a.id}
             icon="target"
@@ -69,6 +71,15 @@ function YourProjects() {
             onPress={() => router.push(`${NEW_PROJECT}&activity=${a.id}` as Href)}
           />
         );
+        if (a.status !== 'published') return row;
+        return (
+          <View key={a.id}>
+            {row}
+            <View style={[styles.start, wide && styles.underWords]}>
+              <ResultsButton tab="projects" work={activityKey(a.id)} title={a.title} />
+            </View>
+          </View>
+        );
       })}
     </Card>
   );
@@ -76,4 +87,6 @@ function YourProjects() {
 
 const styles = StyleSheet.create({
   start: { alignItems: 'flex-start', marginBottom: Spacing.two },
+  /** Past the row's icon, in line with its words. */
+  underWords: { marginLeft: 48 },
 });

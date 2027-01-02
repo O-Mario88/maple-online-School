@@ -1,5 +1,6 @@
 /** The Assignment Workspace's data and rules, apart from how it is drawn. */
 import type { Picture } from '@/components/picture';
+import type { WorkOfFile } from '@/features/files/open-file';
 import type { components } from '@/lib/api/schema';
 import { schoolDay, shortDate, timeOfDay } from '@/lib/format/dates';
 import type { LocalFile } from '@/lib/network/feedback-media';
@@ -29,12 +30,14 @@ export interface WorkActions {
    */
   readonly save: (draft: Draft, version: string) => Promise<string>;
   readonly submit: (draft: Draft, version: string) => Promise<void>;
+  /** Opens timed work and sets its clock going. */
+  readonly start: () => Promise<void>;
   /** The work as Maple holds it now. */
   readonly readAgain: () => Promise<WorkPage>;
   readonly upload: (kind: UploadKind, file: LocalFile, seconds?: number) => Promise<void>;
   readonly remove: (upload: number) => Promise<void>;
   /** Opens a file in its own tab, or the phone's share sheet. */
-  readonly open: (file: { path: string; name: string }) => Promise<void>;
+  readonly open: (file: WorkOfFile, about: { among?: readonly WorkOfFile[]; about: string; voice?: string }) => Promise<void>;
   /** An address this device can draw a picture or play a recording from. */
   readonly address: (upload: WorkUpload) => Promise<string>;
 }
@@ -99,17 +102,34 @@ export function progressOf(checks: readonly { done: boolean }[]): { done: number
   return { done, total: checks.length, percent: checks.length ? Math.round((done / checks.length) * 100) : 0 };
 }
 
-export type Missing = 'work' | 'viva';
+export type Missing = 'work' | 'viva' | 'unsent';
 
-/** What the work still needs before it can go in; the API holds the same rule. */
-export function missingFrom(typed: Typed, uploads: readonly WorkUpload[], vivaRequired: boolean): Missing[] {
+/**
+ * What the work still needs before it can go in; the API holds the same rule. Work set as a viva needs only its
+ * recording. `unsent` is a recording this device still holds.
+ */
+export function missingFrom(typed: Typed, uploads: readonly WorkUpload[], viva: Pick<WorkPage['viva'], 'required' | 'alone'>, unsent = false): Missing[] {
   const has = (kind: UploadKind) => uploads.some((u) => u.kind === kind);
-  const work = hasWriting(typed.solution) || typed.final_answer.trim() !== '' || typed.code.trim() !== '' || has('scan') || has('file');
-  return [...(work ? [] : (['work'] as const)), ...(vivaRequired && !has('voice') ? (['viva'] as const) : [])];
+  const work = viva.alone || hasWriting(typed.solution) || typed.final_answer.trim() !== '' || typed.code.trim() !== '' || has('scan') || has('file');
+  const spoken: Missing[] = unsent ? ['unsent'] : viva.required && !has('voice') ? ['viva'] : [];
+  return [...(work ? [] : (['work'] as const)), ...spoken];
 }
 
+/** Whether the clock of timed work is the learner's to beat: not once it is handed in, nor when it is back for changes. */
+const againstTheClock = (work: Pick<WorkPage, 'timed' | 'status' | 'returned'>): boolean => work.timed !== null && work.returned === null && (work.status === 'due' || work.status === 'draft');
+
+/** The time the learner has now; null for work with no limit, and once the limit no longer counts. */
+export const runningTime = (work: Pick<WorkPage, 'timed' | 'status' | 'returned'>): WorkPage['timed'] => (againstTheClock(work) ? work.timed : null);
+
+/** Timed work the learner has not started, so Maple has not sent what the task is. */
+export const waitsToStart = (work: Pick<WorkPage, 'timed' | 'status' | 'returned'>): boolean => runningTime(work)?.started_at === null;
+
+/** Why nothing more can be handed in; said beside a greyed Submit assignment. */
+export const CLOSED = 'This assignment has closed, so work can no longer be submitted.';
+
 export function missingText(missing: readonly Missing[]): string {
-  if (missing.length === 2) return 'Add your work and record your viva, then submit.';
+  if (missing.length === 2) return `Add your work and ${missing[1] === 'unsent' ? 'send' : 'record'} your viva, then submit.`;
+  if (missing[0] === 'unsent') return 'Your viva is not sent yet. Send it or remove it, then submit.';
   return missing[0] === 'work' ? 'Type your solution, scan your pages or upload a file, then submit.' : 'Record your viva, then submit.';
 }
 
@@ -127,6 +147,13 @@ export function takesCode(work: Pick<WorkPage, 'subject' | 'code' | 'expected_ou
 /** Whether the work has a viva: its teacher asked for one, or the learner has recorded one. */
 export function takesViva(work: Pick<WorkPage, 'viva' | 'uploads'>): boolean {
   return work.viva.required || work.uploads.some((u) => u.kind === 'voice');
+}
+
+/** The files to turn through from the one opened: the work's own, its scanned pages, or the files added to it. */
+export function besideFile(work: Pick<WorkPage, 'files' | 'uploads'>, path: string): WorkOfFile[] {
+  const of = (kind: UploadKind, name: (u: WorkUpload, i: number) => string) => work.uploads.filter((u) => u.kind === kind).map((u, i) => ({ path: u.path, name: name(u, i), addedAt: u.created_at }));
+  const lists = [work.files.map((f) => ({ path: f.path, name: f.name, addedAt: f.added_at })), of('scan', (_, i) => `Page ${i + 1}.jpg`), of('file', (u) => u.filename)];
+  return lists.find((l) => l.some((f) => f.path === path)) ?? [];
 }
 
 export function tabFor(file: WorkFile): WorkTab {

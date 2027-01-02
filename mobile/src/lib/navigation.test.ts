@@ -1,4 +1,4 @@
-import { activeKey, fitPhoneTabs, type NavItem, parentHomeMenu, forWorkspace, hiddenInWorkspace, isLearnerAccount, navFor, navMode, portalsFor, PORTALS, CLASSROOM, type Person, PUBLIC_PREVIEWS, SHARED_PREVIEWS, onlyAllowed, phoneTabSlots, tabBar, TOP_BAR_MAX, topBarSplit } from './navigation';
+import { activeKey, fitPhoneTabs, type NavItem, parentHomeMenu, forWorkspace, hiddenInWorkspace, isLearnerAccount, navFor, navMode, portalsFor, PORTALS, CLASSROOM, type Person, PUBLIC_PREVIEWS, SHARED_PREVIEWS, onlyAllowed, phoneTabSlots, tabBar, TOP_BAR_MAX, topBarMax, topBarSplit, openSections, sectionsOf } from './navigation';
 
 const person = (role: string, memberships: { role: string; status?: string }[] = [], children = 0): Person => ({
   role,
@@ -31,7 +31,7 @@ describe('portalsFor', () => {
 
 // Audit D-08 (Edwin agreed, 22 Dec 2026): each item in a menu has its own address, so the item opened shows as open.
 describe('every menu item has its own address', () => {
-  const flat = (items: readonly NavItem[]): NavItem[] => items.flatMap((i) => [i, ...flat(i.children ?? [])]);
+  const flat = (items: readonly NavItem[]): NavItem[] => items.flatMap((i) => [i, ...flat((i.sections ?? []).filter((s) => s.key !== i.key))]);
   const menus: [string, readonly NavItem[]][] = [...PORTALS.map((p) => [p, navFor(p)] as [string, readonly NavItem[]]), ['parent home', parentHomeMenu()]];
   it.each(menus)('%s', (_name, items) => {
     const byHref = new Map<string, string[]>();
@@ -371,14 +371,20 @@ describe('the learner menu', () => {
   const items = navFor('learner', true);
 
   test('the sidebar lists the main pages in the references’ order, then Examinations & Schools, the rest under More', () => {
-    expect(items.filter((i) => !i.group).map((i) => i.label)).toEqual(['Home', 'My Plan', 'Subjects', 'Video Lessons', 'Live Classes', 'Assignments', 'Progress', 'Library', 'School Network', 'Career Compass']);
+    expect(items.filter((i) => !i.group).map((i) => i.label)).toEqual(['Home', 'My Plan', 'Subjects', 'Video Lessons', 'Live Classes', 'Assignments', 'Library', 'School Network']);
     expect([...new Set(items.filter((i) => i.group).map((i) => i.group))]).toEqual(['Examinations & Schools', 'More']);
-    expect(items.filter((i) => i.group).map((i) => i.key)).toEqual(expect.arrayContaining(['explore', 'shorts', 'exam', 'past-papers', 'passport', 'squad', 'projects', 'account', 'billing']));
+    expect(items.filter((i) => i.group).map((i) => i.key)).toEqual(expect.arrayContaining(['explore', 'exam', 'past-papers', 'passport', 'squad', 'projects', 'account', 'billing']));
   });
 
-  test('a real build serves Progress and Projects, which read the API', () => {
+  // Edwin, 1 Jan 2027: Shorts is a tab of Video Lessons, which stays lit on an old link to it.
+  test('Shorts belongs to Video Lessons, not to the menu', () => {
+    expect(items.some((i) => i.key === 'shorts')).toBe(false);
+    for (const path of ['/learn/lessons', '/learn/shorts', '/learn/lesson']) expect(activeKey(items, path)).toBe('video-lessons');
+    expect(navFor('teacher', true).some((i) => i.key === 'shorts-creator')).toBe(true);
+  });
+
+  test('a real build serves Projects, which read the API', () => {
     const real = navFor('learner', false);
-    expect(real.find((i) => i.key === 'progress')).toMatchObject({ href: '/learn/progress' });
     expect(real.find((i) => i.key === 'projects')).toMatchObject({ href: '/learn/projects', group: 'More' });
   });
 
@@ -390,15 +396,33 @@ describe('the learner menu', () => {
     expect(tabBar(items).tabs.map((i) => i.key)).toEqual(['home', 'subjects', 'lessons', 'library']);
   });
 
-  test("Career Compass carries every section of the design, each opening its tab", () => {
-    const compass = items.find((i) => i.key === 'careers');
-    expect(compass?.children?.map((c) => c.label)).toEqual(['Home', 'Interests', 'Career Explorer', 'Counselor', 'Universities', 'Scholarships', 'Applications', 'Career Events', 'Communities']);
-    expect(compass?.children?.[0].href).toBe('/learn/careers?tab=home');
-    expect(compass?.children?.[2].href).toBe('/learn/careers?tab=explorer');
+  test.each([true, false])('My Plan holds Progress and Career Compass, which are no menu items of their own (design: %s)', (design) => {
+    const menu = navFor('learner', design);
+    expect(menu.filter((i) => i.key === 'plan')).toHaveLength(1);
+    expect(menu.map((i) => i.key)).not.toEqual(expect.arrayContaining(['progress']));
+    expect(menu.map((i) => i.key)).not.toEqual(expect.arrayContaining(['careers']));
+    expect(menu.map((i) => i.href)).not.toContain('/learn/progress');
+    expect(menu.map((i) => i.href)).not.toContain('/learn/careers');
+    expect(sectionsOf(menu, 'plan').map((s) => [s.label, s.href])).toEqual([
+      ['My Plan', '/learn/plan'],
+      ['Progress', '/learn/progress'],
+      ['Career Compass', '/learn/careers'],
+    ]);
+  });
+
+  test('a learner whose plan does not open My Plan goes from it to the first of its pages that does', () => {
+    const locked = (href: string) => href === '/learn/plan' || href === '/learn/careers';
+    const menu = openSections(items, locked);
+    const plan = menu.find((i) => i.key === 'plan');
+    expect(plan?.href).toBe('/learn/progress');
+    for (const path of ['/learn/plan', '/learn/progress', '/learn/careers']) expect(activeKey(menu, path)).toBe('plan');
+    expect(openSections(items, () => false)).toEqual(items);
+    // Nothing of it is open: it still leads to My Plan, which says what opens it.
+    expect(openSections(items, (href) => (sectionsOf(items, 'plan').map((s) => s.href)).includes(href)).find((i) => i.key === 'plan')?.href).toBe('/learn/plan');
   });
 
   test('pages inside a section light that section', () => {
-    expect(activeKey(items, '/universities/kampala-lakes-university')).toBe('careers');
+    for (const path of ['/learn/plan', '/learn/progress', '/learn/careers', '/universities', '/universities/kampala-lakes-university']) expect(activeKey(items, path)).toBe('plan');
     expect(activeKey(items, '/learn/apply')).toBe('schools');
     expect(activeKey(items, '/learn/lesson')).toBe('video-lessons');
     expect(activeKey(items, '/learn/course')).toBe('subjects');
@@ -440,27 +464,29 @@ describe('where the menu goes', () => {
 
   test('the top bar shows as many main pages as fit, and More holds the rest and the extras', () => {
     const items = navFor('learner', true);
-    const { tabs, more } = topBarSplit(items, 7);
-    expect(tabs.map((i) => i.key)).toEqual(['home', 'plan', 'subjects', 'video-lessons', 'lessons', 'assignments', 'progress']);
-    expect(more.slice(0, 5).map((i) => i.key)).toEqual(['library', 'schools', 'careers', 'exams-registration', 'discover-schools']);
+    const { tabs, more } = topBarSplit(items, 7, topBarMax('learner'));
+    expect(tabs.map((i) => i.key)).toEqual(['home', 'plan', 'subjects', 'video-lessons', 'lessons', 'assignments']);
+    expect(more.slice(0, 5).map((i) => i.key)).toEqual(['library', 'schools', 'exams-registration', 'discover-schools', 'my-applications']);
     expect(tabs.length + more.length).toBe(items.length);
     expect(topBarSplit(items, 99).tabs.map((i) => i.key)).not.toContain('explore');
   });
 
   test('however wide the window, the top bar shows at most seven pages before More', () => {
-    const items = navFor('learner', true);
-    expect(topBarSplit(items, 99).tabs).toHaveLength(TOP_BAR_MAX);
+    expect(topBarSplit(navFor('teacher', true), 99).tabs).toHaveLength(TOP_BAR_MAX);
     expect(TOP_BAR_MAX).toBe(7);
+    // The place Progress left in the learner's stays empty (Edwin, 1 Jan 2027).
+    expect(topBarSplit(navFor('learner', true), 99, topBarMax('learner')).tabs.map((i) => i.key)).toEqual(['home', 'plan', 'subjects', 'video-lessons', 'lessons', 'assignments']);
+    expect(topBarMax('teacher')).toBe(TOP_BAR_MAX);
   });
 });
 
 describe('role-filtered menus', () => {
   test('items and sections the role may not open are left out', () => {
     const items = navFor('learner', true);
-    const out = onlyAllowed(items, (href) => !href.startsWith('/learn/plan') && !href.includes('tab=counselor'));
-    expect(out.map((i) => i.key)).not.toContain('plan');
-    expect(out.find((i) => i.key === 'careers')?.children?.map((c) => c.key)).not.toContain('careers-counselor');
-    expect(items.find((i) => i.key === 'plan')).toBeDefined();
+    const out = onlyAllowed(items, (href) => !href.startsWith('/learn/library') && !href.startsWith('/learn/careers'));
+    expect(out.map((i) => i.key)).not.toContain('library');
+    expect(sectionsOf(out, 'plan').map((s) => s.key)).toEqual(['plan', 'progress']);
+    expect(items.find((i) => i.key === 'library')).toBeDefined();
   });
 });
 
@@ -485,7 +511,7 @@ describe('deployment menus', () => {
   };
 
   test.each(PORTALS)('every %s menu item in a deployment build opens a working page, never "Coming soon"', (portal) => {
-    const items = navFor(portal, false).flatMap((i) => [i, ...(i.children ?? [])]);
+    const items = navFor(portal, false).flatMap((i) => [i, ...(i.sections ?? [])]);
     const previews = items.filter((i) => {
       const file = routeFile(i.href);
       return file !== null && comingSoon(file);

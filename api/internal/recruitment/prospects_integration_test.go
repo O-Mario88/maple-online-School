@@ -126,8 +126,8 @@ func TestASchoolInvitesAProspectOnceThroughMaple(t *testing.T) {
 func TestFiguresAddWhatCameBeforeMaplesRecordsAndCompareTheMonths(t *testing.T) {
 	s := newWorld(t)
 	s.exec(`INSERT INTO school_recruitment_brought_forward (school_id, day, engaged, applied, offered, declined, enrolled, independent, learners) VALUES
-		($1, current_date, 50, 17, 10, 5, 4, 3, 4), ($1, current_date - 40, 40, 30, 5, 0, 10, 2, 100), ($1, current_date - 500, 0, 0, 0, 0, 4, 4, 20)`, s.school)
-	s.exec(`INSERT INTO network_profile_views (school_id, day, views) VALUES ($1, current_date, 100), ($1, current_date - 40, 50)`, s.school)
+		($1, (now() AT TIME ZONE 'Africa/Kampala')::date, 50, 17, 10, 5, 4, 3, 4), ($1, (now() AT TIME ZONE 'Africa/Kampala')::date - 40, 40, 30, 5, 0, 10, 2, 100), ($1, (now() AT TIME ZONE 'Africa/Kampala')::date - 500, 0, 0, 0, 0, 4, 4, 20)`, s.school)
+	s.exec(`INSERT INTO network_profile_views (school_id, day, views) VALUES ($1, (now() AT TIME ZONE 'Africa/Kampala')::date, 100), ($1, (now() AT TIME ZONE 'Africa/Kampala')::date - 40, 50)`, s.school)
 	page := s.get()
 	funnel, kpis := page["funnel"].(map[string]any), page["kpis"].(map[string]any)
 	if funnel["discovery"] != float64(100) || funnel["engaged"] != float64(50) || funnel["applied"] != float64(20) || funnel["admitted"] != float64(10) {

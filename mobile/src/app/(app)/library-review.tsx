@@ -1,5 +1,7 @@
+import { type ComponentRef, useRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ScrollHost } from '@/components/shell/bring-into-view';
 import { useShell } from '@/components/ui';
 import { Maple } from '@/constants/maple';
 import { LibraryStaff } from '@/features/learner/library/LibraryStaff';
@@ -15,11 +17,12 @@ import { isStaff } from '@/lib/roles';
  */
 export default function LibraryReviewScreen() {
   const { wide } = useShell();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const me = useMe();
   const role = me.data?.role;
   const staff = me.data ? isStaff(me.data.memberships) || role === 'teacher' || role === 'admin' : false;
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets style={styles.bg} contentContainerStyle={[styles.page, wide && styles.pageWide]}>
+    <ScrollView ref={scroll} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={styles.bg} contentContainerStyle={[styles.page, wide && styles.pageWide]}>
       <View style={styles.head}>
         <Text style={styles.h1} {...PAGE_TITLE}>
           Library review
@@ -27,7 +30,9 @@ export default function LibraryReviewScreen() {
         <Text style={styles.body}>Review what waits for you, add and revise library items, and set reading for a class.</Text>
       </View>
       {staff && me.data ? (
-        <LibraryStaff choices={libraryChoices(me.data.memberships)} />
+        <ScrollHost.Provider value={scroll}>
+          <LibraryStaff choices={libraryChoices(me.data.memberships)} />
+        </ScrollHost.Provider>
       ) : me.data ? (
         <Text style={styles.body}>Library review is for teachers and school staff.</Text>
       ) : null}

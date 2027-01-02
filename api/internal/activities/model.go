@@ -372,7 +372,7 @@ func assessesOutcome(in ActivityInput) error {
 	case len(in.CompetencyIDs) == 0:
 		return bad("Choose the learning outcome this work assesses before publishing. Without one, its marks count towards nothing.")
 	}
-	return bad("Say which learning outcome “%s” assesses before publishing. At least one criterion must assess one.", criteria[0].Name)
+	return bad("At least one criterion must say which learning outcome it assesses before this is published, for example “%s”.", criteria[0].Name)
 }
 
 // publishable says what a published activity still lacks (§28).

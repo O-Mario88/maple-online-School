@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   title: { flexShrink: 1, fontSize: 14.5, fontWeight: '700', color: FORM.ink },
   titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, paddingVertical: 10 },
-  rowText: { flexGrow: 1, flexShrink: 1, flexBasis: 220, gap: 3 },
+  rowText: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 220, gap: 3 },
   rule: { borderTopWidth: 1, borderTopColor: FORM.line },
   sheet: { gap: 10 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },

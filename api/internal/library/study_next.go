@@ -14,13 +14,14 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/bands"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
-// studyPassMark matches the operational layer's pass mark (internal/ops): below it a topic is weak.
-const studyPassMark = 50.0
+// studyPassMark is the percentage under which a topic is to be learned again.
+const studyPassMark = bands.PracticeFrom
 
 type StudyItem struct {
 	ID    string `json:"id"`

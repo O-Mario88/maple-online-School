@@ -1,5 +1,4 @@
 /** The teacher's voice note: play, pause, jump to a moment and change the speed. */
-import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useState } from 'react';
 import { type GestureResponderEvent, type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -9,6 +8,7 @@ import { clockText } from '@/features/learner/work/workspace';
 import { apiLink } from '@/lib/api/api-url';
 import { API_URL } from '@/lib/api/client';
 import { waveform } from '@/lib/feedback';
+import { useSound } from '@/lib/media/use-sound';
 
 import type { MarkedPageData } from './marked';
 
@@ -17,21 +17,12 @@ const BAR_HEIGHT = 26;
 const SPEEDS = [1, 1.5, 2] as const;
 
 export function VoiceNote({ voice, teacher }: { voice: NonNullable<MarkedPageData['voice']>; teacher: string }) {
-  const player = useAudioPlayer(apiLink(voice.url, API_URL));
-  const status = useAudioPlayerStatus(player);
+  const { player, status, toggle } = useSound(apiLink(voice.url, API_URL), voice.seconds);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
   const [width, setWidth] = useState(1);
   const through = Math.min(1, status.currentTime / voice.seconds);
   const begun = status.currentTime > 0;
 
-  const press = () => {
-    if (status.playing) {
-      player.pause();
-      return;
-    }
-    if (status.didJustFinish || status.currentTime >= voice.seconds) void player.seekTo(0);
-    player.play();
-  };
   const faster = () => {
     const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
     player.setPlaybackRate(next);
@@ -40,7 +31,7 @@ export function VoiceNote({ voice, teacher }: { voice: NonNullable<MarkedPageDat
 
   return (
     <View style={styles.box}>
-      <Pressable style={styles.play} onPress={press} accessibilityRole="button" accessibilityLabel={status.playing ? 'Pause the voice note' : `Play ${teacher}’s voice note`}>
+      <Pressable style={styles.play} onPress={toggle} accessibilityRole="button" accessibilityLabel={status.playing ? 'Pause the voice note' : `Play ${teacher}’s voice note`}>
         <Icon name={status.playing ? 'pause' : 'playFill'} size={16} color={Maple.white} />
       </Pressable>
       <Pressable

@@ -9,13 +9,13 @@ import (
 	"net/mail"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 const rostersPrefix = "/api/v1/institutions/rosters/"
@@ -389,7 +389,7 @@ func (s *PostgresStore) ImportRosterRows(ctx context.Context, user identity.User
 	}
 
 	if imported > 0 {
-		whenLbl := time.Now().Format("Today, 3:04 PM")
+		whenLbl := schoolday.Now().Format("Today, 3:04 PM")
 		detail := fmt.Sprintf("%d records", imported)
 		fileName := fmt.Sprintf("%s Roster Import.csv", aud)
 		if _, err := tx.Exec(ctx, `

@@ -46,15 +46,19 @@ interface StepProps {
 export function Milestones({ brief, team, work, open }: StepProps & { brief: ProjectBrief }) {
   const rows = milestoneRows(brief, team);
   if (rows.length === 0) return null;
-  const error = work.saveMilestone.error?.message ?? work.sendMilestone.error?.message;
   return (
     <Block title="Milestones">
       {rows.map((r) => (
         <MilestoneItem key={r.milestone.id} team={team.id} row={r} work={work} editable={open && r.open} />
       ))}
-      <ErrorText message={error} />
     </Block>
   );
+}
+
+/** What went wrong with the last thing tried on a milestone; nothing once it went through. */
+function milestoneError({ saveMilestone: save, sendMilestone: send }: ProjectWorkApi, milestone: number): string | undefined {
+  const last = send.submittedAt > save.submittedAt ? send : save;
+  return last.variables?.milestone === milestone ? last.error?.message : undefined;
 }
 
 function MilestoneItem({ team, row, work, editable }: { team: number; row: MilestoneRow; work: ProjectWorkApi; editable: boolean }) {
@@ -77,6 +81,7 @@ function MilestoneItem({ team, row, work, editable }: { team: number; row: Miles
       {editable ? (
         <>
           <Field label={evidence} hint="Describe photographs, sketches or recordings in words." value={text} onChangeText={setText} multiline maxLength={8000} />
+          <ErrorText message={milestoneError(work, m.id)} />
           <View style={st.actions}>
             <Button label="Save" variant="secondary" icon="check" busyLabel="Saving…" disabled={!text.trim()} onPress={() => work.saveMilestone.mutateAsync(input)} />
             <Button label="Hand In" icon="send" busyLabel="Handing in…" disabled={!text.trim()} onPress={() => work.sendMilestone.mutateAsync(input)} />

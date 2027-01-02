@@ -2,7 +2,11 @@
 // they did about it (a message to the family, remedial work, a meeting).
 package insights
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/bands"
+)
 
 const (
 	LevelHigh   = "high"
@@ -18,8 +22,6 @@ const (
 	minDaysForAttendance = 3
 	attendanceHigh       = 0.75
 	attendanceMedium     = 0.9
-	averageHigh          = 0.4
-	averageMedium        = 0.55
 	missingHigh          = 3
 )
 
@@ -57,9 +59,9 @@ func Assess(s Signals) (string, []string) {
 	if s.Average != nil {
 		reason := fmt.Sprintf("Averaging %.0f%% on marked work", *s.Average*100)
 		switch {
-		case *s.Average < averageHigh:
+		case bands.Of(*s.Average*100) == bands.Reteach:
 			raise(LevelHigh, reason)
-		case *s.Average < averageMedium:
+		case bands.Of(*s.Average*100) == bands.Practice:
 			raise(LevelMedium, reason)
 		}
 	}

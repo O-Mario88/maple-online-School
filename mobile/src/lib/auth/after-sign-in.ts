@@ -42,7 +42,7 @@ export function openAfterSignIn(path: string): void {
 
 /** A visitor who isn't signed in opened a signed-in page. Where a sign-in ran out comes first: it says why as well. */
 export function linkOpened(path: string): void {
-  if (!next) openAfterSignIn(path);
+  if (!next?.ranOut) openAfterSignIn(path);
 }
 
 export function takeAfterSignIn(): string | null {

@@ -10,6 +10,7 @@ import { ugx } from '@/features/command/finance/FinParts';
 import type { Kpi } from '@/features/command/kit/CmdParts';
 import { awaiting, eligibility, owed } from '@/features/command/logic/payables';
 import type { components } from '@/lib/api/schema';
+import { schoolDay } from '@/lib/format/dates';
 
 export type PayablesApi = components['schemas']['TeacherPayablesPage'];
 export type ApiPayableTeacher = components['schemas']['PayableTeacher'];
@@ -98,7 +99,7 @@ function batches(api: PayablesApi): readonly PayoutBatchLine[] {
   const selections = waiting
     .filter((a) => !a.batch)
     .map((a): PayoutBatchLine => ({
-      id: `AW-${a.id}`, teachers: a.teachers, amount: a.total_ugx, date: batchDate(a.requested_at.slice(0, 10)), status: AWAITING_2ND, awaiting: awaitingPayout(a),
+      id: `AW-${a.id}`, teachers: a.teachers, amount: a.total_ugx, date: batchDate(schoolDay(a.requested_at)), status: AWAITING_2ND, awaiting: awaitingPayout(a),
     }));
   return [...selections, ...scheduled];
 }

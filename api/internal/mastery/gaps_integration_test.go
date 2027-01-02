@@ -18,7 +18,7 @@ func TestTheGapsOnALearnersPageAreKept(t *testing.T) {
 	open := func(code string) int64 {
 		return w.id(`SELECT count(*) FROM learner_learning_gaps WHERE learner_id = $1 AND gap_code = $2 AND resolved_at IS NULL`, w.learner, code)
 	}
-	skill := map[string]any{"skill_id": w.skill, "subject_key": "subject-1", "status": "developing", "score_so_far": 47.5}
+	skill := map[string]any{"skill_id": w.skill, "subject_key": "subject-1", "status": "developing", "score_so_far": 47.5, "marked_average": 61.0, "marked_pieces": 3.0}
 	gap := map[string]any{"gap_id": "gap-skill", "skill_id": w.skill, "subject_key": "subject-1", "category": "problem_solving",
 		"severity": "medium", "summary": "Below the standard", "supporting_evidence_ids": []any{"12"}}
 	keep := func(gaps ...any) {
@@ -33,6 +33,9 @@ func TestTheGapsOnALearnersPageAreKept(t *testing.T) {
 	}
 	if n := w.id(`SELECT round(score_so_far)::bigint FROM learner_skill_mastery WHERE learner_id = $1 AND skill_code = $2`, w.learner, w.skill); n != 48 {
 		t.Fatalf("score so far = %d, want 48", n)
+	}
+	if n := w.id(`SELECT round(marked_average)::bigint * 10 + marked_pieces FROM learner_skill_mastery WHERE learner_id = $1 AND skill_code = $2`, w.learner, w.skill); n != 613 {
+		t.Fatalf("marked work = %d, want an average of 61 over 3 pieces", n)
 	}
 	keep()
 	if open("gap-skill") != 0 || open("gap-other") != 1 {

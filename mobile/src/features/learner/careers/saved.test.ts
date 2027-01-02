@@ -1,7 +1,7 @@
 import { toast } from '@/lib/toast';
 
 import { addCareerStep } from './CareerPath';
-import { addAction, changeEvent, eventsAnswered, savesNow, seedSaves, toggleCareer, wasPutBack } from './saved';
+import { addAction, addCareerSteps, changeAction, changeEvent, eventsAnswered, savesNow, seedSaves, toggleCareer, wasPutBack } from './saved';
 
 jest.mock('@/lib/toast', () => ({ toast: jest.fn() }));
 jest.mock('@/lib/api/client', () => ({ API_URL: 'http://localhost' }));
@@ -70,4 +70,23 @@ describe('career steps', () => {
     expect(toast).toHaveBeenLastCalledWith('Already in My Plan');
     expect(savesNow().actions).toEqual([]);
   });
+
+  test('the same words for another program are another step', () => {
+    const lake = { kind: 'program', id: 'lake' } as const;
+    seedSaves(seed([]), 'learner-14');
+    addCareerStep(savesNow().actions, 'Apply: Medicine', '2027-01-02', lake);
+    addCareerStep(savesNow().actions, 'Apply: Medicine', '2027-01-02', lake);
+    addCareerStep(savesNow().actions, 'Apply: Medicine', '2027-01-02', { kind: 'program', id: 'north' });
+    expect(savesNow().actions.map((a) => a.source?.id)).toEqual(['lake', 'north']);
+  });
+});
+
+test('a step the learner rewords keeps what it was added as, so adding it again adds nothing', () => {
+  const source = { kind: 'program' as const, id: 'reworded-lake' };
+  const mine = () => savesNow().actions.filter((a) => a.source?.id === source.id);
+  addCareerSteps([{ text: 'Apply: Nursing', due: '2027-02-28', source }]);
+  changeAction(mine()[0].id, { text: 'Send the form', due: '2027-02-20' });
+  changeAction(mine()[0].id, { text: 'Send the form with Mum', due: '2027-02-20' });
+  addCareerSteps([{ text: 'Apply: Nursing', due: '2027-02-28', source }]);
+  expect(mine().map((a) => [a.text, a.source?.step])).toEqual([['Send the form with Mum', 'Apply: Nursing']]);
 });

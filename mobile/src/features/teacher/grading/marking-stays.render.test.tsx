@@ -14,7 +14,7 @@ jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), setParams: jest.fn() },
 }));
 
-const work = (id: number, title: string) => ({ id, title, instructions: '', max_score: 20, due_at: null, total_submissions: 1, graded_count: 0, paper: null });
+const work = (id: number, title: string) => ({ id, title, instructions: '', max_score: 20, due_at: null, total_submissions: 1, graded_count: 0, paper: null, peer_review: false });
 const PAPER = work(1, 'The set paper');
 const OTHER = work(2, 'Other work');
 /** The server's answer: the work asked for, or the one with most waiting. */

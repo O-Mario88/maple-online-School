@@ -1,9 +1,10 @@
 import { type Href, router } from 'expo-router';
 import { Image, type Picture } from '@/components/picture';
 import { type ReactNode, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import type { IconName } from '@/lib/icons';
 import { Btn, Card, CardHead, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, NAVY, WHITE } from '@/features/portal/tokens';
@@ -150,7 +151,7 @@ function Person({ i, onPress }: { i: Inquiry; onPress: () => void }) {
   return (
     <Pressable style={s.person} onPress={onPress} accessibilityRole="button">
       <View style={s.avatar}>
-        <Text style={s.avatarText}>{initials(i.name)}</Text>
+        <Text aria-hidden style={s.avatarText}>{initials(i.name)}</Text>
       </View>
       <View style={s.flex}>
         <Text style={s.strong} numberOfLines={1}>

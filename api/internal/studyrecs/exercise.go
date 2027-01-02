@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/bands"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -17,8 +18,8 @@ import (
 
 const (
 	// SecureFrom and DevelopingFrom are the percentages from which practice reads secure or developing.
-	SecureFrom     = 80
-	DevelopingFrom = 50
+	SecureFrom     = int(bands.ReadyFrom)
+	DevelopingFrom = int(bands.PracticeFrom)
 
 	// purposeDiagnostic is an exercise set to show where a learner starts. It is their first try or nothing, and is
 	// never evidence of what they have learned.
@@ -30,7 +31,7 @@ const (
 
 	// A gap is the class's own once this many have tried and at least half show it: the teaching is looked at before
 	// anyone is given more to do.
-	classWideMinimum = 5
+	classWideMinimum = bands.ClassMinimum
 )
 
 func exerciseRef(id int64) string { return kindExercise + ":" + strconv.FormatInt(id, 10) }

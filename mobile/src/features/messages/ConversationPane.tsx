@@ -176,7 +176,7 @@ function Header({
 function Body({ t, meId, meName }: { t: Thread; meId: number | undefined; meName: string }) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   return (
-    <ScrollView
+    <ScrollView keyboardShouldPersistTaps="handled"
       ref={scroll}
       style={styles.flex}
       contentContainerStyle={styles.body}

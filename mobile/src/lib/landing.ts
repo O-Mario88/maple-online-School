@@ -65,3 +65,11 @@ export function drawsWhileRestoring(path: string): boolean {
   if (!first) return false;
   return first.startsWith('@') || OPEN_TO_EVERYONE.has(first);
 }
+
+/**
+ * Whether the page gives way to "Maple could not be reached" while a saved sign-in waits to be checked. Sign-in does:
+ * the phone apps start there, and the person is signed in already.
+ */
+export function saysNotReached(path: string): boolean {
+  return !drawsWhileRestoring(path) || path.split(/[?#]/)[0] === '/sign-in';
+}

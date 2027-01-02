@@ -10,3 +10,14 @@ export async function localUri(bytes: ArrayBuffer, _mimeType: string, name: stri
   file.write(new Uint8Array(bytes));
   return file.uri;
 }
+
+/**
+ * An address the app's own web view can read the file from. It can't reach the app's cache, so the file goes in the
+ * address. The phone does the writing out: a scan of six photos held the app still when it was done here.
+ */
+export async function pageAddress(bytes: ArrayBuffer, mimeType: string, name: string): Promise<string> {
+  const file = new File(await localUri(bytes, mimeType, name));
+  const text = await file.base64();
+  file.delete();
+  return `data:${mimeType};base64,${text}`;
+}

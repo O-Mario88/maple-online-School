@@ -61,7 +61,7 @@ In `lib/navigation.ts` (`NavItem`):
 | `label`, `short` | The design's words; `short` is the phone tab's and the top bar's. |
 | `href` | The route the item opens. Unique within the portal. |
 | `also` | Other routes this item owns (sub-pages, legacy paths, design-approved crumbs). |
-| `children` | Sections shown under the item while it is active (Career Compass). |
+| `sections` | The pages inside the item, its own first, switched between in one row at the top of each (`SectionTabs`). The item owns them all and stays lit on every one. No menu, More page or phone tab lists them (My Plan). |
 | `group` | `'More'` puts the item in the More group, drawer and page. |
 | `tab` | The phone tab's position, when the design numbers the tabs (the learner's). |
 | `preview` | Shown only in the design build: the real page isn't built yet. |
@@ -205,6 +205,65 @@ A reorganization is a visible change, so it needs approval before it is built.
     parent's Messages shows the same unread count.
 - A parent with a school child and an independent child gets the menu of whichever child is chosen. The API checks
   the child on every request.
+
+- **My Plan holds Progress and Career Compass** (Edwin, 1 Jan 2027: "can we move progress page under my plan and remove
+  it from the main page", then "you can build them inside My plan"). One row at the top of the three pages goes from
+  My Plan to Progress to Career Compass. Neither is a menu item any more: not in the top bar, the phone's More page or a
+  saved menu, and nothing fills the empty places (the learner's top bar shows six pages before More). Their addresses
+  are unchanged.
+
+  | Address | Opens | The row shows | Menu item |
+  | --- | --- | --- | --- |
+  | `/learn/plan`, `?tab=career, subject, schedule, goals, recs` | My Plan, on that tab | My Plan | My Plan |
+  | `/learn/plan?tab=progress` (old links) | Progress on its Skill Tree, in place of the old address, with any subject it named | Progress | My Plan |
+  | `/learn/progress`, `?view=tree, mastery, subjects, skills, portfolio` | Progress, on that view; a wrong view opens the overview | Progress | My Plan |
+  | `/learn/careers`, `?tab=…` | Career Compass, on that section | Career Compass | My Plan |
+  | `/universities`, `/universities/…` | The public pages, as before | none | My Plan |
+
+  - The two pages keep the design they had (Edwin, 1 Jan 2027: "the design for both career compass and Progress should
+    not be altered. just move them inside My Plan and place them in tabs which open those pages"). Nothing is added to
+    either but the row above it, and the two views Progress took over from My Plan. Career Compass's own sections, which
+    hung under it in the sidebar, are the row it already had on a narrower window and on a phone.
+  - The Skill Tree and Mastery & Gaps are Progress's now and no longer inside My Plan. My Plan's first tab is Overview;
+    its Career Path tab keeps the learner's chosen steps.
+  - Progress is free and the other two come with Premium. So for a learner without Premium, My Plan in the menu opens
+    Progress (`openSections`), and the other two lead to Pricing as before.
+  - Parents, teachers and schools see no change: the row is drawn only in the learner's portal, and the parent's own
+    Progress item and Skill Tree tab are untouched.
+- **Video Lessons holds Shorts and Recorded Live Lessons** (Edwin, 1 Jan 2027: "yes" to "three tabs in Video Lessons?").
+  One row at the top of the page switches between them. Shorts is not a menu item any more, and Live Classes has no
+  Recordings tab for a learner. Nothing fills the empty places.
+
+  | Address | Opens | Menu item |
+  | --- | --- | --- |
+  | `/learn/lessons`, `?tab=lessons`, `?subject=` | Video Lessons, as before; a wrong tab opens it too | Video Lessons |
+  | `/learn/lessons?tab=shorts`, `&short=` | Shorts; `short` plays that one | Video Lessons |
+  | `/learn/lessons?tab=recordings` | Recorded Live Lessons, every week, newest first | Video Lessons |
+  | `/learn/shorts`, `?short=` (old links, and what asks a learner without a plan for one) | the Shorts tab, in place of the old address | Video Lessons |
+  | `/learn/live?tab=recordings` (old links), a learner | Recorded Live Lessons, in place of the old address | Video Lessons |
+  | `/learn/live?tab=recordings`, a parent | Live Classes' own Recordings tab, as before | as before |
+  | `/shorts`, `/teach/shorts` | as before | as before |
+
+  - Watch Recording stays on a class that has ended, and opens that class's recording.
+  - Parents keep the Recordings tab because they have no Video Lessons page.
+- **The iPhone and Android phone apps have no menu (☰) button** (Edwin, 1 Jan 2027: "Remove the Duplicate Mobile
+  Navigation Menu"). The bottom bar and its More page are the whole menu there, and the logo starts where the page's
+  content does. Mobile web, iPads, Android tablets and desktop keep the button and its drawer.
+  - `usePhoneApp()` (`lib/phone-app.ts`) decides: an iPhone, or an Android device whose shorter side is under 600 dp. It
+    is never true on the web.
+  - The shared top bar is `SignedInPhoneTop`. Command's Growth pages draw their own navy bar (`GrowthFrame`), under the
+    same rule.
+  - So every page with the phone top bar needs the bottom bar. `/universities`, outside the app shell, draws it with
+    `PortalTabs`.
+  - The website's own pages (`/explore`, where Search goes for everyone but learners, Help, Privacy and the others in
+    `SITE_PAGES`) keep the app's two bars for someone signed in. `SignedInSite` draws them, and the website's bar stays
+    for visitors and on the web. A new page that draws `HomeNav` must be added to `SITE_PAGES`; a test checks it.
+  - The bar lights the page on screen, the page a deeper one sits under, or More for a page More holds (`litTab`,
+    `activeKey`).
+  - More lists every page the bar leaves out, by the bar that is really drawn. `phone-menu-covers.render.test.tsx` opens
+    More and the bar for all six menus at nine widths and fails if a menu page can't be reached.
+  - The drawer's "Go Premium" card has no twin on a phone: plans open from the free-trial strip, from a locked page and
+    from More › Billing.
 
 **Open (need a design before they're built):**
 

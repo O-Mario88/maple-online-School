@@ -1,6 +1,6 @@
 import type { components } from '@/lib/api/schema';
 
-import { ALL_FILTERS, attemptTitle, attemptWhen, boardOf, duration, examChips, examLabel, filterOptions, filterRows, pastPaperRows, shortPaper, subjectIcon } from './past-papers';
+import { ALL_FILTERS, allRows, attemptTitle, attemptWhen, boardOf, duration, examChips, examLabel, filterOptions, filterRows, pastPaperRows, shortPaper, subjectIcon } from './past-papers';
 
 type ApiSummary = components['schemas']['PracticePaperList']['papers'][number];
 
@@ -133,5 +133,16 @@ describe('when an attempt was made', () => {
 
   it('leaves out a time it cannot read', () => {
     expect(attemptWhen('not a date')).toBe('');
+  });
+});
+
+describe('a paper whose name a teacher typed', () => {
+  const uploaded = (id: number, name: string) =>
+    ({ id, exam: 'UCE', subject_name: 'Mathematics', year: 2024, paper: name, minutes: 120, marks: 80, board: 'UNEB', saved: false, teacher: 'Tessa' }) as Parameters<typeof allRows>[1][number];
+
+  it('is one Paper 1 in the list and in the filter, however it was typed', () => {
+    const rows = allRows([paper({ paper: 'Paper 1' })], [uploaded(1, 'paper 1'), uploaded(2, ' PAPER  1 '), uploaded(3, 'Mock, second half')]);
+    expect(rows.map((r) => r.paper)).toEqual(['Paper 1', 'Paper 1', 'Mock, second half', 'Paper 1']);
+    expect(filterOptions(rows).papers).toEqual(['Mock, second half', 'Paper 1']);
   });
 });

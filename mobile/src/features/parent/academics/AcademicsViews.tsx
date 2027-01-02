@@ -1,7 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ScrollHost } from '@/components/shell/bring-into-view';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { ViewedSkillTree } from '@/features/learner/progress/ViewedProgressScreen';
 import { ChildCards, DeskHost, ParentDesk, ParentTopBar } from '@/features/portal/PortalFrame';
 import { Card, CardHead, UnderTabs } from '@/features/portal/PortalParts';
@@ -222,19 +224,21 @@ export function AcademicsPhone({ p, live }: { p: ParentAcademicsPortalData; live
   const a = p.academics;
   const open = openers(a, live, setTab);
   const show = (t: Tab) => tab === 'Overview' || tab === t;
+  const [strip, placed] = useOpenTabInView(tab);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   return (
     <View style={styles.phoneRoot}>
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phoneScroll}>
-        <Text style={styles.phoneTitle} accessibilityRole="header">
+      <ScrollView ref={scroll} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.phoneScroll}>
+        <Text style={styles.phoneTitle} {...PAGE_TITLE}>
           Academics
         </Text>
         <ChildCards list={p.children} />
         {/* Five tabs are wider than a small phone: the row scrolls sideways rather than widening the page. */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.phoneTabsScroll} contentContainerStyle={styles.phoneTabsRow}>
-          <UnderTabs items={TABS} active={tab} onChange={setTab} size={14.5} spread style={styles.phoneTabs} />
+        <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={styles.phoneTabsScroll} contentContainerStyle={styles.phoneTabsRow}>
+          <UnderTabs items={TABS} active={tab} onChange={setTab} size={14.5} spread placed={placed} style={styles.phoneTabs} />
         </ScrollView>
         <View style={styles.phoneBody}>
-          {tab === 'Overview' ? live?.help : null}
+          {tab === 'Overview' ? <ScrollHost.Provider value={scroll}>{live?.help}</ScrollHost.Provider> : null}
           {show('Assignments') ? (
             <View style={styles.phoneSectionWrap}>
               <SectionHead title="Upcoming Homework" onAll={tab === 'Overview' ? () => setTab('Assignments') : undefined} />

@@ -58,6 +58,7 @@ export function useKeptBoxes<B extends Boxes>(work: string | null, saved: B, sen
   }
 
   const latest = useRef({ place, seen, typed });
+  const closed = useRef(false);
   useEffect(() => {
     latest.current = { place, seen, typed };
   });
@@ -73,19 +74,23 @@ export function useKeptBoxes<B extends Boxes>(work: string | null, saved: B, sen
     return () => clearTimeout(later);
   }, [typed, seen, name, keepNow]);
   useEffect(() => {
+    closed.current = false;
     const leaving = AppState.addEventListener('change', (state) => {
       if (state !== 'active') keepNow();
     });
     return () => {
       leaving.remove();
       keepNow();
+      closed.current = true;
     };
   }, [keepNow]);
 
   const write = useCallback((next: B) => {
     latest.current = { ...latest.current, typed: next };
-    setTyped(next);
-  }, []);
+    // A save that closes the page clears its words afterwards, when nothing else would put that on the device.
+    if (closed.current) keepNow();
+    else setTyped(next);
+  }, [keepNow]);
   return [typed, write];
 }
 

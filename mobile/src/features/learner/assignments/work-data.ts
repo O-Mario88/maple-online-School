@@ -19,9 +19,11 @@ export interface WorkRow {
   readonly kind: string;
   /** Where work that isn't an assignment opens; an assignment has its own page. */
   readonly link?: string;
-  /** When: "Fri · 16:00", "Fri 18 Dec · 23:59" past this week, "Tomorrow · 08:00", "Submitted Mon", "Marked last week". */
+  /** When: "Fri · 16:00", "Fri 18 Dec · 23:59" past this week, "Tomorrow · 08:00", "Was due Mon 14 Dec · 23:59", "Submitted Mon", "Marked last week". */
   readonly due: string;
   readonly state: WorkState;
+  /** Past its time and nothing late is taken, so it can't be handed in any more. */
+  readonly closed?: true;
   readonly max: number;
   readonly score?: number;
   /** The steps ticked in the work's own checklist, and how many it has (0 until the learner opens it). */
@@ -46,9 +48,13 @@ function daysFrom(d: string, now: Date): number {
 const weekday = (d: string, now: Date) => shortDate(d, now).split(' ')[0];
 const dayMonth = (d: string, now: Date) => shortDate(d, now).split(' ').slice(1).join(' ');
 
+/** What stands before a time already past. */
+export const WAS_DUE = 'Was due ';
+
 /** Work still open, due or kept as a draft: "Today · 23:59", "Fri · 16:00" within the week, then with its date. */
 function dueWhen(due: string | null, now: Date): string {
   if (!due) return 'No due date';
+  if (Date.parse(due) < now.getTime()) return `${WAS_DUE}${daysFrom(due, now) === 0 ? 'today' : shortDate(due, now)} · ${timeOfDay(due)}`;
   const days = daysFrom(due, now);
   const thisWeek = days > 1 && days <= WEEKDAY_SPAN ? weekday(due, now) : shortDate(due, now);
   const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : thisWeek;
@@ -80,9 +86,9 @@ function when(w: ApiWork, now: Date): string {
 
 const HOME_STATE: Record<WorkState, WorkItem['state']> = { due: 'todo', draft: 'todo', submitted: 'submitted', graded: 'graded' };
 
-/** The list as the learner's home counts it and shows its first few: a draft is still to do. */
+/** The list as the learner's home counts it and shows its first few: a draft is still to do, closed work no longer is. */
 export function homeWork(rows: readonly ApiWork[]): WorkItem[] {
-  return rows.map((w) => ({
+  return rows.filter((w) => !w.closed).map((w) => ({
     assessmentId: w.id,
     title: w.title,
     state: HOME_STATE[w.state],
@@ -104,6 +110,7 @@ export function workFromApi(rows: readonly ApiWork[], now: Date = new Date()): W
     max: w.max_score,
     stepsDone: w.steps_done,
     stepsTotal: w.steps_total,
+    ...(w.closed ? { closed: true as const } : {}),
     ...(w.link ? { link: w.link } : {}),
     ...(w.state === 'graded' && w.score !== null ? { score: w.score } : {}),
   }));

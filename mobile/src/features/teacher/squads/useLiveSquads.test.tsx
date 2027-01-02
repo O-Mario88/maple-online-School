@@ -37,6 +37,7 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
   [`${ROOT}tasks/`]: { tasks: [] },
   [`${ROOT}log/`]: { events: [] },
   [`${ROOT}sessions/`]: { sessions: [] },
+  [`${ROOT}from-class/`]: { classes: [] },
   [`${ROOT}roster/`]: { class_id: 49, learners: [], topics: [{ id: 11, name: 'Fractions', term: 1, outcomes: [] }], co_moderators: [], rules: '' },
   [`${ROOT}{squad}/`]: { id: 7, outcomes: [], settings, members: [], messages: [] },
   [`${ROOT}{squad}/resources/`]: { resources: [], library: [] },
@@ -70,6 +71,18 @@ describe('the Study Squads page on the Go API', () => {
   it('opens on the first class, and on the class of the squad its address names', async () => {
     expect((await ready())().view.className).toBe('Senior 1 East');
     expect((await ready(8))().view.className).toBe('Senior 2');
+  });
+
+  it('offers the squads of the class’s own live classes, and opens them as the teacher shared them', async () => {
+    const offer = (session_id: number, class_id: number) => ({ session_id, class_id, title: 'Percentages', started_at: '2026-12-26T07:00:00Z', topic_id: session_id === 3 ? null : 11, came: 3, questions: ['Why?'], groups: [[{ id: 1, name: 'Liam' }, { id: 2, name: 'Sarah' }, { id: 4, name: 'Joy' }]] });
+    mockApi.GET.mockImplementation(async (path: string) => ({ data: path === `${ROOT}from-class/` ? { classes: [offer(2, 49), offer(3, 49), offer(4, 60)] } : ANSWERS[path] }));
+    const page = await ready();
+    expect(page().view.offers.map((o) => [o.session, o.hasTopic])).toEqual([['2', true], ['3', false]]);
+
+    await act(async () => page().actions.openFromClass('2', '', [['1', '4']]));
+    expect(mockApi.POST).toHaveBeenCalledWith(`${ROOT}from-class/{session}/`, { params: { path: { session: 2 } }, body: { groups: [[1, 4]] } });
+    await act(async () => page().actions.openFromClass('3', 'Fractions', [['1', '2']]));
+    expect(mockApi.POST).toHaveBeenCalledWith(`${ROOT}from-class/{session}/`, { params: { path: { session: 3 } }, body: { topic_id: 11, groups: [[1, 2]] } });
   });
 
   it('shows the class’s next study session and opens its call, or says there is none', async () => {

@@ -41,7 +41,7 @@ function Stat({ icon, text, size, color = MUTED, iconColor = color }: { icon: 'e
   return (
     <View style={s.stat}>
       <Icon name={icon} size={size} color={iconColor} />
-      <Text style={{ fontSize: size - 0.5, color }}>{text}</Text>
+      <Text style={{ fontSize: size, color }}>{text}</Text>
     </View>
   );
 }

@@ -59,9 +59,10 @@ func NewHandler(pool *pgxpool.Pool, files Files, photos *media.PhotoLinks, requi
 	return &Handler{pool: pool, files: files, photos: photos, requireUser: requireUser}
 }
 
-func (h *Handler) Mount(r chi.Router) {
-	r.Group(func(r chi.Router) {
+func (h *Handler) Mount(open chi.Router) {
+	open.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
+		h.mountFronts(open, r)
 		r.Get(pathLibrary, h.page)
 		r.Post(pathFolders, h.createFolder)
 		r.Post(pathCollections, h.createCollection)

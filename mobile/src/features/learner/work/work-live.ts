@@ -2,8 +2,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { openPath, drawablePath, postFile } from '@/features/learner/exams/apply/documentFiles';
+import { drawablePath, postFile } from '@/features/learner/exams/apply/documentFiles';
+import { openWorkFile } from '@/features/files/open-file';
 import { learnerAssetSource } from '@/features/learner/records-api';
+import { reviewKey } from '@/features/learner/review/review-live';
 import { api } from '@/lib/api/client';
 import { saveRefused } from '@/lib/work/changed-elsewhere';
 
@@ -54,6 +56,7 @@ export function useWorkActions(ref: string): WorkActions {
     const path = `/api/v1/learner/assignments/${encodeURIComponent(ref)}/uploads/`;
     /** The files, checklist and list of assignments all follow what was changed. */
     const refresh = async () => {
+      void client.invalidateQueries({ queryKey: reviewKey(ref) });
       await Promise.all([client.invalidateQueries({ queryKey: workKey(ref) }), client.invalidateQueries({ queryKey: ['learner', 'work'] })]);
     };
     return {
@@ -66,6 +69,11 @@ export function useWorkActions(ref: string): WorkActions {
         await submit({ draft, version });
         await refresh();
       },
+      start: async () => {
+        const { data, error } = await api.POST('/api/v1/learner/assignments/{ref}/start/', { params: { path: { ref } } });
+        if (!data) throw failed(error, 'Could not start. Please try again.');
+        await refresh();
+      },
       readAgain: () => client.fetchQuery({ queryKey: workKey(ref), queryFn: () => readWork(ref), staleTime: 0 }),
       upload: async (kind, file, seconds) => {
         await postFile(path, { kind, ...(seconds === undefined ? {} : { duration_secs: String(Math.max(1, Math.round(seconds))) }) }, file);
@@ -76,7 +84,7 @@ export function useWorkActions(ref: string): WorkActions {
         if (!data) throw failed(error, 'Could not remove that. Please try again.');
         await refresh();
       },
-      open: ({ path: file, name }) => openPath(file, name),
+      open: openWorkFile,
       address: (upload) => drawablePath(upload.path, `work-${upload.id}.${upload.content_type.split('/')[1]?.split(';')[0] ?? 'bin'}`),
     };
   }, [client, ref, save, submit]);

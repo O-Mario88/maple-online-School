@@ -5,6 +5,7 @@ import { Icon } from '@/components/icon';
 import { SearchField, Tap } from '@/components/ui';
 import { ControlHeight, Maple, Radii, Space } from '@/constants/maple';
 import { ui } from '@/features/learner/activity/page-style';
+import { WorkPages } from '@/features/learner/squad/WorkPages';
 import { Face, LinkButton, PageButton, PageCard, TextBox } from '@/features/learner/activity/parts';
 import { SelectBox } from '@/features/teacher/marking/marking-parts';
 
@@ -81,6 +82,7 @@ export function ThreadLine({ m, kind }: { m: ThreadMessage; kind: CaseKind }) {
         <View style={!m.reported && styles.bubble}>
           <Text style={ui.text}>{m.text}</Text>
         </View>
+        {m.pages ? <WorkPages pages={m.pages} by={m.by.name} /> : null}
       </View>
     </View>
   );

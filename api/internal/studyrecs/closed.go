@@ -31,6 +31,6 @@ func (s *Store) tellClosed(ctx context.Context, id int64) error {
 			next = "They are asked to do what you wrote for when it can't be opened."
 		}
 		return inbox.Notify(ctx, dbgen.New(tx), author, inbox.Note{Kind: noteKind, Title: "Something you set no longer opens", Link: teacherLink,
-			Body: fmt.Sprintf("\u201c%s\u201d, which you set for %s, no longer opens for a learner. %s", title, skill, next)})
+			Body: fmt.Sprintf("\u201c%s\u201d, which you set for %s, no longer opens for a learner. %s", title, unended(skill), next)})
 	})
 }

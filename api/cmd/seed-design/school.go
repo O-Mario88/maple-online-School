@@ -31,7 +31,19 @@ const (
 	termDaysBefore = 60
 	termDaysAfter  = 30
 	schoolDays     = 5
+	// designTerm is the term every design shows as open. Its dates move with the day of seeding; its name doesn't.
+	designTerm = "Term 3 2026"
 )
+
+// sampleTerm is the designs' term, open on the day it is seeded.
+type sampleTerm struct {
+	name         string
+	starts, ends time.Time
+}
+
+func termRow(now time.Time) sampleTerm {
+	return sampleTerm{designTerm, now.AddDate(0, 0, -termDaysBefore), now.AddDate(0, 0, termDaysAfter)}
+}
 
 // schoolOrder is the designs' school ids in order, so the schools are made, and numbered, the same way each run.
 func schoolOrder() []int64 {
@@ -53,9 +65,10 @@ func (s *seeder) seedSchools() error {
 			return fmt.Errorf("create %s: %w", name, err)
 		}
 		s.schools[fakeID] = id
+		open := termRow(now)
 		term, err := s.scalar(`INSERT INTO scheduling_academicterm (name, start_date, end_date, is_active, institution_id)
 			VALUES ($1, $2, $3, true, $4) RETURNING id`,
-			fmt.Sprintf("Term 3 %d", now.Year()), now.AddDate(0, 0, -termDaysBefore), now.AddDate(0, 0, termDaysAfter), id)
+			open.name, open.starts, open.ends, id)
 		if err != nil {
 			return fmt.Errorf("term for %s: %w", name, err)
 		}

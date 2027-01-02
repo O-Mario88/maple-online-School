@@ -6,6 +6,7 @@ import { Icon } from '@/components/icon';
 import { ComboChart } from '@/features/command/kit/CmdCharts';
 import { type Kpi, OutlineBtn, PageStrip, PrimaryBtn, RangeBox } from '@/features/command/kit/CmdParts';
 import { apSummary, approve, budgetUse, type Category, CATEGORY_ACCOUNT, type Expense, type ExpenseStatus, pay, type Posting, recordExpense, reject } from '@/features/command/logic/expenses';
+import { sharePercent } from '@/features/command/logic/share';
 import { Pill } from '@/features/portal/PortalParts';
 import { BODY, LINE, NAVY, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import { type Column, DataTable, Search, useSelection } from '@/features/school/kit/AdminKit';
@@ -213,10 +214,12 @@ function useExpenses(d: D, me: string, live?: ExpensesLive) {
   const ap1 = apSummary(list, today);
   const ap = { total: t.ap.total + ap1.total - ap0.total, overdue: t.ap.overdue + ap1.overdue - ap0.overdue, dueWeek: t.ap.dueWeek + ap1.dueWeek - ap0.dueWeek, dueMonth: t.ap.dueMonth + ap1.dueMonth - ap0.dueMonth };
   const use = budgetUse(spent, t.budget);
+  // Early in the year nothing is spent yet, and bills brought into it have no spending to be a share of.
+  const shareOfSpend = (n: number) => (spent ? `(${sharePercent(n, spent)})` : undefined);
   const stats: readonly Kpi[] = [
     { ...d.expStats[0], value: ugx(spent) },
-    { ...d.expStats[1], value: ugx(paid), caption: `(${((paid / spent) * 100).toFixed(1)}%)` },
-    { ...d.expStats[2], value: ugx(ap.total), caption: `(${((ap.total / spent) * 100).toFixed(1)}%)` },
+    { ...d.expStats[1], value: ugx(paid), caption: shareOfSpend(paid) },
+    { ...d.expStats[2], value: ugx(ap.total), caption: shareOfSpend(ap.total) },
     d.expStats[3],
     d.expStats[4],
     { ...d.expStats[5], value: `${use.toFixed(1)}%`, progress: Math.min(1, use / 100) },

@@ -162,7 +162,7 @@ func (h *Handler) put(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var in Mine
+	var in save
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, badSave, "Send your Career Compass answers, saves, steps and events.")
 		return
@@ -172,19 +172,64 @@ func (h *Handler) put(w http.ResponseWriter, r *http.Request) {
 		failed(w, err)
 		return
 	}
-	m := tidy(trimmed(in))
+	m := tidy(trimmed(in.Mine))
 	if problem := Check(m, d); problem != "" {
 		httpx.WriteError(w, http.StatusBadRequest, badSave, problem)
 		return
 	}
-	body, err := json.Marshal(m)
+	saved, err := h.keep(r.Context(), user.ID, m, in.Base)
+	if errors.Is(err, errTooMany) {
+		httpx.WriteError(w, http.StatusBadRequest, badSave, tooManySteps)
+		return
+	}
 	if err != nil {
 		failed(w, fmt.Errorf("save the learner's compass: %w", err))
 		return
 	}
-	if err := dbgen.New(h.pool).SaveLearnerCompass(r.Context(), dbgen.SaveLearnerCompassParams{AccountID: user.ID, State: body}); err != nil {
-		failed(w, fmt.Errorf("save the learner's compass: %w", err))
-		return
+	httpx.WriteJSON(w, http.StatusOK, saved)
+}
+
+// save is a learner's Career Compass as a page holds it, and the copy that page started from. Without one it replaces
+// what is stored.
+type save struct {
+	Mine
+	Base *Mine `json:"base"`
+}
+
+var errTooMany = errors.New("too many steps")
+
+// keep stores m, or with a base only what changed from it, and returns what is stored.
+func (h *Handler) keep(ctx context.Context, userID int64, m Mine, base *Mine) (Mine, error) {
+	tx, err := h.pool.Begin(ctx)
+	if err != nil {
+		return Mine{}, err
 	}
-	httpx.WriteJSON(w, http.StatusOK, m)
+	defer func() { _ = tx.Rollback(ctx) }()
+	q := dbgen.New(tx)
+	if base != nil {
+		// Two devices saving at once take turns.
+		if err := q.StartLearnerCompass(ctx, userID); err != nil {
+			return Mine{}, err
+		}
+		body, err := q.LearnerCompassForUpdate(ctx, userID)
+		if err != nil {
+			return Mine{}, err
+		}
+		var stored Mine
+		if err := json.Unmarshal(body, &stored); err != nil {
+			return Mine{}, err
+		}
+		m = merge(stored, trimmed(*base), m)
+		if len(m.Actions) > maxActions {
+			return Mine{}, errTooMany
+		}
+	}
+	body, err := json.Marshal(m)
+	if err != nil {
+		return Mine{}, err
+	}
+	if err := q.SaveLearnerCompass(ctx, dbgen.SaveLearnerCompassParams{AccountID: userID, State: body}); err != nil {
+		return Mine{}, err
+	}
+	return m, tx.Commit(ctx)
 }

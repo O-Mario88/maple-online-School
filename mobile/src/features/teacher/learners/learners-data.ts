@@ -4,11 +4,12 @@
  */
 import { API_URL } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
+import { bandOf, type Band } from '@/lib/bands';
 import type { MasteryHeatmap } from '@/mock/teacher-learners';
 
 import type { Pack } from './support-words';
 
-export type HeatTier = 'darkGreen' | 'lightGreen' | 'yellow' | 'orange' | 'red' | 'none';
+export type HeatTier = 'darkGreen' | 'lightGreen' | 'yellow' | 'red' | 'none';
 export type LearnerStatus = 'on_track' | 'needs_support' | 'at_risk' | 'no_data';
 export type StatusFilter = 'all' | LearnerStatus;
 export type CohortColorKey = 'blue' | 'green' | 'amber' | 'red';
@@ -107,14 +108,10 @@ export interface MasteryViewModel {
   readonly term: string;
 }
 
-export function scoreTier(score: number | null): HeatTier {
-  if (score === null) return 'none';
-  if (score >= 85) return 'darkGreen';
-  if (score >= 70) return 'lightGreen';
-  if (score >= 60) return 'yellow';
-  if (score >= 55) return 'orange';
-  return 'red';
-}
+const TIER_OF: Readonly<Record<Band, HeatTier>> = { ready: 'darkGreen', carry_on: 'lightGreen', practice: 'yellow', reteach: 'red', unknown: 'none' };
+
+/** The heatmap's colour for a score, by the bands every page reads a result by. */
+export const scoreTier = (score: number | null): HeatTier => TIER_OF[bandOf(score)];
 
 export function statusLabel(status: LearnerStatus): string {
   switch (status) {
@@ -195,6 +192,17 @@ function csvCell(value: string): string {
   if (/[",\n\r]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
   return value;
 }
+
+/** The heatmap's fixed parts: its tick box, its learner's name and the overall score; then one column for each topic. */
+const MATRIX_ENDS = 268;
+const MATRIX_COLUMN = 88;
+const MATRIX_LEAST = 740;
+
+/**
+ * How wide the heatmap is drawn. Left to its words, one long topic name widens every column: with a real subject's
+ * fourteen topics the first score started past the edge of a phone.
+ */
+export const matrixWidth = (topics: number): number => Math.max(MATRIX_LEAST, MATRIX_ENDS + topics * MATRIX_COLUMN);
 
 export function buildMatrixCsv(vm: MasteryViewModel): string {
   const headers = ['Student', ...vm.competencies.map((c) => c.label), 'Overall (%)', 'Status'];

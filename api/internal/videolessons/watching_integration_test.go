@@ -73,6 +73,39 @@ func TestWatchingALessonKeepsTheLearnersPlaceAndFinishesIt(t *testing.T) {
 	}
 }
 
+// A phone that lost its connection sends its place late. One the learner reached since, on another device, stands.
+func TestAPlaceSentLateDoesNotReplaceANewerOne(t *testing.T) {
+	v := newVideoWorld(t)
+	intro := v.lesson(v.maths, "Introduction to Quadratics", "published", v.topic, 1, 842)
+	for _, step := range []struct {
+		say     string
+		sent    map[string]any
+		watched float64
+		done    bool
+	}{
+		{"late, with nothing newer", map[string]any{"seconds": 100, "held_ms": 60_000}, 100, false},
+		{"on another device", map[string]any{"seconds": 500}, 500, false},
+		{"from before that, late", map[string]any{"seconds": 130, "held_ms": 30_000}, 500, false},
+		{"going back, in its turn", map[string]any{"seconds": 40, "held_ms": 0}, 40, false},
+		{"the end, reached before that and sent late", map[string]any{"seconds": 842, "held_ms": 30_000}, 842, true},
+	} {
+		if code, b := v.w.Call(v.learner, http.MethodPut, lessonPath(intro, "progress/"), step.sent); code != http.StatusNoContent {
+			t.Fatalf("%s: PUT = %d %v", step.say, code, b)
+		}
+		_, body := v.get(v.learner)
+		if l := lessonIn(t, body, intro); l["watched"] != step.watched || l["done"] != step.done {
+			t.Errorf("%s: %v", step.say, l)
+		}
+	}
+	var seconds int
+	if err := v.w.Pool.QueryRow(context.Background(), `SELECT seconds FROM lesson_watch_progress WHERE user_id = $1 AND lesson_id = $2`, v.learner, intro).Scan(&seconds); err != nil || seconds != 40 {
+		t.Errorf("finished late, the place is still the newer one: %d (%v)", seconds, err)
+	}
+	if code, _ := v.w.Call(v.learner, http.MethodPut, lessonPath(intro, "progress/"), map[string]any{"seconds": 10, "held_ms": -1}); code != http.StatusBadRequest {
+		t.Errorf("held for less than no time = %d", code)
+	}
+}
+
 func TestALearnerSavesLessonsToWatchLaterAndForOffline(t *testing.T) {
 	v := newVideoWorld(t)
 	intro := v.lesson(v.maths, "Introduction to Quadratics", "published", v.topic, 1, 842)

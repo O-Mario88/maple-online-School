@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/assignmentwork"
+	"github.com/O-Mario88/maple-online-School/api/internal/peerreview"
 	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/workband"
 	"github.com/O-Mario88/maple-online-School/api/internal/workrubric"
@@ -58,6 +59,11 @@ type (
 		LateSeconds int64                    `json:"late_seconds"`
 		// Thinking is the learner's own plan and look back; null for work that asks for no steps.
 		Thinking *assignmentwork.Thinking `json:"thinking"`
+		// ModelAnswer is the answer the teacher would give; "" where they wrote none, or someone can still hand the work in.
+		ModelAnswer string `json:"model_answer"`
+		// PeerReview is whether learners read each other's work, and PeerReviews what classmates said about this one.
+		PeerReview  bool                  `json:"peer_review"`
+		PeerReviews []peerreview.Received `json:"peer_reviews"`
 	}
 	// Skill is something the teacher saw the learner do.
 	Skill struct {
@@ -124,6 +130,7 @@ type (
 // mark is a teacher's mark on a learner's work with everything sent with it.
 type mark struct {
 	brief, grade, assessment, teacher      int64
+	submission                             int64
 	ref, title, subject, track             string
 	submittedAt                            *time.Time
 	markedAt                               time.Time
@@ -146,6 +153,7 @@ type mark struct {
 	bands                                  []workband.Band   // what a mark on this work is called
 	quick                                  []string
 	reason                                 string // why the mark changed
+	model                                  string // the answer the teacher would give
 	attempts                               []assignmentwork.Attempt
 }
 
@@ -160,7 +168,11 @@ const readMarkSQL = `
 	       COALESCE(f.video_title, ''), COALESCE(f.video_text, ''), COALESCE(f.video_chapters, '[]'), COALESCE(f.video_transcript, '[]'),
 	       COALESCE(f.practice_topic, ''), COALESCE(f.practice, '[]'),
 	       (SELECT m.id FROM msg_threads m WHERE m.kind = 'direct' AND m.staff_id = t.id AND m.student_id = b.learner_user_id), b.learner_user_id,
-	       g.quick_comments, CASE WHEN g.version > 1 THEN g.change_reason ELSE '' END, s.id
+	       g.quick_comments, CASE WHEN g.version > 1 THEN g.change_reason ELSE '' END, s.id,
+	       CASE WHEN COALESCE(a.due_at, now()) <= now() AND NOT EXISTS (
+	                SELECT 1 FROM work_returns o JOIN assessments_submission os ON os.id = o.submission_id
+	                WHERE os.assessment_id = a.id AND o.came_back_at IS NULL AND o.hand_in_by > now())
+	            THEN a.model_answer ELSE '' END
 	FROM learner_assignment_briefs b
 	JOIN assessments_assessment a ON a.id = b.assessment_id
 	JOIN accounts_user t ON t.id = a.created_by_id
@@ -186,7 +198,7 @@ const readMarkSQL = `
 
 func readMark(ctx context.Context, pool *pgxpool.Pool, brief int64) (mark, error) {
 	m := mark{brief: brief}
-	var learner, submission int64
+	var learner int64
 	var scores, notes, skills, chapters, transcript, practice, quick []byte
 	if err := pool.QueryRow(ctx, readMarkSQL, brief).Scan(&m.grade, &m.assessment, &m.ref, &m.title, &m.subject, &m.track, &m.submittedAt, &m.markedAt,
 		&m.score, &m.maxScore, &m.comment, &scores,
@@ -194,7 +206,7 @@ func readMark(ctx context.Context, pool *pgxpool.Pool, brief int64) (mark, error
 		&m.summary, &m.nextSteps, &notes, &skills,
 		&m.voice, &m.voiceSeconds, &m.video, &m.videoFrame, &m.videoSeconds,
 		&m.videoTitle, &m.videoText, &chapters, &transcript, &m.practiceSubject, &practice, &m.thread, &learner,
-		&quick, &m.reason, &submission); err != nil {
+		&quick, &m.reason, &m.submission, &m.model); err != nil {
 		return m, fmt.Errorf("read the mark: %w", err)
 	}
 	for _, part := range []struct {
@@ -216,7 +228,7 @@ func readMark(ctx context.Context, pool *pgxpool.Pool, brief int64) (mark, error
 	if err != nil {
 		return m, err
 	}
-	m.attempts = attempts[submission]
+	m.attempts = attempts[m.submission]
 	m.paper, err = setpapers.Lines(ctx, pool, m.assessment)
 	return m, err
 }
@@ -255,7 +267,7 @@ func (m mark) feedback() Feedback {
 	}
 	out := Feedback{Ref: m.ref, AssessmentID: m.assessment, Title: m.title, Subject: m.subject, SubmittedAt: m.submittedAt, MarkedAt: m.markedAt,
 		Score: m.score, MaxScore: m.maxScore, Percent: percent, Framework: framework, Level: level, Bands: bands, Verdict: band.Verdict, Summary: m.summary, Comment: m.comment,
-		Rubric: rubric, Criteria: criteria, Skills: m.skills, NextSteps: m.nextSteps, ThreadID: m.thread, Pages: []Page{},
+		Rubric: rubric, Criteria: criteria, Skills: m.skills, NextSteps: m.nextSteps, ModelAnswer: m.model, ThreadID: m.thread, Pages: []Page{},
 		QuickComments: append([]string{}, m.quick...), ChangeReason: m.reason, Attempts: append([]assignmentwork.Attempt{}, m.attempts...),
 		Teacher: Teacher{ID: m.teacher, Name: m.name, Role: role, CountryCode: m.country, Verified: m.verified, Photo: photo, Handle: m.handle}}
 	if out.Summary == "" {

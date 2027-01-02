@@ -16,6 +16,7 @@ RETURNING id;
 UPDATE exercises SET title = sqlc.arg(title), instructions = sqlc.arg(instructions), curriculum_version_id = sqlc.arg(curriculum_version_id),
     class_level_id = sqlc.arg(class_level_id), subject_id = sqlc.arg(subject_id), topic_id = sqlc.arg(topic_id),
     outcome_id = sqlc.narg(outcome_id), difficulty = sqlc.arg(difficulty), lesson_id = sqlc.narg(lesson_id), status = sqlc.arg(status), updated_at = now(),
+    outcomes_checked_by = NULL, outcomes_checked_at = NULL,
     published_at = coalesce(published_at, CASE WHEN sqlc.arg(status)::text = 'published' THEN now() END)
 WHERE id = sqlc.arg(id);
 
@@ -45,7 +46,8 @@ SELECT e.id, e.title, e.instructions, e.class_level_id, cl.name::text AS class_n
        e.difficulty, e.origin, e.institution_id, coalesce(i.name, '')::text AS school_name, e.status,
        coalesce(u.full_name, '')::text AS author_name, e.updated_at, e.published_at,
        e.lesson_id, coalesce(l.title, '')::text AS lesson_title,
-       EXISTS (SELECT 1 FROM exercise_attempts a WHERE a.exercise_id = e.id)::bool AS tried
+       EXISTS (SELECT 1 FROM exercise_attempts a WHERE a.exercise_id = e.id)::bool AS tried,
+       coalesce(k.full_name, '')::text AS checked_by, e.outcomes_checked_at
 FROM exercises e
 JOIN curriculum_classlevel cl ON cl.id = e.class_level_id
 JOIN curriculum_subject s ON s.id = e.subject_id
@@ -53,6 +55,7 @@ JOIN curriculum_topic t ON t.id = e.topic_id
 LEFT JOIN curriculum_topiccompetency tc ON tc.id = e.outcome_id
 LEFT JOIN institutions_institution i ON i.id = e.institution_id
 LEFT JOIN accounts_user u ON u.id = e.created_by
+LEFT JOIN accounts_user k ON k.id = e.outcomes_checked_by
 LEFT JOIN lessons_lesson l ON l.id = e.lesson_id
 WHERE e.id = $1;
 

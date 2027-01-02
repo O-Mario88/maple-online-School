@@ -110,47 +110,50 @@ func (h *Handler) setChat(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *store) setChat(ctx context.Context, sq squadRef, staff int64, to, reason string) error {
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		var chat squadchat.State
-		var teacher int64
-		var learners int
-		if err := tx.QueryRow(ctx, `SELECT `+squadchat.Columns+`, c.teacher_id,
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return s.changeChat(ctx, tx, sq, staff, to, reason) })
+}
+
+// changeChat is setChat inside the caller's transaction.
+func (s *store) changeChat(ctx context.Context, tx pgx.Tx, sq squadRef, staff int64, to, reason string) error {
+	var chat squadchat.State
+	var teacher int64
+	var learners int
+	if err := tx.QueryRow(ctx, `SELECT `+squadchat.Columns+`, c.teacher_id,
 			       (SELECT count(*)::int FROM study_squad_standing_members m WHERE m.squad_id = s.id)
 			  FROM study_squads s JOIN classes_class c ON c.id = s.class_id
 			 WHERE s.id = $1 AND s.ended_at IS NULL FOR UPDATE OF s`, sq.id).Scan(append(chat.Dest(), &teacher, &learners)...); err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return errNotFound
-			}
-			return fmt.Errorf("read the squad's chat: %w", err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errNotFound
 		}
-		why := ""
-		if to == squadchat.Open {
-			if staff != teacher {
-				return errNotFound
-			}
-			if missing := s.setup(chat, learners).missing(); missing != "" {
-				return refused{http.StatusConflict, "setup_incomplete", missing}
-			}
-		} else {
-			var err error
-			if why, err = whyGiven(reason); err != nil {
-				return err
-			}
+		return fmt.Errorf("read the squad's chat: %w", err)
+	}
+	why := ""
+	if to == squadchat.Open {
+		if staff != teacher {
+			return errNotFound
 		}
-		if chat.Chat == to {
-			return nil
+		if missing := s.setup(chat, learners).missing(); missing != "" {
+			return refused{http.StatusConflict, "setup_incomplete", missing}
 		}
-		if chat.Chat == squadchat.Closed && to == squadchat.Paused {
-			return conflict("The chat is closed. Only an open chat can be paused.")
-		}
-		if _, err := tx.Exec(ctx, `UPDATE study_squads SET chat = $2 WHERE id = $1`, sq.id, to); err != nil {
-			return fmt.Errorf("change the squad's chat: %w", err)
-		}
-		if err := (event{kind: chatChange[to].kind, from: chat.Chat, to: to, reason: why}).write(ctx, tx, sq.id, staff); err != nil {
+	} else {
+		var err error
+		if why, err = whyGiven(reason); err != nil {
 			return err
 		}
-		return record(ctx, tx, sq, staff, chatChange[to].action, sq.title+" · "+sq.name)
-	})
+	}
+	if chat.Chat == to {
+		return nil
+	}
+	if chat.Chat == squadchat.Closed && to == squadchat.Paused {
+		return conflict("The chat is closed. Only an open chat can be paused.")
+	}
+	if _, err := tx.Exec(ctx, `UPDATE study_squads SET chat = $2 WHERE id = $1`, sq.id, to); err != nil {
+		return fmt.Errorf("change the squad's chat: %w", err)
+	}
+	if err := (event{kind: chatChange[to].kind, from: chat.Chat, to: to, reason: why}).write(ctx, tx, sq.id, staff); err != nil {
+		return err
+	}
+	return record(ctx, tx, sq, staff, chatChange[to].action, sq.title+" · "+sq.name)
 }
 
 // mute stops one learner writing for some days, or lets them write again; whoever looks after the squad may.
@@ -242,7 +245,8 @@ func (h *Handler) move(w http.ResponseWriter, r *http.Request) {
 		if err := record(ctx, tx, sq, teacher, "Moved a learner between study squads", fmt.Sprintf("%s · learner %d", c.title, learner)); err != nil {
 			return err
 		}
-		return joinSquad(ctx, tx, to, teacher, []int64{learner})
+		_, err = joinSquad(ctx, tx, to, teacher, []int64{learner})
+		return err
 	})
 }
 

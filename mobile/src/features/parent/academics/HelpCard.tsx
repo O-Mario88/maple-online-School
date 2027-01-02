@@ -1,27 +1,28 @@
 /**
- * "How you can help" on the parent's Academics page (Edwin approved it on 30 December 2026): what the child's teachers
- * set, and one practical thing to do at home for each. A parent's word never marks the work.
+ * How to help, on the parent's Academics page (Edwin approved it on 30 December 2026, and "I have seen this" and what
+ * improved on 2 January 2027): what the child's teachers set, one practical thing to do at home for each, and what marked
+ * work shows afterwards. A parent's word never marks the work.
  */
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Tap } from '@/components/ui';
+import { useShell } from '@/components/ui';
 import { Maple } from '@/constants/maple';
 import { PageButton, TextBox } from '@/features/learner/activity/parts';
-import { Card, CardHead } from '@/features/portal/PortalParts';
-import { BLUE, BODY, LINE, NAVY } from '@/features/portal/tokens';
-import { Drawer, ProblemContext, SelectBox } from '@/features/teacher/marking/marking-parts';
+import { Card, CardHead, Pill } from '@/features/portal/PortalParts';
+import { BODY, LINE, NAVY } from '@/features/portal/tokens';
+import { Drawer, ProblemContext } from '@/features/teacher/marking/marking-parts';
 import { MomentBox } from '@/features/teacher/squads/MomentBox';
 import { momentIso } from '@/features/teacher/squads/squad-sessions';
 import { schoolDay } from '@/lib/format/dates';
 import { toast } from '@/lib/toast';
 
 import { type HelpAction, type HelpWords, useHelpAction, useStudyHelp } from './help-api';
-import { firstHelpTime, HELP_NOTE_MAX, HELP_SHOWN, type HelpItem, helpItems, isAhead } from './help-data';
+import { type Better, betterOf, firstHelpTime, HELP_NOTE_MAX, HELP_SHOWN, type HelpItem, helpItems, isAhead } from './help-data';
 
 type Send = (rec: number, action: HelpAction, body?: HelpWords) => Promise<void>;
-type Open = { readonly box: 'time'; readonly item: HelpItem } | { readonly box: 'ask' } | null;
+type Open = { readonly box: 'time' | 'ask'; readonly item: HelpItem } | null;
 
 const problemOf = (e: unknown): string => (e instanceof Error ? e.message : 'Could not send that. Try again.');
 
@@ -35,21 +36,20 @@ function TimeBox({ item, send, onClose }: { item: HelpItem; send: Send; onClose:
       .catch((e: unknown) => setProblem(problemOf(e)));
   return (
     <ProblemContext value={problem}>
-      <Drawer visible title="Choose a time" subtitle={item.title} onClose={onClose} footer={<PageButton label="Save this time" disabled={!isAhead(time, now)} onPress={save} />}>
+      <Drawer visible title="Set a reminder" subtitle={`${item.subject}: ${item.topic}`} onClose={onClose} footer={<PageButton label="Save this time" disabled={!isAhead(time, now)} onPress={save} />}>
         <Text style={styles.action}>{item.action}</Text>
         <MomentBox label="Day and time" value={time} min={schoolDay(now)} onChange={setTime} />
-        <Text style={styles.facts}>Maple reminds you then.</Text>
+        <Text style={styles.small}>Maple reminds you then.</Text>
       </Drawer>
     </ProblemContext>
   );
 }
 
-function AskBox({ items, send, onClose }: { items: readonly HelpItem[]; send: Send; onClose: () => void }) {
-  const [task, setTask] = useState(String(items[0].id));
+function AskBox({ item, send, onClose }: { item: HelpItem; send: Send; onClose: () => void }) {
   const [note, setNote] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const ask = () =>
-    send(Number(task), 'request_help', { note: note.trim() })
+    send(item.id, 'request_help', { note: note.trim() })
       .then(() => {
         toast('The teacher has been told.');
         onClose();
@@ -57,48 +57,96 @@ function AskBox({ items, send, onClose }: { items: readonly HelpItem[]; send: Se
       .catch((e: unknown) => setProblem(problemOf(e)));
   return (
     <ProblemContext value={problem}>
-      <Drawer visible title="Ask the teacher for help" onClose={onClose} footer={<PageButton label="Ask the teacher" disabled={!note.trim()} onPress={ask} />}>
-        {items.length > 1 ? <SelectBox showLabel label="Which task" value={task} options={items.map((i) => ({ key: String(i.id), label: `${i.title}, ${i.set}` }))} onChange={setTask} /> : <Text style={styles.title}>{items[0].title}</Text>}
+      <Drawer visible title="Ask the teacher" subtitle={`${item.subject}: ${item.topic}`} onClose={onClose} footer={<PageButton label="Ask the teacher" disabled={!note.trim()} onPress={ask} />}>
         <TextBox label="What do you need help with?" value={note} onChangeText={setNote} maxLength={HELP_NOTE_MAX} tall />
       </Drawer>
     </ProblemContext>
   );
 }
 
-function Row({ item, onTime, onDone }: { item: HelpItem; onTime: () => void; onDone: () => Promise<void> }) {
+const Ticked = ({ words }: { words: string }) => (
+  <View style={styles.done}>
+    <Icon name="check" size={18} color={Maple.successText} />
+    <Text style={styles.doneText}>{words}</Text>
+  </View>
+);
+
+interface ItemProps {
+  readonly item: HelpItem;
+  readonly child: string;
+  readonly wide: boolean;
+  readonly send: Send;
+  readonly onOpen: (o: Open) => void;
+}
+
+/** Seen first, then helped: the button asks for the next of the two, and neither marks the work. */
+function ItemCard({ item, child, wide, send, onOpen }: ItemProps) {
+  const about = `: ${item.subject}, ${item.topic}`;
+  const say = (action: 'seen' | 'tried') => send(item.id, action).catch((e: unknown) => toast(problemOf(e)));
   return (
-    <View style={styles.row}>
-      <View style={styles.words}>
-        <Text style={styles.title}>{item.title}</Text>
-        <Text style={styles.action}>{item.action}</Text>
-        <Text style={styles.facts}>{item.facts}</Text>
+    <Card style={[styles.card, wide && styles.apart]}>
+      <CardHead title={`Helping ${child} with ${item.subject}`} subtitle={item.topic} />
+      <View style={wide ? styles.sides : styles.stack}>
+        <View style={[styles.stack, wide && styles.words]}>
+          <Text style={styles.action}>{item.says}</Text>
+          <Text style={styles.action}>{item.action}</Text>
+        </View>
+        <View style={wide && styles.facts}>
+          {item.facts.map((f, i) => (
+            <View key={f.label} style={[styles.fact, i > 0 || !wide ? styles.ruled : styles.top]}>
+              <Text style={styles.action}>{f.label}</Text>
+              <Text style={styles.title}>{f.value}</Text>
+            </View>
+          ))}
+        </View>
       </View>
-      {item.done ? (
-        <View style={styles.done}>
-          <Icon name="check" size={18} color={Maple.successText} />
-          <Text style={styles.doneText}>{`You did this on ${item.done}`}</Text>
-        </View>
-      ) : (
+      {item.done ? <Ticked words={`You helped with this on ${item.done}`} /> : item.seen ? <Ticked words={`You saw this on ${item.seen}`} /> : null}
+      <View style={wide ? styles.buttons : styles.stack}>
+        {item.done ? null : item.seen ? (
+          <PageButton icon="check" label="We did this" says={`We did this${about}`} block={!wide} onPress={() => say('tried')} />
+        ) : (
+          <PageButton label="I have seen this" says={`I have seen this${about}`} block={!wide} onPress={() => say('seen')} />
+        )}
         <View style={styles.buttons}>
-          <PageButton look="quiet" icon="calendar" label={item.planned ?? 'Choose a time'} says={item.planned ? `Change the time, ${item.planned}: ${item.title}` : `Choose a time: ${item.title}`} onPress={onTime} />
-          <PageButton icon="check" label="We did this" says={`We did this: ${item.title}`} onPress={onDone} />
+          {item.done || item.finished ? null : (
+            <View style={!wide && styles.half}>
+              <PageButton look="quiet" label={item.planned ?? 'Set a reminder'} says={item.planned ? `Change the reminder, ${item.planned}${about}` : `Set a reminder${about}`} block={!wide} onPress={() => onOpen({ box: 'time', item })} />
+            </View>
+          )}
+          <View style={!wide && styles.half}>
+            <PageButton look="quiet" label="Ask the teacher" says={`Ask the teacher${about}`} block={!wide} onPress={() => onOpen({ box: 'ask', item })} />
+          </View>
         </View>
-      )}
-    </View>
+      </View>
+      {item.done ? null : <Text style={styles.small}>{`${item.seen ? 'This tells the teacher you helped.' : 'This tells the teacher you know.'} It doesn’t mark ${child}’s work as done.`}</Text>}
+    </Card>
+  );
+}
+
+function BetterCard({ title, says, wide }: Better & { wide: boolean }) {
+  return (
+    <Card style={[styles.better, wide && styles.apart]}>
+      <View style={styles.more}>
+        <Pill label="Improved" tone="green" />
+      </View>
+      <Text style={styles.betterTitle}>{title}</Text>
+      <Text style={styles.action}>{says}</Text>
+    </Card>
   );
 }
 
 export function HelpCard({ child }: { child: { readonly learnerId: number; readonly name: string } }) {
+  const { wide } = useShell();
   const [now] = useState(() => new Date());
   const [open, setOpen] = useState<Open>(null);
   const [all, setAll] = useState(false);
   const query = useStudyHelp(child.learnerId);
   const send = useHelpAction(child.learnerId);
-  const first = child.name.trim().split(/\s+/)[0] || 'your child';
+  const first = child.name.trim().split(/\s+/)[0] || 'Your child';
   if (query.isError) {
     return (
-      <Card style={styles.card}>
-        <CardHead title={`How you can help ${first} this week`} />
+      <Card style={[styles.card, wide && styles.apart]}>
+        <CardHead title={`How you can help ${first}`} />
         <Text style={styles.action}>{query.error.message}</Text>
         <View style={styles.buttons}>
           <PageButton look="quiet" label="Try again" onPress={() => void query.refetch()} />
@@ -106,46 +154,47 @@ export function HelpCard({ child }: { child: { readonly learnerId: number; reado
       </Card>
     );
   }
-  const items = helpItems(query.data ?? [], now);
-  if (items.length === 0) return null;
+  const items = helpItems(query.data?.results ?? [], first, now);
   const shown = all ? items : items.slice(0, HELP_SHOWN);
-  const did = (item: HelpItem) => send(item.id, 'tried').catch((e: unknown) => toast(problemOf(e)));
   const close = () => setOpen(null);
   return (
-    <Card style={styles.card}>
-      <CardHead title={`How you can help ${first} this week`} subtitle={`From ${first}’s teachers. You don’t need to know the subject.`} />
+    <>
       {shown.map((item) => (
-        <Row key={item.id} item={item} onTime={() => setOpen({ box: 'time', item })} onDone={() => did(item)} />
+        <ItemCard key={item.id} item={item} child={first} wide={wide} send={send} onOpen={setOpen} />
       ))}
       {shown.length < items.length ? (
-        <Tap onPress={() => setAll(true)} style={styles.more}>
-          <Text style={styles.link}>{`Show ${items.length - shown.length} more`}</Text>
-        </Tap>
+        <View style={[styles.more, wide && styles.apart]}>
+          <PageButton look="quiet" label={`Show ${items.length - shown.length} more`} onPress={() => setAll(true)} />
+        </View>
       ) : null}
-      <View style={styles.foot}>
-        <Text style={styles.facts}>“We did this” tells the teacher you helped. It doesn’t mark the work.</Text>
-        <Tap onPress={() => setOpen({ box: 'ask' })}>
-          <Text style={styles.link}>Ask the teacher for help</Text>
-        </Tap>
-      </View>
+      {(query.data?.improved ?? []).map((b) => (
+        <BetterCard key={`${b.subject}:${b.skill}:${b.checked_on}`} {...betterOf(b, first, now)} wide={wide} />
+      ))}
       {open?.box === 'time' ? <TimeBox item={open.item} send={send} onClose={close} /> : null}
-      {open?.box === 'ask' ? <AskBox items={items} send={send} onClose={close} /> : null}
-    </Card>
+      {open?.box === 'ask' ? <AskBox item={open.item} send={send} onClose={close} /> : null}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 12, marginBottom: 20 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 16, borderWidth: 1, borderColor: LINE, borderRadius: 12, padding: 14 },
-  words: { flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 0, gap: 4 },
-  title: { fontSize: 15, fontWeight: '700', color: NAVY },
-  action: { fontSize: 15, lineHeight: 22, color: NAVY },
-  facts: { fontSize: 14, lineHeight: 20, color: BODY },
-  // Shrinks to the card on a phone, so the second button goes under the first where both don't fit.
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%', gap: 10 },
+  card: { gap: 14 },
+  // A phone's page spaces its own cards.
+  apart: { marginBottom: 20 },
+  stack: { gap: 10 },
+  sides: { flexDirection: 'row', alignItems: 'flex-start', gap: 40 },
+  words: { flex: 1, minWidth: 0 },
+  facts: { width: 320 },
+  fact: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 10 },
+  ruled: { borderTopWidth: 1, borderTopColor: LINE },
+  top: { paddingTop: 0 },
+  title: { fontSize: 15, lineHeight: 22, fontWeight: '700', color: NAVY, flexShrink: 0 },
+  action: { fontSize: 15, lineHeight: 22, color: NAVY, flexShrink: 1 },
+  small: { fontSize: 14, lineHeight: 20, color: BODY },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  half: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 140 },
   done: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  doneText: { fontSize: 14, fontWeight: '600', color: Maple.successText },
-  foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },
+  doneText: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: Maple.successText, flexShrink: 1 },
   more: { alignSelf: 'flex-start' },
-  link: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: BLUE },
+  better: { gap: 6 },
+  betterTitle: { fontSize: 17, lineHeight: 24, fontWeight: '700', color: NAVY },
 });

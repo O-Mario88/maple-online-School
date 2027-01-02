@@ -26,7 +26,7 @@ export default function InboxScreen() {
     <Screen
       back
       title="Notifications"
-      subtitle="Invoices, payments and what your school has confirmed"
+      subtitle="What has happened in your learning, classes, school and payments"
       actions={
         unread > 0 ? (
           <Button label="Mark all read" variant="secondary" compact icon="check" busy={mark.isPending} onPress={() => mark.mutate('all')} />
@@ -38,7 +38,7 @@ export default function InboxScreen() {
       ) : inbox.isError ? (
         <ErrorText message={inbox.error.message} />
       ) : inbox.data.length === 0 ? (
-        <EmptyState icon="bell" title="You're all caught up" body="New invoices, receipts and school decisions will appear here." />
+        <EmptyState icon="bell" title="You're all caught up" body="New work, marks, messages, invoices and school decisions will appear here." />
       ) : (
         <Card>
           {inbox.data.map((n) => (

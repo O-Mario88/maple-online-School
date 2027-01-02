@@ -1,8 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { Bar, Btn, Card, IconTile, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, NAVY, WHITE } from '@/features/portal/tokens';
 import type { IconName } from '@/lib/icons';

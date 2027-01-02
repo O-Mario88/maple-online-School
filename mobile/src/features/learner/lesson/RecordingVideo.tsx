@@ -1,7 +1,7 @@
 /**
  * A lesson's recording played in the page with the design's own player bar: seek, play and pause, mute,
  * time, speed and captions. It starts from where the learner left off and keeps their place as they watch,
- * when they pause or seek, and when they reach the end.
+ * when they pause, seek or leave the page, and when they reach the end. Leaving the page stops it at once.
  */
 import { useEventListener } from 'expo';
 import { useVideoPlayer, type VideoPlayer, VideoView } from 'expo-video';
@@ -11,6 +11,7 @@ import { StyleSheet } from 'react-native';
 import type { usePlayback } from '@/features/learner/exam/Walkthrough';
 import { apiLink } from '@/lib/api/api-url';
 import { API_URL } from '@/lib/api/client';
+import { usePlaySession } from '@/lib/media/playback';
 
 type Playback = ReturnType<typeof usePlayback>;
 /** A request to move the video to a moment, in seconds; n makes a second tap on the same line count. */
@@ -20,6 +21,8 @@ type Speed = Playback['speed'];
 const SPEEDS: readonly Speed[] = [1, 1.5, 2];
 /** How often, while watching, the learner's place is kept. */
 const KEEP_EVERY_S = 15;
+/** How soon the first is kept. A browser asks the API's leave before its first save, which a closing page can't wait for. */
+const FIRST_KEPT_S = 2;
 
 /** Sets the player's own properties (the player is the video's, not React state). */
 function apply(player: VideoPlayer, patch: Partial<Pick<VideoPlayer, 'currentTime' | 'muted' | 'playbackRate' | 'timeUpdateEventInterval'>>) {
@@ -61,6 +64,7 @@ export function useRecording({ url, total, start, jump, keep, playNow = false }:
   const [muted, setMuted] = useState(false);
   const [failed, setFailed] = useState(false);
   const kept = useRef(start);
+  const keepsAfter = useRef(FIRST_KEPT_S);
   const wasPlaying = useRef(false);
   const keeper = useRef(keep);
   const [jumped, setJumped] = useState<Jump | null>(null);
@@ -71,10 +75,28 @@ export function useRecording({ url, total, start, jump, keep, playNow = false }:
   useEffect(() => {
     keeper.current = keep;
   }, [keep]);
+  const keepAt = (seconds: number, finished = false) => {
+    kept.current = seconds;
+    keepsAfter.current = KEEP_EVERY_S;
+    keeper.current(seconds, finished);
+  };
+  /** Keeps the place it stopped at. Only once it has played: one that never did has no place of its own. */
+  const keepStop = () => {
+    if (!wasPlaying.current) return;
+    wasPlaying.current = false;
+    const at = Math.min(total, Math.floor(player.currentTime));
+    setPos(at);
+    keepAt(at);
+  };
+  const session = usePlaySession(() => {
+    player.pause();
+    setRunning(false);
+    keepStop();
+  });
   // On the web a video plays and moves only once it is on the page, which it is after the press that starts it.
   const begin = useEffectEvent(() => {
     apply(player, { currentTime: pos >= total ? 0 : pos });
-    player.play();
+    session.begin(() => player.play());
   });
   useEffect(() => {
     if (started) begin();
@@ -86,28 +108,30 @@ export function useRecording({ url, total, start, jump, keep, playNow = false }:
     keeper.current(jump.to, false);
   }, [jump, player]);
 
-  const keepAt = (seconds: number, finished = false) => {
-    kept.current = seconds;
-    keeper.current(seconds, finished);
-  };
   useEventListener(player, 'timeUpdate', ({ currentTime }) => {
     // Only while it plays: a paused or unloaded video reports a time it isn't moving through.
     if (!wasPlaying.current) return;
     const at = Math.min(total, Math.floor(currentTime));
     setPos(at);
-    if (Math.abs(at - kept.current) >= KEEP_EVERY_S) keepAt(at);
+    if (Math.abs(at - kept.current) >= keepsAfter.current) keepAt(at);
   });
   useEventListener(player, 'playingChange', ({ isPlaying }) => {
+    // It started late, after the learner had stopped it or left: it is silenced again.
+    if (isPlaying && !session.allowed()) {
+      player.pause();
+      return;
+    }
     setRunning(isPlaying);
-    // Only a pause keeps the place: a video that never played (or failed to load) has nothing to keep.
-    if (!isPlaying && wasPlaying.current) keepAt(Math.min(total, Math.floor(player.currentTime)));
-    wasPlaying.current = isPlaying;
+    if (isPlaying) wasPlaying.current = true;
+    else keepStop();
   });
   useEventListener(player, 'statusChange', ({ status }) => {
     setFailed(status === 'error');
     if (status === 'error') setRunning(false);
   });
   useEventListener(player, 'playToEnd', () => {
+    if (!session.allowed()) return;
+    wasPlaying.current = false;
     setPos(total);
     keepAt(total, true);
   });
@@ -126,11 +150,11 @@ export function useRecording({ url, total, start, jump, keep, playNow = false }:
         return;
       }
       if (running) {
-        player.pause();
+        session.stop();
         return;
       }
       if (pos >= total) apply(player, { currentTime: 0 });
-      player.play();
+      session.begin(() => player.play());
     },
     seek: (fraction: number) => {
       const at = Math.round(Math.min(1, Math.max(0, fraction)) * total);

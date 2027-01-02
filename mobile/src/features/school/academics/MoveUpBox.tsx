@@ -1,19 +1,27 @@
-/** Move learners up when a school's year is over: a class at a time, each learner up, staying or leaving. */
+/** The Headteacher's decision when a school's year is over: a class level at a time, each learner with what was recommended. */
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
-import { PageButton } from '@/features/learner/activity/parts';
+import { ui } from '@/features/learner/activity/page-style';
+import { LinkButton, PageButton, TextBox } from '@/features/learner/activity/parts';
+import { levelLabel } from '@/features/learner/subjects/subject-library';
+import { className, firstName, hasCondition, recommendWords, reviewLine } from '@/features/promotion/promotion';
+import { DayBox } from '@/features/school/kit/DayBox';
 import { Drawer, Problem, SelectBox } from '@/features/teacher/marking/marking-parts';
+import { dayMonthYear, schoolDay } from '@/lib/format/dates';
 import { toast } from '@/lib/toast';
 import { useWindowDimensions } from '@/lib/window-size';
 
 import type { StructureLive } from './structure';
-import { averageWords, type Choices, choicesOf, firstLevel, levelChip, moveLabel, type MoveLearner, type MoveLevel, outcome, sent, startsWith, undecided, type YearMove } from './year-move';
+import { averageWords, cautions, type Choices, chosenFor, choicesOf, type Chosen, firstLevel, levelChip, missing, type MoveLearner, type MoveLevel, outcome, sent, undecided, type YearMove } from './year-move';
 
-/** Below this the picker goes under the learner's name, where the three columns no longer fit. */
-const ROOM = 520;
+/** Below this the picker goes under the learner's name, where the columns no longer fit. */
+const ROOM = 640;
+/** How many learners a class shows at first. */
+const ROWS = 30;
+const CONDITION_MAX = 1000;
 
 interface Props {
   readonly year: YearMove;
@@ -28,31 +36,50 @@ export function MoveUpBox({ year, live, onClose }: Props) {
   const [problem, setProblem] = useState<string | null>(null);
   const level = year.levels.find((l) => l.id === picked) ?? year.levels.find((l) => l.id === firstLevel(year));
   if (!level) return null;
-  const body = sent(year, level, choices);
   const said = outcome(level, choices);
+  const notes = cautions(level, choices, dayMonthYear);
   const pick = (id: number) => {
     setPicked(id);
     setProblem(null);
   };
-  const move = async () => {
-    if (!body) return;
+  const choose = (next: Choices) => {
+    setChoices(next);
+    setProblem(null);
+  };
+  const approve = async () => {
+    const body = sent(year, level, choices);
+    if (!body) {
+      setProblem(missing(level, choices));
+      return;
+    }
     const why = await live.moveUp(body);
     setProblem(why);
     if (why) return;
-    toast(`Done for ${level.name}: ${said}.`);
-    if (undecided(year) === level.learners.length) onClose();
+    setChoices({});
+    toast(`Done for ${levelLabel(level.name)}: ${said}.`);
+    if (undecided(year) === body.learners.length) onClose();
     else setPicked(0);
   };
   const footer = (
     <View style={st.foot}>
-      {said ? <Text style={st.text}>{`${said}. Past work and report cards stay with each learner.`}</Text> : null}
+      {said ? <Text style={ui.text}>{`${said}. Parents and learners are told when you approve. Every decision is kept with your name and the date.`}</Text> : null}
       <Problem says={problem} />
-      <PageButton label={moveLabel(level)} block disabled={!body} onPress={move} />
+      <PageButton label="Approve and tell families" block disabled={!said} onPress={approve} />
     </View>
   );
   return (
-    <Drawer visible wide title={`Move learners up to ${year.next_year}`} onClose={onClose} footer={footer}>
-      <Text style={st.text}>Every learner moves to the next class unless you choose otherwise. Nothing moves until you press the button.</Text>
+    <Drawer visible wide="table" title={`Move learners up to ${year.next_year}`} onClose={onClose} footer={footer}>
+      {level.next ? (
+        <View>
+          {level.reviews.map((r) => (
+            <Text key={r.class_id} style={ui.text}>
+              {reviewLine(r)}
+            </Text>
+          ))}
+        </View>
+      ) : (
+        <Text style={ui.text}>{`${levelLabel(level.name)} is the last class the school teaches, so its learners leave unless you choose otherwise.`}</Text>
+      )}
       <View style={st.chips} accessibilityRole="radiogroup" accessibilityLabel="Class">
         {year.levels.map((l) => (
           <Tap key={l.id} role="radio" checked={l.id === level.id} label={levelChip(l)} onPress={() => pick(l.id)} style={[st.chip, l.id === level.id && st.chipOn]} hoverStyle={l.id === level.id ? undefined : st.chipHover}>
@@ -60,59 +87,106 @@ export function MoveUpBox({ year, live, onClose }: Props) {
           </Tap>
         ))}
       </View>
-      {level.next && level.streams.length === 0 && level.learners.length > 0 ? (
-        <View style={st.warning}>
-          <Text style={st.warned}>{`The school has no ${level.next} class yet. Add one under Grade Streams, then move these learners up.`}</Text>
-        </View>
-      ) : null}
-      {level.learners.length === 0 ? (
-        <Text style={st.text}>{`No learner of ${level.name} is waiting to be moved.`}</Text>
-      ) : (
-        <Learners level={level} choices={choices} narrow={narrow} onChoose={setChoices} />
-      )}
+      {level.next && level.streams.length === 0 && level.learners.length > 0 ? <Warning says={`The school has no ${levelLabel(level.next)} class yet. Add one under Grade Streams, then move these learners up.`} /> : null}
+      {level.learners.length === 0 ? <Text style={ui.text}>{`No learner of ${levelLabel(level.name)} is waiting to be decided.`}</Text> : <Learners key={level.id} level={level} choices={choices} narrow={narrow} onChoose={choose} />}
+      {notes.length ? <Warning says={notes.join(' ')} /> : null}
     </Drawer>
   );
 }
 
-function Learners({ level, choices, narrow, onChoose }: { level: MoveLevel; choices: Choices; narrow: boolean; onChoose: (c: Choices) => void }) {
-  const options = choicesOf(level);
-  const picker = (x: MoveLearner) => (
-    <SelectBox label={`${x.name} next year`} value={choices[x.id] ?? startsWith(level, x)} options={options} onChange={(c) => onChoose({ ...choices, [x.id]: c })} />
+function Warning({ says }: { says: string }) {
+  return (
+    <View style={st.warning}>
+      <Text style={st.warned}>{says}</Text>
+    </View>
   );
-  if (narrow)
-    return (
-      <View>
-        {level.learners.map((x) => (
-          <View key={x.id} style={[st.line, st.stacked]}>
-            <View style={st.pair}>
-              <Text style={[st.name, st.grow]}>{x.name}</Text>
-              <Text style={st.value}>{averageWords(x)}</Text>
-            </View>
-            {picker(x)}
+}
+
+interface LearnersProps {
+  readonly level: MoveLevel;
+  readonly choices: Choices;
+  readonly narrow: boolean;
+  readonly onChoose: (c: Choices) => void;
+}
+
+function Learners({ level, choices, narrow, onChoose }: LearnersProps) {
+  const [all, setAll] = useState(false);
+  const shown = all ? level.learners : level.learners.slice(0, ROWS);
+  const choose = (x: MoveLearner, next: Partial<Chosen>) => onChoose({ ...choices, [x.id]: { ...choices[x.id], ...next } });
+  const row = (x: MoveLearner) => {
+    const chosen = chosenFor(level, x, choices);
+    const picker = <Picker level={level} x={x} chosen={chosen} onChoose={(next) => choose(x, next)} />;
+    const condition = hasCondition(chosen.decision) ? <Condition x={x} chosen={chosen} onChoose={(next) => choose(x, next)} /> : null;
+    const said = recommendWords(x.recommended) || 'Nothing yet';
+    if (narrow)
+      return (
+        <View key={x.id} style={[st.line, st.stacked]}>
+          <View style={st.pair}>
+            <Text style={[ui.strong, ui.grow]}>{x.name}</Text>
+            <Text style={st.value}>{averageWords(x)}</Text>
           </View>
-        ))}
+          {level.next ? <Text style={ui.text}>{`Class teacher: ${said}${x.reason ? `. ${x.reason}` : ''}`}</Text> : null}
+          {picker}
+          {condition}
+        </View>
+      );
+    return (
+      <View key={x.id} style={st.line}>
+        <View style={[st.row, st.top]}>
+          <Text style={[ui.strong, st.learner, st.beside]}>{x.name}</Text>
+          <Text style={[st.value, st.average, st.beside]}>{averageWords(x)}</Text>
+          <View style={[st.teacher, st.beside]}>
+            <Text style={ui.text}>{said}</Text>
+            {x.reason ? <Text style={ui.quiet}>{x.reason}</Text> : null}
+          </View>
+          <View style={st.decision}>{picker}</View>
+        </View>
+        {condition ? <View style={st.under}>{condition}</View> : null}
       </View>
     );
+  };
   return (
     <View>
-      <View style={[st.row, st.head]}>
-        <Text style={[st.name, st.learner]}>Learner</Text>
-        <Text style={[st.name, st.average]}>Year’s average</Text>
-        <Text style={[st.name, st.next]}>Next year</Text>
-      </View>
-      {level.learners.map((x) => (
-        <View key={x.id} style={[st.row, st.line]}>
-          <Text style={[st.name, st.learner]}>{x.name}</Text>
-          <Text style={[st.value, st.average]}>{averageWords(x)}</Text>
-          <View style={st.next}>{picker(x)}</View>
+      {narrow ? null : (
+        <View style={[st.row, st.head]}>
+          <Text style={[ui.label, st.learner]}>Learner</Text>
+          <Text style={[ui.label, st.average]}>Average</Text>
+          <Text style={[ui.label, st.teacher]}>Class teacher</Text>
+          <Text style={[ui.label, st.decision]}>Your decision</Text>
         </View>
-      ))}
+      )}
+      {shown.map(row)}
+      {shown.length < level.learners.length ? <LinkButton label={`Show ${level.learners.length - shown.length} more learners`} icon="chevronDown" onPress={() => setAll(true)} /> : null}
+    </View>
+  );
+}
+
+function Picker({ level, x, chosen, onChoose }: { level: MoveLevel; x: MoveLearner; chosen: Chosen; onChoose: (next: Partial<Chosen>) => void }) {
+  const streams = level.streams.map((s) => ({ key: String(s.id), label: className(s.name) }));
+  const up = chosen.decision !== '' && chosen.decision.startsWith('promote');
+  return (
+    <View style={ui.stackTight}>
+      <SelectBox label={`Your decision for ${x.name}`} value={chosen.decision} options={choicesOf(level, x)} onChange={(decision) => onChoose({ decision })} />
+      {(up || chosen.decision === 'conditional') && streams.length > 1 ? <SelectBox label={`${x.name}’s new class`} value={String(chosen.stream ?? '')} options={streams} onChange={(s) => onChoose({ stream: Number(s) })} /> : null}
+    </View>
+  );
+}
+
+/** What a conditional promotion or a remedial assessment asks of the learner, and by when. */
+function Condition({ x, chosen, onChoose }: { x: MoveLearner; chosen: Chosen; onChoose: (next: Partial<Chosen>) => void }) {
+  return (
+    <View style={st.condition}>
+      <View style={st.asked}>
+        <TextBox label={`What ${firstName(x.name)} must do`} value={chosen.condition} maxLength={CONDITION_MAX} onChangeText={(condition) => onChoose({ condition })} />
+      </View>
+      <View style={st.by}>
+        <DayBox snug label="By" value={chosen.due} min={schoolDay(new Date())} onChange={(due) => onChoose({ due })} />
+      </View>
     </View>
   );
 }
 
 const st = StyleSheet.create({
-  text: { ...TypeScale.bodySecondary, color: Maple.body },
   foot: { flex: 1, gap: Space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
   chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Space.md, borderRadius: Radii.pill, borderWidth: 1, borderColor: Maple.borderStrong, backgroundColor: Maple.surface },
@@ -123,14 +197,20 @@ const st = StyleSheet.create({
   warning: { padding: Space.sm, borderRadius: Radii.controlLarge, backgroundColor: Maple.warningSoft },
   warned: { ...TypeScale.bodySecondary, color: Maple.warningText },
   row: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingHorizontal: Space.sm, paddingVertical: Space.sm },
+  /** The words line up with the closed picker, and stay there when its list opens. */
+  top: { alignItems: 'flex-start' },
+  beside: { paddingTop: Space.sm },
   head: { backgroundColor: Maple.blueSelected },
   line: { borderBottomWidth: 1, borderBottomColor: Maple.border },
+  under: { paddingHorizontal: Space.sm, paddingBottom: Space.sm },
+  condition: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: Space.sm },
+  asked: { flexGrow: 3, flexShrink: 1, flexBasis: 260, minWidth: 200 },
+  by: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 140 },
   stacked: { gap: Space.xs, paddingVertical: Space.sm },
   pair: { flexDirection: 'row', gap: Space.sm },
-  grow: { flex: 1, minWidth: 0 },
-  name: { ...TypeScale.bodySecondary, fontWeight: '700', color: Maple.navy },
   value: { ...TypeScale.bodySecondary, color: Maple.navy },
   learner: { flex: 1.1, minWidth: 0 },
-  average: { flex: 1.1, minWidth: 0 },
-  next: { flex: 1.8, minWidth: 0 },
+  average: { flex: 0.6, minWidth: 0 },
+  teacher: { flex: 1.3, minWidth: 0 },
+  decision: { flex: 1.8, minWidth: 0 },
 });

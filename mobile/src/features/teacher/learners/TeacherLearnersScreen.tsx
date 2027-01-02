@@ -3,12 +3,13 @@
  * Standardized to match the learner side's smaller typography (<Type> / TypeScale),
  * Space, Radii, Tap, Button, Panel, Sheet, and unified white top-bar / sidebar chrome.
  */
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { type ComponentRef, type ReactNode, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
+import { ScrollHost, useNextInSight } from '@/components/shell/bring-into-view';
 import { PageScroll } from '@/components/shell/PageScroll';
 import {
   Badge,
@@ -22,12 +23,17 @@ import {
   useShell,
   useStandardPage,
 } from '@/components/ui';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import { Panel } from '@/features/learner/home/DashboardKit';
 import { viewedProgressHref } from '@/features/learner/progress/ViewedProgressScreen';
+import { AtNotice } from '@/features/promotion/AtNotice';
+import { MyReviews } from '@/features/promotion/PromotionReviewCard';
 import { SelectBox } from '@/features/teacher/marking/marking-parts';
+import { SetForLearners } from '@/features/teacher/results/SetForLearners';
+import { bandOf, CARRY_ON_FROM } from '@/lib/bands';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { toast } from '@/lib/toast';
@@ -48,6 +54,7 @@ import {
   initialsOf,
   interventionKindLabel,
   lowestCompetencies,
+  matrixWidth,
   scoreTier,
   statusLabel,
   type CohortColorKey,
@@ -79,7 +86,6 @@ const TIER_STYLES: Readonly<Record<HeatTier, { bg: string; fg: string }>> = {
   darkGreen: { bg: Maple.success, fg: Palette.green950 },
   lightGreen: { bg: Palette.green300c, fg: Palette.teal950 },
   yellow: { bg: Palette.yellow300, fg: Palette.orange900 },
-  orange: { bg: Palette.amber400c, fg: Palette.orange800 },
   red: { bg: Palette.red300e, fg: Maple.errorText },
   none: { bg: Maple.canvas, fg: Maple.muted },
 };
@@ -92,10 +98,10 @@ const COHORT_DOTS: Readonly<Record<CohortColorKey, string>> = {
 };
 
 function overallColor(score: number | null): { fg: string; bar: string } {
-  if (score === null) return { fg: Maple.muted, bar: Maple.border };
-  if (score >= 80) return { fg: Maple.successText, bar: Maple.successText };
-  if (score >= 64) return { fg: Maple.warningText, bar: Maple.warning };
-  return { fg: Maple.error, bar: Maple.error };
+  const band = bandOf(score);
+  if (band === 'unknown') return { fg: Maple.muted, bar: Maple.border };
+  if (band === 'practice') return { fg: Maple.warningText, bar: Maple.warning };
+  return band === 'reteach' ? { fg: Maple.error, bar: Maple.error } : { fg: Maple.successText, bar: Maple.successText };
 }
 
 function statusBadgeTone(status: MasteryStudent['status']): 'good' | 'warning' | 'danger' | 'neutral' {
@@ -111,6 +117,7 @@ export function LiveTeacherLearnersScreen() {
   const createCohort = useCreateCohort();
   const createInterventions = useCreateInterventions();
   const upsertScore = useUpsertMasteryScore();
+  const { show } = useLocalSearchParams<{ show?: string }>();
 
   if (query.isPending && !query.data) {
     return (
@@ -140,6 +147,9 @@ export function LiveTeacherLearnersScreen() {
       vm={vm}
       busy={createCohort.isPending || createInterventions.isPending || upsertScore.isPending}
       onSkillTree={(st) => router.push(viewedProgressHref(st.id, st.name))}
+      reviews={{ top: <MyReviews at="top" />, foot: <MyReviews at="foot" /> }}
+      setForThem={(learners) => <SetForLearners learners={learners} />}
+      startOn={show === 'interventions' ? show : undefined}
       onSelectCohort={(id) => setCohortId(id)}
       onCreateCohort={async (input) => {
         const created = await createCohort.mutateAsync(input);
@@ -215,11 +225,23 @@ export function SampleTeacherLearnersScreen({ m }: { m: MasteryHeatmap }) {
   );
 }
 
+/** The top of the learner's panel. On a phone it is far below the heatmap, so a press on a learner goes to it. */
+function PanelTop({ presses, follow }: { presses: number; follow: boolean }) {
+  const place = useNextInSight(presses, true, follow);
+  return <View ref={place} collapsable={false} />;
+}
+
 interface BoardProps {
   vm: MasteryViewModel;
   busy: boolean;
   /** Opens the learner's Skill Tree and progress, read-only; the real app only. */
   onSkillTree?: (student: { id: number; name: string }) => void;
+  /** The teacher's own class's promotion review, in the year's last term: over the page while it is theirs to do. */
+  reviews?: { readonly top: ReactNode; readonly foot: ReactNode };
+  /** What was set for these learners from their marked work; the real app only. */
+  setForThem?: (learners: readonly number[]) => ReactNode;
+  /** A notice about something the teacher set opens the page on its interventions. */
+  startOn?: MainTab;
   onSelectCohort: (id: number) => void;
   onCreateCohort: (input: { title: string; term: string; color_key: CohortColorKey; class_id?: number }) => Promise<void>;
   onLogIntervention: (input: {
@@ -250,14 +272,25 @@ function TeacherLearnersBoard({
   onLogIntervention,
   onUpdateScore,
   onSkillTree,
+  reviews,
+  setForThem,
+  startOn = 'heatmap',
 }: BoardProps) {
   const page = useStandardPage();
   const { wide } = useShell();
-  const [mainTab, setMainTab] = useState<MainTab>('heatmap');
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [mainTab, setMainTab] = useState<MainTab>(startOn);
+  const [strip, placed] = useOpenTabInView(mainTab);
   const [drawerTab, setDrawerTab] = useState<DrawerTab>('overview');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  /** Counts the presses on a learner, so their panel comes into view each time, the same learner's too. */
+  const [presses, setPresses] = useState(0);
+  const inspect = (id: number) => {
+    setSelectedId(id);
+    setPresses((n) => n + 1);
+  };
   const [checkedIds, setCheckedIds] = useState<Record<number, boolean>>({});
   const [packOpts, setPackOpts] = useState({ video: true, questions: true, autoAssign: true });
 
@@ -433,6 +466,7 @@ function TeacherLearnersBoard({
   }
 
   function pickGroupTopic(topic: CompetencyItem | undefined) {
+    setGroupError(null);
     setGroupTopic(topic?.id ?? null);
     setGroupComp(topic?.label ?? '');
     setGroupName(topic ? `${topic.label} Support Group` : '');
@@ -446,7 +480,7 @@ function TeacherLearnersBoard({
     }
     setGroupError(null);
     try {
-      await onLogIntervention({
+      const missed = await onLogIntervention({
         cohort_id: vm.activeCohort.id,
         student_ids: groupStudents.map((s) => s.id),
         kind: 'small_group',
@@ -457,7 +491,8 @@ function TeacherLearnersBoard({
       });
       setGroupSheetOpen(false);
       setCheckedIds({});
-      toast(`Added ${namesOf(groupStudents)} to ${groupName.trim()}.`);
+      const joined = groupStudents.filter((s) => !missed.some((m) => m.student_id === s.id));
+      toast(reachedWords(`Added ${namesOf(joined)} to ${groupName.trim()}.`, missed, groupStudents));
     } catch (e) {
       setGroupError(e instanceof Error ? e.message : 'Could not add to intervention group.');
     }
@@ -577,7 +612,7 @@ function TeacherLearnersBoard({
   ];
 
   return (
-    <PageScroll style={styles.scroll} contentContainerStyle={[styles.container, page.box]}>
+    <PageScroll ref={scroll} style={styles.scroll} contentContainerStyle={[styles.container, page.box]}>
       {/* Page Header */}
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
@@ -609,6 +644,8 @@ function TeacherLearnersBoard({
           />
         </View>
       </View>
+
+      {reviews?.top}
 
       {/* Cohort Switcher Strip */}
       {vm.cohorts.length > 0 ? (
@@ -669,7 +706,7 @@ function TeacherLearnersBoard({
                   </View>
                   <View style={styles.kpiText}>
                     <Type role="sectionTitle">{k.value}</Type>
-                    <Type role="meta" lines={1}>
+                    <Type role="meta" lines={wide ? 1 : undefined}>
                       {k.label} ({k.pct})
                     </Type>
                   </View>
@@ -683,8 +720,8 @@ function TeacherLearnersBoard({
             <View style={styles.mainCol}>
               <Panel style={styles.mainPanel}>
                 {/* Sub-tabs + Search */}
-                <View style={styles.toolbarRow}>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabList}>
+                <View testID="students-toolbar" style={[styles.toolbarRow, !wide && styles.toolbarPhone]}>
+                  <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabList}>
                     {(
                       [
                         { id: 'heatmap', label: 'Mastery Heatmap' },
@@ -701,6 +738,7 @@ function TeacherLearnersBoard({
                           label={t.label}
                           selected={on}
                           onPress={() => setMainTab(t.id)}
+                          onLayout={placed(t.id)}
                           style={[styles.tabBtn, on && styles.tabBtnOn]}>
                           <Text style={[TypeScale.label, { color: on ? Maple.blue : Maple.muted }]}>{t.label}</Text>
                         </Tap>
@@ -709,7 +747,7 @@ function TeacherLearnersBoard({
                   </ScrollView>
 
                   {mainTab === 'heatmap' ? (
-                    <View style={styles.searchWrap}>
+                    <View style={[styles.searchWrap, !wide && styles.searchPhone]}>
                       <Icon name="search" size={14} color={Maple.muted} />
                       <TextInput
                         value={query}
@@ -762,7 +800,7 @@ function TeacherLearnersBoard({
                       horizontal
                       showsHorizontalScrollIndicator={true}
                       contentContainerStyle={styles.matrixScrollContent}>
-                      <View style={styles.matrixTable}>
+                      <View testID="heatmap-table" style={[styles.matrixTable, { width: matrixWidth(vm.competencies.length) }]}>
                         <View style={styles.matrixHeaderRow}>
                           <Tap
                             role="checkbox"
@@ -821,13 +859,13 @@ function TeacherLearnersBoard({
                                 <Tap
                                   label={`Inspect ${st.name}`}
                                   selected={isSelected}
-                                  onPress={() => setSelectedId(st.id)}
+                                  onPress={() => inspect(st.id)}
                                   style={[styles.colStudent, styles.studentCell]}>
                                   {st.avatar ? (
                                     <Image decorative source={st.avatar} style={styles.avatar} contentFit="cover" />
                                   ) : (
                                     <View style={styles.avatarFallback}>
-                                      <Text style={[TypeScale.meta, { color: Maple.blue }]}>
+                                      <Text aria-hidden style={[TypeScale.meta, { color: Maple.blue }]}>
                                         {initialsOf(st.name)}
                                       </Text>
                                     </View>
@@ -853,8 +891,11 @@ function TeacherLearnersBoard({
                                       <Tap
                                         label={recorded ? `${st.name}, ${comp.label}: ${sc === null ? 'nothing marked yet' : soFar ? `${sc}% so far, too little marked to judge` : `${sc}%`}` : `Edit ${st.name} ${comp.label} score`}
                                         onPress={() => {
+                                          if (recorded) {
+                                            inspect(st.id);
+                                            return;
+                                          }
                                           setSelectedId(st.id);
-                                          if (recorded) return;
                                           setScoreError(null);
                                           setScoreEdit({
                                             student: st,
@@ -873,7 +914,7 @@ function TeacherLearnersBoard({
 
                                 <Tap
                                   label={`View ${st.name} summary`}
-                                  onPress={() => setSelectedId(st.id)}
+                                  onPress={() => inspect(st.id)}
                                   style={[styles.colOverall, styles.overallCell]}>
                                   <Text style={[TypeScale.label, { color: tone.fg }]}>
                                     {st.overall === null ? '—' : `${st.overall}%`}
@@ -941,15 +982,15 @@ function TeacherLearnersBoard({
 
                     <View style={styles.legendRow}>
                       {[
-                        { color: Maple.success, label: '≥ 85% Mastered' },
-                        { color: Palette.green300, label: '70–84% On Track' },
-                        { color: Maple.warning, label: '55–69% Needs Support' },
-                        { color: Maple.error, label: '< 55% At Risk' },
+                        { color: Maple.success, label: '80% and above: ready for harder work' },
+                        { color: Palette.green300, label: '70–79%: carry on' },
+                        { color: Maple.warning, label: '50–69%: more practice' },
+                        { color: Maple.error, label: 'Below 50%: teach it again' },
                         { color: Maple.muted, label: recorded ? 'Grey: too little marked yet' : 'Tap any cell to edit score' },
                       ].map((item) => (
                         <View key={item.label} style={styles.legendItem}>
                           <View style={[styles.legendDot, { backgroundColor: item.color }]} />
-                          <Type role="meta">{item.label}</Type>
+                          <Type role="meta" style={styles.checkWords}>{item.label}</Type>
                         </View>
                       ))}
                     </View>
@@ -968,7 +1009,7 @@ function TeacherLearnersBoard({
                         const origIdx = vm.competencies.findIndex((c) => c.id === comp.id);
                         const atRiskCount = vm.students.filter((st) => {
                           const s = st.scores[origIdx];
-                          return s !== null && s !== undefined && !st.soFar[origIdx] && s < 60;
+                          return s !== null && s !== undefined && !st.soFar[origIdx] && s < CARRY_ON_FROM;
                         }).length;
                         const barColor =
                           comp.avgTone === 'red'
@@ -1013,53 +1054,56 @@ function TeacherLearnersBoard({
 
                 {/* TAB 3: INTERVENTION CENTRE */}
                 {mainTab === 'interventions' ? (
-                  <View style={styles.tabBody}>
-                    <TeacherSupportCasePanel learnerId={selectedStudent?.id} />
-                    {vm.groups.length > 0 ? (
-                      <View style={styles.sectionBlock}>
-                        <Type role="label">Active Small Groups ({vm.groups.length})</Type>
-                        {vm.groups.map((grp) => (
-                          <Tap
-                            key={grp.name}
-                            role="link"
-                            label={`Open ${grp.name}`}
-                            disabled={grp.squad === 0}
-                            onPress={() => router.push({ pathname: '/teach/squads', params: { squad: String(grp.squad) } })}
-                            style={styles.groupCard}>
-                            <View style={styles.groupHeader}>
-                              <Type role="label">{grp.name}</Type>
-                              {grp.competencyLabel ? <Badge label={grp.competencyLabel} tone="info" /> : null}
-                            </View>
-                            <Type role="meta">
-                              Members ({grp.studentNames.length}): {grp.studentNames.join(', ')}
-                            </Type>
-                          </Tap>
-                        ))}
-                      </View>
-                    ) : null}
-
-                    <View style={styles.sectionBlock}>
-                      <Type role="label">Recent Cohort Interventions</Type>
-                      {vm.interventions.length === 0 ? (
-                        <Type role="meta">
-                          No interventions logged yet. Select a student to send a 1-click pack or create a group.
-                        </Type>
-                      ) : (
-                        vm.interventions.map((iv) => (
-                          <View key={iv.id} style={styles.logRow}>
-                            <View style={styles.logTop}>
-                              <Type role="label">{iv.studentName}</Type>
-                              <View style={styles.logMeta}>
-                                <Badge label={interventionKindLabel(iv.kind)} tone="info" />
-                                <Type role="meta">{formatShortDate(iv.createdAt)}</Type>
+                  <AtNotice part="interventions">
+                    <View style={styles.tabBody}>
+                      <TeacherSupportCasePanel learnerId={selectedStudent?.id} />
+                      {setForThem ? <View style={styles.sectionBlock}>{setForThem(vm.students.map((s) => s.id))}</View> : null}
+                      {vm.groups.length > 0 ? (
+                        <View style={styles.sectionBlock}>
+                          <Type role="label">Active Small Groups ({vm.groups.length})</Type>
+                          {vm.groups.map((grp) => (
+                            <Tap
+                              key={grp.name}
+                              role="link"
+                              label={`Open ${grp.name}`}
+                              disabled={grp.squad === 0}
+                              onPress={() => router.push({ pathname: '/teach/squads', params: { squad: String(grp.squad) } })}
+                              style={styles.groupCard}>
+                              <View style={styles.groupHeader}>
+                                <Type role="label">{grp.name}</Type>
+                                {grp.competencyLabel ? <Badge label={grp.competencyLabel} tone="info" /> : null}
                               </View>
+                              <Type role="meta">
+                                Members ({grp.studentNames.length}): {grp.studentNames.join(', ')}
+                              </Type>
+                            </Tap>
+                          ))}
+                        </View>
+                      ) : null}
+
+                      <View style={styles.sectionBlock}>
+                        <Type role="label">Recent Cohort Interventions</Type>
+                        {vm.interventions.length === 0 ? (
+                          <Type role="meta">
+                            No interventions logged yet. Select a student to send a 1-click pack or create a group.
+                          </Type>
+                        ) : (
+                          vm.interventions.map((iv) => (
+                            <View key={iv.id} style={styles.logRow}>
+                              <View style={styles.logTop}>
+                                <Type role="label">{iv.studentName}</Type>
+                                <View style={styles.logMeta}>
+                                  <Badge label={interventionKindLabel(iv.kind)} tone="info" />
+                                  <Type role="meta">{formatShortDate(iv.createdAt)}</Type>
+                                </View>
+                              </View>
+                              <Type role="bodySecondary">{iv.summary}</Type>
                             </View>
-                            <Type role="bodySecondary">{iv.summary}</Type>
-                          </View>
-                        ))
-                      )}
+                          ))
+                        )}
+                      </View>
                     </View>
-                  </View>
+                  </AtNotice>
                 ) : null}
 
                 {/* TAB 4: PARENT COMMUNICATION */}
@@ -1155,7 +1199,7 @@ function TeacherLearnersBoard({
                         setMainTab('heatmap');
                         setStatusFilter('on_track');
                         const top = vm.students.find((s) => s.status === 'on_track');
-                        if (top) setSelectedId(top.id);
+                        if (top) inspect(top.id);
                       }}
                     />
                   </View>
@@ -1165,6 +1209,9 @@ function TeacherLearnersBoard({
 
             {/* Right Column: Student Detail & 1-Click Intervention Centre */}
             <Panel style={[styles.drawerPanel, wide && styles.drawerPanelWide]}>
+              <ScrollHost.Provider value={scroll}>
+                <PanelTop presses={presses} follow={!wide} />
+              </ScrollHost.Provider>
               {!selectedStudent ? (
                 <EmptyState
                   icon="person"
@@ -1178,7 +1225,7 @@ function TeacherLearnersBoard({
                       <Image decorative source={selectedStudent.avatar} style={styles.drawerAvatar} contentFit="cover" />
                     ) : (
                       <View style={[styles.avatarFallback, styles.drawerAvatarFallback]}>
-                        <Text style={[TypeScale.label, { color: Maple.blue }]}>
+                        <Text aria-hidden style={[TypeScale.label, { color: Maple.blue }]}>
                           {initialsOf(selectedStudent.name)}
                         </Text>
                       </View>
@@ -1330,7 +1377,7 @@ function TeacherLearnersBoard({
                                 <View style={[styles.checkbox, on && styles.checkboxOn]}>
                                   {on ? <Icon name="check" size={11} color={Maple.surface} /> : null}
                                 </View>
-                                <Type role="meta">{item.label}</Type>
+                                <Type role="meta" style={styles.checkWords}>{item.label}</Type>
                               </Tap>
                             );
                           })}
@@ -1412,6 +1459,8 @@ function TeacherLearnersBoard({
           </View>
         </>
       )}
+
+      {reviews?.foot}
 
       {/* Sheet 1: New Cohort */}
       <Sheet visible={cohortSheetOpen} onClose={() => setCohortSheetOpen(false)} title="New Class Cohort">
@@ -1626,6 +1675,8 @@ const styles = StyleSheet.create({
     borderBottomColor: Maple.border,
     paddingBottom: Space.sm,
   },
+  // Beside the search box a phone's row had room for one tab, with no sign of the other three.
+  toolbarPhone: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
   tabList: { gap: Space.xs },
   tabBtn: {
     paddingHorizontal: Space.sm,
@@ -1647,10 +1698,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Maple.border,
   },
+  searchPhone: { maxWidth: '100%' },
   searchInput: {
     flex: 1,
     color: Maple.navy,
     fontSize: TypeScale.meta.fontSize,
+    alignSelf: 'stretch',
     paddingVertical: 0,
   },
 
@@ -1678,7 +1731,7 @@ const styles = StyleSheet.create({
   },
 
   matrixScrollContent: { flexGrow: 1 },
-  matrixTable: { flex: 1, minWidth: 740, gap: 2 },
+  matrixTable: { flexGrow: 1, flexShrink: 0, gap: 2 },
   matrixHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1877,7 +1930,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   breakdownLabel: { flex: 1 },
-  breakdownPct: { width: 34, textAlign: 'right' },
+  breakdownPct: { width: 40, textAlign: 'right' },
   breakdownTrack: {
     width: 72,
     height: 6,
@@ -1913,6 +1966,7 @@ const styles = StyleSheet.create({
   },
   actionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
   checkList: { gap: Space.xs },
+  checkWords: { flexShrink: 1 },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
 
   sheetBody: { gap: Space.sm },

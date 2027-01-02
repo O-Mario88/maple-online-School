@@ -73,7 +73,7 @@ export function pastPaperRows(papers: readonly ApiSummary[]): PastPaperRow[] {
     exam: p.exam,
     subject: p.subject_name,
     year: p.year,
-    paper: p.paper,
+    paper: paperName(p.paper),
     minutes: p.minutes,
     marks: p.marks,
     ...ownership(p),
@@ -88,7 +88,7 @@ export function uploadedRows(papers: readonly SchoolPaper[]): PastPaperRow[] {
     exam: p.exam,
     subject: p.subject_name,
     year: p.year,
-    paper: p.paper,
+    paper: paperName(p.paper),
     minutes: p.minutes,
     marks: p.marks,
     board: p.board,
@@ -120,9 +120,18 @@ export function subjectIcon(subject: string): IconName {
   return SUBJECT_ICONS.find(([re]) => re.test(subject))?.[1] ?? 'doc';
 }
 
+const NUMBERED_PAPER = /^paper\s*(\d+)$/i;
+
+/** A teacher types a paper's name, so "paper 1" and "PAPER 1" are the one Paper 1; any other name is left as typed. */
+export function paperName(typed: string): string {
+  const name = typed.trim();
+  const m = NUMBERED_PAPER.exec(name);
+  return m ? `Paper ${m[1]}` : name;
+}
+
 /** "Paper 1" as the design shortens it, "P1"; anything else as it is. */
 export function shortPaper(paper: string): string {
-  const m = /^paper\s*(\d+)$/i.exec(paper.trim());
+  const m = NUMBERED_PAPER.exec(paper.trim());
   return m ? `P${m[1]}` : paper;
 }
 

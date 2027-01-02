@@ -29,15 +29,26 @@ func NewGate(pool *pgxpool.Pool) *Gate { return &Gate{store: NewPostgresStore(po
 // it is one of the month's free ones, which it counts once, or a paper their teacher set.
 func (g *Gate) Opens(ctx context.Context, learner int64, kind string, id int64) (bool, error) {
 	now := time.Now().In(schoolZone)
+	covered, err := g.covered(ctx, learner, now)
+	if covered || err != nil {
+		return covered, err
+	}
+	_, opened, err := g.store.OpenFree(ctx, learner, kind, strconv.FormatInt(id, 10), now)
+	return opened, err
+}
+
+// Covered reports whether the learner is in their free month or on a plan. It counts nothing.
+func (g *Gate) Covered(ctx context.Context, learner int64) (bool, error) {
+	return g.covered(ctx, learner, time.Now().In(schoolZone))
+}
+
+func (g *Gate) covered(ctx context.Context, learner int64, now time.Time) (bool, error) {
 	own, err := g.store.PersonSubscription(ctx, "learner", learner)
 	if err != nil {
 		return false, fmt.Errorf("learner plan: %w", err)
 	}
-	if standing := standingOn(own, now); standing.Phase != "locked" || standing.DaysLeft > 0 {
-		return true, nil
-	}
-	_, opened, err := g.store.OpenFree(ctx, learner, kind, strconv.FormatInt(id, 10), now)
-	return opened, err
+	standing := standingOn(own, now)
+	return standing.Phase != "locked" || standing.DaysLeft > 0, nil
 }
 
 // Admit answers for a person who may not open it, and reports whether they may. Only learners have a learner's plan.

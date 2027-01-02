@@ -1,11 +1,12 @@
 import { iconArt, Image } from '@/components/picture';
 import { useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, type ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Button, EmptyState, ErrorText, Loading, Screen, useShell, usePageTitle } from '@/components/ui';
+import { Modal } from '@/components/ui/Modal';
 import { HomeCanvas } from '@/features/learner/home/HomeFrame';
 import { ProjectAssessment } from '@/features/learner/projects/ProjectAssessment';
 import { ProjectDetail } from '@/features/learner/projects/ProjectDetail';
@@ -16,6 +17,7 @@ import { adaptProjectsPage, learnerAssetSource, useLearnerProjectBoard, usePropo
 import { useLearnerProject, useLearnerProjects } from '@/features/learner/subjects/project-api';
 import { mockData } from '@/lib/mock';
 import { Maple, Space } from '@/constants/maple';
+import { ScrollHost, useBringIntoView } from '@/components/shell/bring-into-view';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay } from '@/constants/palette';
@@ -146,44 +148,67 @@ function Desktop({ page, s, onNew }: { page: Page; s: ProjectsState; onNew: () =
 }
 
 function Phone({ page, s, onNew }: { page: Page; s: ProjectsState; onNew: () => void }) {
-  const titleType = usePageTitle();
-  const [detail, setDetail] = useState(false);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   return (
     <View style={styles.phoneRoot}>
-      <PageScroll contentContainerStyle={styles.phone}>
-        {detail ? (
-          <>
-            <Pressable style={styles.back} onPress={() => setDetail(false)} accessibilityRole="button">
-              <Icon name="chevronLeft" size={14} color={BLUE} />
-              <Text style={styles.crumbLink}>All projects</Text>
-            </Pressable>
-            <View style={styles.cardP}>
-              <ProjectDetail page={page} p={s.open} s={s} phone />
-            </View>
-            <View style={styles.cardP}>
-              <ProjectAssessment page={page} p={s.open} />
-            </View>
-          </>
-        ) : (
-          <>
-            <View style={styles.phoneHead}>
-              <View style={styles.flex}>
-                <Text style={[styles.titleP, titleType]} {...PAGE_TITLE}>
-                  Projects
-                </Text>
-                <Text style={styles.subP}>Real-world projects that build your CBC competencies.</Text>
-              </View>
-              <Pressable style={styles.newBtnP} onPress={onNew} accessibilityRole="button" accessibilityLabel="New project">
-                <Icon name="plus" size={18} color={Maple.surface} />
-              </Pressable>
-            </View>
-            <StatCards page={page} s={s} phone />
-            <SubjectMenu page={page} s={s} />
-            <ProjectList s={s} onOpen={() => setDetail(true)} />
-          </>
-        )}
+      <PageScroll ref={scroll} contentContainerStyle={styles.phone}>
+        <ScrollHost.Provider value={scroll}>
+          <PhoneParts page={page} s={s} onNew={onNew} />
+        </ScrollHost.Provider>
       </PageScroll>
     </View>
+  );
+}
+
+/** The summary, then the list below it, or the project opened. What a press shows is brought into sight. */
+function PhoneParts({ page, s, onNew }: { page: Page; s: ProjectsState; onNew: () => void }) {
+  const titleType = usePageTitle();
+  const [detail, setDetail] = useState(false);
+  const [top, toTop] = useBringIntoView();
+  const [list, toList] = useBringIntoView();
+  const shown = useRef(detail);
+  useEffect(() => {
+    if (shown.current === detail) return;
+    shown.current = detail;
+    (detail ? toTop : toList)();
+  });
+  if (detail) {
+    return (
+      <>
+        <View ref={top}>
+          <Pressable style={styles.back} onPress={() => setDetail(false)} accessibilityRole="button">
+            <Icon name="chevronLeft" size={14} color={BLUE} />
+            <Text style={styles.crumbLink}>All projects</Text>
+          </Pressable>
+        </View>
+        <View style={styles.cardP}>
+          <ProjectDetail page={page} p={s.open} s={s} phone />
+        </View>
+        <View style={styles.cardP}>
+          <ProjectAssessment page={page} p={s.open} />
+        </View>
+      </>
+    );
+  }
+  return (
+    <>
+      <View style={styles.phoneHead}>
+        <View style={styles.flex}>
+          <Text style={[styles.titleP, titleType]} {...PAGE_TITLE}>
+            Projects
+          </Text>
+          <Text style={styles.subP}>Real-world projects that build your CBC competencies.</Text>
+        </View>
+        <Pressable style={styles.newBtnP} onPress={onNew} accessibilityRole="button" accessibilityLabel="New project">
+          <Icon name="plus" size={18} color={Maple.surface} />
+        </Pressable>
+      </View>
+      <StatCards page={page} s={s} phone onPick={toList} />
+      <SubjectMenu page={page} s={s} />
+      <View ref={list}>
+        <ProjectList s={s} onOpen={() => setDetail(true)} />
+      </View>
+    </>
   );
 }
 

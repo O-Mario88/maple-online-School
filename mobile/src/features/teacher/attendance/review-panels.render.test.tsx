@@ -1,13 +1,14 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { attendanceRegister } from '@/mock/teacher-attendance';
 
-import { recordingProblem } from './AddRecording';
 import type { RegisterView, ReviewView } from './attendance-data';
 import { AttendanceDesk, type RegisterLive } from './AttendanceViews';
 import { minutesIn, names, panelFor } from './review-panels';
 
 jest.mock('@/lib/api/client', () => ({ API_URL: 'http://localhost' }));
+const mockBox = jest.fn((_props: { visible: boolean; lesson: number }) => null);
+jest.mock('./AddRecording', () => ({ AddRecording: (props: { visible: boolean; lesson: number }) => mockBox(props) }));
 jest.mock('./VideoQuestions', () => ({ VideoQuestions: () => null }));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: (to: string) => mockPush(to) } }));
@@ -19,7 +20,6 @@ const liveWith = (over: Partial<RegisterLive> = {}): RegisterLive => ({
   download: async () => undefined,
   play: jest.fn(),
   lesson: 4,
-  addRecording: async () => undefined,
   review: { data: sample.review, failed: false, read: jest.fn(), again: jest.fn() },
   ...over,
 });
@@ -55,16 +55,13 @@ describe('the attendance page’s side items and tabs', () => {
     expect(review.again).toHaveBeenCalled();
   });
 
-  it('says there is no recording instead of a player, and takes one by its address', async () => {
-    const addRecording = jest.fn(async () => undefined);
-    await render(<AttendanceDesk r={{ ...sample, chapters: [], recordingUrl: undefined }} me={me} live={liveWith({ addRecording })} />);
+  it('says there is no recording instead of a player, and opens the box that takes one', async () => {
+    await render(<AttendanceDesk r={{ ...sample, chapters: [], recordingUrl: undefined }} me={me} live={liveWith()} />);
     expect(screen.getByText(/There is no recording of this class yet/)).toBeTruthy();
     expect(screen.queryByLabelText('Play the class recording')).toBeNull();
+    expect(screen.queryByText('Choose another recording')).toBeNull();
     await fireEvent.press(screen.getByText('Add a recording'));
-    await fireEvent.changeText(screen.getByLabelText('Web address'), 'https://videos.example.test/class.mp4');
-    await fireEvent.changeText(screen.getByLabelText('Length in minutes'), '45');
-    await fireEvent.press(screen.getByText('Add Recording'));
-    await waitFor(() => expect(addRecording).toHaveBeenCalledWith('https://videos.example.test/class.mp4', 2700));
+    expect(mockBox).toHaveBeenLastCalledWith(expect.objectContaining({ visible: true, lesson: 4 }));
   });
 });
 
@@ -96,9 +93,4 @@ describe('what a panel says', () => {
     expect([minutesIn('1h 01m'), minutesIn('38m'), minutesIn('—')]).toEqual([61, 38, 0]);
   });
 
-  it('asks for a full web address and whole minutes', () => {
-    expect(recordingProblem('teams recording', '40')).toMatch(/https/);
-    expect(recordingProblem('https://a.test/x', '0')).toMatch(/whole minutes/);
-    expect(recordingProblem(' https://a.test/x ', '40')).toBeNull();
-  });
 });

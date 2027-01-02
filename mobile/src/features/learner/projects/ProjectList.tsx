@@ -43,8 +43,13 @@ const STAT_LOOK: Readonly<Record<string, { icon: IconName; tone: Tone }>> = {
   attention: { icon: 'alert', tone: 'red' },
 };
 
-export function StatCards({ page, s, phone = false }: { page: Page; s: ProjectsState; phone?: boolean }) {
-  const pick = (key: string) => (key === 'total' ? s.setStatus(undefined) : key === 'attention' ? s.setAttentionOnly(!s.attentionOnly) : s.setStatus(key as ProjectStatus));
+/** `onPick` follows a card that has filtered the list: on a phone the list is further down the page. */
+export function StatCards({ page, s, phone = false, onPick }: { page: Page; s: ProjectsState; phone?: boolean; onPick?: () => void }) {
+  const pick = (key: string) => {
+    if (key === 'attention') s.setAttentionOnly(!s.attentionOnly);
+    else s.setStatus(key === 'total' ? undefined : (key as ProjectStatus));
+    onPick?.();
+  };
   if (phone) {
     return (
       <PremiumTiles

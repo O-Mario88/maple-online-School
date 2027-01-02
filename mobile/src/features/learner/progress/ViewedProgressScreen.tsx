@@ -10,7 +10,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, ErrorText, Loading, Screen, Type, useShell } from '@/components/ui';
 import { Maple, Radii, Space } from '@/constants/maple';
-import { LiveSkillTree, SkillTreeWorkspaceInner } from '@/features/learner/plan/PlanProgressTab';
+import { LiveSkillTree, SkillTreeWorkspaceInner } from './SkillTreeWorkspace';
 import { useLearnerProgress } from '@/lib/curriculum/progress-queries';
 import { mockData } from '@/lib/mock';
 

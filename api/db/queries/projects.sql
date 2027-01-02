@@ -239,7 +239,7 @@ SELECT EXISTS (
 
 -- name: TeamsWaiting :many
 -- Teams waiting for the teacher who created or set their project: a proposal to approve, milestones to review, or a final
--- report to assess, oldest first.
+-- report to assess, oldest first. A finished project waits for nobody: its milestones are closed.
 SELECT t.id, t.name, t.status, a.id AS activity_id, a.title, a.due_at, cl.name::text AS class_name, s.name::text AS subject_name,
        coalesce((SELECT string_agg(u.full_name, ', ' ORDER BY u.full_name) FROM project_team_members m
                  JOIN accounts_user u ON u.id = m.learner_id WHERE m.team_id = t.id), '')::text AS members,
@@ -252,7 +252,7 @@ JOIN learning_activities a ON a.id = t.activity_id
 JOIN curriculum_classlevel cl ON cl.id = a.class_level_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 WHERE (t.status IN ('proposal_submitted', 'final_submitted')
-       OR EXISTS (SELECT 1 FROM project_milestone_work w WHERE w.team_id = t.id AND w.status = 'submitted'))
+       OR (t.status <> 'completed' AND EXISTS (SELECT 1 FROM project_milestone_work w WHERE w.team_id = t.id AND w.status = 'submitted')))
   AND (a.origin = 'maple' OR a.institution_id = ANY(sqlc.arg(schools)::bigint[]))
   AND EXISTS (SELECT 1 FROM project_team_members m
               WHERE m.team_id = t.id AND marks_project_of(sqlc.arg(teacher)::bigint, a.id, m.learner_id))

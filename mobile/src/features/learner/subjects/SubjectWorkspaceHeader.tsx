@@ -11,6 +11,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Button, Tap, Type } from '@/components/ui';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 
@@ -55,6 +56,7 @@ export function SubjectWorkspaceHeader({
   onToggleRight,
   onToggleFocus,
 }: SubjectWorkspaceHeaderProps) {
+  const [strip, placed] = useOpenTabInView(activeTab);
   const look = subjectLook(subject.name);
   const fullLevel = levelLabel(subject.level.name);
 
@@ -215,17 +217,18 @@ export function SubjectWorkspaceHeader({
           </View>
         </View>
 
-        <View style={st.metrics}>
-          <MetricCell icon="book" value={String(metrics.terms)} label="Terms" />
-          <MetricCell icon="layers" value={String(metrics.topics)} label="Topics" divided />
-          <MetricCell icon="target" value={String(metrics.outcomes)} label="Outcomes" divided />
-          <MetricCell icon="clipboard" value={String(metrics.resources)} label="Resources" divided />
+        <View style={[st.metrics, !wide && st.metricsPhone]}>
+          <MetricCell icon="book" value={String(metrics.terms)} label="Terms" even={!wide} />
+          <MetricCell icon="layers" value={String(metrics.topics)} label="Topics" divided even={!wide} />
+          <MetricCell icon="target" value={String(metrics.outcomes)} label="Outcomes" divided even={!wide} />
+          <MetricCell icon="clipboard" value={String(metrics.resources)} label="Resources" divided even={!wide} />
         </View>
       </View>
 
       {/* 8 Persistent Subject Navigation Tabs + Subject Settings */}
       <View style={st.tabStrip}>
         <ScrollView
+          ref={strip}
           horizontal
           showsHorizontalScrollIndicator={false}
           accessibilityRole="tablist"
@@ -234,23 +237,24 @@ export function SubjectWorkspaceHeader({
           {WORKSPACE_TABS.map((t) => {
             const on = activeTab === t.key;
             return (
-              <Tap
-                key={t.key}
-                role="tab"
-                selected={on}
-                label={t.label}
-                onPress={() => onSelectTab(t.key)}
-                style={[st.tab, on && st.tabActive]}
-                hoverStyle={on ? undefined : st.hoverSoft}>
-                <Icon
-                  name={t.icon}
-                  size={IconSize.inline}
-                  color={on ? Maple.white : Maple.secondary}
-                />
-                <Type role="label" tone={on ? 'onDark' : 'default'}>
-                  {t.label}
-                </Type>
-              </Tap>
+              <View key={t.key} onLayout={placed(t.key)}>
+                <Tap
+                  role="tab"
+                  selected={on}
+                  label={t.label}
+                  onPress={() => onSelectTab(t.key)}
+                  style={[st.tab, on && st.tabActive]}
+                  hoverStyle={on ? undefined : st.hoverSoft}>
+                  <Icon
+                    name={t.icon}
+                    size={IconSize.inline}
+                    color={on ? Maple.white : Maple.secondary}
+                  />
+                  <Type role="label" tone={on ? 'onDark' : 'default'}>
+                    {t.label}
+                  </Type>
+                </Tap>
+              </View>
             );
           })}
         </ScrollView>
@@ -273,15 +277,17 @@ function MetricCell({
   value,
   label,
   divided = false,
+  even = false,
 }: {
   icon: IconName;
   value: string;
   label: string;
   divided?: boolean;
+  even?: boolean;
 }) {
   return (
     <View
-      style={[st.metric, divided && st.metricRule]}
+      style={[st.metric, even && st.metricEven, divided && st.metricRule]}
       accessible
       accessibilityLabel={`${label}: ${value}`}>
       <Icon name={icon} size={IconSize.inline} color={Maple.blue} />
@@ -374,6 +380,9 @@ const st = StyleSheet.create({
     gap: Space.xxs,
     minWidth: 64,
   },
+  /** A phone's row holds all four, each an equal share. */
+  metricsPhone: { width: '100%', flexWrap: 'nowrap', gap: 0 },
+  metricEven: { flex: 1, minWidth: 0, paddingHorizontal: Space.xxs },
   metricRule: { borderLeftWidth: 1, borderLeftColor: Maple.blueLine },
   tabStrip: {
     flexDirection: 'row',

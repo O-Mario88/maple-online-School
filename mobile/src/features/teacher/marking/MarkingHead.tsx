@@ -36,10 +36,12 @@ interface ProgressProps {
   readonly stacked: boolean;
   readonly onGuide: () => void;
   readonly onExport: (() => void | Promise<void>) | null;
+  /** Opens how the class did; null in the sample and while nothing is handed in. */
+  readonly onResults: (() => void) | null;
 }
 
 /** "32 of 46 marked", the bar, what is waiting and what is missing, with the marking guide and the export. */
-function Progress({ view, stacked, onGuide, onExport }: ProgressProps) {
+function Progress({ view, stacked, onGuide, onExport, onResults }: ProgressProps) {
   const c = countsOf(view.queue);
   return (
     <View style={[ui.card, styles.progress, stacked && styles.progressStacked]}>
@@ -62,6 +64,7 @@ function Progress({ view, stacked, onGuide, onExport }: ProgressProps) {
         {stacked ? null : <View style={styles.rule} />}
       </View>
       <View style={[ui.wrap, styles.buttons]}>
+        {onResults ? <PageButton look="quiet" icon="chart" label="Class results" onPress={onResults} /> : null}
         <PageButton look="quiet" icon="book" label="Marking guide" onPress={onGuide} />
         {onExport ? <PageButton look="quiet" icon="download" label="Export results" onPress={onExport} /> : null}
       </View>
@@ -75,7 +78,7 @@ interface MarkingHeadProps extends ProgressProps {
   readonly drawn: boolean;
 }
 
-export function MarkingHead({ view, phone, drawn, stacked, onGuide, onExport }: MarkingHeadProps) {
+export function MarkingHead({ view, phone, drawn, stacked, onGuide, onExport, onResults }: MarkingHeadProps) {
   return (
     <View style={styles.head}>
       <Head>
@@ -83,7 +86,7 @@ export function MarkingHead({ view, phone, drawn, stacked, onGuide, onExport }: 
       </Head>
       <Crumbs items={[{ label: 'Assignments', href: '/teach/assignments' }, { label: 'Marking', href: '/teach/grading' }, { label: view.title, here: true }]} />
       <Hero view={view} phone={phone} drawn={drawn} />
-      <Progress view={view} stacked={stacked} onGuide={onGuide} onExport={onExport} />
+      <Progress view={view} stacked={stacked} onGuide={onGuide} onExport={onExport} onResults={onResults} />
     </View>
   );
 }

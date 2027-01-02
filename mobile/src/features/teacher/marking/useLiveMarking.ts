@@ -11,6 +11,7 @@ import { API_URL } from '@/lib/api/client';
 import { csv } from '@/lib/files/csv';
 import { saveCsv } from '@/lib/files/save-csv';
 
+import { activityKey, openResults } from '../results/results-place';
 import { planKey, queueKey, useClassQueue, useFollowUpPlan, useIndependence, useLearnerWork, useMarkingWrites, workKey } from './marking-api';
 import { type ApiAttempt, type ApiPlanView, type ApiQueue, assessmentBody, correctionBody, decisionCode, followUpsAlone, followUpStatus, improvementFollowUp, lineRef, markingFits, planBody, planRef, queueOf, sessionSquad, viewOf } from './marking-live';
 import { cancelRule, type MarkingActions, type MarkingView, nextMark, statusOf } from './marking-page';
@@ -147,6 +148,7 @@ export function useLiveMarking(activity: number, startLearner?: string): LiveMar
       exportResults: queue
         ? () => saveCsv(`${queue.activity.title}-results.csv`, csv([['Learner', 'Status', 'Score', 'Out of'], ...queueOf(queue, API_URL).map((r) => [r.name, statusOf(r.status).label, r.score ?? '', r.max])]))
         : null,
+      openResults: queue && queueOf(queue, API_URL).some((r) => r.submitted) ? () => openResults('activities', activityKey(queue.activity.id)) : null,
       draftFeedback: feedbackDraft ? async () => feedbackDraft : null,
       decide: async (decision) => {
         const followUp = improvementFollowUp(latest());

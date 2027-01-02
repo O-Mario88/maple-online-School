@@ -183,10 +183,11 @@ export const pastPaperRecord = {
 };
 
 export const shorts = [
-  { id: 's1', title: 'S3 · Completing the square in 60 seconds', teacher: 'Mr. Daniel Ssempala', subject: 'Mathematics', seconds: 58, likes: 1820 },
-  { id: 's2', title: 'S2 · Photosynthesis & chlorophyll explained', teacher: 'Ms. Grace Atim', subject: 'Biology', seconds: 47, likes: 960 },
-  { id: 's3', title: 'P7 · PLE composition opening techniques', teacher: 'Mrs. Harriet Akello', subject: 'English', seconds: 55, likes: 2410 },
-  { id: 's4', title: 'S3 · Acids, bases & the mole concept', teacher: 'Dr. Ruth Namusoke', subject: 'Chemistry', seconds: 60, likes: 740 },
+  { id: 's1', title: 'S3 · Completing the square in 60 seconds', teacher: 'Mr. Daniel Ssempala', subject: 'Mathematics', seconds: 58, likes: 1820, board: 'x² + 6x + 9 = (x + 3)²' },
+  { id: 's2', title: 'S2 · Photosynthesis & chlorophyll explained', teacher: 'Ms. Grace Atim', subject: 'Biology', seconds: 47, likes: 960, board: '6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂' },
+  { id: 's3', title: 'P7 · PLE composition opening techniques', teacher: 'Mrs. Harriet Akello', subject: 'English', seconds: 55, likes: 2410, board: '“The day I nearly missed the bus…”' },
+  { id: 's4', title: 'S3 · Acids, bases & the mole concept', teacher: 'Dr. Ruth Namusoke', subject: 'Chemistry', seconds: 60, likes: 740, board: 'n = m ÷ M' },
+  { id: 's5', title: 'S3 · Reading a distance–time graph', teacher: 'Mr. Isaac Mugisha', subject: 'Physics', seconds: 74, likes: 510, board: 'speed = gradient' },
 ];
 
 export const live = [

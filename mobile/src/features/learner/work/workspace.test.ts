@@ -1,4 +1,4 @@
-import { clockText, dueText, missingFrom, missingText, progressOf, savedText, sizeText, tabFor, takesCode, takesViva, type Typed, whenText, type WorkUpload } from './workspace';
+import { besideFile, clockText, dueText, missingFrom, missingText, progressOf, savedText, sizeText, tabFor, takesCode, takesViva, type Typed, whenText, type WorkUpload } from './workspace';
 
 const NOW = new Date('2026-12-21T12:00:00+03:00');
 const EMPTY: Typed = { solution: '# Solution', final_answer: '', code: '', code_language: '' };
@@ -26,16 +26,28 @@ test('sizes, lengths and progress', () => {
   expect(progressOf([]).percent).toBe(0);
 });
 
+const NONE = { required: false, alone: false };
+const BOTH = { required: true, alone: false };
+const SPOKEN = { required: true, alone: true };
 test('what is missing before work can go in', () => {
-  expect(missingFrom(EMPTY, [], true)).toEqual(['work', 'viva']);
-  expect(missingFrom({ ...EMPTY, solution: '# Solution\nx = 10' }, [], true)).toEqual(['viva']);
-  expect(missingFrom(EMPTY, [upload('scan'), upload('voice')], true)).toEqual([]);
-  expect(missingFrom({ ...EMPTY, code: 'print(1)' }, [], false)).toEqual([]);
+  expect(missingFrom(EMPTY, [], BOTH)).toEqual(['work', 'viva']);
+  expect(missingFrom({ ...EMPTY, solution: '# Solution\nx = 10' }, [], BOTH)).toEqual(['viva']);
+  expect(missingFrom(EMPTY, [upload('scan'), upload('voice')], BOTH)).toEqual([]);
+  expect(missingFrom({ ...EMPTY, code: 'print(1)' }, [], NONE)).toEqual([]);
   expect(missingText(['viva'])).toBe('Record your viva, then submit.');
+  // Work set as a viva: the recording is all of it.
+  expect(missingFrom(EMPTY, [], SPOKEN)).toEqual(['viva']);
+  expect(missingFrom(EMPTY, [upload('voice')], SPOKEN)).toEqual([]);
+  expect(missingFrom({ ...EMPTY, solution: 'x = 10' }, [], SPOKEN)).toEqual(['viva']);
+  // A newer recording that is not with Maple yet holds the work back, or the older one would go in without a word.
+  expect(missingFrom(EMPTY, [upload('voice')], SPOKEN, true)).toEqual(['unsent']);
+  expect(missingFrom(EMPTY, [], BOTH, true)).toEqual(['work', 'unsent']);
+  expect(missingText(['unsent'])).toBe('Your viva is not sent yet. Send it or remove it, then submit.');
+  expect(missingText(['work', 'unsent'])).toBe('Add your work and send your viva, then submit.');
 });
 
 test('each file opens where it is changed', () => {
-  const file = (key: string, kind: 'text' | 'image' | 'audio') => ({ key, kind, name: '', content_type: '', size_bytes: 0, pages: 0, duration_secs: 0, path: '' });
+  const file = (key: string, kind: 'text' | 'image' | 'audio') => ({ key, kind, name: '', content_type: '', size_bytes: 0, pages: 0, duration_secs: 0, added_at: null, path: '' });
   expect([file('solution', 'text'), file('scans', 'image'), file('upload-3', 'audio'), file('upload-4', 'image')].map(tabFor)).toEqual(['text', 'scanner', 'viva', 'files']);
 });
 
@@ -49,8 +61,16 @@ test('code is offered only where the work can be code', () => {
 });
 
 test('the viva is offered only where the teacher asked for one or it is recorded', () => {
-  const viva = { required: false, max_seconds: 60, frame: '', tips: [] };
+  const viva = { required: false, alone: false, max_seconds: 60, frame: '', tips: [] };
   expect(takesViva({ viva, uploads: [] })).toBe(false);
   expect(takesViva({ viva: { ...viva, required: true }, uploads: [] })).toBe(true);
   expect(takesViva({ viva, uploads: [upload('voice')] })).toBe(true);
+});
+
+test('opening one file brings the others of its kind, in the order the page lists them', () => {
+  const upload = (id: number, kind: 'scan' | 'file') => ({ id, kind, filename: `f${id}.jpg`, content_type: 'image/jpeg', size_bytes: 1, duration_secs: 0, created_at: '2027-01-01T08:00:00Z', path: `/u/${id}` });
+  const work = { uploads: [upload(1, 'scan'), upload(2, 'file'), upload(3, 'scan')], files: [] };
+  expect(besideFile(work, '/u/3').map((f) => f.name)).toEqual(['Page 1.jpg', 'Page 2.jpg']);
+  expect(besideFile(work, '/u/2').map((f) => f.path)).toEqual(['/u/2']);
+  expect(besideFile(work, '/elsewhere')).toEqual([]);
 });

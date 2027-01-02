@@ -17,6 +17,10 @@ function file(over: Record<string, unknown> = {}) {
     duration_seconds: null,
     thumb_url: null,
     favorite: false,
+    subject: 'Mathematics',
+    level: 'Senior 4',
+    version: 1,
+    front_from: null,
     ...over,
   };
 }
@@ -185,6 +189,20 @@ describe('libraryFromApi', () => {
     });
   });
 
+  it('gives this device the file to draw a front from only while it has none', () => {
+    expect(lib.files[0].drawFrom).toBeUndefined();
+    const waiting = libraryFromApi(page({ files: [file({ version: 2, front_from: '/api/v1/library/files/f1/?exp=1&sig=s' })] }), base).files[0];
+    expect(waiting).toMatchObject({ version: 2, drawFrom: { uri: 'http://api.test/api/v1/library/files/f1/?exp=1&sig=s', mime: 'application/pdf', bytes: 2_400_000 } });
+  });
+
+  it('marks the selected file as the kind it is', () => {
+    const open = (page() as unknown as { selected: object }).selected;
+    const chosen = (file_name: string, mime: string) => libraryFromApi(page({ selected: { ...open, file_name, mime } }), base).selectedFile.badge.text;
+    expect(chosen('Profit and Loss Reader.pdf', 'application/pdf')).toBe('PDF');
+    expect(chosen('Cover.png', 'image/png')).toBe('IMG');
+    expect(chosen('Worksheet.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')).toBe('W');
+  });
+
   it('shows the selected file with the first three faces it is shared with and how many more', () => {
     expect(lib.selectedFile).toMatchObject({
       id: 'f9',
@@ -206,7 +224,7 @@ describe('libraryFromApi', () => {
   it('counts each collection and shows the faces beyond those drawn as a number', () => {
     expect(lib.collections[0]).toMatchObject({ id: '7', stats: '124 resources • 6 teachers', extraCount: '+5', subtitle: 'Shared collection' });
     expect(lib.collections[1]).toMatchObject({ stats: '32 resources • 1 teacher', extraCount: undefined });
-    expect(lib.popularResources[0]).toMatchObject({ id: 'f3', title: 'Algebra Worksheet 1.docx', meta: '350 KB • 8 Oct 2026', badgeText: 'W' });
+    expect(lib.popularFiles?.[0]).toMatchObject({ id: 'f3', title: 'Algebra Worksheet\n1.docx', subject: 'Mathematics', level: 'Senior 4', favorite: false });
   });
 
   it('says so when no file is chosen', () => {

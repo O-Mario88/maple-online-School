@@ -36,7 +36,7 @@ export function PageCard({ title, icon, aside, beside, wide = false, children }:
     <View style={[ui.card, wide && ui.cardWide]}>
       {title ? (
         <View style={ui.between}>
-          <View style={[ui.titleRow, ui.grow]}>
+          <View style={[ui.titleRow, ui.headingRoom]}>
             {icon ? <Icon name={icon} size={22} color={Maple.blue} /> : null}
             <Text style={ui.title} accessibilityRole="header">
               {title}
@@ -98,13 +98,15 @@ interface LinkButtonProps {
   readonly plain?: boolean;
   /** Its spoken name, where the words alone don't say which row they belong to. */
   readonly says?: string;
+  /** Given where it shows or hides what is under it, so it is spoken as a button that opens, not a link to a page. */
+  readonly expanded?: boolean;
 }
 
 /** A text link with an arrow: "View marking guide →". `lead` puts the icon first and underlines the words. */
-export function LinkButton({ label, onPress, icon = 'arrowRight', lead = false, plain = false, says }: LinkButtonProps) {
+export function LinkButton({ label, onPress, icon = 'arrowRight', lead = false, plain = false, says, expanded }: LinkButtonProps) {
   const glyph = <Icon name={icon} size={lead ? 18 : 16} color={Maple.blueText} />;
   return (
-    <Tap onPress={onPress} label={says ?? label} role="link" style={styles.linkRow}>
+    <Tap onPress={onPress} label={says ?? label} role={expanded === undefined ? 'link' : 'button'} expanded={expanded} style={styles.linkRow}>
       {lead ? glyph : null}
       <Text style={[ui.link, (lead || plain) && styles.underlined]}>{label}</Text>
       {lead || plain ? null : glyph}
@@ -153,7 +155,7 @@ export function Face({ face, name, size = 40, square = false }: { face: Picture 
   if (face) return <Image source={face} decorative style={box} contentFit="cover" />;
   return (
     <View style={[styles.initial, box]}>
-      {name.trim() ? <Text style={styles.initialText}>{name.trim().charAt(0).toUpperCase()}</Text> : <Icon name="person" size={Math.round(size * 0.55)} color={Maple.navy} />}
+      {name.trim() ? <Text aria-hidden style={styles.initialText}>{name.trim().charAt(0).toUpperCase()}</Text> : <Icon name="person" size={Math.round(size * 0.55)} color={Maple.navy} />}
     </View>
   );
 }

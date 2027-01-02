@@ -1,12 +1,15 @@
 import { Image } from '@/components/picture';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { CameraSheet } from '@/features/learner/work/panes/CameraSheet';
 import { usePlayback } from '@/features/learner/exam/Walkthrough';
 import { mmss, waveform } from '@/lib/feedback';
 import { dayName } from '@/lib/format/dates';
 
+import { PagesToSend } from './PagesToSend';
+import { WorkPages } from './WorkPages';
 import { type Message, NOBODY_MODERATES, type SquadState } from './useSquad';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
@@ -29,7 +32,7 @@ export function Face({ s, id, size = 40 }: { s: SquadState; id: string; size?: n
     .join('')
     .slice(0, 2);
   return (
-    <View style={[style, styles.initials]} accessibilityLabel={p.name}>
+    <View style={[style, styles.initials]} accessible accessibilityLabel={p.name}>
       <Text style={[styles.initialsText, { fontSize: size * 0.36 }]}>{initials}</Text>
     </View>
   );
@@ -71,8 +74,10 @@ function Bubble({ s, m, phone }: { s: SquadState; m: Message; phone: boolean }) 
         </View>
         <Text style={[styles.text, me && styles.textMe]}>{m.text}</Text>
         {m.image ? <Image source={m.image} style={[styles.photo, phone && styles.photoP]} contentFit="cover" accessibilityLabel="A handwritten question: 5. Solve for x: 3(x − 2) = 2x + 7" /> : null}
+        {m.files ? <WorkPages pages={m.files} by={p.name} /> : null}
         {m.voice ? <VoiceNote seconds={m.voice} /> : null}
-        <View style={styles.reactions}>
+        {m.held ? <Text style={styles.waits}>Waiting for your teacher to look. The squad can’t see it yet.</Text> : null}
+        <View style={[styles.reactions, m.held && styles.none]}>
           {shown.map(([e, n]) => (
             <Pressable key={e} style={[styles.reaction, s.reacted(m, e) && styles.reactionOn]} onPress={() => void s.react(m, e)} accessibilityRole="button" accessibilityLabel={`${e} ${n}`} accessibilityState={{ selected: s.reacted(m, e) }}>
               <Text style={styles.reactionText}>{`${e} ${n}`}</Text>
@@ -95,7 +100,8 @@ function dayOf(m: Message): string {
 }
 
 /** The moderated squad chat: messages, voice notes, reactions and a composer that checks every message. */
-export function SquadChat({ s, phone = false, onAttach }: { s: SquadState; phone?: boolean; onAttach: () => void }) {
+export function SquadChat({ s, phone = false }: { s: SquadState; phone?: boolean }) {
+  const [camera, setCamera] = useState(false);
   return (
     <View style={styles.wrap}>
       <View style={styles.list}>
@@ -113,20 +119,25 @@ export function SquadChat({ s, phone = false, onAttach }: { s: SquadState; phone
           <Text style={styles.heldText}>{`Not sent. ${s.held}`}</Text>
         </View>
       ) : null}
+      <PagesToSend s={s} />
       <View style={styles.composer}>
-        <Pressable onPress={onAttach} accessibilityRole="button" accessibilityLabel="Share a resource" hitSlop={6}>
-          <Icon name="link" size={18} color={BODY} />
+        <Pressable style={styles.tool} onPress={() => s.takesPages() && setCamera(true)} accessibilityRole="button" accessibilityLabel="Scan your work with the camera" hitSlop={4}>
+          <Icon name="camera" size={20} color={BODY} />
+        </Pressable>
+        <Pressable style={styles.tool} onPress={() => s.takesPages() && void s.choosePages()} accessibilityRole="button" accessibilityLabel="Add photos or a PDF of your work" hitSlop={4}>
+          <Icon name="image" size={20} color={BODY} />
         </Pressable>
         <TextInput style={styles.input} value={s.draft} onChangeText={s.setDraft} onSubmitEditing={() => void s.send()} placeholder={s.answering ? 'Answer the session’s question...' : 'Type a message...'} placeholderTextColor={Maple.secondary} returnKeyType="send" accessibilityLabel="Message the squad" />
         {phone ? null : <Text style={styles.emoji}>🙂</Text>}
-        <Pressable onPress={s.voice} accessibilityRole="button" accessibilityLabel="Record a voice note" hitSlop={6}>
+        <Pressable style={styles.tool} onPress={s.voice} accessibilityRole="button" accessibilityLabel="Record a voice note" hitSlop={6}>
           <Icon name="mic" size={18} color={BODY} />
         </Pressable>
         <Pressable style={styles.send} onPress={() => void s.send()} accessibilityRole="button" accessibilityLabel="Send">
           <Icon name="send" size={18} color={Maple.surface} />
         </Pressable>
       </View>
-      <Text style={styles.note}>{`${s.squad.moderator ? `Moderated by ${s.squad.moderator}.` : NOBODY_MODERATES} Messages with contact details, links or unkind words are held back.`}</Text>
+      <Text style={styles.note}>{`${s.squad.moderator ? `Moderated by ${s.squad.moderator}.` : NOBODY_MODERATES} Messages with contact details, links or unkind words are held back. Your teacher looks at photos first.`}</Text>
+      <CameraSheet visible={camera} pages={s.pages.length} onPage={s.addPage} onClose={() => setCamera(false)} />
     </View>
   );
 }
@@ -158,12 +169,15 @@ const styles = StyleSheet.create({
   reaction: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   reactionOn: { borderColor: Maple.blue, backgroundColor: Maple.blueSoft },
   reactionText: { fontSize: 11, color: INK },
+  none: { display: 'none' },
+  waits: { fontSize: 11, color: Maple.warningText },
   addReaction: { paddingHorizontal: 5, paddingVertical: 2, borderRadius: 10, opacity: 0.45 },
   addReactionText: { fontSize: 11 },
   held: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, padding: 8, borderRadius: 6, backgroundColor: Maple.warningSoft },
   heldText: { flex: 1, fontSize: 11.5, color: Palette.orange800b },
-  composer: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, paddingLeft: 14, borderRadius: 8, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
-  input: { flex: 1, height: 44, paddingVertical: 0, fontSize: 12.5, color: INK },
+  composer: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, paddingLeft: 6, borderRadius: 8, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
+  tool: { width: 34, height: 44, alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, minWidth: 0, height: 44, paddingVertical: 0, paddingHorizontal: 8, fontSize: 12.5, color: INK },
   emoji: { fontSize: 17 },
   send: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: Maple.blue },
   note: { marginTop: 6, fontSize: 10, color: BODY },

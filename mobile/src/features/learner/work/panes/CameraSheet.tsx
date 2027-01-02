@@ -1,10 +1,11 @@
 /** The camera over the whole screen, for photographing written work page after page. */
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { WindowArea } from '@/components/ui/WindowArea';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import type { LocalFile } from '@/lib/network/feedback-media';

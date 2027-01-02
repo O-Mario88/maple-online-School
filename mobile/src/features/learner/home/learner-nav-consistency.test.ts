@@ -23,6 +23,7 @@ const SUB_ROUTES = new Set([
   '/learn/live-room',
   '/learn/offline',
   '/learn/schools',
+  '/learn/shorts',
 ]);
 
 const ALL_LEARNER_PAGES = [
@@ -39,7 +40,6 @@ const ALL_LEARNER_PAGES = [
   '/learn/exams',
   '/learn/applications',
   '/learn/explore',
-  '/learn/shorts',
   '/learn/paper',
   '/learn/past-papers',
   '/learn/passport',
@@ -77,9 +77,9 @@ function discoverStaticLearnRoutes(dir: string, prefix = '/learn'): string[] {
 }
 
 describe('Learner sidebar, top bar, and phone tab navigation consistency', () => {
-  it('links every Learner menu item, Career Compass child, and learnerHome.nav item to a real route', () => {
-    const liveItems = navFor('learner', false).flatMap((i) => [i, ...(i.children ?? [])]);
-    const mockItems = navFor('learner', true).flatMap((i) => [i, ...(i.children ?? [])]);
+  it('links every Learner menu item, each page inside one, and learnerHome.nav item to a real route', () => {
+    const liveItems = navFor('learner', false).flatMap((i) => [i, ...(i.sections ?? [])]);
+    const mockItems = navFor('learner', true).flatMap((i) => [i, ...(i.sections ?? [])]);
 
     for (const [source, items] of [
       ['MENUS.learner (live)', liveItems],
@@ -102,7 +102,7 @@ describe('Learner sidebar, top bar, and phone tab navigation consistency', () =>
     expect(discoveredLearn).toEqual(expectedLearn);
 
     const liveMenu = navFor('learner', false);
-    const liveHrefs = new Set(liveMenu.map((i) => i.href));
+    const liveHrefs = new Set(liveMenu.flatMap((i) => [i.href, ...(i.sections ?? []).map((s) => s.href)]));
     for (const page of ALL_LEARNER_PAGES) {
       expect(liveHrefs.has(page)).toBe(true);
       expect(activeKey(liveMenu, page)).toBeTruthy();

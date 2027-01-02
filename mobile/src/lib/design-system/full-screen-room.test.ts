@@ -14,7 +14,7 @@ const FULL_HEIGHT = ['components/shell/LearnerChrome.tsx'];
 
 const files = sourceFiles()
   .map((file) => ({ name: path.relative(SRC, file), text: fs.readFileSync(file, 'utf8') }))
-  .filter(({ text }) => /import \{[^}]*\bModal\b[^}]*\} from 'react-native'/.test(text));
+  .filter(({ text }) => /import \{ Modal \} from '[^']*\/Modal'/.test(text));
 
 test('a pop-up that fills the screen keeps clear of the clock, the camera and the home bar', () => {
   const full = files.filter(({ name, text }) => FULL_HEIGHT.includes(name) || [...text.matchAll(/<Modal\b((?:[^<>]|=>)*?)>/g)].some(([, props]) => !/\btransparent\b/.test(props)));

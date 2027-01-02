@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
 
@@ -144,7 +145,7 @@ func load(ctx context.Context, q querier, school int64) (state, error) {
 	if err != nil {
 		return st, fmt.Errorf("waiting submissions: %w", err)
 	}
-	p.Done = done(p.Form, *p, st.hasLogo, time.Now().Year())
+	p.Done = done(p.Form, *p, st.hasLogo, schoolday.Now().Year())
 	p.Options = options(p.Form)
 	return st, nil
 }

@@ -100,7 +100,7 @@ describe('teacher grading speed-grader helpers', () => {
           due_at: '2026-10-31T23:59:00Z',
           total_submissions: 2,
           graded_count: 1,
-          paper: null,
+          paper: null, peer_review: false,
         },
       ],
       active_assignment: {
@@ -111,7 +111,7 @@ describe('teacher grading speed-grader helpers', () => {
         due_at: '2026-10-31T23:59:00Z',
         total_submissions: 2,
         graded_count: 1,
-          paper: null,
+          paper: null, peer_review: false,
       },
       assistant: false,
       counts: { to_grade: 1, graded: 1, total: 2, waiting: 1 },
@@ -146,7 +146,7 @@ describe('teacher grading speed-grader helpers', () => {
           draft: null,
           suggestion: null,
           returns: [],
-          attempts: [],
+          attempts: [], originality: null, peer_reviews: [], reviews_given: 0,
         },
         {
           id: 11,
@@ -178,7 +178,7 @@ describe('teacher grading speed-grader helpers', () => {
           draft: null,
           suggestion: null,
           returns: [],
-          attempts: [],
+          attempts: [], originality: null, peer_reviews: [], reviews_given: 0,
         },
       ],
     });
@@ -222,7 +222,7 @@ describe('the board and the other teacher samples', () => {
   });
 
   it('keeps what a learner handed in from their workspace, and nothing for other work', () => {
-    const page = (over: object) => ({ assignments: [], active_assignment: null, counts: { to_grade: 1, graded: 0, total: 1 }, submissions: [{ id: 1, assessment_id: 1, student_id: 1, student_name: 'Daniel', student_email: '', avatar_url: '', status: 'needs_review', submitted_at: null, filename: '', answer_text: 'x', solution: '', final_answer: '', graph: '', code: '', code_language: '', files: [], steps: [], score: null, suggested_score: null, max_score: 20, feedback: '', graded_at: null, rubric_scores: {}, quick_comments: [], returns: [], attempts: [], ...over }] }) as unknown as Parameters<typeof fromApi>[0];
+    const page = (over: object) => ({ assignments: [], active_assignment: null, counts: { to_grade: 1, graded: 0, total: 1 }, submissions: [{ id: 1, assessment_id: 1, student_id: 1, student_name: 'Daniel', student_email: '', avatar_url: '', status: 'needs_review', submitted_at: null, filename: '', answer_text: 'x', solution: '', final_answer: '', graph: '', code: '', code_language: '', files: [], steps: [], score: null, suggested_score: null, max_score: 20, feedback: '', graded_at: null, rubric_scores: {}, quick_comments: [], returns: [], attempts: [], originality: null, peer_reviews: [], reviews_given: 0, ...over }] }) as unknown as Parameters<typeof fromApi>[0];
 
     const typed = fromApi(page({ solution: 'Area', files: [{ key: 'scans', name: 'Pages.pdf', kind: 'image', size_bytes: 900, path: '/p' }] })).submissions[0].handIn;
 
@@ -239,8 +239,8 @@ describe('the board and the other teacher samples', () => {
 describe('work nobody has marked yet', () => {
   const unmarked = (over: Record<string, unknown> = {}) =>
     fromApi({
-      assignments: [{ id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0, paper: null }],
-      active_assignment: { id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0, paper: null },
+      assignments: [{ id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0, paper: null, peer_review: false }],
+      active_assignment: { id: 1, title: 'Profit and loss', instructions: '', max_score: 100, due_at: null, total_submissions: 1, graded_count: 0, paper: null, peer_review: false },
       assistant: false,
       counts: { to_grade: 1, graded: 0, total: 1, waiting: 1 },
       submissions: [
@@ -274,7 +274,7 @@ describe('work nobody has marked yet', () => {
           draft: null,
           suggestion: null,
           returns: [],
-          attempts: [],
+          attempts: [], originality: null, peer_reviews: [], reviews_given: 0,
           ...over,
         },
       ],

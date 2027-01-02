@@ -8,6 +8,7 @@ import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import { IconDisc, Panel } from '@/features/learner/home/DashboardKit';
 import { useTeacherGo } from '@/features/teacher/frame/TeacherFrame';
+import { PRACTICE_FROM } from '@/lib/bands';
 import type { IconName } from '@/lib/icons';
 import { useMakeTeamsMeeting } from '@/lib/lessons/queries';
 import { recordRoomOpened } from '@/lib/lessons/room';
@@ -348,7 +349,7 @@ export function FlaggedStudents({
       ) : (
         <View style={s.list}>
           {rows.map((f, i) => {
-            const scoreTone: Tone = f.score >= 50 ? 'amber' : 'red';
+            const scoreTone: Tone = f.score >= PRACTICE_FROM ? 'amber' : 'red';
             const busy = busyIds.has(f.studentId);
             const classHref = { pathname: '/learners/[id]', params: { id: String(f.classId) } } as const;
             return (

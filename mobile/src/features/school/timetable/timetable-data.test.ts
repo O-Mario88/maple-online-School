@@ -4,6 +4,7 @@ import {
   clock12,
   conflictFromApi,
   daysFromWeek,
+  dayToOpen,
   FREE_PERIOD,
   gradeName,
   lessonFromApi,
@@ -13,6 +14,7 @@ import {
   SUBJECT_TONE,
   slotsFromApi,
   substituteFromApi,
+  substitutesNote,
   termParts,
   unscheduledFromApi,
   weekName,
@@ -33,6 +35,15 @@ const lesson = (id: number, day: number, start: string, end: string, subject: st
 });
 
 describe('the timetable page on the API', () => {
+  it('says why no substitute is listed, and nothing while they load or when some are', () => {
+    const none = { picked: true, loading: false, error: null, found: 0 };
+    expect(substitutesNote({ ...none, picked: false })).toBe('Pick a lesson, then find a substitute for it.');
+    expect(substitutesNote({ ...none, error: new Error('That lesson has already been. Choose a date from today on.') })).toBe('That lesson has already been. Choose a date from today on.');
+    expect(substitutesNote(none)).toBe('No teacher is free for the whole of this lesson.');
+    expect(substitutesNote({ ...none, loading: true })).toBe('');
+    expect(substitutesNote({ ...none, found: 2 })).toBe('');
+  });
+
   it('writes times as the design does, without the 24-hour clock', () => {
     expect(clock12('08:00')).toBe('8:00');
     expect(clock12('12:20')).toBe('12:20');
@@ -69,6 +80,10 @@ describe('the timetable page on the API', () => {
     const week = { start: '2026-03-09', days: ['09', '10', '11', '12', '13'].map((d, i) => ({ date: `2026-03-${d}`, dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][i] })) };
     expect(rangeOfWeek(week)).toBe('Mar 9 – Mar 13, 2026');
     expect(daysFromWeek(week)[2]).toEqual({ dow: 'Wed', date: 'Mar 11' });
+    // The phone shows one day at a time: today's, or Monday's when today is not in the week.
+    expect(dayToOpen(week, new Date(2026, 2, 13, 9))).toBe(4);
+    expect(dayToOpen(week, new Date(2026, 2, 14, 9))).toBe(0);
+    expect(dayToOpen(week, new Date(2026, 2, 18, 9))).toBe(0);
   });
 
   it('says what is left to schedule, what collides and who can cover', () => {

@@ -2,8 +2,11 @@ import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 
 import { paperHref } from '@/features/learner/subjects/topic-workspace';
+import { pickFiles } from '@/features/learner/exams/apply/documentFiles';
+import type { LocalFile } from '@/lib/network/feedback-media';
 import { MODERATION_HELP, moderate, onTheBoard, type Period, rankMembers, REPORT_REACHED_NOBODY } from '@/lib/squad';
 import type { MockData } from '@/mock';
+import { toastMs } from '@/lib/toast';
 
 type SampleRoom = MockData['learner']['squadRoom'];
 type SampleSquad = SampleRoom['squads'][number];
@@ -15,11 +18,18 @@ export type Notice = 'chat' | 'sessions' | 'goal';
 export type Notices = Readonly<Record<Notice, boolean>>;
 /** A task; group work the teacher gave has a page of its own, where it is handed in. */
 export type Task = SampleSquad['tasks'][number] & { readonly link?: string };
+/** The live class a squad was made from; `lesson_id` once its recording can be watched. */
+export interface FromClass {
+  readonly title: string;
+  readonly at: string;
+  readonly question: string;
+  readonly lesson_id: number | null;
+}
 /**
  * A squad. The API also names the mates who are off the leaderboard, how many the squad holds, whether it takes files, what each looks after,
  * the workspace of its class's subject and which notices the learner wants.
  */
-export type Squad = Omit<SampleSquad, 'sessions' | 'streak' | 'tasks'> & {
+export type Squad = Omit<SampleSquad, 'sessions' | 'streak' | 'tasks' | 'from_class'> & {
   sessions: readonly Session[];
   streak: { days: number; week: readonly DayMark[] };
   tasks: readonly Task[];
@@ -33,11 +43,19 @@ export type Squad = Omit<SampleSquad, 'sessions' | 'streak' | 'tasks'> & {
   /** The learner chose to be in it, so may leave; and the last day they could come back by themselves, or ''. */
   can_leave?: boolean;
   rejoin_by?: string;
+  from_class?: FromClass | null;
 };
 /** A day of the week: kept by the squad, today still open, gone without, or still to come. */
 export type DayMark = SampleSquad['streak']['week'][number] | 'missed';
-/** A message; in the real app also the moment it was sent and the learner's own reactions. */
-export type Message = Squad['chat'][number] & { readonly sent?: string; readonly reacted?: readonly string[] };
+/** A page of a learner's working in the chat, and where the Go API answers with it. */
+export interface SquadPage {
+  readonly name: string;
+  readonly path: string;
+  /** A photograph; the rest are PDFs. */
+  readonly image: boolean;
+}
+/** A message; in the real app also the moment it was sent, the learner's own reactions, the working sent with it, and whether that still waits for the teacher. */
+export type Message = Squad['chat'][number] & { readonly sent?: string; readonly reacted?: readonly string[]; readonly files?: readonly SquadPage[]; readonly held?: boolean };
 export type SquadTab = 'Overview' | 'Chat' | 'Study Sessions' | 'Resources' | 'Tasks' | 'Members' | 'Settings' | 'Discover Squads';
 export const TABS: readonly SquadTab[] = ['Overview', 'Chat', 'Study Sessions', 'Resources', 'Tasks', 'Members', 'Settings', 'Discover Squads'];
 
@@ -63,12 +81,18 @@ export interface SquadLive {
   leave: () => Promise<void>;
   /** Asks to join another squad of the class, or takes it back. */
   ask: AskToJoin;
-  /** Lets the learner choose a photo or a PDF and sends it with these words; false when they chose none. */
-  sendFile: (text: string, answers?: string) => Promise<boolean>;
+  /** Sends pages of the learner's working with these words. They join the chat as waiting for the teacher. */
+  sendWorking: (text: string, pages: readonly LocalFile[], answers?: string) => Promise<void>;
 }
 
-const FILE_WAITS = 'Your teacher looks at files first. The squad sees yours once it is kept.';
-const WORDS_FIRST = 'Write what your photo or PDF shows, then attach it.';
+/** As many pages in one message as in a scan of an assignment. */
+export const MAX_PAGES = 6;
+const WORKING_TYPES = ['image/jpeg', 'image/png', 'application/pdf'];
+const TOO_MANY = `You can send up to ${MAX_PAGES} pages at a time.`;
+/** What pages sent without a word are called. */
+const ONLY_PAGES = 'My working';
+const FILE_WAITS = 'Your teacher looks at your pages first. The squad sees them after that.';
+const ADD_PAGES = 'Add a photo, a scan or a PDF of your work below.';
 const NO_FILES = 'Your teacher has not opened this squad to files. The resources here are the ones your teacher gave.';
 const TEACHER_PLANS = 'Your teacher plans the study sessions. They are listed here.';
 const TEACHER_SETS = "Your teacher sets the squad's group work. It is listed here.";
@@ -77,7 +101,6 @@ const NO_OFFLINE = 'Saving a resource to use offline is not available yet. It op
 /** The switches as a squad begins with them. */
 const NOTICES: Notices = { chat: true, sessions: true, goal: false };
 const LINK_WAITS = 'Your teacher looks at links first. The squad sees your message once it is kept.';
-const TOAST_MS = 2600;
 const NOW = '10:32 AM';
 /** What a squad without a teacher says where its moderator is named. Its chat stays closed. */
 export const NOBODY_MODERATES = 'No teacher looks after this squad yet, so its chat is closed.';
@@ -104,6 +127,8 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
   const [draft, setDraft] = useState('');
   const [held, setHeld] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  /** The pages of working the next message carries. */
+  const [pages, setPages] = useState<readonly LocalFile[]>([]);
   const [mine, setMine] = useState<readonly string[]>([]);
   const [reminders, setReminders] = useState<readonly string[]>(squad.sessions.filter((x) => x.reminded).map((x) => x.id));
   const [downloads, setDownloads] = useState<readonly string[]>([]);
@@ -113,12 +138,18 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
   const [leaving, setLeaving] = useState(false);
   const toast = (m: string) => {
     setToastText(m);
-    setTimeout(() => setToastText((t) => (t === m ? null : t)), TOAST_MS);
+    setTimeout(() => setToastText((t) => (t === m ? null : t)), toastMs(m));
   };
   /** Whether the learner's own tap on a reaction is not yet what the message says. */
   const flipped = (msg: Message, emoji: string) => mine.includes(`${msg.id}:${emoji}`);
   const reacted = (msg: Message, emoji: string) => (msg.reacted?.includes(emoji) ?? false) !== flipped(msg, emoji);
   const members = squad.members.map((id) => ({ id, ...room.people[id], scores: squad.scores[id] ?? { week: 0, month: 0 } }));
+  const takesPages = !live || squad.files === true;
+  const clear = () => {
+    setDraft('');
+    setAnswers('');
+    setPages([]);
+  };
   return {
     squad,
     me: room.me,
@@ -137,8 +168,9 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
     },
     held,
     answering: answers !== '',
+    sending,
     send: (): Promise<void> | void => {
-      const m = moderate(draft);
+      const m = moderate(draft.trim() === '' && pages.length > 0 ? ONLY_PAGES : draft);
       // With the server behind it, a link is sent and waits for a moderator.
       const link = live !== undefined && !m.ok && m.reason === 'link';
       if (!m.ok && !link) {
@@ -147,19 +179,20 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
       }
       if (!live) {
         if (!m.ok) return;
-        setSent((s) => [...s, { id: `me-${s.length}`, who: room.me, time: NOW, text: m.text, reactions: {} }]);
-        setDraft('');
+        setSent((s) => [...s, { id: `me-${s.length}`, who: room.me, time: NOW, text: m.text, reactions: {}, ...(pages.length > 0 ? { image: { uri: pages[0].uri } as unknown as number } : {}) }]);
+        clear();
         return;
       }
       if (sending) return;
       setSending(true);
-      return live
-        .send(m.ok ? m.text : draft.trim(), ...(answers ? [answers] : []))
+      const words = m.ok ? m.text : draft.trim();
+      const re = answers ? [answers] : [];
+      const going = pages.length > 0 ? live.sendWorking(words, pages, ...re).then(() => FILE_WAITS) : live.send(words, ...re).then(({ held: waits }) => (waits ? LINK_WAITS : ''));
+      return going
         .then(
-          ({ held: waits }) => {
-            setDraft('');
-            setAnswers('');
-            if (waits) toast(LINK_WAITS);
+          (waits) => {
+            clear();
+            if (waits) toast(waits);
           },
           (e: unknown) => setHeld(reasonOf(e)),
         )
@@ -198,33 +231,30 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
     },
     /** Whether the page's figures are the squad's own practice, and its controls the server's. */
     real: live !== undefined,
-    /** The composer's link button: a photo or PDF sent with the words written, where the squad takes files. */
-    attach: (): Promise<void> | void => {
-      if (!live || !squad.files) {
-        setTab('Resources');
-        if (live) toast(NO_FILES);
-        return;
-      }
-      if (sending) return;
-      const m = moderate(draft);
-      if (!m.ok) {
-        setHeld(m.reason === 'empty' ? WORDS_FIRST : MODERATION_HELP[m.reason]);
-        return;
-      }
-      setSending(true);
-      return live
-        .sendFile(m.text, ...(answers ? [answers] : []))
-        .then(
-          (chosen) => {
-            if (!chosen) return;
-            setDraft('');
-            setAnswers('');
-            toast(FILE_WAITS);
-          },
-          (e: unknown) => setHeld(reasonOf(e)),
-        )
-        .finally(() => setSending(false));
+    /** Working goes with a message: photographs or PDFs the learner chooses, or pages the camera takes one after another. */
+    pages,
+    /** Says why this squad takes no pages; true when it does. */
+    takesPages: (): boolean => {
+      if (!takesPages) toast(NO_FILES);
+      return takesPages;
     },
+    choosePages: async (): Promise<void> => {
+      try {
+        const chosen = await pickFiles(true, WORKING_TYPES);
+        if (pages.length + chosen.length > MAX_PAGES) toast(TOO_MANY);
+        setHeld(null);
+        setPages((now) => [...now, ...chosen].slice(0, MAX_PAGES));
+      } catch {
+        toast('Could not open your files. Please try again.');
+      }
+    },
+    addPage: async (page: LocalFile): Promise<boolean | string> => {
+      if (pages.length >= MAX_PAGES) return TOO_MANY;
+      setHeld(null);
+      setPages((now) => [...now, page]);
+      return true;
+    },
+    dropPage: (uri: string) => setPages((now) => now.filter((p) => p.uri !== uri)),
     voice: () => toast(live ? NO_VOICE : 'Hold to record a voice note in the app'),
     /** The Quick Actions a learner's squad page draws. Sessions and group work are the teacher's to make. */
     startSession: () => {
@@ -235,7 +265,7 @@ export function useSquad(room: Room, squad: Squad, live?: SquadLive) {
     shareResource: () => {
       if (live && squad.files) {
         setTab('Chat');
-        setHeld(WORDS_FIRST);
+        toast(ADD_PAGES);
         return;
       }
       setTab('Resources');

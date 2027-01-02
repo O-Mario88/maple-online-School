@@ -171,6 +171,23 @@ class TestMasteryCalculationSuite(unittest.TestCase):
         self.assertIsNone(calculate_skill_mastery("l1", few, [work(None)], [], []).score_so_far)
         self.assertEqual(calculate_skill_mastery("l1", few, [work(0)], [], []).score_so_far, 0.0)
 
+    def test_what_was_marked_is_averaged_and_counted_apart_from_what_is_still_to_do(self) -> None:
+        """A teacher's page judges a learner by their marked work: work not done yet is never a nought."""
+        enough = make_skill()
+
+        def work(n: int, marks: float | None) -> AssignmentEvidence:
+            return AssignmentEvidence(
+                assignment_id=f"a{n}", learner_id="l1", skill_id=enough.skill_id, subject_key=enough.subject_key, topic_id=enough.topic_id,
+                status="marked" if marks is not None else "awaiting_marking", marks_obtained=marks, max_marks=20, validly_marked=marks is not None,
+            )
+
+        res = calculate_skill_mastery("l1", enough, [work(1, 18), work(2, 20), work(3, None)], [], [])
+        self.assertEqual((res.marked_average, res.marked_pieces), (95.0, 2))
+        # The score is how much of what is asked is at the standard, so it is far below.
+        self.assertLess(res.weighted_mastery_score, 50.0)
+        none = calculate_skill_mastery("l1", enough, [work(1, None)], [], [])
+        self.assertEqual((none.marked_average, none.marked_pieces), (None, 0))
+
     def test_the_percentage_so_far_weighs_each_kind_of_marked_work(self) -> None:
         sk = make_skill(pub_ex=1, pub_asg=1, pub_pp=0)
         work = AssignmentEvidence(

@@ -1,3 +1,4 @@
+import { scaledLineHeight } from '@/lib/line-height';
 import { useWindowDimensions } from '@/lib/window-size';
 
 import { Breakpoints } from '@/constants/theme';
@@ -22,7 +23,7 @@ export function fluidStyle<T extends { fontSize?: number; lineHeight?: number }>
   return {
     ...style,
     ...(style.fontSize === undefined ? {} : { fontSize: round(style.fontSize) }),
-    ...(style.lineHeight === undefined ? {} : { lineHeight: round(style.lineHeight) }),
+    ...(style.lineHeight === undefined ? {} : { lineHeight: scaledLineHeight(style.lineHeight * scale) }),
   };
 }
 

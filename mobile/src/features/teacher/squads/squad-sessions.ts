@@ -96,7 +96,7 @@ export function momentLabel(m: Moment, now?: Date): string {
 /** The half hours of a school day, and the time already chosen where it is none of them. */
 export function timesOf(now: string): readonly { readonly key: string; readonly label: string }[] {
   const all = Array.from({ length: (LAST_HOUR - FIRST_HOUR) * 2 + 1 }, (_, i) => `${String(FIRST_HOUR + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 === 0 ? '00' : '30'}`);
-  return [...new Set([...all, now])].toSorted().map((time) => ({ key: time, label: designClock(momentIso({ day: '2026-01-01', time })) }));
+  return [...new Set([...all, now])].sort().map((time) => ({ key: time, label: designClock(momentIso({ day: '2026-01-01', time })) }));
 }
 
 /** 4:00 PM today while the squad still has an hour's notice, otherwise tomorrow. */
@@ -182,5 +182,5 @@ export interface SessionRow {
 export function sessionRows(sessions: readonly PlannedSession[], now: Date): readonly SessionRow[] {
   return sessions
     .map((session) => ({ session, when: momentLabel(session.start, now), how: session.call ? 'Video call' : 'In chat', begun: at(session.start) <= now.getTime() }))
-    .toSorted((a, b) => Number(a.begun) - Number(b.begun) || at(a.session.start) - at(b.session.start));
+    .sort((a, b) => Number(a.begun) - Number(b.begun) || at(a.session.start) - at(b.session.start));
 }

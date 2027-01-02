@@ -26,12 +26,15 @@ import (
 // spacing, the newest videoNewestDaysAgo days ago, clear of the home's streak and the course's lessons; the
 // lesson page's lesson and the one after it then move to that sample's days (lessonpage.go). The learner home
 // lists the newest he hasn't watched, so its sample must name them.
+// Some of them were live classes first, and one live class's recording was taken down after he began it: Recorded Live
+// Lessons lists those beside the hub's.
 // The hero becomes a site image under video-lessons/.
 
 const (
 	videoNewestDaysAgo = 20
 	videoPictureDir    = "video-lessons/"
 	sampleDay          = "2006-01-02"
+	heldLinkPrefix     = "https://meet.maple.test/held-"
 )
 
 type sampleVideoHub struct {
@@ -39,6 +42,15 @@ type sampleVideoHub struct {
 	Lessons    []sampleVideoLesson `json:"lessons"`
 	Downloaded []string            `json:"downloaded"`
 	Later      []string            `json:"later"`
+	// WereLive are the lessons that were live classes first, and TakenDown a live class whose recording is gone.
+	WereLive  []string `json:"wereLive"`
+	TakenDown *struct {
+		Title   string `json:"title"`
+		Subject string `json:"subject"`
+		Seconds int    `json:"seconds"`
+		Watched int    `json:"watched"`
+		Added   string `json:"added"`
+	} `json:"takenDown"`
 }
 
 type sampleVideoLesson struct {
@@ -72,8 +84,9 @@ type videoHubSeed struct {
 	hero    string
 	assets  map[string]string
 	lessons []videoLessonSeed
-	// The saved lists, as places in lessons.
-	downloaded, later []int
+	// The saved lists and the lessons that were live classes, as places in lessons.
+	downloaded, later, wereLive []int
+	takenDown                   *videoLessonSeed
 }
 
 func videoHubFromExport(raw json.RawMessage, now time.Time) (videoHubSeed, error) {
@@ -127,14 +140,21 @@ func videoHubFromExport(raw json.RawMessage, now time.Time) (videoHubSeed, error
 	for _, list := range []struct {
 		ids  []string
 		into *[]int
-	}{{s.Downloaded, &out.downloaded}, {s.Later, &out.later}} {
+	}{{s.Downloaded, &out.downloaded}, {s.Later, &out.later}, {s.WereLive, &out.wereLive}} {
 		for _, id := range list.ids {
 			i, ok := places[id]
 			if !ok {
-				return videoHubSeed{}, fmt.Errorf("the sample saves a video lesson %q it doesn't have", id)
+				return videoHubSeed{}, fmt.Errorf("the sample names a video lesson %q it doesn't have", id)
 			}
 			*list.into = append(*list.into, i)
 		}
+	}
+	if d := s.TakenDown; d != nil {
+		day, err := time.Parse(sampleDay, d.Added)
+		if err != nil {
+			return videoHubSeed{}, fmt.Errorf("the recording taken down was of a class on %q: %w", d.Added, err)
+		}
+		out.takenDown = &videoLessonSeed{subject: d.Subject, title: d.Title, seconds: d.Seconds, watched: d.Watched, at: moved(day)}
 	}
 	return out, nil
 }
@@ -239,6 +259,16 @@ func storeVideoLessons(ctx context.Context, tx pgx.Tx, h videoHubSeed, learnerEm
 		}
 		ids = append(ids, id)
 	}
+	for _, i := range h.wereLive {
+		if err := storeHeldClass(ctx, tx, ids[i], h.lessons[i]); err != nil {
+			return err
+		}
+	}
+	if h.takenDown != nil {
+		if err := storeTakenDown(ctx, tx, learner, *h.takenDown); err != nil {
+			return err
+		}
+	}
 	for _, list := range []struct {
 		name   string
 		places []int
@@ -251,6 +281,35 @@ func storeVideoLessons(ctx context.Context, tx pgx.Tx, h videoHubSeed, learnerEm
 		}
 	}
 	return nil
+}
+
+// storeHeldClass is the live class a lesson's recording was made in, held and over.
+func storeHeldClass(ctx context.Context, tx pgx.Tx, lesson int64, l videoLessonSeed) error {
+	minutes := max(1, l.seconds/60)
+	if _, err := tx.Exec(ctx, `INSERT INTO live_sessions_livesession (meeting_link, provider, scheduled_start, duration_minutes, capacity,
+		  enrolled_count, status, artifact_sync_status, lesson_id)
+		VALUES ($1, $2, $3, $4, 40, 40, 'completed', 'none', $5)`, fmt.Sprintf("%s%d", heldLinkPrefix, lesson), liveProvider, l.at, minutes, lesson); err != nil {
+		return fmt.Errorf("the live class of %s: %w", l.title, err)
+	}
+	return nil
+}
+
+// storeTakenDown is a live class the learner began watching again before its recording was taken down.
+func storeTakenDown(ctx context.Context, tx pgx.Tx, learner int64, l videoLessonSeed) error {
+	class, err := learnerSubjectClass(ctx, tx, learner, l.subject)
+	if err != nil {
+		return err
+	}
+	var lesson int64
+	if err := tx.QueryRow(ctx, `INSERT INTO lessons_lesson (title, access_mode, scheduled_at, published_at, created_at, parent_class_id)
+		VALUES ($1, 'published', $2, $2, $2, $3) RETURNING id`, l.title, l.at, class.id).Scan(&lesson); err != nil {
+		return fmt.Errorf("the class %s: %w", l.title, err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO lesson_watch_progress (user_id, lesson_id, seconds, completed, watched_at) VALUES ($1, $2, $3, false, $4)`,
+		learner, lesson, l.watched, l.at); err != nil {
+		return fmt.Errorf("the design learner's place in %s: %w", l.title, err)
+	}
+	return storeHeldClass(ctx, tx, lesson, l)
 }
 
 // videoUploader is the teacher of that name who uploads sample recordings, made when missing; none for no name.

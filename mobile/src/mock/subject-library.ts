@@ -155,10 +155,32 @@ function progress(): Progress {
   };
 }
 
+/** The sample learner's promotion readiness (GET /api/v1/learner/promotion/): early in the year, with little marked yet. */
+function promotion(): components['schemas']['PromotionStanding'] {
+  return {
+    kind: 'school',
+    level: P6.name,
+    next: 'P7',
+    targets: { average: 60, outcomes: 70, compulsory: 40, projects: 100, assessments: 100 },
+    average: null,
+    outcomes: { met: 0, of: 0 },
+    compulsory: [],
+    critical: [],
+    projects: { met: 0, of: 0 },
+    assessments: { met: 0, of: 0 },
+    standing: 'not_enough',
+    work: [],
+    decision: null,
+    progression: null,
+  };
+}
+
 /** The sample's answer for a Subject Library or Progress address, or null for any other address. */
 export function subjectLibraryResponse(path: string, method = 'GET', body?: BodyInit | null): Response | null {
   if (path === '/api/v1/learner/progress/' && method === 'GET') return json(progress());
+  if (path === '/api/v1/learner/promotion/' && method === 'GET') return json(promotion());
   if (path === '/api/v1/learner/portfolio/' && method === 'GET') return json({ entries: [] });
+  if (path === '/api/v1/learner/co-curricular/' && method === 'GET') return json({ can_join: false, learners: [] });
   const progressOf = /^\/api\/v1\/learner\/progress\/subjects\/([a-z]+-\d+)\/$/.exec(path);
   if (progressOf && method === 'GET') {
     const found = SUBJECTS.find((x) => x.key === progressOf[1]);

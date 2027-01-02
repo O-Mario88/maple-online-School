@@ -13,6 +13,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/recordingfile"
 )
 
 const (
@@ -38,7 +39,9 @@ type Store interface {
 	DeleteNote(ctx context.Context, id int64) error
 	Recordings(ctx context.Context, lessonID int64) ([]Recording, error)
 	Recording(ctx context.Context, id int64) (Recording, error)
-	CreateRecording(ctx context.Context, lessonID int64, link string, seconds int32) (Recording, error)
+	SavedRecordings(ctx context.Context, l Lesson) ([]SavedRecording, error)
+	UseSaved(ctx context.Context, l Lesson, user, recording int64) (Recording, error)
+	AddFilm(ctx context.Context, l Lesson, user int64, film recordingfile.Film) (Recording, error)
 	DeleteRecording(ctx context.Context, id int64) error
 	VideoPrompts(ctx context.Context, lessonID int64) (VideoPrompts, error)
 	SetVideoPrompts(ctx context.Context, lessonID, writer, recording int64, prompts []VideoPromptInput) error
@@ -55,10 +58,17 @@ type Store interface {
 type Handler struct {
 	store       Store
 	requireUser func(http.Handler) http.Handler
+	recordings  string // the folder films are kept in; empty where none can be sent
 }
 
 func NewHandler(store Store, requireUser func(http.Handler) http.Handler) *Handler {
 	return &Handler{store: store, requireUser: requireUser}
+}
+
+// WithRecordings lets teachers send the films of their classes, kept in dir.
+func (h *Handler) WithRecordings(dir string) *Handler {
+	h.recordings = dir
+	return h
 }
 
 // Mount registers the routes. Other methods on these paths get 405.
@@ -81,7 +91,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Patch(notesPrefix+"{id}/", h.updateNote)
 		r.Delete(notesPrefix+"{id}/", h.deleteNote)
 		r.Get(recordingsPrefix, h.listRecordings)
-		r.Post(recordingsPrefix, h.createRecording)
+		r.Post(recordingsPrefix, h.useRecording)
+		r.Get(recordingsPrefix+"saved/", h.savedRecordings)
+		r.Post(recordingsPrefix+"upload/", h.uploadRecording)
 		r.Delete(recordingsPrefix+"{id}/", h.deleteRecording)
 		r.Get(attendancePrefix, h.listAttendance)
 		r.Post(attendancePrefix, h.recordAttendance)
@@ -345,32 +357,6 @@ func (h *Handler) listRecordings(w http.ResponseWriter, r *http.Request) {
 		recs, err := h.store.Recordings(ctx, lessonID)
 		return recs, len(recs), err
 	})
-}
-
-func (h *Handler) createRecording(w http.ResponseWriter, r *http.Request) {
-	v, ok := h.viewer(w, r)
-	if !ok {
-		return
-	}
-	var in struct {
-		Lesson   int64  `json:"lesson"`
-		URL      string `json:"url"`
-		Duration int32  `json:"duration"`
-	}
-	if err := httpx.DecodeJSON(r, &in); err != nil || !safeURL(in.URL) || in.Duration < 0 || in.Duration > maxRecordingSec {
-		badRequest(w, "Send the lesson id, a web address starting with http:// or https://, and the length in seconds.")
-		return
-	}
-	l, ok := h.managedLesson(w, r, v, in.Lesson)
-	if !ok {
-		return
-	}
-	rec, err := h.store.CreateRecording(r.Context(), l.ID, in.URL, in.Duration)
-	if err != nil {
-		serverError(w, "create recording", err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusCreated, rec)
 }
 
 func (h *Handler) deleteRecording(w http.ResponseWriter, r *http.Request) {

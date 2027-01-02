@@ -3,10 +3,11 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Tap } from '@/components/ui';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { ControlHeight, Maple, Radii, Space, TabIndicator, TypeScale } from '@/constants/maple';
 import { ui } from '@/features/learner/activity/page-style';
 import { Face } from '@/features/learner/activity/parts';
-import { openPath } from '@/features/learner/exams/apply/documentFiles';
+import { openWorkFile } from '@/features/files/open-file';
 import { shortDayMonth } from '@/lib/format/dates';
 import { toast } from '@/lib/toast';
 
@@ -48,12 +49,13 @@ function Who({ work, s, phone }: { work: LearnerWork; s: MarkingPageState; phone
 }
 
 function TabRow({ tab, onTab }: { tab: WorkTab; onTab: (tab: WorkTab) => void }) {
+  const [strip, placed] = useOpenTabInView(tab);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabRow} accessibilityRole="tablist" accessibilityLabel="Parts of this submission">
+    <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabRow} accessibilityRole="tablist" accessibilityLabel="Parts of this submission">
       {WORK_TABS.map((t) => {
         const on = t.key === tab;
         return (
-          <Tap key={t.key} role="tab" selected={on} onPress={() => onTab(t.key)} label={t.label} style={styles.tab}>
+          <Tap key={t.key} role="tab" selected={on} onPress={() => onTab(t.key)} onLayout={placed(t.key)} label={t.label} style={styles.tab}>
             <Text style={[styles.tabText, on && styles.tabTextOn]}>{t.label}</Text>
             {on ? <View style={styles.tabUnder} /> : null}
           </Tap>
@@ -80,11 +82,10 @@ function PartTwo({ work }: { work: LearnerWork }) {
   );
 }
 
-/** A file opens in its own tab on the web and in the phone's share sheet, where it can be enlarged. */
-const open = (path: string, name: string) => openPath(path, name).catch(() => toast(`Could not open ${name}. Please try again.`));
-
-function Evidence({ work }: { work: LearnerWork }) {
+function Evidence({ work, title }: { work: LearnerWork; title: string }) {
   const files = work.submission?.evidence ?? [];
+  const among = files.filter((f) => f.path).map((f) => ({ path: f.path, name: f.title }));
+  const open = (path: string, name: string) => openWorkFile({ path, name }, { among, about: `${work.row.name} · ${title}` }).catch(() => toast(`Could not open ${name}. Please try again.`));
   return (
     <View style={ui.stack}>
       <Inner>
@@ -132,7 +133,7 @@ function Evidence({ work }: { work: LearnerWork }) {
 
 function History({ work }: { work: LearnerWork }) {
   if (work.history.length === 0) return <Empty>Nothing has happened to this work yet.</Empty>;
-  return <DataTable says="What has happened to this work, oldest first" columns={['Date', 'Event', 'Performed by']} rows={work.history.map((h) => [shortDayMonth(h.date), h.event, h.by])} flex={[1, 3, 2]} boldFirst={false} />;
+  return <DataTable says="What has happened to this work, oldest first" columns={['Date', 'Event', 'Performed by']} rows={work.history.map((h) => [shortDayMonth(h.date), h.event, h.by])} flex={[3, 5, 4]} boldFirst={false} />;
 }
 
 function Empty({ children }: { children: string }) {
@@ -153,7 +154,7 @@ export function SubmissionCard({ s, work, phone }: { s: MarkingPageState; work: 
           <TabRow tab={s.tab} onTab={s.setTab} />
           {s.tab === 'submission' ? <SubmissionTab s={s} work={work.submission} stacked={phone} /> : null}
           {s.tab === 'part2' ? <PartTwo work={work} /> : null}
-          {s.tab === 'evidence' ? <Evidence work={work} /> : null}
+          {s.tab === 'evidence' ? <Evidence work={work} title={s.view.title} /> : null}
           {s.tab === 'history' ? <History work={work} /> : null}
         </>
       ) : (

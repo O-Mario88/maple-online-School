@@ -58,7 +58,8 @@ SELECT e.id, e.title, e.instructions, e.class_level_id, cl.name::text AS class_n
        e.difficulty, e.origin, e.institution_id, coalesce(i.name, '')::text AS school_name, e.status,
        coalesce(u.full_name, '')::text AS author_name, e.updated_at, e.published_at,
        e.lesson_id, coalesce(l.title, '')::text AS lesson_title,
-       EXISTS (SELECT 1 FROM exercise_attempts a WHERE a.exercise_id = e.id)::bool AS tried
+       EXISTS (SELECT 1 FROM exercise_attempts a WHERE a.exercise_id = e.id)::bool AS tried,
+       coalesce(k.full_name, '')::text AS checked_by, e.outcomes_checked_at
 FROM exercises e
 JOIN curriculum_classlevel cl ON cl.id = e.class_level_id
 JOIN curriculum_subject s ON s.id = e.subject_id
@@ -66,33 +67,36 @@ JOIN curriculum_topic t ON t.id = e.topic_id
 LEFT JOIN curriculum_topiccompetency tc ON tc.id = e.outcome_id
 LEFT JOIN institutions_institution i ON i.id = e.institution_id
 LEFT JOIN accounts_user u ON u.id = e.created_by
+LEFT JOIN accounts_user k ON k.id = e.outcomes_checked_by
 LEFT JOIN lessons_lesson l ON l.id = e.lesson_id
 WHERE e.id = $1
 `
 
 type ExerciseByIDRow struct {
-	ID            int64
-	Title         string
-	Instructions  string
-	ClassLevelID  int64
-	ClassName     string
-	SubjectID     int64
-	SubjectName   string
-	TopicID       int64
-	TopicName     string
-	OutcomeID     pgtype.Int8
-	Outcome       string
-	Difficulty    string
-	Origin        string
-	InstitutionID pgtype.Int8
-	SchoolName    string
-	Status        string
-	AuthorName    string
-	UpdatedAt     pgtype.Timestamptz
-	PublishedAt   pgtype.Timestamptz
-	LessonID      pgtype.Int8
-	LessonTitle   string
-	Tried         bool
+	ID                int64
+	Title             string
+	Instructions      string
+	ClassLevelID      int64
+	ClassName         string
+	SubjectID         int64
+	SubjectName       string
+	TopicID           int64
+	TopicName         string
+	OutcomeID         pgtype.Int8
+	Outcome           string
+	Difficulty        string
+	Origin            string
+	InstitutionID     pgtype.Int8
+	SchoolName        string
+	Status            string
+	AuthorName        string
+	UpdatedAt         pgtype.Timestamptz
+	PublishedAt       pgtype.Timestamptz
+	LessonID          pgtype.Int8
+	LessonTitle       string
+	Tried             bool
+	CheckedBy         string
+	OutcomesCheckedAt pgtype.Timestamptz
 }
 
 func (q *Queries) ExerciseByID(ctx context.Context, id int64) (ExerciseByIDRow, error) {
@@ -121,6 +125,8 @@ func (q *Queries) ExerciseByID(ctx context.Context, id int64) (ExerciseByIDRow, 
 		&i.LessonID,
 		&i.LessonTitle,
 		&i.Tried,
+		&i.CheckedBy,
+		&i.OutcomesCheckedAt,
 	)
 	return i, err
 }
@@ -848,6 +854,7 @@ const updateExercise = `-- name: UpdateExercise :exec
 UPDATE exercises SET title = $1, instructions = $2, curriculum_version_id = $3,
     class_level_id = $4, subject_id = $5, topic_id = $6,
     outcome_id = $7, difficulty = $8, lesson_id = $9, status = $10, updated_at = now(),
+    outcomes_checked_by = NULL, outcomes_checked_at = NULL,
     published_at = coalesce(published_at, CASE WHEN $10::text = 'published' THEN now() END)
 WHERE id = $11
 `

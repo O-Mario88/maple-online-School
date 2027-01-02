@@ -168,12 +168,24 @@ export const parent = {
     learning: [
       { label: 'Lessons attended', value: '4 of 5' },
       { label: 'Work handed in', value: '3 of 4' },
-      { label: 'Marked this week', value: '18/20 in Algebra Test' },
       { label: 'New skills', value: 'Fractions' },
     ],
+    figures: [
+      { label: 'Lessons attended', value: '4 of 5', detail: '1 missed', share: 0.8 },
+      { label: 'Work handed in', value: '3 of 4', detail: '1 not handed in', share: 0.75 },
+      { label: 'Work marked', value: '1', detail: 'By their teachers' },
+      { label: 'New skills', value: '1', detail: 'Fractions' },
+    ],
+    marked: [{ label: 'Algebra Test', value: '18/20', subject: 'Mathematics', day: 'Wed 28 Oct', percent: 90 }],
     comingUp: [
-      { label: 'Algebra Worksheet', value: 'Due Fri' },
-      { label: 'Parent–Teacher Meeting', value: 'Tue, 3:00 PM' },
+      { label: 'Algebra Worksheet', value: 'Due Fri', detail: 'Mathematics', day: 'Fri', date: '30' },
+      { label: 'Parent–Teacher Meeting', value: 'Tue, 3:00 PM', detail: 'Agreed with the teacher', day: 'Tue', date: '3' },
+    ],
+    shown: '2026-10-26',
+    weeks: [
+      { from: '2026-10-26', label: 'This week, 26 Oct to 1 Nov 2026' },
+      { from: '2026-10-19', label: '19 to 25 Oct 2026' },
+      { from: '2026-10-12', label: '12 to 18 Oct 2026' },
     ],
     others: [
       { from: '2026-10-19', label: '19 to 25 Oct 2026' },

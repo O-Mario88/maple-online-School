@@ -74,8 +74,9 @@ func (s *seeder) seedLevelLearners() error {
 	if err != nil {
 		return fmt.Errorf("the practice school: %w", err)
 	}
+	open := termRow(now)
 	term, err := s.scalar(`INSERT INTO scheduling_academicterm (name, start_date, end_date, is_active, institution_id)
-		VALUES ($1, $2, $3, true, $4) RETURNING id`, fmt.Sprintf("Term 3 %d", now.Year()), now.AddDate(0, 0, -termDaysBefore), now.AddDate(0, 0, termDaysAfter), school)
+		VALUES ($1, $2, $3, true, $4) RETURNING id`, open.name, open.starts, open.ends, school)
 	if err != nil {
 		return fmt.Errorf("the practice school's term: %w", err)
 	}

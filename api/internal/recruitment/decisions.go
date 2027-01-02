@@ -14,6 +14,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 // learnerLink opens the learner's applications to schools.
@@ -165,7 +166,7 @@ func move(ctx context.Context, tx pgx.Tx, school, learner, app, by int64) (bool,
 	}
 	tag, err := tx.Exec(ctx, `INSERT INTO learner_transitions (learner_id, school_id, from_kind, from_school_id, application_id, intake_year, confirmed_by)
 		VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (learner_id, school_id, intake_year) DO NOTHING`,
-		learner, school, kind, from, app, time.Now().Year(), by)
+		learner, school, kind, from, app, schoolday.Now().Year(), by)
 	if err != nil {
 		return false, fmt.Errorf("transition: %w", err)
 	}

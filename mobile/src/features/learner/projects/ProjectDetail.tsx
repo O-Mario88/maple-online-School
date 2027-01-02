@@ -45,7 +45,7 @@ function Objectives({ page, p, phone }: { page: Page; p: Project; phone: boolean
           </View>
           {c.items.map((it) => (
             <View key={it.head} style={styles.objItem}>
-              <Text style={styles.bullet}>•</Text>
+              <Text aria-hidden style={styles.bullet}>•</Text>
               <View style={styles.flex}>
                 <Text style={[styles.objText, it.sub !== undefined && styles.objStrong]}>{it.head}</Text>
                 {it.sub ? <Text style={styles.objText}>{it.sub}</Text> : null}

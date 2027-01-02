@@ -460,30 +460,36 @@ export function Steps({ steps, current, done = [], compact = false, onPick }: { 
       {steps.map((s, i) => {
         const on = i === current;
         const fin = done.includes(i);
+        const box = [styles.step, compact && styles.stepCompact];
+        const inside = (
+          <>
+            <View style={[styles.stepDot, compact && styles.stepDotCompact, on && styles.stepDotOn, fin && !on && styles.stepDotDone]}>
+              {fin && !on ? <Icon name="check" size={18} color={WHITE} /> : <Text style={[styles.stepNum, on && styles.stepNumOn]}>{i + 1}</Text>}
+            </View>
+            <View style={compact ? styles.stepTextCompact : undefined}>
+              <Text style={[styles.stepTitle, compact && styles.stepTitleCompact, on && compact && styles.stepTitleOn]} numberOfLines={1}>
+                {s.title}
+              </Text>
+              {s.body && !compact ? (
+                <Text style={styles.stepBody} numberOfLines={1}>
+                  {s.body}
+                </Text>
+              ) : null}
+            </View>
+          </>
+        );
         return (
           <View key={s.title} style={[styles.stepWrap, compact && styles.stepWrapCompact]}>
             {i > 0 && !compact ? <View style={styles.stepLine} /> : null}
-            <Pressable
-              style={[styles.step, compact && styles.stepCompact]}
-              onPress={() => onPick?.(i)}
-              disabled={!onPick}
-              accessibilityRole={onPick ? 'button' : undefined}
-              accessibilityState={onPick ? { selected: on } : undefined}
-              aria-current={on ? 'step' : undefined}>
-              <View style={[styles.stepDot, compact && styles.stepDotCompact, on && styles.stepDotOn, fin && !on && styles.stepDotDone]}>
-                {fin && !on ? <Icon name="check" size={18} color={WHITE} /> : <Text style={[styles.stepNum, on && styles.stepNumOn]}>{i + 1}</Text>}
+            {onPick ? (
+              <Pressable style={box} onPress={() => onPick(i)} accessibilityRole="button" accessibilityState={{ selected: on }} aria-current={on ? 'step' : undefined}>
+                {inside}
+              </Pressable>
+            ) : (
+              <View style={box} accessible accessibilityLabel={[`Step ${i + 1}`, s.title, !compact && s.body, on ? 'now' : fin ? 'done' : 'to come'].filter(Boolean).join(', ')}>
+                {inside}
               </View>
-              <View style={compact ? styles.stepTextCompact : undefined}>
-                <Text style={[styles.stepTitle, compact && styles.stepTitleCompact, on && compact && styles.stepTitleOn]} numberOfLines={1}>
-                  {s.title}
-                </Text>
-                {s.body && !compact ? (
-                  <Text style={styles.stepBody} numberOfLines={1}>
-                    {s.body}
-                  </Text>
-                ) : null}
-              </View>
-            </Pressable>
+            )}
           </View>
         );
       })}

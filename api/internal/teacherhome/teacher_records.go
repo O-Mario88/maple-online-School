@@ -17,6 +17,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 const (
@@ -311,7 +312,7 @@ func (h *Handler) postTeacherHostChat(w http.ResponseWriter, r *http.Request) {
 	if sender == "" {
 		sender = "Teacher"
 	}
-	tl := time.Now().Format("3:04 PM")
+	tl := schoolday.Now().Format("3:04 PM")
 	var id int64
 	if err := h.pool.QueryRow(ctx, `
 		INSERT INTO teacher_host_messages (session_id, sender_name, time_label, body, photo_asset)

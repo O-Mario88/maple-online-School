@@ -3,7 +3,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { type ComponentRef, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Modal, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/components/ui/Modal';
 import { useWindowDimensions } from '@/lib/window-size';
 
 import { Icon } from '@/components/icon';
@@ -145,7 +146,7 @@ function ShortPage({ clip, active, width, height, stage, courseSlug, live, leave
           <LinearGradient colors={['transparent', Overlay.blackA75]} style={[styles.shade, { paddingBottom: 20 + bottomInset }]} pointerEvents="box-none">
             <View style={styles.channel}>
               <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{initial(clip.teacher)}</Text>
+                <Text aria-hidden style={styles.avatarText}>{initial(clip.teacher)}</Text>
               </View>
               <Text style={styles.channelName} numberOfLines={1}>
                 {clip.teacher}
@@ -245,7 +246,7 @@ export function ShortsViewer({ clips, startId, courseSlug, live, onChange, onClo
     <Modal visible animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <WindowArea>
         <View style={styles.screen}>
-          <FlatList
+          <FlatList keyboardShouldPersistTaps="handled"
             ref={list}
             data={clips}
             keyExtractor={(c) => c.id}

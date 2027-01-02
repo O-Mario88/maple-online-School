@@ -159,8 +159,25 @@ func TestASupportGroupIsASquadOfTheClass(t *testing.T) {
 	if n := w.id(`SELECT count(*) FROM study_squads WHERE class_id = $1`, w.class); n != 1 {
 		t.Errorf("%d squads, want 1", n)
 	}
+	// Whoever is in it already is not written down a second time, and the teacher is told.
+	records := func() int64 {
+		return w.id(`SELECT count(*) FROM teacher_learner_interventions WHERE teacher_id = $1 AND kind = 'small_group'`, w.teacher)
+	}
+	before := records()
+	if code, body := group(w.amy, w.ben); code != http.StatusConflict || !strings.Contains(body["detail"].(string), "already in") {
+		t.Errorf("the same group again = %d %v", code, body)
+	}
+	dan := w.Person("student", "student", w.school)
+	w.Enrol(w.class, dan)
+	code, body := group(w.amy, dan)
+	if why := notSent(t, body); code != http.StatusCreated || len(why) != 1 || !strings.Contains(why[0], "already in") {
+		t.Errorf("one old, one new = %d %v", code, body)
+	}
+	if n := records() - before; n != 1 {
+		t.Errorf("%d new records, want 1 for the learner who joined", n)
+	}
 	page := w.page(w.teacher)
-	if len(page.Groups) != 1 || page.Groups[0].Squad == 0 || len(page.Groups[0].StudentIDs) != 3 {
+	if len(page.Groups) != 1 || page.Groups[0].Squad == 0 || len(page.Groups[0].StudentIDs) != 4 {
 		t.Errorf("groups on the page = %+v", page.Groups)
 	}
 }

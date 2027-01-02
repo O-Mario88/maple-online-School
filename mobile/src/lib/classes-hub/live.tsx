@@ -4,6 +4,7 @@
  * room (a bootcamp session through the API, so it counts as attending) and replays open the video.
  */
 import { useQuery } from '@tanstack/react-query';
+import { type Href, router } from 'expo-router';
 import { useMemo, useRef } from 'react';
 import { Linking } from 'react-native';
 
@@ -18,6 +19,7 @@ import { schoolDay } from '@/lib/format/dates';
 import { addDays, clock12, dayParts, sessionAction } from '@/lib/live-hub';
 import type { LiveSession } from '@/lib/lessons/live';
 import { useJoinLiveSession } from '@/lib/lessons/queries';
+import { useOptionalPortal } from '@/lib/portal-context';
 import { toast } from '@/lib/toast';
 import type { ApiStudyCredits } from '@/lib/study-credits/queries';
 import { useBookRescue, useBookTime, useOpenTutoring, useRescueBookings, useTutors } from '@/lib/tutoring/queries';
@@ -71,6 +73,7 @@ async function open(href: string) {
 }
 
 function useHubOps(hub: ClassesHub | null): HubOps {
+  const learner = useOptionalPortal() === 'learner';
   const joinCampSession = useJoinBootcampSession();
   const joinOpenClass = useJoinOpenClass();
   const joinLive = useJoinLiveSession();
@@ -102,7 +105,12 @@ function useHubOps(hub: ClassesHub | null): HubOps {
   };
   return {
     join: (x) => void joinSession(x),
-    watch: (x) => (x.replayUrl ? void open(x.replayUrl) : toast('The recording isn’t up yet.')),
+    watch: (x) => {
+      // A learner's recording plays on its lesson's page; a parent, who has no such page, opens the recording itself.
+      if (x.recordedLesson && learner) router.push(`/learn/lesson?id=${x.recordedLesson}` as Href);
+      else if (x.replayUrl) void open(x.replayUrl);
+      else toast('The recording isn’t up yet.');
+    },
     joinCamp: (b: HubCampRow) => {
       const mine = (hub?.sessions ?? []).filter((x) => x.campId === b.id);
       const now = hub?.now ?? { day: '', time: '' };

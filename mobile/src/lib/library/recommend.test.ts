@@ -42,7 +42,7 @@ const plan = (items: StudyItem[]): StudyPlan => ({
   conflicts: [],
   ranking: 'rules-fallback',
   rule_version: 'x',
-  weekly_minutes: 0,
+  weekly_minutes: 0, not_assessed: [],
 });
 
 const weak: StudyTopic = { topic: 'Respiration', subject: 'Biology', items: [{ id: 'b7', title: 'Respiration and Gaseous Exchange', type: 'textbook' }, { id: 'v2', title: 'How cells release energy', type: 'video' }] };

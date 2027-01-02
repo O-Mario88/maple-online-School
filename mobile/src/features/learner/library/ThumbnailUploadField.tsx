@@ -48,10 +48,6 @@ export function ThumbnailUploadField({
 
   const choose = async () => {
     setPickError(null);
-    if (!pickUpload) {
-      setPickError('Thumbnail upload is available on Maple web.');
-      return;
-    }
     const picked = await pickUpload(THUMBNAIL_ACCEPT);
     if (!picked) return;
     try {

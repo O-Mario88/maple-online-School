@@ -22,6 +22,17 @@ func (q *Queries) LearnerCompass(ctx context.Context, accountID int64) ([]byte, 
 	return state, err
 }
 
+const learnerCompassForUpdate = `-- name: LearnerCompassForUpdate :one
+SELECT state FROM learner_compass WHERE account_id = $1 FOR UPDATE
+`
+
+func (q *Queries) LearnerCompassForUpdate(ctx context.Context, accountID int64) ([]byte, error) {
+	row := q.db.QueryRow(ctx, learnerCompassForUpdate, accountID)
+	var state []byte
+	err := row.Scan(&state)
+	return state, err
+}
+
 const saveLearnerCompass = `-- name: SaveLearnerCompass :exec
 INSERT INTO learner_compass (account_id, state) VALUES ($1, $2)
 ON CONFLICT (account_id) DO UPDATE SET state = EXCLUDED.state, updated_at = now()
@@ -34,5 +45,14 @@ type SaveLearnerCompassParams struct {
 
 func (q *Queries) SaveLearnerCompass(ctx context.Context, arg SaveLearnerCompassParams) error {
 	_, err := q.db.Exec(ctx, saveLearnerCompass, arg.AccountID, arg.State)
+	return err
+}
+
+const startLearnerCompass = `-- name: StartLearnerCompass :exec
+INSERT INTO learner_compass (account_id, state) VALUES ($1, '{}') ON CONFLICT (account_id) DO NOTHING
+`
+
+func (q *Queries) StartLearnerCompass(ctx context.Context, accountID int64) error {
+	_, err := q.db.Exec(ctx, startLearnerCompass, accountID)
 	return err
 }

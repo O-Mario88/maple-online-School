@@ -185,7 +185,7 @@ function Radar({ x }: { x: Compass }) {
   const LABEL_R = R + 30;
   return (
     <SideCard title="Your Career Profile" icon="chart" sub="A snapshot of what you enjoy and do well.">
-      <View style={s.radar} accessibilityLabel={x.profile.map((a) => `${a.axis}: ${a.level}`).join(', ')}>
+      <View style={s.radar} accessible accessibilityLabel={x.profile.map((a) => `${a.axis}: ${a.level}`).join(', ')}>
         <Svg width={SIZE} height={SIZE}>
           {[1, 0.75, 0.5, 0.25].map((k) => (
             <Polygon key={k} points={ring(k)} fill={k === 1 ? Maple.blueSoft : 'none'} stroke={Maple.blueSelected} strokeWidth={1} />

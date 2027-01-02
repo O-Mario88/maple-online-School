@@ -7,6 +7,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { useMemo } from 'react';
 
 import { api, API_URL, session } from '@/lib/api/client';
+import { addFile } from '@/lib/form-file';
 import type { PickedFile } from '@/lib/pick-file';
 
 const KEY = ['command', 'tax'] as const;
@@ -63,7 +64,7 @@ export function useTaxActions(): TaxActions {
       try {
         const form = new FormData();
         for (const [k, v] of Object.entries(fields)) form.append(k, v);
-        form.append('file', file.blob, file.name);
+        addFile(form, 'file', file.blob, file.name);
         const res = await session.fetch(new Request(`${API_URL.replace(/\/+$/, '')}${path}`, { method: 'POST', body: form }));
         if (!res.ok) return { error: problem(await res.json().catch(() => undefined)) };
         await reload();

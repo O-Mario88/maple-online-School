@@ -12,7 +12,7 @@
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
@@ -30,12 +30,14 @@ import {
   useStandardPage,
 } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
+import { Switch } from '@/components/ui/switch';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
 import { Panel } from '@/features/learner/home/DashboardKit';
 import { useTeacherClassSpacesApi } from '@/features/teacher/class-spaces/class-spaces-api';
 import type { IconName } from '@/lib/icons';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import { toast } from '@/lib/toast';
 import type { EarningsLedger } from '@/mock/teacher-earnings';
 
@@ -1043,7 +1045,7 @@ function EarningsBoard({
             />
 
             <View style={styles.heroLeft}>
-              <View style={styles.heroTitleLine}>
+              <View style={styles.heroTitleLine} {...PAGE_TITLE}>
                 <Text style={[page.title, styles.heroTitleWhite]}>Earnings & </Text>
                 <Text style={[page.title, styles.heroTitleGold]}>Payouts</Text>
               </View>
@@ -2292,6 +2294,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     color: Maple.navy,
     fontSize: TypeScale.meta.fontSize,
+    alignSelf: 'stretch',
     paddingVertical: 0,
   },
   noGrowScroll: { flexGrow: 0, flexShrink: 0 },
@@ -2554,6 +2557,7 @@ const styles = StyleSheet.create({
     fontSize: TypeScale.cardTitle.fontSize,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    alignSelf: 'stretch',
     paddingVertical: 0,
   },
   presetRow: { flexDirection: 'row', gap: Space.xs },

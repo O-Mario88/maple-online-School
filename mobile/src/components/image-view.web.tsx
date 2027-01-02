@@ -9,13 +9,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { type ContentFit, type ContentPosition, imageUri, objectFit, objectPosition } from '@/lib/web/img-style';
 
-type ImageViewProps = Pick<ImageProps, 'source' | 'style' | 'testID'> & {
+type ImageViewProps = Pick<ImageProps, 'source' | 'style' | 'testID' | 'onLoad' | 'onError'> & {
   contentFit?: ContentFit;
   contentPosition?: ContentPosition;
   alt?: string;
 };
 
-export function ImageView({ source, style, testID, contentFit, contentPosition, alt }: ImageViewProps) {
+export function ImageView({ source, style, testID, contentFit, contentPosition, alt, onLoad, onError }: ImageViewProps) {
   const uri = imageUri(source);
   return (
     <View style={[s.box, style as object]} testID={testID}>
@@ -26,6 +26,11 @@ export function ImageView({ source, style, testID, contentFit, contentPosition, 
             loading: 'lazy',
             decoding: 'async',
             draggable: false,
+            onLoad: onLoad
+              ? (e: { currentTarget: HTMLImageElement }) =>
+                  onLoad({ cacheType: 'none', source: { url: uri, width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight, mediaType: null } })
+              : undefined,
+            onError: onError ? () => onError({ error: 'The picture could not be shown.' }) : undefined,
             style: { ...FILL, objectFit: objectFit(contentFit), objectPosition: objectPosition(contentPosition) },
           })
         : null}

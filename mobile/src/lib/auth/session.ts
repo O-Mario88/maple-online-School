@@ -5,6 +5,8 @@
  * once (shared by all requests in flight) and retries.
  */
 
+import { NO_CONNECTION } from '@/lib/api/connection';
+
 export interface TokenStore {
   getRefreshToken(): Promise<string | null>;
   setRefreshToken(token: string | null): Promise<void>;
@@ -26,12 +28,17 @@ export interface TokenPair {
 }
 
 const UNAUTHORIZED = 401;
+/** The answers that end a saved sign-in. Any other (Maple restarting, a network's own page) leaves it to try again. */
+const REFUSALS: readonly number[] = [400, UNAUTHORIZED];
+
+/** How checking the saved sign-in went: there was none, it was renewed or refused, or Maple was not reached. */
+type Renewal = 'none' | 'renewed' | 'refused' | 'unreached';
 
 export class SessionManager {
   private access: string | null = null;
-  private refreshing: Promise<boolean> | null = null;
+  private refreshing: Promise<Renewal> | null = null;
   private readonly baseUrl: string;
-  private refused = false;
+  private last: Renewal = 'none';
   private readonly store: TokenStore;
   private readonly fetchFn: FetchFn;
   private readonly onSignedOut?: () => void;
@@ -63,12 +70,17 @@ export class SessionManager {
 
   /** Restores a session from the stored refresh token. Returns whether it worked. */
   async restore(): Promise<boolean> {
-    return this.refresh();
+    return (await this.refresh()) === 'renewed';
   }
 
   /** Whether the server refused the sign-in this device had saved: it ran out, or was ended elsewhere. */
   ranOut(): boolean {
-    return this.refused;
+    return this.last === 'refused';
+  }
+
+  /** Whether this device has a saved sign-in that could not be checked, because Maple was not reached. */
+  unreached(): boolean {
+    return this.last === 'unreached';
   }
 
   /** Ends the session on this device and revokes the refresh token on the server. */
@@ -93,46 +105,69 @@ export class SessionManager {
       return res;
     }
     // Another request may already have refreshed while this one was in flight.
-    const ok = this.access !== usedToken ? this.access !== null : await this.refresh();
-    if (!ok) {
-      return res;
-    }
+    const renewal = this.access !== usedToken && this.access !== null ? 'renewed' : await this.refresh();
+    // The page is told Maple was not reached, not that the person is signed out: they are not.
+    if (renewal === 'unreached') throw new Error(NO_CONNECTION);
+    if (renewal !== 'renewed') return res;
     return this.fetchFn(withBearer(retry, this.access));
   }
 
-  private refresh(): Promise<boolean> {
-    this.refreshing ??= this.doRefresh().finally(() => {
-      this.refreshing = null;
-    });
+  /**
+   * The access token for a film, which is sent without fetch so that its progress shows. It is renewed first when it
+   * is about to end: a film is not sent twice.
+   */
+  async token(): Promise<string> {
+    if (!this.access || endsSoon(this.access)) {
+      const renewal = await this.refresh();
+      if (renewal === 'unreached') throw new Error(NO_CONNECTION);
+    }
+    if (!this.access) throw new Error('Sign in again, then try once more.');
+    return this.access;
+  }
+
+  private refresh(): Promise<Renewal> {
+    this.refreshing ??= this.doRefresh()
+      .then((renewal) => (this.last = renewal))
+      .finally(() => {
+        this.refreshing = null;
+      });
     return this.refreshing;
   }
 
-  private async doRefresh(): Promise<boolean> {
+  private async doRefresh(): Promise<Renewal> {
     const refresh = await this.store.getRefreshToken();
-    if (!refresh) {
-      return false;
-    }
-    let res: Response;
-    try {
-      res = await this.post('/api/v1/auth/token/refresh/', { refresh });
-    } catch {
-      return false; // Offline: keep the stored token and try again later.
-    }
-    if (!res.ok) {
-      this.refused = true;
+    if (!refresh) return 'none';
+    const answer = await this.askToRenew(refresh);
+    if (answer === 'refused') {
+      // Someone signed in while this was asked: what was refused is the sign-in before theirs.
+      if ((await this.store.getRefreshToken()) !== refresh) return this.access ? 'renewed' : 'none';
       const hadSession = this.access !== null;
       await this.clear();
       if (hadSession) {
+        this.last = answer;
         this.onSignedOut?.();
       }
-      return false;
+      return answer;
     }
-    await this.accept((await res.json()) as TokenPair);
-    return true;
+    if (answer === 'unreached') return answer;
+    await this.accept(answer);
+    return 'renewed';
+  }
+
+  /** The new tokens, or why there are none. A saved sign-in that was not refused is kept, to try again. */
+  private async askToRenew(refresh: string): Promise<TokenPair | 'refused' | 'unreached'> {
+    try {
+      const res = await this.post('/api/v1/auth/token/refresh/', { refresh });
+      if (REFUSALS.includes(res.status)) return 'refused';
+      const pair = res.ok ? ((await res.json()) as Partial<TokenPair>) : {};
+      return pair.access && pair.refresh ? { access: pair.access, refresh: pair.refresh } : 'unreached';
+    } catch {
+      return 'unreached';
+    }
   }
 
   private async accept(pair: TokenPair): Promise<void> {
-    this.refused = false;
+    this.last = 'renewed';
     this.access = pair.access;
     await this.store.setRefreshToken(pair.refresh);
   }
@@ -148,6 +183,18 @@ export class SessionManager {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
+  }
+}
+
+const SOON_MS = 60_000;
+
+/** Whether a token ends within a minute, by what is written in it. One that can't be read is renewed. */
+function endsSoon(token: string): boolean {
+  try {
+    const { exp } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: number };
+    return !exp || exp * 1000 - Date.now() < SOON_MS;
+  } catch {
+    return true;
   }
 }
 

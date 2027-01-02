@@ -32,6 +32,9 @@ const TASKS = { queryKey: [...SQUADS_KEY, 'tasks'], queryFn: async () => (await 
 const SESSIONS = { queryKey: [...SQUADS_KEY, 'sessions'], queryFn: async () => (await read(api.GET('/api/v1/class-squads/sessions/'), 'Could not load the planned sessions.')).sessions };
 const LOG = { queryKey: [...SQUADS_KEY, 'log'], queryFn: async () => (await read(api.GET('/api/v1/class-squads/log/'), 'Could not load the activity log.')).events };
 
+const FROM_CLASS = { queryKey: [...SQUADS_KEY, 'from-class'], queryFn: async () => (await read(api.GET('/api/v1/class-squads/from-class/'), 'Could not load the live classes with squads ready.')).classes };
+
+export const useClassOffers = () => useQuery({ ...FROM_CLASS, refetchInterval: FRESH_MS });
 export const useSquadList = () => useQuery({ ...LIST, refetchInterval: FRESH_MS });
 export const useSquadCases = () => useQuery({ ...CASES, refetchInterval: FRESH_MS });
 export const useSquadTasks = () => useQuery(TASKS);
@@ -94,6 +97,7 @@ export const squadWrites = {
   create: (body: SettingsBody & { class_id: number; topic_id: number; outcome_ids: number[]; learner_ids: number[] }) => read(api.POST('/api/v1/class-squads/', { body }), NOT_SAVED),
   suggest: (body: { class_id: number; method: 'random' | 'mixed' | 'gaps' | 'project' | 'revision' | 'recommended'; topic_id: number; max_members: number }) => read(api.POST('/api/v1/class-squads/groups/suggest/', { body }), 'Could not suggest squads. Try again.'),
   makeGroups: (body: { class_id: number; max_members: number; groups: { name: string; topic_id: number; learner_ids: number[] }[] }) => read(api.POST('/api/v1/class-squads/groups/', { body }), NOT_SAVED),
+  openFromClass: (session: number, body: { topic_id?: number; groups: number[][] }) => read(api.POST('/api/v1/class-squads/from-class/{session}/', { params: { path: { session } }, body }), NOT_SAVED),
   moderate: (squad: number) => read(api.POST('/api/v1/class-squads/{squad}/moderate/', { params: one(squad) }), NOT_SAVED),
   setChat: (squad: number, chat: ChatTo, reason: string) => read(api.POST('/api/v1/class-squads/{squad}/chat/', { params: one(squad), body: { chat, reason } }), NOT_SAVED),
   decide: (item: number, decision: 'keep' | 'remove' | 'escalate', note: string) => read(api.POST('/api/v1/class-squads/cases/{case}/decide/', { params: { path: { case: item } }, body: { decision, note } }), NOT_SAVED),

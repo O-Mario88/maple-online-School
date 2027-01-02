@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/bands"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 )
 
@@ -22,8 +23,8 @@ import (
 const (
 	// strongSubjectPct and supportSubjectPct are the average topic mastery at which the weekly report names a subject
 	// as going well or as needing practice.
-	strongSubjectPct  = 75.0
-	supportSubjectPct = 50.0
+	strongSubjectPct  = bands.ReadyFrom
+	supportSubjectPct = bands.PracticeFrom
 	parentPrivacy     = "This summary reflects Maple activity only and excludes private reading notes, peer conversations, and restricted assessment answers."
 )
 
@@ -150,10 +151,33 @@ func (h *Handler) learnerClass(ctx context.Context, learner, teacher int64) (lea
 		ORDER BY s.id IS NULL, c.id
 		LIMIT 1`, learner, teacher).Scan(&c.ID, &c.Subject, &c.SubjectName, &c.Level, &c.Person)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return c, errNoClass
+		if teacher != 0 {
+			return c, errNoClass
+		}
+		return h.ownStudies(ctx, learner)
 	}
 	if err != nil {
 		return c, fmt.Errorf("learner class: %w", err)
+	}
+	return c, nil
+}
+
+// ownStudies stands for the class of a learner no school teaches: their own class level, in the subject they practised
+// last. It has no class, so nothing of a school's, its terms or its lessons, is read for them.
+func (h *Handler) ownStudies(ctx context.Context, learner int64) (learnerClass, error) {
+	var c learnerClass
+	err := h.pool.QueryRow(ctx, `WITH `+studiesCTE+`
+		SELECT s.id, s.name, COALESCE(cl.name, ''), u.full_name
+		FROM mine m JOIN curriculum_subject s ON s.id = m.subject_id JOIN accounts_user u ON u.id = $1
+		LEFT JOIN curriculum_classlevel cl ON cl.id = m.class_level_id
+		ORDER BY (SELECT max(a.submitted_at) FROM exercise_attempts a JOIN exercises x ON x.id = a.exercise_id
+		          WHERE a.learner_id = $1 AND x.subject_id = s.id AND x.class_level_id = m.class_level_id) DESC NULLS LAST, s.name, s.id
+		LIMIT 1`, learner).Scan(&c.Subject, &c.SubjectName, &c.Level, &c.Person)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return c, errNoClass
+	}
+	if err != nil {
+		return c, fmt.Errorf("the learner's own studies: %w", err)
 	}
 	return c, nil
 }

@@ -54,13 +54,8 @@ export function LiveVerification() {
       upload: (kind: VerificationDocKind) => {
         const closed = uploadsClosed(view.status);
         if (closed) return toast(closed);
-        if (!pickUpload) {
-          toast('Upload your documents from Maple on the web for now.');
-          return;
-        }
-        const choose = pickUpload;
         void (async () => {
-          const file = await choose(DOCUMENT_TYPES);
+          const file = await pickUpload(DOCUMENT_TYPES);
           if (!file) return;
           const r = await upload.submit({ kind, file });
           if (r.status === 'failed') toast(r.error.message);

@@ -17,6 +17,8 @@ const (
 	ugandan = "UG_CBC"
 	// examMonth is when UNEB's PLE, UCE and UACE are sat or under way.
 	examMonth = time.November
+	// dateForm is how a target date is written: "Nov 2029".
+	dateForm = "Jan 2006"
 )
 
 // ugandanExams are UNEB's by the last class that sits each, as curriculum_classlevel numbers them: P7, S4 and S6.
@@ -52,9 +54,44 @@ func (p place) exam(now time.Time) (name, date string) {
 // offer is t with the learner's own exam date among the ones to choose from.
 func (p place) offer(t Template, now time.Time) Template {
 	out := t
-	if _, date := p.exam(now); date != "" && !slices.Contains(t.Targets, date) {
-		out.Targets = append(slices.Clone(t.Targets), date)
+	if _, date := p.exam(now); date != "" {
+		out.Targets = withDate(t.Targets, date)
 	}
+	return out
+}
+
+// keeping is t with what the learner chose before among the choices. The offer moves on, with the new year above all,
+// and a plan made earlier can still be changed: every change saves the whole plan.
+func (t Template) keeping(m Mine) Template {
+	out := t
+	out.Goals, out.Targets = with(t.Goals, m.Goal), withDate(t.Targets, m.Target)
+	out.Lengths, out.Styles, out.Addable = with(t.Lengths, m.Weeks), with(t.Styles, m.Style), with(t.Addable, m.Subjects...)
+	return out
+}
+
+// with is list with each of own it lacks at the end. The list itself is left alone, as it is every learner's.
+func with[T comparable](list []T, own ...T) []T {
+	out := slices.Clone(list)
+	for _, x := range own {
+		var none T
+		if x != none && !slices.Contains(out, x) {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+// withDate is dates ("Nov 2029") with date in its place among them.
+func withDate(dates []string, date string) []string {
+	out := with(dates, date)
+	slices.SortStableFunc(out, func(a, b string) int {
+		x, errX := time.Parse(dateForm, a)
+		y, errY := time.Parse(dateForm, b)
+		if errX != nil || errY != nil {
+			return 0
+		}
+		return x.Compare(y)
+	})
 	return out
 }
 

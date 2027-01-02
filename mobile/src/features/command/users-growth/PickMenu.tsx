@@ -1,5 +1,6 @@
 import { type ComponentRef, type ReactNode, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/components/ui/Modal';
 import { useWindowDimensions } from '@/lib/window-size';
 
 import { Icon } from '@/components/icon';
@@ -7,6 +8,7 @@ import { Tap } from '@/components/ui';
 import { Growth, Maple, Radii, Space } from '@/constants/maple';
 import { Elevation } from '@/constants/theme';
 import type { IconName } from '@/lib/icons';
+import { MENU_EDGE, menuTop } from '@/lib/menu-place';
 
 export interface Pick {
   key: string;
@@ -17,8 +19,6 @@ export interface Pick {
 }
 
 const WIDTH = 210;
-const GAP = 4;
-const EDGE = 8;
 /** A long list scrolls inside the menu. */
 const MAX_HEIGHT = 320;
 
@@ -31,8 +31,7 @@ export function PickMenu({ label, picks, chosen, onPick, children }: { label: st
   const open = () =>
     anchor.current?.measureInWindow((x, y, w, h) => {
       const height = Math.min(MAX_HEIGHT, picks.length * 38 + 12);
-      const below = y + h + GAP;
-      setAt({ top: below + height > screen.height ? Math.max(EDGE, y - height - GAP) : below, left: Math.min(Math.max(EDGE, x + w - WIDTH > x ? x : x + w - WIDTH), screen.width - WIDTH - EDGE) });
+      setAt({ top: menuTop({ y, h }, height, screen.height), left: Math.min(Math.max(MENU_EDGE, x + w - WIDTH > x ? x : x + w - WIDTH), screen.width - WIDTH - MENU_EDGE) });
     });
   return (
     <View ref={anchor} collapsable={false}>

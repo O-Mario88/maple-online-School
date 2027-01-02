@@ -6,6 +6,7 @@ import { useCounselling, useCounsellingActions } from '@/features/learner/career
 import { counsellingFromApi, localAt } from '@/features/learner/careers/counselling-data';
 import { useLiveCompass } from '@/features/learner/careers/live-compass';
 import { CompassDesk, CompassPhone } from '@/features/learner/careers/CompassViews';
+import { PlanPages } from '@/features/learner/frame/SectionTabs';
 import { type CompassKeeper, sampleFromToday } from '@/features/learner/careers/useCompass';
 import { API_URL } from '@/lib/api/client';
 import { mockData } from '@/lib/mock';
@@ -36,7 +37,7 @@ function LiveCompass({ tab, wide }: { tab?: string; wide: boolean }) {
     void counselling.refetch();
   };
   return (
-    <Screen title={TITLE}>
+    <Screen width="wide" above={<PlanPages open="careers" />} title={TITLE}>
       {failed ? (
         <EmptyState icon="alert" title="Career Compass didn’t load" body="Check your connection and try again." action={<Button label="Try again" variant="secondary" onPress={retry} />} />
       ) : (

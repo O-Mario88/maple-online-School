@@ -3,6 +3,7 @@
  * picture): what the squad is for, its discussion, its members, what it studies from, whether its learners now do
  * better on their own, and its settings. Pure: no colours, no fetching.
  */
+import type { SquadPage } from '@/features/learner/squad/useSquad';
 import { shortDate } from '@/lib/format/dates';
 
 import { type NewSquad, type RosterLearner, SQUAD_MAX, SQUAD_MIN } from './squad-forms';
@@ -30,6 +31,8 @@ export interface RoomMessage {
   readonly time: string;
   readonly text: string;
   readonly file: string;
+  /** The pages of working sent with it, which a moderator opens before the squad may. */
+  readonly pages?: readonly SquadPage[];
   /** Held messages wait for a moderator; removed ones stay readable to moderators and can be restored. */
   readonly state: 'shown' | 'held' | 'removed';
   readonly pinned: boolean;

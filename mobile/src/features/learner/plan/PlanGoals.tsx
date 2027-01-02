@@ -312,7 +312,7 @@ const s = StyleSheet.create({
   keyUnit: { fontSize: 11.5, fontWeight: '600', color: BRAND_BLUE },
   keyTitle: { fontSize: 14.5, fontWeight: '700', color: L.navy },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  barName: { width: 96, fontSize: 13.5, color: L.navy },
+  barName: { width: 112, fontSize: 13.5, color: L.navy },
   barPct: { width: 40, fontSize: 13, fontWeight: '600', color: L.navy, textAlign: 'right' },
   keep: { gap: 10, padding: 18, borderRadius: 16, backgroundColor: LAV },
   keepHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },

@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, API_URL, session } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import { useSubmit } from '@/lib/api/use-submit';
+import { addFile } from '@/lib/form-file';
 
 import { type Answers, type Application, applicationFromApi, type DocumentKind, tutorSubjects } from './application';
 
@@ -79,7 +80,7 @@ export function useSubmitApplication() {
 
 function formOf(file: ChosenFile): FormData {
   const form = new FormData();
-  form.append('file', file.blob, file.name);
+  addFile(form, 'file', file.blob, file.name);
   return form;
 }
 

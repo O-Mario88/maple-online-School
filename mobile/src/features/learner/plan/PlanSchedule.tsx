@@ -1,9 +1,10 @@
 import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { Icon } from '@/components/icon';
+import { Switch } from '@/components/ui/switch';
 import { Chips, Sheet } from '@/features/learner/careers/CareerParts';
 import { L } from '@/features/learner/frame/LightFrame';
 import type { IconName } from '@/lib/icons';

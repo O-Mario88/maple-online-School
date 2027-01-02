@@ -10,6 +10,10 @@ export interface SolutionPageProps {
   readonly editable: boolean;
   /** Filling the screen: the page scrolls inside it, under its toolbar. */
   readonly full: boolean;
+  /** As full screen, but inside a box of its own on the page: the phone apps' typed page. */
+  readonly fills?: boolean;
   readonly onChange: (solution: string, finalAnswer: string) => void;
   readonly onFull: () => void;
+  /** Where the line with the caret is, from the top of the page: for a web view as tall as the work, whose page can't see it. */
+  readonly onCaret?: (top: number, bottom: number) => void;
 }

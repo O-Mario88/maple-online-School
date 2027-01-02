@@ -8,14 +8,14 @@ import type { MockData } from '@/mock';
 import type { Program } from '@/mock/career-compass';
 
 import { type Answers, areaMatches, type CareerSort, matchCareers, matchStrength, programStatus, searchCareers, sortCareers, stageFocus, subjectFit } from './careers';
-import { bookSession, canContinue, cancelSession, compassProgress, counselingFromTomorrow, type InterestStep, type Slot, upcoming } from './compass';
+import { bookSession, canContinue, cancelSession, compassProgress, counselingFromTomorrow, type InterestStep, isAssessed, type Slot, upcoming } from './compass';
 import { paginate } from './directory';
 import { careerProfile, type Preferences, withPreferences } from './profile';
 import { type CompassSection, isLiveSection } from '@/lib/careers/sections';
 import { addCareerStep } from './CareerPath';
 import { mineOf } from './compass-data';
 import type { CounsellingActions } from './counselling-api';
-import { seedCounseling, seedSaves, setCounseling, toggleAction, toggleCareer, toggleProgram, useCareerSaves, useCounseling, wasPutBack } from './saved';
+import { seedCounseling, seedSaves, setCounseling, type StepSource, toggleAction, toggleCareer, toggleProgram, useCareerSaves, useCounseling, wasPutBack } from './saved';
 
 export type CC = MockData['learner']['careerCompass'];
 
@@ -49,7 +49,6 @@ export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper) {
   // What matching uses: the picks plus the interests the learner agreed with.
   const scored = withPreferences(answers, prefs);
   const [interests, setInterests] = useState(false);
-  const [assessed, setAssessed] = useState(true);
   const [step, setStep] = useState<InterestStep | null>(null);
   const [view, setView] = useState<'assessment' | 'results'>('assessment');
   const [viewed, setViewed] = useState<readonly string[]>(cc.viewed);
@@ -73,6 +72,7 @@ export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper) {
   const [topic, setTopic] = useState<string>(cc.counseling.topics[0] ?? '');
   // The interest activity's answers are kept when the learner finishes it, not while they pick.
   const [kept, setKept] = useState<{ answers: Answers; preferences: Preferences }>({ answers: cc.answers, preferences: cc.preferences });
+  const assessed = isAssessed(kept.answers);
   seedSaves({ ...cc.saved, actions: cc.actions, events: cc.registrations }, keeper?.owner);
   const served = keeper?.counselling;
   if (!served) seedCounseling({ credits: cc.counseling.credits, sessions: cc.counseling.booked });
@@ -93,7 +93,6 @@ export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper) {
     if (!step || !canContinue(step, answers, prefs)) return;
     if (step === 'results') {
       setKept({ answers, preferences: prefs });
-      setAssessed(true);
       setStep(null);
       setView('results');
       return toast('Saved. Your suggestions are updated.');
@@ -134,7 +133,7 @@ export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper) {
   );
 
   // Career steps live in My Plan's Career Path, not a separate roadmap.
-  const plan = (text: string, due: string) => addCareerStep(saves.actions, text, due);
+  const plan = (text: string, due: string, source: StepSource) => addCareerStep(saves.actions, text, due, source);
   const book = (slot: Slot, about: string = topic) => {
     if (served) return counseling.credits > 0 ? served.book(slot.id, about) : toast('You already have a session coming. You can book another after it.');
     const r = bookSession(counseling, slot, about);

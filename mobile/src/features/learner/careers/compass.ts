@@ -161,6 +161,11 @@ export function canContinue(step: InterestStep, a: { interests: readonly string[
   return true;
 }
 
+/** Whether the learner has finished the interest assessment: what it asks them to choose is kept only at its end. */
+export function isAssessed(a: { interests: readonly string[]; strengths: readonly string[]; environments: readonly string[] }): boolean {
+  return canContinue('interests', a) && canContinue('work', a) && canContinue('skills', a);
+}
+
 /** Counseling sessions last this long; the call room opens a little before. */
 export const SESSION_MINUTES = 45;
 export const JOIN_EARLY_MINUTES = 10;

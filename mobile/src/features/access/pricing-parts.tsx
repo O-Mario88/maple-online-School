@@ -84,8 +84,6 @@ export function usePricing() {
     ? { title: onFree ? 'You still have free access to:' : 'The Free plan includes:', sub: onFree ? 'Your plan now: Free · UGX 0 / month · with ads' : 'Free · UGX 0 / month · with ads', items: freePlan.items }
     : null;
   const modeBody = current ? 'Carry on with everything in your plan.' : 'Browse, explore and use free resources while you decide.';
-  const popular = a.plans.find((p) => p.popular)?.id ?? a.plans[0]?.id ?? '';
-  const [chosen, setChosen] = useState(needed?.id ?? popular);
   const pay = (planId: string) => {
     if (sample) return toast(`${a.pay(planId, cycle)} Everything is open again.`);
     // Nothing is paid on this page: a learner pays on Billing, a school on its own Subscription page.
@@ -103,19 +101,13 @@ export function usePricing() {
     copy: paywallCopy(state),
     plans: a.plans,
     school: a.payer === 'school',
-    chosen,
-    setChosen,
     /** The plan they are on: a paid one, or Free once the free month is over. */
     currentId: (current && cycle === held ? current.id : undefined) ?? (onFree ? freePlan?.id : undefined),
-    /** Whether they pay for a plan now, at whatever length. */
-    onPlan: Boolean(current),
     /** Whether a length can be chosen, the one shown, and each plan's price for it. */
     lengths,
     cycle,
     setCycle,
     priceOf,
-    /** Every plan to choose from on phones, Free first. */
-    phonePlans: freePlan ? [freePlan, ...a.plans] : a.plans,
     pay,
     browseFree,
     extension,

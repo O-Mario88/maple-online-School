@@ -6,6 +6,7 @@ import { Icon } from '@/components/icon';
 import { ComboChart } from '@/features/command/kit/CmdCharts';
 import { CmdSelect, type Kpi, OutlineBtn, PageStrip, PhotoDot, PrimaryBtn, exportMenu } from '@/features/command/kit/CmdParts';
 import { recordManual, refund, type TxnStatus, txnSummary } from '@/features/command/logic/payments';
+import { sharePercent } from '@/features/command/logic/share';
 import { Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, NAVY, TONES, type Tone } from '@/features/portal/tokens';
 import { type Column, DataTable, Search, SelectBox, useChoice, useSelection } from '@/features/school/kit/AdminKit';
@@ -216,7 +217,7 @@ function useTxns(d: D, live?: TransactionsLive) {
   const t0 = d.txnTotals;
   const count = t0.count + counted.count - seed.count;
   const ok = t0.successful + counted.successful - seed.successful;
-  const pct = (n: number) => `${((n / count) * 100).toFixed(1)}%`;
+  const pct = (n: number) => sharePercent(n, count);
   const failed = t0.failed + counted.failed - seed.failed;
   const pending = t0.pending + counted.pending - seed.pending;
   const stats: readonly Kpi[] = [
@@ -370,7 +371,7 @@ function Insights({ u }: { u: U }) {
     <FinPanel icon="sparkle" title="Quick Insights">
       <CheckList
         items={[
-          { mark: 'ok', text: `${((u.ok / u.count) * 100).toFixed(1)}% payment success rate`, right: i ? `${i.successUp ? '↑ +' : '↓ −'}${i.successDelta} pp` : '↑ +1.6 pp', rightTone: !i || i.successUp ? 'green' : 'red' },
+          { mark: 'ok', text: `${sharePercent(u.ok, u.count)} payment success rate`, right: i ? `${i.successUp ? '↑ +' : '↓ −'}${i.successDelta} pp` : '↑ +1.6 pp', rightTone: !i || i.successUp ? 'green' : 'red' },
           { mark: 'ok', text: `MRR from subscriptions: ${ugx(i ? i.mrr : SAMPLE_MRR)}`, right: i ? `${i.mrrUp ? '↑ +' : '↓ −'}${i.mrrDelta}%` : '↑ +8.4%', rightTone: !i || i.mrrUp ? 'green' : 'red' },
           { mark: 'fail', text: `${u.failed} failed payments need follow-up` },
           { mark: 'fail', text: `${u.stats[5].value} chargebacks under review` },

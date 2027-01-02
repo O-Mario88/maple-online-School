@@ -13,11 +13,12 @@ const STALE_MS = 60_000;
 
 const problem = (error: unknown, fallback: string) => (error as { detail?: string } | undefined)?.detail ?? fallback;
 
-const KEY = ['learner', 'video-lessons'] as const;
+/** Everything kept about the learner's videos: their lessons, and their recorded live classes under it. */
+export const VIDEO_LESSONS_KEY = ['learner', 'video-lessons'] as const;
 
 export function useVideoHub() {
   return useQuery({
-    queryKey: KEY,
+    queryKey: VIDEO_LESSONS_KEY,
     queryFn: async () => {
       const { data, error } = await api.GET('/api/v1/learner/video-lessons/');
       if (error || !data) throw new Error(problem(error, 'Could not load your video lessons.'));
@@ -38,7 +39,7 @@ export function useLessonKeeper(): LessonKeeper {
   return useMemo<LessonKeeper>(() => {
     const done = async (error: unknown, fallback: string) => {
       if (error) throw new Error(problem(error, fallback));
-      await client.invalidateQueries({ queryKey: KEY });
+      await client.invalidateQueries({ queryKey: VIDEO_LESSONS_KEY });
     };
     return {
       save: async (id, list, on) => {

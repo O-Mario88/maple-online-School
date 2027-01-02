@@ -1,8 +1,9 @@
 import { Image } from '@/components/picture';
 import { router } from 'expo-router';
-import { Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { Bar } from '@/features/learner/dashboard/DashParts';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import { leafLabel, leafState, overall, topicState } from '@/lib/progress';

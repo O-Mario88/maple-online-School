@@ -90,6 +90,14 @@ export interface SavedWork {
   readonly type: AssessmentType;
   readonly dueAt: string | null;
   readonly config: Partial<AssignmentBuilderConfig>;
+  /** The answer the teacher would give; left out when they wrote none. */
+  readonly modelAnswer?: string;
+  /** The minutes a learner has once they start; null for no limit. */
+  readonly timeLimit?: number | null;
+  /** Whether learners' wording is compared for the teacher. */
+  readonly originality?: boolean;
+  /** Whether learners review each other's work once it is due. */
+  readonly peerReview?: boolean;
 }
 
 /** The curriculum chosen, or the saved one word for word while the choice is still the same. */
@@ -127,6 +135,12 @@ export interface RecentAssignmentItem {
   /** The kind of work the server has it as, and how it was built. */
   readonly type?: string;
   readonly config?: Partial<AssignmentBuilderConfig>;
+  readonly modelAnswer?: string;
+  readonly timeLimit?: number | null;
+  /** Whether learners' wording is compared for the teacher. */
+  readonly originality?: boolean;
+  /** Whether learners review each other's work once it is due. */
+  readonly peerReview?: boolean;
   readonly id: number;
   readonly title: string;
   readonly instructions: string;
@@ -143,11 +157,7 @@ export interface AssignmentBuilderConfig {
   readonly format: AssessmentFormatKey;
   readonly require_viva: boolean;
   readonly allow_late: boolean;
-  readonly peer_review: boolean;
-  readonly plagiarism_check: boolean;
   readonly allow_resubmit: boolean;
-  readonly show_model_answer: boolean;
-  readonly time_limit_minutes: number | null;
   /** The teacher's class spaces the work is set for. */
   readonly class_ids: readonly number[];
   /** The teacher's school classes the work is set for. */
@@ -176,6 +186,11 @@ export interface CreateAssignmentPayload {
   readonly max_score: string;
   readonly is_published: boolean;
   readonly due_at?: string;
+  /** Apart from builder_config, which learners are sent with the work. */
+  readonly model_answer?: string;
+  readonly time_limit_minutes?: number;
+  readonly originality_check?: boolean;
+  readonly peer_review?: boolean;
   readonly builder_config: AssignmentBuilderConfig;
 }
 
@@ -266,12 +281,22 @@ export const DUE_PRESETS: readonly { key: DuePreset; label: string; days: number
   { key: 'none', label: 'No due date', days: null },
 ];
 
-export const TIME_LIMIT_OPTIONS: readonly { label: string; minutes: number | null }[] = [
-  { label: 'No limit', minutes: null },
-  { label: '30 min', minutes: 30 },
-  { label: '45 min', minutes: 45 },
-  { label: '60 min', minutes: 60 },
-];
+const TIME_LIMITS = [30, 45, 60] as const;
+
+/** The limits offered, with the one saved work has when it is another. */
+export function timeLimitOptions(saved: number | null): readonly { label: string; minutes: number | null }[] {
+  const minutes = [...new Set([...TIME_LIMITS, ...(saved ? [saved] : [])])].sort((a, b) => a - b);
+  return [{ label: 'No limit', minutes: null }, ...minutes.map((m) => ({ label: `${m} min`, minutes: m }))];
+}
+
+/** When learners read the model answer. */
+export const modelAnswerNote = (dueAt: string | null): string => `Learners see it with their mark${dueAt ? ', once the due time has passed' : ''}.`;
+
+/** What happens to work handed in after the due time; null when the work has none. */
+export function lateWorkNote(allowed: boolean, dueAt: string | null): string | null {
+  if (!dueAt) return null;
+  return allowed ? 'Late work is still taken. You and the learner both see how late it was.' : 'Handing in closes at the due time.';
+}
 
 export function formatOptionByKey(key: string | undefined): AssessmentFormatOption {
   return ASSESSMENT_FORMATS.find((f) => f.key === key) ?? ASSESSMENT_FORMATS[0];
@@ -421,16 +446,17 @@ export function buildAssignmentPayload(input: {
   dueAt: string | null;
   requireViva: boolean;
   allowLate: boolean;
-  peerReview: boolean;
-  plagiarismCheck: boolean;
   allowResubmit: boolean;
-  showModelAnswer: boolean;
-  timeLimitMinutes: number | null;
   classes: readonly AssignableClass[];
   attachments: readonly AssignmentAttachment[];
   rubric: readonly RubricRow[];
   curriculum?: CurriculumAlignmentRef;
   steps?: StepsChoice;
+  /** The answer learners read with their mark; null when it is switched off. */
+  modelAnswer?: string | null;
+  timeLimit?: number | null;
+  originality?: boolean;
+  peerReview?: boolean;
   /** The kind saved work already is; left out, its format says. */
   type?: AssessmentType;
 }): { payload?: CreateAssignmentPayload; error?: string } {
@@ -441,6 +467,9 @@ export function buildAssignmentPayload(input: {
   if (!Number.isFinite(input.maxScore) || input.maxScore <= 0 || input.maxScore > 999) {
     return { error: 'Maximum score must be between 1 and 999.' };
   }
+  const modelAnswer = input.modelAnswer?.trim();
+  if (modelAnswer === '') return { error: 'Write the model answer, or switch off Show Model Answer.' };
+  if (input.peerReview && input.isPublished && !input.dueAt) return { error: 'Peer review opens at the due time. Choose a due date, or switch off Peer Review.' };
   const weight = totalRubricWeight(input.rubric);
   if (input.rubric.length > 0 && weight !== 100) {
     return { error: `Rubric weights currently total ${weight}%. Normalize or adjust them to 100%.` };
@@ -461,15 +490,15 @@ export function buildAssignmentPayload(input: {
       max_score: String(Math.round(input.maxScore)),
       is_published: input.isPublished,
       ...(input.dueAt ? { due_at: input.dueAt } : {}),
+      ...(modelAnswer ? { model_answer: modelAnswer } : {}),
+      ...(input.timeLimit ? { time_limit_minutes: input.timeLimit } : {}),
+      ...(input.originality ? { originality_check: true } : {}),
+      ...(input.peerReview ? { peer_review: true } : {}),
       builder_config: {
         format: input.format,
         require_viva: input.requireViva,
         allow_late: input.allowLate,
-        peer_review: input.peerReview,
-        plagiarism_check: input.plagiarismCheck,
         allow_resubmit: input.allowResubmit,
-        show_model_answer: input.showModelAnswer,
-        time_limit_minutes: input.timeLimitMinutes,
         class_ids: input.classes.filter((c) => c.kind === 'space').map((c) => c.id),
         school_class_ids: input.classes.filter((c) => c.kind === 'school_class').map((c) => c.id),
         attachments: [...input.attachments],

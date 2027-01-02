@@ -7,7 +7,6 @@ import (
 	"math"
 	"net/http"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -15,17 +14,17 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
-	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/promotion"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
 const (
 	yearMovePath = "/api/v1/schools/{school}/year-move/"
 
-	nextUp    = "up"
-	nextStay  = "stay"
-	nextLeave = "leave"
+	outUp    = "up"
+	outStay  = "stay"
+	outLeave = "leave"
 
 	noteYearMove = "school_year_move"
 	// maxMoved is how many learners one press moves: a level's, with room to spare.
@@ -51,6 +50,8 @@ type MoveLevel struct {
 	Next     string        `json:"next"`
 	Streams  []MoveStream  `json:"streams"`
 	Learners []MoveLearner `json:"learners"`
+	// Reviews are the promotion reviews of the level's classes, which come before the decision.
+	Reviews []promotion.ClassReview `json:"reviews"`
 
 	nextID int64
 }
@@ -69,6 +70,7 @@ type MoveLearner struct {
 	Class    string `json:"class"`
 	Average  *int   `json:"average"`
 	StreamID *int64 `json:"stream_id"`
+	promotion.Said
 
 	from    int64
 	average *float64
@@ -77,9 +79,12 @@ type MoveLearner struct {
 type yearMoveInput struct {
 	YearID   int64 `json:"year_id"`
 	Learners []struct {
-		LearnerID int64  `json:"learner_id"`
-		Next      string `json:"next"`
+		LearnerID int64 `json:"learner_id"`
+		// Decision is one of the promotion decisions, or leave.
+		Decision  string `json:"decision"`
 		StreamID  int64  `json:"stream_id"`
+		Condition string `json:"condition"`
+		DueOn     string `json:"due_on"`
 	} `json:"learners"`
 }
 
@@ -159,12 +164,27 @@ func decide(ctx context.Context, tx pgx.Tx, school, staff int64, in yearMoveInpu
 		if !ok {
 			return errListChanged
 		}
-		one := decision{school: school, staff: staff, year: year, level: level, learner: learner, to: d.StreamID, now: now}
-		if err := one.carryOut(ctx, tx, d.Next); err != nil {
+		one := decision{school: school, staff: staff, year: year, level: level, learner: learner, to: d.StreamID, condition: sentence(d.Condition), due: d.DueOn, now: now}
+		if err := one.carryOut(ctx, tx, d.Decision); err != nil {
 			return err
 		}
 	}
-	return nil
+	return closeReviews(ctx, tx, school, staff, in.YearID)
+}
+
+// closeReviews ends the promotion review of every class whose learners are all decided.
+func closeReviews(ctx context.Context, tx pgx.Tx, school, staff, year int64) error {
+	left, err := toMove(ctx, tx, school)
+	if err != nil {
+		return err
+	}
+	open := []int64{}
+	for _, l := range left.Levels {
+		for _, x := range l.Learners {
+			open = append(open, x.from)
+		}
+	}
+	return promotion.Close(ctx, tx, year, staff, open)
 }
 
 func (y YearMove) find(learner int64) (MoveLevel, MoveLearner, bool) {
@@ -182,13 +202,30 @@ type decision struct {
 	level         MoveLevel
 	learner       MoveLearner
 	to            int64
+	condition     string
+	due           string
 	now           time.Time
 }
 
-func (d decision) carryOut(ctx context.Context, tx pgx.Tx, next string) error {
+func (d decision) carryOut(ctx context.Context, tx pgx.Tx, what string) error {
+	outcome := outLeave
+	if what != outLeave {
+		goes, ok := promotion.Recommendation(what).Goes()
+		if !ok {
+			return invalid("Choose what happens to %s.", d.learner.Name)
+		}
+		if err := promotion.Approve(ctx, tx, promotion.Approval{School: d.school, Year: d.year.YearID, Class: d.learner.from, Learner: d.learner.ID, By: d.staff,
+			Decision: promotion.Recommendation(what), Condition: d.condition, DueOn: d.due}); err != nil {
+			return err
+		}
+		if goes == promotion.Waits {
+			return d.wait(ctx, tx, promotion.Recommendation(what))
+		}
+		outcome = string(goes)
+	}
 	var to *int64
-	switch next {
-	case nextUp:
+	switch outcome {
+	case outUp:
 		if !slices.ContainsFunc(d.level.Streams, func(s MoveStream) bool { return s.ID == d.to }) {
 			return invalid("Choose the class %s moves to.", d.learner.Name)
 		}
@@ -196,23 +233,55 @@ func (d decision) carryOut(ctx context.Context, tx pgx.Tx, next string) error {
 		if err := d.up(ctx, tx); err != nil {
 			return err
 		}
-	case nextStay:
+	case outStay:
 		to = &d.learner.from
-		if err := d.tell(ctx, tx, " stays in "+d.level.Name+" in "+d.year.NextYear, "They are in "+d.learner.Class+" again. The marks and report cards of "+d.year.Year+" stay as they are."); err != nil {
-			return err
-		}
-	case nextLeave:
-		if err := d.leave(ctx, tx); err != nil {
+		kept := " The marks and report cards of " + d.year.Year + " stay as they are."
+		if err := d.tell(ctx, tx,
+			promotion.Words{Title: "You stay in " + d.level.Name + " in " + d.year.NextYear, Body: "Your Progress page shows what to work on first." + kept},
+			promotion.Words{Title: d.learner.Name + " stays in " + d.level.Name + " in " + d.year.NextYear, Body: "Academics shows why, and what they can work on at home." + kept}); err != nil {
 			return err
 		}
 	default:
-		return invalid("Say whether %s moves up, stays or leaves.", d.learner.Name)
+		if err := d.leave(ctx, tx); err != nil {
+			return err
+		}
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO learner_year_moves (school_id, learner_id, year_id, outcome, from_class_id, to_class_id, average, decided_by, year_closed)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, d.school, d.learner.ID, d.year.YearID, next, d.learner.from, to, d.learner.average, d.staff, d.year.closed); err != nil {
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, d.school, d.learner.ID, d.year.YearID, outcome, d.learner.from, to, d.learner.average, d.staff, d.year.closed); err != nil {
 		return fmt.Errorf("record the decision: %w", err)
 	}
 	return nil
+}
+
+// sentence ends what somebody typed with a full stop, so that the words after it start a sentence of their own.
+func sentence(typed string) string {
+	typed = strings.TrimSpace(typed)
+	if typed == "" || strings.ContainsAny(typed[len(typed)-1:], ".!?") {
+		return typed
+	}
+	return typed + "."
+}
+
+// wait tells the family that the decision is still to come, and what it waits on.
+func (d decision) wait(ctx context.Context, tx pgx.Tx, what promotion.Recommendation) error {
+	switch what {
+	case promotion.Remedial:
+		asked := d.condition + " The last day is " + dayMonth(d.due) + "."
+		return d.tell(ctx, tx,
+			promotion.Words{Title: "You have an assessment to do before " + d.year.NextYear, Body: asked + " Your school decides your class after it."},
+			promotion.Words{Title: d.learner.Name + " has an assessment to do before " + d.year.NextYear, Body: asked + " The school decides their class after it."})
+	case promotion.AcademicReview:
+		return d.tellClass(ctx, tx, "is being reviewed", "The school is looking at the year's work and will tell you what it decides.")
+	}
+	return d.tellClass(ctx, tx, "is waiting for marks", "Some of "+d.year.Year+"'s marks are missing. A missing mark is not counted as zero.")
+}
+
+func dayMonth(iso string) string {
+	day, err := time.Parse(time.DateOnly, iso)
+	if err != nil {
+		return iso
+	}
+	return day.Format("2 January 2006")
 }
 
 // up puts the learner in the new class with the subjects every learner of it takes and those they took before, and
@@ -259,7 +328,17 @@ func (d decision) up(ctx context.Context, tx pgx.Tx) error {
 	if err := leaveGroups(ctx, tx, d.school, d.learner.ID, &d.staff, d.level.ID, "Moved to the next class"); err != nil {
 		return err
 	}
-	return d.tellParents(ctx, tx, " moves up to "+d.level.Next+" in "+d.year.NextYear, "The marks, report cards and work of "+d.year.Year+" stay with them.")
+	if _, err := promotion.MoveSetup(ctx, tx, d.learner.ID, d.level.ID, d.level.nextID); err != nil {
+		return err
+	}
+	body := "The marks, report cards and work of " + d.year.Year + " stay with them."
+	up := promotion.Words{Title: d.learner.Name + " moves up to " + d.level.Next + " in " + d.year.NextYear, Body: body}
+	if d.condition == "" {
+		return promotion.TellParents(ctx, tx, d.learner.ID, noteYearMove, up) // placing them told the learner their new class
+	}
+	asked := d.condition + " The last day is " + dayMonth(d.due) + "."
+	up.Body = "On one condition: " + asked + " " + body
+	return d.tell(ctx, tx, promotion.Words{Title: "Your place in " + d.level.Next + " has one condition", Body: asked}, up)
 }
 
 func (d decision) leave(ctx context.Context, tx pgx.Tx) error {
@@ -275,16 +354,14 @@ func (d decision) leave(ctx context.Context, tx pgx.Tx) error {
 	return err
 }
 
-func (d decision) note(what, body string) inbox.Note {
-	return inbox.Note{Kind: noteYearMove, Link: "/", Title: d.learner.Name + what, Body: body}
+func (d decision) tell(ctx context.Context, tx pgx.Tx, toLearner, toParents promotion.Words) error {
+	return promotion.Tell(ctx, tx, d.learner.ID, noteYearMove, toLearner, toParents)
 }
 
-func (d decision) tell(ctx context.Context, tx pgx.Tx, what, body string) error {
-	return inbox.NotifyFamily(ctx, dbgen.New(tx), d.learner.ID, d.note(what, body))
-}
-
-func (d decision) tellParents(ctx context.Context, tx pgx.Tx, what, body string) error {
-	return inbox.NotifyParents(ctx, dbgen.New(tx), d.learner.ID, d.note(what, body))
+// tellClass says the same of the class they'll be in to the learner and to their parents.
+func (d decision) tellClass(ctx context.Context, tx pgx.Tx, what, body string) error {
+	title := " class for " + d.year.NextYear + " " + what
+	return d.tell(ctx, tx, promotion.Words{Title: "Your" + title, Body: body}, promotion.Words{Title: d.learner.Name + "'s" + title, Body: body})
 }
 
 // toMove reads the year that has closed and its learners not yet decided. One who joined their class after it closed
@@ -303,7 +380,7 @@ func toMove(ctx context.Context, db dbgen.DBTX, school int64) (YearMove, error) 
 		return out, fmt.Errorf("the year that closed: %w", err)
 	}
 	if out.NextYear == "" {
-		out.NextYear = yearAfter(out.Year)
+		out.NextYear = promotion.YearAfter(out.Year)
 	}
 	if out.Levels, err = moveLevels(ctx, db, school); err != nil {
 		return out, err
@@ -311,15 +388,30 @@ func toMove(ctx context.Context, db dbgen.DBTX, school int64) (YearMove, error) 
 	if err := moveLearners(ctx, db, school, out.YearID, out.closed, out.Levels); err != nil {
 		return out, err
 	}
-	return out, nil
+	return out, addReviews(ctx, db, school, out)
 }
 
-// yearAfter names the year after one the school hasn't set up yet: 2027 after 2026.
-func yearAfter(name string) string {
-	if n, err := strconv.Atoi(name); err == nil {
-		return strconv.Itoa(n + 1)
+// addReviews adds how far each class's promotion review has gone, and what was said about each learner.
+func addReviews(ctx context.Context, db dbgen.DBTX, school int64, y YearMove) error {
+	reviews, err := promotion.Reviews(ctx, db, school, y.YearID)
+	if err != nil {
+		return err
 	}
-	return "the next year"
+	said, err := promotion.SaidOf(ctx, db, school, y.YearID)
+	if err != nil {
+		return err
+	}
+	for i := range y.Levels {
+		for _, r := range reviews {
+			if r.LevelID == y.Levels[i].ID {
+				y.Levels[i].Reviews = append(y.Levels[i].Reviews, r)
+			}
+		}
+		for j := range y.Levels[i].Learners {
+			y.Levels[i].Learners[j].Said = said[y.Levels[i].Learners[j].ID]
+		}
+	}
+	return nil
 }
 
 // moveLevels are the levels the school has classes at, each with the one after it in its curriculum. After the last
@@ -337,7 +429,7 @@ func moveLevels(ctx context.Context, db dbgen.DBTX, school int64) ([]MoveLevel, 
 		return nil, fmt.Errorf("levels: %w", err)
 	}
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (MoveLevel, error) {
-		l := MoveLevel{Streams: []MoveStream{}, Learners: []MoveLearner{}}
+		l := MoveLevel{Streams: []MoveStream{}, Learners: []MoveLearner{}, Reviews: []promotion.ClassReview{}}
 		return l, row.Scan(&l.ID, &l.Name, &l.nextID, &l.Next)
 	})
 	if err != nil {

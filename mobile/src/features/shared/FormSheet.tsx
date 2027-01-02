@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { FormCard, OutlineButton } from './DesignForm';
+import { Modal } from '@/components/ui/Modal';
 import { Overlay } from '@/constants/palette';
 
 const SHEET_MAX_WIDTH = 520;

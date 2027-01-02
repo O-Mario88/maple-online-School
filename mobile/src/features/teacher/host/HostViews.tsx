@@ -1,4 +1,5 @@
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icon';
 import { drawCandidate } from '@/lib/excalidraw-livekit';
 import type { IconName } from '@/lib/icons';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import { toast } from '@/lib/toast';
 import { EndClassDialog } from './EndClassDialog';
 import { HOST_NOT_CONNECTED, HOST_QUIZ_SECONDS, type HostClock, hostClock, type HostLive, type HostMaterial, type HostPage, type HostToolKey } from './host-frame';
@@ -105,7 +107,7 @@ export function HostDesk({ h, live }: { h: HostPage; live?: HostLive }) {
 
         {/* Course & Topic */}
         <View style={d.courseCluster}>
-          <Text style={d.courseTitle}>{h.course}</Text>
+          <Text style={d.courseTitle} {...PAGE_TITLE}>{h.course}</Text>
           <Text style={d.courseTopic}>{h.topic}</Text>
         </View>
 
@@ -452,6 +454,7 @@ export function HostPhone({ h, live }: { h: HostPage; live?: HostLive }) {
   // The page holds still while a stroke is drawn: on Android the scroll view would otherwise take the drag over.
   const [stroking, setStroking] = useState(false);
   const clock = useHostClock(h, false);
+  const inFront = useIsFocused();
   const insets = useSafeAreaInsets();
 
   const dock: { key: string; icon: IconName; label: string; on: boolean; onPress: () => void }[] = [
@@ -464,10 +467,11 @@ export function HostPhone({ h, live }: { h: HostPage; live?: HostLive }) {
 
   return (
     <View style={p.root}>
+      {inFront ? <StatusBar style="light" /> : null}
       <View style={[p.header, { paddingTop: insets.top + 8 }]}>
         <View style={p.headerTop}>
           <View style={p.flex}>
-            <Text style={p.title} numberOfLines={1}>
+            <Text style={p.title} numberOfLines={1} {...PAGE_TITLE}>
               {h.course}
             </Text>
             <Text style={p.sub} numberOfLines={1}>
@@ -483,7 +487,7 @@ export function HostPhone({ h, live }: { h: HostPage; live?: HostLive }) {
         </View>
       </View>
 
-      <ScrollView automaticallyAdjustKeyboardInsets style={p.scroll} contentContainerStyle={p.content} scrollEnabled={!stroking}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={p.scroll} contentContainerStyle={p.content} scrollEnabled={!stroking}>
         <WhiteboardStage
           h={h}
           onOpenRoom={live?.openRoom}

@@ -1,4 +1,5 @@
 /** Sample data for the learner's Video Lessons page: the recorded lessons of Daniel's S3 classes, the only ones a learner sees, with what each chalkboard shows, who uploaded it and how it is used. Illustrative. */
+import type { Recording } from '@/features/learner/lessons/recordings';
 import type { VideoLessonItem } from '@/features/learner/lessons/videoLessons';
 
 import { photos } from './photos';
@@ -30,7 +31,49 @@ const lessons: readonly VideoLessonItem[] = [
   { id: 'vl-e1', n: 1, title: 'Formal Letters, Reports & Summaries', subject: 'English', level: 'S3', topic: 'Formal Writing', seconds: m(16), watched: 0, added: '2026-10-26', mine: true, board: 'Purpose → Evidence → Summary', uploader: 'Ms. Aisha Bello', views: 5_230, rating: 4.8, likes: 610, comments: 44 },
 ];
 
+/** Video lessons that were live classes first, so their recording is in both places and its place is one. */
+const wereLive = ['vl-p1', 'vl-b1', 'vl-c1'];
+
+/** A live class whose recording his teacher took down after he had begun it. */
+const takenDown = { title: 'Photosynthesis Revision', subject: 'Biology', seconds: m(41), watched: m(12), added: '2026-09-24' };
+
+/** Who teaches his S3 classes (learner-home.ts). */
+const TEACHER: Readonly<Record<string, string>> = { Mathematics: 'Ms. Achieng', Physics: 'Ms. Achieng', Biology: 'Ms. Nambasa', Chemistry: 'Ms. Nambasa', English: 'Mr. Okello' };
+
+const held = (key: string, title: string, subject: string, day: string, seconds: number, watched = 0, available = true): Recording => ({
+  key,
+  title,
+  subject,
+  teacher: TEACHER[subject],
+  held_at: `${day}T09:00:00+03:00`,
+  seconds,
+  watched,
+  done: watched >= seconds,
+  available,
+  locked: false,
+  lesson: null,
+  url: null,
+});
+
+const CAMP = 'UNEB UCE Mathematics Construct Prep';
+/** The bootcamp's sessions so far, a week apart (live-hub.ts names the eighth). */
+const camp = ['2026-08-31', '2026-09-07', '2026-09-14', '2026-09-21', '2026-09-28', '2026-10-05', '2026-10-12', '2026-10-19'].map((day, i) =>
+  held(`camp-${i + 1}`, `${CAMP}: ${i === 7 ? 'S3–S4 Mathematics · UCE Construct Prep' : `Session ${i + 1}`}`, 'Mathematics', day, m(40)),
+);
+
+/** Daniel's recorded live classes, newest first: this week's, his bootcamp's, those kept as video lessons and the one taken down. */
+const recordings: readonly Recording[] = [
+  held('tue-math', 'Simultaneous Equations', 'Mathematics', '2026-10-20', m(40)),
+  held('tue-eng', 'Formal Letters & Reports', 'English', '2026-10-20', m(40)),
+  ...camp,
+  ...lessons.filter((l) => wereLive.includes(l.id)).map((l) => held(l.id, l.title, l.subject, l.added, l.seconds, l.watched)),
+  held('taken-down', takenDown.title, takenDown.subject, takenDown.added, takenDown.seconds, takenDown.watched, false),
+].sort((a, b) => b.held_at.localeCompare(a.held_at));
+
 export const videoHub = {
+  recordings,
+  wereLive,
+  takenDown,
   hero: photos.liveHub.hero,
   lessons,
   subjects: ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English'],

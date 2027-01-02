@@ -1,6 +1,6 @@
 /**
  * Python-Powered Evidence-Based Mastery Intelligence Section:
- * Shared cleanly across My Progress (/learn/progress) and My Plan (/learn/plan?tab=progress).
+ * The Mastery & Gaps view of Progress (/learn/progress?view=mastery).
  *
  * Implements:
  * - Separate Academic Indicators (Mastery vs Assessment Completion vs Engagement vs Exam Readiness)
@@ -27,6 +27,7 @@ import {
   type SubjectMatrixRow,
 } from '@/lib/mastery/mastery';
 import { useLearnerMastery } from '@/lib/mastery/queries';
+import { studyDays, studyDone } from './study-line';
 
 interface DrillSelection {
   subject: SubjectMatrixRow;
@@ -40,7 +41,7 @@ export function MasteryIntelligenceSection() {
   const [selectedSkill, setSelectedSkill] = useState<SkillMasteryNode | null>(null);
   const [heatmapMode, setHeatmapMode] = useState<'grid' | 'table'>('grid');
 
-  if (query.isPending) return <Loading label="Loading Python mastery intelligence" />;
+  if (query.isPending) return <Loading label="Loading your mastery" />;
   if (query.isError) {
     return (
       <View style={st.panel}>
@@ -116,11 +117,9 @@ export function MasteryIntelligenceSection() {
               <Icon name="clock" size={IconSize.inline} color={Maple.secondary} />
               <Type role="meta">Learning Engagement</Type>
             </View>
-            <Type role="cardTitle">
-              {`${ind.learning_engagement.videos_watched} videos · ${ind.learning_engagement.books_opened} books`}
-            </Type>
+            <Type role="cardTitle">{studyDone(ind.learning_engagement)}</Type>
             <Type role="meta" lines={2}>
-              {`${ind.learning_engagement.active_study_days} active days · Separate from mastery`}
+              {studyDays(ind.learning_engagement)}
             </Type>
           </View>
         </Grid>

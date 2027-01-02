@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -25,7 +24,7 @@ func TestATeachersTaxStatementShowsTheWithholdingOnTheirPayouts(t *testing.T) {
 	w.Router = r
 	teacher := w.Person("teacher", "", 0)
 	ctx := context.Background()
-	now := time.Now()
+	now := testkit.UgandaNow()
 	key := fmt.Sprintf("test-statement-payout:%d", teacher)
 	buyout := fmt.Sprintf("test-statement-buyout:%d", teacher)
 	t.Cleanup(func() {

@@ -133,10 +133,13 @@ type brief struct {
 	work         Work
 	graph        string
 	vivaRequired bool
-	allowLate    bool
-	withdrawn    bool
-	paper        bool
-	guidance     guidance
+	// spoken is work set as a viva: the recording is all of it, so nothing written is asked for.
+	spoken    bool
+	allowLate bool
+	withdrawn bool
+	reviewing bool // they have opened a classmate's work
+	paper     bool
+	guidance  guidance
 }
 
 const loadBrief = `
@@ -145,15 +148,19 @@ const loadBrief = `
 	       b.code_language, b.code_filename, b.expected_output, b.expected_output_hint, b.viva_frame_asset, b.viva_max, b.viva_tips,
 	       b.attempts_used, b.attempts_max + (SELECT count(*) FROM work_returns t WHERE t.submission_id = sub.id), b.assessment_label, b.weight_label,
 	       b.receipt_code, COALESCE(back.hand_in_by, a.due_at), a.withdrawn_at IS NOT NULL, a.practice_paper_id IS NOT NULL, back.note, back.hand_in_by, back.returned_at,
-	       COALESCE(a.builder_config ->> 'require_viva' = 'true', false), COALESCE(a.builder_config ->> 'allow_late' <> 'false', true),
+	       COALESCE(a.builder_config ->> 'require_viva' = 'true', false),
+	       COALESCE(a.builder_config ->> 'require_viva' = 'true' AND a.builder_config ->> 'format' = 'viva', false), COALESCE(a.builder_config ->> 'allow_late' <> 'false', true),
 	       d.saved_at, COALESCE(sub.submitted_at, own.submitted_at),
-	       COALESCE(b.guidance, a.builder_config -> 'guidance', '{}'), fw.labels, b.understanding, b.plan, b.reflection,
+	       COALESCE(a.peer_review, false),
+	       EXISTS (SELECT 1 FROM peer_reviews p JOIN assessments_submission ps ON ps.id = p.submission_id WHERE ps.assessment_id = b.assessment_id AND p.reviewer_id = b.learner_user_id),
+	       a.time_limit_minutes, sit.started_at, sit.ends_at, COALESCE(b.guidance, a.builder_config -> 'guidance', '{}'), fw.labels, b.understanding, b.plan, b.reflection,
 	       CASE WHEN g.id IS NOT NULL OR sub.status = 'graded' OR (b.assessment_id IS NULL AND b.status = 'graded') THEN 'graded'
 	            WHEN sub.status = 'returned' THEN 'draft'
 	            WHEN sub.status <> 'in_progress' OR own.id IS NOT NULL THEN 'submitted'
 	            WHEN d.saved_at IS NOT NULL OR (b.assessment_id IS NULL AND b.status = 'draft') THEN 'draft' ELSE 'due' END
 	FROM learner_assignment_briefs b
 	LEFT JOIN assessments_assessment a ON a.id = b.assessment_id
+	LEFT JOIN work_sittings sit ON sit.assessment_id = b.assessment_id AND sit.student_id = b.learner_user_id
 	LEFT JOIN learner_work_drafts d ON d.assessment_id = b.assessment_id AND d.student_id = b.learner_user_id
 	LEFT JOIN LATERAL (SELECT id, status, submitted_at FROM assessments_submission s
 	                   WHERE s.assessment_id = b.assessment_id AND s.student_id = b.learner_user_id ORDER BY s.id DESC LIMIT 1) sub ON true
@@ -177,13 +184,14 @@ func load(ctx context.Context, q db, id int64, lock bool) (brief, error) {
 	var labels []string
 	var said Thinking
 	var note *string
-	var by, at *time.Time
+	var by, at, started, ends *time.Time
+	var minutes *int
 	w := &b.work
 	err := q.QueryRow(ctx, query, id).Scan(&b.id, &b.learner, &b.assessment, &b.ref, &w.Title, &w.Subject, &w.Subtitle, &w.Kind, &w.Scenario, &w.Competency,
 		&w.CompetencyTag, &steps, &checks, &w.Diagram, &b.graph, &w.Solution, &w.FinalAnswer, &w.Code,
 		&w.CodeLanguage, &w.CodeFilename, &w.ExpectedOutput, &w.ExpectedOutputHint, &w.Viva.Frame, &w.Viva.MaxSeconds, &w.Viva.Tips,
 		&w.AttemptsUsed, &w.AttemptsMax, &w.AssessmentLabel, &w.Weight, &w.ReceiptCode, &w.DueAt, &b.withdrawn, &b.paper, &note, &by, &at,
-		&b.vivaRequired, &b.allowLate, &w.SavedAt, &w.SubmittedAt, &support, &labels, &said.Understanding, &said.Plan, &said.Reflection, &w.Status)
+		&b.vivaRequired, &b.spoken, &b.allowLate, &w.SavedAt, &w.SubmittedAt, &w.PeerReview, &b.reviewing, &minutes, &started, &ends, &support, &labels, &said.Understanding, &said.Plan, &said.Reflection, &w.Status)
 	if err != nil {
 		return b, fmt.Errorf("read the learner's copy: %w", err)
 	}
@@ -203,14 +211,27 @@ func load(ctx context.Context, q db, id int64, lock bool) (brief, error) {
 	if note != nil && by != nil && at != nil {
 		w.Returned = &Returned{Note: *note, HandInBy: *by, ReturnedAt: *at}
 	}
-	w.Ref, w.AssessmentID, w.Graph, w.Viva.Required = b.ref, b.assessment, b.graph, b.vivaRequired
-	w.Closed = (b.paper || !b.allowLate) && w.DueAt != nil && time.Now().After(*w.DueAt)
+	w.Ref, w.AssessmentID, w.Graph, w.Viva.Required, w.Viva.Alone = b.ref, b.assessment, b.graph, b.vivaRequired, b.spoken
+	w.Timed = timedOf(minutes, started, ends, time.Now())
+	if !b.allowLate && w.DueAt != nil {
+		w.Timed = w.Timed.before(*w.DueAt, time.Now())
+	}
+	// A sitting begun before the due time has its own end, which is never later than that.
+	w.Closed = (b.paper || !b.allowLate) && w.DueAt != nil && time.Now().After(*w.DueAt) && (started == nil || w.Returned != nil)
 	w.Editable = b.refuses() == nil
 	return b, nil
 }
 
-// refuses is why the learner can't change the work any more; nil when they can.
+// refuses is why the learner can't change the work now; nil when they can.
 func (b brief) refuses() error {
+	if err := b.ended(); err != nil {
+		return err
+	}
+	return b.outOfTime(time.Now())
+}
+
+// ended is why the work takes no more changes whatever its clock says; nil when it does.
+func (b brief) ended() error {
 	switch {
 	case b.work.Status == statusGraded:
 		return errMarked
@@ -218,6 +239,8 @@ func (b brief) refuses() error {
 		return errWithdrawn
 	case b.paper:
 		return errPaper
+	case b.reviewing && b.work.Returned == nil:
+		return errReviewing
 	case b.work.AttemptsUsed >= b.work.AttemptsMax:
 		return errNoAttempts
 	}
@@ -225,11 +248,14 @@ func (b brief) refuses() error {
 }
 
 // checklist is the learner's own list with done applied to it. The viva's step is there when the teacher asked for
-// one, and is ticked by recording it, never by hand.
+// one, and is ticked by recording it, never by hand. Work that is spoken has no written solution to complete.
 func (b brief) checklist(done map[string]bool, recorded bool) []Check {
 	out := make([]Check, 0, len(b.work.Checklist)+1)
 	seen := false
 	for _, c := range b.work.Checklist {
+		if b.spoken && c.Key == checkWork {
+			continue
+		}
 		if v, ok := done[c.Key]; ok {
 			c.Done = v
 		}

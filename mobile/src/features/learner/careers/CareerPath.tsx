@@ -6,21 +6,27 @@ import { Icon } from '@/components/icon';
 import { Button, EmptyState, Loading } from '@/components/ui';
 import { L } from '@/features/learner/frame/LightFrame';
 import { useAccess } from '@/lib/access/access-context';
+import type { IconName } from '@/lib/icons';
 import { mockData } from '@/lib/mock';
 import { toast } from '@/lib/toast';
 
 import { careerStages, matchCareers, subjectFit } from './careers';
 import { Btn, cs, FitPill, BRAND_SOFT, Panel, BRAND_BLUE, shortDate } from './CareerParts';
 import { useLiveCompass } from './live-compass';
+import { sourceHref } from './plan-steps';
+import { StepSheet } from './PlanStepsSheet';
 import { withPreferences } from './profile';
-import { addAction, seedSaves, toggleAction, useCareerSaves } from './saved';
+import { addAction, type CareerAction, isStep, seedSaves, type StepSource, toggleAction, useCareerSaves } from './saved';
 import { type CC, type CompassKeeper, useKeep } from './useCompass';
 import { Maple } from '@/constants/maple';
 
-/** Adds a step to the learner's career path (shared by My Plan, Career Compass, events and counseling). */
-export function addCareerStep(existing: readonly { text: string }[], text: string, due: string): void {
-  if (existing.some((a) => a.text === text)) return toast('Already in My Plan');
-  addAction({ id: `a-${Date.now()}`, text, due, done: false });
+/**
+ * Adds a step to the learner's career path (shared by My Plan, Career Compass, events and counseling), with what it is
+ * for. The same words for another program are another step; the same step again is not added twice.
+ */
+export function addCareerStep(existing: readonly Pick<CareerAction, 'text' | 'source'>[], text: string, due: string, source?: StepSource): void {
+  if (existing.some((a) => isStep(a, text, source))) return toast('Already in My Plan');
+  addAction({ id: `a-${Date.now()}`, text, due, done: false, ...(source ? { source } : {}) });
   toast('Added to your career path in My Plan');
 }
 
@@ -44,6 +50,7 @@ function LiveCareerPath({ phone }: { phone: boolean }) {
 export function CareerPath({ cc, phone, keeper }: { cc: CC; phone: boolean; keeper?: CompassKeeper }) {
   const { hasFeature } = useAccess();
   const [goalId, setGoalId] = useState<string | null>(null);
+  const [changingId, setChanging] = useState<string | null>(null);
   seedSaves({ ...cc.saved, actions: cc.actions, events: cc.registrations }, keeper?.owner);
   const saves = useCareerSaves();
   useKeep(keeper, { answers: cc.answers, preferences: cc.preferences, viewed: cc.viewed, saves });
@@ -52,6 +59,8 @@ export function CareerPath({ cc, phone, keeper }: { cc: CC; phone: boolean; keep
   const goal = goals.find((g) => g.id === goalId) ?? goals[0] ?? matchCareers(cc.careers, withPreferences(cc.answers, cc.preferences))[0].career;
   const programs = cc.programs.filter((p) => goal.programIds.includes(p.id));
   const stages = careerStages(goal, cc.learner.level, programs);
+  const changing = saves.actions.find((a) => a.id === changingId);
+  const openSource = (from: StepSource) => router.push((hasFeature('careerCompass') ? sourceHref(from) : '/plans?need=premium') as Href);
   const explore = () => router.push((hasFeature('careerCompass') ? '/learn/careers?tab=explorer' : '/plans?need=premium') as Href);
   return (
     <View style={s.stack}>
@@ -88,22 +97,38 @@ export function CareerPath({ cc, phone, keeper }: { cc: CC; phone: boolean; keep
       <Panel title="Career steps" sub="Tick a step when it’s done. Steps from counseling sessions, events and applications land here too.">
         {saves.actions.length ? (
           saves.actions.map((a) => (
-            <Pressable key={a.id} style={s.action} onPress={() => toggleAction(a.id)} accessibilityRole="checkbox" accessibilityState={{ checked: a.done }}>
-              <View style={[s.box, a.done && s.boxOn]}>{a.done ? <Icon name="tick" size={13} color={L.white} /> : null}</View>
-              <Text style={[cs.body, s.flex, a.done && s.doneText]}>{a.text}</Text>
-              <Text style={cs.small}>{shortDate(a.due)}</Text>
-            </Pressable>
+            <View key={a.id} style={s.action}>
+              <Pressable style={s.tick} onPress={() => toggleAction(a.id)} accessibilityRole="checkbox" accessibilityState={{ checked: a.done }}>
+                <View style={[s.box, a.done && s.boxOn]}>{a.done ? <Icon name="tick" size={13} color={L.white} /> : null}</View>
+                {/* On a phone the day goes under the words, which need the width. */}
+                <View style={[s.flex, !phone && s.beside]}>
+                  <Text style={[cs.body, !phone && s.flex, a.done && s.doneText]}>{a.text}</Text>
+                  <Text style={cs.small}>{shortDate(a.due)}</Text>
+                </View>
+              </Pressable>
+              {a.source ? <IconBtn icon="map" label={`Open ${a.text} in Career Compass`} onPress={() => openSource(a.source!)} /> : null}
+              <IconBtn icon="edit" label={`Change ${a.text}`} onPress={() => setChanging(a.id)} />
+            </View>
           ))
         ) : (
           <Text style={cs.small}>No career steps yet.</Text>
         )}
         <View style={s.chips}>
           {programs.slice(0, 2).map((p) => (
-            <Btn key={p.id} small ghost icon="plus" label={`Check entry for the ${p.award === 'Bachelor' ? 'degree' : p.award.toLowerCase()}`} onPress={() => addCareerStep(saves.actions, `Check entry requirements: ${p.title}`, p.deadline)} />
+            <Btn key={p.id} small ghost icon="plus" label={`Check entry for the ${p.award === 'Bachelor' ? 'degree' : p.award.toLowerCase()}`} onPress={() => addCareerStep(saves.actions, `Check entry requirements: ${p.title}`, p.deadline, { kind: 'program', id: p.id })} />
           ))}
         </View>
       </Panel>
+      {changing ? <StepSheet step={changing} onClose={() => setChanging(null)} /> : null}
     </View>
+  );
+}
+
+function IconBtn({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  return (
+    <Pressable style={s.iconBtn} onPress={onPress} hitSlop={4} accessibilityRole="button" accessibilityLabel={label}>
+      <Icon name={icon} size={16} color={BRAND_BLUE} />
+    </Pressable>
   );
 }
 
@@ -124,7 +149,10 @@ const s = StyleSheet.create({
   stageNoText: { fontSize: 12, fontWeight: '700', color: L.white },
   stageWhen: { fontSize: 12, fontWeight: '700', color: BRAND_BLUE, textTransform: 'uppercase' },
   stageTitle: { fontSize: 14.5, fontWeight: '700', color: L.navy },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Maple.border },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 4, borderBottomWidth: 1, borderBottomColor: Maple.border },
+  tick: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+  beside: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  iconBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   box: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center', borderRadius: 6, borderWidth: 1.5, borderColor: Maple.blueLine },
   boxOn: { borderColor: Maple.successText, backgroundColor: Maple.successText },
   doneText: { color: L.muted, textDecorationLine: 'line-through' },

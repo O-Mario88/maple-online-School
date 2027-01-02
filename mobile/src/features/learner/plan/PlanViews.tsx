@@ -2,9 +2,10 @@ import { Image } from '@/components/picture';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type Href, router } from 'expo-router';
 import { type ComponentRef, useContext, useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import { SupportsGoalsCard } from '@/features/learner/careers/CareerLinks';
 import { CareerPathPanel } from '@/features/learner/careers/CareerPath';
@@ -632,7 +633,7 @@ export function PlanPhone({ plan, lessons, avatar, tab }: PlanProps) {
   const p = usePlan(plan, lessons, tab);
   return (
     <View style={s.phoneRoot}>
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={s.phone}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={s.phone}>
         <View style={s.headP}>
           <View style={[s.headIcon, s.headIconP]}>
             <Icon name="sparkle" size={22} color={Maple.blue} />

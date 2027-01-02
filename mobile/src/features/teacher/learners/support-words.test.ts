@@ -46,5 +46,5 @@ test('a topic with too little marked is not called fine', () => {
   expect(topicStanding(vm, vm.competencies[1], 0)).toBe('2 learners have shown a gap');
   expect(topicStanding({ ...vm, students: [] }, vm.competencies[1], 0)).toBe('Too little marked to say');
   expect(topicStanding(vm, { ...vm.competencies[0], avg: 80 }, 0)).toBe('1 learner has shown a gap');
-  expect(topicStanding(vm, vm.competencies[1], 1)).toBe('1 learner below 60%');
+  expect(topicStanding(vm, vm.competencies[1], 1)).toBe('1 learner below 70%');
 });

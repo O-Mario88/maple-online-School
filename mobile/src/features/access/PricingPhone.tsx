@@ -4,13 +4,13 @@ import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PageTitle } from '@/components/ui';
-import { Maple, Radii } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Radii } from '@/constants/maple';
 import { CYCLE_LENGTHS } from '@/lib/billing';
 import { PAGE_GUTTER_PHONE } from '@/lib/layout';
 
 import { LengthToggle } from './LengthToggle';
-import { C, Pill, PlanIcon, Popular, type Pricing, STUDENT, usePricing } from './pricing-parts';
+import { FreeCard, PlanCards } from './PlanCards';
+import { C, Pill, type Pricing, STUDENT, usePricing } from './pricing-parts';
 
 function Header({ p }: { p: Pricing }) {
   return (
@@ -42,49 +42,13 @@ function Brings({ p }: { p: Pricing }) {
   );
 }
 
-function PlanRows({ p }: { p: Pricing }) {
-  return (
-    <>
-      {p.phonePlans.map((x) => {
-        const on = x.id === p.chosen;
-        return (
-          <Pressable
-            key={x.id}
-            style={[s.card, s.row, x.popular && s.rowPopular]}
-            onPress={() => p.setChosen(x.id)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={`${x.name}, ${p.priceOf(x).amount} ${p.priceOf(x).unit}`}>
-            {x.popular ? (
-              <View style={s.popularAt}>
-                <Popular size={11} height={22} />
-              </View>
-            ) : null}
-            <PlanIcon plan={x} size={40} />
-            <View style={s.rowText}>
-              <Text style={s.rowName}>{x.name}</Text>
-              <Text style={s.rowBlurb}>{(x.phoneBlurb ?? x.blurb).replace(/\n/g, ' ')}</Text>
-            </View>
-            <View style={s.rowLine} />
-            <View style={s.rowPrice}>
-              <Text style={s.rowAmount}>{p.priceOf(x).amount}</Text>
-              <Text style={s.rowPer}>{p.priceOf(x).unit}</Text>
-            </View>
-            <View style={[s.radio, on && s.radioOn]}>{on ? <View style={s.radioDot} /> : null}</View>
-          </Pressable>
-        );
-      })}
-    </>
-  );
-}
-
 /**
- * Plans on a phone, under the app's own top bar: the heading, what payment keeps, the plans to choose from and the
- * button that pays. Written at the Accounting page's phone sizes on its ground, in its cards.
+ * Plans on a phone, under the app's own top bar: the heading, what payment keeps, and the laptop page's own plan cards one
+ * below the other, each with its button (Edwin, 2 January 2027), then the Free plan. Written at the Accounting page's phone
+ * sizes on its ground.
  */
 export function PricingPhone() {
   const p = usePricing();
-  const plan = p.phonePlans.find((x) => x.id === p.chosen);
   return (
     <PageScroll style={s.root} contentContainerStyle={s.box}>
       <View style={s.page}>
@@ -94,7 +58,7 @@ export function PricingPhone() {
           <Icon name="people" size={24} color={C.blue} />
           <View style={s.flex}>
             <Text style={s.cardTitle}>{p.modeLabel}</Text>
-            <Text style={s.cardBody}>{p.onPlan ? 'Carry on with everything in your plan.' : p.learner ? 'Free plan: 5 lessons and 10 papers a month, 2 live classes a week.' : p.modeBody}</Text>
+            <Text style={s.cardBody}>{p.modeBody}</Text>
           </View>
           <Icon name="arrowRight" size={20} color={C.muted} />
         </Pressable>
@@ -103,19 +67,10 @@ export function PricingPhone() {
           <Text style={s.planSub}>Get back to full learning and reach your goals faster.</Text>
         </View>
         {p.lengths ? <LengthToggle compact lengths={CYCLE_LENGTHS} value={p.cycle} onChange={p.setCycle} /> : null}
-        <PlanRows p={p} />
-        {plan && plan.id === p.currentId ? (
-          <View style={[s.pay, s.payCurrent]} accessibilityLabel={`${plan.name} is your current plan`}>
-            <Icon name="check" size={20} color={C.green} />
-            <Text style={[s.payText, s.payCurrentText]}>Your current plan</Text>
-          </View>
-        ) : (
-          <Pressable style={s.pay} onPress={() => (plan?.monthly ? p.pay(plan.id) : p.browseFree())} accessibilityRole="button">
-            <Icon name={plan?.monthly ? 'lock' : 'gift'} size={20} color={C.white} />
-            <Text style={s.payText}>{!plan?.monthly ? 'Continue free' : p.currentId ? `Switch to ${plan.short ?? plan.name}` : 'Pay to Continue'}</Text>
-            <Icon name="arrowRight" size={20} color={C.white} />
-          </Pressable>
-        )}
+        <View style={s.plans}>
+          <PlanCards p={p} side={false} />
+        </View>
+        <FreeCard p={p} side={false} />
         <View style={s.promises}>
           {p.promisesPhone.map((m, i) => (
             <View key={m.title} style={[s.promise, i > 0 && s.promiseLine]}>
@@ -158,24 +113,8 @@ const s = StyleSheet.create({
   planHead: { marginTop: 6, fontSize: 18, lineHeight: 24, fontWeight: '700', color: C.ink },
   planSub: { marginTop: 2, fontSize: 13, lineHeight: 19, color: C.muted },
 
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rowPopular: { marginTop: 6, paddingTop: 18, borderColor: C.goldLine, backgroundColor: C.goldSoft },
-  popularAt: { position: 'absolute', top: -11, right: 22 },
-  rowText: { flex: 1, minWidth: 0 },
-  rowName: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: C.ink },
-  rowBlurb: { marginTop: 2, fontSize: 12, lineHeight: 17, color: C.muted },
-  rowLine: { width: 1, alignSelf: 'stretch', backgroundColor: C.line },
-  rowPrice: { width: 104 },
-  rowAmount: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: C.ink },
-  rowPer: { marginTop: 2, fontSize: 12, lineHeight: 16, color: C.muted },
-  radio: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center', borderRadius: 11, borderWidth: 1.5, borderColor: Maple.faint },
-  radioOn: { borderWidth: 2, borderColor: C.blue },
-  radioDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: C.blue },
-
-  pay: { marginTop: 6, height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, borderRadius: Radii.controlLarge, backgroundColor: C.blue },
-  payText: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: C.white },
-  payCurrent: { borderWidth: 1.5, borderColor: Palette.green300e, backgroundColor: Maple.successSoft },
-  payCurrentText: { color: C.green },
+  /** Room for the Most Popular mark, which stands on its card’s top edge. */
+  plans: { marginTop: 12 },
 
   promises: { marginTop: 4, flexDirection: 'row', alignItems: 'center' },
   promise: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },

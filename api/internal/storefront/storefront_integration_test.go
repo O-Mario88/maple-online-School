@@ -158,6 +158,13 @@ func TestTeacherEditsAndPublishesOwnStorefront(t *testing.T) {
 	if code != http.StatusOK || initial["handle"] == "" {
 		t.Fatalf("get initial storefront: %d %v", code, initial)
 	}
+	// It has no public page until it is saved, so it must not say it is published.
+	if initial["published"] != false {
+		t.Errorf("a storefront nobody has saved says published: %v", initial["published"])
+	}
+	if code, _ := w.Call(0, http.MethodGet, fmt.Sprintf("/api/v1/storefronts/%v/", initial["handle"]), nil); code != http.StatusNotFound {
+		t.Errorf("an unsaved storefront's public page: %d, want 404", code)
+	}
 
 	// Teacher saves handle, bio, tutoring rate, and editor_config.
 	code, saved := w.Call(teacher, http.MethodPut, "/api/v1/teacher/storefront/", map[string]any{

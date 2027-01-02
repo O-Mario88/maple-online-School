@@ -16,6 +16,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/squadchat"
@@ -41,6 +42,7 @@ func (h *Handler) mountLearnerRecords(r chi.Router) {
 		r.With(identity.RateLimit(passportSharesAMinute, time.Minute)).Post(pathPassportShare, h.sharePassport)
 		r.Get(pathLearnerShorts, h.getLearnerShorts)
 		r.Post(pathLearnerShorts+"{slug}/save/", h.postLearnerShortSave)
+		r.Put(pathLearnerShorts+"{slug}/like/", h.putLearnerShortLike)
 		r.Get(pathLearnerProjects, h.getLearnerProjects)
 		r.Post(pathLearnerProjects, h.postLearnerProject)
 		r.Patch(pathLearnerProjects+"{slug}/tasks/{taskId}/", h.patchLearnerProjectTask)
@@ -220,14 +222,30 @@ type LearnerShortItem struct {
 	Teacher string `json:"teacher"`
 	Seconds int    `json:"seconds"`
 	Likes   int    `json:"likes"`
-	Saved   bool   `json:"saved"`
+	// Liked is whether the learner likes it, counted in Likes.
+	Liked bool `json:"liked"`
+	Saved bool `json:"saved"`
+	// Board is what its card writes on the chalkboard; empty for its subject.
+	Board string `json:"board"`
+	// VideoURL is its video; nil while Maple has none, or while Locked.
+	VideoURL *string `json:"video_url"`
+	// Locked is whether the learner needs a plan to play it.
+	Locked bool `json:"locked"`
 }
 
 func (h *Handler) getLearnerShorts(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	user := identity.UserFrom(ctx)
+	covered, err := access.NewGate(h.pool).Covered(ctx, user.ID)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
 	rows, err := h.pool.Query(ctx, `
-		SELECT s.slug, s.title, s.subject, s.teacher_name, s.duration_seconds, s.likes_count,
+		SELECT s.slug, s.title, s.subject, s.teacher_name, s.duration_seconds,
+		       s.likes_count + (SELECT count(*) FROM learner_short_likes k WHERE k.short_id = s.id),
+		       EXISTS (SELECT 1 FROM learner_short_likes k WHERE k.short_id = s.id AND k.learner_user_id = $1) AS liked,
+		       s.board, NULLIF(s.video_url, ''),
 		       EXISTS (
 		           SELECT 1 FROM learner_short_flashcards f
 		            WHERE f.learner_user_id = $1 AND f.short_ref = s.slug
@@ -243,11 +261,18 @@ func (h *Handler) getLearnerShorts(w http.ResponseWriter, r *http.Request) {
 	items := []LearnerShortItem{}
 	for rows.Next() {
 		var it LearnerShortItem
-		if err := rows.Scan(&it.ID, &it.Title, &it.Subject, &it.Teacher, &it.Seconds, &it.Likes, &it.Saved); err != nil {
+		if err := rows.Scan(&it.ID, &it.Title, &it.Subject, &it.Teacher, &it.Seconds, &it.Likes, &it.Liked, &it.Board, &it.VideoURL, &it.Saved); err != nil {
 			serverError(w, err)
 			return
 		}
+		if !covered {
+			it.Locked, it.VideoURL = true, nil
+		}
 		items = append(items, it)
+	}
+	if err := rows.Err(); err != nil {
+		serverError(w, fmt.Errorf("load learner shorts: %w", err))
+		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"shorts": items})
 }
@@ -281,6 +306,44 @@ func (h *Handler) postLearnerShortSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"id": id, "short_ref": slug, "saved": true})
+}
+
+// putLearnerShortLike likes a Short, or takes the like back. Sent again it changes nothing.
+func (h *Handler) putLearnerShortLike(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	user := identity.UserFrom(ctx)
+	var in struct {
+		Liked bool `json:"liked"`
+	}
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Say whether you like it.")
+		return
+	}
+	var id, before int64
+	err := h.pool.QueryRow(ctx, `
+		SELECT id, likes_count FROM maple_shorts WHERE slug = $1 AND status = 'published'`, chi.URLParam(r, "slug")).Scan(&id, &before)
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Short not found.")
+		return
+	}
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	change := `DELETE FROM learner_short_likes WHERE short_id = $1 AND learner_user_id = $2`
+	if in.Liked {
+		change = `INSERT INTO learner_short_likes (short_id, learner_user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`
+	}
+	if _, err := h.pool.Exec(ctx, change, id, user.ID); err != nil {
+		serverError(w, fmt.Errorf("like a short: %w", err))
+		return
+	}
+	var likes int64
+	if err := h.pool.QueryRow(ctx, `SELECT count(*) FROM learner_short_likes WHERE short_id = $1`, id).Scan(&likes); err != nil {
+		serverError(w, fmt.Errorf("count a short's likes: %w", err))
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"likes": before + likes, "liked": in.Liked})
 }
 
 // ---- 3. Learner Projects -----------------------------------------------------
@@ -683,10 +746,10 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 			SELECT * FROM (
 			  SELECT g.id, g.sender_key, COALESCE(NULLIF(g.time_label, ''), to_char(g.created_at AT TIME ZONE 'Africa/Kampala', 'FMHH12:MI AM')),
 			         g.body, g.image_asset, g.voice_seconds, g.from_staff, COALESCE(u.full_name, ''),
-			         g.pinned_at IS NOT NULL, g.verified_at IS NOT NULL, g.correction, g.created_at, `+squadchat.ThreadColumns+`
+			         g.pinned_at IS NOT NULL, g.verified_at IS NOT NULL, g.correction, g.created_at, g.held_at IS NOT NULL, `+squadchat.ThreadColumns+`
 			    FROM study_squad_messages g LEFT JOIN accounts_user u ON u.id = g.sender_user_id
-			   WHERE g.squad_id = $1 AND g.removed_at IS NULL AND g.held_at IS NULL AND g.activity_id IS NULL AND `+squadchat.OpenToLearners+`
-			   ORDER BY g.id DESC LIMIT 100) latest ORDER BY id`, sr.dbID)
+			   WHERE g.squad_id = $1 AND g.removed_at IS NULL AND (g.held_at IS NULL OR (g.sender_user_id = $2 AND EXISTS (SELECT 1 FROM study_squad_message_files f WHERE f.message_id = g.id))) AND g.activity_id IS NULL AND `+squadchat.OpenToLearners+`
+			   ORDER BY g.id DESC LIMIT 100) latest ORDER BY id`, sr.dbID, user.ID)
 		var ids []int64
 		var threads []squadchat.Thread
 		if err == nil {
@@ -694,11 +757,11 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 				var id int64
 				var sk, tl, body, img string
 				var vs int
-				var staff, pinned, verified bool
+				var staff, pinned, verified, held bool
 				var author, correction string
 				var sent time.Time
 				var thread squadchat.Thread
-				if cRows.Scan(append([]any{&id, &sk, &tl, &body, &img, &vs, &staff, &author, &pinned, &verified, &correction, &sent}, thread.Dest()...)...) == nil {
+				if cRows.Scan(append([]any{&id, &sk, &tl, &body, &img, &vs, &staff, &author, &pinned, &verified, &correction, &sent, &held}, thread.Dest()...)...) == nil {
 					ids, threads = append(ids, id), append(threads, thread)
 					msg := map[string]any{
 						"id":       strconv.FormatInt(id, 10),
@@ -709,6 +772,8 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 						"staff":    staff,
 						"pinned":   pinned,
 						"verified": verified,
+						// Its writer sees their working while it waits for a moderator; nobody else does.
+						"held": held,
 					}
 					if staff {
 						people[sk] = map[string]any{"name": author, "face": nil}
@@ -741,7 +806,7 @@ func (h *Handler) getLearnerSquads(w http.ResponseWriter, r *http.Request) {
 		}
 		for i, p := range parts {
 			chat[i]["reactions"], chat[i]["reacted"] = reactions[ids[i]].Counts, reactions[ids[i]].Mine
-			chat[i]["kind"], chat[i]["reply_to"], chat[i]["source"], chat[i]["file"] = p.Kind, p.ReplyTo, p.Source, p.File
+			chat[i]["kind"], chat[i]["reply_to"], chat[i]["source"], chat[i]["files"] = p.Kind, p.ReplyTo, p.Source, p.Files
 			chat[i]["answered"], chat[i]["reopened"], chat[i]["disputed"] = p.Answered, p.Reopened, p.Disputed
 		}
 

@@ -10,14 +10,14 @@ export function LockMark({ locked, free }: { locked: boolean; free: boolean }) {
   const { styles, theme } = useStyles(makeStyles);
   if (free) {
     return (
-      <View style={[styles.mark, styles.markFree]} accessibilityLabel="Free">
+      <View style={[styles.mark, styles.markFree]} accessible accessibilityLabel="Free">
         <Text style={[styles.markText, { color: theme.success }]}>Free</Text>
       </View>
     );
   }
   if (!locked) return null;
   return (
-    <View style={styles.mark} accessibilityLabel="Locked">
+    <View style={styles.mark} accessible accessibilityLabel="Locked">
       <Icon name="lock" size={11} color={theme.text} />
       <Text style={styles.markText}>Locked</Text>
     </View>

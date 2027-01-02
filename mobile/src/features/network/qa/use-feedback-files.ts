@@ -4,7 +4,6 @@
  * the page in the sample build.
  */
 import { useState } from 'react';
-import { Platform } from 'react-native';
 
 import { MAX_FEEDBACK_FILES, withFile, withoutFile } from '@/lib/network/feedback-files';
 import { type LocalFile, pickFeedbackFile } from '@/lib/network/feedback-media';
@@ -16,8 +15,6 @@ import { useVoiceNote } from './use-voice-note';
 /** Real builds upload each file and answer its id, or null when the API refused (it says why). */
 export type UploadFeedbackFile = (kind: 'voice' | 'document', file: LocalFile) => Promise<string | null>;
 
-// A browser records WebM; the phones record AAC in MP4.
-const VOICE = Platform.OS === 'web' ? { name: 'voice-note.webm', type: 'audio/webm' } : { name: 'voice-note.m4a', type: 'audio/mp4' };
 const NONE: readonly FeedbackFile[] = [];
 
 export function useFeedbackFiles(upload: UploadFeedbackFile | undefined) {
@@ -41,8 +38,8 @@ export function useFeedbackFiles(upload: UploadFeedbackFile | undefined) {
     const rec = await voice.stop();
     setRecordingFor(null);
     if (!rec) return;
-    const media = await store(id, 'voice', { uri: rec.uri, ...VOICE });
-    if (media) add(id, { kind: 'voice', media, name: '', url: rec.uri, contentType: VOICE.type, durationMs: rec.durationMs });
+    const media = await store(id, 'voice', { uri: rec.uri, name: `voice-note.${rec.ending}`, type: rec.type });
+    if (media) add(id, { kind: 'voice', media, name: '', url: rec.uri, contentType: rec.type, durationMs: rec.durationMs });
   };
 
   return {

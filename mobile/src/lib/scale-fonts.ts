@@ -1,3 +1,5 @@
+import { scaledLineHeight } from '@/lib/line-height';
+
 /** Text size rule: multiply by `factor`, then keep within `min` and `max`. */
 export interface FontRule {
   factor: number;
@@ -28,7 +30,7 @@ export function scaleFonts<T extends Record<string, object>>(sheet: T, rule: Fon
     out[key] = {
       ...style,
       fontSize: Math.round(size * 10) / 10,
-      ...(typeof lineHeight === 'number' ? { lineHeight: Math.round(lineHeight * ratio * 10) / 10 } : {}),
+      ...(typeof lineHeight === 'number' ? { lineHeight: scaledLineHeight(lineHeight * ratio) } : {}),
     };
   }
   return out as T;

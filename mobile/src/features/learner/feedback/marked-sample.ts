@@ -38,6 +38,8 @@ function pageFrom(f: Sample, thinking: Thinking | null): MarkedPageData {
     ...f,
     bands: LEVELS,
     assessment_id: 0,
+    peer_review: false,
+    peer_reviews: [],
     thinking,
     submitted_at: lastDay(f.submitted, marked).toISOString(),
     marked_at: marked.toISOString(),
@@ -53,6 +55,7 @@ function pageFrom(f: Sample, thinking: Thinking | null): MarkedPageData {
     change_reason: '',
     attempts: [],
     late_seconds: 0,
+    model_answer: '',
   };
 }
 

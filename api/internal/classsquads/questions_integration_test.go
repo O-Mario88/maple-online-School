@@ -2,6 +2,7 @@ package classsquads
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"image"
@@ -163,18 +164,34 @@ func TestAMessageSentAgainIsStillOneMessage(t *testing.T) {
 	}
 }
 
-// working is a form with a message and a file, as the app sends it.
-func (r runWorld) working(who int64, message map[string]any, name string, data []byte) (int, map[string]any) {
+// told counts the notices with a title that somebody has, none of which may carry a teacher's private note.
+func (r runWorld) told(user int64, title string) int {
+	r.w.T.Helper()
+	var n, leaks int
+	if err := r.w.Pool.QueryRow(context.Background(), `SELECT count(*) FILTER (WHERE title = $2), count(*) FILTER (WHERE body LIKE '%family photograph%')
+		FROM inbox_notifications WHERE user_id = $1`, user, title).Scan(&n, &leaks); err != nil {
+		r.w.T.Fatalf("count the notices: %v", err)
+	}
+	if leaks > 0 {
+		r.w.T.Error("a notice carries the teacher's private note")
+	}
+	return n
+}
+
+// working is a form with a message and the pages of a file, as the app sends it.
+func (r runWorld) working(who int64, message map[string]any, name string, pages ...[]byte) (int, map[string]any) {
 	r.t.Helper()
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
 	words, _ := json.Marshal(message)
 	_ = form.WriteField("message", string(words))
-	part, err := form.CreateFormFile("file", name)
-	if err != nil {
-		r.t.Fatal(err)
+	for _, data := range pages {
+		part, err := form.CreateFormFile("file", name)
+		if err != nil {
+			r.t.Fatal(err)
+		}
+		_, _ = part.Write(data)
 	}
-	_, _ = part.Write(data)
 	_ = form.Close()
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/learner/squads/"+r.madeSlug+"/messages/", &body)
 	req.Header.Set("Content-Type", form.FormDataContentType())
@@ -196,14 +213,19 @@ func TestAPhotographOfWorkingWaitsForTheTeacher(t *testing.T) {
 		t.Fatal(err)
 	}
 	message := map[string]any{"body": "My working for the profit."}
+	r.exec(`UPDATE study_squads SET allow_files = false WHERE id = $1`, r.made)
 	if code, body := r.working(r.amina, message, "page.png", photo.Bytes()); code != http.StatusForbidden || body["code"] != "files_closed" {
 		t.Fatalf("a squad that takes no files = %d %v", code, body)
 	}
 	r.exec(`UPDATE study_squads SET allow_files = true WHERE id = $1`, r.made)
+	page := photo.Bytes()
+	if code, _ := r.working(r.amina, message, "page.png", page, page, page, page, page, page, page); code != http.StatusBadRequest {
+		t.Errorf("seven pages = %d", code)
+	}
 	if code, _ := r.working(r.amina, message, "notes.txt", []byte("words")); code != http.StatusUnsupportedMediaType {
 		t.Errorf("a text file = %d", code)
 	}
-	code, sent := r.working(r.amina, message, "page.png", photo.Bytes())
+	code, sent := r.working(r.amina, message, "page.png", page, page)
 	if code != http.StatusCreated || sent["held"] != true {
 		t.Fatalf("a photograph = %d %v", code, sent)
 	}
@@ -212,11 +234,20 @@ func TestAPhotographOfWorkingWaitsForTheTeacher(t *testing.T) {
 	if len(r.readRoom(r.joel)) != 0 || r.opens(r.joel, learners) != http.StatusNotFound {
 		t.Error("the squad sees it before the teacher has looked")
 	}
+	// Whoever sent it sees it waiting, with both pages.
+	mine := r.readRoom(r.amina)[id]
+	if pages, _ := mine["files"].([]any); mine["held"] != true || len(pages) != 2 || r.opens(r.amina, learners+"?page=2") != http.StatusOK || r.opens(r.amina, learners+"?page=3") != http.StatusNotFound {
+		t.Errorf("what Amina sees of her own = %v", mine)
+	}
 	_, queue := r.w.Call(r.teacher, http.MethodGet, "/api/v1/class-squads/cases/", nil)
 	c := queue["cases"].([]any)[0].(map[string]any)
 	thread := c["thread"].([]any)
-	file, _ := thread[len(thread)-1].(map[string]any)["file"].(map[string]any)
-	if c["kind"] != "file" || file == nil || r.opens(r.teacher, file["path"].(string)) != http.StatusOK {
+	files, _ := thread[len(thread)-1].(map[string]any)["files"].([]any)
+	if c["kind"] != "file" || len(files) != 2 {
+		t.Fatalf("the teacher's queue = %v", c)
+	}
+	file := files[1].(map[string]any)
+	if file["image"] != true || r.opens(r.teacher, file["path"].(string)) != http.StatusOK {
 		t.Fatalf("the teacher's queue = %v", c)
 	}
 	if code := r.opens(r.joel, file["path"].(string)); code != http.StatusNotFound {
@@ -225,8 +256,23 @@ func TestAPhotographOfWorkingWaitsForTheTeacher(t *testing.T) {
 	if code, body := r.w.Call(r.teacher, http.MethodPost, fmt.Sprintf("/api/v1/class-squads/cases/%v/decide/", c["id"]), map[string]any{"decision": "keep"}); code != http.StatusOK {
 		t.Fatalf("keep = %d %v", code, body)
 	}
-	shown, _ := r.readRoom(r.joel)[id]["file"].(map[string]any)
-	if shown == nil || shown["path"] != learners || r.opens(r.joel, learners) != http.StatusOK || r.opens(r.outsider, learners) != http.StatusForbidden {
+	shown, _ := r.readRoom(r.joel)[id]["files"].([]any)
+	if len(shown) != 2 || shown[0].(map[string]any)["path"] != learners || r.opens(r.joel, learners) != http.StatusOK || r.opens(r.outsider, learners) != http.StatusForbidden {
 		t.Errorf("once kept = %v", r.readRoom(r.joel)[id])
+	}
+	if n := r.told(r.amina, "The squad can see your working"); n != 1 {
+		t.Errorf("Amina was told %d times that her pages are in the squad", n)
+	}
+
+	// Pages the teacher takes out go from her chat, and she is told, without the teacher's private note.
+	r.working(r.amina, message, "page.png", page)
+	_, queue = r.w.Call(r.teacher, http.MethodGet, "/api/v1/class-squads/cases/", nil)
+	c = queue["cases"].([]any)[0].(map[string]any)
+	if code, body := r.w.Call(r.teacher, http.MethodPost, fmt.Sprintf("/api/v1/class-squads/cases/%v/decide/", c["id"]),
+		map[string]any{"decision": "remove", "note": "A family photograph."}); code != http.StatusOK {
+		t.Fatalf("remove = %d %v", code, body)
+	}
+	if n := r.told(r.amina, "Your working was not shared"); n != 1 || len(r.readRoom(r.amina)) != 1 {
+		t.Errorf("told %d times, and she reads %v", n, r.readRoom(r.amina))
 	}
 }

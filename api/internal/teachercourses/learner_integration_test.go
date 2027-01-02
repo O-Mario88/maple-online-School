@@ -154,6 +154,12 @@ func TestALearnerFindsOpensAndFinishesAPublishedCourse(t *testing.T) {
 	if place := s.learn(t, s.learner, http.MethodGet, lesson, nil, http.StatusOK)["place"].(map[string]any); place["seconds"] != 10.0 {
 		t.Fatalf("the place is where they left it: %v", place)
 	}
+	// A place another device reached earlier and sent late doesn't take its place.
+	s.learn(t, s.learner, http.MethodPut, lesson+"progress/", map[string]any{"seconds": 60, "finished": false, "held_ms": 30_000}, http.StatusNoContent)
+	if place := s.learn(t, s.learner, http.MethodGet, lesson, nil, http.StatusOK)["place"].(map[string]any); place["seconds"] != 10.0 {
+		t.Fatalf("a late place replaced a newer one: %v", place)
+	}
+	s.learn(t, s.learner, http.MethodPut, lesson+"progress/", map[string]any{"seconds": 60, "finished": false, "held_ms": -1}, http.StatusBadRequest)
 	if item := s.onExplore(t, s.learner, c); item["progress"] != 0.5 {
 		t.Fatalf("half of the course: %v", item)
 	}

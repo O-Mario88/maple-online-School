@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { initials } from '@/lib/layout';
 import { toast } from '@/lib/toast';
 import type { HostPage, HostStudentTile } from './host-frame';
 
@@ -489,7 +490,17 @@ function StudentVideoTile({
 }) {
   return (
     <Pressable accessibilityRole="button" style={s.studentTile} onPress={onPress} disabled={tile.micKnown === false}>
-      <Image decorative source={tile.photo} style={s.tileImg} contentFit="cover" />
+      {tile.photo ? (
+        <Image decorative source={tile.photo} style={s.tileImg} contentFit="cover" />
+      ) : (
+        <View style={[s.tileImg, s.tileFace]}>
+          <View style={s.tileFaceRound}>
+            <Text aria-hidden style={s.tileFaceText}>
+              {initials(tile.name)}
+            </Text>
+          </View>
+        </View>
+      )}
       <View style={s.tileTopMenuSmall}>
         <Text style={s.tileDotsSmall}>⋮</Text>
       </View>

@@ -126,11 +126,6 @@ ORDER BY created_at, id;
 -- name: GetLessonRecording :one
 SELECT id, url, duration, created_at, lesson_id, poster_key FROM lessons_lessonrecording WHERE id = $1;
 
--- name: CreateLessonRecording :one
-INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id)
-VALUES ($1, $2, now(), $3)
-RETURNING id, url, duration, created_at, lesson_id, poster_key;
-
 -- name: DeleteLessonRecording :one
 DELETE FROM lessons_lessonrecording WHERE id = $1 RETURNING lesson_id, measured;
 

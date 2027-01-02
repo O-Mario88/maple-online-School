@@ -4,9 +4,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import { useIntentKey } from '@/lib/api/use-submit';
 
-import type { ApiSupport } from './help-data';
+import type { ApiHelp } from './help-data';
 
-export type HelpAction = 'schedule' | 'tried' | 'request_help';
+export type HelpAction = 'schedule' | 'seen' | 'tried' | 'request_help';
 export interface HelpWords {
   readonly note?: string;
   readonly scheduled_for?: string;
@@ -19,10 +19,10 @@ const wordsOf = (error: unknown, fallback: string): Error => new Error((error as
 export function useStudyHelp(learnerId: number) {
   return useQuery({
     queryKey: helpKey(learnerId),
-    queryFn: async (): Promise<readonly ApiSupport[]> => {
+    queryFn: async (): Promise<ApiHelp> => {
       const { data, error } = await api.GET('/api/v1/parent/children/{id}/study-support/', { params: { path: { id: learnerId } } });
       if (error || !data) throw wordsOf(error, 'Could not load how you can help.');
-      return data.results;
+      return data;
     },
   });
 }

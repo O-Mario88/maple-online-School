@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
   legendText: { fontSize: 11.5, color: BODY },
   dot: { width: 9, height: 9, borderRadius: 5 },
   funnelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
-  funnelLegend: { flexGrow: 1, flexShrink: 1, flexBasis: 150, gap: 6 },
+  funnelLegend: { flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 150, gap: 6 },
   funnelItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 7 },
   funnelLabel: { fontSize: 12.5, fontWeight: '600', color: NAVY },
   funnelSub: { fontSize: 11.5, color: BODY },

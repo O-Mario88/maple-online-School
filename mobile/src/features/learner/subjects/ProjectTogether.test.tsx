@@ -7,7 +7,8 @@ import { Milestones } from './ProjectSteps';
 
 const mockGet = jest.fn();
 const mockPut = jest.fn();
-jest.mock('@/lib/api/client', () => ({ api: { GET: (...a: unknown[]) => mockGet(...a), PUT: (...a: unknown[]) => mockPut(...a), POST: jest.fn() } }));
+const mockPost = jest.fn();
+jest.mock('@/lib/api/client', () => ({ api: { GET: (...a: unknown[]) => mockGet(...a), PUT: (...a: unknown[]) => mockPut(...a), POST: (...a: unknown[]) => mockPost(...a) } }));
 
 const milestone = { id: 5, position: 1, title: 'Plan the beds', description: '', evidence_kind: 'research_notes', due_on: null };
 const view = (evidence: string) => ({
@@ -52,5 +53,33 @@ test('words a teammate saved first are joined with the learner’s, never replac
   mockPut.mockResolvedValueOnce({ data: view(both) });
   await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
   expect(mockPut.mock.calls[1][1].body).toEqual({ text: both.trim(), was: 'Two beds. Ruth measured bed 2.' });
+  client.clear();
+});
+
+test('the word about a clash stands in the milestone that was saved, and goes once it is handed in', async () => {
+  const second = { ...milestone, id: 6, position: 2, title: 'Plant the beds' };
+  const two = (evidence: string) => {
+    const v = view(evidence);
+    return { ...v, activity: { ...v.activity, project: { milestones: [milestone, second] } } };
+  };
+  mockGet.mockResolvedValue({ data: two('Two beds.') });
+  mockPut.mockReset().mockResolvedValueOnce({ error: { code: 'stale_revision', detail: 'This was changed since you opened it.' } });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  await render(
+    <QueryClientProvider client={client}>
+      <Page />
+    </QueryClientProvider>,
+  );
+  await screen.findByDisplayValue('Two beds.');
+  await act(async () => {
+    await Promise.resolve(fireEvent.press(screen.getAllByRole('button', { name: 'Save' })[0])).catch(() => undefined);
+  });
+  await screen.findByText(/also changed on another device/);
+  const drawn = JSON.stringify(screen.toJSON());
+  expect(drawn.indexOf('also changed on another device')).toBeLessThan(drawn.indexOf('Plant the beds'));
+
+  mockPost.mockResolvedValue({ data: two('Two beds.') });
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Hand In' })[0]);
+  await waitFor(() => expect(screen.queryByText(/also changed on another device/)).toBeNull());
   client.clear();
 });

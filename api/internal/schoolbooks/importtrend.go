@@ -12,6 +12,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 const (
@@ -93,7 +94,7 @@ func (h *Handler) trend(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	year, err := strconv.Atoi(r.URL.Query().Get("year"))
-	if err != nil || year < oldestYear || year > time.Now().Year()+1 {
+	if err != nil || year < oldestYear || year > schoolday.Now().Year()+1 {
 		badRequest(w, "Give the year, such as 2026.")
 		return
 	}

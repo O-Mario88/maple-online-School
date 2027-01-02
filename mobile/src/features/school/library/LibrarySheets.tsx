@@ -57,7 +57,6 @@ export function UploadSheet({ visible, folders, act, onClose }: { visible: boole
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const choose = async () => {
-    if (!pickUpload) return;
     const picked = await pickUpload(ACCEPT);
     if (!picked) return;
     setFile(picked);
@@ -92,11 +91,7 @@ export function UploadSheet({ visible, folders, act, onClose }: { visible: boole
   return (
     <Sheet visible={visible} title="Upload Resource" onClose={close}>
       <View style={styles.sheet}>
-        {pickUpload ? (
-          <Button label={file ? file.name : 'Choose File'} icon="upload" variant="secondary" onPress={() => void choose()} />
-        ) : (
-          <Text style={styles.note}>Upload files from Maple on the web for now; the phone apps can’t open files yet.</Text>
-        )}
+        <Button label={file ? file.name : 'Choose File'} icon="upload" variant="secondary" onPress={() => void choose()} />
         <Text style={styles.note}>PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), pictures or MP4, up to 100 MB.</Text>
         <Input label="Title" value={title} onChangeText={setTitle} placeholder="P7 English Past Paper 2024" />
         <SelectBox label="Kind" value={kind} options={KINDS.map(([, label]) => label)} onChange={setKind} />

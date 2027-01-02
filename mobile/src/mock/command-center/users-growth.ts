@@ -117,7 +117,7 @@ export const page: Schemas['CommandUserPage'] = {
   total: REGISTERED,
   page: 1,
   pages: Math.ceil(REGISTERED / PAGE),
-  countries: countries.map((c) => c.code).toSorted(),
+  countries: countries.map((c) => c.code).sort(),
 };
 
 const { signup: _signup, ...graceRow } = people[0];

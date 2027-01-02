@@ -351,7 +351,37 @@ func (h *Handler) keyed(ctx context.Context, user identity.User, key string) (li
 			return viewer, s, nil
 		}
 	}
+	last, err := h.lastSubjects(ctx, user.ID)
+	if err != nil {
+		return viewer, Subject{}, err
+	}
+	if at := slices.IndexFunc(last, func(s Subject) bool { return s.Key == key }); at >= 0 {
+		return viewer, last[at], nil
+	}
 	return viewer, Subject{}, errNotStudied
+}
+
+// lastSubjects are those of the class the learner's school moved them up from in the last year, in the curriculum the
+// request is for. They keep the class's address and nothing else of it: it is study of their own now.
+func (h *Handler) lastSubjects(ctx context.Context, learner int64) ([]Subject, error) {
+	track, err := curriculumOf(ctx, h.q, learner)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := h.q.LearnerLastSubjects(ctx, learner)
+	if err != nil {
+		return nil, fmt.Errorf("last class's subjects: %w", err)
+	}
+	out := make([]Subject, 0, len(rows))
+	for _, row := range rows {
+		if row.TrackID != track {
+			continue
+		}
+		subject := row.SubjectID
+		out = append(out, Subject{Key: "class-" + strconv.FormatInt(row.ClassID, 10), Name: row.SubjectName, Slug: slug(row.CurriculumSubject),
+			Subject: &subject, Level: Level{ID: row.LevelID, Name: row.LevelName, Board: row.Board}, Topics: row.Topics, Kinds: map[string]int64{}})
+	}
+	return out, nil
 }
 
 // pastPlace is where work the learner handed in belongs, to read and never to change.

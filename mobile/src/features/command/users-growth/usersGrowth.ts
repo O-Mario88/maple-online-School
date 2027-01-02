@@ -144,7 +144,7 @@ export function roleSplit(s: Pick<Summary, 'registered' | 'roles'>): { label: st
 
 /** Who reached a stage of the funnel, by the role they came for, most first. */
 export const stageRoles = (stage: Summary['funnel'][number]) =>
-  stage.roles.toSorted((a, b) => b.count - a.count).map((r) => ({ label: r.role in ROLE_NAMES ? FUNNEL_ROLES[r.role] : 'Not chosen yet', count: num(r.count) }));
+  [...stage.roles].sort((a, b) => b.count - a.count).map((r) => ({ label: r.role in ROLE_NAMES ? FUNNEL_ROLES[r.role] : 'Not chosen yet', count: num(r.count) }));
 const FUNNEL_ROLES: Readonly<Record<string, string>> = { student: 'Students', teacher: 'Teachers', parent: 'Guardians', institution: 'School admins', admin: 'Maple admins' };
 
 export const STAGES: Readonly<Record<Summary['funnel'][number]['key'], { label: string; means: string }>> = {
@@ -237,7 +237,7 @@ function matches(r: UserRow, q: Query, today: string): boolean {
 export function samplePage(g: Sample, q: Query, size: number): UserPage {
   const found = g.page.results.filter((r) => matches(r, q, g.today));
   const by = SORTS[q.sort];
-  const sorted = q.sort === 'recent' ? found : found.toSorted((a, b) => (by(a) < by(b) ? -1 : by(a) > by(b) ? 1 : 0) * (q.dir === 'desc' ? -1 : 1));
+  const sorted = q.sort === 'recent' ? found : [...found].sort((a, b) => (by(a) < by(b) ? -1 : by(a) > by(b) ? 1 : 0) * (q.dir === 'desc' ? -1 : 1));
   const total = isFiltered(q) ? sorted.length : g.page.total;
   return { ...g.page, results: sorted.slice(0, size), total, page: q.page, pages: Math.max(1, Math.ceil(total / size)) };
 }

@@ -96,6 +96,9 @@ func (s *PostgresStore) UpdateAssessment(ctx context.Context, id int64, in NewAs
 		if err := rewrite(ctx, tx, q, id, in, was.handedIn > 0); err != nil {
 			return err
 		}
+		if err := keepChoices(ctx, tx, id, in); err != nil {
+			return err
+		}
 		if in.IsPublished {
 			if err := tellOfChange(ctx, tx, q, id, was, had, said); err != nil {
 				return err
@@ -120,7 +123,7 @@ func (s *PostgresStore) UpdateAssessment(ctx context.Context, id int64, in NewAs
 		return Assessment{}, err
 	}
 	list := []Assessment{out}
-	if err := s.attachParts(ctx, list, true); err != nil {
+	if err := s.attachParts(ctx, list, nil, true); err != nil {
 		return Assessment{}, err
 	}
 	return list[0], nil
@@ -148,16 +151,16 @@ func keepsMarking(ctx context.Context, tx pgx.Tx, id int64, in NewAssessment) er
 	return nil
 }
 
-// says reports whether the change is one the work's learners would read: its title, instructions, times or files.
+// says reports whether the change is one the work's learners would read: its title, instructions, times, time limit or files.
 func says(ctx context.Context, tx pgx.Tx, id int64, in NewAssessment) (bool, error) {
 	var changed bool
 	var opens *time.Time
 	if in.Paper != nil {
 		opens = in.Paper.OpensAt
 	}
-	err := tx.QueryRow(ctx, `SELECT title <> $2 OR opens_at IS DISTINCT FROM $6 OR instructions <> $3 OR due_at IS DISTINCT FROM $4
+	err := tx.QueryRow(ctx, `SELECT title <> $2 OR opens_at IS DISTINCT FROM $6 OR instructions <> $3 OR due_at IS DISTINCT FROM $4 OR time_limit_minutes IS DISTINCT FROM $7
 		OR COALESCE(builder_config -> 'attachments', '[]') <> COALESCE($5::jsonb -> 'attachments', '[]')
-		FROM assessments_assessment WHERE id = $1`, id, in.Title, in.Instructions, in.DueAt, string(in.config()), opens).Scan(&changed)
+		FROM assessments_assessment WHERE id = $1`, id, in.Title, in.Instructions, in.DueAt, string(in.config()), opens, in.TimeLimit).Scan(&changed)
 	if err != nil {
 		return false, fmt.Errorf("compare what the learners read: %w", err)
 	}

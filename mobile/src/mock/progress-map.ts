@@ -12,7 +12,7 @@ import { Maple } from '@/constants/maple';
 const p = (n: string): number => photos.progress[n];
 
 /**
- * The feedback the tree leads down to, as plan/skill-tree-data.ts writes it: the learner's one list of next steps, on
+ * The feedback the tree leads down to, as progress/skill-tree-data.ts writes it: the learner's one list of next steps, on
  * the outcomes his teacher marked as needing work, furthest from Demonstrating first.
  */
 const mathsFeedback: Feedback = {

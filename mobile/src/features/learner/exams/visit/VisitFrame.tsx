@@ -8,7 +8,7 @@ import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 export function VisitFrame({ phone, children }: { phone?: boolean; children: ReactNode }) {
   if (!phone) return <LightFrame>{children}</LightFrame>;
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets style={s.root} contentContainerStyle={s.phone}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={s.root} contentContainerStyle={s.phone}>
       {children}
     </ScrollView>
   );

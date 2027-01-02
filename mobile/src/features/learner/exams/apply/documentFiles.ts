@@ -3,12 +3,13 @@
  * reading it back. Shared by the Documents step and My applications.
  */
 import { useQueries } from '@tanstack/react-query';
-import * as DocumentPicker from 'expo-document-picker';
 import { Platform } from 'react-native';
 
 import type { Picture } from '@/components/picture';
 import { API_URL, session } from '@/lib/api/client';
+import { chooseFiles } from '@/lib/files/choose-files';
 import { localUri } from '@/lib/files/local-file';
+import { byName } from '@/lib/files/name-order';
 import { saveFile } from '@/lib/files/save-file';
 import type { LocalFile } from '@/lib/network/feedback-media';
 
@@ -21,32 +22,35 @@ export type DocumentThumbs = Record<number, Picture>;
 const SEND_FAILED = 'Could not upload that file. Please try again.';
 const isWeb = Platform.OS === 'web';
 
+/** The files the person chooses, several of them in the order of their names. */
 export async function pickFiles(many: boolean, types: readonly string[] = DOCUMENT_TYPES): Promise<LocalFile[]> {
-  const picked = await DocumentPicker.getDocumentAsync({ type: [...types], copyToCacheDirectory: true, multiple: many });
-  if (picked.canceled) return [];
-  return picked.assets.map((a) => ({ uri: a.uri, name: a.name, type: a.mimeType ?? '', ...(a.size == null ? {} : { size: a.size }), ...(a.file ? { file: a.file } : {}) }));
+  return byName(await chooseFiles(types, many)).map((a) => ({ uri: a.uri, name: a.name, type: a.mimeType ?? '', ...(a.size == null ? {} : { size: a.size }), ...(a.file ? { file: a.file } : {}) }));
 }
 
 const APPLICATIONS = '/api/v1/national-exams/applications';
 
-/** Sends a file as a form to an address of the Go API, with the fields that say what it is, and gives back its answer. */
-export async function postFile(path: string, fields: Readonly<Record<string, string>>, f: LocalFile): Promise<unknown> {
+/** Sends files as one form to an address of the Go API, with the fields that say what they are, and gives back its answer. */
+export async function postFiles(path: string, fields: Readonly<Record<string, string>>, files: readonly LocalFile[]): Promise<unknown> {
   const body = new FormData();
   Object.entries(fields).forEach(([name, value]) => body.append(name, value));
-  if (isWeb) body.append('file', f.file ?? (await (await fetch(f.uri)).blob()), f.name);
-  // React Native sends a file from the device by its address.
-  else body.append('file', { uri: f.uri, name: f.name, type: f.type } as unknown as Blob);
+  for (const f of files) {
+    if (isWeb) body.append('file', f.file ?? (await (await fetch(f.uri)).blob()), f.name);
+    // React Native sends a file from the device by its address.
+    else body.append('file', { uri: f.uri, name: f.name, type: f.type } as unknown as Blob);
+  }
   const res = await session.fetch(new Request(`${API_URL}${path}`, { method: 'POST', body }));
   const out = (await res.json().catch(() => ({}))) as { detail?: string };
   if (res.ok) return out;
   throw new Error(out.detail ?? SEND_FAILED);
 }
 
+export const postFile = (path: string, fields: Readonly<Record<string, string>>, f: LocalFile): Promise<unknown> => postFiles(path, fields, [f]);
+
 export async function sendFile(app: number, key: string, f: LocalFile): Promise<void> {
   await postFile(`${APPLICATIONS}/${app}/documents/`, { doc_key: key }, f);
 }
 
-async function readFile(path: string): Promise<{ bytes: ArrayBuffer; type: string }> {
+export async function readFile(path: string): Promise<{ bytes: ArrayBuffer; type: string }> {
   const res = await session.fetch(new Request(`${API_URL}${path}`));
   if (!res.ok) throw new Error('Could not open that file. Please try again.');
   return { bytes: await res.arrayBuffer(), type: res.headers.get('Content-Type') ?? 'application/octet-stream' };

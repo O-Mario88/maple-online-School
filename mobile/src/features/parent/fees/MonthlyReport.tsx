@@ -4,9 +4,10 @@
  * skills newly mastered, marks that rose, teachers' feedback and where help at home counts.
  */
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { Btn, Card, IconTile } from '@/features/portal/PortalParts';
 import type { LearningReport } from '@/features/portal/portalTypes';
 import type { Tone } from '@/features/portal/tokens';
@@ -47,7 +48,7 @@ function ReportSheet({ report, child, onClose }: { report: LearningReport; child
               <Icon name="close" size={24} color={NAVY} />
             </Pressable>
           </View>
-          <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.sheetBody}>
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetBody}>
             <Section icon="award" tone="green" title="Newly mastered skills" empty={r.mastered.length ? null : `No new skills mastered yet in ${r.month}.`}>
               {r.mastered.map((m) => (
                 <Text key={`${m.subject}-${m.topic}`} style={styles.item}>

@@ -123,6 +123,6 @@ const styles = StyleSheet.create({
   rowEnd: { width: 40 },
   task: { gap: Space.md, padding: Space.sm, borderRadius: Radii.controlLarge, borderWidth: 1, borderColor: Maple.border },
   taskHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.sm },
-  taskWords: { flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0 },
+  taskWords: { flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 200 },
   tools: { flexDirection: 'row', marginLeft: 'auto' },
 });

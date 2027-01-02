@@ -1,7 +1,7 @@
 import { iconArt } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
 
-import { completedText, courseFromApi, endsIn, fileMeta, lessonHref, levelName } from './course-data';
+import { completedText, courseFromApi, endsIn, fileMeta, lessonHref, levelName, moduleOf } from './course-data';
 
 type Api = components['schemas']['LearnerCourse'];
 
@@ -205,4 +205,9 @@ test('counts the lessons completed in plain words', () => {
   expect(completedText(1)).toBe('1 lesson completed');
   expect(completedText(4)).toBe('4 lessons completed');
   expect(completedText(0)).toBe('0 lessons completed');
+});
+
+test('the module a lesson is in is the one to open when the learner comes back from it', () => {
+  const api = { modules: [{ lessons: [{ id: 4 }] }, { lessons: [{ id: 7 }, { id: 9 }] }] } as never;
+  expect([moduleOf(api, 9), moduleOf(api, 4), moduleOf(api, 100), moduleOf(api, undefined)]).toEqual([2, 1, undefined, undefined]);
 });

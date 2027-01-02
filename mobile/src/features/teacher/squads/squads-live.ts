@@ -3,11 +3,13 @@
  * what the page's forms send back. Nothing here is sample data. A learner goes by the short name the squads use, and by
  * their whole name where two in one list would read the same.
  */
+import { countOf } from '@/lib/plural';
 import type { Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
 import { designClock, designWhen, schoolDay } from '@/lib/format/dates';
 import { timeAgo } from '@/lib/inbox/inbox';
 
+import type { ClassOffer } from './from-class';
 import type { GroupMethod, NewSquad, ProposedGroup, Roster } from './squad-forms';
 import type { ProgressRow, Resource, RoomMessage, RoomSettings, SquadRoom } from './squad-room';
 import { type ApiSession, momentIso, type NewSession, sessionsOf, type SessionTimes, shortTitle } from './squad-sessions';
@@ -21,6 +23,7 @@ export type ApiInvitation = Schemas['ClassSquadInvitation'];
 export type ApiRoster = Schemas['ClassSquadRoster'];
 export type ApiCase = Schemas['ClassSquadCase'];
 export type ApiTask = Schemas['ClassSquadTask'];
+export type ApiOffer = Schemas['ClassSquadOffer'];
 export type ApiEvent = Schemas['ClassSquadEvent'];
 export type ApiStudy = Schemas['ClassSquadStudy'];
 export type ApiProgress = Schemas['ClassSquadProgress'];
@@ -85,7 +88,7 @@ export function squadsOf(squads: readonly ApiSquad[], base: string): readonly Sq
 /** What a case is about, in a few words: what the learners who reported it wrote, or what Maple held. */
 function aboutOf(c: ApiCase): string {
   if (c.kind === 'link') return 'External link';
-  if (c.kind === 'file') return 'Shared file';
+  if (c.kind === 'file') return countOf(c.thread.find((m) => m.flagged)?.files.length ?? 1, 'page of working', 'pages of working');
   if (c.kind === 'staff') return 'Escalated by staff';
   return [...new Set(c.reasons)].join(' · ');
 }
@@ -107,7 +110,7 @@ export function casesOf(cases: readonly ApiCase[], base: string, now: Date): rea
       squadName: c.squad,
       about: aboutOf(c),
       ago: timeAgo(c.opened_at, now),
-      thread: c.thread.map((m) => ({ id: m.id, by: { name: m.staff ? m.name : called(m), face: picture(base, m.photo) }, time: designClock(m.sent_at), text: m.text, reported: m.flagged })),
+      thread: c.thread.map((m) => ({ id: m.id, by: { name: m.staff ? m.name : called(m), face: picture(base, m.photo) }, time: designClock(m.sent_at), text: m.text, pages: m.files, reported: m.flagged })),
       decided: decidedOf(c),
     };
   });
@@ -197,7 +200,8 @@ export function newSquadBody(squad: NewSquad, roster: ApiRoster): NewSquadBody {
     ends_on: squad.end,
     co_moderator_id: roster.co_moderators.find((m) => m.name === squad.coModerator)?.id ?? null,
     rules: squad.rules.trim(),
-    allow_files: false,
+    // Learners may send photographs of their working unless the teacher switches it off in the squad's settings.
+    allow_files: true,
     allow_video: squad.video,
     allow_group_work: squad.groupWork,
   };
@@ -244,6 +248,7 @@ function messageOf(m: ApiMessage, called: (p: Named) => string, base: string): R
     time: designClock(m.sent_at),
     text: m.text,
     file: '',
+    pages: m.files,
     state: m.state,
     pinned: m.pinned,
     verified: m.verified,
@@ -292,6 +297,19 @@ export function choiceFor(choices: readonly Choice[], name: string, subject: str
   return ofClass.find((c) => c.subject === subject) ?? ofClass[0] ?? null;
 }
 
+const offersOf = (offers: readonly ApiOffer[], now: Date): readonly ClassOffer[] =>
+  offers.map((o) => ({
+    session: String(o.session_id),
+    title: o.title,
+    when: designWhen(o.started_at, now),
+    hasTopic: o.topic_id !== null,
+    questions: o.questions,
+    groups: o.groups.map((g) => g.map((l) => ({ id: String(l.id), name: l.name }))),
+  }));
+
+/** The squads of a live class as the teacher shared them out, with the topic they chose where its lesson has none. */
+export const fromClassBody = (topic: string, groups: readonly (readonly string[])[], roster: ApiRoster) => ({ ...(topic ? { topic_id: topicId(roster, topic) } : {}), groups: groups.map((g) => g.map(Number)) });
+
 interface LiveParts {
   readonly choices: readonly Choice[];
   readonly choice: Choice | null;
@@ -300,6 +318,7 @@ interface LiveParts {
   readonly tasks: readonly ApiTask[];
   readonly events: readonly ApiEvent[];
   readonly sessions: readonly ApiSession[];
+  readonly offers: readonly ApiOffer[];
   readonly roster: ApiRoster | null;
   readonly room: SquadRoom | null;
   readonly base: string;
@@ -317,7 +336,7 @@ export function sessionBody(s: NewSession, anyway: boolean) {
 /** The squad whose study session comes first, or is running now. */
 export function nextOf(squads: readonly ApiSquad[]): { readonly squad: number; readonly next: NonNullable<ApiSquad['next_session']> } | null {
   const planned = squads.flatMap((q) => (q.next_session ? [{ squad: q.id, next: q.next_session }] : []));
-  return planned.toSorted((a, b) => a.next.starts_at.localeCompare(b.next.starts_at))[0] ?? null;
+  return [...planned].sort((a, b) => a.next.starts_at.localeCompare(b.next.starts_at))[0] ?? null;
 }
 
 const upcomingOf = (squads: readonly ApiSquad[], now: Date): SquadsView['upcoming'] => {
@@ -340,6 +359,7 @@ export function squadsViewOf(p: LiveParts): SquadsView {
     subject: p.choice?.subject ?? '',
     squads: drawn,
     sessions: sessionsOf(p.sessions, drawn),
+    offers: offersOf(p.offers.filter((o) => o.class_id === at), p.now),
     upcoming: upcomingOf(squads, p.now),
     cases: casesOf(p.cases.filter((c) => c.class_id === at), p.base, p.now),
     tasks: tasksOf(p.tasks.filter((t) => squads.some((q) => q.id === t.squad_id)), p.base),

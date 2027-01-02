@@ -101,7 +101,7 @@ function Request({ task, onStart }: { task: ContentTask; onStart: () => void }) 
 const styles = StyleSheet.create({
   request: { gap: 6, paddingVertical: 10 },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  title: { flexShrink: 1, flexBasis: 200, flexGrow: 1, fontSize: 14.5, fontWeight: '700', color: FORM.ink },
+  title: { flexShrink: 1, flexBasis: 200, minWidth: 200, flexGrow: 1, fontSize: 14.5, fontWeight: '700', color: FORM.ink },
   body: { fontSize: 13.5, lineHeight: 20, color: FORM.ink },
   muted: { fontSize: 12.5, lineHeight: 18, color: FORM.body },
   note: { fontSize: 13, lineHeight: 19, fontStyle: 'italic', color: FORM.ink },

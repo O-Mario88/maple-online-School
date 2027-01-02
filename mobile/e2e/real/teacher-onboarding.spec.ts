@@ -16,6 +16,7 @@ import { API, DESKTOP, PHONE, settle, signIn } from './kit';
 import { sql, textbox } from './records';
 
 const REASON = 'Your government ID copy was not readable. Please upload a clearer scan.';
+const OPEN_FIRST = /^Open the ID and every academic certificate before you approve\./;
 
 interface Teacher {
   id: number;
@@ -194,7 +195,16 @@ test('a teacher applies, Maple declines with a reason, they send it again, and M
 
     await test.step('Maple approves it on a phone', async () => {
       const page = await asAdmin(browser, teacher, true);
-      await page.getByRole('button', { name: 'Approve & Activate' }).click();
+      const approve = page.getByRole('button', { name: 'Approve & Activate' });
+      // Maple approves nobody whose ID and certificates it hasn't opened (acceptance audit A92).
+      await approve.click();
+      await expect(page.getByText(OPEN_FIRST)).toBeVisible();
+      for (const paper of ['government_id.pdf', 'academic.pdf']) {
+        await page.getByRole('button', { name: new RegExp(`${paper} Not checked yet`) }).click();
+        await expect(page.getByRole('button', { name: new RegExp(`${paper} Opened`) })).toBeVisible();
+        await page.bringToFront();
+      }
+      await approve.click();
       await expect(page.getByText(`${teacher.name} approved. They're now a verified teacher and Maple told them in their inbox.`)).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     });

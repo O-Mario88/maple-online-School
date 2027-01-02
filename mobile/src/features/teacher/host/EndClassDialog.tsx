@@ -1,8 +1,9 @@
 /** The question before a class ends, in its own box: a screen reader is told it is one, and Escape or Back keeps teaching. */
 import { useRouter } from 'expo-router';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
+import { Modal } from '@/components/ui/Modal';
 import { toast } from '@/lib/toast';
 
 import { hostEndBody, type HostLive, type HostPage } from './host-frame';

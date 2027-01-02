@@ -64,7 +64,6 @@ const data = (classes: TeacherCalendarData['classes']): TeacherCalendarData => (
   weekStartISO: '2099-01-05',
   todayISO: '2099-01-05',
   earliestSlot: { day: 0, hour: 9.5 },
-  monthLabel: '',
   weekRangeLabel: '',
   days: names.map((short, index) => ({ index, iso: `2099-01-0${index + 5}`, short, num: String(index + 5), label: `${index + 5} Jan`, today: index === 0 })),
   settings: { availableNow: false, timezone: '', sessionMinutes: 15, dailyHours: '', bufferMinutes: 5 },

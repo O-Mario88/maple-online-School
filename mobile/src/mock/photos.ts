@@ -569,6 +569,12 @@ export const photos = {
     aisha: require('@/assets/images/mock/teacher-home-aisha.png') as Photo,
     daniel: require('@/assets/images/mock/teacher-home-daniel.png') as Photo,
   },
+  /** The teacher's library: made-up first pages of the sample's files. */
+  teacherLibrary: {
+    paper: require('@/assets/images/mock/teacher-library-paper.jpg') as Photo,
+    markScheme: require('@/assets/images/mock/teacher-library-scheme.jpg') as Photo,
+    trigonometry: require('@/assets/images/mock/teacher-library-trig.jpg') as Photo,
+  },
   /** AI course studio reference: the course cover, the sample lesson frame and the sidebar art. */
   studio: {
     cover: require('@/assets/images/mock/studio-cover.jpg') as Photo,

@@ -221,7 +221,7 @@ describe('a squad its teacher made', () => {
     return <GoalCard room={room} s={useSquad(room, room.squads[0])} />;
   }
   function Chat() {
-    return <SquadChat s={useSquad(room, room.squads[0])} onAttach={() => undefined} />;
+    return <SquadChat s={useSquad(room, room.squads[0])} />;
   }
 
   beforeEach(() => jest.useFakeTimers({ now, doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask', 'nextTick'] }));
@@ -250,7 +250,7 @@ describe('a squad its teacher made', () => {
           <GoalCard room={room} s={s} />
           <StreakCard room={room} s={s} />
           <Members s={s} />
-          <SquadChat s={s} onAttach={() => undefined} />
+          <SquadChat s={s} />
         </>
       );
     }

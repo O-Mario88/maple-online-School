@@ -93,7 +93,7 @@ export function VerificationDesk({
                   </View>
                 </View>
                 {idx < v.steps.length - 1 ? (
-                  <Text style={s.stepperArrow}>→</Text>
+                  <Text aria-hidden style={s.stepperArrow}>→</Text>
                 ) : null}
               </View>
             ))}
@@ -452,7 +452,7 @@ export function VerificationDesk({
 
 export function VerificationPhone({ v, me, live }: { v: VerificationKyc; me: TeacherMe; live?: VerificationLive }) {
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets style={{ flex: 1, backgroundColor: Maple.canvas }}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: Maple.canvas }}>
       <VerificationDesk v={v} me={me} phone live={live} />
     </ScrollView>
   );

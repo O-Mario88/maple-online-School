@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
+import { Switch } from '@/components/ui/switch';
 import { Brand } from '@/features/public/palette';
 import type { ClassLayout } from '@/lib/classroom';
 import type { MockData } from '@/mock';

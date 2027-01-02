@@ -72,17 +72,20 @@ export function ResourceCard({ b, width, layout = 'grid', progress, ribbon, onOp
   const open = openLabel(b.type, started);
   return (
     <View style={[styles.card, { width }]}>
-      {/* The cover opens the book too; the link beside it names it for a screen reader, so the cover stays silent. */}
-      <Pressable onPress={() => onOpen(b)} accessible={false} focusable={false} style={styles.coverPress}>
-        <BookCover b={b} width={coverW} height={Math.round(coverW * COVER_ASPECT)} />
+      {/* The cover opens the book too; the link beside it names it for a screen reader, so the cover stays silent;
+          its ribbon, which nothing else says, is read. */}
+      <View style={styles.coverPress}>
+        <Pressable testID="book-cover" onPress={() => onOpen(b)} accessible={false} focusable={false} aria-hidden>
+          <BookCover b={b} width={coverW} height={Math.round(coverW * COVER_ASPECT)} />
+        </Pressable>
         {ribbon ? (
-          <View style={[styles.ribbon, ribbon === 'Most read' && styles.ribbonWarm]}>
+          <View pointerEvents="none" style={[styles.ribbon, ribbon === 'Most read' && styles.ribbonWarm]}>
             <Text style={styles.ribbonText} numberOfLines={1}>
               {ribbon}
             </Text>
           </View>
         ) : null}
-      </Pressable>
+      </View>
       <View style={styles.side}>
         <Pressable
           onPress={() => onOpen(b)}

@@ -17,6 +17,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/pdfdoc"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 const (
@@ -182,7 +183,7 @@ func statementDocument(s statement) []byte {
 }
 
 func (h *Handler) taxStatement(w http.ResponseWriter, r *http.Request) {
-	now := time.Now()
+	now := schoolday.Now()
 	year := now.Year()
 	if raw := r.URL.Query().Get("year"); raw != "" {
 		y, err := strconv.Atoi(raw)

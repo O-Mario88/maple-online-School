@@ -3,6 +3,7 @@ package livesessions
 import (
 	"context"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -39,6 +40,17 @@ func TestHostConsole(t *testing.T) {
 		t.Fatalf("guardian permissions: %v", err)
 	}
 
+	// Grace uploaded a photo of her own; Amina's account holds one of the site's pictures (Edwin, 2 Jan 2027).
+	if _, err := w.w.Pool.Exec(t.Context(), `WITH m AS (INSERT INTO media_files (owner_id, content_type, size_bytes, sha256, storage_key)
+		VALUES ($1, 'image/jpeg', 10, 'x', 'host-test/' || $1::bigint) RETURNING id) INSERT INTO profile_photos (user_id, media_id) SELECT $1, id FROM m`, w.student); err != nil {
+		t.Fatalf("photo: %v", err)
+	}
+	w.w.Pool.Exec(t.Context(), `UPDATE accounts_user SET photo_key = 'people/amina.jpg' WHERE id = $1`, w.classmate)
+	t.Cleanup(func() {
+		w.w.Pool.Exec(context.Background(), `DELETE FROM profile_photos WHERE user_id = $1`, w.student)
+		w.w.Pool.Exec(context.Background(), `DELETE FROM media_files WHERE owner_id = $1`, w.student)
+	})
+
 	for _, who := range []int64{w.student, w.colleague, w.outsider, w.parent} {
 		if code, _ := w.w.Call(who, http.MethodGet, url, nil); code != http.StatusForbidden && code != http.StatusNotFound {
 			t.Errorf("user %d opened the host console: %d", who, code)
@@ -61,6 +73,12 @@ func TestHostConsole(t *testing.T) {
 	}
 	if first["video_off"] != true || learners[1].(map[string]any)["video_off"] != false {
 		t.Errorf("the teacher sees whose family asked for video off: %v", learners)
+	}
+	if first["avatar"] != "/api/v1/site/assets/people/amina.jpg" {
+		t.Errorf("the account's picture = %v", first["avatar"])
+	}
+	if own, _ := learners[1].(map[string]any)["avatar"].(string); !strings.Contains(own, "/media/") {
+		t.Errorf("the learner's own photo = %q", own)
 	}
 	materials := body["materials"].([]any)
 	if len(materials) != 1 || materials[0].(map[string]any)["title"] != "Lesson Slides.pdf" || materials[0].(map[string]any)["kind"] != "pdf" {

@@ -4,9 +4,10 @@
  */
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Body, Button, ErrorText, Field, Loading, useShell } from '@/components/ui';
+import { Modal } from '@/components/ui/Modal';
 import { PayPanel } from '@/features/finance/FeesCards';
 import { useParentFrame } from '@/features/parent/frame-api';
 import { childLearner } from '@/features/parent/frame-data';
@@ -30,7 +31,7 @@ function Sheet({ open, onClose, children }: { open: boolean; onClose: () => void
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close">
         <Pressable style={styles.sheet} onPress={() => undefined}>
-          <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.sheetBody}>{children}</ScrollView>
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetBody}>{children}</ScrollView>
         </Pressable>
       </Pressable>
     </Modal>

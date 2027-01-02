@@ -35,16 +35,20 @@ type WeekTally struct {
 }
 
 type WeekMark struct {
-	Title    string  `json:"title"`
-	Score    float64 `json:"score"`
-	MaxScore float64 `json:"max_score"`
+	Title    string    `json:"title"`
+	Subject  string    `json:"subject"`
+	At       time.Time `json:"at"`
+	Score    float64   `json:"score"`
+	MaxScore float64   `json:"max_score"`
 }
 
 // WeekAhead is work due, or a meeting.
 type WeekAhead struct {
-	Kind  string    `json:"kind"`
-	Title string    `json:"title"`
-	At    time.Time `json:"at"`
+	Kind  string `json:"kind"`
+	Title string `json:"title"`
+	// Subject is the work's; "" for a meeting.
+	Subject string    `json:"subject"`
+	At      time.Time `json:"at"`
 	// Asked is a meeting the teacher hasn't answered yet.
 	Asked bool `json:"asked"`
 }
@@ -138,7 +142,7 @@ func (s *PostgresStore) weekFromRecords(ctx context.Context, parent int64, child
 		return out, err
 	}
 	for _, w := range markedIn(work, childTerm{label: "week", start: from, until: &to}) {
-		out.Marked = append(out.Marked, WeekMark{Title: w.Title, Score: *w.Score, MaxScore: w.MaxScore})
+		out.Marked = append(out.Marked, WeekMark{Title: w.Title, Subject: w.Subject, At: *w.MarkedAt, Score: *w.Score, MaxScore: w.MaxScore})
 	}
 	if out.NewSkills, err = s.skillsIn(ctx, learner, from, to); err != nil {
 		return out, err
@@ -149,7 +153,7 @@ func (s *PostgresStore) weekFromRecords(ctx context.Context, parent int64, child
 	until := now.AddDate(0, 0, comingDays)
 	for _, w := range stillToDo(work, now) {
 		if w.DueAt.Before(until) {
-			out.ComingUp = append(out.ComingUp, WeekAhead{Kind: "work", Title: w.Title, At: *w.DueAt})
+			out.ComingUp = append(out.ComingUp, WeekAhead{Kind: "work", Title: w.Title, Subject: w.Subject, At: *w.DueAt})
 		}
 	}
 	meetings, err := s.meetingsAhead(ctx, parent, child.Name, now, until)

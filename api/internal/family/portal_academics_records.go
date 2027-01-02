@@ -111,7 +111,7 @@ func (s *PostgresStore) notesOn(ctx context.Context, learner int64, work []learn
 		ids[i] = w.ID
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT a.id, t.full_name, COALESCE(a.instructions, ''), COALESCE(NULLIF(g.teacher_feedback, ''), f.summary, ''),
+		SELECT a.id, t.full_name, CASE WHEN work_unopened(a.id, ARRAY[$1::bigint]) THEN 'This is timed work. It opens when your child presses Start.' ELSE COALESCE(a.instructions, '') END, COALESCE(NULLIF(g.teacher_feedback, ''), f.summary, ''),
 		       f.voice_media::text, COALESCE(f.voice_seconds, 0),
 		       (SELECT p.media_id::text FROM grade_feedback_pages p WHERE p.grade_id = g.id ORDER BY p.position LIMIT 1)
 		  FROM assessments_assessment a

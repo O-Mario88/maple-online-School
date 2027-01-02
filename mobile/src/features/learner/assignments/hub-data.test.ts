@@ -53,6 +53,19 @@ describe('the banner', () => {
     expect(upNext([rainfall, forces])).toBeNull();
   });
 
+  it('passes over work that can no longer be handed in, which is no longer counted as due either', () => {
+    const missed = row({ id: 'missed', due: 'Thu 31 Dec · 00:01', closed: true });
+    expect(upNext([missed, garden])?.id).toBe('garden');
+    expect(upNext([missed])).toBeNull();
+    expect(ids(filterWork([missed, garden], { ...everything, state: 'due' }))).toEqual(['garden']);
+    expect(ids(filterWork([missed, garden], everything))).toEqual(['missed', 'garden']);
+  });
+
+  it('says work still taken late was due', () => {
+    expect(bannerDue('Was due Thu 31 Dec · 00:01')).toBe('Was due Thu 31 Dec at 00:01');
+    expect(bannerDue('Was due today · 08:00')).toBe('Was due today at 08:00');
+  });
+
   it('writes when it is due as a phrase', () => {
     expect(bannerDue('Today · 23:59')).toBe('Due today at 23:59');
     expect(bannerDue('Tomorrow · 08:00')).toBe('Due tomorrow at 08:00');

@@ -65,7 +65,7 @@ export function DateControls({
         </Tap>
         {open ? (
           <View style={s.weekMenu}>
-            <ScrollView automaticallyAdjustKeyboardInsets style={s.weekScroll}>
+            <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={s.weekScroll}>
               {Array.from({ length: d.weeks }, (_, i) => i + 1).map((w) => (
                 <Tap
                   key={w}

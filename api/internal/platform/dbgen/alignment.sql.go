@@ -110,7 +110,7 @@ func (q *Queries) AddMappingElements(ctx context.Context, arg AddMappingElements
 }
 
 const alignmentCounts = `-- name: AlignmentCounts :many
-SELECT status, count(*)::bigint AS n FROM resource_alignment_scope WHERE level_id = $1 GROUP BY status
+SELECT status, count(*)::bigint AS n FROM curriculum_review_scope WHERE level_id = $1 GROUP BY status
 `
 
 type AlignmentCountsRow struct {
@@ -406,7 +406,7 @@ func (q *Queries) AlignmentResource(ctx context.Context, arg AlignmentResourcePa
 const alignmentResources = `-- name: AlignmentResources :many
 SELECT kind, ref, title, type, class_name, subject_name, status, paper_label, reviewed_at, mappings::bigint AS mappings,
        count(*) OVER ()::bigint AS total
-FROM resource_alignment_scope
+FROM curriculum_review_scope
 WHERE level_id = $1 AND ($2::text = '' OR status = $2::text)
 ORDER BY title, ref
 LIMIT $4::int OFFSET $3::int

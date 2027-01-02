@@ -318,4 +318,32 @@ func TestMilestonesCloseOnceTheProjectIsAssessed(t *testing.T) {
 	}
 }
 
+// A finished project leaves the teacher's queue even where its milestones were never reviewed one by one: they are closed, so
+// nothing could ever clear it (Android retest, 1 January 2027).
+func TestAFinishedProjectWaitsForNobody(t *testing.T) {
+	w := newMarksWorld(t)
+	waiting := func() (teams int, onProject int64) {
+		_, queue := w.staff(w.teacher2, http.MethodGet, "projects/", nil)
+		for _, a := range list(second(w.staff(w.teacher2, http.MethodGet, "", nil))["results"]) {
+			if num(a["id"]) == w.project {
+				onProject = num(a["waiting"])
+			}
+		}
+		return len(list(queue["results"])), onProject
+	}
+	if teams, n := waiting(); teams != 1 || n != 1 {
+		t.Fatalf("before the marks %d teams wait and the project shows %d, want 1 and 1", teams, n)
+	}
+	w.markTeam(5, "")
+	w.assessThree(t)
+	w.staff(w.teacher2, http.MethodPost, fmt.Sprintf("projects/%d/members/%d/defence/", w.team, w.sam), map[string]any{"text": "Away since Monday.", "given": false})
+	if got := w.scalar(`SELECT count(*) FROM project_teams t JOIN project_milestone_work m ON m.team_id = t.id
+		WHERE t.id = $1 AND t.status = 'completed' AND m.status = 'submitted'`, w.team); got == 0 {
+		t.Fatal("the team should be finished with milestones nobody reviewed")
+	}
+	if teams, n := waiting(); teams != 0 || n != 0 {
+		t.Errorf("once it is finished %d teams wait and the project shows %d, want none", teams, n)
+	}
+}
+
 func second(_ int, body map[string]any) map[string]any { return body }

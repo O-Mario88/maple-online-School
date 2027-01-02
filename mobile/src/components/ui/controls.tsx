@@ -3,14 +3,13 @@
  * designed pages, with every value from constants/maple.
  */
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, type StyleProp, StyleSheet, Text, TextInput, type TextInputProps, View, type ViewStyle } from 'react-native';
+import { type LayoutChangeEvent, Platform, Pressable, ScrollView, type StyleProp, StyleSheet, Text, TextInput, type TextInputProps, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ControlHeight, IconSize, Maple, Radii, Space, TabIndicator, TypeScale } from '@/constants/maple';
 import { nextTabKey } from '@/lib/design-system/tabs';
 import type { IconName } from '@/lib/icons';
-import { prefersReducedMotion } from '@/lib/motion';
-
+import { useOpenTabInView } from './open-tab-in-view';
 import { type PressAction, usePressOnce } from './press-once';
 
 export interface TabItem<K extends string = string> {
@@ -37,12 +36,8 @@ interface TabsProps<K extends string> {
  * between tabs on the web.
  */
 export function Tabs<K extends string>({ items, active, onChange, scroll = false, label }: TabsProps<K>) {
-  const strip = useRef<ComponentRef<typeof ScrollView>>(null);
-  const spots = useRef<Partial<Record<K, number>>>({});
-  useEffect(() => {
-    const x = spots.current[active];
-    if (scroll && x !== undefined) strip.current?.scrollTo({ x: Math.max(0, x - Space.md), animated: !prefersReducedMotion() });
-  }, [active, scroll]);
+  // On a phone the open tab is scrolled to as soon as it has its place, so a page opened on the last one shows it.
+  const [strip, placed] = useOpenTabInView(active);
 
   // Arrow keys, Home and End move between tabs (web keyboard support).
   const webKeys = {
@@ -67,9 +62,7 @@ export function Tabs<K extends string>({ items, active, onChange, scroll = false
           <Pressable
             key={t.key}
             onPress={() => onChange(t.key)}
-            onLayout={(e) => {
-              spots.current[t.key] = e.nativeEvent.layout.x;
-            }}
+            onLayout={placed(t.key)}
             style={({ hovered, focused }: { hovered?: boolean; focused?: boolean }) => [
               s.tab,
               !on && hovered && s.tabHover,
@@ -223,6 +216,11 @@ interface TapProps {
   style?: StyleProp<ViewStyle>;
   /** Drawn while hovered or pressed (web) / pressed (phones). */
   hoverStyle?: StyleProp<ViewStyle>;
+  /** Where it was drawn, for a row that scrolls to its open tab. */
+  onLayout?: (e: LayoutChangeEvent) => void;
+  /** While it is held down, and when it is let go: for a button that goes on for as long as it is held. */
+  onLongPress?: () => void;
+  onPressOut?: () => void;
   children: ReactNode;
 }
 
@@ -230,10 +228,13 @@ interface TapProps {
  * Anything tappable that isn't a Button or IconButton: a card, a tile, a menu row, a chip. It brings
  * the focus ring, hover state and screen-reader role every tappable needs, so pages never hand-build them.
  */
-export function Tap({ onPress, label, hint, role = 'button', selected, checked, expanded, disabled = false, style, hoverStyle, children }: TapProps) {
+export function Tap({ onPress, label, hint, role = 'button', selected, checked, expanded, disabled = false, style, hoverStyle, onLayout, onLongPress, onPressOut, children }: TapProps) {
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={onLongPress}
+      onPressOut={onPressOut}
+      onLayout={onLayout}
       disabled={disabled}
       style={({ hovered, pressed, focused }: { hovered?: boolean; pressed: boolean; focused?: boolean }) => [
         style,

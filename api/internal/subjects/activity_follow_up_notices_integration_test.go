@@ -12,6 +12,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
+	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 	"github.com/O-Mario88/maple-online-School/api/internal/worknotes"
 )
 
@@ -215,9 +216,9 @@ func TestASecondCheckOpensOnTheRetentionDay(t *testing.T) {
 		t.Fatalf("move the second check = %d %v", code, out)
 	}
 	before := nw.w.Notes(nw.learner, "assignment")
-	nw.pass(t, time.Now().AddDate(0, 0, 19))
+	nw.pass(t, testkit.UgandaNow().AddDate(0, 0, 19))
 	was := nw.w.Notes(nw.learner, "assignment") // the first check has opened by then
-	nw.pass(t, time.Now().AddDate(0, 0, 21))
+	nw.pass(t, testkit.UgandaNow().AddDate(0, 0, 21))
 	if n := nw.w.Notes(nw.learner, "assignment"); n != was+1 {
 		t.Errorf("on the day the learner was told %d times, want once (before %d, then %d)", n-was, before, was)
 	}
@@ -241,11 +242,11 @@ func TestTheTeacherIsToldWhenTheRetentionDayHasNoTask(t *testing.T) {
 	if it := itemOf(plan, "retention"); it == nil || it["status"] != "upcoming" {
 		t.Fatalf("the day stands without a task: %v", plan["items"])
 	}
-	nw.pass(t, time.Now().AddDate(0, 0, 17))
+	nw.pass(t, testkit.UgandaNow().AddDate(0, 0, 17))
 	if n := nw.w.Notes(nw.planner, "assignment"); n != 0 {
 		t.Errorf("before the day the teacher was told %d times", n)
 	}
-	nw.pass(t, time.Now().AddDate(0, 0, 18))
+	nw.pass(t, testkit.UgandaNow().AddDate(0, 0, 18))
 	if n := nw.w.Notes(nw.planner, "assignment"); n != 1 {
 		t.Fatalf("on the day the teacher was told %d times, want once", n)
 	}

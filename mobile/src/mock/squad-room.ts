@@ -5,6 +5,8 @@
  * moderated by its teacher (Edwin, 24 December 2026).
  * "Today" is Saturday 31 Oct 2026, so upcoming sessions fall in the next week.
  */
+import type { FromClass } from '@/features/learner/squad/useSquad';
+
 import { photos } from './photos';
 
 const f = (n: string): number => photos.squadRoom[n];
@@ -39,6 +41,7 @@ const mathsCrew = {
   streak: { days: 12, week },
   scores: { grace: { week: 28, month: 96 }, daniel: { week: 18, month: 71 }, aisha: { week: 12, month: 64 }, james: { week: 8, month: 52 }, sarah: { week: 7, month: 40 }, michael: { week: 5, month: 33 } } as Record<string, { week: number; month: number }>,
   activity: { questions: 68, sessions: 5, resources: 12, messages: 94 },
+  from_class: { title: 'Adding Fractions', at: '2026-10-30T07:00:00Z', question: 'Why must the denominators be the same before we add?', lesson_id: 1 } as FromClass | null,
   chat: [
     { id: 'c1', who: 'grace', time: '10:14 AM', text: 'Finally solved question 3! The trick is to make the denominators the same first. 🙌', reactions: {} as Record<string, number> },
     { id: 'c2', who: 'james', time: '10:18 AM', text: 'Nice! I was stuck on that too. Can someone explain question 5? 🤔', image: f('question'), reactions: {} as Record<string, number> },
@@ -66,6 +69,7 @@ const mathsCrew = {
 type Squad = typeof mathsCrew;
 const small = (over: Partial<Squad> & Pick<Squad, 'id' | 'name' | 'level' | 'subject' | 'icon' | 'members' | 'goal' | 'scores' | 'tagline'>): Squad => ({
   ...mathsCrew,
+  from_class: null,
   code: `${over.subject.slice(0, 4).toUpperCase()}-${over.members.length}F7R`,
   streak: { days: 5, week: ['next', 'next', 'done', 'done', 'done', 'today', 'next'] },
   activity: { questions: over.goal.done, sessions: 2, resources: 4, messages: 31 },

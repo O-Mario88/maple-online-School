@@ -64,6 +64,10 @@ export function kampalaClock(at: string): string {
 
 const count = (n: number): string => n.toLocaleString('en-US');
 const pct = (n: number | null): string => (n === null ? DASH : `${n.toFixed(1)}%`);
+/** Whether anything is known of the day: with no register taken, or no teacher through the gate, there is no rate. */
+const registersTaken = (s: Pick<Page['students'], 'present' | 'late' | 'absent'>) => s.present + s.late + s.absent > 0;
+const teachersSeen = (t: Page['teachers']) => t.on_time + t.late > 0;
+
 const share = (part: number, whole: number): number | null => (whole > 0 ? Math.round((1000 * part) / whole) / 10 : null);
 
 /** The change since a week before, as the design writes it: "↑ +1.4%" or "↓ -0.3%"; nothing when either is missing. */
@@ -87,10 +91,12 @@ function stats(p: Page): AttendanceSample['stats'] {
   const teachersIn = t.on_time + t.late;
   const studentRate = pct(share(s.present, s.total));
   const teacherRate = pct(share(teachersIn, t.total));
+  const students = registersTaken(s) ? { sub: `Present: ${count(s.present)} (${studentRate})`, short: `${studentRate} present` } : { sub: 'No register yet', short: 'No register yet' };
+  const staff = teachersSeen(t) ? { sub: `Present: ${count(teachersIn)} (${teacherRate})`, short: `${teacherRate} present` } : { sub: 'No arrivals yet', short: 'No arrivals yet' };
   const gateChange = change(p.gate_rate);
   return [
-    { value: count(s.total), label: 'Students', sub: `Present: ${count(s.present)} (${studentRate})`, short: `${studentRate} present`, subTone: 'green', icon: 'people', tone: 'green' },
-    { value: count(t.total), label: 'Teachers', sub: `Present: ${count(teachersIn)} (${teacherRate})`, short: `${teacherRate} present`, subTone: 'green', icon: 'person', tone: 'blue' },
+    { value: count(s.total), label: 'Students', ...students, subTone: 'green', icon: 'people', tone: 'green' },
+    { value: count(t.total), label: 'Teachers', ...staff, subTone: 'green', icon: 'person', tone: 'blue' },
     { value: count(s.late + t.late), label: 'Late Arrivals', sub: `Students: ${s.late} | Teachers: ${t.late}`, short: `${s.late} pupils, ${t.late} staff`, icon: 'clock', tone: 'orange' },
     { value: count(s.absent + t.absent), label: 'Absent', sub: `Students: ${s.absent} | Teachers: ${t.absent}`, short: `${s.absent} pupils, ${t.absent} staff`, icon: 'alert', tone: 'red' },
     { value: count(p.check_ins), label: 'Total Check-ins', sub: 'Gate + Lessons + Exit', short: 'Gate, lesson, exit', icon: 'bolt', tone: 'purple' },
@@ -165,9 +171,9 @@ export interface StaffRow {
   tone: Tone;
 }
 
-function average(values: readonly number[]): string {
-  if (!values.length) return DASH;
-  return `${(Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10).toFixed(1)}%`;
+function average(values: readonly (number | null)[]): string {
+  const known = values.filter((v) => v !== null);
+  return known.length > 0 ? pct(Math.round((known.reduce((a, b) => a + b, 0) / known.length) * 10) / 10) : DASH;
 }
 
 export interface AttendanceDesign {
@@ -185,9 +191,9 @@ export interface AttendanceDesign {
 }
 
 export function attendanceDesign(p: Page, apiBase: string): AttendanceDesign {
-  const allGrades: ClassRow[] = p.grades.map((g) => ({ ...g, rate: pct(share(g.present, g.enrolled) ?? 0) }));
-  const studentsTrend = p.trend.map((t) => t.students ?? 0);
-  const teachersTrend = p.trend.map((t) => t.teachers ?? 0);
+  const allGrades: ClassRow[] = p.grades.map((g) => ({ ...g, rate: registersTaken(g) ? pct(share(g.present, g.enrolled)) : DASH }));
+  const studentsTrend = p.trend.map((t) => t.students);
+  const teachersTrend = p.trend.map((t) => t.teachers);
   const s = p.students;
   const allAlerts: AttendanceSample['alerts'] = p.alerts.map((a) => ({
     title: a.title,
@@ -199,7 +205,7 @@ export function attendanceDesign(p: Page, apiBase: string): AttendanceDesign {
     attendance: {
       date: dayLabel(p.date),
       stats: stats(p),
-      overview: { present: s.present, late: s.late, absent: s.absent, total: s.total, rate: pct(share(s.present, s.total)) },
+      overview: { present: s.present, late: s.late, absent: s.absent, total: s.total, rate: registersTaken(s) ? pct(share(s.present, s.total)) : DASH },
       trend: { labels: p.trend.map((t) => shortDay(t.date)), students: studentsTrend, teachers: teachersTrend },
       punctuality: [
         { who: 'Students', pct: p.punctuality.students.now ?? 0, delta: change(p.punctuality.students), tone: 'green', icon: 'person' },

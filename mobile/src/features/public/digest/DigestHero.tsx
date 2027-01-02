@@ -63,7 +63,7 @@ export function DigestHero({ d, wide }: { d: Digest; wide: boolean }) {
             <Image source={d.child.photo} style={styles.childPhoto} contentFit="cover" accessibilityLabel={d.child.name} />
           ) : (
             <View style={[styles.childPhoto, styles.initials]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Text style={styles.initialsText}>{initialsOf(d.child.name)}</Text>
+              <Text aria-hidden style={styles.initialsText}>{initialsOf(d.child.name)}</Text>
             </View>
           )}
           <View style={styles.flexShrink}>

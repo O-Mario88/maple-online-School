@@ -2,7 +2,8 @@
  * A learner's Progress page (/learn/progress; docs/curriculum-cbc.md, 7c; specification §36, §50–52): Overview (the
  * four measures, what is to do, what to work on next, feedback, marks and report cards), Subjects (each subject's
  * measures, opened by topic and outcome), Generic Skills (from assessed work) and Portfolio (their own work). The four
- * measures are kept apart and never added together. The view and an opened subject are kept in the address, so Back
+ * measures are kept apart and never added together. The Skill Tree and Mastery & Gaps came here from My Plan, whose
+ * second page this is (Edwin, 1 Jan 2027). The view and an opened subject are kept in the address, so Back
  * and a shared link return to them. The curriculum named is the one the API measures against, never a default.
  */
 import { LinearGradient } from 'expo-linear-gradient';
@@ -11,18 +12,23 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Button, ErrorText, Loading, Screen, Tap, Type, useShell } from '@/components/ui';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
+import { PlanPages } from '@/features/learner/frame/SectionTabs';
 import { levelLabel } from '@/features/learner/subjects/subject-library';
+import { ReadinessCard } from '@/features/promotion/ReadinessCard';
 import { sumMeasures } from '@/lib/curriculum/progress';
 import { useLearnerProgress } from '@/lib/curriculum/progress-queries';
 import type { IconName } from '@/lib/icons';
 
+import { MasteryIntelligenceSection } from './MasteryIntelligenceSection';
 import { ProgressOverview } from './ProgressOverview';
 import { ProgressPortfolio } from './ProgressPortfolio';
 import { ProgressSkills } from './ProgressSkills';
 import { ProgressSubjects } from './ProgressSubjects';
+import { MySkillTree } from './SkillTreeWorkspace';
 
-type ProgressTab = 'overview' | 'subjects' | 'skills' | 'portfolio';
+type ProgressTab = 'overview' | 'tree' | 'mastery' | 'subjects' | 'skills' | 'portfolio';
 
 interface TabDef {
   readonly value: ProgressTab;
@@ -32,6 +38,8 @@ interface TabDef {
 
 const VIEWS: readonly TabDef[] = [
   { value: 'overview', label: 'Overview', icon: 'chart' },
+  { value: 'tree', label: 'Skill Tree', icon: 'target' },
+  { value: 'mastery', label: 'Mastery & Gaps', icon: 'chart' },
   { value: 'subjects', label: 'Subjects', icon: 'book' },
   { value: 'skills', label: 'Generic Skills', icon: 'bulb' },
   { value: 'portfolio', label: 'Portfolio', icon: 'folder' },
@@ -49,9 +57,13 @@ export function LearnerProgressScreen() {
   const { wide } = useShell();
   const params = useLocalSearchParams<{ view?: string; subject?: string }>();
   const view = viewOf(one(params.view));
+  const [strip, placed] = useOpenTabInView(view);
   const subjectParam = one(params.subject);
   const subject = subjectParam && KEY.test(subjectParam) ? subjectParam : null;
   const progress = useLearnerProgress();
+
+  // These read their own records, so they don't wait for the progress summary.
+  const ownRecords = view === 'portfolio' || view === 'tree' || view === 'mastery';
 
   const show = (next: ProgressTab) => router.setParams({ view: next, subject: undefined });
 
@@ -74,6 +86,7 @@ export function LearnerProgressScreen() {
 
   return (
     <Screen width="wide">
+      <PlanPages open="progress" />
       <View style={st.hero}>
         <LinearGradient
           colors={[Maple.navyDeep, Maple.blue]}
@@ -125,6 +138,7 @@ export function LearnerProgressScreen() {
       {/* Named by their words and count (WCAG 2.5.3), so no separate label. */}
       <View style={st.tabBar}>
         <ScrollView
+          ref={strip}
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={st.tabList}
@@ -133,33 +147,36 @@ export function LearnerProgressScreen() {
             const active = view === t.value;
             const count = badgeCount(t.value);
             return (
-              <Tap
-                key={t.value}
-                role="tab"
-                selected={active}
-                onPress={() => show(t.value)}
-                style={[st.tab, active && st.tabActive]}
-                hoverStyle={active ? undefined : st.hoverSoft}>
-                <Icon name={t.icon} size={IconSize.inline} color={active ? Maple.white : Maple.secondary} />
-                <Type role="label" tone={active ? 'onDark' : 'default'}>
-                  {t.label}
-                </Type>
-                {count ? (
-                  <View style={[st.countPill, active && st.countPillOn]}>
-                    <Type role="meta" tone={active ? 'onDark' : 'default'}>
-                      {count}
-                    </Type>
-                  </View>
-                ) : null}
-              </Tap>
+              <View key={t.value} onLayout={placed(t.value)}>
+                <Tap
+                  role="tab"
+                  selected={active}
+                  onPress={() => show(t.value)}
+                  style={[st.tab, active && st.tabActive]}
+                  hoverStyle={active ? undefined : st.hoverSoft}>
+                  <Icon name={t.icon} size={IconSize.inline} color={active ? Maple.white : Maple.secondary} />
+                  <Type role="label" tone={active ? 'onDark' : 'default'}>
+                    {t.label}
+                  </Type>
+                  {count ? (
+                    <View style={[st.countPill, active && st.countPillOn]}>
+                      <Type role="meta" tone={active ? 'onDark' : 'default'}>
+                        {count}
+                      </Type>
+                    </View>
+                  ) : null}
+                </Tap>
+              </View>
             );
           })}
         </ScrollView>
       </View>
 
       {view === 'portfolio' ? <ProgressPortfolio /> : null}
-      {view !== 'portfolio' && progress.isPending ? <Loading label="Loading your progress" /> : null}
-      {view !== 'portfolio' && progress.isError ? (
+      {view === 'tree' ? <MySkillTree phone={!wide} /> : null}
+      {view === 'mastery' ? <MasteryIntelligenceSection /> : null}
+      {!ownRecords && progress.isPending ? <Loading label="Loading your progress" /> : null}
+      {!ownRecords && progress.isError ? (
         <View style={st.errorPanel}>
           <ErrorText message={progress.error.message} />
           <View style={st.row}>
@@ -174,6 +191,7 @@ export function LearnerProgressScreen() {
           onViewAllSubjects={() => show('subjects')}
         />
       ) : null}
+      {view === 'overview' && data ? <ReadinessCard /> : null}
       {view === 'subjects' && data ? (
         <ProgressSubjects
           subjects={data.subjects}

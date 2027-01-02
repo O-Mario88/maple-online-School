@@ -51,10 +51,13 @@ The verdict above and every figure below are the baseline of 25 and 30 December,
 | A parent read "wrote to you" about a message written to their child | the notice names who wrote and in whose messages |
 | Six notices opened "Page not found", among them the one that tells a teacher of a problem reported in a squad | each opens the page it is about, and a test reads every such link |
 
-- **62 of the 63 remaining P2 and P3 faults are fixed.** Edwin asked for all of them on 31 December and approved the 14 pages that change. 39 had their cases tried again and passed, 5 in part, and 18 rest on their tests; [retest.md](retest.md) says which. The last, A30 (options in the assignment form that do nothing), is drawn and waits for his approval, with a line that states the late-work rule.
+- **All 63 remaining P2 and P3 faults are fixed.** Edwin asked for them on 31 December and approved the pages that change, the last of them A30, the options in the assignment form that did nothing. Every one of the 63 has now been looked at again in the browser; [retest.md](retest.md) says what was seen. Doing that showed 7 more small faults, all fixed.
 - **Trying them again found two more:** the head teacher's dashboard bell stayed at 0 (part of A80), and Explore still named UNEB on four of Maple's own papers (part of A47). Both are fixed.
+- **The iPhone app and a screen reader have been tried**, on a simulator and a test phone on a Mac: see [phones.md](phones.md). A learner, a teacher, a parent and a head teacher each did their academic work in the iPhone app. TalkBack read 26 pages, and with it alone a learner handed in an assignment and the teacher marked it. 22 faults of the iPhone app were found and 21 are fixed. The last is missing: a page inside Maple to open a file a learner handed in, which needs a drawing and Edwin's approval.
+- **The Android app was tried on 1 January 2027**, on a test phone on a Mac, and the iPhone app again. Learner, teacher, parent and head teacher did their academic work in both, and work went from one phone to the other and back with its mark. What was found is in [phones.md](phones.md). Every video and sound in Maple is listed in [the media record](../learner-media-2027-01-01/record.md).
+- **New Year's Eve showed a fault in the server's clock.** Times and days in 14 places followed the server's own clock, three hours behind Uganda: a parent's message could show the wrong hour, and a teacher's tax statement refused the new year until 3 in the morning. All follow Uganda's clock now, and a test keeps it so.
 
-**The verdict stays NO-GO until** real Teams calls, the phone apps, a real screen reader and A30 have been dealt with or accepted by Edwin.
+**The verdict stays NO-GO until** real Teams calls have been dealt with or accepted by Edwin. The page for a learner's file was built on 1 January. Still unproven: a built app on a real phone with a camera, VoiceOver, notices while the app is closed, and real payment and message providers.
 
 ## 2. What fails, and where the handoff breaks
 
@@ -87,6 +90,12 @@ Each broken step was then given by hand, labelled as such, so that the steps aft
 **Other blocked learning** includes: a published course no learner can open (A53), a parent's attached file that is made up and dropped (A102), papers of a tutor marked "Verified" before anyone looks (A92), a safety report filed as an ordinary ticket (A63), and paid plans that say "No charge today" and charge (A60). All 115 are in [defects.md](defects.md).
 
 ## 3. What is missing or not proven
+
+This is how it stood at the verdict. **On 1 January 2027, on the web:** 221 of the 226 checks pass and 5 are blocked, each with its own result for the web, the iPhone app and the Android app in [platforms.csv](platforms.csv).
+
+- **Still blocked:** joining a real Teams call (VID11); a book saved for offline use, and a download cut short (READ08, READ09), because offline learning is switched off; captions on a real recording (VID02), because Maple stores none; the date a late mark counts from (PR07), because no learner in the audit has enough marked work in one topic for it to get a score.
+- **No longer missing:** the 15 pages are built, the book checks and the Library's were run again, TalkBack and both phone apps were tried.
+- **Still true:** the unproven operations, no separate reviewer, no stated time limits, VoiceOver, and a built app on a phone in the hand. Most of the checks were not done inside the phone apps: 31 pass on the iPhone and 81 on Android, and the rest say NOT RUN there.
 
 - **No page exists** for 15 of the 226 checks written from the brief, though the server can often already do it. They need a picture and approval before they are built; each is marked "Draw first" in defects.md.
 - **Blocked:** a real Microsoft Teams call, its recording and its attendance, because there is no test account.

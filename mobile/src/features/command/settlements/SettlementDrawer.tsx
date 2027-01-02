@@ -9,9 +9,10 @@
  * Every action goes to the Go API; its refusal, if any, is shown in its own words.
  */
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Modal } from '@/components/ui/Modal';
 import { Maple } from '@/constants/maple';
 import { BODY, LINE, MUTED, NAVY, WHITE } from '@/features/portal/tokens';
 import { toast } from '@/lib/toast';
@@ -77,10 +78,10 @@ export function SettlementDrawer({ row, pending, actions, wide, onClose }: { row
       <View style={styles.scrim}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
         <View style={styles.panel} accessibilityViewIsModal>
-          <ScrollView automaticallyAdjustKeyboardInsets style={styles.scroll} contentContainerStyle={styles.body}>
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.body}>
             <View style={styles.crumbs}>
               <Text style={styles.crumb}>Settlements</Text>
-              <Text style={styles.crumb}>/</Text>
+              <Text aria-hidden style={styles.crumb}>/</Text>
               <Text style={[styles.crumb, styles.crumbOn]}>{r.ref}</Text>
               <Pressable style={styles.close} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}>
                 <Icon name="close" size={26} color={NAVY} />

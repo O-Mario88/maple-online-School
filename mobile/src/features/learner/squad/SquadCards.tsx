@@ -225,7 +225,7 @@ export function StreakCard({ room, s }: { room: Room; s: SquadState }) {
       {open ? <Text style={styles.streakHelp}>{`The streak grows each day at least half the squad practises. ${done} days done this week; today still counts until midnight.`}</Text> : null}
       <View style={styles.week}>
         {s.squad.streak.week.map((d, i) => (
-          <View key={DAYS[i]} style={styles.day} accessibilityLabel={`${DAYS[i]}: ${DAY_WORDS[d]}`}>
+          <View key={DAYS[i]} style={styles.day} accessible accessibilityLabel={`${DAYS[i]}: ${DAY_WORDS[d]}`}>
             <View style={[styles.dayDot, d === 'done' && styles.dayDone, d === 'today' && styles.dayToday]}>{d === 'next' || d === 'missed' ? null : <Icon name="check" size={11} color={d === 'done' ? Maple.surface : Maple.blue} />}</View>
             <Text style={styles.dayName}>{DAYS[i]}</Text>
           </View>
@@ -272,7 +272,7 @@ export function Leaderboard({ room, s, limit }: { room: Room; s: SquadState; lim
         {rows.map((r) => {
           const me = r.id === s.me;
           return (
-            <View key={r.id} style={[styles.rankRow, me && styles.rankMe]} accessibilityLabel={`${r.rank === null ? '' : `${r.rank}. `}${r.name}${me ? ' (you)' : ''}: ${r.score} questions`}>
+            <View key={r.id} style={[styles.rankRow, me && styles.rankMe]} accessible accessibilityLabel={`${r.rank === null ? '' : `${r.rank}. `}${r.name}${me ? ' (you)' : ''}: ${r.score} questions`}>
               <View style={styles.rank}>
                 {r.rank === 1 && s.board.length > 1 ? <Image decorative source={room.icons.medal} style={styles.medal} contentFit="contain" /> : r.rank === 3 ? <Image decorative source={room.icons.crown} style={styles.crown} contentFit="contain" /> : <Text style={[styles.rankText, me && styles.blue]}>{r.rank ?? '–'}</Text>}
               </View>

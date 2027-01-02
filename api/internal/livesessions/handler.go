@@ -17,6 +17,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/msteams"
+	"github.com/O-Mario88/maple-online-School/api/internal/recordingfile"
 )
 
 const (
@@ -89,7 +90,16 @@ type Handler struct {
 	requireUser func(http.Handler) http.Handler
 	teams       Meetings
 	recordings  string // the folder Teams classes' recordings are kept in
+	photos      Photos
 }
+
+// Photos signs links to the profile photos people uploaded (media.PhotoLinks).
+type Photos interface {
+	Links(ctx context.Context, users []int64) (map[int64]string, error)
+}
+
+// WithPhotos shows each learner's own profile photo on the host console.
+func WithPhotos(p Photos) Option { return func(h *Handler) { h.photos = p } }
 
 // Meetings makes a live session's online meeting (msteams.Client for Microsoft Teams).
 type Meetings interface {
@@ -124,7 +134,7 @@ func NewHandler(store Store, allowance Allowance, requireUser func(http.Handler)
 // get 405.
 func (h *Handler) Mount(r chi.Router) {
 	// A stored recording's link is its own key, so players without Maple's sign-in can stream it.
-	r.Get(recordingsPath+"{file}", h.playRecording)
+	r.Get(recordingfile.Path+"{file}", h.playRecording)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(sessionsPrefix, h.listSessions)

@@ -84,7 +84,7 @@ func (h *Handler) messageFile(w http.ResponseWriter, r *http.Request) {
 		notFound(w)
 		return
 	}
-	f, err := squadchat.FileOf(r.Context(), h.store.pool, sq.id, message, true)
+	f, err := squadchat.FileOf(r.Context(), h.store.pool, sq.id, message, squadchat.PageOf(r), squadchat.Reader{Moderator: true})
 	if err != nil {
 		h.done(w, err)
 		return

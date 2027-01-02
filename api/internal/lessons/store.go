@@ -221,14 +221,6 @@ func (s *PostgresStore) Recording(ctx context.Context, recordingID int64) (Recor
 	return toRecording(r.ID, r.Url, r.Duration, r.CreatedAt, r.LessonID), nil
 }
 
-func (s *PostgresStore) CreateRecording(ctx context.Context, lessonID int64, link string, seconds int32) (Recording, error) {
-	r, err := s.q.CreateLessonRecording(ctx, dbgen.CreateLessonRecordingParams{Url: link, Duration: seconds, LessonID: lessonID})
-	if err != nil {
-		return Recording{}, fmt.Errorf("create recording: %w", err)
-	}
-	return toRecording(r.ID, r.Url, r.Duration, r.CreatedAt, r.LessonID), nil
-}
-
 // DeleteRecording takes a recording away, unless learners have answered its questions. A live lesson it completed is
 // complete no longer.
 func (s *PostgresStore) DeleteRecording(ctx context.Context, recordingID int64) error {

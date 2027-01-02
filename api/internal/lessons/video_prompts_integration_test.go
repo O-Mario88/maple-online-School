@@ -5,8 +5,6 @@ import (
 	"net/http"
 	"strings"
 	"testing"
-
-	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
 // recorded is a published lesson with a recording of 600 seconds, whose transcript has a line at 0 and one at 100.
@@ -18,11 +16,11 @@ func (c classroom) recorded(t *testing.T) (lesson, recording int64) {
 
 func (c classroom) recording(t *testing.T, lesson int64, first, second string) int64 {
 	t.Helper()
-	code, body := c.w.Call(c.teacher, http.MethodPost, recordingsURL, map[string]any{"lesson": lesson, "url": "https://example.com/v.mp4", "duration": 600})
-	if code != http.StatusCreated {
-		t.Fatalf("add a recording: %d %v", code, body)
+	var id int64
+	if err := c.w.Pool.QueryRow(t.Context(), `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id) VALUES ('https://example.com/v.mp4', 600, now(), $1) RETURNING id`,
+		lesson).Scan(&id); err != nil {
+		t.Fatalf("add a recording: %v", err)
 	}
-	id := testkit.ID(body)
 	c.exec(t, `INSERT INTO lesson_transcript_lines (recording_id, starts_at_seconds, text) VALUES ($1, 0, $2), ($1, 100, $3)`, id, first, second)
 	return id
 }

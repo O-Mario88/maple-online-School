@@ -250,6 +250,27 @@ describe('the exam simulator on a practice paper from the API', () => {
     expect(mockKeep).toHaveBeenCalledWith({ id: 7, answers: { 1: 0 }, completed: false, current: 1, flagged: [], seconds_left: expect.any(Number), mode: 'practice' });
   });
 
+  it('keeps the question they moved to soon after they move, so closing the app outright loses nothing', async () => {
+    jest.useFakeTimers();
+    mockPlace.mockClear();
+    try {
+      await practise();
+      await fireEvent.press(screen.getByRole('button', { name: 'Next question' }));
+      await act(() => jest.advanceTimersByTime(3000));
+      // Nothing is answered yet, so there is no sitting to keep a place in.
+      expect(mockPlace).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByRole('button', { name: 'Previous question' }));
+      await fireEvent.press(screen.getByRole('radio', { name: /^A\. 7 cm/ }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Check Answer' }));
+      await act(() => jest.advanceTimersByTime(3000));
+      await fireEvent.press(screen.getByRole('button', { name: 'Next question' }));
+      await act(() => jest.advanceTimersByTime(3000));
+      expect(mockPlace).toHaveBeenLastCalledWith({ id: 7, current: 2, flagged: [], seconds_left: expect.any(Number) });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('says so when Maple has no practice papers yet', async () => {
     mockPapers = [];
     await draw();
@@ -432,6 +453,8 @@ describe('a timed mock', () => {
 describe('a past paper a teacher set, with a written question', () => {
   const WRITTEN = { ...mockPaper.questions[1], kind: 'written' as const, marks: 4, options: [], text: 'Find the selling price.' };
   const GUIDE = [{ says: 'Finds the cost', marks: 1 }, { says: 'Adds the profit', marks: 3 }];
+  // The page leaves the year out of a date in the year it is read.
+  const THE_DAY = `Sat 2 Jan${new Date().getFullYear() === 2027 ? '' : ' 2027'}`;
   const work = { id: 5, title: 'Profit paper', opens_at: '2027-01-02T06:00:00Z', closes_at: '2027-01-02T10:00:00Z', timed: true, open: true, sat: false };
   const setIt = (change: Partial<typeof work> = {}) => {
     mockSet = { sat: false, solutions_open_on: '2027-01-02', assignment: { ...work, ...change } };
@@ -457,7 +480,7 @@ describe('a past paper a teacher set, with a written question', () => {
   it('says when it opens, and can\'t be started before', async () => {
     setIt({ open: false });
     await draw();
-    expect(screen.getByText('Your teacher set this paper to be sat once. It opens at Sat 2 Jan 2027, 9:00 AM and closes at Sat 2 Jan 2027, 1:00 PM.')).toBeTruthy();
+    expect(screen.getByText(`Your teacher set this paper to be sat once. It opens at ${THE_DAY}, 9:00 AM and closes at ${THE_DAY}, 1:00 PM.`)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Start/ })).toBeNull();
   });
 
@@ -465,11 +488,11 @@ describe('a past paper a teacher set, with a written question', () => {
     setIt();
     const timed = await draw();
     expect(screen.getByText('2 questions in 90 minutes, like the exam.')).toBeTruthy();
-    expect(screen.getByText('Your teacher marks what you write, then sends your result. The solutions open at Sat 2 Jan 2027, 1:00 PM.')).toBeTruthy();
+    expect(screen.getByText(`Your teacher marks what you write, then sends your result. The solutions open at ${THE_DAY}, 1:00 PM.`)).toBeTruthy();
     await timed.unmount();
     setIt({ timed: false });
     await draw();
-    expect(screen.getByText('2 questions. Hand it in before Sat 2 Jan 2027, 1:00 PM.')).toBeTruthy();
+    expect(screen.getByText(`2 questions. Hand it in before ${THE_DAY}, 1:00 PM.`)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Start the paper' })).toBeTruthy();
   });
 
@@ -493,7 +516,7 @@ describe('a past paper a teacher set, with a written question', () => {
     await submit();
     expect(mockKeep).toHaveBeenCalledWith(expect.objectContaining({ answers: { 1: 2, 2: 'Cost = 48,000' }, completed: true, mode: 'mock' }));
     expect(await screen.findByText('You got 1 of the 1 multiple-choice questions right. Your teacher marks what you wrote, then sends your result.')).toBeTruthy();
-    expect(screen.getByText('Handed in. Your teacher marks this answer. The solution opens at Sat 2 Jan 2027, 1:00 PM.')).toBeTruthy();
+    expect(screen.getByText(`Handed in. Your teacher marks this answer. The solution opens at ${THE_DAY}, 1:00 PM.`)).toBeTruthy();
     expect(screen.getByLabelText('Your answer').props.editable).toBe(false);
   });
 

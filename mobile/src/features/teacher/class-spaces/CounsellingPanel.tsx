@@ -78,7 +78,7 @@ function GuideSheet({ visible, onClose }: { visible: boolean; onClose: () => voi
           </Text>
           {s.points.map((p) => (
             <View key={p} style={styles.point}>
-              <Text style={styles.bullet}>•</Text>
+              <Text aria-hidden style={styles.bullet}>•</Text>
               <Text style={styles.pointText}>{p}</Text>
             </View>
           ))}

@@ -26,6 +26,8 @@ const (
 
 const (
 	maxClientKey = 80
+	// MaxPages is how many pages of working one message carries, as many as a scan of an assignment.
+	MaxPages = 6
 	// NoticeKind is how the inbox files what happens in a squad's room.
 	NoticeKind = "study"
 	// RoomKind is how it files that there are new messages to read.
@@ -57,9 +59,12 @@ type Draft struct {
 	Source        *squadstudy.Point
 	// ClientKey is the app's own name for this message: sent again after a lost answer, it is still one message.
 	ClientKey string
-	File      *File
+	// Files are the pages of the writer's working, in order: MaxPages at most.
+	Files []File
 	// Session is the study session it belongs to. An answer to a session's message belongs to the same one.
 	Session *int64
+	// Quiet is a message its squad is told of in another way, such as the first ones of a new squad.
+	Quiet bool
 }
 
 // File is a photograph or PDF of the writer's working.
@@ -96,12 +101,14 @@ func (d *Draft) check() (held bool, err error) {
 		return false, invalid("Send a message, a question or a challenge.")
 	case d.Kind == Challenge && d.ReplyTo == nil:
 		return false, invalid("Say which message you think is wrong, and why.")
+	case len(d.Files) > MaxPages:
+		return false, invalid(fmt.Sprintf("Send up to %d pages at a time.", MaxPages))
 	case len(d.ClientKey) > maxClientKey:
 		return false, invalid("That message can't be sent. Try again.")
 	case d.Source != nil && d.Source.At != nil && *d.Source.At < 0:
 		return false, invalid("Give the page, the time or the question it is about.")
 	}
-	return held || d.File != nil, nil
+	return held || len(d.Files) > 0, nil
 }
 
 // Write keeps a message in a squad's own room. The caller has checked that its writer may write there.
@@ -150,10 +157,12 @@ func Write(ctx context.Context, tx pgx.Tx, d Draft) (Written, error) {
 		return Written{}, fmt.Errorf("store the squad message: %w", err)
 	}
 	switch {
-	case d.File != nil:
-		if _, err := tx.Exec(ctx, `INSERT INTO study_squad_message_files (message_id, name, content_type, bytes) VALUES ($1, $2, $3, $4)`,
-			out.ID, d.File.Name, d.File.ContentType, d.File.Data); err != nil {
-			return Written{}, fmt.Errorf("keep the working: %w", err)
+	case len(d.Files) > 0:
+		for i, f := range d.Files {
+			if _, err := tx.Exec(ctx, `INSERT INTO study_squad_message_files (message_id, page, name, content_type, bytes) VALUES ($1, $2, $3, $4, $5)`,
+				out.ID, i+1, f.Name, f.ContentType, f.Data); err != nil {
+				return Written{}, fmt.Errorf("keep the working: %w", err)
+			}
 		}
 		return out, hold(ctx, tx, d.Squad, out.ID, CaseFile, "A learner's working waits for you in a study squad")
 	case held:
@@ -163,7 +172,7 @@ func Write(ctx context.Context, tx pgx.Tx, d Draft) (Written, error) {
 		return Written{}, fmt.Errorf("count the squad message: %w", err)
 	}
 	// What a teacher writes about a study session has a notice of its own.
-	if d.Staff && d.Session != nil {
+	if d.Quiet || (d.Staff && d.Session != nil) {
 		return out, nil
 	}
 	return out, tellRoom(ctx, tx, d.Squad, d.Sender)

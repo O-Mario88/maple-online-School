@@ -118,7 +118,7 @@ export const REASONS: Readonly<Record<Exclude<Reason, ''>, { label: string; phon
 };
 /** The reasons something points to, the commonest first; those who left with no sign why have no row. */
 export const knownReasons = (r: RetentionRates['reasons']) =>
-  r.filter((x): x is typeof x & { key: Exclude<Reason, ''> } => x.key !== '').toSorted((a, b) => b.people - a.people);
+  r.filter((x): x is typeof x & { key: Exclude<Reason, ''> } => x.key !== '').sort((a, b) => b.people - a.people);
 
 const TERM_MONTHS = ['Jan–Mar', 'Apr–Jun', 'Jul–Sep', 'Oct–Dec'];
 export const termMonths = (term: number) => TERM_MONTHS[term - 1];

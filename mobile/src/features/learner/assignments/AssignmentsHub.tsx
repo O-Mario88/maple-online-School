@@ -113,7 +113,7 @@ export function AssignmentsHub({ rows, projects, subjects, art, notice, ready = 
         <Pressable onPress={() => router.push('/')} accessibilityRole="link">
           <Text style={styles.crumb}>Learning</Text>
         </Pressable>
-        <Text style={styles.crumb}>/</Text>
+        <Text aria-hidden style={styles.crumb}>/</Text>
         <Text style={styles.crumbHere}>Assignments</Text>
       </View>
       <View style={[styles.top, phone && styles.topPhone]}>
@@ -189,7 +189,8 @@ const styles = StyleSheet.create({
   controlsPhone: { gap: Space.xs },
   search: { width: 320, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: Space.xs, height: ControlHeight.standard, paddingHorizontal: Space.sm, borderRadius: Radii.controlLarge, borderWidth: 1, borderColor: Maple.borderStrong, backgroundColor: Maple.surface },
   searchPhone: { flex: 1, width: undefined },
-  searchInput: { flex: 1, minWidth: 0, ...TypeScale.bodySecondary, lineHeight: undefined, color: Maple.navy },
+  // As tall as its box: an iPhone otherwise sizes it to the line and cuts the bottom off g, p and y.
+  searchInput: { flex: 1, minWidth: 0, alignSelf: 'stretch', paddingVertical: 0, ...TypeScale.bodySecondary, lineHeight: undefined, color: Maple.navy },
   filter: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, height: ControlHeight.standard, paddingHorizontal: Space.md, borderRadius: Radii.controlLarge, borderWidth: 1, borderColor: Maple.borderStrong, backgroundColor: Maple.surface },
   filterOn: { borderColor: Maple.blue, backgroundColor: Maple.blueSoft },
   filterText: { ...TypeScale.button, color: Maple.navy },

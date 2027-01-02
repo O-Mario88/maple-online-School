@@ -1,5 +1,5 @@
 /** Beside the tabbed card: the year's terms with the fullest streams, and the scale and rubric in use for the level shown. */
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
@@ -17,9 +17,11 @@ interface CalendarProps {
   /** The year whose learners are still to move up. */
   moving?: YearMove | null;
   onMoveUp?: () => void;
+  /** Promotion's other buttons, for the person whose step each is. */
+  children?: ReactNode;
 }
 
-export function CalendarCard({ s, today, onCloseTerm, moving, onMoveUp }: CalendarProps) {
+export function CalendarCard({ s, today, onCloseTerm, moving, onMoveUp, children }: CalendarProps) {
   const c = useMemo(() => calendarPanel(s, today), [s, today]);
   const seats = useMemo(() => capacityBars(s), [s]);
   const running = s.terms.find((t) => t.status === 'active');
@@ -56,6 +58,7 @@ export function CalendarCard({ s, today, onCloseTerm, moving, onMoveUp }: Calend
       ))}
       {seats.length === 0 ? <Text style={st.small}>Set a stream’s seats to see how full it is.</Text> : null}
       {moving && onMoveUp && undecided(moving) > 0 ? <PageButton label={`Move learners up to ${moving.next_year}`} icon="arrowUp" look="quiet" block onPress={onMoveUp} /> : null}
+      {children}
       {running && onCloseTerm ? <PageButton label={`Close ${shortTerm(running.name, shownYear(s)?.name ?? '')}`} icon="lock" look="quiet" block onPress={onCloseTerm} /> : null}
     </Panel>
   );

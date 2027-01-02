@@ -1,7 +1,8 @@
 import { type Picture } from '@/components/picture';
 import { lazy, Suspense } from 'react';
-import { ActivityIndicator, Modal, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { Modal } from '@/components/ui/Modal';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 

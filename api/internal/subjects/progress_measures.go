@@ -18,9 +18,12 @@ const (
 	levelFurtherPractice = "further_practice"
 	// reasonPracticeGap recommends an outcome whose best checked exercise reads Gap.
 	reasonPracticeGap = "practice_gap"
-	readingSecure     = "secure"
-	readingGap        = "gap"
-	readingCheck      = "check"
+	// reasonPracticeDeveloping is practice that is half way there: more of it, before anything new.
+	reasonPracticeDeveloping = "practice_developing"
+	readingSecure            = "secure"
+	readingDeveloping        = "developing"
+	readingGap               = "gap"
+	readingCheck             = "check"
 	// The most of each list the overview shows.
 	maxFeedback        = 6
 	maxRecommendations = 6
@@ -28,6 +31,8 @@ const (
 	reasonMarkedBelow = "marked_below"
 	// reasonGoFurther offers harder work on a topic where everything assessed is at Demonstrating.
 	reasonGoFurther = "go_further"
+	// reasonMoveOn is the next topic not started, where a subject's work so far is shown well and nothing else is left.
+	reasonMoveOn = "move_on"
 	// markStandard is the percentage an assignment's mark must reach to count towards mastery, as the analytics hold it.
 	markStandard = 80
 	hardest      = "advanced"
@@ -245,12 +250,13 @@ type view struct {
 	teams      map[int64]dbgen.ProgressTeamsRow
 	evidence   map[int64][]dbgen.ProgressEvidenceRow // by outcome, newest first
 	marked     map[int64]float64                     // by topic
+	begun      map[int64]bool                        // the topics with work handed in or tried
 	// transferred are the outcomes shown again on unfamiliar work.
 	transferred map[int64]bool
 }
 
 func viewOf(in progressInput, s subjectInput, evidence map[int64][]dbgen.ProgressEvidenceRow) view {
-	v := view{s: s, teams: in.teams, evidence: evidence, marked: in.marked, transferred: in.transferred, bests: bestsByExercise(in.byOutcome)}
+	v := view{s: s, teams: in.teams, evidence: evidence, marked: in.marked, begun: in.begun, transferred: in.transferred, bests: bestsByExercise(in.byOutcome)}
 	p, ok := s.pair()
 	if !ok {
 		return v

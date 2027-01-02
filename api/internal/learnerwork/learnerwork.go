@@ -57,6 +57,8 @@ type Work struct {
 	// PaperID is the past paper the work is, sat in the exam simulator, and OpensAt when it opens; null for other work.
 	PaperID *int64     `json:"paper_id"`
 	OpensAt *time.Time `json:"opens_at"`
+	// Closed is work past its time that takes nothing late, so the learner can't hand it in any more.
+	Closed bool `json:"closed"`
 	// School is whether a school set it; the list shows a learner their school work or their own study.
 	School bool `json:"-"`
 }
@@ -136,7 +138,9 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 		       COALESCE(d.saved_at, (SELECT x.created_at FROM practice_attempts x WHERE x.assessment_id = a.id AND x.user_id = $1 AND NOT x.completed AND NOT x.set_aside)), sub.status, sub.submitted_at, g.score::float8, g.graded_at,
 		       COALESCE(steps.done, 0)::int, COALESCE(steps.total, 0)::int, a.practice_paper_id, a.opens_at,
 		       EXISTS (SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
-		                WHERE t.assessment_id = a.id AND COALESCE(t.class_id, s.class_id) IS NOT NULL)
+		                WHERE t.assessment_id = a.id AND COALESCE(t.class_id, s.class_id) IS NOT NULL),
+		       COALESCE((a.practice_paper_id IS NOT NULL OR a.builder_config ->> 'allow_late' = 'false') AND COALESCE(back.hand_in_by, a.due_at) < now(), false)
+		         OR COALESCE(a.time_limit_minutes IS NOT NULL AND back.id IS NULL AND sit.ends_at < now(), false)
 		FROM assessments_assessment a
 		LEFT JOIN curriculum_topic tp ON tp.id = a.topic_id
 		LEFT JOIN LATERAL (
@@ -150,6 +154,7 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 			WHERE t.assessment_id = a.id
 			ORDER BY EXISTS (SELECT 1 FROM classes_classenrollment e WHERE e.enrolled_class_id = c.id AND e.status = 'active' AND e.student_id = $1) DESC, t.id
 			LIMIT 1) cls ON true
+		LEFT JOIN work_sittings sit ON sit.assessment_id = a.id AND sit.student_id = $1
 		LEFT JOIN learner_work_drafts d ON d.assessment_id = a.id AND d.student_id = $1
 		LEFT JOIN LATERAL (SELECT id, status, submitted_at FROM assessments_submission
 		                   WHERE assessment_id = a.id AND student_id = $1 ORDER BY id DESC LIMIT 1) sub ON true
@@ -170,8 +175,9 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 		var status *string
 		err := row.Scan(&wk.ID, &wk.Title, &wk.Kind, &wk.Level, &wk.Subject, &wk.Topic, &wk.DueAt, &wk.MaxScore,
 			&wk.DraftSavedAt, &status, &wk.SubmittedAt, &wk.Score, &wk.MarkedAt,
-			&wk.StepsDone, &wk.StepsTotal, &wk.PaperID, &wk.OpensAt, &wk.School)
+			&wk.StepsDone, &wk.StepsTotal, &wk.PaperID, &wk.OpensAt, &wk.School, &wk.Closed)
 		wk.State = stateOf(status, wk.Score, wk.DraftSavedAt)
+		wk.Closed = wk.Closed && stateRank[wk.State] == stateRank["due"]
 		return wk, err
 	})
 	if err != nil {
@@ -183,14 +189,17 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 // A draft is still open, so it is listed among the work that is due.
 var stateRank = map[string]int{"due": 0, "draft": 0, "submitted": 1, "graded": 2}
 
-// inListOrder puts the work still open first, soonest due at the top and work with no due date after it, then
-// handed-in and marked work with the latest first. Work that ties keeps the order it came in.
+// inListOrder puts the work still open first, soonest due at the top and work with no due date after it, then work that
+// closed before it was handed in, then handed-in and marked work with the latest first. Work that ties keeps the order it came in.
 func inListOrder(work []Work) []Work {
 	out := append(make([]Work, 0, len(work)), work...)
 	sort.SliceStable(out, func(i, j int) bool {
 		a, b := out[i], out[j]
 		if stateRank[a.State] != stateRank[b.State] {
 			return stateRank[a.State] < stateRank[b.State]
+		}
+		if a.Closed != b.Closed {
+			return b.Closed
 		}
 		switch a.State {
 		case "submitted":

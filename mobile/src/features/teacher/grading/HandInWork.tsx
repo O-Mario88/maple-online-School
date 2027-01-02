@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Type } from '@/components/ui';
 import { Maple, Radii, Space } from '@/constants/maple';
-import { openPath } from '@/features/learner/exams/apply/documentFiles';
+import { openWorkFile } from '@/features/files/open-file';
 import { learnerAssetSource } from '@/features/learner/records-api';
 import { SolutionEditor } from '@/features/learner/work/editor/SolutionEditor';
 import { CodeText } from '@/features/learner/work/panes/CodePane';
@@ -19,8 +19,12 @@ import type { HandIn } from './grading-data';
 const FILE_ICONS: Readonly<Record<HandIn['files'][number]['kind'], IconName>> = { text: 'doc', image: 'image', audio: 'mic', other: 'paperclip' };
 const nothing = () => undefined;
 
-export function HandInWork({ work, name }: { work: HandIn; name: string }) {
-  const open = (path: string, file: string) => openPath(path, file).catch(() => toast(`Could not open ${file}. Please try again.`));
+/** `name` is the learner's, or "you" on their own page; `title` is the assignment's. */
+export function HandInWork({ work, name, title }: { work: HandIn; name: string; title: string }) {
+  const own = name === 'you';
+  const about = own ? title : `${name} · ${title}`;
+  const voice = own ? 'You explain your work' : `${name.split(' ')[0]} explains the work`;
+  const open = (file: HandIn['files'][number]) => openWorkFile(file, { among: work.files, about, voice }).catch(() => toast(`Could not open ${file.name}. Please try again.`));
   return (
     <View style={styles.all}>
       {work.solution || work.finalAnswer ? (
@@ -44,7 +48,7 @@ export function HandInWork({ work, name }: { work: HandIn; name: string }) {
                 <Type role="bodySecondary">{f.name}</Type>
                 <Type role="meta">{sizeText(f.sizeBytes)}</Type>
               </View>
-              <WorkButton label="Open" icon="eye" look="small" onPress={() => void open(f.path, f.name)} says={`Open ${f.name}`} />
+              <WorkButton label="Open" icon="eye" look="small" onPress={() => void open(f)} says={`Open ${f.name}`} />
             </View>
           ))}
         </View>

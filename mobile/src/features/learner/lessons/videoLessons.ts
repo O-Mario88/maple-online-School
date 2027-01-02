@@ -1,6 +1,6 @@
 /**
  * Rules behind the Video Lessons page: what each lesson's status is, the tabs, filters and
- * sorting, progress in a subject, what to continue watching, and a topic's learning path.
+ * sorting, progress in a subject, and what to continue watching.
  */
 import type { Picture } from '@/components/picture';
 import type { Engagement } from '@/lib/engagement';
@@ -72,7 +72,7 @@ export function lessonSorts(lessons: readonly VideoLessonItem[]): LessonSort[] {
   return rated ? ['order', 'latest', 'popular', 'rating'] : ['order', 'latest'];
 }
 
-export const lessonStatus = (l: VideoLessonItem): LessonStatus => (l.watched >= l.seconds ? 'done' : l.watched > 0 ? 'progress' : 'new');
+export const lessonStatus = (l: Pick<VideoLessonItem, 'seconds' | 'watched'>): LessonStatus => (l.watched >= l.seconds ? 'done' : l.watched > 0 ? 'progress' : 'new');
 
 export interface LessonFilter {
   tab: LessonTab;
@@ -80,6 +80,8 @@ export interface LessonFilter {
   level?: string;
   topic?: string;
   sort: LessonSort;
+  /** Words in its title, topic or teacher's name. */
+  words?: string;
   /** The lesson ids the learner downloaded or saved to watch later. */
   saved: { downloaded: readonly string[]; later: readonly string[] };
 }
@@ -88,30 +90,31 @@ const SORTS: Readonly<Record<LessonSort, (a: VideoLessonItem, b: VideoLessonItem
   latest: (a, b) => b.added.localeCompare(a.added),
   popular: (a, b) => (b.views ?? 0) - (a.views ?? 0),
   rating: (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.views ?? 0) - (a.views ?? 0),
-  // Each level's lessons together, so two classes of a subject at different levels don't interleave.
-  order: (a, b) => a.level.localeCompare(b.level) || a.n - b.n,
+  // Each subject's and level's lessons together, so two classes' lessons don't interleave.
+  order: (a, b) => a.subject.localeCompare(b.subject) || a.level.localeCompare(b.level) || a.n - b.n,
 };
 
 export function filterLessons(list: readonly VideoLessonItem[], f: LessonFilter): readonly VideoLessonItem[] {
   const onTab = (l: VideoLessonItem) =>
     f.tab === 'mine' ? l.mine : f.tab === 'downloaded' ? f.saved.downloaded.includes(l.id) : f.tab === 'later' ? f.saved.later.includes(l.id) : f.tab === 'completed' ? lessonStatus(l) === 'done' : true;
-  return list.filter((l) => onTab(l) && (!f.subject || l.subject === f.subject) && (!f.level || l.level === f.level) && (!f.topic || l.topic === f.topic)).sort(SORTS[f.sort]);
+  const words = f.words?.trim().toLowerCase();
+  const said = (l: VideoLessonItem) => !words || [l.title, l.topic, l.uploader ?? ''].some((t) => t.toLowerCase().includes(words));
+  return list.filter((l) => onTab(l) && said(l) && (!f.subject || l.subject === f.subject) && (!f.level || l.level === f.level) && (!f.topic || l.topic === f.topic)).sort(SORTS[f.sort]);
 }
 
+/** How far the learner is in a subject's lessons; "" for every subject's. */
 export function subjectProgress(list: readonly VideoLessonItem[], subject: string): { completed: number; inProgress: number; notStarted: number; pct: number } {
-  const mine = list.filter((l) => l.subject === subject);
+  const mine = list.filter((l) => !subject || l.subject === subject);
   const count = (s: LessonStatus) => mine.filter((l) => lessonStatus(l) === s).length;
   const total = mine.reduce((n, l) => n + l.seconds, 0);
   const watched = mine.reduce((n, l) => n + Math.min(l.watched, l.seconds), 0);
   return { completed: count('done'), inProgress: count('progress'), notStarted: count('new'), pct: total ? Math.round((watched / total) * 100) : 0 };
 }
 
-/** The lesson in progress in a subject that was watched most recently. */
+/** The lesson in progress in a subject ("" for any) that was watched most recently. */
 export function continueWatching(list: readonly VideoLessonItem[], subject: string): VideoLessonItem | undefined {
-  return list.filter((l) => l.subject === subject && lessonStatus(l) === 'progress').sort((a, b) => (b.lastWatched ?? '').localeCompare(a.lastWatched ?? ''))[0];
+  return list.filter((l) => (!subject || l.subject === subject) && lessonStatus(l) === 'progress').sort((a, b) => (b.lastWatched ?? '').localeCompare(a.lastWatched ?? ''))[0];
 }
-
-export const learningPath = (list: readonly VideoLessonItem[], subject: string, topic: string) => list.filter((l) => l.subject === subject && l.topic === topic).sort(SORTS.order);
 
 export const topicsOf = (list: readonly VideoLessonItem[], subject: string) => [...new Set(list.filter((l) => l.subject === subject).map((l) => l.topic))];
 

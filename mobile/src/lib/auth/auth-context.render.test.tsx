@@ -13,6 +13,8 @@ jest.mock('@/lib/api/client', () => ({
   session: {
     restore: jest.fn(async () => true),
     ranOut: jest.fn(() => false),
+    unreached: jest.fn(() => false),
+    hasSession: jest.fn(() => false),
     signIn: jest.fn(async () => undefined),
     adopt: jest.fn(async () => undefined),
     signOut: jest.fn(async () => undefined),
@@ -42,7 +44,12 @@ function Probe() {
     latest.signOut = auth.signOut;
     latest.signInWithTokens = auth.signInWithTokens;
   });
-  return <Text>{auth.status}</Text>;
+  return (
+    <>
+      <Text>{auth.status}</Text>
+      {auth.unreached ? <Text onPress={auth.unreached.tryAgain}>Maple was not reached</Text> : null}
+    </>
+  );
 }
 
 async function signedIn() {
@@ -92,6 +99,77 @@ test('a quick sign-in takes over the tokens it was handed and signs the visitor 
   await act(async () => latest.signInWithTokens({ access: 'a', refresh: 'r' }));
   expect(session.adopt).toHaveBeenCalledWith({ access: 'a', refresh: 'r' });
   expect(screen.getByText('signedIn')).toBeTruthy();
+});
+
+describe('opening Maple when it cannot be reached', () => {
+  const { session } = jest.requireMock('@/lib/api/client') as { session: { restore: jest.Mock; unreached: jest.Mock; hasSession: jest.Mock } };
+  const open = async () => {
+    session.restore.mockResolvedValueOnce(false);
+    session.unreached.mockReturnValue(true);
+    await render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AuthProvider>
+          <Probe />
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+    await act(async () => jest.advanceTimersByTimeAsync(0));
+    session.restore.mockClear();
+  };
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    session.restore.mockReset().mockResolvedValue(true);
+    session.unreached.mockReset().mockReturnValue(false);
+    session.hasSession.mockReset().mockReturnValue(false);
+  });
+
+  it('says so, and does not take the person for signed out', async () => {
+    await open();
+    expect(screen.getByText('restoring')).toBeTruthy();
+    expect(screen.getByText('Maple was not reached')).toBeTruthy();
+  });
+
+  it('tries again by itself, and opens when Maple answers', async () => {
+    await open();
+    session.restore.mockResolvedValueOnce(false);
+    await act(async () => jest.advanceTimersByTimeAsync(3_000));
+    expect(session.restore).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('restoring')).toBeTruthy();
+
+    session.restore.mockResolvedValueOnce(true);
+    await act(async () => jest.advanceTimersByTimeAsync(6_000));
+    expect(screen.getByText('signedIn')).toBeTruthy();
+    expect(screen.queryByText('Maple was not reached')).toBeNull();
+
+    session.restore.mockClear();
+    await act(async () => jest.advanceTimersByTimeAsync(120_000));
+    expect(session.restore).not.toHaveBeenCalled();
+  });
+
+  it('tries at once when asked to', async () => {
+    await open();
+    session.restore.mockResolvedValueOnce(true);
+    await act(async () => screen.getByText('Maple was not reached').props.onPress());
+    expect(screen.getByText('signedIn')).toBeTruthy();
+  });
+
+  it('goes to sign-in once the saved sign-in is refused', async () => {
+    await open();
+    session.restore.mockResolvedValueOnce(false);
+    session.unreached.mockReturnValue(false);
+    await act(async () => jest.advanceTimersByTimeAsync(3_000));
+    expect(screen.getByText('signedOut')).toBeTruthy();
+  });
+
+  it('stops trying once the person has signed in again themselves', async () => {
+    await open();
+    await act(async () => latest.signInWithTokens({ access: 'a', refresh: 'r' }));
+    session.hasSession.mockReturnValue(true);
+    await act(async () => jest.advanceTimersByTimeAsync(60_000));
+    expect(session.restore).not.toHaveBeenCalled();
+    expect(screen.getByText('signedIn')).toBeTruthy();
+  });
 });
 
 describe('signing in again where the sign-in ran out (audit A20)', () => {

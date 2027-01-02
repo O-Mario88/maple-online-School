@@ -53,29 +53,32 @@ type ExerciseRow struct {
 // Exercise is an exercise with its answer key, for the people who write it. Tried says a learner has tried it, so
 // it can no longer be rewritten.
 type Exercise struct {
-	ID           int64              `json:"id"`
-	Title        string             `json:"title"`
-	Instructions string             `json:"instructions"`
-	ClassLevelID int64              `json:"class_level_id"`
-	ClassName    string             `json:"class_name"`
-	SubjectID    int64              `json:"subject_id"`
-	SubjectName  string             `json:"subject_name"`
-	TopicID      int64              `json:"topic_id"`
-	TopicName    string             `json:"topic_name"`
-	OutcomeID    *int64             `json:"outcome_id"`
-	Outcome      string             `json:"outcome"`
-	Difficulty   string             `json:"difficulty"`
-	Origin       string             `json:"origin"`
-	SchoolID     *int64             `json:"school_id"`
-	SchoolName   string             `json:"school_name"`
-	Status       string             `json:"status"`
-	AuthorName   string             `json:"author_name"`
-	Tried        bool               `json:"tried"`
-	UpdatedAt    time.Time          `json:"updated_at"`
-	PublishedAt  *time.Time         `json:"published_at"`
-	LessonID     *int64             `json:"lesson_id"`
-	LessonTitle  string             `json:"lesson_title"`
-	Questions    []ExerciseQuestion `json:"questions"`
+	ID           int64      `json:"id"`
+	Title        string     `json:"title"`
+	Instructions string     `json:"instructions"`
+	ClassLevelID int64      `json:"class_level_id"`
+	ClassName    string     `json:"class_name"`
+	SubjectID    int64      `json:"subject_id"`
+	SubjectName  string     `json:"subject_name"`
+	TopicID      int64      `json:"topic_id"`
+	TopicName    string     `json:"topic_name"`
+	OutcomeID    *int64     `json:"outcome_id"`
+	Outcome      string     `json:"outcome"`
+	Difficulty   string     `json:"difficulty"`
+	Origin       string     `json:"origin"`
+	SchoolID     *int64     `json:"school_id"`
+	SchoolName   string     `json:"school_name"`
+	Status       string     `json:"status"`
+	AuthorName   string     `json:"author_name"`
+	Tried        bool       `json:"tried"`
+	UpdatedAt    time.Time  `json:"updated_at"`
+	PublishedAt  *time.Time `json:"published_at"`
+	LessonID     *int64     `json:"lesson_id"`
+	LessonTitle  string     `json:"lesson_title"`
+	// CheckedAt is when CheckedBy confirmed what each question practises; null until somebody has.
+	CheckedBy string             `json:"outcomes_checked_by"`
+	CheckedAt *time.Time         `json:"outcomes_checked_at"`
+	Questions []ExerciseQuestion `json:"questions"`
 }
 
 // LearnerQuestion is a question as the learner sees it. The answer key, the model answer and the explanation are

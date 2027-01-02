@@ -150,6 +150,25 @@ func TestASchoolAsksAParentWhoPaysFromTheirPhone(t *testing.T) {
 	}
 }
 
+// A sponsor or a relative may pay from their own phone, for more than one learner (Edwin, 2 January 2027).
+func TestOneNumberMayPayForSeveralLearners(t *testing.T) {
+	a := newAsking(t, "UG", "mtn_momo", "airtel_money")
+	for _, l := range []int64{a.amina, a.joy} {
+		if code, body := a.phone(a.head, l, "0701 553 904"); code != http.StatusOK {
+			t.Fatalf("keep the sponsor's number = %d %v", code, body)
+		}
+	}
+	if code, body := a.send(a.head, "Monthly", a.amina, a.joy); code != http.StatusAccepted {
+		t.Fatalf("ask the sponsor for both = %d %v", code, body)
+	}
+	ref, amount := orderRef(t, a.w, a.joy)
+	if err := a.h.Confirm(t.Context(), "sandbox", ref, true, amount, "UGX", ""); err != nil {
+		t.Fatal(err)
+	}
+	a.wants(a.joy, "paid", "")
+	a.wants(a.amina, "waiting", "")
+}
+
 func TestAParentWhoDoesNotPayMayBeAskedAgain(t *testing.T) {
 	a := newAsking(t, "UG", "mtn_momo", "airtel_money")
 	a.phone(a.head, a.amina, "0701 553 904")

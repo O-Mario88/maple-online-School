@@ -60,4 +60,12 @@ describe('marking an activity', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Submissions for Starting a School Business' }));
     expect(mockPush).toHaveBeenCalledWith('/teach/grading/activity/18');
   });
+
+  it('opens how the class did on any published activity, by level alone too', async () => {
+    mockMine = [activity({}), activity({ id: 19, title: 'A draft', status: 'draft' }), activity({ id: 20, title: 'By level', total_marks: null })];
+    await render(<ActivityMarking />);
+    expect(screen.getAllByRole('button', { name: /^Class results for/ })).toHaveLength(2);
+    await fireEvent.press(screen.getByRole('button', { name: 'Class results for By level' }));
+    expect(mockPush).toHaveBeenCalledWith('/teach/assignments?tab=activities&results=activity-20&from=marking');
+  });
 });

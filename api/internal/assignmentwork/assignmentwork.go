@@ -45,6 +45,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathAssignments+"{ref}/work/", h.getWork)
 		r.Put(pathAssignments+"{ref}/work/", h.saveWork)
+		r.Post(pathAssignments+"{ref}/start/", h.start)
 		r.Post(pathAssignments+"{ref}/submit/", h.submit)
 		r.Put(pathAssignments+"{ref}/reflection/", h.reflect)
 		r.Post(pathAssignments+"{ref}/uploads/", h.upload)
@@ -81,6 +82,7 @@ var (
 	errNoAttempts = refusal{status: http.StatusConflict, code: "no_attempts", detail: "You have used all your attempts for this assignment."}
 	errWithdrawn  = refusal{status: http.StatusConflict, code: "withdrawn", detail: "Your teacher withdrew this work, so there is nothing to hand in."}
 	errUnchanged  = refusal{status: http.StatusConflict, code: "unchanged", detail: "This is the work your teacher returned. Make the changes they asked for, then hand it in."}
+	errReviewing  = refusal{status: http.StatusConflict, code: "reviewing", detail: "You have read a classmate's work, so yours can't be handed in again unless your teacher returns it."}
 	errPaper      = refusal{status: http.StatusConflict, code: "paper", detail: "This is a past paper. Open it to sit it and hand it in."}
 	errClosed     = refusal{status: http.StatusConflict, code: "closed", detail: "The time for handing in this assignment has passed."}
 )

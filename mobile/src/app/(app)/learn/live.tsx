@@ -10,12 +10,13 @@ import { ErrorText, Tap, useContentWidth, useShell, usePageTitle } from '@/compo
 import { BootcampRow, Head, LiveClassCard, LiveClassRow, TutorCard, WeekRow } from '@/features/learner/live/HubCards';
 import { BookingSheet, EnrolSheet } from '@/features/learner/live/PaySheets';
 import { BODY, CalendarHeader, DayStrip, dayTitle, INK, MonthGrid, ScheduleRow } from '@/features/learner/live/HubSchedule';
-import { type Hub, type HubOps, type HubState, hubTabFrom, TABS, useLiveHub } from '@/features/learner/live/useLiveHub';
+import { type Hub, type HubOps, type HubState, hubTabFrom, hubTabsFor, TABS, useLiveHub } from '@/features/learner/live/useLiveHub';
 import { useCanOpen } from '@/lib/access/use-role';
 import { useMe } from '@/lib/auth/auth-context';
 import { useLiveClassesHub } from '@/lib/classes-hub/live';
 import { RefScale } from '@/features/public/home/RefScale';
 import { mockData } from '@/lib/mock';
+import { useOptionalPortal } from '@/lib/portal-context';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -48,6 +49,7 @@ function Schedule({ hub, s, phone = false }: { hub: Hub; s: HubState; phone?: bo
 }
 
 function Hero({ hub, s }: { hub: Hub; s: HubState }) {
+  const portal = useOptionalPortal();
   const titleType = usePageTitle();
   return (
     <View style={styles.hero}>
@@ -58,7 +60,7 @@ function Hero({ hub, s }: { hub: Hub; s: HubState }) {
       </Text>
       <Text style={styles.sub}>{hub.sub}</Text>
       <View style={styles.tabs} accessibilityRole="tablist">
-        {TABS.map((t) => {
+        {hubTabsFor(portal).map((t) => {
           const on = s.tab === t.key;
           return (
             <Tap key={t.key} style={[styles.tab, on && styles.tabOn]} onPress={() => s.setTab(t.key)} role="tab" selected={on}>
@@ -220,6 +222,10 @@ function Phone({ hub, s, avatar }: { hub: Hub; s: HubState; avatar?: number }) {
 /** Inventory 24: the learner's live schedule and booking hub: calendar, bootcamps and 15-minute homework rescue. */
 export default function LiveScreen() {
   const mock = useMemo(() => mockData(), []);
+  const portal = useOptionalPortal();
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
+  // An old link to a learner's recordings opens them where they are now.
+  if (tab === 'recordings' && portal === 'learner') return <Redirect href="/learn/lessons?tab=recordings" />;
   // Real builds: learners and parents get the designed hub on the API; a teacher is taken to Classes, their own approved page (Edwin, 31 Dec 2026).
   // Design builds keep the reference's sample hub.
   if (!mock) return <RealLive />;

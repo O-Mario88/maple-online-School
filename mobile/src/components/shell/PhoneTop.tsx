@@ -10,7 +10,9 @@ import { Maple, Radii } from '@/constants/maple';
 import { useMe } from '@/lib/auth/auth-context';
 import { HIDDEN } from '@/lib/hidden';
 import { useUnreadCount } from '@/lib/inbox/queries';
+import { PAGE_GUTTER_PHONE } from '@/lib/layout';
 import { useUnreadMessages } from '@/lib/messages/unread';
+import { usePhoneApp } from '@/lib/phone-app';
 import { usePortal } from '@/lib/portal-context';
 import { useSwitcher } from '@/lib/switcher-context';
 
@@ -39,9 +41,10 @@ function IconButton({ icon, label, count = 0, small, onPress }: { icon: BarIcon;
     <Pressable style={[styles.iconButton, small && styles.iconButtonSmall]} accessibilityRole="button" accessibilityLabel={name} hitSlop={4} onPress={onPress}>
       <Icon name={icon} size={small ? 18 : 20} color={INK} />
       {count > 0 ? (
-        // The count is in the button's name; the badge only draws it.
+        // The count is in the button's name; the badge only draws it, at one size (Android enlarges a capped text's
+        // line all the same, which pushed the number out of its circle).
         <View style={styles.badge} {...HIDDEN}>
-          <Text style={styles.badgeText}>{shown}</Text>
+          <Text style={styles.badgeText} allowFontScaling={false}>{shown}</Text>
         </View>
       ) : null}
     </Pressable>
@@ -51,7 +54,9 @@ function IconButton({ icon, label, count = 0, small, onPress }: { icon: BarIcon;
 /**
  * The one top bar of every signed-in phone page, for every role (Dec 2026 reference): the menu, the logo,
  * search, messages and notifications with their unread counts, the language, and the profile that opens
- * the account and mode menu. The bottom tab bar stays; the menu opens the full menu drawer.
+ * the account and mode menu. The bottom tab bar stays; the menu opens the full menu drawer. In the iPhone and Android
+ * phone apps there is no menu button (Edwin, 1 Jan 2027): the bottom bar and its More page are the whole menu, and the
+ * logo starts where the page's content does.
  */
 export function SignedInPhoneTop() {
   const { width } = useWindowDimensions();
@@ -62,13 +67,14 @@ export function SignedInPhoneTop() {
   const messages = useUnreadMessages();
   const notifications = useUnreadCount().data ?? 0;
   const [menu, setMenu] = useState(false);
+  const phoneApp = usePhoneApp();
   const small = width < ROOMY_PHONE;
   const search: Href = portal === 'learner' ? '/learn/explore' : '/explore';
   const who = me.data?.full_name ?? 'Your account';
   const profile = switcher ? `${who}, ${switcher.label}. Account and mode` : `${who}. Account and mode`;
   return (
-    <View style={[styles.bar, small && styles.barSmall, { paddingTop: insets.top, height: BAR_HEIGHT + insets.top }]} role="banner">
-      <IconButton icon="menu" label="Menu" small={small} onPress={() => setMenu(true)} />
+    <View testID="phone-top" style={[styles.bar, small && styles.barSmall, phoneApp && styles.barApp, { paddingTop: insets.top, height: BAR_HEIGHT + insets.top }]} role="banner">
+      {phoneApp ? null : <IconButton icon="menu" label="Menu" small={small} onPress={() => setMenu(true)} />}
       <Pressable style={styles.brand} accessibilityRole="link" onPress={() => router.push('/')}>
         <MapleLogo markStyle={small ? styles.leafSmall : styles.leaf} markOnly={width < NAME_MIN} />
       </Pressable>
@@ -88,7 +94,7 @@ export function SignedInPhoneTop() {
           <Icon name="chevronDown" size={14} color={INK} />
         </Pressable>
       </View>
-      <NavDrawer open={menu} onClose={() => setMenu(false)} />
+      {phoneApp ? null : <NavDrawer open={menu} onClose={() => setMenu(false)} />}
     </View>
   );
 }
@@ -104,6 +110,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Maple.blueSelected,
   },
   barSmall: { gap: 6, paddingHorizontal: 8 },
+  barApp: { paddingLeft: PAGE_GUTTER_PHONE },
   brand: { flexDirection: 'row', alignItems: 'center' },
   leaf: { width: 32, height: 32 },
   leafSmall: { width: 28, height: 28 },

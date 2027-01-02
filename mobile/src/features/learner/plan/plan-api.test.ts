@@ -147,7 +147,7 @@ const study = (over: Partial<Study> = {}): Study => ({
   conflicts: [],
   ranking: 'python-rules',
   rule_version: 'study-rank-pilot-2026-12',
-  weekly_minutes: 150,
+  weekly_minutes: 150, not_assessed: [],
   ...over,
 });
 
@@ -155,15 +155,26 @@ describe('teachers’ study tasks in the plan', () => {
   it('says what to do instead when the resource no longer opens, and sends the learner nowhere that fails', () => {
     const gone = item('rec-5', { fallback: 'Use pages 40–42 of your class textbook.', resource: { kind: 'library_item', title: 'Algebra in Context', pages: '18-19', available: false } });
     const p = withStudy(planFromApi(api(), ctx), study({ next_action: gone, alternatives: [], week: [gone] }));
-    expect(p.tips[0].sub).toBe('This isn’t open to you now. Instead: Use pages 40–42 of your class textbook. About 15 min, due 2026-12-23.');
+    expect(p.tips[0].sub).toMatch(/^This isn’t open to you now\. Instead: Use pages 40–42 of your class textbook\. About 15 min, due 23 Dec( 2026)?\.$/);
     expect(p.tips[0].href).toBe('/learn/plan');
     const untold = withStudy(planFromApi(api(), ctx), study({ next_action: { ...gone, fallback: '' } }));
     expect(untold.tips[0].sub).toContain('This isn’t open to you now. Ask Ms Achieng what to use instead.');
   });
 
+  it('says who a step is from, or that it comes back to see whether it has stayed', () => {
+    const maple = (id: string, purpose: string) => item(id, { source: 'maple', required: false, purpose });
+    const p = withStudy(planFromApi(api(), ctx), study({ alternatives: [], week: [maple('again-topic-3', 'retention'), maple('need-topic-4', 'challenge'), maple('need-topic-5', 'support')] }));
+    expect(p.tips.map((t) => t.tag)).toEqual(['From your teacher', 'Still know it?', 'Ready for more', undefined]);
+  });
+
   it('treats a recording or a class lesson as a lesson to watch', () => {
     const watch = item('rec-5', { resource: { kind: 'recording', title: 'Profit and loss', link: '/learn/lesson?id=9&t=540' } });
     expect(withStudy(planFromApi(api(), ctx), study({ next_action: watch })).tips[0]).toMatchObject({ action: 'lesson', href: '/learn/lesson?id=9&t=540' });
+  });
+
+  it('opens a topic as a topic, and does not call it practice', () => {
+    const topic = item('need-topic-70', { source: 'maple', required: false, purpose: 'challenge', resource: { kind: 'topic', title: 'Start Number Bases', link: '/learn/subjects/subject-2?tab=topics&topic=70' } });
+    expect(withStudy(planFromApi(api(), ctx), study({ next_action: topic })).tips[0]).toMatchObject({ action: 'topic', title: 'Start Number Bases' });
   });
 
   it('lists the ranked steps in What to Do Next, once each, and nothing else', () => {
@@ -175,7 +186,7 @@ describe('teachers’ study tasks in the plan', () => {
       action: 'practice',
       href: '/learn/library/abc?page=18',
     });
-    expect(p.tips[0].sub).toContain('About 15 min, due 2026-12-23');
+    expect(p.tips[0].sub).toMatch(/About 15 min, due 23 Dec/);
     expect(p.tips[1]).toMatchObject({ action: 'lesson', href: '/learn/plan' });
   });
 
@@ -199,5 +210,10 @@ describe('teachers’ study tasks in the plan', () => {
   it('leaves the plan as it was when there is no study', () => {
     const plan = planFromApi(api(), ctx);
     expect(withStudy(plan, undefined)).toBe(plan);
+  });
+
+  it('names the topics nobody has assessed', () => {
+    const topic = { subject: 'Mathematics', topic: 'Matrices' };
+    expect(withStudy(planFromApi(api(), ctx), study({ not_assessed: [topic] })).notAssessed).toEqual([topic]);
   });
 });

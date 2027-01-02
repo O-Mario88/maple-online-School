@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { WorkPages } from '@/features/learner/squad/WorkPages';
 import { Icon } from '@/components/icon';
 import { Maple, Radii, Space } from '@/constants/maple';
 import { ui } from '@/features/learner/activity/page-style';
@@ -91,6 +92,7 @@ function Message({ s, squad, room, m }: RoomProps & { m: RoomMessage }) {
             </View>
           ) : null}
         </View>
+        {m.pages ? <WorkPages pages={m.pages} by={m.by.name} /> : null}
         {m.correction ? (
           <View style={styles.correction}>
             <Text style={ui.label}>Teacher’s correction</Text>

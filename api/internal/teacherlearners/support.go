@@ -272,13 +272,22 @@ func startGroup(ctx context.Context, tx pgx.Tx, user identity.User, in NewSuppor
 	if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT name FROM curriculum_topic WHERE id = $1), '')`, in.TopicID).Scan(&topic); err != nil {
 		return nil, nil, fmt.Errorf("the group's topic: %w", err)
 	}
-	if err := classsquads.Group(ctx, tx, user.ID, class, in.TopicID, in.GroupName, in.StudentIDs); err != nil {
+	joined, err := classsquads.Group(ctx, tx, user.ID, class, in.TopicID, in.GroupName, in.StudentIDs)
+	if err != nil {
 		if status, why, ok := classsquads.Refused(err); ok {
 			return nil, nil, refusal{status, why}
 		}
 		return nil, nil, err
 	}
-	return everyone(in, "Put in the squad "+in.GroupName+", on "+topic+".", cut(topic, maxLabel)), nil, nil
+	lines, left := []done{}, []NotSent{}
+	for _, student := range in.StudentIDs {
+		if !slices.Contains(joined, student) {
+			left = append(left, NotSent{student, "They are already in " + in.GroupName + "."})
+			continue
+		}
+		lines = append(lines, done{student: student, summary: "Put in the squad " + in.GroupName + ", on " + topic + ".", label: cut(topic, maxLabel)})
+	}
+	return lines, left, nil
 }
 
 // record keeps what was done for each learner in the teacher's history.

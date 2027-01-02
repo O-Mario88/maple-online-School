@@ -39,6 +39,8 @@ export interface TimetableLive {
   choices: { year: Choice; term: Choice; campus: Choice; section: Choice; grade: Choice; cls: Choice };
   /** The phone's week picker: this, next or last week. */
   week: Choice;
+  /** The day of the week the phone opens on. */
+  opensOn: number;
   picked: readonly [Picked, (p: Picked) => void];
   prevWeek: () => void;
   nextWeek: () => void;
@@ -47,6 +49,8 @@ export interface TimetableLive {
   autoSchedule: () => void;
   resolve: (index: number) => void;
   assign: (name: string) => void;
+  /** Why the Substitutes list is empty; "" while it loads or has names. */
+  substitutesNote: string;
   edit: (p: Picked) => void;
   duplicate: (p: Picked) => void;
   /** Add Class: at the picked period when it is free, on the phone's day otherwise. */
@@ -313,6 +317,7 @@ export function TimetableDesk({ a, live }: { a: Admin; live?: TimetableLive }) {
                   </View>
                 ))
               : null}
+            {panel === 'Substitutes' && live?.substitutesNote ? <Text style={styles.unschedMeta}>{live.substitutesNote}</Text> : null}
             {panel === 'Substitutes'
               ? tt.substitutes.map((x) => (
                   <View key={x.name} style={styles.unsched}>
@@ -359,7 +364,7 @@ export function TimetablePhone({ a, live }: { a: Admin; live?: TimetableLive }) 
   const sampleWeek = useChoice(['This Week', 'Next Week', 'Last Week']);
   const [cls, setCls, classes] = live?.choices.cls ?? sampleCls;
   const [week, setWeek, weeks] = live?.week ?? sampleWeek;
-  const [day, setDay] = useState(0);
+  const [day, setDay] = useState(live?.opensOn ?? 0);
   return (
     <AdminPhone
       me={a.me}

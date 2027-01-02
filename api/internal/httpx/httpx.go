@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"time"
 )
 
 const maxBodyBytes = 1 << 20 // 1 MB is plenty for JSON requests
@@ -40,4 +41,12 @@ func DecodeJSON(r *http.Request, dst any) error {
 		return errors.New("request body must be valid JSON")
 	}
 	return nil
+}
+
+// longestHeld is as long as a change an app held back while offline is taken to have waited.
+const longestHeld = 90 * 24 * time.Hour
+
+// HeldSeconds is how long an app held a change it couldn't send, as it says in milliseconds, in seconds.
+func HeldSeconds(ms int64) float64 {
+	return min(float64(ms)/1000, longestHeld.Seconds())
 }

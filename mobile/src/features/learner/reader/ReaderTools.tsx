@@ -203,7 +203,7 @@ export function HighlightList({ reading, onGo }: { reading: LiveReading; onGo: (
         <View style={styles.list}>
           {list.map((h) => (
             <View key={h.id} style={styles.mark}>
-              <View style={[styles.swatch, { backgroundColor: Reader.swatch[h.color] }]} accessibilityLabel={COLOR_WORD[h.color]} />
+              <View style={[styles.swatch, { backgroundColor: Reader.swatch[h.color] }]} accessible accessibilityLabel={COLOR_WORD[h.color]} />
               <Tap style={styles.markText} hoverStyle={styles.hover} onPress={() => onGo(h.page)} label={`Go to page ${h.page}: ${h.quote}`}>
                 <Text style={[Type.caption, styles.link]}>{`Page ${h.page}`}</Text>
                 <Text style={[Type.small, styles.body]} numberOfLines={3}>

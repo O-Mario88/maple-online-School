@@ -3,7 +3,6 @@
  * Host design draws. Video, the shared PDF, chat, quizzes, comprehension and breakout rooms need a live-class service,
  * so they stay empty until one is connected.
  */
-import { iconArt } from '@/components/picture';
 import { Maple } from '@/constants/maple';
 import type { components } from '@/lib/api/schema';
 
@@ -43,7 +42,7 @@ export function hostFromApi(c: Console, now: Date, base: string): HostPage {
     studentTiles: here.slice(0, TILES).map((l) => ({
       id: String(l.id),
       name: l.name,
-      photo: l.avatar ? { uri: absolute(l.avatar, base) } : iconArt('person', 'blue'),
+      photo: l.avatar ? { uri: absolute(l.avatar, base) } : undefined,
       videoOff: l.video_off,
       micKnown: false,
     })),

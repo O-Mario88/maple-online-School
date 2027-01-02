@@ -6,7 +6,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 
-import { openPath, pickFiles, postFile } from '@/features/learner/exams/apply/documentFiles';
+import { pickFiles, postFile } from '@/features/learner/exams/apply/documentFiles';
+import { openWorkFile } from '@/features/files/open-file';
 import type { LearnerActivity } from '@/features/learner/subjects/activity';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
@@ -96,7 +97,13 @@ export function useWorkFiles(key: string, activity: number, startWork: () => Pro
     [key, activity, change],
   );
 
-  const openFile = useCallback((file: WorkFile) => openPath(file.path, file.name), []);
+  const openFile = useCallback(
+    (file: WorkFile) => {
+      const now = client.getQueryData<LearnerActivity>(['learner', 'subjects', key, 'activities', activity]);
+      return openWorkFile({ path: file.path, name: file.name }, { among: (now?.attempt?.files ?? []).map((f) => ({ path: f.path, name: f.name, addedAt: f.added_at })), about: now?.activity.title });
+    },
+    [client, key, activity],
+  );
 
   const camera = useMemo<WorkCamera | null>(() => {
     if (!shooting) return null;

@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/access"
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -32,7 +33,8 @@ type world struct {
 func newWorld(t *testing.T) world {
 	tw := testkit.New(t)
 	r := chi.NewRouter()
-	NewHandler(NewPostgresStore(tw.Pool), access.NewLiveAllowance(tw.Pool), tw.Auth.RequireUser).Mount(r)
+	NewHandler(NewPostgresStore(tw.Pool), access.NewLiveAllowance(tw.Pool), tw.Auth.RequireUser,
+		WithPhotos(media.NewPhotoLinks(tw.Pool, media.NewSigner([]byte("test"), time.Hour)))).Mount(r)
 	tw.Router = r
 	w := world{w: tw, school: tw.School("Live School")}
 	w.teacher = tw.Person("teacher", "subject_teacher", w.school)

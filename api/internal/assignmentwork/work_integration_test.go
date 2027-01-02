@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -193,6 +194,28 @@ func TestHandingInNeedsWorkAndTheVivaTheTeacherAskedFor(t *testing.T) {
 	}
 }
 
+// Work set as a viva is answered by speaking: the recording is all of it.
+func TestASpokenAssignmentNeedsOnlyItsRecording(t *testing.T) {
+	r := newRoom(t, `{"format":"viva","require_viva":true}`)
+	code, body := r.Call(r.learner, http.MethodPost, r.path+"/submit/", map[string]any{})
+	if code != http.StatusConflict || fmt.Sprint(body["missing"]) != "[viva]" {
+		t.Fatalf("nothing recorded = %d %v", code, body)
+	}
+	steps := []string{}
+	for _, c := range r.work()["checklist"].([]any) {
+		steps = append(steps, c.(map[string]any)["key"].(string))
+	}
+	if viva := r.work()["viva"].(map[string]any); viva["alone"] != true || fmt.Sprint(steps) != "[read viva]" {
+		t.Errorf("viva = %v, steps = %v, want no written solution asked for", viva, steps)
+	}
+	if code, body := r.send(r.learner, "voice", "viva.webm", "42", []byte("\x1A\x45\xDF\xA3\x93\x42\x82\x88webm")); code != http.StatusCreated {
+		t.Fatalf("viva = %d %s", code, body)
+	}
+	if code, body = r.Call(r.learner, http.MethodPost, r.path+"/submit/", map[string]any{}); code != http.StatusCreated || body["status"] != "submitted" {
+		t.Fatalf("hand in = %d %v", code, body)
+	}
+}
+
 func TestWhatIsHandedInReachesTheTeacherAsItWas(t *testing.T) {
 	r := newRoom(t, `{"allow_resubmit":true}`)
 	if code, body := r.send(r.learner, "scan", "page.jpg", "", jpegOf(t, picture(60, 90))); code != http.StatusCreated {
@@ -234,6 +257,19 @@ func TestWhatIsHandedInReachesTheTeacherAsItWas(t *testing.T) {
 	if len(have) != 3 || have["solution"]["name"] != "Solution – School garden.docx" || have["scans"]["name"] != "Scanned pages (workings).pdf" || have["scans"]["pages"] != 1.0 {
 		t.Fatalf("files = %v", have)
 	}
+	if added, ok := have["solution"]["added_at"]; !ok || added != nil {
+		t.Errorf("the typed work says it was added at %v; want null", added)
+	}
+	for key, f := range have {
+		if key == "solution" {
+			continue
+		}
+		added, _ := f["added_at"].(string)
+		if at, err := time.Parse(time.RFC3339, added); err != nil || time.Since(at) > time.Hour {
+			t.Errorf("%s was added at %q; want just now", key, added)
+		}
+	}
+
 	for key, want := range map[string]string{"solution": "wordprocessingml", "scans": "application/pdf"} {
 		rec := r.open(r.learner, have[key]["path"].(string))
 		if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Content-Type"), want) || rec.Header().Get("X-Content-Type-Options") != "nosniff" {

@@ -36,8 +36,6 @@ export interface RegisterLive {
   play: (startsAt: number) => void;
   /** What the class left besides its register; read() asks for it, again() after it failed. */
   review: { data?: ReviewView; failed: boolean; read: () => void; again: () => void };
-  /** Puts a recording with the class by its web address; answers why not, or nothing when it did. */
-  addRecording: (url: string, seconds: number) => Promise<string | undefined>;
   /** The lesson the class taught, whose recording can hold questions. */
   lesson?: number;
 }
@@ -459,7 +457,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
                       style={[s.statusPill, { backgroundColor: stStyle.bg }]}
                       onPress={() => cycleRowStatus(st)}>
                       <View style={[s.statusGlyphCircle, { backgroundColor: stStyle.badgeBg }]}>
-                        <Text style={s.statusGlyphText}>{stStyle.glyph}</Text>
+                        <Text aria-hidden style={s.statusGlyphText}>{stStyle.glyph}</Text>
                       </View>
                       <Text style={[s.statusPillText, { color: stStyle.fg }]}>{st.status}</Text>
                       <View style={{ flex: 1 }} />
@@ -581,7 +579,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
               </View>
             </View>
 
-            <Text style={s.chaptersSubTitle}>Auto-Generated Chapters</Text>
+            {r.chapters.length ? <Text style={s.chaptersSubTitle}>Auto-Generated Chapters</Text> : null}
 
             <View style={s.chaptersList}>
               {r.chapters.map((ch) => (
@@ -606,7 +604,8 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
               </>
             ) : null}
             {recorded && live?.lesson ? <VideoQuestions lesson={live.lesson} /> : null}
-            {live ? <AddRecording visible={adding} onClose={() => setAdding(false)} add={live.addRecording} /> : null}
+            {recorded && live ? <SmallButton label="Choose another recording" onPress={() => setAdding(true)} /> : null}
+            {live?.lesson ? <AddRecording lesson={live.lesson} visible={adding} onClose={() => setAdding(false)} /> : null}
           </Panel>
 
           {/* Bottom Card: Audited Manual Override */}
@@ -640,7 +639,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
                       s.statusGlyphCircle,
                       { backgroundColor: STATUS_STYLE[overrideStatus].badgeBg },
                     ]}>
-                    <Text style={s.statusGlyphText}>
+                    <Text aria-hidden style={s.statusGlyphText}>
                       {STATUS_STYLE[overrideStatus].glyph}
                     </Text>
                   </View>
@@ -694,7 +693,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
 
 export function AttendancePhone({ r, me, live }: { r: RegisterView; me: TeacherMe; live?: RegisterLive }) {
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets style={{ flex: 1, backgroundColor: Maple.canvas }}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: Maple.canvas }}>
       <AttendanceDesk r={r} me={me} phone live={live} />
     </ScrollView>
   );
@@ -713,7 +712,7 @@ function Face({ source, name, style }: { source?: Picture; name: string; style: 
   if (source !== undefined) return <Image decorative source={source} style={style} contentFit="cover" />;
   return (
     <View style={[style as object, { backgroundColor: Maple.blueSoft, alignItems: 'center', justifyContent: 'center' }]}>
-      <Text style={{ fontSize: 11, fontWeight: '800', color: INK }}>{initialsOf(name)}</Text>
+      <Text aria-hidden style={{ fontSize: 11, fontWeight: '800', color: INK }}>{initialsOf(name)}</Text>
     </View>
   );
 }

@@ -176,6 +176,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathList+"roster/", h.roster)
 		r.Post(pathList+"groups/", h.createGroups)
 		r.Post(pathList+"groups/suggest/", h.suggest)
+		r.Get(pathList+"from-class/", h.classesWaiting)
+		r.Post(pathList+"from-class/{session}/", h.openFromClass)
 		r.Get(pathList+"tasks/", h.tasks)
 		r.Get(pathList+"{squad}/tasks/", h.projects)
 		r.Post(pathList+"{squad}/tasks/", h.giveTask)

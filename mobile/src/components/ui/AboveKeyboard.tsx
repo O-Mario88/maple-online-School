@@ -5,7 +5,7 @@ import { Keyboard, Platform, StyleSheet, View, type ViewProps } from 'react-nati
  * A page that ends in a box to type in, such as a conversation. On an iPhone the keyboard slides over the page, so this
  * keeps as much room at its foot as the keyboard covers. It measures the page on the screen: React Native's own
  * KeyboardAvoidingView takes the page to start at the top of the screen, which is wrong under Maple's top bar. A browser
- * and Android make the room themselves.
+ * makes the room itself, and on Android the app's root does (KeyboardRoom).
  */
 export function AboveKeyboard({ style, children, ...props }: ViewProps) {
   const page = useRef<ComponentRef<typeof View>>(null);

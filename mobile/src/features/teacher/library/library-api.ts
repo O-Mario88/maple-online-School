@@ -2,7 +2,7 @@
  * API calls for Teach › Library (/teach/library), the teacher's Resource Library on the Go API:
  * - GET /api/v1/teacher/library/ at a folder, collection, section or the trash
  * - POST folders/, collections/ and files/ (multipart upload); GET colleagues/
- * - files/{id}/: DELETE (trash), restore/, open/, download/, favorite/ (PUT, DELETE), shares/ (PUT), versions/ (POST), versions/{n}/open/
+ * - files/{id}/: DELETE (trash), restore/, open/, download/, favorite/ (PUT, DELETE), shares/ (PUT), versions/ (POST), versions/{n}/open/, front/ (PUT)
  */
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
@@ -10,6 +10,7 @@ import { useCallback } from 'react';
 import { paperFields, type PaperUpload } from '@/features/teacher/papers/paper-upload';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
+import { addFile } from '@/lib/form-file';
 
 import type { LibraryPlace } from './library-data';
 
@@ -91,8 +92,8 @@ export function useLibraryActions() {
       if (u.folder !== undefined) form.append('folder_id', String(u.folder));
       if (u.collection !== undefined) form.append('collection_id', String(u.collection));
       if (u.paper) Object.entries(paperFields(u.paper)).forEach(([name, value]) => form.append(name, value));
-      form.append('file', u.file.blob, u.file.name);
-      if (u.thumbnail) form.append('thumbnail', u.thumbnail.blob, u.thumbnail.name);
+      addFile(form, 'file', u.file.blob, u.file.name);
+      if (u.thumbnail) addFile(form, 'thumbnail', u.thumbnail.blob, u.thumbnail.name);
       const { data, error } = await api.POST('/api/v1/teacher/library/files/', {
         body: form as never,
         bodySerializer: (body: unknown) => body as FormData,
@@ -165,7 +166,7 @@ export function useLibraryActions() {
       const form = new FormData();
       form.append('what_changed', v.whatChanged);
       form.append('open_in_work', String(v.openInWork));
-      form.append('file', v.file.blob, v.file.name);
+      addFile(form, 'file', v.file.blob, v.file.name);
       const { error } = await api.POST('/api/v1/teacher/library/files/{id}/versions/', {
         params: { path: { id } },
         body: form as never,
@@ -177,13 +178,29 @@ export function useLibraryActions() {
     [refresh],
   );
 
+  const saveFront = useCallback(
+    async (id: string, version: number, front: { blob: Blob; name: string }) => {
+      const form = new FormData();
+      form.append('version', String(version));
+      addFile(form, 'front', front.blob, front.name);
+      const { error } = await api.PUT('/api/v1/teacher/library/files/{id}/front/', {
+        params: { path: { id } },
+        body: form as never,
+        bodySerializer: (body: unknown) => body as FormData,
+      });
+      if (error) throw new Error(problem(error, 'Could not keep that cover.'));
+      await refresh();
+    },
+    [refresh],
+  );
+
   const versionLink = useCallback(async (id: string, version: number) => {
     const { data, error } = await api.POST('/api/v1/teacher/library/files/{id}/versions/{version}/open/', { params: { path: { id, version } } });
     if (error || !data) throw new Error(problem(error, 'Could not open that version.'));
     return data.url;
   }, []);
 
-  return { createFolder, createCollection, upload, link, setFavorite, trash, restore, share, addVersion, versionLink };
+  return { createFolder, createCollection, upload, link, setFavorite, trash, restore, share, addVersion, versionLink, saveFront };
 }
 
 export function useLibraryColleagues(enabled: boolean) {

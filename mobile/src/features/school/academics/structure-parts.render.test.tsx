@@ -41,4 +41,9 @@ describe('the Academic Structure page’s parts', () => {
     await rerender(<Grid columns={COLUMNS} rows={[{ key: '1', cells: ['Debate', 'Club'], onPress: jest.fn(), hint: 'Open' }]} empty="None" />);
     expect(screen.getByTestId('grid-scroll').props.tabIndex).toBeUndefined();
   });
+
+  it('on a phone gives a column one width in every row, whatever its words', async () => {
+    await render(<Grid columns={COLUMNS} rows={[{ key: '1', cells: ['Debate', 'Club'] }]} empty="None" />);
+    for (const words of ['Kind', 'Club']) expect(StyleSheet.flatten(screen.getByText(words).parent?.props.style as never)).toMatchObject({ width: 0, flexBasis: 0, flexGrow: 1 });
+  });
 });

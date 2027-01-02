@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/bands"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
@@ -38,7 +39,7 @@ const (
 const (
 	// Maple speaks of a difficulty as the class's own once this many pieces of work are assessed and at least half
 	// share it. Both are Maple's working choices, to tune with teachers.
-	classWideMinimum = 5
+	classWideMinimum = bands.ClassMinimum
 	// A learner's work done alone says something once there are this many first tasks.
 	aloneMinimum = 2
 	// An outcome assessed at the lowest level in this many pieces of work is a repeated difficulty.

@@ -1,6 +1,6 @@
 /**
- * Step 5 of School Onboarding, Learners' Plans: each learner's own Maple plan, the phone their parent pays from, and
- * who has paid. The school ticks the learners whose parents agreed and the parents are asked on their own phones.
+ * Step 5 of School Onboarding, Learners' Plans: each learner's own Maple plan, the phone that pays for it, and who
+ * has paid. The school ticks the learners whose payment is agreed, and each phone that pays gets its own request.
  */
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -25,8 +25,9 @@ import {
   lengthsOf,
   localPhone,
   money,
+  networks,
   paidLine,
-  parentsCount,
+  paymentsCount,
   planPicks,
   type PlansDesk,
   priceOf,
@@ -35,7 +36,7 @@ import {
 } from '@/lib/school/learner-plans';
 import { toast } from '@/lib/toast';
 
-import { AskParentBox, ChangePlanBox, NumberBox, SureBox } from './PlanBoxes';
+import { AskPaymentBox, ChangePlanBox, NumberBox, SureBox } from './PlanBoxes';
 
 /** A long roster opens this many learners at a time. */
 const SHOWN = 20;
@@ -55,7 +56,7 @@ function useStep(desk: PlansDesk) {
   const ready = (l: LearnerPlan) => l.status === 'not_asked' && l.can_ask;
   const ticked = (page?.learners ?? []).filter((l) => ready(l) && !off.has(l.id));
   const toggle = (l: LearnerPlan) => {
-    if (!ready(l)) return toast(l.status === 'no_phone' ? 'Add the parent’s number first.' : `${l.name}: ${statusWords(l).toLowerCase()}.`);
+    if (!ready(l)) return toast(l.status === 'no_phone' ? 'Add the number that pays first.' : `${l.name}: ${statusWords(l).toLowerCase()}.`);
     setOff((was) => new Set(was.has(l.id) ? [...was].filter((x) => x !== l.id) : [...was, l.id]));
   };
   return {
@@ -111,7 +112,7 @@ function PlanPicks({ page, step, phone = false }: { page: LearnerPlans; step: St
 
 const PhoneCell = ({ l, step }: { l: LearnerPlan; step: Step }) =>
   l.phone ? (
-    <Tap label={`Change the number for ${l.name}’s parent`} onPress={() => step.setBox({ kind: 'phone', learner: l })}>
+    <Tap label={`Change the number that pays for ${l.name}`} onPress={() => step.setBox({ kind: 'phone', learner: l })}>
       <Text style={s.cell}>
         {localPhone(l.phone)} <Text style={s.meta}>{l.network}</Text>
       </Text>
@@ -124,11 +125,11 @@ function PaymentCell({ l, step }: { l: LearnerPlan; step: Step }) {
   const again = l.can_ask && (l.status === 'not_paid' || l.status === 'paid');
   return (
     <View style={s.payment}>
-      <View style={s.paymentRow}>
+      <View style={s.standing}>
         <Pill label={statusWords(l)} tone={STATUS_TONE[l.status]} size={12.5} />
-        {again ? <MiniBtn label={l.status === 'paid' ? 'Ask for more' : 'Ask again'} onPress={() => step.setBox({ kind: 'again', learner: l })} /> : null}
+        {l.reason ? <Text style={s.meta}>{l.reason}</Text> : null}
       </View>
-      {l.reason ? <Text style={s.meta}>{l.reason}</Text> : null}
+      {again ? <MiniBtn label={l.status === 'paid' ? 'Ask for more' : 'Ask again'} onPress={() => step.setBox({ kind: 'again', learner: l })} /> : null}
     </View>
   );
 }
@@ -139,7 +140,7 @@ const amountOf = (page: LearnerPlans, l: LearnerPlan, step: Step) =>
 const columnsFor = (page: LearnerPlans, step: Step): readonly Column<LearnerPlan>[] => [
   { label: 'Learner', flex: 1.4, minWidth: 140, render: (l) => <Cell strong>{l.name}</Cell> },
   { label: 'Class', flex: 0.8, minWidth: 80, render: (l) => <Cell>{l.class || '-'}</Cell> },
-  { label: 'Parent’s phone', flex: 1.6, minWidth: 180, render: (l) => <PhoneCell l={l} step={step} /> },
+  { label: 'Phone that pays', flex: 1.6, minWidth: 180, render: (l) => <PhoneCell l={l} step={step} /> },
   {
     label: 'Plan',
     flex: 1.3,
@@ -163,7 +164,7 @@ function PhoneRow({ page, l, step, last }: { page: LearnerPlans; l: LearnerPlan;
   return (
     <View style={[s.row, !last && s.rowLine]}>
       {first ? (
-        <Tap role="checkbox" checked={on} label={`Ask ${l.name}’s parent`} onPress={() => step.toggle(l)} style={s.checkTap}>
+        <Tap role="checkbox" checked={on} label={`Ask for ${l.name}’s payment`} onPress={() => step.toggle(l)} style={s.checkTap}>
           <View style={[s.check, on && s.checkOn]}>{on ? <Icon name="check" size={14} color={WHITE} /> : null}</View>
         </Tap>
       ) : null}
@@ -190,8 +191,8 @@ function Boxes({ page, desk, step }: { page: LearnerPlans; desk: PlansDesk; step
   const close = () => step.setBox(null);
   if (!box) return null;
   if (box.kind === 'sure') return <SureBox page={page} asked={step.asked} calls={desk} onClose={close} />;
-  if (box.kind === 'phone') return <NumberBox calls={desk} learner={box.learner} onClose={close} />;
-  if (box.kind === 'again') return <AskParentBox calls={desk} learner={box.learner} onClose={close} />;
+  if (box.kind === 'phone') return <NumberBox page={page} calls={desk} learner={box.learner} onClose={close} />;
+  if (box.kind === 'again') return <AskPaymentBox calls={desk} learner={box.learner} onClose={close} />;
   return <ChangePlanBox page={page} learner={box.learner} choice={step.choice(box.learner)} onSave={(c) => step.setOwn(box.learner.id, c)} onClose={close} />;
 }
 
@@ -221,8 +222,8 @@ export function LearnerPlansStep({ desk, phone = false, onFinish }: { desk: Plan
   const asking = step.asking && page.closed === '';
   const rows = page.learners.slice(0, shown);
   const n = step.ticked.length;
-  const askLabel = n === 0 ? 'Ask the parents to pay' : `Ask ${parentsCount(n)} to pay`;
-  const ask = () => (n === 0 ? toast('Tick at least one learner whose parent has agreed.') : step.setBox({ kind: 'sure' }));
+  const askLabel = n === 0 ? 'Ask for payment' : `Ask for ${paymentsCount(n)}`;
+  const ask = () => (n === 0 ? toast('Tick at least one learner whose payment is agreed.') : step.setBox({ kind: 'sure' }));
   return (
     <>
       {page.closed ? <Text style={s.banner}>{page.closed}</Text> : null}
@@ -260,7 +261,7 @@ export function LearnerPlansStep({ desk, phone = false, onFinish }: { desk: Plan
           <MiniBtn label="Show more" onPress={() => setShown((v) => v + SHOWN)} />
         </View>
       ) : null}
-      {asking && !phone ? <Text style={s.meta}>Tick only the learners whose parents have agreed. You can change the plan for one learner from their row.</Text> : null}
+      {asking && !phone ? <Text style={s.meta}>{`Any ${networks(page)} number can pay. Press a number to change it. Tick only the learners whose payment is agreed. You can change the plan for one learner from their row.`}</Text> : null}
       {phone ? asking ? <Btn label={askLabel} onPress={ask} height={56} textStyle={s.big} /> : finish : null}
       <Boxes page={page} desk={desk} step={step} />
     </>
@@ -269,7 +270,7 @@ export function LearnerPlansStep({ desk, phone = false, onFinish }: { desk: Plan
 
 const s = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
-  start: { alignSelf: 'flex-start' },
+  start: { alignSelf: 'flex-start', marginVertical: Space.xs },
   controls: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', gap: 14 },
   pickBox: { width: 330 },
   lengths: { minHeight: 44, justifyContent: 'center' },
@@ -280,8 +281,8 @@ const s = StyleSheet.create({
   cell: { fontSize: 14, lineHeight: 20, color: NAVY },
   meta: { fontSize: 13.5, lineHeight: 19, color: BODY },
   banner: { padding: 14, borderRadius: Radii.controlLarge, backgroundColor: Maple.blueSoft, fontSize: 14.5, lineHeight: 20, color: NAVY, overflow: 'hidden' },
-  payment: { gap: 4, alignItems: 'flex-start' },
-  paymentRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
+  payment: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Space.sm, rowGap: Space.xs, paddingVertical: Space.xs },
+  standing: { gap: Space.xxs, alignItems: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm, paddingVertical: 14 },
   rowLine: { borderBottomWidth: 1, borderBottomColor: Maple.border },
   name: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: NAVY },

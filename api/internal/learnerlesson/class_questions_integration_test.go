@@ -158,3 +158,26 @@ func TestAClassQuestionTakesOnlyItsOwnKindOfAnswerFromItsClass(t *testing.T) {
 		t.Errorf("another class's questions: %d", code)
 	}
 }
+
+func TestALiveClassIsOfferedOnlyUntilItEnds(t *testing.T) {
+	v := newClassWorld(t)
+	offered := func() bool {
+		code, body := v.page(v.learner, fmt.Sprintf("?lesson=%d", v.lesson))
+		if code != http.StatusOK {
+			t.Fatalf("the page = %d %v", code, body)
+		}
+		return body["live"] != nil
+	}
+	v.exec(`DELETE FROM lessons_lessonrecording WHERE lesson_id = $1`, v.lesson)
+	if !offered() {
+		t.Fatal("a class in session is offered")
+	}
+	v.exec(`UPDATE live_sessions_livesession SET ended_at = now() WHERE id = $1`, v.session)
+	if offered() {
+		t.Error("a class its teacher has ended is still offered")
+	}
+	v.exec(`UPDATE live_sessions_livesession SET ended_at = NULL, scheduled_start = now() - interval '2 days' WHERE id = $1`, v.session)
+	if offered() {
+		t.Error("a class of two days ago is still offered")
+	}
+}

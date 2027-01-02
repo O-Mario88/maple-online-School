@@ -578,13 +578,18 @@ export const s = StyleSheet.create({
     position: 'relative',
   },
   // Pinned to the tile's edges: a 100% height does not resolve inside flex-stretched tiles on iOS and Android.
+  // Square: the tile itself is rounded, and a blank face in a rounded tile of its own left dark corners.
   tileImg: {
+    borderRadius: 0,
     position: 'absolute',
     top: 0,
     right: 0,
     bottom: 0,
     left: 0,
   },
+  tileFace: { alignItems: 'center', justifyContent: 'center', paddingBottom: 22, backgroundColor: Maple.surface },
+  tileFaceRound: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: Maple.blue },
+  tileFaceText: { fontSize: 16, fontWeight: '700', color: Maple.surface },
   // Phone versions are whole styles, not overrides of `flex: 1`: inside a scroll view the web reads a
   // `flex: 0` override as zero height, which hid the board.
   colPhone: { gap: 8 },
@@ -659,7 +664,7 @@ export const s = StyleSheet.create({
     flex: 1,
     borderRadius: 8,
     overflow: 'hidden',
-    backgroundColor: Maple.navy,
+    backgroundColor: Maple.surface,
     position: 'relative',
   },
   tileTopMenuSmall: {

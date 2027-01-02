@@ -729,6 +729,7 @@ export const s = StyleSheet.create({
     fontWeight: '400',
     fontSize: 10,
     color: Maple.navy,
+    alignSelf: 'stretch',
     paddingVertical: 0,
   },
   sendBtn: {

@@ -61,6 +61,11 @@ describe('hostFromApi', () => {
     expect(h.othersCount).toBe(0);
   });
 
+  it('leaves the picture of a learner without one to their initials', () => {
+    const h = hostFromApi(console_({ learners: [{ ...learner(1, true), avatar: null }] }), NOW, BASE);
+    expect(h.studentTiles[0].photo).toBeUndefined();
+  });
+
   it('leaves the parts that need a live-class service empty', () => {
     const h = hostFromApi(console_(), NOW, BASE);
     expect([h.teacherVideo, h.pdf, h.pulseQuiz, h.comprehension, h.breakoutRooms, h.chat]).toEqual([null, null, null, null, null, null]);

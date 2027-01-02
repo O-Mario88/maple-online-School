@@ -64,7 +64,7 @@ export function groupSchemes(schemes: readonly SchemeSummary[]) {
 
 /** The scheme a new lesson plan goes into: the teacher's own latest that isn't waiting for approval, else their latest. */
 export function schemeToPlan(schemes: readonly SchemeSummary[]): number | null {
-  const mine = groupSchemes(schemes).mine.toSorted((a, b) => b.id - a.id);
+  const mine = [...groupSchemes(schemes).mine].sort((a, b) => b.id - a.id);
   return (mine.find((s) => s.status !== 'submitted') ?? mine[0])?.id ?? null;
 }
 

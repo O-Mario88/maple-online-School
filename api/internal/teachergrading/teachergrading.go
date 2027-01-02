@@ -22,6 +22,8 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
+	"github.com/O-Mario88/maple-online-School/api/internal/originality"
+	"github.com/O-Mario88/maple-online-School/api/internal/peerreview"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
@@ -54,6 +56,8 @@ type AssignmentSummary struct {
 	Rubric []workrubric.Line `json:"rubric,omitempty"`
 	// Bands are what a mark on the open assignment is called, highest first, in the words its learners read.
 	Bands []workband.Band `json:"bands,omitempty"`
+	// PeerReview is whether the open assignment has learners read each other's work.
+	PeerReview bool `json:"peer_review"`
 	// Expected is how many learners the open assignment reaches, and NotHandedIn those of them it still waits for.
 	Expected    int       `json:"expected,omitempty"`
 	NotHandedIn []Learner `json:"not_handed_in,omitempty"`
@@ -119,6 +123,11 @@ type SubmissionItem struct {
 	Returns []Return `json:"returns"`
 	// Attempts are every time the learner handed the work in, the newest last and the same as the work above.
 	Attempts []assignmentwork.Attempt `json:"attempts"`
+	// Originality is the wording the work shares with classmates'; null where the teacher didn't ask for it.
+	Originality *originality.Result `json:"originality"`
+	// PeerReviews are what classmates said about the work, and ReviewsGiven how many this learner wrote.
+	PeerReviews  []peerreview.Given `json:"peer_reviews"`
+	ReviewsGiven int                `json:"reviews_given"`
 }
 
 type GradingResponse struct {
@@ -310,6 +319,10 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		failed(w, err)
 		return
 	}
+	if active.PeerReview, err = peerreview.Asked(ctx, h.pool, active.ID); err != nil {
+		failed(w, err)
+		return
+	}
 	if active.Expected, active.NotHandedIn, err = awaited(ctx, h.pool, active.ID); err != nil {
 		failed(w, err)
 		return
@@ -338,6 +351,11 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	assists, err := markassist.OfAssignment(ctx, q, active.ID)
+	if err != nil {
+		failed(w, err)
+		return
+	}
+	reviews, wrote, err := peerreview.OfWork(ctx, h.pool, active.ID)
 	if err != nil {
 		failed(w, err)
 		return
@@ -442,9 +460,15 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 			Suggestion:    assist,
 			Returns:       append([]Return{}, returned[sr.ID]...),
 			Attempts:      append([]assignmentwork.Attempt{}, attempts[sr.ID]...),
+			PeerReviews:   append([]peerreview.Given{}, reviews[sr.ID]...),
+			ReviewsGiven:  wrote[sr.StudentID],
 		})
 	}
 
+	if err := compareWording(ctx, h.pool, active.ID, submissions); err != nil {
+		failed(w, err)
+		return
+	}
 	resp.Submissions = submissions
 	httpx.WriteJSON(w, http.StatusOK, resp)
 }

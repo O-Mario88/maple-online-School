@@ -7,11 +7,12 @@
  * marking tabs on live API builds alongside the full 3-column Assignment Speed-Grader.
  */
 import { type Href, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
+import { ScrollHost, useNextInSight } from '@/components/shell/bring-into-view';
 import { PageScroll } from '@/components/shell/PageScroll';
 import {
   Badge,
@@ -24,6 +25,7 @@ import {
   Type,
   useShell,
 } from '@/components/ui';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Panel } from '@/features/learner/home/DashboardKit';
@@ -31,6 +33,8 @@ import { ActivityMarking } from '@/features/teacher/activities/ActivityMarking';
 import { useWaitingActivityWork } from '@/features/teacher/activities/activities-api';
 import { ProjectMarking } from '@/features/teacher/activities/ProjectMarking';
 import { useWaitingTeams } from '@/features/teacher/activities/projects-api';
+import { openResults, workKey } from '@/features/teacher/results/results-place';
+import { CARRY_ON_FROM } from '@/lib/bands';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { toast } from '@/lib/toast';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
@@ -38,7 +42,7 @@ import type { SpeedGrader } from '@/mock/teacher-speed-grader';
 import { AttemptsCard } from './AttemptsCard';
 import { CountsTowards } from './CountsTowards';
 import { HandInWork } from './HandInWork';
-import { useAskForSuggestion, useKeepMark, useReturnWork, useSaveTeacherGrade, useTeacherGradingApi } from './grading-api';
+import { useAskForSuggestion, useKeepMark, useDecideReview, useReturnWork, useSaveTeacherGrade, useTeacherGradingApi } from './grading-api';
 import {
   criterionMaxes,
   earlierAnswers,
@@ -70,10 +74,10 @@ import {
 } from './grading-data';
 import { PaperMarking, PaperStudentView } from './PaperMarking';
 import { EarlierAnswers, ReturnBox, type ReturnRequest, WithLearnerNote } from './ReturnWork';
+import { PeerReviewsCard } from './PeerReviewsCard';
+import { SharedWording } from './SharedWording';
+import { StepTap } from './StepTap';
 import { type KeepMark, useKeptMarks } from './useKeptMarks';
-
-/** Criteria worth more than this move two marks at a time. */
-const SMALL_CRITERION = 10;
 
 /** The longest reason the server keeps. */
 const REASON_MAX = 500;
@@ -137,6 +141,7 @@ export function LiveTeacherGradingScreen({
   const saveGrade = useSaveTeacherGrade();
   const keepMark = useKeepMark();
   const returnWork = useReturnWork();
+  const decide = useDecideReview();
   const askForSuggestion = useAskForSuggestion(query.data);
   const activityWork = useWaitingActivityWork();
   const teams = useWaitingTeams();
@@ -219,11 +224,14 @@ export function LiveTeacherGradingScreen({
       onOpenCreate={onOpenCreate}
       busy={saveGrade.isPending}
       onSelectAssignment={(id) => setPickedAssignmentId(id)}
+      onResults={(id) => openResults('marking', workKey(id))}
       onOpenWork={askForSuggestion}
       onSaveGrade={async (submissionId, body) => {
         await saveGrade.mutateAsync({ submissionId, body });
       }}
       onKeepMark={keepMark}
+      onDecideReview={(id, decision) => decide.mutate({ id, decision })}
+      deciding={decide.isPending}
       onReturnWork={(submissionId, request) => returnWork.mutateAsync({ submissionId, ...request })}
     />
   );
@@ -313,9 +321,10 @@ function MarkingTopTabs({
     { id: 'activities', label: 'Activities of Integration', count: activitiesWaiting, icon: 'bulb' },
     { id: 'projects', label: 'Project Work', count: projectsWaiting, icon: 'target' },
   ];
+  const [strip, placed] = useOpenTabInView(active);
   return (
     <Panel style={styles.modeTabPanel}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.modeTabList}>
+      <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.modeTabList}>
         {items.map((item) => {
           const on = active === item.id;
           return (
@@ -325,6 +334,7 @@ function MarkingTopTabs({
               label={item.label}
               selected={on}
               onPress={() => onChange(item.id)}
+              onLayout={placed(item.id)}
               style={[styles.modeTab, on && styles.modeTabOn]}>
               <Icon name={item.icon} size={14} color={on ? Maple.blue : Maple.muted} />
               <Text style={[TypeScale.label, { color: on ? Maple.blue : Maple.muted }]}>{item.label}</Text>
@@ -353,7 +363,11 @@ interface BoardProps {
   /** Keeps a mark the teacher hasn't finished; none in the sample. */
   onKeepMark?: KeepMark;
   /** Sends a hand-in back for changes. Rejects with the server's reason. */
+  onDecideReview?: (id: number, decision: 'shared' | 'held') => void;
+  deciding?: boolean;
   onReturnWork?: (submissionId: number, request: ReturnRequest) => Promise<void>;
+  /** Opens how the class did on the work; the real app only. */
+  onResults?: (assignmentId: number) => void;
   onSaveGrade: (
     submissionId: number,
     body: {
@@ -381,10 +395,15 @@ export function TeacherSpeedGraderBoard({
   onSelectAssignment,
   onOpenWork,
   onKeepMark,
+  onDecideReview,
+  deciding = false,
   onReturnWork,
   onSaveGrade,
+  onResults,
 }: BoardProps) {
   const { wide } = useShell();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [chips, chipPlaced] = useOpenTabInView(String(vm.activeAssignment?.id ?? ''));
 
   const [queueFilter, setQueueFilter] = useState<QueueFilter>('toGrade');
   const [query, setQuery] = useState('');
@@ -469,7 +488,7 @@ export function TeacherSpeedGraderBoard({
 
   function adjustCriterion(key: string, delta: number) {
     updateDraft((cur) => {
-      const nextVal = Math.min(maxes[key], Math.max(0, (cur.rubric[key] ?? 0) + delta * (maxes[key] > SMALL_CRITERION ? 2 : 1)));
+      const nextVal = Math.min(maxes[key], Math.max(0, (cur.rubric[key] ?? 0) + delta));
       return { ...cur, rubric: { ...cur.rubric, [key]: nextVal } };
     });
   }
@@ -494,6 +513,8 @@ export function TeacherSpeedGraderBoard({
       };
     });
   }
+
+  const place = useNextInSight(currentSub?.id ?? null, true, !wide);
 
   function stepSubmission(delta: number) {
     if (vm.submissions.length === 0) return;
@@ -601,6 +622,10 @@ export function TeacherSpeedGraderBoard({
             </View>
           ) : null}
 
+          {onResults && vm.activeAssignment && vm.submissions.length > 0 ? (
+            <Button label="Class Results" icon="chart" variant="secondary" compact onPress={() => onResults(vm.activeAssignment?.id ?? 0)} />
+          ) : null}
+
           {currentSub ? (
             <Button
               label="Student View"
@@ -625,7 +650,7 @@ export function TeacherSpeedGraderBoard({
 
       {/* Assignment Switcher Chips */}
       {vm.assignments.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.assignRow}>
+        <ScrollView ref={chips} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.assignRow}>
           {vm.assignments.slice(0, 8).map((a) => {
             const on = vm.activeAssignment?.id === a.id;
             const waiting = Math.max(0, a.totalSubmissions - a.gradedCount);
@@ -633,6 +658,7 @@ export function TeacherSpeedGraderBoard({
               <Tap
                 key={a.id}
                 hint="Switches to this assignment"
+                onLayout={chipPlaced(String(a.id))}
                 selected={on}
                 onPress={() => {
                   onSelectAssignment(a.id);
@@ -736,7 +762,7 @@ export function TeacherSpeedGraderBoard({
                         <Image decorative source={sub.avatar} style={styles.avatar} contentFit="cover" />
                       ) : (
                         <View style={styles.avatarFallback}>
-                          <Text style={[TypeScale.meta, { color: Maple.blue }]}>{initialsOf(sub.studentName)}</Text>
+                          <Text aria-hidden style={[TypeScale.meta, { color: Maple.blue }]}>{initialsOf(sub.studentName)}</Text>
                         </View>
                       )}
                       <View style={styles.flexOne}>
@@ -767,6 +793,7 @@ export function TeacherSpeedGraderBoard({
             </View>
           </Panel>
 
+          {wide ? null : <View ref={place} collapsable={false} style={styles.workStart} />}
           {isPaper && currentSub ? (
             <PaperMarking key={currentSub.id} work={currentSub} onSending={() => setSelectedId(currentSub.id)} />
           ) : (
@@ -777,7 +804,7 @@ export function TeacherSpeedGraderBoard({
                   <>
                     <View style={styles.paperTop}>
                       <View style={styles.paperHead}>
-                        <View style={styles.flexOne}>
+                        <View testID="work-head-words" style={styles.paperHeadWords}>
                           <View style={styles.paperTitleRow}>
                             <Type role="cardTitle">{currentSub.studentName}</Type>
                             <Badge label={standingLabel(currentSub)} tone={statusTone(currentSub)} />
@@ -821,12 +848,12 @@ export function TeacherSpeedGraderBoard({
                       {/* Worked Steps Sheet */}
                       {earlier ? (
                         earlier.handIn ? (
-                          <HandInWork key={earlier.number} work={earlier.handIn} name={currentSub.studentName} />
+                          <HandInWork key={earlier.number} work={earlier.handIn} name={currentSub.studentName} title={vm.activeAssignment.title} />
                         ) : (
                           <Type role="body">{earlier.answerText || 'No written answer was included with this attempt.'}</Type>
                         )
                       ) : currentSub.handIn ? (
-                        <HandInWork work={currentSub.handIn} name={currentSub.studentName} />
+                        <HandInWork work={currentSub.handIn} name={currentSub.studentName} title={vm.activeAssignment.title} />
                       ) : currentSub.steps.length > 0 ? (
                         <View style={styles.stepsList}>
                           {currentSub.steps.map((st, idx) => {
@@ -874,7 +901,9 @@ export function TeacherSpeedGraderBoard({
                           </Type>
                         </View>
                       )}
-                      {earlier ? null : <EarlierAnswers answers={earlierAnswers(currentSub)} name={currentSub.studentName} />}
+                      {earlier ? null : <EarlierAnswers answers={earlierAnswers(currentSub)} name={currentSub.studentName} title={vm.activeAssignment.title} />}
+                      {currentSub.peer ? <PeerReviewsCard reviewed={currentSub.peer} name={currentSub.studentName} marked={currentSub.status === 'graded'} onDecide={onDecideReview} busy={deciding} /> : null}
+                      {currentSub.shared ? <SharedWording found={currentSub.shared} onOpen={setSelectedId} /> : null}
                     </View>
 
                     <View style={styles.paperFooter}>
@@ -949,21 +978,21 @@ export function TeacherSpeedGraderBoard({
                                   {cr.description ? <Type role="meta">{cr.description}</Type> : null}
                                 </View>
                                 <View style={styles.critStepper}>
-                                  <Tap
+                                  <StepTap
                                     label={`Decrease ${cr.title}`}
-                                    onPress={() => adjustCriterion(cr.key, -1)}
+                                    onStep={() => adjustCriterion(cr.key, -1)}
                                     style={styles.critBtn}>
                                     <Text style={[TypeScale.label, { color: Maple.navy }]}>−</Text>
-                                  </Tap>
-                                  <Text style={[TypeScale.label, styles.critScore, { color: Maple.navy }]}>
+                                  </StepTap>
+                                  <Text accessibilityLiveRegion="polite" style={[TypeScale.label, styles.critScore, { color: Maple.navy }]}>
                                     {rubric[cr.key] ?? '–'}/{max}
                                   </Text>
-                                  <Tap
+                                  <StepTap
                                     label={`Increase ${cr.title}`}
-                                    onPress={() => adjustCriterion(cr.key, 1)}
+                                    onStep={() => adjustCriterion(cr.key, 1)}
                                     style={styles.critBtn}>
                                     <Text style={[TypeScale.label, { color: Maple.navy }]}>+</Text>
-                                  </Tap>
+                                  </StepTap>
                                 </View>
                               </View>
                               <View style={styles.barTrack}>
@@ -972,7 +1001,7 @@ export function TeacherSpeedGraderBoard({
                                     styles.barFill,
                                     {
                                       width: `${pct}%`,
-                                      backgroundColor: pct >= 70 ? Maple.successText : Maple.warning,
+                                      backgroundColor: pct >= CARRY_ON_FROM ? Maple.successText : Maple.warning,
                                     },
                                   ]}
                                 />
@@ -1107,9 +1136,11 @@ export function TeacherSpeedGraderBoard({
   if (embedded) return <View style={styles.embeddedWrap}>{inner}</View>;
 
   return (
-    <PageScroll style={styles.scroll} contentContainerStyle={styles.container}>
-      {inner}
-    </PageScroll>
+    <ScrollHost.Provider value={scroll}>
+      <PageScroll ref={scroll} style={styles.scroll} contentContainerStyle={styles.container}>
+        {inner}
+      </PageScroll>
+    </ScrollHost.Provider>
   );
 }
 
@@ -1147,7 +1178,8 @@ const styles = StyleSheet.create({
     gap: Space.sm,
   },
   headerLeft: { flex: 1, minWidth: 220, gap: 2 },
-  headerActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
+  // No wider than the page, so its buttons go to a second line on a phone.
+  headerActions: { maxWidth: '100%', flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
 
   stepperGroup: {
     flexDirection: 'row',
@@ -1185,6 +1217,8 @@ const styles = StyleSheet.create({
   assignPillOn: { backgroundColor: Maple.blueSelected, borderColor: Maple.blueLine },
 
   studio: { gap: Space.md },
+  // Marks where the learner's work starts, and takes back the gap it adds.
+  workStart: { marginBottom: -Space.md },
   studioWide: { flexDirection: 'row', alignItems: 'stretch' },
 
   /* Left Queue */
@@ -1216,6 +1250,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: Maple.navy,
     fontSize: TypeScale.meta.fontSize,
+    alignSelf: 'stretch',
     paddingVertical: 0,
   },
 
@@ -1268,7 +1303,8 @@ const styles = StyleSheet.create({
     borderBottomColor: Maple.border,
     paddingBottom: Space.sm,
   },
-  paperTitleRow: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  paperHeadWords: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 220 },
+  paperTitleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
   highlightToggle: {
     flexDirection: 'row',
     alignItems: 'center',

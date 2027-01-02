@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -5,12 +6,15 @@ import { L } from '@/features/learner/frame/LightFrame';
 
 import { Btn, cs, FitPill, Panel, BRAND_BLUE, shortDate, Tag } from './CareerParts';
 import { upcoming } from './compass';
+import { PlanStepsSheet } from './PlanStepsSheet';
 import type { Compass } from './useCompass';
 
 const STEPS = ['Check the current entry requirements', 'Prepare your results slip, ID and a recommendation', 'Apply on the institution’s official site'];
 
 /** Application Planner: saved programs with their deadlines, subject fit and the steps to apply. */
 export function ApplicationsTab({ x, phone }: { x: Compass; phone: boolean }) {
+  const [planning, setPlanning] = useState<string | null>(null);
+  const program = x.savedPrograms.find((p) => p.id === planning);
   const dated = upcoming(
     x.savedPrograms.map((p) => ({ id: p.id, title: p.title, date: p.deadline, kind: 'Application' })),
     x.today,
@@ -42,7 +46,7 @@ export function ApplicationsTab({ x, phone }: { x: Compass; phone: boolean }) {
                     </View>
                   ))}
                   <View style={s.row}>
-                    <Btn small ghost icon="plus" label="Add steps to My Plan" onPress={() => x.plan(`Apply: ${p.title}`, p.deadline)} />
+                    <Btn small ghost icon="plus" label="Add steps to My Plan" onPress={() => setPlanning(p.id)} />
                     <Btn small ghost label="View program" onPress={() => x.openProgram(p.id)} />
                   </View>
                 </View>
@@ -55,6 +59,19 @@ export function ApplicationsTab({ x, phone }: { x: Compass; phone: boolean }) {
           </View>
         )}
       </Panel>
+      {program ? (
+        <PlanStepsSheet
+          program={program}
+          institution={x.uni(program.universityId)?.name ?? ''}
+          fit={x.fit(program)}
+          actions={x.saves.actions}
+          onView={() => {
+            setPlanning(null);
+            x.openPlan();
+          }}
+          onClose={() => setPlanning(null)}
+        />
+      ) : null}
     </View>
   );
 }

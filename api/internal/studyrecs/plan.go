@@ -1,6 +1,7 @@
 package studyrecs
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -62,7 +63,7 @@ type planCheck struct {
 }
 
 // learnerRows are the recommendations the learner still has something to do about, oldest first. An exercise they have
-// tried is done; whether it helped is for their marked work to show.
+// tried, or a video or book they have finished, is done; whether it helped is for their marked work to show.
 func (s *Store) learnerRows(ctx context.Context, learner int64) ([]planItem, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT r.id, r.subject, r.skill, r.goal, r.criterion, r.purpose, r.required, r.resource_kind,
@@ -75,8 +76,8 @@ func (s *Store) learnerRows(ctx context.Context, learner int64) ([]planItem, err
 		JOIN accounts_user u ON u.id = r.author_id
 		LEFT JOIN curriculum_topiccompetency c ON c.id = r.competency_id
 		LEFT JOIN competency_evidence_work b ON b.id = rr.evidence_id
-		WHERE rr.learner_id = $1 AND r.status = 'active' AND r.in_plan AND rr.state NOT IN ('removed', 'attempted', 'reassessed', 'retained')
-		ORDER BY r.id`, learner)
+		WHERE rr.learner_id = $1 AND r.status = 'active' AND r.in_plan AND rr.state <> ALL($2)
+		ORDER BY r.id`, learner, doneStates)
 	if err != nil {
 		return nil, fmt.Errorf("plan: %w", err)
 	}
@@ -138,7 +139,7 @@ func (s *Store) place(ctx context.Context, learner int64, items []planItem) erro
 				it.Resource["link"] = link
 			}
 			it.Resource["available"] = at[learner].link != ""
-			if at[learner].link == "" && it.State != "awaiting_marking" {
+			if at[learner].link == "" {
 				for _, id := range it.Recommendations {
 					// The learner gets their plan all the same; the teacher is told the next time it is opened.
 					if err := s.tellClosed(ctx, id); err != nil {
@@ -229,20 +230,23 @@ func setVerb(it planItem) string {
 	return "suggested"
 }
 
+// unended is words without their full stop, to stand in the middle of a sentence: the curriculum writes an outcome as one.
+func unended(words string) string { return strings.TrimRight(words, ". ") }
+
 // why says, in a line, why the item is in the plan.
 func why(it planItem) string {
-	line := fmt.Sprintf("%s %s this for %s", names(it.Teachers), setVerb(it), it.Skill)
+	line := fmt.Sprintf("%s %s this for %s", names(it.Teachers), setVerb(it), unended(it.Skill))
 	if it.Answers != "" {
 		line += ", after your work in " + quoted(it.Answers)
 	}
 	if it.misconception != "" {
-		line += ": " + strings.TrimRight(it.misconception, ". ")
+		line += ": " + unended(it.misconception)
 	}
-	return line + ". Done when: " + strings.TrimRight(it.Criterion, ". ") + "."
+	return line + ". Done when: " + unended(it.Criterion) + "."
 }
 
 var purposePriority = map[string]string{
-	"support": "exam_gap", "exam_practice": "exam_gap", "consolidation": "due_retrieval", "challenge": "stretch",
+	"support": "exam_gap", "exam_practice": "exam_gap", "consolidation": "due_retrieval", nextsteps.Retention: "due_retrieval", "challenge": "stretch",
 	// Where a learner starts decides what they are given next.
 	purposeDiagnostic: "blocking_prerequisite",
 }
@@ -290,6 +294,22 @@ func candidates(items []planItem) []candidate {
 	return out
 }
 
+// openFirst puts something the learner can open now in the next action's place where it no longer opens, and keeps that
+// beside it, since it says what to do instead.
+func openFirst(next, others []planItem) (now, rest []planItem) {
+	opens := func(it planItem) bool { return it.Resource["available"] != false }
+	if len(next) == 0 || opens(next[0]) {
+		return next, others
+	}
+	i := slices.IndexFunc(others, opens)
+	if i < 0 {
+		return next, others
+	}
+	rest = slices.Clone(others)
+	rest[i] = next[0]
+	return others[i : i+1], rest
+}
+
 // suggestions are what the learner's own work suggests, where no teacher has set anything for the same need.
 func suggestions(steps []nextsteps.Step) []planItem {
 	out := []planItem{}
@@ -297,11 +317,16 @@ func suggestions(steps []nextsteps.Step) []planItem {
 		if st.Set {
 			continue
 		}
+		// What comes back on its day is ranked by that, and everything else by how much it is needed.
+		need, criterion := len(out)+1, "Your next marked work on this shows it."
+		if st.Purpose == nextsteps.Retention {
+			need, criterion = 0, "Eight in ten marks or more shows it has stayed."
+		}
 		out = append(out, planItem{ID: st.ID(), Recommendations: []int64{}, Subject: st.Subject, Skill: st.Skill(), Goal: st.Skill(),
-			Criterion: "Your next marked work on this shows it.", Purpose: "support", Source: "maple",
+			Criterion: criterion, Purpose: cmp.Or(st.Purpose, nextsteps.Support), Source: "maple",
 			Resource: map[string]any{"kind": st.Kind, "title": st.Title, "link": st.Link, "available": true}, Steps: json.RawMessage("[]"),
 			EffortMinutes: st.Minutes, State: "suggested", Why: st.Why, Teachers: []teacherRef{}, Outcome: st.Outcome, outcomeID: st.OutcomeID,
-			need: len(out) + 1})
+			need: need})
 	}
 	return out
 }
@@ -355,6 +380,10 @@ func (s *Store) Plan(ctx context.Context, ranker *Ranker, learner int64, suggest
 	if err := s.place(ctx, learner, rows); err != nil {
 		return nil, err
 	}
+	unknown, err := s.notAssessed(ctx, learner)
+	if err != nil {
+		return nil, err
+	}
 	items := append(merge(rows), suggestions(suggested)...)
 	byID := map[string]planItem{}
 	for _, it := range items {
@@ -370,15 +399,18 @@ func (s *Store) Plan(ctx context.Context, ranker *Ranker, learner int64, suggest
 		}
 		return out
 	}
-	var next any
+	first := []rankedRef{}
 	if ord.Next != nil {
-		if it, ok := byID[ord.Next.ID]; ok {
-			next = it
-		}
+		first = append(first, *ord.Next)
+	}
+	now, others := openFirst(pick(first), pick(ord.Alternatives))
+	var next any
+	if len(now) > 0 {
+		next = now[0]
 	}
 	return map[string]any{
-		"next_action": next, "alternatives": pick(ord.Alternatives), "week": pick(ord.Week),
+		"next_action": next, "alternatives": others, "week": pick(ord.Week),
 		"deferred": pick(ord.Deferred), "conflicts": nonNil(ord.Conflicts), "ranking": how,
-		"rule_version": ord.RuleVersion, "weekly_minutes": weeklyMinutes,
+		"rule_version": ord.RuleVersion, "weekly_minutes": weeklyMinutes, "not_assessed": unknown,
 	}, nil
 }

@@ -9,6 +9,8 @@ import { StyleSheet, View } from 'react-native';
 import { Body, Button, Chip, Field, IconButton, Type } from '@/components/ui';
 import { Maple, Radii } from '@/constants/maple';
 import { Spacing } from '@/constants/theme';
+import { SelectBox } from '@/features/teacher/marking/marking-parts';
+import { choiceOf, outcomeOf, questionChoices } from '@/lib/curriculum/exercise-outcomes';
 
 import {
   emptyQuestion,
@@ -31,12 +33,18 @@ import { Pick, TextList } from './FormParts';
 
 const LETTERS = 'ABCDEF';
 
-interface QuestionListProps {
+interface Teaches {
+  /** The topic's outcomes, and the one the exercise practises. */
+  outcomes: readonly { id: number; description: string }[];
+  own: number | null;
+}
+
+interface QuestionListProps extends Teaches {
   questions: readonly QuestionForm[];
   onChange: (questions: QuestionForm[]) => void;
 }
 
-export function QuestionList({ questions, onChange }: QuestionListProps) {
+export function QuestionList({ questions, outcomes, own, onChange }: QuestionListProps) {
   const change = (i: number, q: QuestionForm) => onChange(questions.map((x, j) => (j === i ? q : x)));
   const move = (i: number, by: number) => {
     const next = [...questions];
@@ -58,6 +66,8 @@ export function QuestionList({ questions, onChange }: QuestionListProps) {
           key={i}
           n={i + 1}
           q={q}
+          outcomes={outcomes}
+          own={own}
           onChange={(next) => change(i, next)}
           onUp={i > 0 ? () => move(i, -1) : undefined}
           onDown={i < questions.length - 1 ? () => move(i, 1) : undefined}
@@ -73,7 +83,7 @@ export function QuestionList({ questions, onChange }: QuestionListProps) {
   );
 }
 
-interface QuestionCardProps {
+interface QuestionCardProps extends Teaches {
   n: number;
   q: QuestionForm;
   onChange: (q: QuestionForm) => void;
@@ -82,7 +92,7 @@ interface QuestionCardProps {
   onRemove: () => void;
 }
 
-function QuestionCard({ n, q, onChange, onUp, onDown, onRemove }: QuestionCardProps) {
+function QuestionCard({ n, q, outcomes, own, onChange, onUp, onDown, onRemove }: QuestionCardProps) {
   const set = (patch: Partial<QuestionForm>) => onChange({ ...q, ...patch });
   return (
     <View style={styles.question}>
@@ -122,6 +132,9 @@ function QuestionCard({ n, q, onChange, onUp, onDown, onRemove }: QuestionCardPr
         maxLength={4000}
       />
       <AnswerKey q={q} set={set} />
+      {own !== null && outcomes.length > 1 ? (
+        <SelectBox label="What it teaches" showLabel value={choiceOf(q.outcomeId === own ? null : q.outcomeId)} options={questionChoices(outcomes, own)} onChange={(key) => set({ outcomeId: outcomeOf(key) })} />
+      ) : null}
       <View style={styles.pair}>
         <View style={styles.marks}>
           <Field label="Marks" hint="1 to 10; 1 if left empty." value={q.marks} onChangeText={(marks) => set({ marks })} keyboardType="number-pad" />
@@ -230,6 +243,6 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
   marks: { flexBasis: 120, flexGrow: 0 },
-  grow: { flexGrow: 1, flexShrink: 1, flexBasis: 180 },
+  grow: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 180 },
   start: { alignItems: 'flex-start' },
 });

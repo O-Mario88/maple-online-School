@@ -19,11 +19,10 @@ var (
 )
 
 const (
-	maxTitle        = 255
-	maxURL          = 500
-	maxRecordingSec = 24 * 60 * 60
-	maxLessonMins   = 600
-	draft           = "draft"
+	maxTitle      = 255
+	maxURL        = 500
+	maxLessonMins = 600
+	draft         = "draft"
 )
 
 var (

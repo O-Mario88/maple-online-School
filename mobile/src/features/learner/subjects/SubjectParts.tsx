@@ -10,7 +10,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { iconArt, Image, type Tone } from '@/components/picture';
-import { Badge, type BadgeTone, Button, Tap, Type } from '@/components/ui';
+import { Badge, type BadgeTone, Button, Tap, Type, useShell } from '@/components/ui';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { API_URL } from '@/lib/api/client';
 import type { IconName } from '@/lib/icons';
@@ -282,10 +282,12 @@ export function RowList({ children }: { children: ReactNode }) {
 
 /** A heading with its icon, as the reference heads each card and shelf. */
 export function Heading({ icon, title, action }: { icon?: IconName; title: string; action?: ReactNode }) {
+  const { wide } = useShell();
+  const tight = !wide && !!action;
   return (
-    <View style={s.heading}>
+    <View style={[s.heading, tight && s.headingPhone]}>
       {icon ? <Icon name={icon} size={IconSize.standard} color={Maple.blue} /> : null}
-      <Type role="cardTitle" style={s.grow}>
+      <Type role="cardTitle" style={tight ? s.headingWords : s.grow}>
         {title}
       </Type>
       {action}
@@ -334,9 +336,11 @@ const s = StyleSheet.create({
   list: { backgroundColor: Maple.white, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.card, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingVertical: Space.sm, paddingHorizontal: Space.md, borderBottomWidth: 1, borderBottomColor: Maple.border },
   rowBody: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Space.sm, rowGap: Space.xs },
-  rowText: { flexGrow: 1, flexShrink: 1, flexBasis: ROW_TEXT_MIN, minWidth: 0, gap: Space.xxs },
+  rowText: { flexGrow: 1, flexShrink: 1, flexBasis: ROW_TEXT_MIN, minWidth: ROW_TEXT_MIN, gap: Space.xxs },
   badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
   heading: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  headingPhone: { flexWrap: 'wrap' },
+  headingWords: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 180 },
   panel: { backgroundColor: Maple.white, borderWidth: 1, borderColor: Maple.border, borderRadius: Radii.panel, padding: Space.md, gap: Space.sm, overflow: 'hidden' },
   band: { backgroundColor: Maple.blueSoft, marginTop: -Space.md, marginHorizontal: -Space.md, paddingHorizontal: Space.md, paddingVertical: Space.sm },
 });

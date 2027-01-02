@@ -374,7 +374,7 @@ describe('the Library recommendations', () => {
 
   it('says who set a task, why, what to do and how the learner will know, and Start opens it there', async () => {
     mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
-    mockStudy = { next_action: task, alternatives: [], week: [task], deferred: [], conflicts: [], ranking: 'rules-fallback', rule_version: 'x', weekly_minutes: 20 };
+    mockStudy = { next_action: task, alternatives: [], week: [task], deferred: [], conflicts: [], ranking: 'rules-fallback', rule_version: 'x', weekly_minutes: 20, not_assessed: [] };
     mockWeak = [{ topic: 'Weather', subject: 'Geography', items: [{ id: 'g9', title: 'Weather Around Us', type: 'textbook' }] }];
     mockPush.mockClear();
     await draw();
@@ -396,7 +396,7 @@ describe('the Library recommendations', () => {
 
   it('saves a recommended book for later', async () => {
     mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
-    mockStudy = { next_action: task, alternatives: [], week: [], deferred: [], conflicts: [], ranking: 'rules-fallback', rule_version: 'x', weekly_minutes: 20 };
+    mockStudy = { next_action: task, alternatives: [], week: [], deferred: [], conflicts: [], ranking: 'rules-fallback', rule_version: 'x', weekly_minutes: 20, not_assessed: [] };
     mockSave.mockClear();
     await draw();
     await fireEvent.press(screen.getByRole('button', { name: 'Save Our Environment for later' }));
@@ -511,12 +511,30 @@ describe('the Library catalogue', () => {
     expect(order()).toEqual(['Map Reading', 'Our Environment']);
   });
 
+  it('shows as many books for a subject as its count says, the one being read included', async () => {
+    const started = { item: 'b1', title: 'Our Environment', content_type: 'textbook', external_url: '', file_url: null, completion_percentage: '40.00', last_position: 4 };
+    const soils: LibraryItem = { ...BOOK, id: 's1', title: 'Soils', class_level_name: '' };
+    mockHub = libraryHubFrom({ items: [{ ...BOOK, class_level_name: '' }, soils], continueReading: [started], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+    await draw();
+    await fireEvent.press(screen.getByRole('button', { name: 'Subjects and filters' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Social Studies\s+2$/ }));
+    expect(screen.getByText('1–2 of 2 books')).toBeTruthy();
+  });
+
   it('rates each book in stars, and says when nobody has yet', async () => {
     const rated: LibraryItem = { ...BOOK, id: 'r1', title: 'Rated Book', class_level_name: '', rating: 4.6, views: 1200 };
     mockHub = libraryHubFrom({ items: [rated, { ...BOOK, class_level_name: '' }], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
     await draw();
     expect(screen.getByLabelText('Rated 4.6 out of 5, 1.2K views')).toBeTruthy();
     expect(screen.getByText('Not yet rated')).toBeTruthy();
+  });
+
+  it('keeps the cover silent, so a screen reader meets each book once, and still says the teacher picked it', async () => {
+    mockHub = libraryHubFrom({ items: [{ ...BOOK, class_level_name: '' }], continueReading: [], assigned: [{ item: 'b1' } as never], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+    await draw();
+    expect(screen.getByTestId('book-cover', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('book-cover')).toBeNull();
+    expect(screen.getByText('Teacher’s pick')).toBeTruthy();
   });
 
   it('marks a book their teacher set on its cover, and My Books keeps to the books they saved', async () => {

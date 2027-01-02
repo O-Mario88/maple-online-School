@@ -4,10 +4,12 @@ import { pageContentWidth } from '@/lib/layout';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { TypingScroll } from '@/components/shell/PageScroll';
 import { useContentWidth, useShell } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
 
 import { CardHead, GoalCard, Hero, Leaderboard, Members, Resources, Sessions, Settings, StreakCard, Tabs, Tasks } from './SquadCards';
+import { MainDiscussion } from './MainDiscussion';
 import { LeaveSquad } from './LeaveSquad';
 import { SquadChat } from './SquadChat';
 import { SquadDiscover } from './SquadDiscover';
@@ -35,7 +37,7 @@ function ChatCard({ room, s, phone = false }: { room: Room; s: SquadState; phone
           )
         }
       />
-      <SquadChat s={s} phone={phone} onAttach={() => void s.attach()} />
+      <SquadChat s={s} phone={phone} />
     </View>
   );
 }
@@ -54,6 +56,7 @@ function DeskContent({ room, s, ask }: { room: Room; s: SquadState; ask?: AskToJ
                 <StreakCard room={room} s={s} />
               </View>
             </View>
+            <MainDiscussion from={s.squad.from_class} phone={false} />
             <ChatCard room={room} s={s} />
           </View>
           <View style={styles.colC}>
@@ -99,6 +102,7 @@ function PhoneContent({ room, s, ask }: { room: Room; s: SquadState; ask?: AskTo
     default:
       return (
         <>
+          <MainDiscussion from={s.squad.from_class} phone />
           <GoalCard room={room} s={s} phone />
           <StreakCard room={room} s={s} />
           <Leaderboard room={room} s={s} limit={4} />
@@ -127,7 +131,7 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
   if (!wide)
     return (
       <View style={styles.phoneRoot}>
-        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
+        <TypingScroll automaticallyAdjustKeyboardInsets contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
           <Hero room={room} s={s} phone />
           <Tabs s={s} phone />
           {invited(true)}
@@ -138,7 +142,7 @@ export function SquadRoom({ room, squad, avatar, live }: { room: Room; squad: Sq
               <Icon name="chevronRight" size={14} color={Maple.blue} />
             </Pressable>
           )}
-        </ScrollView>
+        </TypingScroll>
         <Toast text={s.toastText} />
         {leaving}
       </View>

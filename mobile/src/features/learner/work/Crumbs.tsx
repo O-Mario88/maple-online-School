@@ -19,7 +19,7 @@ export function Crumbs({ items }: { items: readonly Crumb[] }) {
         .filter((c) => c.label)
         .map((c, i) => (
           <Fragment key={c.label}>
-            {i > 0 ? <Text style={styles.text}>/</Text> : null}
+            {i > 0 ? <Text aria-hidden style={styles.text}>/</Text> : null}
             {c.href ? (
               <Pressable onPress={() => c.href && router.push(c.href)} accessibilityRole="link" hitSlop={8}>
                 <Text style={styles.text}>{c.label}</Text>

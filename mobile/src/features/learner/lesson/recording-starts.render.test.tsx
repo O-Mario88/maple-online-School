@@ -8,6 +8,7 @@ import { type Jump, useRecording } from './RecordingVideo';
 // As expo-video is on the web: only a video that is on the page plays or moves.
 const mockVideo = { onPage: false, at: 0, playing: false };
 jest.mock('@/lib/api/client', () => ({ API_URL: 'http://localhost' }));
+jest.mock('expo-router', () => ({ router: {}, useIsFocused: () => true }));
 jest.mock('expo', () => ({ useEventListener: () => undefined }));
 jest.mock('expo-video', () => {
   const { useEffect, useState: useOnce } = jest.requireActual('react');

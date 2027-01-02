@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { OpensInSight } from '@/components/shell/OpensInSight';
 import { Badge } from '@/components/ui';
 import { Choice, Choices, FORM, FormCard, FormLabel, FormMessage, FormRow, Input, OutlineButton, PrimaryButton } from '@/features/shared/DesignForm';
 import { useTopicOutcomes } from '@/features/teacher/activities/activities-api';
@@ -46,7 +47,8 @@ interface AddItemProps {
   editing: LibraryItem | null;
   /** A content request the new item answers (7b): it goes to every Maple learner, placed where the request says. */
   task: ContentTask | null;
-  onDone: () => void;
+  /** Closes the form, with what to tell the author once their item was sent. */
+  onDone: (sent?: string) => void;
 }
 
 /**
@@ -88,6 +90,7 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
       : null;
     const message = linkProblem ?? thumbProblem ?? placementProblem(placement, where.scope, outcomes.outcomes.length > 0) ?? partsProblem(where.scope, type, parts);
     setProblem(message);
+    setSaved(null);
     if (message) return;
     const audience = where.scope === 'institution' ? { visibility_scope: 'institution' as const, owner_institution: where.school } : { visibility_scope: where.scope };
     const body = { title: title.trim(), content_type: type, ...(fileOnly ? {} : { external_url: link.trim() }), ...audience, ...(placing ? placementInput(placement) : {}), ...partsInput(where.scope, type, parts, companion) };
@@ -107,14 +110,14 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
         () => true,
         () => false,
       );
-      if (sent) onDone();
+      if (sent) onDone(savedMessage(finalItem));
+      return;
+    }
+    if (editing) {
+      onDone(savedMessage(finalItem));
       return;
     }
     setSaved(savedMessage(finalItem));
-    if (editing) {
-      onDone();
-      return;
-    }
     setTitle('');
     setLink('');
     setThumbnail(null);
@@ -160,11 +163,13 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
       {placing ? <PlacementFields placement={placement} onChange={setPlacement} outcomes={outcomes.outcomes} outcomesLoading={outcomes.loading} /> : null}
       {confirming ? <BookPartsFields type={type} parts={parts} onParts={setParts} companion={companion} onCompanion={setCompanion} classLevel={placement.classLevel} subject={placement.subject} /> : null}
       <FormMessage text={problem ?? add.error?.message ?? revise.error?.message ?? uploadThumb.error?.message ?? answer.error?.message} />
-      <FormMessage text={saved} good />
+      <OpensInSight who={saved}>
+        <FormMessage text={saved} good />
+      </OpensInSight>
       <PrimaryButton label={action} busy={busy} onPress={save} />
       {editing || task ? (
         <View style={styles.actions}>
-          <OutlineButton label="Cancel" onPress={onDone} />
+          <OutlineButton label="Cancel" onPress={() => onDone()} />
         </View>
       ) : null}
     </FormCard>
@@ -259,10 +264,14 @@ export function LibraryStaff({ choices }: { choices: LibraryChoice[] }) {
   const [editing, setEditing] = useState<LibraryItem | null>(null);
   const [task, setTask] = useState<ContentTask | null>(null);
   const admin = me.data?.role === 'admin';
-  const close = () => {
-    setEditing(null);
-    setTask(null);
+  const [sent, setSent] = useState<string | null>(null);
+  const open = (item: LibraryItem | null, request: ContentTask | null, said: string | null = null) => {
+    setEditing(item);
+    setTask(request);
+    setSent(said);
   };
+  const work = editing?.id ?? (task ? `task-${task.id}` : null);
+  const form = <AddItem key={work ?? 'new'} choices={choices} admin={admin} editing={editing} task={editing ? null : task} onDone={(said) => open(null, null, said)} />;
   return (
     <View style={styles.panel}>
       <Text style={styles.h2} accessibilityRole="header">
@@ -270,23 +279,14 @@ export function LibraryStaff({ choices }: { choices: LibraryChoice[] }) {
       </Text>
       <LibraryReview />
       {me.data && !admin ? (
-        <ContentRequests
-          onStart={(t) => {
-            setEditing(null);
-            setTask(t);
-          }}
-        />
+        <ContentRequests onStart={(t) => open(null, t)} />
       ) : null}
-      <AddItem key={editing?.id ?? (task ? `task-${task.id}` : 'new')} choices={choices} admin={admin} editing={editing} task={editing ? null : task} onDone={close} />
-      {me.data ? (
-        <MySubmissions
-          me={me.data.id}
-          onRevise={(item) => {
-            setTask(null);
-            setEditing(item);
-          }}
-        />
-      ) : null}
+      <OpensInSight who={work}>{form}</OpensInSight>
+      {work ? null : form}
+      <OpensInSight who={sent}>
+        <FormMessage text={sent} good />
+      </OpensInSight>
+      {me.data ? <MySubmissions me={me.data.id} onRevise={(item) => open(item, null)} /> : null}
       <ShareWithClass />
     </View>
   );
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   submission: { gap: 6, paddingVertical: 10 },
   submissionHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  submissionTitle: { flexShrink: 1, flexBasis: 200, flexGrow: 1, fontSize: 14.5, fontWeight: '700', color: FORM.ink },
+  submissionTitle: { flexShrink: 1, flexBasis: 200, minWidth: 200, flexGrow: 1, fontSize: 14.5, fontWeight: '700', color: FORM.ink },
   muted: { fontSize: 12.5, lineHeight: 18, color: FORM.body },
   note: { fontSize: 13, lineHeight: 19, fontStyle: 'italic', color: FORM.ink },
   rule: { borderTopWidth: 1, borderTopColor: FORM.line },

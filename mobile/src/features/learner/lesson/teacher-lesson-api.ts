@@ -6,11 +6,14 @@ import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-quer
 import { useEffect, useMemo } from 'react';
 
 import { api } from '@/lib/api/client';
+import { keepMyPlace, sentFrom } from '@/lib/media/places';
 
 import type { LessonActions, LessonPage } from './lesson-data';
 import { sameVideo, type TeacherLesson, teacherLessonPage } from './teacher-lesson-data';
 
 export type TeacherLessonState = { status: 'loading' } | { status: 'failed'; retry: () => void } | { status: 'closed'; why: string; plan: boolean } | { status: 'ready'; page: LessonPage };
+
+type Found = { lesson: TeacherLesson } | { why: string; plan: boolean };
 
 const KEY = 'teacher-lesson';
 const NOT_OPEN = [402, 403, 404];
@@ -32,7 +35,7 @@ function useLesson(id: number) {
       const next = now as { lesson?: TeacherLesson };
       return next.lesson ? { lesson: sameVideo((before as { lesson?: TeacherLesson } | undefined)?.lesson, next.lesson) } : now;
     },
-    queryFn: async (): Promise<{ lesson: TeacherLesson } | { why: string; plan: boolean }> => {
+    queryFn: async (): Promise<Found> => {
       const { data, error, response } = await api.GET('/api/v1/learner/teacher-courses/lessons/{id}/', { params: { path: { id } } });
       if (NOT_OPEN.includes(response.status)) return { why: detail(error) ?? WHY, plan: (error as { code?: string } | undefined)?.code === 'plan_needed' };
       if (error || !data) throw new Error('Could not load the lesson.');
@@ -73,8 +76,15 @@ function useActions(id: number, on: boolean): LessonActions | undefined {
         void api.PUT('/api/v1/learner/teacher-courses/lessons/{id}/notes-read/', path).then(({ error }) => !error && refresh());
       },
       place(seconds, finished) {
-        const body = { seconds: Math.max(0, Math.round(seconds)), finished };
-        void api.PUT('/api/v1/learner/teacher-courses/lessons/{id}/progress/', { ...path, body }).then(({ error }) => !error && refresh());
+        const at = Math.max(0, Math.round(seconds));
+        // Opened again before Maple has it, the lesson still starts from here.
+        client.setQueryData<Found>([KEY, id], (found) => (found && 'lesson' in found ? { lesson: { ...found.lesson, place: { ...found.lesson.place, seconds: at } } } : found));
+        keepMyPlace(client, `teacher-lesson.${id}`, { seconds: at, finished }, async (place, heldMs) => {
+          const { response } = await api.PUT('/api/v1/learner/teacher-courses/lessons/{id}/progress/', { ...path, body: { ...place, held_ms: heldMs }, keepalive: true });
+          const sent = sentFrom(response.status);
+          if (sent === 'kept') refresh();
+          return sent;
+        });
       },
     };
   }, [client, id, on]);

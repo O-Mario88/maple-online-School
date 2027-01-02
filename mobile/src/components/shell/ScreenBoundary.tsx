@@ -12,7 +12,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/primitives';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
-import { errorCopy } from '@/lib/error-copy';
+import { type ErrorCopy, errorCopy, NOT_REACHED } from '@/lib/error-copy';
 
 interface FallbackProps {
   error: unknown;
@@ -21,7 +21,19 @@ interface FallbackProps {
 
 /** The card shown in place of a page that threw while rendering. */
 export function PageError({ error, onRetry }: FallbackProps) {
-  const copy = errorCopy(error, __DEV__);
+  return (
+    <ErrorCard copy={errorCopy(error, __DEV__)} onRetry={onRetry}>
+      <Button label="Go to Home" variant="secondary" icon="home" onPress={() => router.replace('/')} />
+    </ErrorCard>
+  );
+}
+
+/** In place of the app while Maple cannot be reached at the start: the saved sign-in waits, and is tried again by itself. */
+export function NotReached({ onRetry }: { onRetry: () => void }) {
+  return <ErrorCard copy={NOT_REACHED} onRetry={onRetry} />;
+}
+
+function ErrorCard({ copy, onRetry, children }: { copy: ErrorCopy; onRetry: () => void; children?: ReactNode }) {
   return (
     <View style={s.page} accessibilityRole="alert">
       <View style={s.card}>
@@ -39,7 +51,7 @@ export function PageError({ error, onRetry }: FallbackProps) {
         ) : null}
         <View style={s.actions}>
           <Button label="Try again" icon="restart" onPress={onRetry} />
-          <Button label="Go to Home" variant="secondary" icon="home" onPress={() => router.replace('/')} />
+          {children}
         </View>
       </View>
     </View>

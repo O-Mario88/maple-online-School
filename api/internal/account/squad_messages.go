@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -25,8 +27,13 @@ import (
 // A learner's messages in their squad's own room: a message, a question, an answer or a challenge, with the place in
 // their study it is about and a photograph of their working.
 const (
-	maxWorking   = 10 << 20
+	maxWorking = 10 << 20
+	// maxPages is the most a message's pages weigh together.
+	maxPages     = 30 << 20
 	formOverhead = 64 << 10
+	pdfType      = "application/pdf"
+	// maxStem leaves room for a page's kind within the 120 characters its name may have.
+	maxStem = 116
 	// messagesAMinute is how many messages a learner may send in a minute: far more than a conversation needs.
 	messagesAMinute = 20
 )
@@ -57,11 +64,11 @@ func readSquadMessage(w http.ResponseWriter, r *http.Request) (squadchat.Draft, 
 	var in squadMessage
 	var d squadchat.Draft
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
-		file, err := readWorking(w, r)
+		files, err := readWorking(w, r)
 		if err != nil {
 			return d, err
 		}
-		d.File = file
+		d.Files = files
 		defer func() { _ = r.MultipartForm.RemoveAll() }()
 		if err := json.Unmarshal([]byte(r.FormValue("message")), &in); err != nil {
 			return d, badMessage("missing_body", "Message body is required.")
@@ -86,12 +93,14 @@ func readSquadMessage(w http.ResponseWriter, r *http.Request) (squadchat.Draft, 
 	return d, nil
 }
 
-// readWorking reads the file of a form and puts it in the form it is kept in: a photograph is redrawn, so nothing its
-// camera wrote into it is kept.
-func readWorking(w http.ResponseWriter, r *http.Request) (*squadchat.File, error) {
-	tooLarge := squadchat.Refused{Status: http.StatusRequestEntityTooLarge, Code: "too_large", Why: "Your working can be up to 10 MB."}
-	wrongKind := squadchat.Refused{Status: http.StatusUnsupportedMediaType, Code: "unsupported", Why: "Send a JPEG or PNG photo of your working, or a PDF."}
-	r.Body = http.MaxBytesReader(w, r.Body, maxWorking+formOverhead)
+var (
+	tooLarge  = squadchat.Refused{Status: http.StatusRequestEntityTooLarge, Code: "too_large", Why: "Each page can be up to 10 MB, and all of them together up to 30 MB."}
+	wrongKind = squadchat.Refused{Status: http.StatusUnsupportedMediaType, Code: "unsupported", Why: "Send a JPEG or PNG photo of your working, or a PDF."}
+)
+
+// readWorking reads the pages of a form, each in the form it is kept in.
+func readWorking(w http.ResponseWriter, r *http.Request) ([]squadchat.File, error) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxPages+formOverhead)
 	if err := r.ParseMultipartForm(maxWorking); err != nil {
 		var big *http.MaxBytesError
 		if errors.As(err, &big) {
@@ -99,37 +108,61 @@ func readWorking(w http.ResponseWriter, r *http.Request) (*squadchat.File, error
 		}
 		return nil, badMessage("invalid", "Send the file as a form.")
 	}
-	f, head, err := r.FormFile("file")
-	if err != nil {
+	heads := r.MultipartForm.File["file"]
+	switch {
+	case len(heads) == 0:
 		return nil, badMessage("invalid", "Choose a photo of your working.")
+	case len(heads) > squadchat.MaxPages:
+		return nil, badMessage("invalid", fmt.Sprintf("Send up to %d pages at a time.", squadchat.MaxPages))
+	}
+	out := make([]squadchat.File, len(heads))
+	for i, head := range heads {
+		page, err := readPage(head)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = page
+	}
+	return out, nil
+}
+
+// readPage is one page as it is kept: a photograph is redrawn, so nothing its camera wrote into it is kept.
+func readPage(head *multipart.FileHeader) (squadchat.File, error) {
+	if head.Size > maxWorking {
+		return squadchat.File{}, tooLarge
+	}
+	f, err := head.Open()
+	if err != nil {
+		return squadchat.File{}, fmt.Errorf("open the working: %w", err)
 	}
 	defer func() { _ = f.Close() }()
-	data, err := io.ReadAll(io.LimitReader(f, maxWorking+1))
-	switch {
-	case err != nil:
-		return nil, fmt.Errorf("read the working: %w", err)
-	case len(data) == 0:
-		return nil, badMessage("invalid", "That file is empty.")
-	case len(data) > maxWorking:
-		return nil, tooLarge
+	data, err := io.ReadAll(io.LimitReader(f, maxWorking))
+	if err != nil {
+		return squadchat.File{}, fmt.Errorf("read the working: %w", err)
 	}
-	out := squadchat.File{Name: workfiles.SafeName(head.Filename), Data: data}
-	out.ContentType = workfiles.TypeOf(data, out.Name)
+	if len(data) == 0 {
+		return squadchat.File{}, badMessage("invalid", "That file is empty.")
+	}
+	name := workfiles.SafeName(head.Filename)
+	kind := workfiles.TypeOf(data, name)
+	stem := strings.TrimSuffix(name, filepath.Ext(name))
+	if runes := []rune(stem); len(runes) > maxStem {
+		stem = string(runes[:maxStem])
+	}
 	switch {
-	case out.ContentType == "application/pdf":
-		return &out, nil
-	case out.ContentType == "image/webp" || !strings.HasPrefix(out.ContentType, "image/"):
-		return nil, wrongKind
+	case kind == pdfType:
+		return squadchat.File{Name: stem + ".pdf", ContentType: pdfType, Data: data}, nil
+	case kind == "image/webp" || !strings.HasPrefix(kind, "image/"):
+		return squadchat.File{}, wrongKind
 	}
 	page, err := workfiles.ScanPage(data)
 	if errors.Is(err, workfiles.ErrNotAPicture) {
-		return nil, wrongKind
+		return squadchat.File{}, wrongKind
 	}
 	if err != nil {
-		return nil, fmt.Errorf("prepare the photograph: %w", err)
+		return squadchat.File{}, fmt.Errorf("prepare the photograph: %w", err)
 	}
-	out.Data, out.ContentType = page, "image/jpeg"
-	return &out, nil
+	return squadchat.File{Name: stem + ".jpg", ContentType: "image/jpeg", Data: page}, nil
 }
 
 func refuseMessage(w http.ResponseWriter, err error) {
@@ -188,7 +221,7 @@ func (h *Handler) postLearnerSquadMessage(w http.ResponseWriter, r *http.Request
 		return
 	}
 	d, err := readSquadMessage(w, r)
-	if err == nil && d.File != nil && !room.files {
+	if err == nil && len(d.Files) > 0 && !room.files {
 		err = squadchat.Refused{Status: http.StatusForbidden, Code: "files_closed", Why: "Your teacher has not opened this squad to files."}
 	}
 	if err != nil {
@@ -254,12 +287,13 @@ func (h *Handler) squadMessageFile(w http.ResponseWriter, r *http.Request) {
 		refuseMessage(w, squadchat.ErrGone)
 		return
 	}
-	room, err := h.squadRoomOf(r.Context(), chi.URLParam(r, "slug"), identity.UserFrom(r.Context()).ID)
+	me := identity.UserFrom(r.Context()).ID
+	room, err := h.squadRoomOf(r.Context(), chi.URLParam(r, "slug"), me)
 	if err != nil {
 		refuseMessage(w, err)
 		return
 	}
-	f, err := squadchat.FileOf(r.Context(), h.pool, room.id, message, false)
+	f, err := squadchat.FileOf(r.Context(), h.pool, room.id, message, squadchat.PageOf(r), squadchat.Reader{User: me})
 	if err != nil {
 		refuseMessage(w, err)
 		return

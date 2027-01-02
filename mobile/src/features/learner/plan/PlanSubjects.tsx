@@ -6,7 +6,9 @@ import { Icon } from '@/components/icon';
 import { Chips, Sheet } from '@/features/learner/careers/CareerParts';
 import { L } from '@/features/learner/frame/LightFrame';
 import { Picker } from '@/features/learner/lessons/LessonParts';
+import { useLearnerProgress } from '@/lib/curriculum/progress-queries';
 import { todayISO } from '@/lib/today';
+import { useWindowDimensions } from '@/lib/window-size';
 
 import { levelFor, NOT_ASSESSED, standing, type SubjectLevel } from './plan';
 import { SubjectBars } from './PlanGoals';
@@ -15,25 +17,47 @@ import { NO_STEPS } from './PlanRecs';
 import type { PlanState } from './PlanViews';
 import { WEEKDAYS } from './schedule';
 import { Maple } from '@/constants/maple';
+import { Breakpoints } from '@/constants/theme';
 
 type Subject = PlanState['subjects'][number];
+const TIP_ICON = { lesson: 'play', practice: 'doc', review: 'calendar', topic: 'book' } as const;
 const LEVEL_TONE: Readonly<Record<SubjectLevel, 'green' | 'purple' | 'orange' | 'grey'>> = { Strong: 'purple', Good: 'green', Developing: 'orange', [NOT_ASSESSED]: 'grey' };
 const to12 = (t: string) => {
   const [h, m] = t.split(':').map(Number);
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 };
 
+/** Three cards in a row have no room for their buttons on a tablet or a small laptop. */
+const useTwoInARow = () => useWindowDimensions().width < Breakpoints.extraWide;
+
 function SubjectCard({ p, x, list }: { p: PlanState; x: Subject; list: boolean }) {
+  const two = useTwoInARow();
   const level = levelFor(standing(x));
+  // Progress measures the subjects the learner is taught, by key. The plan can list others, which have nothing to review yet.
+  const key = useLearnerProgress().data?.subjects.find((y) => y.subject.name === x.name)?.subject.key;
   return (
-    <View style={[s.card, list ? s.cardList : s.cardGrid]}>
+    <View style={[s.card, list ? s.cardList : two ? s.cardTwo : s.cardGrid]}>
       <View style={s.cardHead}>
         <SubjectIcon icon={x.icon} tint={x.tint} size={46} />
-        <Text style={[s.name, k.flex]}>{x.name}</Text>
+        <Text style={[s.name, s.nameRoom]}>{x.name}</Text>
         <Pill text={level} tone={LEVEL_TONE[level]} />
       </View>
-      <Text style={k.body}>{`${Math.round(x.progress * 100)}% complete`}</Text>
-      <Bar value={x.progress} color={barColor(x.progress)} height={8} />
+      <View style={s.doneRow}>
+        <Text style={k.body}>{`${Math.round(x.progress * 100)}% complete`}</Text>
+        {key ? (
+          <Text
+            style={s.link}
+            onPress={() => p.go(`/learn/progress?view=subjects&subject=${encodeURIComponent(key)}` as Href)}
+            accessibilityRole="link"
+            accessibilityLabel={`Review progress in ${x.name}`}>
+            Review progress
+          </Text>
+        ) : null}
+      </View>
+      {/* In a row, so a card stretched to its neighbour's height doesn't stretch the bar. */}
+      <View style={s.barRow}>
+        <Bar value={x.progress} color={barColor(x.progress)} height={8} />
+      </View>
       <Pressable
         style={s.next}
         onPress={() => p.openSubject(x.name)}
@@ -56,10 +80,11 @@ function SubjectCard({ p, x, list }: { p: PlanState; x: Subject; list: boolean }
 
 function AddSubject({ p, list }: { p: PlanState; list: boolean }) {
   const [open, setOpen] = useState(false);
+  const two = useTwoInARow();
   const left = p.plan.addable.filter((a) => !p.subjects.some((x) => x.name === a));
   return (
     <>
-      <View style={[s.add, list ? s.cardList : s.cardGrid]}>
+      <View style={[s.add, list ? s.cardList : two ? s.cardTwo : s.cardGrid]}>
         <View style={s.addIcon}>
           <Icon name="plus" size={26} color={BRAND_BLUE} />
         </View>
@@ -149,7 +174,7 @@ function Recs({ p }: { p: PlanState }) {
       {p.plan.tips.slice(0, 2).map((t) => (
         <Pressable key={t.id} style={s.rec} onPress={() => p.go(t.href)} accessibilityRole="link">
           <View style={s.recIcon}>
-            <Icon name={t.action === 'lesson' ? 'play' : t.action === 'practice' ? 'doc' : 'calendar'} size={18} color={BRAND_BLUE} />
+            <Icon name={TIP_ICON[t.action]} size={18} color={BRAND_BLUE} />
           </View>
           <View style={k.flex}>
             <Text style={s.recTitle}>{t.title}</Text>
@@ -238,6 +263,8 @@ const s = StyleSheet.create({
   bold: { fontWeight: '700' },
   center: { textAlign: 'center' },
   link: { fontSize: 13, fontWeight: '700', color: BRAND_BLUE },
+  barRow: { flexDirection: 'row' },
+  doneRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   tools: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 10 },
   toggle: { flexDirection: 'row', gap: 4, padding: 3, borderRadius: 12, backgroundColor: Maple.blueSoft },
   toggleBtn: { width: 38, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
@@ -246,9 +273,12 @@ const s = StyleSheet.create({
   gridList: { flexDirection: 'column' },
   card: { gap: 10, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: L.line, backgroundColor: L.white },
   cardGrid: { width: '31.9%' },
+  cardTwo: { width: '48.5%' },
   cardList: { width: '100%' },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  cardHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   name: { fontSize: 17, fontWeight: '800', color: L.navy },
+  // A long name keeps its words whole and the level goes under it.
+  nameRoom: { flexGrow: 1, flexShrink: 1, maxWidth: '75%' },
   next: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   nextTitle: { fontSize: 14, fontWeight: '700', color: L.navy },
   btns: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

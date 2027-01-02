@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 
@@ -26,8 +27,12 @@ type Paging = httpx.Page
 const (
 	maxTitle        = 255
 	maxInstructions = 20_000
-	maxFeedback     = 5_000
-	maxReason       = 500
+	maxModelAnswer  = 10_000
+	// The shortest and longest time work can be given, in minutes, as the database holds them.
+	minTimeLimit = 5
+	maxTimeLimit = 300
+	maxFeedback  = 5_000
+	maxReason    = 500
 )
 
 // Store is what the handler needs from the database.
@@ -157,6 +162,14 @@ type createAssessmentRequest struct {
 	DueAt *string `json:"due_at"`
 	// BuilderConfig holds optional format, rubric criteria, target classes, and delivery settings.
 	BuilderConfig json.RawMessage `json:"builder_config"`
+	// ModelAnswer stands apart from the builder config, which learners are sent with the work.
+	ModelAnswer string `json:"model_answer"`
+	// TimeLimit is the minutes a learner has once they start; left out or null, there is no limit.
+	TimeLimit *int `json:"time_limit_minutes"`
+	// OriginalityCheck shows the teacher the wording learners share.
+	OriginalityCheck bool `json:"originality_check"`
+	// PeerReview has learners read each other's work once it is due, so the work needs a due time.
+	PeerReview bool `json:"peer_review"`
 	// Paper sets a past paper: which one, whether it is taken in its own minutes, and when it opens. It closes at due_at.
 	Paper *struct {
 		ID      int64      `json:"id"`
@@ -228,6 +241,7 @@ func queryID(r *http.Request, name string) int64 {
 func validateAssessment(req createAssessmentRequest, author int64, now time.Time) (NewAssessment, string) {
 	title := strings.TrimSpace(req.Title)
 	instructions := strings.TrimSpace(req.Instructions)
+	answer := strings.TrimSpace(req.ModelAnswer)
 	kind := strings.TrimSpace(req.Type)
 	if kind == "" {
 		kind = "assignment"
@@ -237,6 +251,16 @@ func validateAssessment(req createAssessmentRequest, author int64, now time.Time
 		return NewAssessment{}, "A title of up to 255 characters is required."
 	case instructions == "" && req.Paper == nil || len(instructions) > maxInstructions:
 		return NewAssessment{}, "Instructions are required (up to 20,000 characters)."
+	case utf8.RuneCountInString(answer) > maxModelAnswer:
+		return NewAssessment{}, "Keep the model answer under 10,000 characters."
+	case req.TimeLimit != nil && (*req.TimeLimit < minTimeLimit || *req.TimeLimit > maxTimeLimit):
+		return NewAssessment{}, "A time limit is between 5 minutes and 5 hours."
+	case req.TimeLimit != nil && req.Paper != nil:
+		return NewAssessment{}, "A past paper is timed by its own minutes."
+	case req.PeerReview && req.IsPublished && req.DueAt == nil:
+		return NewAssessment{}, "Peer review opens at the due time. Give the work a due date."
+	case req.PeerReview && req.Paper != nil:
+		return NewAssessment{}, "Learners don't review each other's past papers."
 	case !assessmentTypes[kind]:
 		return NewAssessment{}, "Type must be assignment, quiz, test, exam or exercise."
 	}
@@ -281,7 +305,8 @@ func validateAssessment(req createAssessmentRequest, author int64, now time.Time
 		paper, aligned = &setpapers.Paper{ID: req.Paper.ID, Timed: req.Paper.Timed, OpensAt: req.Paper.OpensAt}, Alignment{}
 	}
 	return NewAssessment{Paper: paper, Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished,
-		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces, SchoolClasses: schoolClasses, Alignment: aligned, Attached: attached}, ""
+		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces, SchoolClasses: schoolClasses, Alignment: aligned, Attached: attached,
+		ModelAnswer: answer, TimeLimit: req.TimeLimit, OriginalityCheck: req.OriginalityCheck, PeerReview: req.PeerReview}, ""
 }
 
 // maxClasses bounds how many classes one piece of work can be set for.
@@ -418,6 +443,10 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		serverError(w, "load assignment", err)
+		return
+	}
+	if a.TimeLimitMinutes != nil {
+		httpx.WriteError(w, http.StatusConflict, "timed", "This assignment is timed. Open it and press Start.")
 		return
 	}
 	sub, err := h.store.Submit(r.Context(), a, user.ID, req.AnswersData)

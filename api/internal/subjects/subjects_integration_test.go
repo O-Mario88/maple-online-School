@@ -9,8 +9,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerview"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
+	"github.com/O-Mario88/maple-online-School/api/internal/nextsteps"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -142,6 +145,43 @@ func list(v any) []map[string]any {
 		out[i], _ = x.(map[string]any)
 	}
 	return out
+}
+
+// The library's figure and the subject's own page answer the same question, so they use one rule: a lesson is done once
+// its recording was watched to the end, or it was attended live for as long as its recording lasts.
+func TestALearnersLibraryCountsALessonWatchedToTheEnd(t *testing.T) {
+	l := newLibraryWorld(t)
+	same := func(want float64, why string) {
+		t.Helper()
+		_, body := l.get(l.learner, "")
+		if got := list(body["subjects"])[0]["done"]; got != want {
+			t.Errorf("%s: the library says %v lessons done, want %v", why, got, want)
+		}
+		_, page := l.get(l.learner, fmt.Sprintf("class-%d/", l.class))
+		done := 0.0
+		for _, lesson := range list(page["lessons"]) {
+			if lesson["done"] == true {
+				done++
+			}
+		}
+		if done != want {
+			t.Errorf("%s: the subject's page says %v lessons done, want %v", why, done, want)
+		}
+	}
+	same(1, "one attended")
+
+	l.exec(`UPDATE lessons_lessonattendance SET status = 'absent' WHERE lesson_id = $1 AND student_id = $2`, l.lessons[0], l.learner)
+	same(0, "marked absent")
+
+	l.exec(`INSERT INTO lesson_watch_progress (user_id, lesson_id, seconds, completed, watched_at) VALUES ($1, $2, 300, false, now())`, l.learner, l.lessons[0])
+	same(0, "half watched")
+
+	l.exec(`UPDATE lesson_watch_progress SET seconds = 600, completed = true WHERE lesson_id = $1 AND user_id = $2`, l.lessons[0], l.learner)
+	same(1, "watched to the end")
+
+	l.exec(`DELETE FROM lesson_watch_progress WHERE lesson_id = $1 AND user_id = $2`, l.lessons[0], l.learner)
+	l.exec(`UPDATE lessons_lessonattendance SET status = 'present', duration_minutes = 2 WHERE lesson_id = $1 AND student_id = $2`, l.lessons[0], l.learner)
+	same(0, "left a ten-minute lesson after two")
 }
 
 func TestALearnersLibraryListsTheirClassesThenTheirSetUpsOtherSubjects(t *testing.T) {
@@ -349,6 +389,40 @@ func TestASubjectTheLearnerDoesNotHaveIsNotFound(t *testing.T) {
 	}
 }
 
+// A learner their school moved up goes on opening what they missed in the class they left, for a year and no longer.
+func TestTheClassALearnerMovedUpFromStaysOpenToStudy(t *testing.T) {
+	l := newLibraryWorld(t)
+	next := l.scalar(`SELECT id FROM curriculum_classlevel WHERE level_id = (SELECT level_id FROM curriculum_classlevel WHERE id = $1) AND id <> $1 ORDER BY id LIMIT 1`, l.level)
+	l.exec(`UPDATE account_setups SET class_level_id = $2 WHERE account_id = $1`, l.learner, next)
+	l.exec(`DELETE FROM account_setup_subjects WHERE account_id = $1`, l.learner)
+	l.exec(`UPDATE classes_classenrollment SET status = 'suspended' WHERE student_id = $1`, l.learner)
+	page := fmt.Sprintf("class-%d/", l.class)
+	if code, _ := l.get(l.learner, page); code != http.StatusNotFound {
+		t.Errorf("a class they only left = %d, want 404", code)
+	}
+	year := l.scalar(`INSERT INTO school_academic_years (institution_id, name, start_date, end_date) VALUES ($1, '2026', '2026-02-01', '2026-12-10') RETURNING id`, l.school)
+	l.exec(`INSERT INTO learner_year_moves (school_id, learner_id, year_id, outcome, from_class_id, year_closed) VALUES ($1, $2, $3, 'up', $4, now())`, l.school, l.learner, year, l.class)
+	code, body := l.get(l.learner, page)
+	if code != http.StatusOK || body["subject"].(map[string]any)["class"] != nil {
+		t.Errorf("the class they moved up from = %d %v", code, body["subject"])
+	}
+	_, all := l.get(l.learner, "")
+	for _, s := range list(all["subjects"]) {
+		if s["key"] == fmt.Sprintf("class-%d", l.class) {
+			t.Errorf("it is not one of this year's subjects: %v", s)
+		}
+	}
+	h := NewHandler(l.w.Pool, library.NewPostgresStore(l.w.Pool), l.w.Auth.RequireUser)
+	steps, err := h.StepsToLift(t.Context(), learnerview.View{Learner: identity.User{ID: l.learner, Role: "student"}}, nextsteps.Ask{Low: []int64{l.maths}, LastClass: true})
+	if err != nil || len(steps) != 1 || steps[0].Link != fmt.Sprintf("/learn/subjects/class-%d", l.class) {
+		t.Errorf("its study, %v: %+v", err, steps)
+	}
+	l.exec(`UPDATE learner_year_moves SET decided_at = now() - interval '13 months' WHERE learner_id = $1`, l.learner)
+	if code, _ := l.get(l.learner, page); code != http.StatusNotFound {
+		t.Errorf("more than a year on = %d, want 404", code)
+	}
+}
+
 func TestALearnerWithNoClassOrSetUpIsAskedToSetUp(t *testing.T) {
 	l := newLibraryWorld(t)
 	alone := l.w.Person("student", "", 0)
@@ -481,7 +555,7 @@ func TestAMarkedAssignmentStartsItsTopicAndLeadsToANextStep(t *testing.T) {
 		t.Errorf("after 15 out of 20: %v", got)
 	}
 	l.exec(`UPDATE grading_graderecord SET score = 18 WHERE submission_id = $1`, submission)
-	if got := next(); len(got) != 0 {
-		t.Errorf("after 18 out of 20: %v", got)
+	if got := next(); len(got) != 1 || got[0] != "Fractions move_on" {
+		t.Errorf("after 18 out of 20 that topic needs nothing, and the next one not started follows: %v", got)
 	}
 }

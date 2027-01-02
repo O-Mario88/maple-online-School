@@ -1,7 +1,7 @@
 /**
  * The Billing & Subscriptions page on the API: the records the design draws (billing-from-api.ts) and what its
  * buttons do. Top-ups ask the provider to collect through the chosen method; numbers are saved, made primary and
- * removed on the API. A pass is bought through a saved method and counts once the provider confirms it; a cheaper
+ * removed on the API. A pass is paid from the number typed, which can be anybody's, or a saved card, and counts once the provider confirms it; a cheaper
  * pass waits for the renewal date, and auto-renew turns off or on.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -62,8 +62,7 @@ function useBillingOps(): BillingOps {
   return useMemo<BillingOps>(() => {
     const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ['billing'] }), client.invalidateQueries({ queryKey: ['study-credits'] }), client.invalidateQueries({ queryKey: ['access'] })]);
     return {
-      topUp: async (amount: number, method: Method | undefined) => {
-        if (!method) throw new Error('Add a mobile money number to pay with first.');
+      topUp: async (amount: number, method: Method) => {
         const body =
           method.kind === 'card'
             ? { amount_ugx: amount, method: 'card' as const }
@@ -87,16 +86,16 @@ function useBillingOps(): BillingOps {
         await refresh();
         return 'Your primary method is changed.';
       },
-      payPlan: async (plan: string, cycle: Cycle, method: Method | undefined) => {
-        if (!method) throw new Error('Add a mobile money number to pay with first.');
-        const { data, error } = await api.POST('/api/v1/access/pass/', { body: { plan, billing: BILLING_OF[cycle], method_id: Number(method.id) } });
+      payPlan: async (plan: string, cycle: Cycle, from?: Method) => {
+        const payer = from === undefined ? {} : from.kind === 'card' ? { method_id: Number(from.id) } : { phone: from.sub };
+        const { data, error } = await api.POST('/api/v1/access/pass/', { body: { plan, billing: BILLING_OF[cycle], ...payer } });
         if (error || !data) throw new Error(detail(error, 'Could not start paying for the pass. Please try again.'));
         await refresh();
         if (data.status === 'scheduled' && 'starts_on' in data) return `Your new pass starts on ${dayMonthYear(`${data.starts_on}T12:00:00+03:00`)}. No charge today.`;
         const amount = formatMoney(data.amount_ugx, 'UGX');
-        return method.kind === 'card'
+        return from === undefined || from.kind === 'card'
           ? `Your ${amount} pass is waiting for the card payment.`
-          : `Approve the ${amount} prompt on ${method.sub}. Your pass changes once it is confirmed.`;
+          : `Approve the ${amount} prompt on ${from.sub}. Your pass changes once it is confirmed.`;
       },
       setAutoRenew: async (on: boolean) => {
         const { error } = await api.POST('/api/v1/access/auto-renew/', { body: { on } });

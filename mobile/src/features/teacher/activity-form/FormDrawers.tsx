@@ -1,7 +1,8 @@
 /** What opens over the form: the learner's own page drawn from the draft, the follow-up's rules, and Maple's suggestions. */
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Modal } from '@/components/ui/Modal';
 import { PageEdges } from '@/components/ui/PageEdges';
 import { WindowArea } from '@/components/ui/WindowArea';
 import { Maple, Space } from '@/constants/maple';

@@ -110,7 +110,7 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   const { styles } = useStyles(makeStyles);
   return (
     <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]} accessible={false}>
-      <Text style={[styles.avatarText, { fontSize: Math.round(size * 0.38) }]}>{initials(name)}</Text>
+      <Text aria-hidden style={[styles.avatarText, { fontSize: Math.round(size * 0.38) }]}>{initials(name)}</Text>
     </View>
   );
 }

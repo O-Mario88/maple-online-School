@@ -91,7 +91,7 @@ function Stepper({ step, reached = step, onStep, details, phone }: Pick<FramePro
                   {body}
                 </Tap>
               ) : (
-                <View accessibilityLabel={`Step ${i + 1}: ${STEP_LABEL[key]}${on ? ', current' : ''}`}>{body}</View>
+                <View accessible accessibilityLabel={`Step ${i + 1}: ${STEP_LABEL[key]}${on ? ', current' : ''}`}>{body}</View>
               )}
               {i < APPLY_STEPS.length - 1 ? <View style={[s.line, phone && s.linePhone]} /> : null}
             </View>
@@ -134,7 +134,7 @@ export function ApplyDesk({ children, ...props }: FrameProps) {
 /** Phones: the same page, stacked. */
 export function ApplyPhone({ children, ...props }: FrameProps) {
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets style={s.phoneRoot} contentContainerStyle={s.phone}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={s.phoneRoot} contentContainerStyle={s.phone}>
       <Head {...props} phone />
       {children}
     </ScrollView>

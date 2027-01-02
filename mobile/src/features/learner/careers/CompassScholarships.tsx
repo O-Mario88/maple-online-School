@@ -52,7 +52,7 @@ function useScholarshipsPage(x: Compass) {
   const planApp = (s: Scholarship) => {
     if (x.saves.scholarshipPlans.includes(s.id)) return setTab('applications');
     toggleScholarshipPlan(s.id);
-    x.plan(`Apply for the ${s.title}`, s.deadline);
+    x.plan(`Apply for the ${s.title}`, s.deadline, { kind: 'scholarship', id: s.id });
   };
   return { tab, setTab, f, set, clear: () => set(NO_SCHOLARSHIP_FILTERS), sort, setSort, pageInfo: paginate(shown, page, PAGE), setPage, counts: { all: all.length, forMe: mine.length, saved: base.saved.length, applications: base.applications.length }, levels: levelCounts(all, x.today), openSections, setOpenSections, planApp };
 }
@@ -417,7 +417,7 @@ const s = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   tag: { overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, fontSize: 11.5, fontWeight: '600', color: BRAND_BLUE, backgroundColor: BRAND_SOFT },
   tagBlue: { color: Maple.blue, backgroundColor: Maple.blueSoft },
-  rowWords: { flexGrow: 1, flexShrink: 1, flexBasis: 220 },
+  rowWords: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 220 },
   rowSide: { gap: 10, alignItems: 'flex-start' },
   status: { overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, fontSize: 12, fontWeight: '700' },
   statusOpen: { color: Maple.successText, backgroundColor: Maple.successSoft },

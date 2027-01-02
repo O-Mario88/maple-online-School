@@ -64,7 +64,6 @@ export const teacherCalendar = {
   ],
   availableNow: true,
   nextAvailableSlot: 'Now – 8:45 AM',
-  monthLabel: 'October 2026',
   months: ['September 2026', 'October 2026', 'November 2026', 'December 2026'],
   timezone: 'Africa/Kampala (EAT)',
   timezones: [

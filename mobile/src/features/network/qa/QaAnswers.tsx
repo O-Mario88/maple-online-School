@@ -40,7 +40,7 @@ function Avatar({ name, size }: { name: string; size: number }) {
   const tone = AVATAR_TONES[avatarTone(name)];
   return (
     <View style={[s.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: tone.bg }]}>
-      <Text style={[s.avatarText, { color: tone.fg, fontSize: size * 0.42 }]}>{initials(name)}</Text>
+      <Text aria-hidden style={[s.avatarText, { color: tone.fg, fontSize: size * 0.42 }]}>{initials(name)}</Text>
     </View>
   );
 }

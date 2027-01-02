@@ -146,8 +146,10 @@ export function LibraryPage({ hub, start, crumbs, firstName, onSave, study = [],
   const onShelf = (books: readonly ShelfBook[]) =>
     filterBooks(books, { subject: s.subject, topic: s.topic, query: s.query, types: s.types, languages: s.languages, publishers: s.publishers });
   const base = view.kind === 'all' ? s.results : onShelf(view.kind === 'collection' ? hub.books.filter((b) => opened?.items.includes(b.id)) : shelves[view.kind]);
+  // Books in Continue reading sit above, so For You leaves them out; a narrowed list keeps them, to match its counts.
+  const narrowed = view.kind !== 'all' || s.searching;
   const reading = hub.continue.map((c) => c.id);
-  const shown = tabOrder(base, tab, { started: reading, reading, teacherPicks: hub.teacherPicks, recommended: hub.recommended });
+  const shown = tabOrder(base, tab, { started: reading, reading: narrowed ? [] : reading, teacherPicks: hub.teacherPicks, recommended: hub.recommended });
   const allApproved = shown.length > 0 && shown.every((b) => b.approved);
   const progress = new Map(hub.continue.map((c) => [c.id, c.progress]));
   const mostRead = hub.popular.slice(0, MOST_READ_RIBBONS);

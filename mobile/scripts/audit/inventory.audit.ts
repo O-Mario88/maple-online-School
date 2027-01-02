@@ -102,7 +102,7 @@ function fromNav(portal: string, items: readonly NavItem[], mock: boolean): Item
       status: i.preview ? 'preview' : 'available',
       flags: [i.group && `group:${i.group}`, i.needs && `needs:${i.needs}`, i.personalOnly && 'personalOnly', i.designHref && `designHref:${i.designHref}`].filter(Boolean) as string[],
     };
-    return [own, ...fromNav(portal, i.children ?? [], mock).map((c) => ({ ...c, flags: [...c.flags, `child of ${i.key}`] }))];
+    return [own, ...fromNav(portal, (i.sections ?? []).filter((s) => s.key !== i.key), mock).map((c) => ({ ...c, flags: [...c.flags, `inside ${i.key}`] }))];
   });
 }
 

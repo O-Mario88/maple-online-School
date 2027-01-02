@@ -12,6 +12,7 @@ import { useTitleType } from '@/features/command/kit/CommandFrame';
 import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, TONES, WHITE, type Tone } from '@/features/portal/tokens';
 import { Donut, DonutLabel } from '@/features/school/kit/Charts';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { sharePercent } from '@/features/command/logic/share';
 import type { IconName } from '@/lib/icons';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
@@ -160,7 +161,7 @@ export function RingLegend({ parts, center, caption, size = 150, phone = false, 
               {p.label}
             </Text>
             {p.display ? <Text style={[styles.legendValue, compact && styles.small]}>{p.display}</Text> : null}
-            {pct ? <Text style={[styles.legendPct, compact && styles.smallPct]}>{`${((p.value / total) * 100).toFixed(1)}%`}</Text> : null}
+            {pct ? <Text style={[styles.legendPct, compact && styles.smallPct]}>{sharePercent(p.value, total)}</Text> : null}
           </View>
         ))}
       </View>

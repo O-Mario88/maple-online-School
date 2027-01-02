@@ -11,6 +11,7 @@ import { useCallback } from 'react';
 
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
+import { addFile } from '@/lib/form-file';
 
 import type { ApiBlockInput, ApiChange, ApiLessonPatch } from './course-data';
 
@@ -200,7 +201,7 @@ export function useCourseActions() {
   const upload = useCallback(
     async (course: number, u: CourseUpload) => {
       const form = new FormData();
-      form.append('file', u.file.blob, u.file.name);
+      addFile(form, 'file', u.file.blob, u.file.name);
       if (u.title) form.append('title', u.title);
       if (u.moduleId !== undefined) form.append('module_id', String(u.moduleId));
       if (u.lessonId !== undefined) form.append('lesson_id', String(u.lessonId));
