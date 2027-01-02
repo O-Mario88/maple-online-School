@@ -1,31 +1,20 @@
-import { chosenClasses, dayAfter, dayChoices, doubtWords, groupChoices, learnersBy, markedLine, needSupport, NO_FILTERS, optionLine, pickedFor, type Question, questionWords, targets, type Work, type WorkResult, worksShown } from './results-data';
+import { byLevel, classChoices, dayAfter, dayChoices, doubtWords, learnersBy, markedLine, needSupport, optionLine, partWords, pickedFor, type Question, questionWords, targets, type WorkResult } from './results-data';
 
-const classes = [
-  { id: 1, title: 'S3 East Mathematics', level: 'Senior 3', subject: 'Mathematics', learners: 30 },
-  { id: 2, title: 'S3 West Mathematics', level: 'Senior 3', subject: 'Mathematics', learners: 20 },
-  { id: 3, title: 'S1 Physics', level: 'Senior 1', subject: 'Physics', learners: 12 },
-];
 const work = {
   key: 'work-1', kind: 'test', title: 'End of topic', subject: 'Mathematics', topics: ['Quadratics'], set_at: '2027-02-10T06:00:00Z', marked_at: '2027-02-12T06:00:00Z', learners: 50,
   summary: { marked: 48, average: 53, highest: 96, lowest: 28, band: 'reteach', support: 19, ready: 5, outcomes: 5, reteach: 2 },
-} as Work;
+  classes: [{ id: 1, title: 'S3 East Mathematics', level: 'Senior 3', subject: 'Mathematics', learners: 30 }, { id: 2, title: 'S3 West Mathematics', level: 'Senior 3', subject: 'Mathematics', learners: 20 }],
+} as unknown as WorkResult;
 const ask = (key: string, over: Partial<Question>): Question => ({ key, number: Number(key), name: `Words ${key}`, detail: '', topic: '', outcome: '', topic_id: null, outcome_id: null, tried: 48, percent: 50, band: 'practice', doubt: null, checked: false, ...over });
 const result = (over: Partial<WorkResult>): WorkResult => ({ ...work, rubric: false, questions: [], results: [], ...over }) as WorkResult;
 
-test('a level with streams can be read as one, or a stream at a time', () => {
-  expect(groupChoices(classes).map((c) => c.label)).toEqual(['All my classes', 'Senior 3, all streams', 'S3 East Mathematics', 'S3 West Mathematics', 'S1 Physics']);
-  expect(chosenClasses(classes, { ...NO_FILTERS, group: 'level:Senior 3' })).toEqual([1, 2]);
-  expect(chosenClasses(classes, { ...NO_FILTERS, group: 'class:3', subject: 'Mathematics' })).toEqual([]);
+test('the work is read for every class it was for, or for one of them', () => {
+  expect(classChoices(work)).toEqual([{ key: '', label: 'All its classes' }, { key: '1', label: 'S3 East Mathematics' }, { key: '2', label: 'S3 West Mathematics' }]);
 });
 
 test('who is not marked is said, never counted', () => {
   expect(markedLine(work)).toBe('Marked 12 Feb 2027 · 48 of 50 learners marked. The 2 not marked are left out, never counted as zero.');
   expect(markedLine({ ...work, learners: 48 })).toBe('Marked 12 Feb 2027 · 48 of 48 learners marked.');
-});
-
-test('the work can be narrowed by kind, topic and result', () => {
-  expect(worksShown([work], { ...NO_FILTERS, kind: 'project' })).toHaveLength(0);
-  expect(worksShown([work], { ...NO_FILTERS, topic: 'Quadratics', band: 'reteach' })).toHaveLength(1);
 });
 
 test('questions go by their topic, or by what they ask where all are on one', () => {
@@ -80,4 +69,19 @@ test('support is for those who missed what it is on, whatever they got overall',
   expect(pickedFor(d, on(71), 'support').map((l) => l.name)).toEqual(['Amina']);
   expect(pickedFor(d, on(70), 'challenge').map((l) => l.name)).toEqual(['Amina']);
   expect(pickedFor(d, null, 'support').map((l) => l.name)).toEqual(['Brian']);
+});
+
+test('work judged by level alone says so, and never that nobody was marked', () => {
+  const d = result({
+    learners: 3, questions: [ask('1', {})], summary: { ...work.summary, marked: 0, average: null },
+    results: [
+      { id: 1, name: 'Amina', percent: null, band: 'unknown', parts: { '1': 100 } },
+      { id: 2, name: 'Brian', percent: null, band: 'unknown', parts: { '1': 0 } },
+      { id: 3, name: 'Cate', percent: null, band: 'unknown', parts: {} },
+    ] as WorkResult['results'],
+  });
+  expect(markedLine(d)).toBe('Marked 12 Feb 2027 · 2 of 3 learners judged by level, so there are no percentages. The 1 not judged is left out, never counted as zero.');
+  expect([100, 0, null].map((p) => partWords(d, p))).toEqual(['Shown', 'Not shown yet', 'Not judged']);
+  expect(byLevel(work)).toBe(false);
+  expect([partWords(work, 40), partWords(work, null)]).toEqual(['40%', 'Not marked']);
 });

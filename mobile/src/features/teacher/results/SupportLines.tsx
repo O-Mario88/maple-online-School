@@ -1,30 +1,18 @@
 /**
- * The Support tab on Students, as Edwin approved it on 2 January 2027: everything set for the classes in one list, for
- * one learner up to a whole class, with the stage it has reached. What needs the teacher comes first.
+ * What a teacher set for their learners, one line for each, with the stage it has reached: under a piece of work's results
+ * and on Students' Interventions. What needs the teacher comes first, and a line opens who is in it.
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Button, Card, EmptyState, Tap, useShell } from '@/components/ui';
+import { Button, Tap, useShell } from '@/components/ui';
 import { Maple, Space, TypeScale } from '@/constants/maple';
 import { viewedProgressHref } from '@/features/learner/progress/ViewedProgressScreen';
 import { Drawer } from '@/features/teacher/marking/marking-parts';
 
-import { FilterRow } from './FilterRow';
-import { BandPill, Head, type Reading, TABLE_ROW, Waiting } from './parts';
-import { type Filters, NO_FILTERS, type Results, termChoices } from './results-data';
-import { datesLine, familyWords, learnerWords, nextWords, soFarWords, STAGE, stageChoices, type Support, type SupportLearner, supportShown, topicChoices, whoWords } from './support-data';
-
-interface ViewProps {
-  readonly classes: Results['classes'];
-  readonly terms: Results['terms'];
-  readonly list: Reading<readonly Support[]>;
-  readonly filters: Filters;
-  readonly onFilters: (f: Filters) => void;
-  /** Absent where the classes have no topic to set anything on. */
-  readonly onSet?: () => void;
-}
+import { BandPill, Head, TABLE_ROW } from './parts';
+import { datesLine, familyWords, learnerWords, nextWords, soFarWords, STAGE, type Support, type SupportLearner, whoWords } from './support-data';
 
 const StagePill = ({ stage }: { stage: Support['stage'] | SupportLearner['stage'] }) => (
   <View>
@@ -107,50 +95,25 @@ function SupportBox({ s, onClose }: { s: Support; onClose: () => void }) {
   );
 }
 
-function Nothing({ filtered, onFilters }: { filtered: boolean; onFilters: (f: Filters) => void }) {
-  return filtered ? (
-    <EmptyState icon="clipboard" title="Nothing matches these filters" body="Choose another class, stage or term." action={<Button label="Clear the filters" variant="secondary" onPress={() => onFilters(NO_FILTERS)} />} />
-  ) : (
-    <EmptyState icon="clipboard" title="Nothing set yet" body="What you set for a learner, a squad or a class is listed here until marked work shows it helped." />
-  );
-}
+/** The lines it begins with: those that need the teacher come first. */
+const LINES = 6;
 
-export function SupportView({ classes, terms, list, filters, onFilters, onSet }: ViewProps) {
+export function SupportLines({ lines }: { lines: readonly Support[] }) {
   const { wide } = useShell();
   const [box, setBox] = useState('');
-  if (!list.data) return <Waiting reading={list} label="Loading what you have set" />;
-  const shown = supportShown(list.data, filters);
-  const open = list.data.find((s) => s.key === box);
-  const filtered = Object.values(filters).some((v) => v !== '');
-  const button = onSet ? <Button label="Set support" onPress={onSet} block={!wide} /> : null;
+  const [all, setAll] = useState(false);
+  const shown = all ? lines : lines.slice(0, LINES);
+  const open = lines.find((s) => s.key === box);
   return (
     <>
-      <FilterRow
-        classes={classes}
-        third={{ key: 'stage', label: 'Stage', choices: stageChoices }}
-        filters={filters}
-        onFilters={onFilters}
-        more={[
-          { key: 'term', label: 'Term', choices: termChoices(terms) },
-          { key: 'topic', label: 'Topic', choices: topicChoices(list.data) },
-        ]}
-      />
       <View>
-        <Card title={filters.term ? 'Support this term' : 'Support'} action={wide ? button : undefined}>
-          {wide ? null : button}
-          {shown.length > 0 ? (
-            <View>
-              {wide ? <Head cells={HEAD} /> : null}
-              {shown.map((s, i) => (
-                <SupportRow key={s.key} s={s} wide={wide} first={i === 0} onOpen={() => setBox(s.key)} />
-              ))}
-            </View>
-          ) : (
-            <Nothing filtered={filtered} onFilters={onFilters} />
-          )}
-          {shown.length > 0 ? <Text style={st.under}>Finishing the study doesn’t close it. Marked work afterwards does.</Text> : null}
-        </Card>
+        {wide ? <Head cells={HEAD} /> : null}
+        {shown.map((s, i) => (
+          <SupportRow key={s.key} s={s} wide={wide} first={i === 0} onOpen={() => setBox(s.key)} />
+        ))}
       </View>
+      {shown.length < lines.length ? <Button label={`Show all ${lines.length}`} variant="secondary" block onPress={() => setAll(true)} /> : null}
+      <Text style={st.under}>Finishing the study doesn’t close it. Marked work afterwards does.</Text>
       {open ? <SupportBox s={open} onClose={() => setBox('')} /> : null}
     </>
   );

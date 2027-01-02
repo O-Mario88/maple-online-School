@@ -121,6 +121,16 @@ const markEach = async (names: readonly string[]) => {
 };
 
 /** Beside Return for changes and Check Hints, a phone gave the learner's name no width at all (iPhone, 1 January 2027). */
+it('opens how the class did from the work being marked, and offers nothing in the sample', async () => {
+  const onResults = jest.fn();
+  await draw(undefined, page, { onResults });
+  await fireEvent.press(screen.getByRole('button', { name: 'Class Results' }));
+  expect(onResults).toHaveBeenCalledWith(page.activeAssignment?.id);
+  await screen.unmount();
+  await draw();
+  expect(screen.queryByRole('button', { name: 'Class Results' })).toBeNull();
+});
+
 it('keeps room for the learner’s name beside the buttons', async () => {
   await draw(undefined, page, { onReturnWork: jest.fn() });
   const head = screen.getByTestId('work-head-words');

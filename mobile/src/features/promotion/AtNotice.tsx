@@ -4,15 +4,16 @@ import { type LayoutChangeEvent, View } from 'react-native';
 
 import { useBringIntoView } from '@/components/shell/bring-into-view';
 
-/** What the server's promotion notices add to the page's address (`promotion/told.go`). */
-const SHOW = 'promotion';
 /** How long the page follows the card down while the cards above it are still loading. */
 const FOLLOW_MS = 2500;
 
-/** Round the promotion card, which sits down a long page: its notice opens the page at the card. */
-export function AtNotice({ children }: { children: ReactNode }) {
+/**
+ * Round a part that sits down a long page: a notice whose link says `show=<part>` opens the page at it. The server's links
+ * are in `promotion/told.go` and `studyrecs/feedback.go`.
+ */
+export function AtNotice({ part = 'promotion', children }: { part?: string; children: ReactNode }) {
   const { show } = useLocalSearchParams<{ show?: string }>();
-  const asked = show === SHOW;
+  const asked = show === part;
   const [drawn, setDrawn] = useState(false);
   const [place, bring] = useBringIntoView();
   const following = asked && drawn;

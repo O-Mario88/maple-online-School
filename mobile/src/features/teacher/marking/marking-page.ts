@@ -571,6 +571,8 @@ export interface MarkingActions {
   readonly reschedule: (followUp: string, due: string) => Promise<void>;
   readonly cancel: (followUp: string, input: CancelInput) => Promise<void>;
   readonly exportResults: (() => void | Promise<void>) | null;
+  /** How the class did on the work, question by question; the real app only. */
+  readonly openResults?: (() => void) | null;
   /** A first draft of the feedback, for the teacher to rewrite. Teachers only; null where no assistant is set up. */
   readonly draftFeedback: (() => Promise<string>) | null;
   /** What the teacher decides once a reassessment is in. */

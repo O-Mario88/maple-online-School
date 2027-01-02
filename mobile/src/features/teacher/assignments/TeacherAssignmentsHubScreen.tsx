@@ -38,6 +38,8 @@ import {
   LiveTeacherGradingScreen,
   SampleTeacherGradingScreen,
 } from '@/features/teacher/grading/TeacherGradingScreen';
+import { useResultsHere } from '@/features/teacher/results/results-place';
+import { WorkResults } from '@/features/teacher/results/WorkResults';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import type { Submitted } from '@/lib/api/use-submit';
 import { useMyAssignments } from '@/lib/learning/queries';
@@ -157,6 +159,7 @@ export function LiveTeacherAssignmentsHubScreen({
   const exercises = useStaffExercises();
   const save = useSaveTeacherAssignment();
   const end = useEndAssignment();
+  const results = useResultsHere();
 
   const items = useMemo<RecentAssignmentItem[]>(
     () => ((assignmentsQuery.data ?? []) as AssessmentWithConfig[]).map(toAssignmentItem),
@@ -184,6 +187,7 @@ export function LiveTeacherAssignmentsHubScreen({
       createBusy={save.busy}
       onSaveAssignment={(work, id) => save.submit({ work, id })}
       end={end}
+      results={results.work ? { work: results.work, onBack: results.close, onLeave: results.leave } : undefined}
       renderMarking={(assignmentId, onOpenCreate) => (
         <LiveTeacherGradingScreen
           embedded
@@ -319,6 +323,8 @@ interface HubProps {
   createBusy: boolean;
   onSaveAssignment: (payload: CreateAssignmentPayload, id?: number) => Promise<Submitted<SavedAssignment>>;
   end: EndAssignment;
+  /** A piece of work's results, in place of the tab it is marked from; the real app only. */
+  results?: { readonly work: string; readonly onBack: () => void; readonly onLeave: () => void };
   renderMarking: (assignmentId: number | undefined, onOpenCreate: () => void) => React.ReactNode;
 }
 
@@ -342,13 +348,19 @@ function AssignmentsHubBoard({
   createBusy,
   onSaveAssignment,
   end,
+  results,
   renderMarking,
 }: HubProps) {
   const page = useStandardPage();
   const { wide } = useShell();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  const [activeTab, setActiveTab] = useState<AssignmentsHubTab>(initialTab);
+  const [activeTab, openTab] = useState<AssignmentsHubTab>(initialTab);
+  const setActiveTab = (tab: AssignmentsHubTab) => {
+    openTab(tab);
+    results?.onLeave();
+  };
+  const shows = (tab: AssignmentsHubTab) => activeTab === tab && !results;
   const [strip, placed] = useOpenTabInView(activeTab);
   const [markingAssignmentId, setMarkingAssignmentId] = useState<number | undefined>(initialAssignmentId);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -550,7 +562,7 @@ function AssignmentsHubBoard({
         </Panel>
 
         {/* TAB 1: ALL ASSIGNMENTS */}
-        {activeTab === 'assignments' ? (
+        {shows('assignments') ? (
           <>
             {/* 4-Tile Single-Row KPI Strip */}
             <View style={[styles.kpiRow, wide && styles.kpiRowWide]}>
@@ -713,10 +725,10 @@ function AssignmentsHubBoard({
         ) : null}
 
         {/* TAB 2: MARKING (Embedded Speed-Grader) */}
-        {activeTab === 'marking' ? renderMarking(markingAssignmentId, openFreshCreate) : null}
+        {shows('marking') ? renderMarking(markingAssignmentId, openFreshCreate) : null}
 
         {/* TAB 3: ACTIVITIES OF INTEGRATION & PRACTICALS */}
-        {activeTab === 'activities' && showActivityTabs ? (
+        {shows('activities') && showActivityTabs ? (
           <View style={styles.cardsStack}>
             <Panel style={styles.listPanel}>
               <View style={styles.headerRow}>
@@ -748,7 +760,7 @@ function AssignmentsHubBoard({
         ) : null}
 
         {/* TAB 4: PROJECT WORK */}
-        {activeTab === 'projects' && showActivityTabs ? (
+        {shows('projects') && showActivityTabs ? (
           <View style={styles.cardsStack}>
             <Panel style={styles.listPanel}>
               <View style={styles.headerRow}>
@@ -771,7 +783,10 @@ function AssignmentsHubBoard({
         ) : null}
 
         {/* TAB 5: FOUNDATION & APPLIED EXERCISES */}
-        {activeTab === 'exercises' && showActivityTabs ? <ExerciseOverview /> : null}
+        {shows('exercises') && showActivityTabs ? <ExerciseOverview /> : null}
+
+        {/* A PIECE OF WORK'S RESULTS, under the tab it is marked from */}
+        {results ? <WorkResults key={results.work} work={results.work} back={activeTab === 'exercises' ? 'Back to exercises' : 'Back to marking'} onBack={results.onBack} /> : null}
 
         {ending ? <EndWork id={ending.id} title={ending.title} isSet={ending.isPublished} end={end} onClose={() => setEnding(null)} /> : null}
 

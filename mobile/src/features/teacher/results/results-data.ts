@@ -1,105 +1,42 @@
-/** What a teacher's classes did on each piece of work, in the words and order the Assessments tab shows it. */
+/** What a teacher's classes did on one piece of work, in the words and order its results are shown. */
 import type { components } from '@/lib/api/schema';
-import { type Band, BAND_LOOK, bandOf } from '@/lib/bands';
+import { type Band, bandOf } from '@/lib/bands';
 import { dayMonthYear, schoolDay, schoolTime, shortDate } from '@/lib/format/dates';
 import { countOf } from '@/lib/plural';
 
-export type Results = components['schemas']['ClassResults'];
-export type Work = components['schemas']['ClassAssessment'];
 export type WorkResult = components['schemas']['ClassResult'];
 export type Question = components['schemas']['ClassQuestionResult'];
 export type Learner = components['schemas']['ClassLearnerResult'];
 export type StudyOptions = components['schemas']['StudyOptions'];
 export type StudyOption = components['schemas']['StudyOption'];
-type ResultClass = Results['classes'][number];
-
-export interface Filters {
-  /** '' every class, 'level:Senior 3' all of its streams, 'class:12' one class. */
-  readonly group: string;
-  readonly subject: string;
-  /** A term's id, '' for every term. */
-  readonly term: string;
-  readonly kind: string;
-  readonly topic: string;
-  readonly band: string;
-  /** What a line of support is waiting for. */
-  readonly stage: string;
-}
-
-export const NO_FILTERS: Filters = { group: '', subject: '', term: '', kind: '', topic: '', band: '', stage: '' };
-
 export interface Choice {
   readonly key: string;
   readonly label: string;
 }
 
-const KIND: Readonly<Record<Work['kind'], string>> = {
-  assignment: 'Assignment',
-  test: 'Test',
-  past_paper: 'Past paper',
-  activity: 'Activity',
-  practical: 'Practical',
-  project: 'Project',
-  exercise: 'Exercise',
-};
+/** The classes the work was for, to read one alone. */
+export const classChoices = (d: WorkResult): Choice[] => [{ key: '', label: 'All its classes' }, ...d.classes.map((c) => ({ key: String(c.id), label: c.title }))];
 
-export const kindWords = (kind: Work['kind']): string => KIND[kind];
-
-const unique = (values: readonly string[]): string[] => [...new Set(values.filter(Boolean))];
-
-/** All of a level's streams together where it has more than one, then each class by its own name. */
-export function groupChoices(classes: readonly ResultClass[]): Choice[] {
-  const streams = (level: string) => classes.filter((c) => c.level === level).length;
-  return [
-    { key: '', label: 'All my classes' },
-    ...unique(classes.map((c) => c.level))
-      .filter((level) => streams(level) > 1)
-      .map((level) => ({ key: `level:${level}`, label: `${level}, all streams` })),
-    ...classes.map((c) => ({ key: `class:${c.id}`, label: c.title })),
-  ];
-}
-
-export const subjectChoices = (classes: readonly ResultClass[]): Choice[] => [
-  { key: '', label: 'All subjects' },
-  ...unique(classes.map((c) => c.subject)).map((s) => ({ key: s, label: s })),
-];
-
-export const termChoices = (terms: Results['terms']): Choice[] => [
-  { key: '', label: 'All terms' },
-  ...terms.map((t) => ({ key: String(t.id), label: [t.name, t.year].filter(Boolean).join(', ') })),
-];
-
-const sorted = (values: readonly string[]): string[] => [...values].sort((a, b) => a.localeCompare(b));
-
-export const bandChoices: readonly Choice[] = [{ key: '', label: 'Every result' }, ...(Object.keys(BAND_LOOK) as Band[]).map((b) => ({ key: b, label: BAND_LOOK[b].says }))];
-
-export function moreChoices(works: readonly Work[]): { kinds: Choice[]; topics: Choice[]; bands: readonly Choice[] } {
-  return {
-    kinds: [{ key: '', label: 'Every kind of work' }, ...unique(works.map((w) => w.kind)).map((k) => ({ key: k, label: KIND[k as Work['kind']] }))],
-    topics: [{ key: '', label: 'Every topic' }, ...sorted(unique(works.flatMap((w) => w.topics))).map((t) => ({ key: t, label: t }))],
-    bands: bandChoices,
-  };
-}
-
-/** The classes the filters leave, as the ids the API is asked for. */
-export function chosenClasses(classes: readonly ResultClass[], f: Filters): number[] {
-  return classes
-    .filter((c) => f.group === '' || f.group === `class:${c.id}` || f.group === `level:${c.level}`)
-    .filter((c) => f.subject === '' || c.subject === f.subject)
-    .map((c) => c.id);
-}
-
-export const worksShown = (works: readonly Work[], f: Filters): Work[] =>
-  works.filter((w) => (f.kind === '' || w.kind === f.kind) && (f.topic === '' || w.topics.includes(f.topic)) && (f.band === '' || w.summary.band === f.band));
+/** Judged by a level on each criterion and given no marks, as a practical is: nobody has a percentage. */
+export const byLevel = (d: WorkResult): boolean => d.summary.marked === 0 && d.results.some((l) => Object.keys(l.parts).length > 0);
 
 /** "Marked 12 Feb 2027 · 48 of 50 learners marked. The 2 not marked are left out, never counted as zero." */
-export function markedLine(w: Work): string {
-  const { marked } = w.summary;
+export function markedLine(w: WorkResult): string {
+  const level = byLevel(w);
+  const marked = level ? w.results.filter((l) => Object.keys(l.parts).length > 0).length : w.summary.marked;
   const left = w.learners - marked;
   const when = w.marked_at ? `Marked ${dayMonthYear(w.marked_at)}` : `Set ${dayMonthYear(w.set_at)}`;
-  const who = `${marked} of ${countOf(w.learners, 'learner')} marked.`;
+  const who = `${marked} of ${countOf(w.learners, 'learner')} ${level ? 'judged by level, so there are no percentages' : 'marked'}.`;
+  const not = level ? 'judged' : 'marked';
   if (left <= 0) return `${when} · ${who}`;
-  return `${when} · ${who} ${left === 1 ? 'The 1 not marked is' : `The ${left} not marked are`} left out, never counted as zero.`;
+  return `${when} · ${who} ${left === 1 ? `The 1 not ${not} is` : `The ${left} not ${not} are`} left out, never counted as zero.`;
+}
+
+/** How a learner did on one question: their percentage, or where only a level was given, whether they showed it. */
+export function partWords(d: WorkResult, percent: number | null): string {
+  if (percent === null) return byLevel(d) ? 'Not judged' : 'Not marked';
+  if (byLevel(d)) return percent >= 100 ? 'Shown' : 'Not shown yet';
+  return `${percent}%`;
 }
 
 export const percentWords = (n: number | null): string => (n === null ? '—' : `${n}%`);

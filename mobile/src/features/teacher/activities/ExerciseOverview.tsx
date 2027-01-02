@@ -10,6 +10,8 @@ import { Badge, type BadgeTone, Banner, Button, Card, EmptyState, ErrorText, Loa
 import { Spacing } from '@/constants/theme';
 
 import { DIFFICULTY_LABELS, exerciseUsage, type ExerciseRow } from './exercise-form';
+import { ResultsButton } from '../results/ResultsButton';
+import { exerciseKey } from '../results/results-place';
 import { useStaffExercises } from './exercises-api';
 
 const WRITE = '/teach/assignments/new?type=exercise';
@@ -48,7 +50,7 @@ export function ExerciseOverview() {
         {rows.map((e) => {
           const s = STATUS[e.status];
           const where = [e.class_name, e.subject_name, e.topic_name, DIFFICULTY_LABELS[e.difficulty]].join(' · ');
-          return (
+          const row = (
             <Row
               key={e.id}
               icon="edit"
@@ -58,6 +60,15 @@ export function ExerciseOverview() {
               onPress={() => router.push(`${WRITE}&exercise=${e.id}` as Href)}
             />
           );
+          if (e.attempts === 0) return row;
+          return (
+            <View key={e.id}>
+              {row}
+              <View style={[styles.start, wide && styles.underWords]}>
+                <ResultsButton tab="exercises" work={exerciseKey(e.id)} title={e.title} />
+              </View>
+            </View>
+          );
         })}
       </Card>
     </>
@@ -66,4 +77,6 @@ export function ExerciseOverview() {
 
 const styles = StyleSheet.create({
   start: { alignItems: 'flex-start', marginBottom: Spacing.two },
+  /** Past the row's icon, in line with its words. */
+  underWords: { marginLeft: 48 },
 });

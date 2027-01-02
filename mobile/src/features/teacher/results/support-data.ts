@@ -1,15 +1,16 @@
-/** The Support tab's words and choices: what was set, for whom, where it stands and what comes next. */
+/** What a teacher set, for whom, where it stands and what comes next, in words. */
 import type { components } from '@/lib/api/schema';
 import type { Band } from '@/lib/bands';
 import { schoolDay, schoolTime, shortDayMonth } from '@/lib/format/dates';
 import { countOf } from '@/lib/plural';
 
-import { LEVEL, outcomeTargets, type Topic, type TopicDetail } from './outcomes-data';
-import type { Choice, Filters, Target } from './results-data';
+import type { WorkResult } from './results-data';
 
 export type Support = components['schemas']['SupportLine'];
 export type SupportLearner = Support['learners'][number];
 type Stage = Support['stage'] | SupportLearner['stage'];
+
+const LEVEL: Readonly<Record<Exclude<SupportLearner['level'], ''>, string>> = { demonstrating: 'Shown', developing: 'Nearly there', further_practice: 'Needs practice' };
 
 /** A stage in words, and the colour it shares with the suggestions. */
 export const STAGE: Readonly<Record<Stage, { readonly says: string; readonly band: Band }>> = {
@@ -20,17 +21,6 @@ export const STAGE: Readonly<Record<Stage, { readonly says: string; readonly ban
   improved: { says: 'Improved', band: 'ready' },
   kept: { says: 'Kept', band: 'ready' },
 };
-
-const STAGES: readonly Support['stage'][] = ['needs_you', 'waiting', 'in_progress', 'improved', 'kept'];
-
-export const stageChoices: readonly Choice[] = [{ key: '', label: 'All stages' }, ...STAGES.map((s) => ({ key: s, label: STAGE[s].says }))];
-
-export const topicChoices = (all: readonly Support[]): Choice[] => [
-  { key: '', label: 'Every topic' },
-  ...[...new Set(all.map((s) => s.topic))].sort((a, b) => a.localeCompare(b)).map((t) => ({ key: t, label: t })),
-];
-
-export const supportShown = (all: readonly Support[], f: Filters): Support[] => all.filter((s) => (f.stage === '' || s.stage === f.stage) && (f.topic === '' || s.topic === f.topic));
 
 const day = (d: string): string => shortDayMonth(schoolTime(d, 12));
 const firstName = (name: string): string => name.split(' ')[0];
@@ -53,7 +43,7 @@ const REASON: Readonly<Record<SupportLearner['reason'], string>> = {
 /** How far one learner has come: why they need the teacher, or what marked work said before and after. */
 export function learnerWords(l: SupportLearner): string {
   if (l.reason) return REASON[l.reason];
-  if (l.stage === 'improved' && l.before && l.level && l.before !== l.level) return `${LEVEL[l.before].says} to ${LEVEL[l.level].says.toLowerCase()}`;
+  if (l.stage === 'improved' && l.before && l.level && l.before !== l.level) return `${LEVEL[l.before]} to ${LEVEL[l.level].toLowerCase()}`;
   if (l.stage === 'improved' || l.stage === 'kept') return l.level === 'demonstrating' || l.stage === 'kept' ? 'Shown in marked work' : 'Better in marked work';
   return l.stage === 'finished' ? 'No marked work on it since' : '';
 }
@@ -101,9 +91,10 @@ export function nextWords(s: Support, today: string = schoolDay(new Date())): st
 export const datesLine = (s: Support): string =>
   [`Set ${day(s.set_on)}`, s.due_on ? `Finish by ${day(s.due_on)}` : '', s.review_on ? `Check on ${day(s.review_on)}` : ''].filter(Boolean).join('. ') + '.';
 
-/** What new support can be on: the open topic's outcomes, then every other topic, the ones to teach again first. */
-export function supportTargets(topics: readonly Topic[], d: TopicDetail | null): Target[] {
-  const rank = (t: Topic) => (t.band === 'reteach' ? 0 : t.tried > 0 ? 1 : 2);
-  const whole = [...topics].sort((a, b) => rank(a) - rank(b)).map((t) => ({ key: `${t.id}:`, label: t.name, name: t.name, topic: t.id, outcome: null }));
-  return d ? [...outcomeTargets(d), ...whole.filter((t) => t.topic !== d.id)] : whole;
+/** What was set on the work's own outcomes and topics since it was given: the follow-up these results led to. */
+export function supportFrom(d: WorkResult, all: readonly Support[]): Support[] {
+  const since = schoolDay(new Date(d.set_at));
+  const on = (s: Support) =>
+    s.outcome_id === null ? d.topics.includes(s.topic) || d.questions.some((q) => q.topic_id !== null && q.topic_id === s.topic_id) : d.questions.some((q) => q.outcome_id === s.outcome_id || (q.outcome_id === null && q.topic_id === s.topic_id));
+  return all.filter((s) => s.subject === d.subject && s.set_on >= since && on(s));
 }

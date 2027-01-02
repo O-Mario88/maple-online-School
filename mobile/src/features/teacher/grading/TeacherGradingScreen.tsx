@@ -33,6 +33,7 @@ import { ActivityMarking } from '@/features/teacher/activities/ActivityMarking';
 import { useWaitingActivityWork } from '@/features/teacher/activities/activities-api';
 import { ProjectMarking } from '@/features/teacher/activities/ProjectMarking';
 import { useWaitingTeams } from '@/features/teacher/activities/projects-api';
+import { openResults, workKey } from '@/features/teacher/results/results-place';
 import { CARRY_ON_FROM } from '@/lib/bands';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { toast } from '@/lib/toast';
@@ -223,6 +224,7 @@ export function LiveTeacherGradingScreen({
       onOpenCreate={onOpenCreate}
       busy={saveGrade.isPending}
       onSelectAssignment={(id) => setPickedAssignmentId(id)}
+      onResults={(id) => openResults('marking', workKey(id))}
       onOpenWork={askForSuggestion}
       onSaveGrade={async (submissionId, body) => {
         await saveGrade.mutateAsync({ submissionId, body });
@@ -364,6 +366,8 @@ interface BoardProps {
   onDecideReview?: (id: number, decision: 'shared' | 'held') => void;
   deciding?: boolean;
   onReturnWork?: (submissionId: number, request: ReturnRequest) => Promise<void>;
+  /** Opens how the class did on the work; the real app only. */
+  onResults?: (assignmentId: number) => void;
   onSaveGrade: (
     submissionId: number,
     body: {
@@ -395,6 +399,7 @@ export function TeacherSpeedGraderBoard({
   deciding = false,
   onReturnWork,
   onSaveGrade,
+  onResults,
 }: BoardProps) {
   const { wide } = useShell();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -615,6 +620,10 @@ export function TeacherSpeedGraderBoard({
                 <Icon name="chevronRight" size={14} color={Maple.navy} />
               </Tap>
             </View>
+          ) : null}
+
+          {onResults && vm.activeAssignment && vm.submissions.length > 0 ? (
+            <Button label="Class Results" icon="chart" variant="secondary" compact onPress={() => onResults(vm.activeAssignment?.id ?? 0)} />
           ) : null}
 
           {currentSub ? (
@@ -1169,7 +1178,8 @@ const styles = StyleSheet.create({
     gap: Space.sm,
   },
   headerLeft: { flex: 1, minWidth: 220, gap: 2 },
-  headerActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
+  // No wider than the page, so its buttons go to a second line on a phone.
+  headerActions: { maxWidth: '100%', flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
 
   stepperGroup: {
     flexDirection: 'row',

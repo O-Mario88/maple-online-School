@@ -1,92 +1,26 @@
 /**
- * The Assessments tab on Students, as Edwin approved it on 2 January 2027: every test, assignment, paper, activity,
- * project and exercise the classes did, and one of them question by question with what Maple suggests. Who was not
- * marked is left out of every figure and said so. Nothing here changes a mark.
+ * One piece of work's results where it is marked: each question or criterion with what Maple suggests, who needs support or
+ * more, and what was set since. Assessment is the daily work itself, so this has no screen of its own (Edwin, 2 January
+ * 2027). Who was not marked is left out of every figure and said so. Nothing here changes a mark.
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Button, Card, EmptyState, PageColumns, Tap, useShell } from '@/components/ui';
+import { Button, Card, PageColumns, Tap, useShell } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { viewedProgressHref } from '@/features/learner/progress/ViewedProgressScreen';
 import { Drawer } from '@/features/teacher/marking/marking-parts';
-import { dayMonthYear } from '@/lib/format/dates';
 import { toast } from '@/lib/toast';
 
-import { FilterRow } from './FilterRow';
-import { BandPill, Head, type Reading, ScoreBar, TABLE_ROW, Tile, Waiting } from './parts';
-import { doubtWords, type Filters, kindWords, type Learner, learnersBy, markedLine, moreChoices, needSupport, NO_FILTERS, percentWords, type Purpose, type Question, questionWords, readyForMore, type Results, termChoices, type Work, type WorkResult, worksShown } from './results-data';
+import { BandPill, FilterBox, Head, ScoreBar, TABLE_ROW, Tile } from './parts';
+import { byLevel, classChoices, doubtWords, type Learner, learnersBy, markedLine, needSupport, partWords, percentWords, type Purpose, type Question, questionWords, readyForMore, type WorkResult } from './results-data';
+import type { Support } from './support-data';
+import { SupportLines } from './SupportLines';
 
-/** The rows a list begins with. */
-const ROWS = 12;
+/** The learners the side cards name before "See all". */
 const RAIL_ROWS = 3;
 const CLASS_LEAST = 5;
-
-interface ViewProps {
-  readonly list: Reading<Results>;
-  readonly filters: Filters;
-  readonly onFilters: (f: Filters) => void;
-  /** The piece of work that is open, '' for the list. */
-  readonly open: string;
-  readonly onOpen: (key: string) => void;
-  readonly onBack: () => void;
-  readonly result: Reading<WorkResult>;
-  readonly onCheck: (question: string, fine: boolean) => Promise<void>;
-  readonly onSet: (purpose: Purpose) => void;
-}
-
-function WorkRow({ w, wide, first, onOpen }: { w: Work; wide: boolean; first: boolean; onOpen: () => void }) {
-  const about = [kindWords(w.kind), w.subject, w.topics.slice(0, 2).join(', '), dayMonthYear(w.marked_at ?? w.set_at)].filter(Boolean).join(' · ');
-  const marked = `${w.summary.marked} of ${w.learners} marked`;
-  return (
-    <Tap label={`${w.title}, ${marked}`} onPress={onOpen} style={[wide ? st.row : st.block, !first && st.ruled]} hoverStyle={st.hover}>
-      <View style={wide ? st.wWork : undefined}>
-        <Text style={st.title}>{w.title}</Text>
-        <Text style={st.under}>{about}</Text>
-      </View>
-      {wide ? <Text style={[st.cell, st.wMarked]}>{marked}</Text> : null}
-      <View style={wide ? st.wScore : undefined}>
-        <ScoreBar percent={w.summary.average} />
-      </View>
-      <View style={wide ? st.wBand : st.last}>
-        <BandPill band={w.summary.band} />
-        {wide ? null : <Text style={st.under}>{marked}</Text>}
-      </View>
-    </Tap>
-  );
-}
-
-function WorkList({ results, filters, onFilters, onOpen }: { results: Results; filters: Filters; onFilters: (f: Filters) => void; onOpen: (key: string) => void }) {
-  const { wide } = useShell();
-  const [all, setAll] = useState(false);
-  const works = worksShown(results.assessments, filters);
-  const shown = all ? works : works.slice(0, ROWS);
-  const narrowed = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS);
-  if (works.length === 0) {
-    return (
-      <Card>
-        <EmptyState
-          icon="clipboard"
-          title={narrowed ? 'Nothing matches these filters' : 'No results yet'}
-          body={narrowed ? 'Choose another class, term or kind of work.' : 'Results show here once learners hand work in and it is marked.'}
-          action={narrowed ? <Button label="Clear the filters" variant="secondary" onPress={() => onFilters(NO_FILTERS)} /> : undefined}
-        />
-      </Card>
-    );
-  }
-  return (
-    <Card title="All assessments" subtitle="The newest marked first. Press one to see it question by question.">
-      <View>
-        {wide ? <Head cells={[{ words: 'Work', style: st.wWork }, { words: 'Marked', style: st.wMarked }, { words: 'Average', style: st.wScore }, { words: 'Maple suggests', style: st.wBand }]} /> : null}
-        {shown.map((w, i) => (
-          <WorkRow key={w.key} w={w} wide={wide} first={i === 0} onOpen={() => onOpen(w.key)} />
-        ))}
-      </View>
-      {shown.length < works.length ? <Button label={`Show all ${works.length}`} variant="secondary" block onPress={() => setAll(true)} /> : null}
-    </Card>
-  );
-}
 
 function QuestionRow({ q, d, wide, first, onLearners }: { q: Question; d: WorkResult; wide: boolean; first: boolean; onLearners: () => void }) {
   const { title, under } = questionWords(q, d);
@@ -146,14 +80,14 @@ function Doubt({ q, wide, onOpen, onFine }: { q: Question; wide: boolean; onOpen
   );
 }
 
-function LearnersBox({ title, subtitle, rows, onClose }: { title: string; subtitle?: string; rows: readonly { learner: Learner; percent: number | null }[]; onClose: () => void }) {
+function LearnersBox({ d, title, subtitle, rows, onClose }: { d: WorkResult; title: string; subtitle?: string; rows: readonly { learner: Learner; percent: number | null }[]; onClose: () => void }) {
   return (
     <Drawer visible title={title} subtitle={subtitle} onClose={onClose}>
       <View>
         {rows.map(({ learner, percent }, i) => (
           <Tap
             key={learner.id}
-            label={`${learner.name}, ${percent === null ? 'not marked' : `${percent}%`}. Opens their progress`}
+            label={`${learner.name}, ${partWords(d, percent)}. Opens their progress`}
             onPress={() => {
               onClose();
               router.push(viewedProgressHref(learner.id, learner.name));
@@ -161,7 +95,7 @@ function LearnersBox({ title, subtitle, rows, onClose }: { title: string; subtit
             style={[st.person, i > 0 && st.ruled]}
             hoverStyle={st.hover}>
             <Text style={[st.cell, st.grow]}>{learner.name}</Text>
-            <Text style={percent === null ? st.under : st.percent}>{percent === null ? 'Not marked' : `${percent}%`}</Text>
+            <Text style={percent === null ? st.under : st.percent}>{partWords(d, percent)}</Text>
           </Tap>
         ))}
       </View>
@@ -212,10 +146,24 @@ function RailCard({ title, rows, more, action, primary, onMore, onAction }: { ti
 
 type Box = { readonly kind: 'question'; readonly key: string } | { readonly kind: 'learners'; readonly key: string } | { readonly kind: 'support' | 'ready' };
 
-function OneWork({ d, onBack, onCheck, onSet }: { d: WorkResult; onBack: () => void; onCheck: (question: string, fine: boolean) => Promise<void>; onSet: (purpose: Purpose) => void }) {
+interface ViewProps {
+  readonly d: WorkResult;
+  /** The class these are for, '' for every one it was for. */
+  readonly group: string;
+  readonly onGroup: (group: string) => void;
+  /** What has been set on it since. */
+  readonly support: readonly Support[];
+  readonly back: string;
+  readonly onBack: () => void;
+  readonly onCheck: (question: string, fine: boolean) => Promise<void>;
+  readonly onSet: (purpose: Purpose) => void;
+}
+
+export function WorkResultView({ d, group, onGroup, support, back, onBack, onCheck, onSet }: ViewProps) {
   const { wide } = useShell();
   const [box, setBox] = useState<Box | null>(null);
   const s = d.summary;
+  const level = byLevel(d);
   const low = needSupport(d);
   const ready = readyForMore(d);
   const inBox = box && 'key' in box ? d.questions.find((q) => q.key === box.key) : undefined;
@@ -237,6 +185,12 @@ function OneWork({ d, onBack, onCheck, onSet }: { d: WorkResult; onBack: () => v
     { label: wide ? 'Ready for more' : 'More', value: s.ready },
     ...(wide && s.outcomes > 0 ? [{ label: 'Outcomes to reteach', value: `${s.reteach} of ${s.outcomes}` }] : []),
   ];
+  // On a phone it comes after who needs support and the button that sets it.
+  const since = support.length > 0 ? (
+    <Card title="What you set since" subtitle="On the topics and outcomes of this work.">
+      <SupportLines lines={support} />
+    </Card>
+  ) : null;
   return (
     <PageColumns
       rail={
@@ -249,33 +203,41 @@ function OneWork({ d, onBack, onCheck, onSet }: { d: WorkResult; onBack: () => v
           ) : null}
           {low.length === 0 && ready.length === 0 ? (
             <Card title="Set something to study">
-              <Text style={st.under}>{s.marked === 0 ? 'Nobody is marked on this yet.' : 'Nobody marked is below half, or ready for harder work yet.'}</Text>
+              <Text style={st.under}>{level ? 'This work is judged by level. See learners says who has not shown each part yet.' : s.marked === 0 ? 'Nobody is marked on this yet.' : 'Nobody marked is below half, or ready for harder work yet.'}</Text>
               <Button label="Set support" variant="secondary" block onPress={() => onSet('support')} />
             </Card>
           ) : null}
+          {wide ? null : since}
         </>
       }>
       <Card>
         <View style={st.heading}>
-          <Tap label="All assessments" onPress={onBack} style={st.back} hoverStyle={st.hover}>
-            <Text style={st.linkText}>All assessments</Text>
+          <Tap label={back} onPress={onBack} style={st.back} hoverStyle={st.hover}>
+            <Text style={st.linkText}>{back}</Text>
           </Tap>
           <Text style={st.workTitle} accessibilityRole="header" aria-level={2}>
             {d.title}
           </Text>
           <Text style={st.under}>{markedLine(d)}</Text>
         </View>
-        <View style={st.tiles}>
-          {tiles.map((t) => (
-            <Tile key={t.label} label={t.label} value={t.value} wide={wide} />
-          ))}
-        </View>
+        {d.classes.length > 1 ? (
+          <View style={st.classes}>
+            <FilterBox label="Class" choices={classChoices(d)} chosen={group} onPick={onGroup} />
+          </View>
+        ) : null}
+        {level ? null : (
+          <View style={st.tiles}>
+            {tiles.map((t) => (
+              <Tile key={t.label} label={t.label} value={t.value} wide={wide} />
+            ))}
+          </View>
+        )}
         {s.marked > 0 && s.marked < CLASS_LEAST ? <Text style={st.note}>Fewer than five are marked, so Maple suggests nothing for the class yet. Each learner’s own result still shows.</Text> : null}
         {d.questions.length === 0 ? (
           <Text style={st.note}>This work was marked as a whole, not question by question. Press Set support to choose what to study.</Text>
         ) : (
           <View role={wide ? 'table' : undefined} accessibilityLabel={wide ? 'Each question' : undefined}>
-            {wide ? <Head table cells={[{ words: 'Q', style: st.wNumber }, { words: d.rubric ? 'What it was marked on' : 'Topic and outcome', style: st.wQuestion }, { words: d.rubric ? 'Marks got' : 'Got it right', style: st.wScore }, { words: 'Maple suggests', style: st.wBand }, { words: 'Learners', style: st.wLink }]} /> : null}
+            {wide ? <Head table cells={[{ words: 'Q', style: st.wNumber }, { words: d.rubric ? 'What it was marked on' : 'Topic and outcome', style: st.wQuestion }, { words: level ? 'Showed it' : d.rubric ? 'Marks got' : 'Got it right', style: st.wScore }, { words: 'Maple suggests', style: st.wBand }, { words: 'Learners', style: st.wLink }]} /> : null}
             {d.questions.map((q, i) => (
               <QuestionRow key={q.key} q={q} d={d} wide={wide} first={i === 0} onLearners={() => setBox({ kind: 'learners', key: q.key })} />
             ))}
@@ -287,40 +249,12 @@ function OneWork({ d, onBack, onCheck, onSet }: { d: WorkResult; onBack: () => v
             <Doubt key={q.key} q={q} wide={wide} onOpen={() => setBox({ kind: 'question', key: q.key })} onFine={() => void check(q.key, true)} />
           ))}
       </Card>
+      {wide ? since : null}
       {box?.kind === 'question' && inBox ? <QuestionBox q={inBox} d={d} onFine={(fine) => void check(inBox.key, fine)} onClose={close} /> : null}
-      {box?.kind === 'learners' && inBox ? <LearnersBox title={d.rubric ? inBox.name : `Question ${inBox.number}`} subtitle={d.rubric ? undefined : questionWords(inBox, d).title} rows={learnersBy(d, inBox.key)} onClose={close} /> : null}
-      {box?.kind === 'support' ? <LearnersBox title="Who needs support" rows={named(low)} onClose={close} /> : null}
-      {box?.kind === 'ready' ? <LearnersBox title="Who is ready for more" rows={named(ready)} onClose={close} /> : null}
+      {box?.kind === 'learners' && inBox ? <LearnersBox d={d} title={d.rubric ? inBox.name : `Question ${inBox.number}`} subtitle={d.rubric ? undefined : questionWords(inBox, d).title} rows={learnersBy(d, inBox.key)} onClose={close} /> : null}
+      {box?.kind === 'support' ? <LearnersBox d={d} title="Who needs support" rows={named(low)} onClose={close} /> : null}
+      {box?.kind === 'ready' ? <LearnersBox d={d} title="Who is ready for more" rows={named(ready)} onClose={close} /> : null}
     </PageColumns>
-  );
-}
-
-export function AssessmentsView({ list, filters, onFilters, open, onOpen, onBack, result, onCheck, onSet }: ViewProps) {
-  if (!list.data) return <Waiting reading={list} label="Loading your classes’ results" />;
-  const more = moreChoices(list.data.assessments);
-  return (
-    <>
-      <FilterRow
-        classes={list.data.classes}
-        third={{ key: 'term', label: 'Term', choices: termChoices(list.data.terms) }}
-        filters={filters}
-        onFilters={onFilters}
-        more={[
-          { key: 'kind', label: 'Kind of work', choices: more.kinds },
-          { key: 'topic', label: 'Topic', choices: more.topics },
-          { key: 'band', label: 'What Maple suggests', choices: more.bands },
-        ]}
-      />
-      {open === '' ? (
-        <View>
-          <WorkList results={list.data} filters={filters} onFilters={onFilters} onOpen={onOpen} />
-        </View>
-      ) : result.data ? (
-        <OneWork key={open} d={result.data} onBack={onBack} onCheck={onCheck} onSet={onSet} />
-      ) : (
-        <Waiting reading={result} label="Loading the results" onBack={onBack} />
-      )}
-    </>
   );
 }
 
@@ -329,14 +263,11 @@ const st = StyleSheet.create({
   block: { gap: Space.xs, paddingVertical: Space.sm },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm },
   grow: { flex: 1, minWidth: 0 },
-  last: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Space.sm },
   ruled: { borderTopWidth: 1, borderTopColor: Maple.border },
   hover: { backgroundColor: Maple.blueSoft },
   doubted: { backgroundColor: `${Maple.warningSoft}80` },
   // The tint reaches past the words on a phone, where the rows have no room at their sides.
   doubtedBlock: { marginHorizontal: -Space.xs, paddingHorizontal: Space.xs, borderRadius: Radii.control },
-  wWork: { flex: 1, minWidth: 0 },
-  wMarked: { width: 118 },
   wNumber: { width: 22 },
   wQuestion: { flex: 1, minWidth: 0, gap: 2 },
   wScore: { width: 176 },
@@ -351,6 +282,7 @@ const st = StyleSheet.create({
   heading: { gap: Space.xxs },
   back: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', borderRadius: Radii.control },
   workTitle: { ...TypeScale.sectionTitle, color: Maple.navy },
+  classes: { flexDirection: 'row' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
   note: { ...TypeScale.bodySecondary, padding: Space.sm, borderRadius: Radii.control, color: Maple.body, backgroundColor: Maple.canvas },
   warn: { gap: Space.sm, padding: Space.md, borderRadius: Radii.controlLarge, backgroundColor: Maple.warningSoft },

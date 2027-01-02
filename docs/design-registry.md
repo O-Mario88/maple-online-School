@@ -606,6 +606,9 @@ The design's controls the live page does not show (first 12), desktop.
 - **Class promotion (`/teach/learners`, `/admin/academics`, `/learn/progress`, `/family/academics`)**: approved by Edwin
   on 1 January 2027 from three drawings, with a 60% average, and built on 1 and 2 January. Each part is a card or a small
   box added to an approved page; the pages around them are as they were. What each does is in `docs/class-promotion.md`.
+- **Class Results (`/teach/assignments`)**: Edwin asked on 2 January 2027 that continuous assessment have no screen of its
+  own. The five tabs drawn for Students were taken off, and each piece of work carries its results where it is marked. The
+  Students page is as approved, with one list added under its Interventions tab: what was set from learners' work.
 - **A teacher's library on a phone (`/teach/library`)**: Edwin questioned the file cards on 1 January 2027 and approved
   the redrawn ones on 2 January. A file says what it is once, a picture file shows its own picture, the name has the
   card's full width, and size and date share a line. Phones only: the laptop page keeps its approved cards.

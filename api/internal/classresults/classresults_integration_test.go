@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -189,6 +190,32 @@ func TestWorkMarkedForSomeLeavesTheRestOut(t *testing.T) {
 	for _, r := range d.Results {
 		if (r.ID == w.learners[0]) != (r.Percent != nil) {
 			t.Errorf("learner %d has %v", r.ID, r.Percent)
+		}
+	}
+}
+
+// Results open from the work itself, so they say which of the teacher's classes had it: only those can be read alone.
+func TestWorkNamesTheClassesItWasFor(t *testing.T) {
+	w := newRoom(t)
+	stream, apart := w.Class(w.school, w.teacher), w.Class(w.school, w.teacher)
+	w.run(`UPDATE classes_class SET class_level_id = $1, institution_subject_id = $2 WHERE id = ANY($3)`, w.level, w.offered, []int64{stream, apart})
+	w.Enrol(stream, w.learners[5])
+	w.Enrol(apart, w.Person("student", "student", w.school))
+	id, first, second := w.exercise()
+	w.try(id, w.learners[0], first, second, 1, 1)
+	w.try(id, w.learners[5], first, second, 1, 0)
+	for _, asked := range []string{"", fmt.Sprintf("?classes=%d", stream)} {
+		var d Detail
+		if code := w.read(w.teacher, fmt.Sprintf("%sexercise-%d/%s", pathResults, id, asked), &d); code != http.StatusOK {
+			t.Fatalf("%q: status %d", asked, code)
+		}
+		var ids []int64
+		for _, c := range d.Classes {
+			ids = append(ids, c.ID)
+		}
+		slices.Sort(ids)
+		if want := []int64{w.class, stream}; !slices.Equal(ids, want) {
+			t.Errorf("%q: the work was for classes %v, want %v", asked, ids, want)
 		}
 	}
 }

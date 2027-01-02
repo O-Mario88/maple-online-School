@@ -19,7 +19,7 @@ import (
 const (
 	maxEventKey = 100
 	maxNote     = 1000
-	teacherLink = "/teach/learners?tab=support"
+	teacherLink = "/teach/learners?show=interventions"
 )
 
 // Event is what a learner did or said about a recommendation. Never a grade.

@@ -1,4 +1,4 @@
-/** The results tabs' reads and writes: GET teacher/results/, GET teacher/outcomes/, GET teacher/support/, GET teacher/what-helps/, GET teacher/study-options/, POST teacher/study-recommendations/. */
+/** A piece of work's results, and what is set from them: GET teacher/results/{key}/, GET teacher/support/, GET teacher/study-options/, POST teacher/study-recommendations/. */
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 
@@ -7,10 +7,8 @@ import type { components } from '@/lib/api/schema';
 import { useFreshInFront } from '@/lib/api/fresh-in-front';
 import { newIdempotencyKey } from '@/lib/api/use-submit';
 
-import type { Help } from './helps-data';
-import type { Topic, TopicDetail } from './outcomes-data';
 import type { Support } from './support-data';
-import type { Results, StudyOption, StudyOptions, Target, Purpose, WorkResult } from './results-data';
+import type { StudyOption, StudyOptions, Target, Purpose, WorkResult } from './results-data';
 
 const KEY = ['teacher', 'results'] as const;
 const NOT_LOADED = 'Could not load your classes’ results.';
@@ -25,68 +23,24 @@ function take<T>({ data, error }: { data?: T; error?: unknown }, fallback: strin
 
 const among = (classes: readonly number[]) => (classes.length ? { classes: classes.join(',') } : {});
 
-/** The work the classes handed in, and the terms to choose from. No classes named is every one of the teacher's here. */
-export function useClassResults(classes: readonly number[], term: string) {
-  return useFreshInFront(
-    useQuery({
-      queryKey: [...KEY, 'list', classes.join(','), term],
-      queryFn: async (): Promise<Results> => take(await api.GET('/api/v1/teacher/results/', { params: { query: { ...among(classes), ...(term ? { term: Number(term) } : {}) } } }), NOT_LOADED),
-      placeholderData: keepPreviousData,
-    }),
-  );
-}
-
+/** One piece of work by its key. No classes named is every one of the teacher's here. */
 export function useClassResult(key: string, classes: readonly number[]) {
   return useFreshInFront(
     useQuery({
       queryKey: [...KEY, 'one', key, classes.join(',')],
       queryFn: async (): Promise<WorkResult> => take(await api.GET('/api/v1/teacher/results/{key}/', { params: { path: { key }, query: among(classes) } }), NOT_LOADED),
-      enabled: key !== '',
-    }),
-  );
-}
-
-/** How the classes stand on each topic; a term keeps the topics its work was on. */
-export function useTopics(classes: readonly number[], term: string, asked: boolean) {
-  return useFreshInFront(
-    useQuery({
-      queryKey: [...KEY, 'topics', classes.join(','), term],
-      queryFn: async (): Promise<readonly Topic[]> => take(await api.GET('/api/v1/teacher/outcomes/', { params: { query: { ...among(classes), ...(term ? { term: Number(term) } : {}) } } }), 'Could not load your classes’ topics.').topics,
-      enabled: asked,
+      // Another of its classes takes the place of this one when it has loaded.
       placeholderData: keepPreviousData,
-    }),
-  );
-}
-
-export function useTopic(topic: number, classes: readonly number[], asked: boolean) {
-  return useFreshInFront(
-    useQuery({
-      queryKey: [...KEY, 'topic', topic, classes.join(',')],
-      queryFn: async (): Promise<TopicDetail> => take(await api.GET('/api/v1/teacher/outcomes/{topic}/', { params: { path: { topic }, query: among(classes) } }), 'Could not load the topic.'),
-      enabled: asked && topic > 0,
     }),
   );
 }
 
 /** What the teacher set for learners of the classes, and where it stands. */
-export function useSupport(classes: readonly number[], term: string, asked: boolean) {
+export function useSupport(classes: readonly number[], asked = true) {
   return useFreshInFront(
     useQuery({
-      queryKey: [...KEY, 'support', classes.join(','), term],
-      queryFn: async (): Promise<readonly Support[]> => take(await api.GET('/api/v1/teacher/support/', { params: { query: { ...among(classes), ...(term ? { term: Number(term) } : {}) } } }), 'Could not load what you have set.').support,
-      enabled: asked,
-      placeholderData: keepPreviousData,
-    }),
-  );
-}
-
-/** How marks stood before and after each kind of study. Topic 0 is every one. */
-export function useHelps(classes: readonly number[], term: string, topic: number, asked: boolean) {
-  return useFreshInFront(
-    useQuery({
-      queryKey: [...KEY, 'helps', classes.join(','), term, topic],
-      queryFn: async (): Promise<readonly Help[]> =>
-        take(await api.GET('/api/v1/teacher/what-helps/', { params: { query: { ...among(classes), ...(term ? { term: Number(term) } : {}), ...(topic ? { topic } : {}) } } }), 'Could not load the marks before and after study.').kinds,
+      queryKey: [...KEY, 'support', classes.join(',')],
+      queryFn: async (): Promise<readonly Support[]> => take(await api.GET('/api/v1/teacher/support/', { params: { query: among(classes) } }), 'Could not load what you have set.').support,
       enabled: asked,
       placeholderData: keepPreviousData,
     }),
@@ -99,7 +53,6 @@ export function useCheckQuestion(key: string, classes: readonly number[]) {
   return async (part: string, fine: boolean): Promise<void> => {
     const next = take(await api.PUT('/api/v1/teacher/results/{key}/questions/{part}/check/', { params: { path: { key, part }, query: among(classes) }, body: { fine } }), NOT_SAVED);
     client.setQueryData([...KEY, 'one', key, classes.join(',')], next);
-    await client.invalidateQueries({ queryKey: [...KEY, 'list'] });
   };
 }
 

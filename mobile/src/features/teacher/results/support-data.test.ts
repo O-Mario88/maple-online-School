@@ -1,7 +1,5 @@
-import { classResults as sample } from '@/mock/class-results';
-
-import { NO_FILTERS } from './results-data';
-import { datesLine, familyWords, learnerWords, nextWords, soFarWords, type Support, type SupportLearner, supportShown, supportTargets, topicChoices, whoWords } from './support-data';
+import { classResults as sample } from '../../../../test/class-results';
+import { datesLine, familyWords, learnerWords, nextWords, soFarWords, type Support, type SupportLearner, supportFrom, whoWords } from './support-data';
 
 const learner = (over: Partial<SupportLearner> = {}): SupportLearner => ({ id: 1, name: 'Mark Okot', stage: 'in_progress', reason: '', before: '', level: '', next_on: '', family: '', ...over });
 const year = new Date().getFullYear();
@@ -46,19 +44,16 @@ test('finishing the study is never said to be showing it', () => {
   expect(datesLine(line({ review_on: '' }))).toBe('Set 20 Feb. Finish by 26 Feb.');
 });
 
-test('the list is narrowed by stage and by topic', () => {
-  const all = [line(), line({ key: 'support-2', topic: 'Graphs', stage: 'kept' })];
-  expect(supportShown(all, { ...NO_FILTERS, stage: 'kept' }).map((s) => s.key)).toEqual(['support-2']);
-  expect(supportShown(all, { ...NO_FILTERS, topic: 'Ratios' }).map((s) => s.key)).toEqual(['support-1']);
-  expect(topicChoices(all).map((c) => c.label)).toEqual(['Every topic', 'Graphs', 'Ratios']);
-});
-
-test('new support starts on a topic to teach again, and an open topic is set by its outcomes', () => {
-  const names = supportTargets(sample.topics, null).map((t) => t.label);
-  expect(names.slice(0, 2)).toEqual(['Quadratic equations', 'Statistics']);
-  const open = supportTargets(sample.topics, sample.topics[1]);
-  expect(open[0].label).toBe('Solve an equation with the formula');
-  expect(open.filter((t) => t.topic === sample.topics[1].id && t.outcome === null)).toHaveLength(1);
+test('a piece of work lists what was set since on its own outcomes and topics, and nothing else', () => {
+  const d = sample.works['work-1'];
+  const { topic, topic_id, outcome_id } = d.questions[2];
+  const on = (over: Partial<Support>) => supportFrom(d, [line({ set_on: '2027-02-19', topic, topic_id, outcome_id, ...over })]).length;
+  expect(on({})).toBe(1);
+  expect(on({ outcome_id: null })).toBe(1);
+  expect(on({ outcome_id: null, topic_id: null })).toBe(1);
+  expect(on({ outcome_id: 1 })).toBe(0);
+  expect(on({ set_on: '2027-02-09' })).toBe(0);
+  expect(on({ subject: 'Physics' })).toBe(0);
 });
 
 test('what a parent said is told beside the learner, and nothing where none did', () => {

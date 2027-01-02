@@ -87102,15 +87102,16 @@ export interface components {
             so_far: boolean;
             band: components["schemas"]["ResultBand"];
         };
+        ResultClass: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            level: string;
+            subject: string;
+            learners: number;
+        };
         ClassResults: {
-            classes: {
-                /** Format: int64 */
-                id: number;
-                title: string;
-                level: string;
-                subject: string;
-                learners: number;
-            }[];
+            classes: components["schemas"]["ResultClass"][];
             terms: {
                 /** Format: int64 */
                 id: number;
@@ -87164,6 +87165,8 @@ export interface components {
             };
         };
         ClassResult: {
+            /** @description Every one of the teacher's classes that had the work, whichever of them these results are for */
+            classes: components["schemas"]["ResultClass"][];
             key: string;
             /** @enum {string} */
             kind: "assignment" | "test" | "past_paper" | "activity" | "practical" | "project" | "exercise";

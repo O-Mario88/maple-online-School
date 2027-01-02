@@ -3,6 +3,7 @@ package classresults
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -164,6 +165,29 @@ func (h *Handler) assessments(ctx context.Context, in scopeOf, during *Term) ([]
 	})
 	if err != nil {
 		return nil, fmt.Errorf("the classes' assessments: %w", err)
+	}
+	return out, nil
+}
+
+// had is which of the teacher's classes have a learner who was given the work.
+func (h *Handler) had(ctx context.Context, in scopeOf, all []Class) ([]Class, error) {
+	ids := make([]int64, 0, len(all))
+	for _, c := range all {
+		ids = append(ids, c.ID)
+	}
+	rows, err := h.pool.Query(ctx, `WITH `+given+` SELECT DISTINCT l.id FROM given g JOIN l ON l.learner = g.learner AND l.subject = g.subject`, ids, in.teacher, in.key)
+	if err != nil {
+		return nil, fmt.Errorf("the classes that had the work: %w", err)
+	}
+	had, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return nil, fmt.Errorf("the classes that had the work: %w", err)
+	}
+	out := []Class{}
+	for _, c := range all {
+		if slices.Contains(had, c.ID) {
+			out = append(out, c)
+		}
 	}
 	return out, nil
 }

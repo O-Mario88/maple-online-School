@@ -101,24 +101,19 @@ One line of the brief meets an earlier answer of Edwin's. Section 14 says a lear
 by an algorithm; on the same day he approved that a learner studying alone moves up automatically. The code follows his
 direct answer: schools decide by people, and an independent learner's move is Maple's own record, not a certificate.
 
-## 5. Where the thirteen teacher views would live
+## 5. Where the teacher's views live
 
-No menu item is needed. The brief's views fit in the existing Students page, grouped so a teacher is not met by thirteen
-tabs:
+**Changed by Edwin on 2 January 2027:** "Continuous assessment should not have a separate screen. It is part of the daily
+assessments (assignments, projects, exercises, past papers...)". The five tabs first built on Students are gone, and that
+page is as it was. What they held sits where a teacher already marks:
 
-| Tab on Students | Views from the brief |
+| What the brief asks for | Where it is |
 | --- | --- |
-| Overview (today's page) | Overview, Classes, Learners |
-| Assessments | Subjects, Assessments, Questions |
-| Outcomes | Learning Outcomes, Competencies, Learning Gaps |
-| Support | Recommendations, Interventions, Retention |
-| What helps | Resource Effectiveness |
-
-Overview keeps today's page and its four inner tabs (Mastery Heatmap, Competency Analysis, Interventions, Parent
-Updates). Two things in it change: its colour legend takes the bands in section 4, and its Interventions list reads the
-same records as Support.
-
-A tab row is a visible change, so it is drawn first.
+| Assessments, questions, outcomes, learners needing support or more | **Class Results** on each assignment, past paper, activity, practical, project and exercise, in Assignments |
+| Recommendations | Set support and Set a challenge, on those results |
+| Interventions, retention | "What you set since" under the results, and "Set from their work" in the Interventions list Students already had |
+| Learning outcomes, competencies and gaps across all work | Students' heatmap and competency analysis, and a learner's own progress page |
+| Resource effectiveness | The suggestions in Set support use it. Whether its own figures should show anywhere is Edwin's to say |
 
 ## 6. Order of building, once approved
 
@@ -226,6 +221,12 @@ Tests 8, 12, 14, 18 and 19 were not repeated by hand on Android, for the reason 
 
 The five Students tabs, My Plan's Recommendations, Progress and the parent's Academics were drawn at 820 points wide with
 the sample figures. Nothing is cut off or overlaps. This is a browser at that width, not an iPad or an Android tablet.
+
+### After the tabs came off
+
+The rows above that name the five Students tabs are kept as they were run. On 2 January the results were tried again in the
+web app from their new places, as the teacher of a class of eight: an assignment, an exercise, an activity, a practical
+judged by level alone and a project, at laptop and phone size. Their places in the iPhone and Android apps are not yet run.
 
 ### Faults the iPhone and Android runs found, all fixed
 

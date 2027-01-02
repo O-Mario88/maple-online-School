@@ -11,7 +11,6 @@ export { speedGrader } from './teacher-speed-grader';
 export { markingWorkspace } from './teacher-marking';
 export { studySquads } from './teacher-squads';
 export { activityForm } from './teacher-activity-form';
-export { classResults } from './class-results';
 export { masteryHeatmap } from './teacher-learners';
 export { classSpacesManager } from './teacher-class-spaces';
 export { storefrontEditor } from './teacher-storefront';

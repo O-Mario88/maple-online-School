@@ -3,7 +3,7 @@
  * Standardized to match the learner side's smaller typography (<Type> / TypeScale),
  * Space, Radii, Tap, Button, Panel, Sheet, and unified white top-bar / sidebar chrome.
  */
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { type ComponentRef, type ReactNode, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -28,10 +28,11 @@ import { Sheet } from '@/components/ui/Sheet';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import { Panel } from '@/features/learner/home/DashboardKit';
-import { SectionTabs } from '@/features/learner/frame/SectionTabs';
 import { viewedProgressHref } from '@/features/learner/progress/ViewedProgressScreen';
+import { AtNotice } from '@/features/promotion/AtNotice';
 import { MyReviews } from '@/features/promotion/PromotionReviewCard';
 import { SelectBox } from '@/features/teacher/marking/marking-parts';
+import { SetForLearners } from '@/features/teacher/results/SetForLearners';
 import { bandOf, CARRY_ON_FROM } from '@/lib/bands';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
@@ -64,11 +65,6 @@ import {
   type StatusFilter,
 } from './learners-data';
 import { LearnerGaps } from './LearnerGaps';
-import { LiveAssessmentsTab, SampleAssessmentsTab, type SampleResults } from './results/AssessmentsTab';
-import { LiveOutcomesTab, type SampleOutcomes, SampleOutcomesTab } from './results/OutcomesTab';
-import { LiveHelpsTab, type SampleHelps, SampleHelpsTab } from './results/HelpsTab';
-import { LiveSupportTab, type SampleSupport, SampleSupportTab } from './results/SupportTab';
-import { STUDENTS_TABS, type StudentsAt, useStudentsTabs } from './students-tabs';
 import {
   commonGaps,
   commonGapsWords,
@@ -115,20 +111,13 @@ function statusBadgeTone(status: MasteryStudent['status']): 'good' | 'warning' |
   return 'neutral';
 }
 
-const TAB_SAYS = {
-  assessments: 'Every test, assignment, paper, activity, project and exercise your classes did',
-  outcomes: 'How your classes stand on each topic, its outcomes and the learners behind them',
-  support: 'Everything you have set for your learners, and where each one stands',
-  helps: 'How marks stood before and after each kind of study you and your colleagues set',
-} as const;
-
 export function LiveTeacherLearnersScreen() {
-  const at = useStudentsTabs();
   const [cohortId, setCohortId] = useState<number | undefined>(undefined);
   const query = useTeacherLearnersApi(cohortId);
   const createCohort = useCreateCohort();
   const createInterventions = useCreateInterventions();
   const upsertScore = useUpsertMasteryScore();
+  const { show } = useLocalSearchParams<{ show?: string }>();
 
   if (query.isPending && !query.data) {
     return (
@@ -156,14 +145,11 @@ export function LiveTeacherLearnersScreen() {
   return (
     <TeacherLearnersBoard
       vm={vm}
-      at={at}
-      assessments={<LiveAssessmentsTab {...at.results} />}
-      outcomes={<LiveOutcomesTab {...at.topics} />}
-      support={<LiveSupportTab {...at.support} />}
-      helps={<LiveHelpsTab {...at.helps} />}
       busy={createCohort.isPending || createInterventions.isPending || upsertScore.isPending}
       onSkillTree={(st) => router.push(viewedProgressHref(st.id, st.name))}
       reviews={{ top: <MyReviews at="top" />, foot: <MyReviews at="foot" /> }}
+      setForThem={(learners) => <SetForLearners learners={learners} />}
+      startOn={show === 'interventions' ? show : undefined}
       onSelectCohort={(id) => setCohortId(id)}
       onCreateCohort={async (input) => {
         const created = await createCohort.mutateAsync(input);
@@ -182,8 +168,7 @@ export function LiveTeacherLearnersScreen() {
   );
 }
 
-export function SampleTeacherLearnersScreen({ m, results }: { m: MasteryHeatmap; results?: SampleResults & SampleOutcomes & SampleSupport & SampleHelps }) {
-  const at = useStudentsTabs();
+export function SampleTeacherLearnersScreen({ m }: { m: MasteryHeatmap }) {
   const base = useMemo(() => fromMock(m), [m]);
   const [activeCohortId, setActiveCohortId] = useState<number>(base.activeCohort?.id ?? 1);
   const [localInts, setLocalInts] = useState(base.interventions);
@@ -205,11 +190,6 @@ export function SampleTeacherLearnersScreen({ m, results }: { m: MasteryHeatmap;
   return (
     <TeacherLearnersBoard
       vm={vm}
-      at={at}
-      assessments={results ? <SampleAssessmentsTab {...at.results} sample={results} /> : null}
-      outcomes={results ? <SampleOutcomesTab {...at.topics} sample={results} /> : null}
-      support={results ? <SampleSupportTab {...at.support} sample={results} /> : null}
-      helps={results ? <SampleHelpsTab {...at.helps} sample={results} /> : null}
       busy={false}
       onSelectCohort={setActiveCohortId}
       onCreateCohort={async (input) => {
@@ -253,17 +233,15 @@ function PanelTop({ presses, follow }: { presses: number; follow: boolean }) {
 
 interface BoardProps {
   vm: MasteryViewModel;
-  at: StudentsAt;
-  /** What the Assessments tab holds. */
-  assessments: ReactNode;
-  outcomes: ReactNode;
-  support: ReactNode;
-  helps: ReactNode;
   busy: boolean;
   /** Opens the learner's Skill Tree and progress, read-only; the real app only. */
   onSkillTree?: (student: { id: number; name: string }) => void;
   /** The teacher's own class's promotion review, in the year's last term: over the page while it is theirs to do. */
   reviews?: { readonly top: ReactNode; readonly foot: ReactNode };
+  /** What was set for these learners from their marked work; the real app only. */
+  setForThem?: (learners: readonly number[]) => ReactNode;
+  /** A notice about something the teacher set opens the page on its interventions. */
+  startOn?: MainTab;
   onSelectCohort: (id: number) => void;
   onCreateCohort: (input: { title: string; term: string; color_key: CohortColorKey; class_id?: number }) => Promise<void>;
   onLogIntervention: (input: {
@@ -288,11 +266,6 @@ interface BoardProps {
 
 function TeacherLearnersBoard({
   vm,
-  at,
-  assessments,
-  outcomes,
-  support,
-  helps,
   busy,
   onSelectCohort,
   onCreateCohort,
@@ -300,11 +273,13 @@ function TeacherLearnersBoard({
   onUpdateScore,
   onSkillTree,
   reviews,
+  setForThem,
+  startOn = 'heatmap',
 }: BoardProps) {
   const page = useStandardPage();
   const { wide } = useShell();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [mainTab, setMainTab] = useState<MainTab>('heatmap');
+  const [mainTab, setMainTab] = useState<MainTab>(startOn);
   const [strip, placed] = useOpenTabInView(mainTab);
   const [drawerTab, setDrawerTab] = useState<DrawerTab>('overview');
   const [query, setQuery] = useState('');
@@ -645,854 +620,847 @@ function TeacherLearnersBoard({
             Class Mastery Heatmap
           </Text>
           <Type role="meta">
-            {at.tab !== 'overview'
-              ? TAB_SAYS[at.tab]
-              : vm.activeCohort
-                ? `${vm.activeCohort.title} · ${vm.activeCohort.term} · ${vm.kpis.total} students`
-                : 'Track curriculum competencies and send 1-click learner interventions'}
+            {vm.activeCohort
+              ? `${vm.activeCohort.title} · ${vm.activeCohort.term} · ${vm.kpis.total} students`
+              : 'Track curriculum competencies and send 1-click learner interventions'}
           </Type>
         </View>
-        {at.tab === 'overview' ? (
-          <View style={styles.headerActions}>
-            <Button
-              label="Export CSV"
-              icon="download"
-              variant="secondary"
-              compact
-              onPress={() => void handleExportCsv()}
-            />
-            <Button
-              label="New Cohort"
-              icon="plus"
-              compact
-              onPress={() => {
-                setCohortError(null);
-                setCohortSheetOpen(true);
-              }}
-            />
-          </View>
-        ) : null}
+        <View style={styles.headerActions}>
+          <Button
+            label="Export CSV"
+            icon="download"
+            variant="secondary"
+            compact
+            onPress={() => void handleExportCsv()}
+          />
+          <Button
+            label="New Cohort"
+            icon="plus"
+            compact
+            onPress={() => {
+              setCohortError(null);
+              setCohortSheetOpen(true);
+            }}
+          />
+        </View>
       </View>
 
-      <SectionTabs name="Students pages" tabs={STUDENTS_TABS} open={at.tab} onOpen={(t) => at.onTab(t.key)} />
+      {reviews?.top}
 
-      {at.tab === 'assessments' ? assessments : at.tab === 'outcomes' ? outcomes : at.tab === 'support' ? support : at.tab === 'helps' ? helps : (
-        <>
-          {reviews?.top}
+      {/* Cohort Switcher Strip */}
+      {vm.cohorts.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cohortRow}>
+          {vm.cohorts.map((coh) => {
+            const on = vm.activeCohort?.id === coh.id;
+            return (
+              <Tap
+                key={coh.id}
+                label={`Switch class cohort to ${coh.title}`}
+                selected={on}
+                onPress={() => {
+                  onSelectCohort(coh.id);
+                  setSelectedId(null);
+                  setCheckedIds({});
+                  setStatusFilter('all');
+                }}
+                style={[styles.cohortPill, on && styles.cohortPillOn]}>
+                <View style={[styles.cohortDot, { backgroundColor: COHORT_DOTS[coh.colorKey] }]} />
+                <Text style={[TypeScale.label, { color: on ? Maple.blue : Maple.navy }]}>{coh.title}</Text>
+                <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.muted }]}>{coh.studentCount}</Text>
+              </Tap>
+            );
+          })}
+        </ScrollView>
+      ) : null}
 
-          {/* Cohort Switcher Strip */}
-          {vm.cohorts.length > 0 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cohortRow}>
-              {vm.cohorts.map((coh) => {
-                const on = vm.activeCohort?.id === coh.id;
-                return (
-                  <Tap
-                    key={coh.id}
-                    label={`Switch class cohort to ${coh.title}`}
-                    selected={on}
-                    onPress={() => {
-                      onSelectCohort(coh.id);
-                      setSelectedId(null);
-                      setCheckedIds({});
-                      setStatusFilter('all');
-                    }}
-                    style={[styles.cohortPill, on && styles.cohortPillOn]}>
-                    <View style={[styles.cohortDot, { backgroundColor: COHORT_DOTS[coh.colorKey] }]} />
-                    <Text style={[TypeScale.label, { color: on ? Maple.blue : Maple.navy }]}>{coh.title}</Text>
-                    <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.muted }]}>{coh.studentCount}</Text>
-                  </Tap>
-                );
-              })}
-            </ScrollView>
-          ) : null}
-
-          {!vm.activeCohort ? (
-            <Panel>
-              <EmptyState
-                icon="people"
-                title="No class cohorts yet"
-                body="Create your first class cohort to start tracking competency mastery and 1-click interventions."
-                action={
-                  <Button
-                    label="Create your first cohort"
-                    icon="plus"
-                    onPress={() => setCohortSheetOpen(true)}
-                  />
-                }
+      {!vm.activeCohort ? (
+        <Panel>
+          <EmptyState
+            icon="people"
+            title="No class cohorts yet"
+            body="Create your first class cohort to start tracking competency mastery and 1-click interventions."
+            action={
+              <Button
+                label="Create your first cohort"
+                icon="plus"
+                onPress={() => setCohortSheetOpen(true)}
               />
-            </Panel>
-          ) : (
-            <>
-              {/* KPI Strip (clickable filters) */}
-              <View style={[styles.kpiGrid, wide && styles.kpiGridWide]}>
-                {kpiCards.map((k) => {
-                  const active = statusFilter === k.key && k.key !== 'all';
-                  return (
-                    <Tap
-                      key={k.key}
-                      label={`Filter by ${k.label}`}
-                      selected={active}
-                      onPress={() => setStatusFilter((prev) => (prev === k.key ? 'all' : k.key))}
-                      style={[styles.kpiCard, wide && styles.kpiCardWide, active && styles.kpiCardOn]}>
-                      <View style={[styles.kpiIconBox, { backgroundColor: k.bg }]}>
-                        <Icon name={k.icon} size={16} color={k.color} />
-                      </View>
-                      <View style={styles.kpiText}>
-                        <Type role="sectionTitle">{k.value}</Type>
-                        <Type role="meta" lines={wide ? 1 : undefined}>
-                          {k.label} ({k.pct})
-                        </Type>
-                      </View>
-                    </Tap>
-                  );
-                })}
-              </View>
+            }
+          />
+        </Panel>
+      ) : (
+        <>
+          {/* KPI Strip (clickable filters) */}
+          <View style={[styles.kpiGrid, wide && styles.kpiGridWide]}>
+            {kpiCards.map((k) => {
+              const active = statusFilter === k.key && k.key !== 'all';
+              return (
+                <Tap
+                  key={k.key}
+                  label={`Filter by ${k.label}`}
+                  selected={active}
+                  onPress={() => setStatusFilter((prev) => (prev === k.key ? 'all' : k.key))}
+                  style={[styles.kpiCard, wide && styles.kpiCardWide, active && styles.kpiCardOn]}>
+                  <View style={[styles.kpiIconBox, { backgroundColor: k.bg }]}>
+                    <Icon name={k.icon} size={16} color={k.color} />
+                  </View>
+                  <View style={styles.kpiText}>
+                    <Type role="sectionTitle">{k.value}</Type>
+                    <Type role="meta" lines={wide ? 1 : undefined}>
+                      {k.label} ({k.pct})
+                    </Type>
+                  </View>
+                </Tap>
+              );
+            })}
+          </View>
 
-              {/* Main 2-column Workspace (Center Matrix + Right Intervention Drawer) */}
-              <View style={[styles.workspace, wide && styles.workspaceWide]}>
-                <View style={styles.mainCol}>
-                  <Panel style={styles.mainPanel}>
-                    {/* Sub-tabs + Search */}
-                    <View testID="students-toolbar" style={[styles.toolbarRow, !wide && styles.toolbarPhone]}>
-                      <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabList}>
-                        {(
-                          [
-                            { id: 'heatmap', label: 'Mastery Heatmap' },
-                            { id: 'competencies', label: 'Competency Analysis' },
-                            { id: 'interventions', label: `Interventions (${vm.interventions.length})` },
-                            { id: 'parents', label: `Parent Updates (${parentUpdates.length})` },
-                          ] as const
-                        ).map((t) => {
-                          const on = mainTab === t.id;
-                          return (
-                            <Tap
-                              key={t.id}
-                              role="tab"
-                              label={t.label}
-                              selected={on}
-                              onPress={() => setMainTab(t.id)}
-                              onLayout={placed(t.id)}
-                              style={[styles.tabBtn, on && styles.tabBtnOn]}>
-                              <Text style={[TypeScale.label, { color: on ? Maple.blue : Maple.muted }]}>{t.label}</Text>
-                            </Tap>
-                          );
-                        })}
-                      </ScrollView>
+          {/* Main 2-column Workspace (Center Matrix + Right Intervention Drawer) */}
+          <View style={[styles.workspace, wide && styles.workspaceWide]}>
+            <View style={styles.mainCol}>
+              <Panel style={styles.mainPanel}>
+                {/* Sub-tabs + Search */}
+                <View testID="students-toolbar" style={[styles.toolbarRow, !wide && styles.toolbarPhone]}>
+                  <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabList}>
+                    {(
+                      [
+                        { id: 'heatmap', label: 'Mastery Heatmap' },
+                        { id: 'competencies', label: 'Competency Analysis' },
+                        { id: 'interventions', label: `Interventions (${vm.interventions.length})` },
+                        { id: 'parents', label: `Parent Updates (${parentUpdates.length})` },
+                      ] as const
+                    ).map((t) => {
+                      const on = mainTab === t.id;
+                      return (
+                        <Tap
+                          key={t.id}
+                          role="tab"
+                          label={t.label}
+                          selected={on}
+                          onPress={() => setMainTab(t.id)}
+                          onLayout={placed(t.id)}
+                          style={[styles.tabBtn, on && styles.tabBtnOn]}>
+                          <Text style={[TypeScale.label, { color: on ? Maple.blue : Maple.muted }]}>{t.label}</Text>
+                        </Tap>
+                      );
+                    })}
+                  </ScrollView>
 
-                      {mainTab === 'heatmap' ? (
-                        <View style={[styles.searchWrap, !wide && styles.searchPhone]}>
-                          <Icon name="search" size={14} color={Maple.muted} />
-                          <TextInput
-                            value={query}
-                            onChangeText={setQuery}
-                            placeholder="Search students..."
-                            placeholderTextColor={Maple.muted}
-                            accessibilityLabel="Search students"
-                            style={styles.searchInput}
-                          />
-                          {query ? (
-                            <Tap label="Clear student search" onPress={() => setQuery('')}>
-                              <Icon name="close" size={13} color={Maple.muted} />
-                            </Tap>
-                          ) : null}
-                        </View>
+                  {mainTab === 'heatmap' ? (
+                    <View style={[styles.searchWrap, !wide && styles.searchPhone]}>
+                      <Icon name="search" size={14} color={Maple.muted} />
+                      <TextInput
+                        value={query}
+                        onChangeText={setQuery}
+                        placeholder="Search students..."
+                        placeholderTextColor={Maple.muted}
+                        accessibilityLabel="Search students"
+                        style={styles.searchInput}
+                      />
+                      {query ? (
+                        <Tap label="Clear student search" onPress={() => setQuery('')}>
+                          <Icon name="close" size={13} color={Maple.muted} />
+                        </Tap>
                       ) : null}
                     </View>
+                  ) : null}
+                </View>
 
-                    {/* Bulk Selection Banner */}
-                    {checkedList.length > 0 ? (
-                      <View style={styles.bulkBar}>
-                        <Text style={[TypeScale.label, { color: Maple.blue }]}>
-                          {checkedList.length} selected for bulk intervention
-                        </Text>
-                        <View style={styles.bulkActions}>
-                          <Button label="Send Pack" compact onPress={() => void handleSendPack()} busy={busy} />
-                          <Button label="Add to Group" compact variant="secondary" onPress={() => openGroupSheet()} />
-                          <Tap label="Clear selection" onPress={() => setCheckedIds({})} style={styles.clearLink}>
-                            <Type role="meta">Clear</Type>
-                          </Tap>
-                        </View>
+                {/* Bulk Selection Banner */}
+                {checkedList.length > 0 ? (
+                  <View style={styles.bulkBar}>
+                    <Text style={[TypeScale.label, { color: Maple.blue }]}>
+                      {checkedList.length} selected for bulk intervention
+                    </Text>
+                    <View style={styles.bulkActions}>
+                      <Button label="Send Pack" compact onPress={() => void handleSendPack()} busy={busy} />
+                      <Button label="Add to Group" compact variant="secondary" onPress={() => openGroupSheet()} />
+                      <Tap label="Clear selection" onPress={() => setCheckedIds({})} style={styles.clearLink}>
+                        <Type role="meta">Clear</Type>
+                      </Tap>
+                    </View>
+                  </View>
+                ) : null}
+
+                {/* TAB 1: MASTERY HEATMAP */}
+                {mainTab === 'heatmap' ? (
+                  <View style={styles.tabBody}>
+                    {statusFilter !== 'all' ? (
+                      <View style={styles.filterNotice}>
+                        <Type role="meta">
+                          Showing: {statusLabel(statusFilter)} ({filteredStudents.length})
+                        </Type>
+                        <Tap label="Show all students" onPress={() => setStatusFilter('all')}>
+                          <Text style={[TypeScale.meta, { color: Maple.blue }]}>Show all</Text>
+                        </Tap>
                       </View>
                     ) : null}
 
-                    {/* TAB 1: MASTERY HEATMAP */}
-                    {mainTab === 'heatmap' ? (
-                      <View style={styles.tabBody}>
-                        {statusFilter !== 'all' ? (
-                          <View style={styles.filterNotice}>
-                            <Type role="meta">
-                              Showing: {statusLabel(statusFilter)} ({filteredStudents.length})
-                            </Type>
-                            <Tap label="Show all students" onPress={() => setStatusFilter('all')}>
-                              <Text style={[TypeScale.meta, { color: Maple.blue }]}>Show all</Text>
-                            </Tap>
-                          </View>
-                        ) : null}
-
-                        <ScrollView
-                          horizontal
-                          showsHorizontalScrollIndicator={true}
-                          contentContainerStyle={styles.matrixScrollContent}>
-                          <View testID="heatmap-table" style={[styles.matrixTable, { width: matrixWidth(vm.competencies.length) }]}>
-                            <View style={styles.matrixHeaderRow}>
-                              <Tap
-                                role="checkbox"
-                                label="Select all visible students"
-                                checked={allVisibleChecked}
-                                onPress={toggleAllVisible}
-                                style={styles.colCheck}>
-                                <View style={[styles.checkbox, allVisibleChecked && styles.checkboxOn]}>
-                                  {allVisibleChecked ? <Icon name="check" size={11} color={Maple.surface} /> : null}
-                                </View>
-                              </Tap>
-
-                              <View style={styles.colStudent}>
-                                <Type role="meta">Students ({filteredStudents.length})</Type>
-                              </View>
-
-                              {vm.competencies.map((comp) => (
-                                <View key={comp.id} style={styles.colComp}>
-                                  <Type role="meta" lines={2} style={styles.compHeaderText}>
-                                    {comp.label}
-                                  </Type>
-                                </View>
-                              ))}
-
-                              <View style={styles.colOverall}>
-                                <Type role="meta">Overall</Type>
-                              </View>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={true}
+                      contentContainerStyle={styles.matrixScrollContent}>
+                      <View testID="heatmap-table" style={[styles.matrixTable, { width: matrixWidth(vm.competencies.length) }]}>
+                        <View style={styles.matrixHeaderRow}>
+                          <Tap
+                            role="checkbox"
+                            label="Select all visible students"
+                            checked={allVisibleChecked}
+                            onPress={toggleAllVisible}
+                            style={styles.colCheck}>
+                            <View style={[styles.checkbox, allVisibleChecked && styles.checkboxOn]}>
+                              {allVisibleChecked ? <Icon name="check" size={11} color={Maple.surface} /> : null}
                             </View>
+                          </Tap>
 
-                            {filteredStudents.length === 0 ? (
-                              <View style={styles.emptyTable}>
-                                <Type role="meta">No students match the current filter.</Type>
-                              </View>
-                            ) : (
-                              filteredStudents.map((st) => {
-                                const isSelected = selectedStudent?.id === st.id;
-                                const isChecked = Boolean(checkedIds[st.id]);
-                                const tone = overallColor(st.overall);
-                                return (
-                                  <View
-                                    key={st.id}
-                                    style={[styles.matrixRow, isSelected && styles.matrixRowSelected]}>
-                                    <Tap
-                                      role="checkbox"
-                                      label={`Select ${st.name}`}
-                                      checked={isChecked}
-                                      onPress={() =>
-                                        setCheckedIds((prev) => ({ ...prev, [st.id]: !prev[st.id] }))
-                                      }
-                                      style={styles.colCheck}>
-                                      <View style={[styles.checkbox, isChecked && styles.checkboxOn]}>
-                                        {isChecked ? <Icon name="check" size={11} color={Maple.surface} /> : null}
-                                      </View>
-                                    </Tap>
+                          <View style={styles.colStudent}>
+                            <Type role="meta">Students ({filteredStudents.length})</Type>
+                          </View>
 
-                                    <Tap
-                                      label={`Inspect ${st.name}`}
-                                      selected={isSelected}
-                                      onPress={() => inspect(st.id)}
-                                      style={[styles.colStudent, styles.studentCell]}>
-                                      {st.avatar ? (
-                                        <Image decorative source={st.avatar} style={styles.avatar} contentFit="cover" />
-                                      ) : (
-                                        <View style={styles.avatarFallback}>
-                                          <Text aria-hidden style={[TypeScale.meta, { color: Maple.blue }]}>
-                                            {initialsOf(st.name)}
-                                          </Text>
-                                        </View>
-                                      )}
-                                      <Text
-                                        style={[
-                                          TypeScale.label,
-                                          styles.studentNameText,
-                                          { color: isSelected ? Maple.blue : Maple.navy },
-                                        ]}
-                                        numberOfLines={1}>
-                                        {st.name}
-                                      </Text>
-                                    </Tap>
+                          {vm.competencies.map((comp) => (
+                            <View key={comp.id} style={styles.colComp}>
+                              <Type role="meta" lines={2} style={styles.compHeaderText}>
+                                {comp.label}
+                              </Type>
+                            </View>
+                          ))}
 
-                                    {vm.competencies.map((comp, cIdx) => {
-                                      const sc = st.scores[cIdx] ?? null;
-                                      const soFar = st.soFar[cIdx] ?? false;
-                                      const tier = soFar ? 'none' : scoreTier(sc);
-                                      const colors = TIER_STYLES[tier];
-                                      return (
-                                        <View key={comp.id} style={styles.colComp}>
-                                          <Tap
-                                            label={recorded ? `${st.name}, ${comp.label}: ${sc === null ? 'nothing marked yet' : soFar ? `${sc}% so far, too little marked to judge` : `${sc}%`}` : `Edit ${st.name} ${comp.label} score`}
-                                            onPress={() => {
-                                              if (recorded) {
-                                                inspect(st.id);
-                                                return;
-                                              }
-                                              setSelectedId(st.id);
-                                              setScoreError(null);
-                                              setScoreEdit({
-                                                student: st,
-                                                comp,
-                                                value: sc === null ? '' : String(sc),
-                                              });
-                                            }}
-                                            style={[styles.heatCell, { backgroundColor: colors.bg }]}>
-                                            <Text style={[TypeScale.meta, { color: colors.fg }]}>
-                                              {sc === null ? '—' : String(sc)}
-                                            </Text>
-                                          </Tap>
-                                        </View>
-                                      );
-                                    })}
+                          <View style={styles.colOverall}>
+                            <Type role="meta">Overall</Type>
+                          </View>
+                        </View>
 
-                                    <Tap
-                                      label={`View ${st.name} summary`}
-                                      onPress={() => inspect(st.id)}
-                                      style={[styles.colOverall, styles.overallCell]}>
-                                      <Text style={[TypeScale.label, { color: tone.fg }]}>
-                                        {st.overall === null ? '—' : `${st.overall}%`}
-                                      </Text>
-                                      <View style={styles.overallTrack}>
-                                        <View
-                                          style={[
-                                            styles.overallFill,
-                                            { width: `${st.overall ?? 0}%`, backgroundColor: tone.bar },
-                                          ]}
-                                        />
-                                      </View>
-                                    </Tap>
+                        {filteredStudents.length === 0 ? (
+                          <View style={styles.emptyTable}>
+                            <Type role="meta">No students match the current filter.</Type>
+                          </View>
+                        ) : (
+                          filteredStudents.map((st) => {
+                            const isSelected = selectedStudent?.id === st.id;
+                            const isChecked = Boolean(checkedIds[st.id]);
+                            const tone = overallColor(st.overall);
+                            return (
+                              <View
+                                key={st.id}
+                                style={[styles.matrixRow, isSelected && styles.matrixRowSelected]}>
+                                <Tap
+                                  role="checkbox"
+                                  label={`Select ${st.name}`}
+                                  checked={isChecked}
+                                  onPress={() =>
+                                    setCheckedIds((prev) => ({ ...prev, [st.id]: !prev[st.id] }))
+                                  }
+                                  style={styles.colCheck}>
+                                  <View style={[styles.checkbox, isChecked && styles.checkboxOn]}>
+                                    {isChecked ? <Icon name="check" size={11} color={Maple.surface} /> : null}
                                   </View>
-                                );
-                              })
-                            )}
+                                </Tap>
 
-                            {vm.competencies.length > 0 ? (
-                              <View style={styles.avgRow}>
-                                <View style={styles.colCheck} />
-                                <View style={styles.colStudent}>
-                                  <Type role="label">Class Average</Type>
-                                </View>
-                                {vm.competencies.map((comp) => {
-                                  const bg =
-                                    comp.avgTone === 'red'
-                                      ? Maple.errorSoft
-                                      : comp.avgTone === 'yellow'
-                                        ? Palette.yellow200b
-                                        : comp.avgTone === 'green'
-                                          ? Maple.successSoft
-                                          : Maple.canvas;
-                                  const fg = comp.avgTone === 'red' ? Maple.error : Maple.navy;
+                                <Tap
+                                  label={`Inspect ${st.name}`}
+                                  selected={isSelected}
+                                  onPress={() => inspect(st.id)}
+                                  style={[styles.colStudent, styles.studentCell]}>
+                                  {st.avatar ? (
+                                    <Image decorative source={st.avatar} style={styles.avatar} contentFit="cover" />
+                                  ) : (
+                                    <View style={styles.avatarFallback}>
+                                      <Text aria-hidden style={[TypeScale.meta, { color: Maple.blue }]}>
+                                        {initialsOf(st.name)}
+                                      </Text>
+                                    </View>
+                                  )}
+                                  <Text
+                                    style={[
+                                      TypeScale.label,
+                                      styles.studentNameText,
+                                      { color: isSelected ? Maple.blue : Maple.navy },
+                                    ]}
+                                    numberOfLines={1}>
+                                    {st.name}
+                                  </Text>
+                                </Tap>
+
+                                {vm.competencies.map((comp, cIdx) => {
+                                  const sc = st.scores[cIdx] ?? null;
+                                  const soFar = st.soFar[cIdx] ?? false;
+                                  const tier = soFar ? 'none' : scoreTier(sc);
+                                  const colors = TIER_STYLES[tier];
                                   return (
                                     <View key={comp.id} style={styles.colComp}>
-                                      <View style={[styles.heatCell, { backgroundColor: bg }]}>
-                                        <Text style={[TypeScale.meta, { color: fg }]}>
-                                          {comp.avg === null ? '—' : `${comp.avg}%`}
+                                      <Tap
+                                        label={recorded ? `${st.name}, ${comp.label}: ${sc === null ? 'nothing marked yet' : soFar ? `${sc}% so far, too little marked to judge` : `${sc}%`}` : `Edit ${st.name} ${comp.label} score`}
+                                        onPress={() => {
+                                          if (recorded) {
+                                            inspect(st.id);
+                                            return;
+                                          }
+                                          setSelectedId(st.id);
+                                          setScoreError(null);
+                                          setScoreEdit({
+                                            student: st,
+                                            comp,
+                                            value: sc === null ? '' : String(sc),
+                                          });
+                                        }}
+                                        style={[styles.heatCell, { backgroundColor: colors.bg }]}>
+                                        <Text style={[TypeScale.meta, { color: colors.fg }]}>
+                                          {sc === null ? '—' : String(sc)}
                                         </Text>
-                                      </View>
+                                      </Tap>
                                     </View>
                                   );
                                 })}
-                                <View style={[styles.colOverall, styles.overallCell]}>
-                                  <Text style={[TypeScale.label, { color: overallColor(vm.overallAvg).fg }]}>
-                                    {vm.overallAvg === null ? '—' : `${vm.overallAvg}%`}
+
+                                <Tap
+                                  label={`View ${st.name} summary`}
+                                  onPress={() => inspect(st.id)}
+                                  style={[styles.colOverall, styles.overallCell]}>
+                                  <Text style={[TypeScale.label, { color: tone.fg }]}>
+                                    {st.overall === null ? '—' : `${st.overall}%`}
                                   </Text>
                                   <View style={styles.overallTrack}>
                                     <View
                                       style={[
                                         styles.overallFill,
-                                        {
-                                          width: `${vm.overallAvg ?? 0}%`,
-                                          backgroundColor: overallColor(vm.overallAvg).bar,
-                                        },
+                                        { width: `${st.overall ?? 0}%`, backgroundColor: tone.bar },
                                       ]}
                                     />
                                   </View>
-                                </View>
-                              </View>
-                            ) : null}
-                          </View>
-                        </ScrollView>
-
-                        <View style={styles.legendRow}>
-                          {[
-                            { color: Maple.success, label: '80% and above: ready for harder work' },
-                            { color: Palette.green300, label: '70–79%: carry on' },
-                            { color: Maple.warning, label: '50–69%: more practice' },
-                            { color: Maple.error, label: 'Below 50%: teach it again' },
-                            { color: Maple.muted, label: recorded ? 'Grey: too little marked yet' : 'Tap any cell to edit score' },
-                          ].map((item) => (
-                            <View key={item.label} style={styles.legendItem}>
-                              <View style={[styles.legendDot, { backgroundColor: item.color }]} />
-                              <Type role="meta" style={styles.checkWords}>{item.label}</Type>
-                            </View>
-                          ))}
-                        </View>
-                      </View>
-                    ) : null}
-
-                    {/* TAB 2: COMPETENCY ANALYSIS */}
-                    {mainTab === 'competencies' ? (
-                      <View style={styles.tabBody}>
-                        <Type role="meta">
-                          Competencies ranked from lowest class average to highest so you can target re-teaching first.
-                        </Type>
-                        {[...vm.competencies]
-                          .sort((a, b) => (a.avg ?? -1) - (b.avg ?? -1))
-                          .map((comp) => {
-                            const origIdx = vm.competencies.findIndex((c) => c.id === comp.id);
-                            const atRiskCount = vm.students.filter((st) => {
-                              const s = st.scores[origIdx];
-                              return s !== null && s !== undefined && !st.soFar[origIdx] && s < CARRY_ON_FROM;
-                            }).length;
-                            const barColor =
-                              comp.avgTone === 'red'
-                                ? Maple.error
-                                : comp.avgTone === 'yellow'
-                                  ? Maple.warning
-                                  : Maple.successText;
-                            return (
-                              <View key={comp.id} style={styles.compCard}>
-                                <View style={styles.compCardTop}>
-                                  <View style={styles.compCardLeft}>
-                                    <Type role="label">{comp.label}</Type>
-                                    <Type role="meta">
-                                      {topicStanding(vm, comp, atRiskCount)}
-                                    </Type>
-                                  </View>
-                                  <View style={styles.compCardRight}>
-                                    <Text style={[TypeScale.label, { color: barColor }]}>
-                                      {comp.avg === null ? '—' : `${comp.avg}%`}
-                                    </Text>
-                                    <Button
-                                      label="Create Group"
-                                      compact
-                                      variant="secondary"
-                                      onPress={() => openGroupSheet(comp)}
-                                    />
-                                  </View>
-                                </View>
-                                <View style={styles.barTrack}>
-                                  <View
-                                    style={[
-                                      styles.barFill,
-                                      { width: `${comp.avg ?? 0}%`, backgroundColor: barColor },
-                                    ]}
-                                  />
-                                </View>
+                                </Tap>
                               </View>
                             );
-                          })}
-                      </View>
-                    ) : null}
+                          })
+                        )}
 
-                    {/* TAB 3: INTERVENTION CENTRE */}
-                    {mainTab === 'interventions' ? (
-                      <View style={styles.tabBody}>
-                        <TeacherSupportCasePanel learnerId={selectedStudent?.id} />
-                        {vm.groups.length > 0 ? (
-                          <View style={styles.sectionBlock}>
-                            <Type role="label">Active Small Groups ({vm.groups.length})</Type>
-                            {vm.groups.map((grp) => (
-                              <Tap
-                                key={grp.name}
-                                role="link"
-                                label={`Open ${grp.name}`}
-                                disabled={grp.squad === 0}
-                                onPress={() => router.push({ pathname: '/teach/squads', params: { squad: String(grp.squad) } })}
-                                style={styles.groupCard}>
-                                <View style={styles.groupHeader}>
-                                  <Type role="label">{grp.name}</Type>
-                                  {grp.competencyLabel ? <Badge label={grp.competencyLabel} tone="info" /> : null}
-                                </View>
-                                <Type role="meta">
-                                  Members ({grp.studentNames.length}): {grp.studentNames.join(', ')}
-                                </Type>
-                              </Tap>
-                            ))}
-                          </View>
-                        ) : null}
-
-                        <View style={styles.sectionBlock}>
-                          <Type role="label">Recent Cohort Interventions</Type>
-                          {vm.interventions.length === 0 ? (
-                            <Type role="meta">
-                              No interventions logged yet. Select a student to send a 1-click pack or create a group.
-                            </Type>
-                          ) : (
-                            vm.interventions.map((iv) => (
-                              <View key={iv.id} style={styles.logRow}>
-                                <View style={styles.logTop}>
-                                  <Type role="label">{iv.studentName}</Type>
-                                  <View style={styles.logMeta}>
-                                    <Badge label={interventionKindLabel(iv.kind)} tone="info" />
-                                    <Type role="meta">{formatShortDate(iv.createdAt)}</Type>
+                        {vm.competencies.length > 0 ? (
+                          <View style={styles.avgRow}>
+                            <View style={styles.colCheck} />
+                            <View style={styles.colStudent}>
+                              <Type role="label">Class Average</Type>
+                            </View>
+                            {vm.competencies.map((comp) => {
+                              const bg =
+                                comp.avgTone === 'red'
+                                  ? Maple.errorSoft
+                                  : comp.avgTone === 'yellow'
+                                    ? Palette.yellow200b
+                                    : comp.avgTone === 'green'
+                                      ? Maple.successSoft
+                                      : Maple.canvas;
+                              const fg = comp.avgTone === 'red' ? Maple.error : Maple.navy;
+                              return (
+                                <View key={comp.id} style={styles.colComp}>
+                                  <View style={[styles.heatCell, { backgroundColor: bg }]}>
+                                    <Text style={[TypeScale.meta, { color: fg }]}>
+                                      {comp.avg === null ? '—' : `${comp.avg}%`}
+                                    </Text>
                                   </View>
                                 </View>
-                                <Type role="bodySecondary">{iv.summary}</Type>
+                              );
+                            })}
+                            <View style={[styles.colOverall, styles.overallCell]}>
+                              <Text style={[TypeScale.label, { color: overallColor(vm.overallAvg).fg }]}>
+                                {vm.overallAvg === null ? '—' : `${vm.overallAvg}%`}
+                              </Text>
+                              <View style={styles.overallTrack}>
+                                <View
+                                  style={[
+                                    styles.overallFill,
+                                    {
+                                      width: `${vm.overallAvg ?? 0}%`,
+                                      backgroundColor: overallColor(vm.overallAvg).bar,
+                                    },
+                                  ]}
+                                />
                               </View>
-                            ))
-                          )}
-                        </View>
+                            </View>
+                          </View>
+                        ) : null}
                       </View>
-                    ) : null}
+                    </ScrollView>
 
-                    {/* TAB 4: PARENT COMMUNICATION */}
-                    {mainTab === 'parents' ? (
-                      <View style={styles.tabBody}>
-                        <View style={styles.parentTopBar}>
-                          <Type role="meta" style={styles.flexOne}>
-                            Keep families informed with clear progress updates tied to specific competencies.
-                          </Type>
-                          <Button
-                            label="Send Parent Update"
-                            icon="send"
-                            compact
-                            onPress={openParentSheet}
-                            disabled={targetStudents.length === 0}
-                          />
+                    <View style={styles.legendRow}>
+                      {[
+                        { color: Maple.success, label: '80% and above: ready for harder work' },
+                        { color: Palette.green300, label: '70–79%: carry on' },
+                        { color: Maple.warning, label: '50–69%: more practice' },
+                        { color: Maple.error, label: 'Below 50%: teach it again' },
+                        { color: Maple.muted, label: recorded ? 'Grey: too little marked yet' : 'Tap any cell to edit score' },
+                      ].map((item) => (
+                        <View key={item.label} style={styles.legendItem}>
+                          <View style={[styles.legendDot, { backgroundColor: item.color }]} />
+                          <Type role="meta" style={styles.checkWords}>{item.label}</Type>
                         </View>
-                        {parentUpdates.length === 0 ? (
-                          <Type role="meta">No parent updates sent for this cohort yet.</Type>
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
+
+                {/* TAB 2: COMPETENCY ANALYSIS */}
+                {mainTab === 'competencies' ? (
+                  <View style={styles.tabBody}>
+                    <Type role="meta">
+                      Competencies ranked from lowest class average to highest so you can target re-teaching first.
+                    </Type>
+                    {[...vm.competencies]
+                      .sort((a, b) => (a.avg ?? -1) - (b.avg ?? -1))
+                      .map((comp) => {
+                        const origIdx = vm.competencies.findIndex((c) => c.id === comp.id);
+                        const atRiskCount = vm.students.filter((st) => {
+                          const s = st.scores[origIdx];
+                          return s !== null && s !== undefined && !st.soFar[origIdx] && s < CARRY_ON_FROM;
+                        }).length;
+                        const barColor =
+                          comp.avgTone === 'red'
+                            ? Maple.error
+                            : comp.avgTone === 'yellow'
+                              ? Maple.warning
+                              : Maple.successText;
+                        return (
+                          <View key={comp.id} style={styles.compCard}>
+                            <View style={styles.compCardTop}>
+                              <View style={styles.compCardLeft}>
+                                <Type role="label">{comp.label}</Type>
+                                <Type role="meta">
+                                  {topicStanding(vm, comp, atRiskCount)}
+                                </Type>
+                              </View>
+                              <View style={styles.compCardRight}>
+                                <Text style={[TypeScale.label, { color: barColor }]}>
+                                  {comp.avg === null ? '—' : `${comp.avg}%`}
+                                </Text>
+                                <Button
+                                  label="Create Group"
+                                  compact
+                                  variant="secondary"
+                                  onPress={() => openGroupSheet(comp)}
+                                />
+                              </View>
+                            </View>
+                            <View style={styles.barTrack}>
+                              <View
+                                style={[
+                                  styles.barFill,
+                                  { width: `${comp.avg ?? 0}%`, backgroundColor: barColor },
+                                ]}
+                              />
+                            </View>
+                          </View>
+                        );
+                      })}
+                  </View>
+                ) : null}
+
+                {/* TAB 3: INTERVENTION CENTRE */}
+                {mainTab === 'interventions' ? (
+                  <AtNotice part="interventions">
+                    <View style={styles.tabBody}>
+                      <TeacherSupportCasePanel learnerId={selectedStudent?.id} />
+                      {setForThem ? <View style={styles.sectionBlock}>{setForThem(vm.students.map((s) => s.id))}</View> : null}
+                      {vm.groups.length > 0 ? (
+                        <View style={styles.sectionBlock}>
+                          <Type role="label">Active Small Groups ({vm.groups.length})</Type>
+                          {vm.groups.map((grp) => (
+                            <Tap
+                              key={grp.name}
+                              role="link"
+                              label={`Open ${grp.name}`}
+                              disabled={grp.squad === 0}
+                              onPress={() => router.push({ pathname: '/teach/squads', params: { squad: String(grp.squad) } })}
+                              style={styles.groupCard}>
+                              <View style={styles.groupHeader}>
+                                <Type role="label">{grp.name}</Type>
+                                {grp.competencyLabel ? <Badge label={grp.competencyLabel} tone="info" /> : null}
+                              </View>
+                              <Type role="meta">
+                                Members ({grp.studentNames.length}): {grp.studentNames.join(', ')}
+                              </Type>
+                            </Tap>
+                          ))}
+                        </View>
+                      ) : null}
+
+                      <View style={styles.sectionBlock}>
+                        <Type role="label">Recent Cohort Interventions</Type>
+                        {vm.interventions.length === 0 ? (
+                          <Type role="meta">
+                            No interventions logged yet. Select a student to send a 1-click pack or create a group.
+                          </Type>
                         ) : (
-                          parentUpdates.map((iv) => (
+                          vm.interventions.map((iv) => (
                             <View key={iv.id} style={styles.logRow}>
                               <View style={styles.logTop}>
-                                <Type role="label">{iv.studentName}&apos;s Guardian</Type>
-                                <Type role="meta">{formatShortDate(iv.createdAt)}</Type>
+                                <Type role="label">{iv.studentName}</Type>
+                                <View style={styles.logMeta}>
+                                  <Badge label={interventionKindLabel(iv.kind)} tone="info" />
+                                  <Type role="meta">{formatShortDate(iv.createdAt)}</Type>
+                                </View>
                               </View>
                               <Type role="bodySecondary">{iv.summary}</Type>
                             </View>
                           ))
                         )}
                       </View>
-                    ) : null}
-                  </Panel>
-
-                  {/* Insights & Recommendations Row */}
-                  <Panel style={styles.insightsPanel}>
-                    <View style={styles.insightsHead}>
-                      <Icon name="sparkle" size={16} color={Maple.blue} />
-                      <Type role="cardTitle">Class Insights & Next Actions</Type>
                     </View>
+                  </AtNotice>
+                ) : null}
 
-                    <View style={[styles.insightsGrid, wide && styles.insightsGridWide]}>
-                      <View style={[styles.insightCard, styles.insightRed]}>
-                        <View style={styles.insightTop}>
-                          <Text style={[TypeScale.label, { color: Maple.error }]}>
-                            {vm.kpis.atRisk} student{vm.kpis.atRisk === 1 ? '' : 's'} at risk
-                          </Text>
-                          <Type role="meta">
-                            Scoring below 64% overall or under 55% in a core competency. Prioritize immediate support.
-                          </Type>
-                        </View>
-                        <Button
-                          label="Filter At-Risk"
-                          compact
-                          variant="secondary"
-                          onPress={() => {
-                            setMainTab('heatmap');
-                            setStatusFilter('at_risk');
-                            const firstRisk = vm.students.find((s) => s.status === 'at_risk');
-                            if (firstRisk) setSelectedId(firstRisk.id);
-                          }}
-                        />
-                      </View>
-
-                      <View style={[styles.insightCard, styles.insightAmber]}>
-                        <View style={styles.insightTop}>
-                          <Text style={[TypeScale.label, { color: Maple.warningText }]}>Common class gaps</Text>
-                          <Type role="meta">
-                            {commonGapsWords(vm, weakestTwo)}
-                          </Type>
-                        </View>
-                        <Button
-                          label="Start Support Group"
-                          compact
-                          variant="secondary"
-                          onPress={() => openGroupSheet(weakestTwo[0] ?? commonGaps(vm)[0]?.topic)}
-                          disabled={vm.students.length === 0}
-                        />
-                      </View>
-
-                      <View style={[styles.insightCard, styles.insightGreen]}>
-                        <View style={styles.insightTop}>
-                          <Text style={[TypeScale.label, { color: Maple.successText }]}>Celebrate progress</Text>
-                          <Type role="meta">
-                            {vm.kpis.onTrack} student{vm.kpis.onTrack === 1 ? '' : 's'} on track or mastering every competency.
-                          </Type>
-                        </View>
-                        <Button
-                          label="View High Performers"
-                          compact
-                          variant="secondary"
-                          onPress={() => {
-                            setMainTab('heatmap');
-                            setStatusFilter('on_track');
-                            const top = vm.students.find((s) => s.status === 'on_track');
-                            if (top) inspect(top.id);
-                          }}
-                        />
-                      </View>
+                {/* TAB 4: PARENT COMMUNICATION */}
+                {mainTab === 'parents' ? (
+                  <View style={styles.tabBody}>
+                    <View style={styles.parentTopBar}>
+                      <Type role="meta" style={styles.flexOne}>
+                        Keep families informed with clear progress updates tied to specific competencies.
+                      </Type>
+                      <Button
+                        label="Send Parent Update"
+                        icon="send"
+                        compact
+                        onPress={openParentSheet}
+                        disabled={targetStudents.length === 0}
+                      />
                     </View>
-                  </Panel>
+                    {parentUpdates.length === 0 ? (
+                      <Type role="meta">No parent updates sent for this cohort yet.</Type>
+                    ) : (
+                      parentUpdates.map((iv) => (
+                        <View key={iv.id} style={styles.logRow}>
+                          <View style={styles.logTop}>
+                            <Type role="label">{iv.studentName}&apos;s Guardian</Type>
+                            <Type role="meta">{formatShortDate(iv.createdAt)}</Type>
+                          </View>
+                          <Type role="bodySecondary">{iv.summary}</Type>
+                        </View>
+                      ))
+                    )}
+                  </View>
+                ) : null}
+              </Panel>
+
+              {/* Insights & Recommendations Row */}
+              <Panel style={styles.insightsPanel}>
+                <View style={styles.insightsHead}>
+                  <Icon name="sparkle" size={16} color={Maple.blue} />
+                  <Type role="cardTitle">Class Insights & Next Actions</Type>
                 </View>
 
-                {/* Right Column: Student Detail & 1-Click Intervention Centre */}
-                <Panel style={[styles.drawerPanel, wide && styles.drawerPanelWide]}>
-                  <ScrollHost.Provider value={scroll}>
-                    <PanelTop presses={presses} follow={!wide} />
-                  </ScrollHost.Provider>
-                  {!selectedStudent ? (
-                    <EmptyState
-                      icon="person"
-                      title="Select a student"
-                      body="Pick any learner from the heatmap to inspect their competencies and log interventions."
+                <View style={[styles.insightsGrid, wide && styles.insightsGridWide]}>
+                  <View style={[styles.insightCard, styles.insightRed]}>
+                    <View style={styles.insightTop}>
+                      <Text style={[TypeScale.label, { color: Maple.error }]}>
+                        {vm.kpis.atRisk} student{vm.kpis.atRisk === 1 ? '' : 's'} at risk
+                      </Text>
+                      <Type role="meta">
+                        Scoring below 64% overall or under 55% in a core competency. Prioritize immediate support.
+                      </Type>
+                    </View>
+                    <Button
+                      label="Filter At-Risk"
+                      compact
+                      variant="secondary"
+                      onPress={() => {
+                        setMainTab('heatmap');
+                        setStatusFilter('at_risk');
+                        const firstRisk = vm.students.find((s) => s.status === 'at_risk');
+                        if (firstRisk) setSelectedId(firstRisk.id);
+                      }}
                     />
-                  ) : (
-                    <View style={styles.drawerInner}>
-                      <View style={styles.drawerHeader}>
-                        {selectedStudent.avatar ? (
-                          <Image decorative source={selectedStudent.avatar} style={styles.drawerAvatar} contentFit="cover" />
-                        ) : (
-                          <View style={[styles.avatarFallback, styles.drawerAvatarFallback]}>
-                            <Text aria-hidden style={[TypeScale.label, { color: Maple.blue }]}>
-                              {initialsOf(selectedStudent.name)}
-                            </Text>
-                          </View>
-                        )}
-                        <View style={styles.flexOne}>
-                          <Type role="cardTitle" lines={1}>
-                            {selectedStudent.name}
-                          </Type>
-                          <View style={styles.drawerMetaRow}>
-                            <Type role="meta">
-                              {vm.activeCohort.term} ·{' '}
-                              {selectedStudent.overall === null ? 'No overall score yet' : `${selectedStudent.overall}% Overall`}
-                            </Type>
-                            <Badge
-                              label={statusLabel(selectedStudent.status)}
-                              tone={statusBadgeTone(selectedStudent.status)}
-                            />
-                          </View>
-                        </View>
-                        {onSkillTree ? (
-                          <Button
-                            label="Skill Tree"
-                            icon="share"
-                            variant="secondary"
-                            size="compact"
-                            onPress={() => onSkillTree({ id: selectedStudent.id, name: selectedStudent.name })}
-                          />
-                        ) : null}
-                      </View>
+                  </View>
 
-                      <View style={styles.drawerTabs}>
-                        {(
-                          [
-                            { id: 'overview', label: 'Overview' },
-                            { id: 'gaps', label: 'Gaps' },
-                            { id: 'interventions', label: 'Actions' },
-                            { id: 'history', label: `History (${studentInterventions.length})` },
-                          ] as const
-                        ).map((t) => {
-                          const on = drawerTab === t.id;
+                  <View style={[styles.insightCard, styles.insightAmber]}>
+                    <View style={styles.insightTop}>
+                      <Text style={[TypeScale.label, { color: Maple.warningText }]}>Common class gaps</Text>
+                      <Type role="meta">
+                        {commonGapsWords(vm, weakestTwo)}
+                      </Type>
+                    </View>
+                    <Button
+                      label="Start Support Group"
+                      compact
+                      variant="secondary"
+                      onPress={() => openGroupSheet(weakestTwo[0] ?? commonGaps(vm)[0]?.topic)}
+                      disabled={vm.students.length === 0}
+                    />
+                  </View>
+
+                  <View style={[styles.insightCard, styles.insightGreen]}>
+                    <View style={styles.insightTop}>
+                      <Text style={[TypeScale.label, { color: Maple.successText }]}>Celebrate progress</Text>
+                      <Type role="meta">
+                        {vm.kpis.onTrack} student{vm.kpis.onTrack === 1 ? '' : 's'} on track or mastering every competency.
+                      </Type>
+                    </View>
+                    <Button
+                      label="View High Performers"
+                      compact
+                      variant="secondary"
+                      onPress={() => {
+                        setMainTab('heatmap');
+                        setStatusFilter('on_track');
+                        const top = vm.students.find((s) => s.status === 'on_track');
+                        if (top) inspect(top.id);
+                      }}
+                    />
+                  </View>
+                </View>
+              </Panel>
+            </View>
+
+            {/* Right Column: Student Detail & 1-Click Intervention Centre */}
+            <Panel style={[styles.drawerPanel, wide && styles.drawerPanelWide]}>
+              <ScrollHost.Provider value={scroll}>
+                <PanelTop presses={presses} follow={!wide} />
+              </ScrollHost.Provider>
+              {!selectedStudent ? (
+                <EmptyState
+                  icon="person"
+                  title="Select a student"
+                  body="Pick any learner from the heatmap to inspect their competencies and log interventions."
+                />
+              ) : (
+                <View style={styles.drawerInner}>
+                  <View style={styles.drawerHeader}>
+                    {selectedStudent.avatar ? (
+                      <Image decorative source={selectedStudent.avatar} style={styles.drawerAvatar} contentFit="cover" />
+                    ) : (
+                      <View style={[styles.avatarFallback, styles.drawerAvatarFallback]}>
+                        <Text aria-hidden style={[TypeScale.label, { color: Maple.blue }]}>
+                          {initialsOf(selectedStudent.name)}
+                        </Text>
+                      </View>
+                    )}
+                    <View style={styles.flexOne}>
+                      <Type role="cardTitle" lines={1}>
+                        {selectedStudent.name}
+                      </Type>
+                      <View style={styles.drawerMetaRow}>
+                        <Type role="meta">
+                          {vm.activeCohort.term} ·{' '}
+                          {selectedStudent.overall === null ? 'No overall score yet' : `${selectedStudent.overall}% Overall`}
+                        </Type>
+                        <Badge
+                          label={statusLabel(selectedStudent.status)}
+                          tone={statusBadgeTone(selectedStudent.status)}
+                        />
+                      </View>
+                    </View>
+                    {onSkillTree ? (
+                      <Button
+                        label="Skill Tree"
+                        icon="share"
+                        variant="secondary"
+                        size="compact"
+                        onPress={() => onSkillTree({ id: selectedStudent.id, name: selectedStudent.name })}
+                      />
+                    ) : null}
+                  </View>
+
+                  <View style={styles.drawerTabs}>
+                    {(
+                      [
+                        { id: 'overview', label: 'Overview' },
+                        { id: 'gaps', label: 'Gaps' },
+                        { id: 'interventions', label: 'Actions' },
+                        { id: 'history', label: `History (${studentInterventions.length})` },
+                      ] as const
+                    ).map((t) => {
+                      const on = drawerTab === t.id;
+                      return (
+                        <Tap
+                          key={t.id}
+                          role="tab"
+                          label={t.label}
+                          selected={on}
+                          onPress={() => setDrawerTab(t.id)}
+                          style={[styles.drawerTab, on && styles.drawerTabOn]}>
+                          <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.muted }]}>{t.label}</Text>
+                        </Tap>
+                      );
+                    })}
+                  </View>
+
+                  {drawerTab === 'overview' || drawerTab === 'gaps' ? (
+                    <View style={styles.sectionBlock}>
+                      <Type role="label">
+                        {drawerTab !== 'gaps' ? 'Competency Breakdown' : recorded ? 'Learning gaps' : 'Priority Learning Gaps (< 75%)'}
+                      </Type>
+                      {recorded && drawerTab === 'gaps' ? <LearnerGaps gaps={selectedStudent.gaps} name={selectedStudent.name} /> : null}
+                      {(recorded && drawerTab === 'gaps' ? [] : vm.competencies)
+                        .map((comp, idx) => ({ comp, sc: selectedStudent.scores[idx] ?? null, soFar: selectedStudent.soFar[idx] ?? false }))
+                        .filter(({ sc }) => (drawerTab === 'gaps' ? sc === null || sc < 75 : true))
+                        .map(({ comp, sc, soFar }) => {
+                          const barColor =
+                            sc === null || soFar
+                              ? Maple.border
+                              : sc >= 80
+                                ? Maple.successText
+                                : sc >= 65
+                                  ? Maple.warning
+                                  : Maple.error;
                           return (
                             <Tap
-                              key={t.id}
-                              role="tab"
-                              label={t.label}
-                              selected={on}
-                              onPress={() => setDrawerTab(t.id)}
-                              style={[styles.drawerTab, on && styles.drawerTabOn]}>
-                              <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.muted }]}>{t.label}</Text>
+                              key={comp.id}
+                              label={recorded ? `${comp.label}: see learning gaps` : `Edit ${comp.label} score`}
+                              onPress={() => {
+                                if (recorded) {
+                                  setDrawerTab('gaps');
+                                  return;
+                                }
+                                setScoreError(null);
+                                setScoreEdit({
+                                  student: selectedStudent,
+                                  comp,
+                                  value: sc === null ? '' : String(sc),
+                                });
+                              }}
+                              style={styles.breakdownRow}>
+                              <Type role="meta" lines={1} style={styles.breakdownLabel}>
+                                {comp.label}
+                              </Type>
+                              <Text style={[TypeScale.meta, styles.breakdownPct, { color: Maple.navy }]}>
+                                {sc === null ? '—' : `${sc}%`}
+                              </Text>
+                              <View style={styles.breakdownTrack}>
+                                <View
+                                  style={[
+                                    styles.breakdownFill,
+                                    { width: `${sc ?? 0}%`, backgroundColor: barColor },
+                                  ]}
+                                />
+                              </View>
                             </Tap>
                           );
                         })}
+                    </View>
+                  ) : null}
+
+                  {drawerTab === 'overview' || drawerTab === 'interventions' ? (
+                    <View style={styles.sectionBlock}>
+                      <Type role="label">1-Click Intervention Actions</Type>
+
+                      <View style={styles.actionCardPrimary}>
+                        <View style={styles.actionHead}>
+                          <View style={[styles.actionIcon, { backgroundColor: Maple.blueSelected }]}>
+                            <Icon name="book" size={14} color={Maple.blue} />
+                          </View>
+                          <View style={styles.flexOne}>
+                            <View style={styles.actionTitleRow}>
+                              <Type role="label">Send Intervention Pack</Type>
+                              <Badge label="1-Click" tone="info" />
+                            </View>
+                            <Type role="meta">
+                              Assembles targeted support for {targetLabel}
+                              {packAbout ? ` (${packAbout})` : ''}
+                              .
+                            </Type>
+                          </View>
+                        </View>
+
+                        <View style={styles.checkList}>
+                          {(
+                            [
+                              { key: 'video', label: lines?.video ?? 'Remedial video (10–15 min)' },
+                              { key: 'questions', label: lines?.questions ?? (recorded ? 'Targeted practice questions' : '5 targeted practice questions') },
+                              { key: 'autoAssign', label: `Auto-assign to ${targetLabel}` },
+                            ] as const
+                          ).map((item) => {
+                            const on = packOpts[item.key];
+                            return (
+                              <Tap
+                                key={item.key}
+                                role="checkbox"
+                                label={item.label}
+                                checked={on}
+                                onPress={() => setPackOpts((p) => ({ ...p, [item.key]: !p[item.key] }))}
+                                style={styles.checkRow}>
+                                <View style={[styles.checkbox, on && styles.checkboxOn]}>
+                                  {on ? <Icon name="check" size={11} color={Maple.surface} /> : null}
+                                </View>
+                                <Type role="meta" style={styles.checkWords}>{item.label}</Type>
+                              </Tap>
+                            );
+                          })}
+                        </View>
+
+                        <Button
+                          label={`Send Pack to ${checkedList.length > 1 ? `${checkedList.length} Students` : selectedStudent.name.split(' ')[0]}`}
+                          icon="send"
+                          compact
+                          busy={busy}
+                          disabled={nothingToSend}
+                          onPress={() => void handleSendPack()}
+                        />
                       </View>
 
-                      {drawerTab === 'overview' || drawerTab === 'gaps' ? (
-                        <View style={styles.sectionBlock}>
-                          <Type role="label">
-                            {drawerTab !== 'gaps' ? 'Competency Breakdown' : recorded ? 'Learning gaps' : 'Priority Learning Gaps (< 75%)'}
-                          </Type>
-                          {recorded && drawerTab === 'gaps' ? <LearnerGaps gaps={selectedStudent.gaps} name={selectedStudent.name} /> : null}
-                          {(recorded && drawerTab === 'gaps' ? [] : vm.competencies)
-                            .map((comp, idx) => ({ comp, sc: selectedStudent.scores[idx] ?? null, soFar: selectedStudent.soFar[idx] ?? false }))
-                            .filter(({ sc }) => (drawerTab === 'gaps' ? sc === null || sc < 75 : true))
-                            .map(({ comp, sc, soFar }) => {
-                              const barColor =
-                                sc === null || soFar
-                                  ? Maple.border
-                                  : sc >= 80
-                                    ? Maple.successText
-                                    : sc >= 65
-                                      ? Maple.warning
-                                      : Maple.error;
-                              return (
-                                <Tap
-                                  key={comp.id}
-                                  label={recorded ? `${comp.label}: see learning gaps` : `Edit ${comp.label} score`}
-                                  onPress={() => {
-                                    if (recorded) {
-                                      setDrawerTab('gaps');
-                                      return;
-                                    }
-                                    setScoreError(null);
-                                    setScoreEdit({
-                                      student: selectedStudent,
-                                      comp,
-                                      value: sc === null ? '' : String(sc),
-                                    });
-                                  }}
-                                  style={styles.breakdownRow}>
-                                  <Type role="meta" lines={1} style={styles.breakdownLabel}>
-                                    {comp.label}
-                                  </Type>
-                                  <Text style={[TypeScale.meta, styles.breakdownPct, { color: Maple.navy }]}>
-                                    {sc === null ? '—' : `${sc}%`}
-                                  </Text>
-                                  <View style={styles.breakdownTrack}>
-                                    <View
-                                      style={[
-                                        styles.breakdownFill,
-                                        { width: `${sc ?? 0}%`, backgroundColor: barColor },
-                                      ]}
-                                    />
-                                  </View>
-                                </Tap>
-                              );
-                            })}
-                        </View>
-                      ) : null}
-
-                      {drawerTab === 'overview' || drawerTab === 'interventions' ? (
-                        <View style={styles.sectionBlock}>
-                          <Type role="label">1-Click Intervention Actions</Type>
-
-                          <View style={styles.actionCardPrimary}>
-                            <View style={styles.actionHead}>
-                              <View style={[styles.actionIcon, { backgroundColor: Maple.blueSelected }]}>
-                                <Icon name="book" size={14} color={Maple.blue} />
-                              </View>
-                              <View style={styles.flexOne}>
-                                <View style={styles.actionTitleRow}>
-                                  <Type role="label">Send Intervention Pack</Type>
-                                  <Badge label="1-Click" tone="info" />
-                                </View>
-                                <Type role="meta">
-                                  Assembles targeted support for {targetLabel}
-                                  {packAbout ? ` (${packAbout})` : ''}
-                                  .
-                                </Type>
-                              </View>
-                            </View>
-
-                            <View style={styles.checkList}>
-                              {(
-                                [
-                                  { key: 'video', label: lines?.video ?? 'Remedial video (10–15 min)' },
-                                  { key: 'questions', label: lines?.questions ?? (recorded ? 'Targeted practice questions' : '5 targeted practice questions') },
-                                  { key: 'autoAssign', label: `Auto-assign to ${targetLabel}` },
-                                ] as const
-                              ).map((item) => {
-                                const on = packOpts[item.key];
-                                return (
-                                  <Tap
-                                    key={item.key}
-                                    role="checkbox"
-                                    label={item.label}
-                                    checked={on}
-                                    onPress={() => setPackOpts((p) => ({ ...p, [item.key]: !p[item.key] }))}
-                                    style={styles.checkRow}>
-                                    <View style={[styles.checkbox, on && styles.checkboxOn]}>
-                                      {on ? <Icon name="check" size={11} color={Maple.surface} /> : null}
-                                    </View>
-                                    <Type role="meta" style={styles.checkWords}>{item.label}</Type>
-                                  </Tap>
-                                );
-                              })}
-                            </View>
-
-                            <Button
-                              label={`Send Pack to ${checkedList.length > 1 ? `${checkedList.length} Students` : selectedStudent.name.split(' ')[0]}`}
-                              icon="send"
-                              compact
-                              busy={busy}
-                              disabled={nothingToSend}
-                              onPress={() => void handleSendPack()}
-                            />
+                      <View style={styles.actionCard}>
+                        <View style={styles.actionHead}>
+                          <View style={[styles.actionIcon, { backgroundColor: Maple.successSoft }]}>
+                            <Icon name="chat" size={14} color={Maple.successText} />
                           </View>
-
-                          <View style={styles.actionCard}>
-                            <View style={styles.actionHead}>
-                              <View style={[styles.actionIcon, { backgroundColor: Maple.successSoft }]}>
-                                <Icon name="chat" size={14} color={Maple.successText} />
-                              </View>
-                              <View style={styles.flexOne}>
-                                <Type role="label">Send Parent Update</Type>
-                                <Type role="meta">
-                                  Share a quick competency progress note with {selectedStudent.name.split(' ')[0]}&apos;s guardian.
-                                </Type>
-                              </View>
-                            </View>
-                            <Button
-                              label="Compose Parent Update"
-                              variant="secondary"
-                              compact
-                              onPress={openParentSheet}
-                            />
-                          </View>
-
-                          <View style={styles.actionCard}>
-                            <View style={styles.actionHead}>
-                              <View style={[styles.actionIcon, { backgroundColor: Maple.blueSelected }]}>
-                                <Icon name="people" size={14} color={Maple.blue} />
-                              </View>
-                              <View style={styles.flexOne}>
-                                <Type role="label">Small Intervention Group</Type>
-                                <Type role="meta">
-                                  Group {targetLabel} with peers sharing similar learning gaps.
-                                </Type>
-                              </View>
-                            </View>
-                            <Button
-                              label="Add to Intervention Group"
-                              variant="secondary"
-                              compact
-                              onPress={() => openGroupSheet()}
-                            />
+                          <View style={styles.flexOne}>
+                            <Type role="label">Send Parent Update</Type>
+                            <Type role="meta">
+                              Share a quick competency progress note with {selectedStudent.name.split(' ')[0]}&apos;s guardian.
+                            </Type>
                           </View>
                         </View>
-                      ) : null}
+                        <Button
+                          label="Compose Parent Update"
+                          variant="secondary"
+                          compact
+                          onPress={openParentSheet}
+                        />
+                      </View>
 
-                      {drawerTab === 'history' ? (
-                        <View style={styles.sectionBlock}>
-                          <Type role="label">Intervention History</Type>
-                          {studentInterventions.length === 0 ? (
-                            <Type role="meta">No interventions recorded for {selectedStudent.name} yet.</Type>
-                          ) : (
-                            studentInterventions.map((iv) => (
-                              <View key={iv.id} style={styles.logRow}>
-                                <View style={styles.logTop}>
-                                  <Badge label={interventionKindLabel(iv.kind)} tone="info" />
-                                  <Type role="meta">{formatShortDate(iv.createdAt)}</Type>
-                                </View>
-                                <Type role="bodySecondary">{iv.summary}</Type>
-                              </View>
-                            ))
-                          )}
+                      <View style={styles.actionCard}>
+                        <View style={styles.actionHead}>
+                          <View style={[styles.actionIcon, { backgroundColor: Maple.blueSelected }]}>
+                            <Icon name="people" size={14} color={Maple.blue} />
+                          </View>
+                          <View style={styles.flexOne}>
+                            <Type role="label">Small Intervention Group</Type>
+                            <Type role="meta">
+                              Group {targetLabel} with peers sharing similar learning gaps.
+                            </Type>
+                          </View>
                         </View>
-                      ) : null}
+                        <Button
+                          label="Add to Intervention Group"
+                          variant="secondary"
+                          compact
+                          onPress={() => openGroupSheet()}
+                        />
+                      </View>
                     </View>
-                  )}
-                </Panel>
-              </View>
-            </>
-          )}
+                  ) : null}
 
-          {reviews?.foot}
+                  {drawerTab === 'history' ? (
+                    <View style={styles.sectionBlock}>
+                      <Type role="label">Intervention History</Type>
+                      {studentInterventions.length === 0 ? (
+                        <Type role="meta">No interventions recorded for {selectedStudent.name} yet.</Type>
+                      ) : (
+                        studentInterventions.map((iv) => (
+                          <View key={iv.id} style={styles.logRow}>
+                            <View style={styles.logTop}>
+                              <Badge label={interventionKindLabel(iv.kind)} tone="info" />
+                              <Type role="meta">{formatShortDate(iv.createdAt)}</Type>
+                            </View>
+                            <Type role="bodySecondary">{iv.summary}</Type>
+                          </View>
+                        ))
+                      )}
+                    </View>
+                  ) : null}
+                </View>
+              )}
+            </Panel>
+          </View>
         </>
       )}
+
+      {reviews?.foot}
 
       {/* Sheet 1: New Cohort */}
       <Sheet visible={cohortSheetOpen} onClose={() => setCohortSheetOpen(false)} title="New Class Cohort">

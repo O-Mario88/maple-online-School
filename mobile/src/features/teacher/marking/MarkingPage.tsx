@@ -82,7 +82,7 @@ export function MarkingPage({ view, actions, startTab }: MarkingPageProps) {
   return (
     <ScrollHost.Provider value={scroll}>
       <PageScroll ref={scroll} style={styles.page} contentContainerStyle={[styles.content, phone && styles.contentPhone]} keyboardShouldPersistTaps="handled">
-        <MarkingHead view={view} phone={phone} drawn={width >= DRAWN} stacked={one} onGuide={() => s.setDrawer({ kind: 'guide' })} onExport={actions.exportResults} />
+        <MarkingHead view={view} phone={phone} drawn={width >= DRAWN} stacked={one} onGuide={() => s.setDrawer({ kind: 'guide' })} onExport={actions.exportResults} onResults={actions.openResults ?? null} />
         {s.drawer === null ? <Problem says={s.problem} /> : null}
         {three ? (
           <View style={styles.columns}>

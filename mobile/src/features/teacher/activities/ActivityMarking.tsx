@@ -14,6 +14,8 @@ import { Spacing } from '@/constants/theme';
 import type { IconName } from '@/lib/icons';
 
 import { markingFits, markingPath } from '../marking/marking-live';
+import { ResultsButton } from '../results/ResultsButton';
+import { activityKey } from '../results/results-place';
 import { useStaffActivities, useWaitingActivityWork, type StaffActivitySummary, type WaitingAttempt } from './activities-api';
 import { AssessWork } from './AssessWork';
 import { ExerciseOverview } from './ExerciseOverview';
@@ -159,12 +161,13 @@ function YourActivities({ kind }: { kind: WorkKind }) {
             onPress={() => router.push(`${copy.href}&activity=${a.id}` as Href)}
           />
         );
-        if (a.status !== 'published' || a.follow_up_only || !markingFits(a)) return row;
+        if (a.status !== 'published' || a.follow_up_only) return row;
         return (
           <View key={a.id}>
             {row}
-            <View style={styles.start}>
-              <Button label="Submissions" accessibilityLabel={`Submissions for ${a.title}`} variant="secondary" compact onPress={() => router.push(markingPath(a.id) as Href)} />
+            <View style={[styles.start, styles.buttons, wide && styles.underWords]}>
+              {markingFits(a) ? <Button label="Submissions" accessibilityLabel={`Submissions for ${a.title}`} variant="secondary" compact onPress={() => router.push(markingPath(a.id) as Href)} /> : null}
+              <ResultsButton tab="activities" work={activityKey(a.id)} title={a.title} />
             </View>
           </View>
         );
@@ -176,4 +179,7 @@ function YourActivities({ kind }: { kind: WorkKind }) {
 const styles = StyleSheet.create({
   waiting: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   start: { alignItems: 'flex-start', marginBottom: Spacing.two },
+  /** Past the row's icon, in line with its words. */
+  underWords: { marginLeft: 48 },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 });

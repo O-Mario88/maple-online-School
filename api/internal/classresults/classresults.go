@@ -84,6 +84,8 @@ type List struct {
 // Detail is GET pathOne.
 type Detail struct {
 	Assessment
+	// Classes is every one of the teacher's classes that had the work, whichever of them these results are for.
+	Classes []Class `json:"classes"`
 	// Rubric is whether the lines are a rubric's criteria rather than questions.
 	Rubric    bool            `json:"rubric"`
 	Questions []PartResult    `json:"questions"`
@@ -199,14 +201,14 @@ func termOf(w http.ResponseWriter, r *http.Request, terms []Term) (*Term, bool) 
 }
 
 func (h *Handler) one(w http.ResponseWriter, r *http.Request) {
-	teacher, _, chosen, ok := h.scope(w, r)
+	teacher, all, chosen, ok := h.scope(w, r)
 	if !ok {
 		return
 	}
-	h.show(w, r, scopeOf{teacher: teacher, classes: chosen, key: chi.URLParam(r, "key")})
+	h.show(w, r, scopeOf{teacher: teacher, classes: chosen, key: chi.URLParam(r, "key")}, all)
 }
 
-func (h *Handler) show(w http.ResponseWriter, r *http.Request, in scopeOf) {
+func (h *Handler) show(w http.ResponseWriter, r *http.Request, in scopeOf, all []Class) {
 	d, err := h.detail(r.Context(), in)
 	if err != nil {
 		failed(w, err)
@@ -214,6 +216,10 @@ func (h *Handler) show(w http.ResponseWriter, r *http.Request, in scopeOf) {
 	}
 	if d == nil {
 		noWork(w)
+		return
+	}
+	if d.Classes, err = h.had(r.Context(), in, all); err != nil {
+		failed(w, err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, d)
@@ -245,7 +251,7 @@ func (h *Handler) detail(ctx context.Context, in scopeOf) (*Detail, error) {
 // check keeps a teacher's word that a question is fine for these classes, or takes it back.
 func (h *Handler) check(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	teacher, _, chosen, ok := h.scope(w, r)
+	teacher, all, chosen, ok := h.scope(w, r)
 	if !ok {
 		return
 	}
@@ -272,7 +278,7 @@ func (h *Handler) check(w http.ResponseWriter, r *http.Request) {
 		failed(w, fmt.Errorf("keep that the question was looked at: %w", err))
 		return
 	}
-	h.show(w, r, in)
+	h.show(w, r, in, all)
 }
 
 // fine is the questions found fine in every one of the classes.

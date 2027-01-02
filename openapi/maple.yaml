@@ -40473,21 +40473,22 @@ components:
         percent: { type: integer, nullable: true, description: Null where nothing of theirs is marked }
         so_far: { type: boolean, description: Too little is marked to judge them by }
         band: { $ref: "#/components/schemas/ResultBand" }
+    ResultClass:
+      type: object
+      required: [id, title, level, subject, learners]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        level: { type: string }
+        subject: { type: string }
+        learners: { type: integer }
     ClassResults:
       type: object
       required: [classes, terms, assessments]
       properties:
         classes:
           type: array
-          items:
-            type: object
-            required: [id, title, level, subject, learners]
-            properties:
-              id: { type: integer, format: int64 }
-              title: { type: string }
-              level: { type: string }
-              subject: { type: string }
-              learners: { type: integer }
+          items: { $ref: "#/components/schemas/ResultClass" }
         terms:
           type: array
           items:
@@ -40537,8 +40538,12 @@ components:
         parts: { type: object, description: The percentage on each question that was marked, additionalProperties: { type: integer } }
     ClassResult:
       type: object
-      required: [key, kind, title, subject, topics, set_at, marked_at, learners, summary, rubric, questions, results]
+      required: [key, kind, title, subject, topics, set_at, marked_at, learners, summary, classes, rubric, questions, results]
       properties:
+        classes:
+          type: array
+          description: Every one of the teacher's classes that had the work, whichever of them these results are for
+          items: { $ref: "#/components/schemas/ResultClass" }
         key: { type: string }
         kind: { type: string, enum: [assignment, test, past_paper, activity, practical, project, exercise] }
         title: { type: string }
