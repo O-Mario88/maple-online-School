@@ -48,7 +48,7 @@ func tellFamilies(ctx context.Context, q *dbgen.Queries, teacherName, title stri
 	}
 	for _, r := range to {
 		note := inbox.Note{Kind: "assignment", Title: fmt.Sprintf("Study set for %s: %s", firstName(r.Name), in.Subject), Link: familyLink,
-			Body: fmt.Sprintf("%s set %s for %s, about %d minutes%s. How you can help: %s", teacherName, title, in.Skill, in.EffortMinutes, due,
+			Body: fmt.Sprintf("%s set %s for %s, about %d minutes%s. How you can help: %s", teacherName, title, unended(in.Skill), in.EffortMinutes, due,
 				homeAction(in.ParentPrompt, in.EffortMinutes, title))}
 		if err := inbox.NotifyParents(ctx, q, r.Learner, note); err != nil {
 			return err
@@ -67,10 +67,10 @@ func toldOf(action string, again bool, parentName, child, skill, said string) *i
 		if action == "other_format" {
 			what = "asked for another format"
 		}
-		note.Body = fmt.Sprintf("%s, %s's parent, %s with %s.", parentName, child, what, skill)
+		note.Body = fmt.Sprintf("%s, %s's parent, %s with %s.", parentName, child, what, unended(skill))
 	case action == parentTried && !again:
 		note.Title = "A parent helped with your study task"
-		note.Body = fmt.Sprintf("%s, %s's parent, helped them at home with %s. It isn't marked by this.", parentName, child, skill)
+		note.Body = fmt.Sprintf("%s, %s's parent, helped them at home with %s. It isn't marked by this.", parentName, child, unended(skill))
 	default:
 		return nil
 	}
@@ -176,7 +176,7 @@ func RemindFamilies(ctx context.Context, pool *pgxpool.Pool, now time.Time) (int
 		}
 		q := dbgen.New(tx)
 		for _, r := range due {
-			note := inbox.Note{Kind: "reminder", Title: fmt.Sprintf("Time to help %s: %s", firstName(r.child), r.skill), Link: familyLink,
+			note := inbox.Note{Kind: "reminder", Title: fmt.Sprintf("Time to help %s: %s", firstName(r.child), unended(r.skill)), Link: familyLink,
 				Body: fmt.Sprintf("%s About %d minutes.", homeAction(r.prompt, r.minutes, r.title), r.minutes)}
 			if err := inbox.Notify(ctx, q, r.parent, note); err != nil {
 				return err

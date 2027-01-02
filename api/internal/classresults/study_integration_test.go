@@ -46,6 +46,14 @@ func TestWhatCanBeSetOnATopicIsWhatTheClassMayOpen(t *testing.T) {
 		t.Errorf("a challenge leaves out the easiest, not %v", titlesOf(s))
 	}
 
+	for _, l := range w.learners[:4] {
+		w.run(`INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, self_checks, score, max_score, checked) VALUES ($1, $2, '{}', '[]', '{}', 0, 1, true)`, easy, l)
+	}
+	w.read(w.teacher, path, &s)
+	if o := s.Options[0]; o.Ref != fmt.Sprintf("exercise:%d", named) || !o.Suggested || len(s.Options) != 2 {
+		t.Errorf("questions most of the class has met come after those it hasn't, not %v", titlesOf(s))
+	}
+
 	for who, at := range map[string]string{
 		"another teacher's class": fmt.Sprintf("%s?classes=%d&topic=%d", pathStudy, w.theirs, w.topic),
 		"a topic of another class": fmt.Sprintf("%s?classes=%d&topic=%d", pathStudy, w.class,

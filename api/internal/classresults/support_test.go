@@ -55,3 +55,26 @@ func TestALearnersStageIsReadFromTheirMarkedWorkFirst(t *testing.T) {
 		}
 	}
 }
+
+// A teacher who sets something new the day the last round was checked waits for the new round, not the old result.
+func TestWhatIsSetAfterACheckIsAnotherLine(t *testing.T) {
+	line := Support{Subject: "Mathematics", Topic: "Graphs", Purpose: "support", SetOn: "2027-02-27", DueOn: "2027-03-01", ReviewOn: "2027-03-04"}
+	dora, liam := SupportLearner{ID: 1, Name: "Dora"}, SupportLearner{ID: 2, Name: "Liam"}
+	missed := studied{state: "reassessed", before: "developing", result: "unchanged", level: "developing", by: 7}
+	all := gathered{}
+	all.add(line, SupportStudy{ID: 1}, dora, missed)
+	all.add(line, SupportStudy{ID: 1}, liam, studied{state: "attempted"})
+	all.add(line, SupportStudy{ID: 2}, dora, missed)                     // set together, checked by the same work
+	all.add(line, SupportStudy{ID: 3}, dora, studied{state: "assigned"}) // set after it
+	all.add(line, SupportStudy{ID: 3}, liam, studied{state: "assigned"})
+	got := all.settled("2027-02-27")
+	if len(got) != 2 {
+		t.Fatalf("%d lines: %+v", len(got), got)
+	}
+	if first := got[0]; first.Stage != stageNeedsYou || len(first.Studies) != 2 || len(first.Learners) != 2 {
+		t.Errorf("the checked round reads %+v", first)
+	}
+	if next := got[1]; next.Stage != stageInProgress || len(next.Studies) != 1 || len(next.Learners) != 2 || next.Finished != 0 {
+		t.Errorf("the new round reads %+v", next)
+	}
+}

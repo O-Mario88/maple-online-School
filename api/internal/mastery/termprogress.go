@@ -94,6 +94,9 @@ func (h *Handler) termProgressOf(ctx context.Context, child, term int64, now tim
 	if err != nil {
 		return termProgress{}, err
 	}
+	if class.ID == 0 { // only a school has terms
+		return termProgress{}, errNoClass
+	}
 	p := termProgress{ChildID: child, ChildName: class.firstName(), ChildFullName: class.Person, Level: class.Level}
 	if p.Terms, p.Term, err = h.schoolTerms(ctx, class.ID, term); err != nil {
 		return p, err

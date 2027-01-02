@@ -230,16 +230,19 @@ func setVerb(it planItem) string {
 	return "suggested"
 }
 
+// unended is words without their full stop, to stand in the middle of a sentence: the curriculum writes an outcome as one.
+func unended(words string) string { return strings.TrimRight(words, ". ") }
+
 // why says, in a line, why the item is in the plan.
 func why(it planItem) string {
-	line := fmt.Sprintf("%s %s this for %s", names(it.Teachers), setVerb(it), strings.TrimRight(it.Skill, ". "))
+	line := fmt.Sprintf("%s %s this for %s", names(it.Teachers), setVerb(it), unended(it.Skill))
 	if it.Answers != "" {
 		line += ", after your work in " + quoted(it.Answers)
 	}
 	if it.misconception != "" {
-		line += ": " + strings.TrimRight(it.misconception, ". ")
+		line += ": " + unended(it.misconception)
 	}
-	return line + ". Done when: " + strings.TrimRight(it.Criterion, ". ") + "."
+	return line + ". Done when: " + unended(it.Criterion) + "."
 }
 
 var purposePriority = map[string]string{
@@ -289,6 +292,22 @@ func candidates(items []planItem) []candidate {
 			Required: it.Required, TeacherIDs: ids, Format: kind, due: it.DueOn, need: it.need}
 	}
 	return out
+}
+
+// openFirst puts something the learner can open now in the next action's place where it no longer opens, and keeps that
+// beside it, since it says what to do instead.
+func openFirst(next, others []planItem) (now, rest []planItem) {
+	opens := func(it planItem) bool { return it.Resource["available"] != false }
+	if len(next) == 0 || opens(next[0]) {
+		return next, others
+	}
+	i := slices.IndexFunc(others, opens)
+	if i < 0 {
+		return next, others
+	}
+	rest = slices.Clone(others)
+	rest[i] = next[0]
+	return others[i : i+1], rest
 }
 
 // suggestions are what the learner's own work suggests, where no teacher has set anything for the same need.
@@ -380,14 +399,17 @@ func (s *Store) Plan(ctx context.Context, ranker *Ranker, learner int64, suggest
 		}
 		return out
 	}
-	var next any
+	first := []rankedRef{}
 	if ord.Next != nil {
-		if it, ok := byID[ord.Next.ID]; ok {
-			next = it
-		}
+		first = append(first, *ord.Next)
+	}
+	now, others := openFirst(pick(first), pick(ord.Alternatives))
+	var next any
+	if len(now) > 0 {
+		next = now[0]
 	}
 	return map[string]any{
-		"next_action": next, "alternatives": pick(ord.Alternatives), "week": pick(ord.Week),
+		"next_action": next, "alternatives": others, "week": pick(ord.Week),
 		"deferred": pick(ord.Deferred), "conflicts": nonNil(ord.Conflicts), "ranking": how,
 		"rule_version": ord.RuleVersion, "weekly_minutes": weeklyMinutes, "not_assessed": unknown,
 	}, nil

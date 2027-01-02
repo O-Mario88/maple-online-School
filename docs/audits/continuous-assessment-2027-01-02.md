@@ -4,7 +4,8 @@ Edwin's brief of 1 January 2027 asks for one loop: assessment, evidence, analysi
 measured improvement, retention, updated plan. Section 17 asks for this audit before anything is built. It was made by
 reading the code and counting records in two local databases on 1 and 2 January 2027. Nothing was changed.
 
-Status: **audit done; the rules and drawings below wait for Edwin's approval. Nothing here is built.**
+Status: **the rules were approved by Edwin on 2 January 2027 and sections 4 to 6 are built.** Sections 1 to 3 describe Maple
+as it was before that. Section 8 is how the brief's 19 tests went.
 
 ## 1. The loop today
 
@@ -141,10 +142,58 @@ A tab row is a visible change, so it is drawn first.
    a low mark" (`internal/studyrecs/unassessed.go`). A topic counts as taught once a lesson on it was held or its teacher
    reflected on a week of their scheme of work on it. Lessons planned in the app carry no topic, so today the scheme is
    what says it.
-7. Linking exercises and library items to outcomes, with a person confirming each.
+7. Linking exercises and library items to outcomes, with a person confirming each. **Built.**
 8. The brief's 19 acceptance tests, on the web, iPhone and Android.
 
 ## 7. Not checked
 
 Whether report card marks should count as evidence of a topic: today they stay in the report card and promotion, since
 they name no topic. How many live classes, lessons and library items have a check after them that could count as evidence.
+
+## 8. The brief's 19 tests (section 16)
+
+Run on 2 January 2027 with real requests to a real server, on a throwaway copy of the seeded school. Each person signed in
+as themselves; no answer was stood in for. New work was made for it: three exercises and three assignments on a topic no
+one had touched. **Web and server only. iPhone and Android are still to do.**
+
+| # | Test | Result | What was seen |
+| --- | --- | --- | --- |
+| 1 | First assessment gives first recommendations | PASS | No steps and "Not assessed yet" before; one step on the outcome missed after the first try |
+| 2 | Marking updates the right outcomes | PASS | The six levels given appear on that outcome and on no other |
+| 3 | 15 of 20 is 75% everywhere | PASS | Learner's feedback, parent's grades, teacher's results and the outcome behind them |
+| 4 | A whole class struggles with a question | PASS | Question 2, 17%: Maple first asks the teacher to check the question, then suggests teaching it again |
+| 5 | One learner struggles | PASS | A step of their own on the outcome, with its reason |
+| 6 | A teacher sets a video | PASS | In the chosen learner's plan, in nobody else's |
+| 7 | The parent is told | PASS | One notice, to that learner's parent only |
+| 8 | Watching a video | PASS | The study reads finished; the outcome's level and marks do not move |
+| 9 | Improvement after reassessment | PASS | 75 to 90, to the teacher and the parent |
+| 10 | Repeated struggle | PASS | After two rounds the teacher is asked to talk it through; the line reads "Needs you" |
+| 11 | A strong learner | PASS | Harder work on the topic shown well, offered to the learner and to the teacher |
+| 12 | A later check falls due | PASS | The learner's work was made three days older in the copy, then "Show it again" appeared, and left once passed |
+| 13 | A mark is corrected | PASS | 15 to 12: refused without a reason; then 60% in every view, averages and the earlier improvement worked out again, the old reading kept |
+| 14 | A learner changes class | PASS | Evidence, tries, marks and study kept; the new teacher reads them and the old one no longer does |
+| 15 | Another device | PASS | The same plan and progress on both, and one opened on the first reads opened on the second |
+| 16 | The same event twice | PASS | The same key gives the same answer, the same mark changes nothing, the same study is refused |
+| 17 | No evidence | PASS | "Not assessed yet", with no percentage |
+| 18 | A class that isn't theirs | PASS | Another teacher, a teacher with no class, a tutor, a learner and a parent are all refused |
+| 19 | A resource goes away | PASS | The learner reads what to do instead and has another exercise first; the teacher is told once |
+
+**A learner studying alone**, apart from any school: a poor try gives a step on that outcome and a good one closes the
+gap; where the poor try was a later check, Maple asks to look at the topic again. Later checks follow Maple's own days, no teacher can read them, a school's exercise does not open for them, and only their own
+parent sees their plan.
+
+### Faults the run found, all fixed with a test
+
+1. The plan offered the exercise just tried while another on the same outcome had never been met.
+2. The plan could offer an exercise that had been taken away.
+3. A teacher was offered questions most of the class had already met before ones it had not.
+4. Notices had a full stop in the middle of their sentence.
+5. Study set the same day a round was checked stood under the old round's result.
+6. Set study that no longer opens left the learner with nothing to do, and stood first in their plan.
+7. A learner studying alone had an empty Skill Tree, and so did their parent, however much they practised.
+
+### Worth knowing
+
+- A work's results list the learners in the class today. One who has left keeps their mark, but no longer counts in that
+  work's class average.
+- My Plan is part of Premium, so a learner without it is told of study a teacher set but cannot open the plan it is in.

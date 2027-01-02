@@ -92,6 +92,7 @@ type SupportList struct {
 type studied struct {
 	state, before, result, level string
 	slipped, talk                bool
+	by                           int64 // the evidence of the marked work that checked it, 0 before any
 }
 
 func (s studied) checked() bool { return s.state == "reassessed" || s.state == "retained" }
@@ -178,7 +179,7 @@ func (h *Handler) supports(ctx context.Context, in scopeOf, during *Term, today 
 		)
 		SELECT r.id, r.subject, COALESCE(t.name, r.skill), t.id, COALESCE(o.description, ''), o.id, r.purpose, COALESCE(c.title, ''), COALESCE(q.name, ''),
 		       to_char(r.created_at AT TIME ZONE 'Africa/Kampala', 'YYYY-MM-DD'), COALESCE(to_char(r.due_on, 'YYYY-MM-DD'), ''), COALESCE(to_char(r.review_on, 'YYYY-MM-DD'), ''),
-		       r.resource_kind, r.resource_title, u.id, u.full_name, rr.state, rr.before_level, rr.result, COALESCE(k.level, ''), rr.slipped, rr.conference,
+		       r.resource_kind, r.resource_title, u.id, u.full_name, rr.state, rr.before_level, rr.result, COALESCE(k.level, ''), rr.slipped, rr.conference, COALESCE(rr.result_id, 0),
 		       COALESCE(to_char(rr.next_check_on, 'YYYY-MM-DD'), ''),
 		       COALESCE((SELECT CASE bool_or(a.action = 'tried') WHEN true THEN 'helped' WHEN false THEN 'seen' END FROM study_support_actions a
 		                 WHERE a.recommendation_id = r.id AND a.learner_id = rr.learner_id AND a.action IN ('seen', 'tried')), '')
@@ -201,7 +202,7 @@ func (h *Handler) supports(ctx context.Context, in scopeOf, during *Term, today 
 	var who SupportLearner
 	var s studied
 	if _, err := pgx.ForEachRow(rows, []any{&study.ID, &line.Subject, &line.Topic, &line.TopicID, &line.Outcome, &line.OutcomeID, &line.Purpose, &line.Class, &line.Squad,
-		&line.SetOn, &line.DueOn, &line.ReviewOn, &study.Kind, &study.Title, &who.ID, &who.Name, &s.state, &s.before, &s.result, &s.level, &s.slipped, &s.talk, &who.NextOn, &who.Family}, func() error {
+		&line.SetOn, &line.DueOn, &line.ReviewOn, &study.Kind, &study.Title, &who.ID, &who.Name, &s.state, &s.before, &s.result, &s.level, &s.slipped, &s.talk, &s.by, &who.NextOn, &who.Family}, func() error {
 		all.add(line, study, who, s)
 		return nil
 	}); err != nil {
@@ -210,8 +211,29 @@ func (h *Handler) supports(ctx context.Context, in scopeOf, during *Term, today 
 	return all.settled(today), nil
 }
 
-// gathered is the lines of support, in the order they were set.
-type gathered struct{ lines []*Support }
+// gathered is the lines of support, in the order they were set, and the marked work that checked each learner in each.
+type gathered struct {
+	lines []*Support
+	by    []map[int64]int64
+}
+
+// lineFor is where a study set for a learner belongs: the line that already has the study, else the one set together with
+// it. What was set after marked work had checked the rest of a line is another round, and so another line, or the new
+// study would stand under the result of the old. -1 when it starts one.
+func (g *gathered) lineFor(line Support, study SupportStudy, learner int64, s studied) int {
+	if i := slices.IndexFunc(g.lines, func(l *Support) bool {
+		return slices.ContainsFunc(l.Studies, func(x SupportStudy) bool { return x.ID == study.ID })
+	}); i >= 0 {
+		return i
+	}
+	for i, l := range g.lines {
+		by, met := g.by[i][learner]
+		if together(*l, line) && (!met || by == s.by) {
+			return i
+		}
+	}
+	return -1
+}
 
 // together is whether two things were set at one time on the same thing, for one group of learners.
 func together(a, b Support) bool {
@@ -221,12 +243,13 @@ func together(a, b Support) bool {
 }
 
 func (g *gathered) add(line Support, study SupportStudy, who SupportLearner, s studied) {
-	i := slices.IndexFunc(g.lines, func(l *Support) bool { return together(*l, line) })
+	i := g.lineFor(line, study, who.ID, s)
 	if i < 0 {
 		line.Key, line.Studies, line.Learners = fmt.Sprintf("support-%d", study.ID), []SupportStudy{}, []SupportLearner{}
-		g.lines, i = append(g.lines, &line), len(g.lines)
+		g.lines, g.by, i = append(g.lines, &line), append(g.by, map[int64]int64{}), len(g.lines)
 	}
 	l := g.lines[i]
+	g.by[i][who.ID] = s.by
 	if !slices.ContainsFunc(l.Studies, func(x SupportStudy) bool { return x.ID == study.ID }) {
 		l.Studies = append(l.Studies, study)
 	}

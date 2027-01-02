@@ -85,3 +85,28 @@ func TestWhyKeepsOneStopAfterAnOutcomeThatEndsWithOne(t *testing.T) {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}
 }
+
+func TestTheNextActionIsSomethingThatOpens(t *testing.T) {
+	item := func(id string, opens bool) planItem {
+		return planItem{ID: id, Resource: map[string]any{"available": opens}}
+	}
+	gone, here, more := item("gone", false), item("here", true), item("more", true)
+	for what, c := range map[string]struct {
+		next, others []planItem
+		want         []string
+	}{
+		"it opens":                     {[]planItem{here}, []planItem{gone, more}, []string{"here", "gone", "more"}},
+		"it doesn't, another does":     {[]planItem{gone}, []planItem{here, more}, []string{"here", "gone", "more"}},
+		"nothing opens":                {[]planItem{gone}, []planItem{gone}, []string{"gone", "gone"}},
+		"there is nothing in the plan": {nil, nil, nil},
+	} {
+		now, rest := openFirst(c.next, c.others)
+		var got []string
+		for _, it := range append(slices.Clone(now), rest...) {
+			got = append(got, it.ID)
+		}
+		if !slices.Equal(got, c.want) {
+			t.Errorf("%s: %v, want %v", what, got, c.want)
+		}
+	}
+}

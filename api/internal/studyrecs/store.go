@@ -431,8 +431,8 @@ func deliver(ctx context.Context, tx pgx.Tx, teacher int64, teacherName string, 
 			continue
 		}
 		if err := inbox.Notify(ctx, q, r.Learner, inbox.Note{
-			Kind: noteKind, Title: kind + " study: " + in.Skill, Link: link,
-			Body: fmt.Sprintf("%s set you %s for %s, about %d minutes. It's %s.", teacherName, title, in.Skill, in.EffortMinutes, where),
+			Kind: noteKind, Title: kind + " study: " + unended(in.Skill), Link: link,
+			Body: fmt.Sprintf("%s set you %s for %s, about %d minutes. It's %s.", teacherName, title, unended(in.Skill), in.EffortMinutes, where),
 		}); err != nil {
 			return err
 		}
@@ -555,7 +555,7 @@ func unblock(ctx context.Context, tx pgx.Tx, id int64) error {
 	q := dbgen.New(tx)
 	for _, l := range told {
 		if err := inbox.Notify(ctx, q, l.Learner, inbox.Note{Kind: noteKind, Title: "Your teacher answered about your study", Link: learnerLink,
-			Body: fmt.Sprintf("%s has changed your study on %s so you can go on. It's in your plan.", l.Teacher, l.Skill)}); err != nil {
+			Body: fmt.Sprintf("%s has changed your study on %s so you can go on. It's in your plan.", l.Teacher, unended(l.Skill))}); err != nil {
 			return fmt.Errorf("tell the learner of the answer: %w", err)
 		}
 	}

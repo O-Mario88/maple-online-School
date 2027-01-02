@@ -16,28 +16,24 @@ const maxTopics = 300
 // maxEvidence bounds each kind of evidence read for one snapshot, newest first.
 const maxEvidence = 300
 
-// learnerSkills is one skill for each topic of the learner's active classes: the topics of each class's subject at
-// its class level, in the curriculum's order. A subject filter (its key or name) narrows them to that subject.
-// learnerSkills are the topics of the learner's subjects, one skill each; with taughtBy only the subjects that teacher
-// teaches the learner.
+// learnerSkills is one skill for each topic of the subjects the learner studies (studiesCTE), at their class level and
+// in the curriculum's order. A subject filter (its key or name) narrows them to that subject; with taughtBy only the
+// subjects that teacher teaches the learner.
 func (h *Handler) learnerSkills(ctx context.Context, learner int64, subjectFilter string, policyVersion int, taughtBy int64) ([]SkillPayload, error) {
-	rows, err := h.pool.Query(ctx, `
+	rows, err := h.pool.Query(ctx, `WITH `+studiesCTE+`
 		SELECT DISTINCT 'subject-' || s.id, s.name, COALESCE(cl.name, ''), t.id, t.name, COALESCE(t.term, 0), t."order",
 		       COALESCE(NULLIF(k.display_name, ''), k.name, ''),
 		       COALESCE((SELECT v.version_label FROM curriculum_topiccompetency o JOIN curriculum_curriculumversion v ON v.id = o.curriculum_version_id
 		                 WHERE o.topic_id = t.id ORDER BY v.release_date DESC NULLS LAST, v.id DESC LIMIT 1), ''),
 		       ARRAY(SELECT o.id::text FROM curriculum_topiccompetency o WHERE o.topic_id = t.id ORDER BY o.id)
-		FROM classes_classenrollment e
-		JOIN classes_class c ON c.id = e.enrolled_class_id
-		JOIN institutions_institutionsubject i ON i.id = c.institution_subject_id
-		JOIN curriculum_topic t ON t.subject_id = i.subject_id AND t.class_level_id = c.class_level_id
+		FROM mine m
+		JOIN curriculum_topic t ON t.subject_id = m.subject_id AND t.class_level_id = m.class_level_id
 		JOIN curriculum_subject s ON s.id = t.subject_id
 		LEFT JOIN curriculum_classlevel cl ON cl.id = t.class_level_id
 		LEFT JOIN curriculum_educationlevel el ON el.id = cl.level_id
 		LEFT JOIN curriculum_curriculumtrack k ON k.id = el.track_id
-		WHERE e.student_id = $1 AND e.status = 'active'
-		  AND ($2 = '' OR 'subject-' || s.id = $2 OR lower(s.name) = lower($2))
-		  AND ($4::bigint = 0 OR c.teacher_id = $4)
+		WHERE ($2 = '' OR 'subject-' || s.id = $2 OR lower(s.name) = lower($2))
+		  AND ($4::bigint = 0 OR m.teacher_id = $4)
 		ORDER BY s.name, t."order", t.id
 		LIMIT $3`, learner, subjectFilter, maxTopics, taughtBy)
 	if err != nil {
@@ -305,21 +301,16 @@ func rfc3339(t *time.Time) string {
 func (h *Handler) learnerStudy(ctx context.Context, learner int64, subjectFilter string, taughtBy int64) (EngagementPayload, error) {
 	var e EngagementPayload
 	err := h.pool.QueryRow(ctx, `
-		WITH mine AS (
-		  SELECT c.id AS class_id, s.id AS subject_id
-		  FROM classes_classenrollment e
-		  JOIN classes_class c ON c.id = e.enrolled_class_id
-		  JOIN institutions_institutionsubject i ON i.id = c.institution_subject_id
-		  JOIN curriculum_subject s ON s.id = i.subject_id
-		  WHERE e.student_id = $1 AND e.status = 'active'
-		    AND ($2 = '' OR 'subject-' || s.id = $2 OR lower(s.name) = lower($2))
-		    AND ($3::bigint = 0 OR c.teacher_id = $3)
+		WITH `+studiesCTE+`, theirs AS (
+		  SELECT m.class_id, m.subject_id FROM mine m JOIN curriculum_subject s ON s.id = m.subject_id
+		  WHERE ($2 = '' OR 'subject-' || s.id = $2 OR lower(s.name) = lower($2))
+		    AND ($3::bigint = 0 OR m.teacher_id = $3)
 		)
 		SELECT
 		  (SELECT count(*) FROM lesson_watch_progress w JOIN lessons_lesson l ON l.id = w.lesson_id
-		   WHERE w.user_id = $1 AND w.completed AND l.parent_class_id IN (SELECT class_id FROM mine)),
+		   WHERE w.user_id = $1 AND w.completed AND l.parent_class_id IN (SELECT class_id FROM theirs)),
 		  (SELECT count(DISTINCT g.content_item_id) FROM resources_contentengagement g JOIN resources_contentitem b ON b.id = g.content_item_id
-		   WHERE g.student_id = $1 AND b.content_type = 'textbook' AND b.subject_id IN (SELECT subject_id FROM mine)),
+		   WHERE g.student_id = $1 AND b.content_type = 'textbook' AND b.subject_id IN (SELECT subject_id FROM theirs)),
 		  (SELECT count(*) FROM user_activity_days d
 		   WHERE d.user_id = $1 AND d.reading_visits + d.reading_min + d.video_visits + d.video_min + d.live_visits + d.live_min
 		     + d.practice_visits + d.practice_min + d.squads_visits + d.squads_min > 0)`,

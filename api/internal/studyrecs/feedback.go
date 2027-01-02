@@ -106,7 +106,7 @@ func (s *Store) Record(ctx context.Context, learner int64, learnerName string, i
 		if reason == "" {
 			return nil
 		}
-		body := fmt.Sprintf("%s: %s on %s.", learnerName, barrierText[e.Kind], skill)
+		body := fmt.Sprintf("%s: %s on %s.", learnerName, barrierText[e.Kind], unended(skill))
 		if e.Note != "" {
 			body += " \u201c" + e.Note + "\u201d"
 		}

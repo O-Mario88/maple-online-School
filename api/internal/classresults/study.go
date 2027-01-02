@@ -200,44 +200,46 @@ func (h *Handler) squads(ctx context.Context, classes []int64) ([]StudySquad, er
 
 // options is what there is on the topic, Maple's picks first. A challenge leaves out the easiest exercises and begins
 // with an activity; support begins with the kinds the classes' marks have risen after, then something to watch, then
-// practice. Only what the class's own rules open is offered: a published item, Maple's, their school's or the
+// practice, questions most of the class has met after those it hasn't. Only what the class's own rules open is offered: a published item, Maple's, their school's or the
 // teacher's.
 func (h *Handler) options(ctx context.Context, teacher int64, classes []int64, topic, outcome int64, purpose string) ([]StudyOption, error) {
 	rows, err := h.pool.Query(ctx, `
 		WITH schools AS (SELECT DISTINCT institution_id AS id FROM classes_class WHERE id = ANY($1)),
+		learners AS (SELECT DISTINCT student_id AS id FROM classes_classenrollment WHERE enrolled_class_id = ANY($1) AND status = 'active'),
 		found AS (
 		    SELECT 'exercise' AS kind, 'exercise:' || e.id AS ref, '' AS item, e.title, 'Exercise' AS what, 0 AS seconds, n.questions,
 		           $4::bigint <> 0 AND (COALESCE(e.outcome_id, 0) = $4 OR n.named) AS on_outcome, CASE WHEN $5 = 'challenge' THEN 1 ELSE 2 END AS place,
 		           CASE WHEN $5 = 'challenge' THEN 3 - array_position(ARRAY['foundation', 'standard', 'advanced'], e.difficulty)
-		                ELSE array_position(ARRAY['foundation', 'standard', 'advanced'], e.difficulty) END AS fit
+		                ELSE array_position(ARRAY['foundation', 'standard', 'advanced'], e.difficulty) END AS fit,
+		           (SELECT count(*) FROM learners l WHERE EXISTS (SELECT 1 FROM exercise_attempts x WHERE x.exercise_id = e.id AND x.learner_id = l.id)) * 2 > (SELECT count(*) FROM learners) AS met
 		    FROM exercises e CROSS JOIN LATERAL (SELECT count(*)::int AS questions, COALESCE(bool_or(q.outcome_id = $4), false) AS named FROM exercise_questions q WHERE q.exercise_id = e.id) n
 		    WHERE e.topic_id = $3 AND e.status = 'published' AND (e.origin = 'maple' OR e.institution_id IN (SELECT id FROM schools))
 		      AND NOT ($5 = 'challenge' AND e.difficulty = 'foundation') AND n.questions > 0
 		    UNION ALL
-		    SELECT 'recording', 'recording:' || l.id, '', l.title, 'Recorded lesson', r.duration, 0, false, 1, 2
+		    SELECT 'recording', 'recording:' || l.id, '', l.title, 'Recorded lesson', r.duration, 0, false, 1, 2, false
 		    FROM lessons_lesson l JOIN LATERAL (SELECT d.duration FROM lessons_lessonrecording d WHERE d.lesson_id = l.id ORDER BY d.created_at DESC, d.id DESC LIMIT 1) r ON r.duration > 0
 		    WHERE l.topic_id = $3 AND l.access_mode <> 'draft' AND l.parent_class_id = ANY($1) AND $5 <> 'challenge'
 		    UNION ALL
 		    SELECT CASE i.content_type WHEN 'video' THEN 'video' ELSE 'library_item' END, '', i.id::text, i.title,
 		           CASE i.content_type WHEN 'video' THEN 'Video lesson' WHEN 'textbook' THEN 'Textbook' WHEN 'notes' THEN 'Notes' WHEN 'worksheet' THEN 'Worksheet'
 		                WHEN 'slides' THEN 'Slides' ELSE 'Reading' END,
-		           COALESCE(i.duration_seconds, 0), 0, false, CASE i.content_type WHEN 'video' THEN 1 ELSE 4 END, CASE i.content_type WHEN 'textbook' THEN 1 ELSE 2 END
+		           COALESCE(i.duration_seconds, 0), 0, false, CASE i.content_type WHEN 'video' THEN 1 ELSE 4 END, CASE i.content_type WHEN 'textbook' THEN 1 ELSE 2 END, false
 		    FROM resources_contentitem i
 		    WHERE i.topic_id = $3 AND i.content_type IN ('video', 'textbook', 'notes', 'worksheet', 'slides', 'document') AND i.publication_status = 'published' AND i.archived_at IS NULL
 		      AND (i.visibility_scope = 'global' OR (i.visibility_scope = 'institution' AND i.owner_institution_id IN (SELECT id FROM schools)) OR i.uploaded_by_id = $2)
 		      AND NOT (i.content_type = 'video' AND EXISTS (SELECT 1 FROM library_files f WHERE f.item_id = i.id AND f.content_type <> 'application/pdf'))
 		    UNION ALL
 		    SELECT 'activity', 'activity:' || a.id, '', a.title, CASE a.kind WHEN 'practical' THEN 'Practical' ELSE 'Activity' END, COALESCE(a.minutes, 0) * 60, 0,
-		           $4::bigint <> 0 AND EXISTS (SELECT 1 FROM assessment_rubric_criteria k WHERE k.rubric_id = a.rubric_id AND k.competency_id = $4), CASE WHEN $5 = 'challenge' THEN 0 ELSE 3 END, 1
+		           $4::bigint <> 0 AND EXISTS (SELECT 1 FROM assessment_rubric_criteria k WHERE k.rubric_id = a.rubric_id AND k.competency_id = $4), CASE WHEN $5 = 'challenge' THEN 0 ELSE 3 END, 1, false
 		    FROM learning_activities a JOIN learning_activity_topics k ON k.activity_id = a.id AND k.topic_id = $3
 		    WHERE a.status = 'published' AND a.kind IN ('integration', 'practical') AND NOT a.follow_up_only AND (a.origin = 'maple' OR a.institution_id IN (SELECT id FROM schools))
 		      AND NOT EXISTS (SELECT 1 FROM activity_attempts t JOIN classes_classenrollment n ON n.student_id = t.learner_id AND n.enrolled_class_id = ANY($1) WHERE t.activity_id = a.id AND t.submitted_at IS NOT NULL)
-		), ranked AS (SELECT f.*, row_number() OVER (PARTITION BY f.what ORDER BY f.on_outcome DESC, f.fit, f.title, f.ref, f.item) AS n FROM found f)
+		), ranked AS (SELECT f.*, row_number() OVER (PARTITION BY f.what ORDER BY f.on_outcome DESC, f.met, f.fit, f.title, f.ref, f.item) AS n FROM found f)
 		SELECT r.kind, r.ref, r.item, r.title, r.what, r.seconds, r.questions, r.on_outcome,
 		       (SELECT count(DISTINCT rr.learner_id) FROM study_recommendations s JOIN study_recommendation_recipients rr ON rr.recommendation_id = s.id AND rr.state <> 'removed'
 		        JOIN classes_classenrollment e ON e.student_id = rr.learner_id AND e.enrolled_class_id = ANY($1) AND e.status = 'active'
 		        WHERE s.status = 'active' AND s.resource_ref = r.ref AND COALESCE(s.content_item_id::text, '') = r.item)::int
-		FROM ranked r WHERE r.n <= $6 ORDER BY r.place, r.on_outcome DESC, r.fit, r.title, r.ref, r.item`, classes, teacher, topic, outcome, purpose, eachKind)
+		FROM ranked r WHERE r.n <= $6 ORDER BY r.place, r.on_outcome DESC, r.met, r.fit, r.title, r.ref, r.item`, classes, teacher, topic, outcome, purpose, eachKind)
 	if err != nil {
 		return nil, fmt.Errorf("what there is to study on the topic: %w", err)
 	}

@@ -141,17 +141,20 @@ func recommendationsOf(views []view, study map[int64]studyrecs.Set) []Recommenda
 			names[t.ID] = t.Name
 		}
 		for _, o := range v.s.outcomes {
-			reason := v.reason(o.ID)
-			var set *studyrecs.Set
-			if found, ok := study[o.ID]; ok {
-				reason, set = reasonStudySet, &found
+			own := Recommendation{SubjectKey: v.s.Key, SubjectName: v.s.Name, TopicID: o.TopicID, TopicName: names[o.TopicID],
+				Outcome: &OutcomeRef{ID: o.ID, Code: o.Code, Description: o.Description}, Reason: v.reason(o.ID),
+				Exercise: v.nextExercise(o.ID), Activity: v.nextActivity(o.TopicID)}
+			set, ok := study[o.ID]
+			if ok {
+				theirs := own
+				theirs.Reason, theirs.Study = reasonStudySet, &set
+				out = append(out, theirs)
 			}
-			if reason == "" {
-				continue
+			// What a teacher set stands in place of Maple's own suggestion, unless it no longer opens: then the learner has
+			// something to go on with while their teacher finds another.
+			if own.Reason != "" && (!ok || set.Link == "") {
+				out = append(out, own)
 			}
-			out = append(out, Recommendation{SubjectKey: v.s.Key, SubjectName: v.s.Name, TopicID: o.TopicID, TopicName: names[o.TopicID],
-				Outcome: &OutcomeRef{ID: o.ID, Code: o.Code, Description: o.Description}, Reason: reason, Study: set,
-				Exercise: v.nextExercise(o.ID), Activity: v.nextActivity(o.TopicID)})
 		}
 		out = append(out, v.topicGaps(names)...)
 		out = append(out, v.topicMarks(names, out)...)
@@ -171,7 +174,7 @@ func (v view) topicGaps(names map[int64]string) []Recommendation {
 			continue
 		}
 		out = append(out, Recommendation{SubjectKey: v.s.Key, SubjectName: v.s.Name, TopicID: e.TopicID, TopicName: names[e.TopicID],
-			Reason: reasonPracticeGap, Exercise: &Ref{ID: e.ID, Title: e.Title}, Activity: v.nextActivity(e.TopicID)})
+			Reason: reasonPracticeGap, Exercise: v.topicExercise(e.TopicID, ""), Activity: v.nextActivity(e.TopicID)})
 	}
 	return out
 }
@@ -215,14 +218,28 @@ func (v view) goFurther(names map[int64]string, already []Recommendation) []Reco
 	return out
 }
 
-// topicExercise is the first exercise on the topic, of the difficulty where one is given, not yet secure.
+// topicExercise is the exercise to practise next on the topic, of the difficulty where one is given.
 func (v view) topicExercise(topic int64, difficulty string) *Ref {
-	for _, e := range v.exercises {
-		if e.TopicID == topic && (difficulty == "" || e.Difficulty == difficulty) && exerciseReading(e) != readingSecure {
-			return &Ref{ID: e.ID, Title: e.Title}
-		}
+	return practiseNext(slices.DeleteFunc(slices.Clone(v.exercises), func(e dbgen.ProgressExercisesRow) bool {
+		return e.TopicID != topic || (difficulty != "" && e.Difficulty != difficulty)
+	}))
+}
+
+// practiseNext is the first of the exercises, easiest first, that the learner's practice does not yet read secure. Once
+// they have tried that one, questions they have not met show more than the same ones again, so an untried exercise no
+// harder than it comes first.
+func practiseNext(exercises []dbgen.ProgressExercisesRow) *Ref {
+	open := slices.DeleteFunc(slices.Clone(exercises), func(e dbgen.ProgressExercisesRow) bool {
+		return !e.Published || exerciseReading(e) == readingSecure
+	})
+	if len(open) == 0 {
+		return nil
 	}
-	return nil
+	next := open[0]
+	if i := slices.IndexFunc(open, func(e dbgen.ProgressExercisesRow) bool { return e.Attempts == 0 && e.Difficulty == next.Difficulty }); i >= 0 {
+		next = open[i]
+	}
+	return &Ref{ID: next.ID, Title: next.Title}
 }
 
 // reason is why an outcome is recommended: its assessed level below Demonstrating, else a practice gap; "" if neither.
@@ -241,15 +258,8 @@ func (v view) reason(outcome int64) string {
 	return ""
 }
 
-// nextExercise is the first exercise on the outcome the learner's practice does not yet read secure.
-func (v view) nextExercise(outcome int64) *Ref {
-	for _, e := range v.exercisesOn(outcome) {
-		if exerciseReading(e) != readingSecure {
-			return &Ref{ID: e.ID, Title: e.Title}
-		}
-	}
-	return nil
-}
+// nextExercise is the exercise to practise next on the outcome.
+func (v view) nextExercise(outcome int64) *Ref { return practiseNext(v.exercisesOn(outcome)) }
 
 // nextActivity is the first activity on the topic the learner has not handed in.
 func (v view) nextActivity(topic int64) *Ref {

@@ -200,3 +200,19 @@ func TestAParentReadsTheMarkBeforeAndWhatImprovedAfter(t *testing.T) {
 		t.Errorf("another family reads it: %v", other)
 	}
 }
+
+// The curriculum writes an outcome as a sentence, and its full stop stood in the middle of everybody's notice.
+func TestANoticeKeepsNoFullStopInsideItsSentence(t *testing.T) {
+	s := newWorld(t)
+	_, pub := s.publish(t, s.teacher, "stopped", s.rec([]int64{s.learner}, map[string]any{"skill": "Solve equations with brackets."}))
+	s.w.Call(s.parent, http.MethodPost, fmt.Sprintf("/api/v1/parent/children/%d/study-support/%d/request_help/", s.learner, num(pub["id"])), nil)
+	for who, to := range map[string]struct {
+		id   int64
+		kind string
+	}{"learner": {s.learner, "study"}, "parent": {s.parent, "assignment"}, "teacher": {s.teacher, "study"}} {
+		title, body, _ := s.lastNote(t, to.id, to.kind)
+		if !strings.Contains(title+body, "quations with brackets") || strings.Contains(title+"|"+body, "brackets.,") || strings.Contains(body, "..") || strings.HasSuffix(title, ".") {
+			t.Errorf("the %s reads %q: %q", who, title, body)
+		}
+	}
+}

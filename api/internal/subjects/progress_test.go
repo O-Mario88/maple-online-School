@@ -105,9 +105,9 @@ func TestRecommendationsPutFurtherPracticeFirstAndPointAtWhatHelps(t *testing.T)
 	})}
 	outcome := func(id int64) pgtype.Int8 { return pgtype.Int8{Int64: id, Valid: true} }
 	v.exercises = []dbgen.ProgressExercisesRow{
-		{ID: 100, OutcomeID: outcome(1), Attempts: 1, Best: 90},
-		{ID: 101, OutcomeID: outcome(1), Attempts: 0, Best: -1},
-		{ID: 102, OutcomeID: outcome(4), Attempts: 1, Best: 30},
+		{ID: 100, Published: true, OutcomeID: outcome(1), Attempts: 1, Best: 90},
+		{ID: 101, Published: true, OutcomeID: outcome(1), Attempts: 0, Best: -1},
+		{ID: 102, Published: true, OutcomeID: outcome(4), Attempts: 1, Best: 30},
 	}
 	v.activities = []dbgen.ProgressActivitiesRow{{ID: 200, Title: "Water", Kind: "integration", TopicIds: []int64{topic}}}
 
@@ -141,7 +141,7 @@ func TestATeachersStudyLeadsTheNextStepsAndAGapWithNoOutcomeNamesItsTopic(t *tes
 	s := subjectInput{Subject: Subject{Key: "class-1", Name: "Maths", Subject: &maths}, topics: []Topic{{ID: 10, Name: "Fractions"}, {ID: 11, Name: "Ratio"}},
 		outcomes: []dbgen.CoverageOutcomesRow{{ID: 1, TopicID: 10, Description: "Add fractions."}, {ID: 2, TopicID: 10, Description: "Order fractions."}}}
 	v := view{s: s, teams: map[int64]dbgen.ProgressTeamsRow{}, evidence: evidenceByOutcome([]dbgen.ProgressEvidenceRow{evidenceAt(1, "further_practice"), evidenceAt(2, "demonstrating")}),
-		exercises: []dbgen.ProgressExercisesRow{{ID: 100, Title: "Ratio practice", TopicID: 11, Attempts: 1, Best: 20}}}
+		exercises: []dbgen.ProgressExercisesRow{{ID: 100, Title: "Ratio practice", Published: true, TopicID: 11, Attempts: 1, Best: 20}}}
 	study := studyrecs.Set{ID: 5, Title: "Order them", Link: "/learn/library/a?page=4", Teacher: "Ms Achieng", Minutes: 20, Why: "Ms Achieng set this."}
 	recs := recommendationsOf([]view{v}, map[int64]studyrecs.Set{2: study})
 	if len(recs) != 3 {
@@ -177,7 +177,7 @@ func TestALowMarkWithNothingElseKnownStartsWithTheSubjectsOwnPractice(t *testing
 		return view{s: subjectInput{Subject: Subject{Key: key, Name: name, Subject: id}, topics: topics}, teams: map[int64]dbgen.ProgressTeamsRow{}}
 	}
 	m := of("class-1", "Maths", &maths, Topic{ID: 10, Name: "Fractions"}, Topic{ID: 11, Name: "Ratio"}, Topic{ID: 12, Name: "Graphs"}, Topic{ID: 13, Name: "Sets"})
-	m.exercises = []dbgen.ProgressExercisesRow{{ID: 100, Title: "Fractions 1", TopicID: 10, Attempts: 1, Best: 95}, {ID: 101, Title: "Ratio 1", TopicID: 11}, {ID: 102, Title: "Graphs 1", TopicID: 12}, {ID: 103, Title: "Sets 1", TopicID: 13}}
+	m.exercises = []dbgen.ProgressExercisesRow{{ID: 100, Title: "Fractions 1", Published: true, TopicID: 10, Attempts: 1, Best: 95}, {ID: 101, Title: "Ratio 1", Published: true, TopicID: 11}, {ID: 102, Title: "Graphs 1", Published: true, TopicID: 12}, {ID: 103, Title: "Sets 1", Published: true, TopicID: 13}}
 	views := []view{m, of("class-2", "Art", &art), of("class-3", "Music", &music)}
 	got := startersOf(views, []int64{maths, art}, nil)
 	if len(got) != 3 {
@@ -258,10 +258,10 @@ func TestAnAssignmentThatFellShortAndATopicShownWellBothLeadSomewhere(t *testing
 	v := view{s: s, teams: map[int64]dbgen.ProgressTeamsRow{}, marked: map[int64]float64{10: 75, 12: 80},
 		evidence: evidenceByOutcome([]dbgen.ProgressEvidenceRow{evidenceAt(2, "demonstrating"), evidenceAt(4, "demonstrating")}),
 		exercises: []dbgen.ProgressExercisesRow{
-			{ID: 100, Title: "Adding", TopicID: 10, Difficulty: "foundation", Best: -1},
-			{ID: 101, Title: "Easy ratio", TopicID: 11, Difficulty: "standard", Best: -1},
-			{ID: 102, Title: "Hard ratio", TopicID: 11, Difficulty: "advanced", Best: -1},
-			{ID: 103, Title: "Easy angles", TopicID: 13, Difficulty: "standard", Best: -1},
+			{ID: 100, Title: "Adding", Published: true, TopicID: 10, Difficulty: "foundation", Best: -1},
+			{ID: 101, Title: "Easy ratio", Published: true, TopicID: 11, Difficulty: "standard", Best: -1},
+			{ID: 102, Title: "Hard ratio", Published: true, TopicID: 11, Difficulty: "advanced", Best: -1},
+			{ID: 103, Title: "Easy angles", Published: true, TopicID: 13, Difficulty: "standard", Best: -1},
 		}}
 	recs := recommendationsOf([]view{v}, nil)
 	// The mark at the standard needs nothing, and the topic with nothing harder on it is left out.
