@@ -52,6 +52,7 @@ import {
   type SavedWork,
   startingChoice,
   studentsLabel,
+  timeLimitOptions,
   totalRubricWeight,
   withOutcomes,
 } from './assignment-builder-data';
@@ -152,6 +153,7 @@ function CreateAssignmentDialogBody({
 
   const [maxScoreText, setMaxScoreText] = useState(String(seed?.maxScore ?? 100));
   const [allowResubmit, setAllowResubmit] = useState(config.allow_resubmit ?? false);
+  const [timeLimit, setTimeLimit] = useState<number | null>(saved?.timeLimit ?? null);
   const [showModel, setShowModel] = useState(Boolean(saved?.modelAnswer));
   const [modelAnswer, setModelAnswer] = useState(saved?.modelAnswer ?? '');
 
@@ -358,6 +360,7 @@ function CreateAssignmentDialogBody({
       curriculum: curriculumToSend(curriculumRef, config.curriculum, { level: currClassId, subject: currSubjectId, topic: currTopicId, outcomes: currOutcomeIds }),
       steps,
       modelAnswer: showModel ? modelAnswer : null,
+      timeLimit,
       // Work of a kind this form doesn't offer, such as a test, stays that kind while its format does.
       type: saved && format === initialFmt ? saved.type : undefined,
     });
@@ -736,6 +739,22 @@ function CreateAssignmentDialogBody({
                     keyboardType="numeric"
                     placeholder="100"
                   />
+                </View>
+                <View style={styles.timeWrap}>
+                  <Type role="label">Time Limit</Type>
+                  <View style={styles.chipWrap}>
+                    {timeLimitOptions(saved?.timeLimit ?? null).map((opt) => {
+                      const on = timeLimit === opt.minutes;
+                      return (
+                        <Tap key={opt.label} label={`Time limit: ${opt.label}`} selected={on} onPress={() => setTimeLimit(opt.minutes)} style={[styles.chip, on && styles.chipOn]}>
+                          <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>{opt.label}</Text>
+                        </Tap>
+                      );
+                    })}
+                  </View>
+                  {timeLimit ? (
+                    <Text style={[TypeScale.meta, styles.timeNote]}>The task opens when a learner presses Start. When time runs out, what they have written is handed in.</Text>
+                  ) : null}
                 </View>
               </View>
 
@@ -1130,6 +1149,8 @@ const styles = StyleSheet.create({
 
   scoreRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: Space.sm },
   scoreInputWrap: { width: 120 },
+  timeWrap: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 180, gap: Space.xs },
+  timeNote: { color: Maple.body },
 
   rubricList: { gap: Space.xs },
   rubricRow: {

@@ -92,6 +92,8 @@ export interface SavedWork {
   readonly config: Partial<AssignmentBuilderConfig>;
   /** The answer the teacher would give; left out when they wrote none. */
   readonly modelAnswer?: string;
+  /** The minutes a learner has once they start; null for no limit. */
+  readonly timeLimit?: number | null;
 }
 
 /** The curriculum chosen, or the saved one word for word while the choice is still the same. */
@@ -130,6 +132,7 @@ export interface RecentAssignmentItem {
   readonly type?: string;
   readonly config?: Partial<AssignmentBuilderConfig>;
   readonly modelAnswer?: string;
+  readonly timeLimit?: number | null;
   readonly id: number;
   readonly title: string;
   readonly instructions: string;
@@ -177,6 +180,7 @@ export interface CreateAssignmentPayload {
   readonly due_at?: string;
   /** Apart from builder_config, which learners are sent with the work. */
   readonly model_answer?: string;
+  readonly time_limit_minutes?: number;
   readonly builder_config: AssignmentBuilderConfig;
 }
 
@@ -266,6 +270,14 @@ export const DUE_PRESETS: readonly { key: DuePreset; label: string; days: number
   { key: 'two_weeks', label: 'In 2 weeks', days: 14 },
   { key: 'none', label: 'No due date', days: null },
 ];
+
+const TIME_LIMITS = [30, 45, 60] as const;
+
+/** The limits offered, with the one saved work has when it is another. */
+export function timeLimitOptions(saved: number | null): readonly { label: string; minutes: number | null }[] {
+  const minutes = [...new Set([...TIME_LIMITS, ...(saved ? [saved] : [])])].sort((a, b) => a - b);
+  return [{ label: 'No limit', minutes: null }, ...minutes.map((m) => ({ label: `${m} min`, minutes: m }))];
+}
 
 /** When learners read the model answer. */
 export const modelAnswerNote = (dueAt: string | null): string => `Learners see it with their mark${dueAt ? ', once the due time has passed' : ''}.`;
@@ -432,6 +444,7 @@ export function buildAssignmentPayload(input: {
   steps?: StepsChoice;
   /** The answer learners read with their mark; null when it is switched off. */
   modelAnswer?: string | null;
+  timeLimit?: number | null;
   /** The kind saved work already is; left out, its format says. */
   type?: AssessmentType;
 }): { payload?: CreateAssignmentPayload; error?: string } {
@@ -465,6 +478,7 @@ export function buildAssignmentPayload(input: {
       is_published: input.isPublished,
       ...(input.dueAt ? { due_at: input.dueAt } : {}),
       ...(modelAnswer ? { model_answer: modelAnswer } : {}),
+      ...(input.timeLimit ? { time_limit_minutes: input.timeLimit } : {}),
       builder_config: {
         format: input.format,
         require_viva: input.requireViva,

@@ -140,6 +140,7 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 		       EXISTS (SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
 		                WHERE t.assessment_id = a.id AND COALESCE(t.class_id, s.class_id) IS NOT NULL),
 		       COALESCE((a.practice_paper_id IS NOT NULL OR a.builder_config ->> 'allow_late' = 'false') AND COALESCE(back.hand_in_by, a.due_at) < now(), false)
+		         OR COALESCE(a.time_limit_minutes IS NOT NULL AND back.id IS NULL AND sit.ends_at < now(), false)
 		FROM assessments_assessment a
 		LEFT JOIN curriculum_topic tp ON tp.id = a.topic_id
 		LEFT JOIN LATERAL (
@@ -153,6 +154,7 @@ func ForLearner(ctx context.Context, db Querier, learnerID int64) ([]Work, error
 			WHERE t.assessment_id = a.id
 			ORDER BY EXISTS (SELECT 1 FROM classes_classenrollment e WHERE e.enrolled_class_id = c.id AND e.status = 'active' AND e.student_id = $1) DESC, t.id
 			LIMIT 1) cls ON true
+		LEFT JOIN work_sittings sit ON sit.assessment_id = a.id AND sit.student_id = $1
 		LEFT JOIN learner_work_drafts d ON d.assessment_id = a.id AND d.student_id = $1
 		LEFT JOIN LATERAL (SELECT id, status, submitted_at FROM assessments_submission
 		                   WHERE assessment_id = a.id AND student_id = $1 ORDER BY id DESC LIMIT 1) sub ON true

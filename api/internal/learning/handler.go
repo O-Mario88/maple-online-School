@@ -28,8 +28,11 @@ const (
 	maxTitle        = 255
 	maxInstructions = 20_000
 	maxModelAnswer  = 10_000
-	maxFeedback     = 5_000
-	maxReason       = 500
+	// The shortest and longest time work can be given, in minutes, as the database holds them.
+	minTimeLimit = 5
+	maxTimeLimit = 300
+	maxFeedback  = 5_000
+	maxReason    = 500
 )
 
 // Store is what the handler needs from the database.
@@ -161,6 +164,8 @@ type createAssessmentRequest struct {
 	BuilderConfig json.RawMessage `json:"builder_config"`
 	// ModelAnswer stands apart from the builder config, which learners are sent with the work.
 	ModelAnswer string `json:"model_answer"`
+	// TimeLimit is the minutes a learner has once they start; left out or null, there is no limit.
+	TimeLimit *int `json:"time_limit_minutes"`
 	// Paper sets a past paper: which one, whether it is taken in its own minutes, and when it opens. It closes at due_at.
 	Paper *struct {
 		ID      int64      `json:"id"`
@@ -244,6 +249,10 @@ func validateAssessment(req createAssessmentRequest, author int64, now time.Time
 		return NewAssessment{}, "Instructions are required (up to 20,000 characters)."
 	case utf8.RuneCountInString(answer) > maxModelAnswer:
 		return NewAssessment{}, "Keep the model answer under 10,000 characters."
+	case req.TimeLimit != nil && (*req.TimeLimit < minTimeLimit || *req.TimeLimit > maxTimeLimit):
+		return NewAssessment{}, "A time limit is between 5 minutes and 5 hours."
+	case req.TimeLimit != nil && req.Paper != nil:
+		return NewAssessment{}, "A past paper is timed by its own minutes."
 	case !assessmentTypes[kind]:
 		return NewAssessment{}, "Type must be assignment, quiz, test, exam or exercise."
 	}
@@ -289,7 +298,7 @@ func validateAssessment(req createAssessmentRequest, author int64, now time.Time
 	}
 	return NewAssessment{Paper: paper, Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished,
 		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces, SchoolClasses: schoolClasses, Alignment: aligned, Attached: attached,
-		ModelAnswer: answer}, ""
+		ModelAnswer: answer, TimeLimit: req.TimeLimit}, ""
 }
 
 // maxClasses bounds how many classes one piece of work can be set for.
@@ -426,6 +435,10 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		serverError(w, "load assignment", err)
+		return
+	}
+	if a.TimeLimitMinutes != nil {
+		httpx.WriteError(w, http.StatusConflict, "timed", "This assignment is timed. Open it and press Start.")
 		return
 	}
 	sub, err := h.store.Submit(r.Context(), a, user.ID, req.AnswersData)

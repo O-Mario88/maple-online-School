@@ -77,7 +77,7 @@ func (s *PostgresStore) ListAssessments(ctx context.Context, sc Scope, published
 	for _, r := range rows {
 		out = append(out, toAssessment(r))
 	}
-	if err := s.attachParts(ctx, out, withAnswers); err != nil {
+	if err := s.attachParts(ctx, out, sc.Learners, withAnswers); err != nil {
 		return nil, 0, err
 	}
 	return out, count, nil
@@ -95,7 +95,7 @@ func (s *PostgresStore) GetAssessment(ctx context.Context, sc Scope, id int64, p
 		return Assessment{}, fmt.Errorf("get assignment: %w", err)
 	}
 	out := []Assessment{toAssessment(dbgen.ListVisibleAssessmentsRow(row))}
-	if err := s.attachParts(ctx, out, withAnswers); err != nil {
+	if err := s.attachParts(ctx, out, sc.Learners, withAnswers); err != nil {
 		return Assessment{}, err
 	}
 	return out[0], nil
@@ -173,11 +173,11 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 	if row.TopicID, row.TermID, err = align(ctx, q, row.ID, in.Alignment); err != nil {
 		return Assessment{}, err
 	}
-	if err := keepModelAnswer(ctx, tx, row.ID, in.ModelAnswer); err != nil {
+	if err := keepChoices(ctx, tx, row.ID, in); err != nil {
 		return Assessment{}, err
 	}
 	a := toAssessment(dbgen.ListVisibleAssessmentsRow(row))
-	a.Questions, a.ModelAnswer = []Question{}, in.ModelAnswer
+	a.Questions, a.ModelAnswer, a.TimeLimitMinutes = []Question{}, in.ModelAnswer, in.TimeLimit
 	if in.IsPublished {
 		reached, err := q.CountAssessmentLearners(ctx, row.ID)
 		if err != nil {
@@ -196,7 +196,7 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 	}
 	if in.Paper != nil {
 		list := []Assessment{a}
-		if err := s.attachParts(ctx, list, true); err != nil {
+		if err := s.attachParts(ctx, list, nil, true); err != nil {
 			return Assessment{}, err
 		}
 		return list[0], nil
@@ -230,8 +230,12 @@ func forPaper(ctx context.Context, tx pgx.Tx, in NewAssessment) (NewAssessment, 
 	return in, nil
 }
 
-// attachParts adds each piece of work's questions, its past paper where it is one, and for staff its model answer.
-func (s *PostgresStore) attachParts(ctx context.Context, list []Assessment, withAnswers bool) error {
+// shutUntilStarted is what timed work says for itself before its learner starts it.
+const shutUntilStarted = "This assignment is timed. It opens when the learner presses Start."
+
+// attachParts adds each piece of work's questions, its past paper where it is one, and what its teacher chose for it.
+// learners are who it is read for; staff read the answers too.
+func (s *PostgresStore) attachParts(ctx context.Context, list []Assessment, learners []int64, withAnswers bool) error {
 	if err := s.attachQuestions(ctx, list, withAnswers); err != nil || len(list) == 0 {
 		return err
 	}
@@ -246,39 +250,44 @@ func (s *PostgresStore) attachParts(ctx context.Context, list []Assessment, with
 	for i := range list {
 		list[i].Paper = papers[list[i].ID]
 	}
-	if !withAnswers {
-		return nil
+	return s.attachChoices(ctx, list, ids, learners, withAnswers)
+}
+
+// keepChoices keeps what stands apart from the builder config, which learners are sent with the work.
+func keepChoices(ctx context.Context, tx pgx.Tx, id int64, in NewAssessment) error {
+	if _, err := tx.Exec(ctx, `UPDATE assessments_assessment SET model_answer = $2, time_limit_minutes = $3 WHERE id = $1`, id, in.ModelAnswer, in.TimeLimit); err != nil {
+		return fmt.Errorf("keep the model answer and time limit: %w", err)
 	}
-	answers, err := modelAnswers(ctx, s.pool, ids)
+	return nil
+}
+
+// attachChoices adds each piece of work's time limit, and for staff its model answer. Timed work none of the learners
+// has opened yet loses everything that says what the task is.
+func (s *PostgresStore) attachChoices(ctx context.Context, list []Assessment, ids, learners []int64, withAnswers bool) error {
+	rows, err := s.pool.Query(ctx, `SELECT id, time_limit_minutes, CASE WHEN $2 THEN model_answer ELSE '' END, NOT $2 AND work_unopened(id, $3)
+		FROM assessments_assessment WHERE id = ANY($1)`, ids, withAnswers, some(learners))
 	if err != nil {
-		return err
+		return fmt.Errorf("the work's model answers and time limits: %w", err)
+	}
+	type choices struct {
+		limit  *int
+		answer string
+		shut   bool
+	}
+	of := make(map[int64]choices, len(list))
+	var id int64
+	var c choices
+	if _, err := pgx.ForEachRow(rows, []any{&id, &c.limit, &c.answer, &c.shut}, func() error { of[id] = c; return nil }); err != nil {
+		return fmt.Errorf("read the work's model answers and time limits: %w", err)
 	}
 	for i := range list {
-		list[i].ModelAnswer = answers[list[i].ID]
+		c := of[list[i].ID]
+		list[i].TimeLimitMinutes, list[i].ModelAnswer = c.limit, c.answer
+		if c.shut {
+			list[i].Instructions, list[i].BuilderConfig, list[i].Questions = shutUntilStarted, nil, []Question{}
+		}
 	}
 	return nil
-}
-
-func keepModelAnswer(ctx context.Context, tx pgx.Tx, id int64, answer string) error {
-	if _, err := tx.Exec(ctx, `UPDATE assessments_assessment SET model_answer = $2 WHERE id = $1 AND model_answer <> $2`, id, answer); err != nil {
-		return fmt.Errorf("keep the model answer: %w", err)
-	}
-	return nil
-}
-
-// modelAnswers are the model answers of the work that has one, by the work's id. Only staff are sent them from here.
-func modelAnswers(ctx context.Context, pool *pgxpool.Pool, ids []int64) (map[int64]string, error) {
-	rows, err := pool.Query(ctx, `SELECT id, model_answer FROM assessments_assessment WHERE id = ANY($1) AND model_answer <> ''`, ids)
-	if err != nil {
-		return nil, fmt.Errorf("the model answers: %w", err)
-	}
-	out := map[int64]string{}
-	var id int64
-	var answer string
-	if _, err := pgx.ForEachRow(rows, []any{&id, &answer}, func() error { out[id] = answer; return nil }); err != nil {
-		return nil, fmt.Errorf("read the model answers: %w", err)
-	}
-	return out, nil
 }
 
 func (s *PostgresStore) attachQuestions(ctx context.Context, list []Assessment, withAnswers bool) error {

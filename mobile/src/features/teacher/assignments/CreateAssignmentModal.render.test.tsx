@@ -128,13 +128,13 @@ describe('work opened to be changed (audit A27)', () => {
     guidance: { mode: 'guided' as const, prompts: { plan: 'What will you find first?' } },
   };
   const dueAt = '2027-03-01T20:59:00.000Z';
-  const open = async (standing: 'draft' | 'set' | 'withdrawn', type: 'assignment' | 'test' = 'assignment', modelAnswer?: string) => {
+  const open = async (standing: 'draft' | 'set' | 'withdrawn', type: 'assignment' | 'test' = 'assignment', modelAnswer?: string, timeLimit: number | null = null) => {
     const onSubmit = jest.fn(async (_payload: unknown, _id?: number) => ({ status: 'ignored' as const }));
     await render(
       <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1280, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
         <CreateAssignmentModal
           visible
-          seed={{ title: 'Profit', instructions: 'Find the profit.', format: 'homework', maxScore: 20, requireViva: false, attachments: config.attachments, saved: { id: 88, standing, type, dueAt, config, modelAnswer } }}
+          seed={{ title: 'Profit', instructions: 'Find the profit.', format: 'homework', maxScore: 20, requireViva: false, attachments: config.attachments, saved: { id: 88, standing, type, dueAt, config, modelAnswer, timeLimit } }}
           classes={[
             { kind: 'space', id: 1, title: 'Another class', detail: '', learnerIds: [8] },
             { kind: 'school_class', id: 5, title: 'S1', detail: '', learnerIds: [1] },
@@ -184,6 +184,20 @@ describe('work opened to be changed (audit A27)', () => {
     expect(onSubmit.mock.lastCall?.[0]).not.toHaveProperty('model_answer');
   });
 
+  it('times the work by the minutes chosen, and keeps a limit it was saved with', async () => {
+    const onSubmit = await open('set', 'assignment', undefined, 90);
+    expect(screen.getByLabelText('Time limit: 90 min').props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(screen.getByText('Save changes'));
+    expect(onSubmit.mock.lastCall?.[0]).toMatchObject({ time_limit_minutes: 90 });
+    await fireEvent.press(screen.getByLabelText('Time limit: 45 min'));
+    expect(screen.getByText(/^The task opens when a learner presses Start/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Save changes'));
+    expect(onSubmit.mock.lastCall?.[0]).toMatchObject({ time_limit_minutes: 45 });
+    await fireEvent.press(screen.getByLabelText('Time limit: No limit'));
+    await fireEvent.press(screen.getByText('Save changes'));
+    expect(onSubmit.mock.lastCall?.[0]).not.toHaveProperty('time_limit_minutes');
+  });
+
   it('asks for the model answer once it is switched on, and says when learners read it', async () => {
     const onSubmit = await open('draft');
     expect(screen.queryByLabelText('Model answer')).toBeNull();
@@ -213,7 +227,7 @@ it('offers only what Maple does with the work, and says what happens to late wor
       />
     </SafeAreaProvider>,
   );
-  for (const gone of ['Enable Peer Review', 'AI Originality Check', 'Time Limit', '45 min']) {
+  for (const gone of ['Enable Peer Review', 'AI Originality Check']) {
     expect(screen.queryByText(gone)).toBeNull();
   }
 

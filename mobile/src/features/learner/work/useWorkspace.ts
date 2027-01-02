@@ -11,8 +11,9 @@ import { toast } from '@/lib/toast';
 import { ChangedElsewhereError } from '@/lib/work/changed-elsewhere';
 import type { DeviceCopy } from '@/lib/work/device-copy';
 
+import { useSecondsLeft } from './Timed';
 import { openWith, type UnsentDraft, useAutosave, type Words } from './useAutosave';
-import { besideFile, missingFrom, progressOf, type Thoughts, type Typed, type UploadKind, type WorkActions, type WorkPage } from './workspace';
+import { besideFile, missingFrom, progressOf, runningTime, type Thoughts, type Typed, type UploadKind, type WorkActions, type WorkPage } from './workspace';
 
 const why = (e: unknown, otherwise: string) => (e instanceof Error && e.message ? e.message : otherwise);
 
@@ -103,6 +104,22 @@ export function useWorkspace(work: WorkPage, actions: WorkActions, copy?: Device
     }
   };
 
+  /** On the bell what is on the page goes in, whatever it still lacks. Where that fails, Maple hands in what it has. */
+  const [rang, setRang] = useState(false);
+  const timeUp = async () => {
+    setRang(true);
+    try {
+      if ((await flush()) === 'failed') throw new Error('not saved');
+      await actions.submit({ ...typed, ...(work.thinking ? thoughts : {}), checklist: ticks }, version());
+      toast('Time is up. Your work has been handed in.');
+    } catch {
+      await actions.readAgain().catch(() => undefined);
+    }
+  };
+  const timed = runningTime(work);
+  const secondsLeft = useSecondsLeft(timed, () => void timeUp());
+  const over = timed !== null && (rang || secondsLeft === 0);
+
   const missing = missingFrom(typed, work.uploads, work.viva, voice.unsent !== null);
   const canSubmit = missing.length === 0 && work.editable && !work.closed;
   const submit = async (): Promise<boolean> => {
@@ -123,7 +140,7 @@ export function useWorkspace(work: WorkPage, actions: WorkActions, copy?: Device
     }
   };
 
-  return { work, typed, thoughts, think, write, type, checklist, tick, progress: progressOf(checklist), saving, joins, retry: flush, busy, add, remove, open, address: actions.address, missing, canSubmit, submit, voice };
+  return { work: over ? { ...work, editable: false } : work, secondsLeft, over, readAgain: actions.readAgain, typed, thoughts, think, write, type, checklist, tick, progress: progressOf(checklist), saving, joins, retry: flush, busy, add, remove, open, address: actions.address, missing, canSubmit, submit, voice };
 }
 
 export type Workspace = ReturnType<typeof useWorkspace>;

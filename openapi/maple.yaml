@@ -7628,6 +7628,24 @@ paths:
         "409":
           description: The work isn't marked yet
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/learner/assignments/{ref}/start/:
+    parameters:
+      - { name: ref, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Start timed work
+      description: >-
+        Opens timed work and sets its clock going. A second press changes nothing. 409 when the work has no time limit
+        (not_timed), or nothing can be handed in any more.
+      responses:
+        "200":
+          description: The work, open
+          content: { application/json: { schema: { $ref: "#/components/schemas/AssignmentWork" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: It can't be started
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/learner/assignments/{ref}/submit/:
     parameters:
       - { name: ref, in: path, required: true, schema: { type: string } }
@@ -34093,7 +34111,7 @@ components:
         correct_answer: { type: string, description: Staff only }
     Assessment:
       type: object
-      required: [id, title, instructions, type, source, max_score, is_published, created_at, created_by, due_at, questions, withdrawn_at, paper]
+      required: [id, title, instructions, type, source, max_score, is_published, created_at, created_by, due_at, questions, withdrawn_at, paper, time_limit_minutes]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
@@ -34116,7 +34134,17 @@ components:
         withdrawn_at: { type: [string, "null"], format: date-time, description: "When its teacher took set work back; null for a draft and for work that is set" }
         paper: { nullable: true, allOf: [{ $ref: "#/components/schemas/SetPaper" }], description: Null for work that is not a past paper }
         learners_reached: { type: integer, description: "On creating published work: how many learners it reaches, each counted once" }
+        time_limit_minutes: { type: [integer, "null"], description: "How long a learner has once they start. Until then the instructions and builder_config are kept from them and their parents" }
         model_answer: { type: string, description: "Staff only: the answer its teacher would give. Left out where there is none. A learner reads it with their released mark" }
+    TimedWork:
+      type: object
+      description: The time a teacher gave the work and where the learner is in it. Until they start, nothing of the task itself is sent.
+      required: [minutes, started_at, ends_at, seconds_left]
+      properties:
+        minutes: { type: integer }
+        started_at: { type: [string, "null"], format: date-time }
+        ends_at: { type: [string, "null"], format: date-time, description: "When what they have written is handed in as it is. Never after the due time of work that takes nothing late" }
+        seconds_left: { type: [integer, "null"], description: "By Maple's clock, whatever the device's says" }
     AssignmentClasses:
       type: object
       required: [results]
@@ -34198,6 +34226,7 @@ components:
                   levels: { type: integer, minimum: 2, maximum: 6, default: 4 }
                   outcome_id: { type: integer, format: int64, description: One of the outcome_ids chosen }
         title: { type: string, maxLength: 255 }
+        time_limit_minutes: { type: [integer, "null"], minimum: 5, maximum: 300, description: "How long a learner has once they start; left out or null, there is no limit. Not for a past paper, which has its own" }
         model_answer: { type: string, maxLength: 10000, description: "The answer the teacher would give. Learners read it with their released mark once the work is due; left out or empty, there is none" }
         instructions: { type: string, maxLength: 20000 }
         type: { type: string, enum: [assignment, quiz, test, exam, exercise], default: assignment }
@@ -41057,8 +41086,9 @@ components:
         thread_id: { type: integer, format: int64, nullable: true, description: The learner's conversation with this teacher }
     AssignmentWork:
       type: object
-      required: [ref, assessment_id, title, subject, subtitle, kind, due_at, scenario, competency, competency_tag, steps, diagram, graph, resources, solution, final_answer, code, code_language, code_filename, expected_output, expected_output_hint, checklist, uploads, files, viva, attempts_used, attempts_max, assessment_label, rubric, weight, status, editable, closed, receipt_code, submitted_at, late_seconds, saved_at, thinking, version, returned, paper]
+      required: [ref, assessment_id, title, subject, subtitle, kind, due_at, scenario, competency, competency_tag, steps, diagram, graph, resources, solution, final_answer, code, code_language, code_filename, expected_output, expected_output_hint, checklist, uploads, files, viva, attempts_used, attempts_max, assessment_label, rubric, weight, status, editable, closed, receipt_code, submitted_at, late_seconds, saved_at, thinking, version, returned, paper, timed]
       properties:
+        timed: { nullable: true, allOf: [{ $ref: "#/components/schemas/TimedWork" }], description: Null for work with no time limit }
         late_seconds: { type: integer, format: int64, description: "How long after it was due the work came in, 0 in time or while it is still to do" }
         paper: { nullable: true, allOf: [{ $ref: "#/components/schemas/SetPaper" }], description: "The past paper the work is, sat on its own page; null for other work" }
         returned: { nullable: true, allOf: [{ $ref: "#/components/schemas/WorkReturned" }], description: "What the teacher asked to be changed, while the learner has the work back" }

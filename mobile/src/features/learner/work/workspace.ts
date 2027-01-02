@@ -30,6 +30,8 @@ export interface WorkActions {
    */
   readonly save: (draft: Draft, version: string) => Promise<string>;
   readonly submit: (draft: Draft, version: string) => Promise<void>;
+  /** Opens timed work and sets its clock going. */
+  readonly start: () => Promise<void>;
   /** The work as Maple holds it now. */
   readonly readAgain: () => Promise<WorkPage>;
   readonly upload: (kind: UploadKind, file: LocalFile, seconds?: number) => Promise<void>;
@@ -112,6 +114,15 @@ export function missingFrom(typed: Typed, uploads: readonly WorkUpload[], viva: 
   const spoken: Missing[] = unsent ? ['unsent'] : viva.required && !has('voice') ? ['viva'] : [];
   return [...(work ? [] : (['work'] as const)), ...spoken];
 }
+
+/** Whether the clock of timed work is the learner's to beat: not once it is handed in, nor when it is back for changes. */
+const againstTheClock = (work: Pick<WorkPage, 'timed' | 'status' | 'returned'>): boolean => work.timed !== null && work.returned === null && (work.status === 'due' || work.status === 'draft');
+
+/** The time the learner has now; null for work with no limit, and once the limit no longer counts. */
+export const runningTime = (work: Pick<WorkPage, 'timed' | 'status' | 'returned'>): WorkPage['timed'] => (againstTheClock(work) ? work.timed : null);
+
+/** Timed work the learner has not started, so Maple has not sent what the task is. */
+export const waitsToStart = (work: Pick<WorkPage, 'timed' | 'status' | 'returned'>): boolean => runningTime(work)?.started_at === null;
 
 /** Why nothing more can be handed in; said beside a greyed Submit assignment. */
 export const CLOSED = 'This assignment has closed, so work can no longer be submitted.';

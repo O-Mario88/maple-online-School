@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -120,13 +121,15 @@ func (h *Handler) handIn(ctx context.Context, tx pgx.Tx, id int64, in draftIn) (
 	if b.work.Closed {
 		return false, errClosed
 	}
-	if missing := c.missing(b.vivaRequired, b.spoken); len(missing) > 0 {
+	// On the bell the work goes in as it is.
+	viva := b.vivaRequired && !(b.work.Timed.rung(time.Now()) && !c.empty(b.spoken))
+	if missing := c.missing(viva, b.spoken); len(missing) > 0 {
 		return false, refusal{status: http.StatusConflict, code: "incomplete", detail: missingDetail(missing), missing: missing}
 	}
 	if err := h.save(ctx, tx, b, in); err != nil {
 		return false, err
 	}
-	return true, record(ctx, tx, b, content, ids)
+	return true, record(ctx, tx, b, content, ids, nil)
 }
 
 // alreadyIn says whether the last hand-in was this very work.
@@ -140,12 +143,13 @@ func alreadyIn(ctx context.Context, tx pgx.Tx, b brief, content []byte) (bool, e
 	return same, nil
 }
 
-// record keeps the hand-in, gives the teacher the one paper they mark, and clears the draft.
-func record(ctx context.Context, tx pgx.Tx, b brief, content []byte, ids []int64) error {
+// record keeps the hand-in, gives the teacher the one paper they mark, and clears the draft. at is when it came in;
+// nil is now.
+func record(ctx context.Context, tx pgx.Tx, b brief, content []byte, ids []int64, at *time.Time) error {
 	var receipt string
-	if err := tx.QueryRow(ctx, `INSERT INTO learner_work_submissions (learner_user_id, assignment_ref, response_text, content, upload_ids)
-			VALUES ($1, $2, $3::jsonb ->> 'text', $3::jsonb, $4) RETURNING 'MA-' || lpad(id::text, 5, '0')`,
-		b.learner, b.ref, string(content), ids).Scan(&receipt); err != nil {
+	if err := tx.QueryRow(ctx, `INSERT INTO learner_work_submissions (learner_user_id, assignment_ref, response_text, content, upload_ids, submitted_at)
+			VALUES ($1, $2, $3::jsonb ->> 'text', $3::jsonb, $4, COALESCE($5, now())) RETURNING 'MA-' || lpad(id::text, 5, '0')`,
+		b.learner, b.ref, string(content), ids, at).Scan(&receipt); err != nil {
 		return fmt.Errorf("keep the hand-in: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `UPDATE learner_assignment_briefs SET attempts_used = attempts_used + 1, status = 'submitted', receipt_code = $2, updated_at = now() WHERE id = $1`, b.id, receipt); err != nil {
@@ -154,11 +158,11 @@ func record(ctx context.Context, tx pgx.Tx, b brief, content []byte, ids []int64
 	if b.assessment == nil {
 		return nil
 	}
-	tag, err := tx.Exec(ctx, `UPDATE assessments_submission SET status = 'submitted', submitted_at = now(), answers_data = $3::jsonb
-		WHERE id = (SELECT id FROM assessments_submission WHERE assessment_id = $1 AND student_id = $2 ORDER BY id DESC LIMIT 1)`, *b.assessment, b.learner, string(content))
+	tag, err := tx.Exec(ctx, `UPDATE assessments_submission SET status = 'submitted', submitted_at = COALESCE($4, now()), answers_data = $3::jsonb
+		WHERE id = (SELECT id FROM assessments_submission WHERE assessment_id = $1 AND student_id = $2 ORDER BY id DESC LIMIT 1)`, *b.assessment, b.learner, string(content), at)
 	if err == nil && tag.RowsAffected() == 0 {
 		_, err = tx.Exec(ctx, `INSERT INTO assessments_submission (assessment_id, student_id, status, submitted_at, answers_data)
-			VALUES ($1, $2, 'submitted', now(), $3::jsonb)`, *b.assessment, b.learner, string(content))
+			VALUES ($1, $2, 'submitted', COALESCE($4, now()), $3::jsonb)`, *b.assessment, b.learner, string(content), at)
 	}
 	if err != nil {
 		return fmt.Errorf("give the teacher the paper: %w", err)
@@ -171,6 +175,11 @@ func record(ctx context.Context, tx pgx.Tx, b brief, content []byte, ids []int64
 		return fmt.Errorf("close the return: %w", err)
 	}
 	return worknotes.HandedIn(ctx, tx, *b.assessment, b.learner)
+}
+
+// empty says whether there is nothing of the learner's to hand in.
+func (c content) empty(spoken bool) bool {
+	return len(c.missing(false, spoken)) > 0 || spoken && c.voice() == nil
 }
 
 // missing is what the work still needs before it can be handed in. Spoken work needs its recording and nothing else.

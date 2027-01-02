@@ -67,6 +67,11 @@ export function useWorkActions(ref: string): WorkActions {
         await submit({ draft, version });
         await refresh();
       },
+      start: async () => {
+        const { data, error } = await api.POST('/api/v1/learner/assignments/{ref}/start/', { params: { path: { ref } } });
+        if (!data) throw failed(error, 'Could not start. Please try again.');
+        await refresh();
+      },
       readAgain: () => client.fetchQuery({ queryKey: workKey(ref), queryFn: () => readWork(ref), staleTime: 0 }),
       upload: async (kind, file, seconds) => {
         await postFile(path, { kind, ...(seconds === undefined ? {} : { duration_secs: String(Math.max(1, Math.round(seconds))) }) }, file);

@@ -310,6 +310,7 @@ func run() error {
 	go runSchoolTaxAlerts(ctx, schoolBooks, ledgerPass)
 	go schoollearners.RunDepartures(ctx, pool, ledgerPass)
 	go practice.RunSetPapers(ctx, pool)
+	go assignmentwork.RunTimedWork(ctx, pool)
 	go runYearCertificates(ctx, pool, cfg.PassportKey, ledgerPass)
 	// Python-powered Academic Intelligence, Skill Tree & Evidence-Based Mastery Engine.
 	masteryClient := mastery.NewClient(cfg.IntelligenceURL)

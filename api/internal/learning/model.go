@@ -65,6 +65,8 @@ type Assessment struct {
 	WithdrawnAt *time.Time `json:"withdrawn_at"`
 	// ModelAnswer is the answer its teacher would give, sent only to staff; a learner reads it with their released mark.
 	ModelAnswer string `json:"model_answer,omitempty"`
+	// TimeLimitMinutes is how long a learner has once they start; null for work with no limit.
+	TimeLimitMinutes *int `json:"time_limit_minutes"`
 }
 
 type Submission struct {
@@ -116,6 +118,8 @@ type NewAssessment struct {
 	Attached []string
 	// ModelAnswer is the answer the teacher would give; "" for none.
 	ModelAnswer string
+	// TimeLimit is how many minutes a learner has once they start; nil for no limit.
+	TimeLimit *int
 }
 
 // config is how the work was built, as the database keeps it.

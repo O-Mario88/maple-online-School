@@ -16,12 +16,13 @@ import { ChecklistCard, DetailsCard, FilesCard } from './SideCards';
 import { ReturnedCard } from './ReturnedCard';
 import { SubmitReview } from './SubmitReview';
 import { ThinkFirst } from './ThinkFirst';
+import { StartWork, TimeUp } from './Timed';
 import type { UnsentDraft } from './useAutosave';
 import { useWorkspace } from './useWorkspace';
 import { card } from './work-style';
 import { WorkButton } from './WorkButton';
-import { WorkHead } from './WorkHead';
-import type { PageTab, WorkActions, WorkPage, WorkTab } from './workspace';
+import { WorkHead, WorkTitle } from './WorkHead';
+import { type PageTab, waitsToStart, type WorkActions, type WorkPage, type WorkTab } from './workspace';
 
 /** Three columns from this width; the brief beside the work, with the rest below, from WIDE to there; one column under it. */
 const DESKTOP = 1180;
@@ -57,9 +58,29 @@ function InSight({ asked, children }: { asked: number; children: ReactNode }) {
   );
 }
 
-/** `copy` is the device's own copy of words Maple does not have yet; none in a preview. */
-export function WorkspacePage({ work, actions, copy }: { work: WorkPage; actions: WorkActions; copy?: DeviceCopy<UnsentDraft> }) {
-  const s = useWorkspace(work, actions, copy);
+interface PageProps {
+  readonly work: WorkPage;
+  readonly actions: WorkActions;
+  /** The device's own copy of words Maple does not have yet; none in a preview. */
+  readonly copy?: DeviceCopy<UnsentDraft>;
+}
+
+/** Timed work shows only what it is and how long it takes until the learner starts it. */
+export function WorkspacePage(props: PageProps) {
+  const { width } = useWindowDimensions();
+  const phone = width < PHONE;
+  if (!waitsToStart(props.work)) return <Workbench {...props} />;
+  return (
+    <PageScroll style={styles.page} contentContainerStyle={[styles.content, phone && styles.contentPhone]}>
+      <WorkTitle work={props.work} phone={phone} />
+      <StartWork work={props.work} onStart={props.actions.start} />
+    </PageScroll>
+  );
+}
+
+function Workbench({ work: given, actions, copy }: PageProps) {
+  const s = useWorkspace(given, actions, copy);
+  const { work } = s;
   const { width } = useWindowDimensions();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [tab, setTab] = useState<PageTab>('work');
@@ -105,7 +126,7 @@ export function WorkspacePage({ work, actions, copy }: { work: WorkPage; actions
     </>
   );
   const centre =
-    tab === 'submit' ? <SubmitReview s={s} onWork={onWork} onSent={toStart} /> : tab === 'feedback' ? <FeedbackWaiting handedIn={work.status === 'submitted'} /> : (
+    s.over ? <TimeUp written={work.files.length > 0} readAgain={s.readAgain} /> : tab === 'submit' ? <SubmitReview s={s} onWork={onWork} onSent={toStart} /> : tab === 'feedback' ? <FeedbackWaiting handedIn={work.status === 'submitted'} /> : (
       <>
         <ThinkFirst s={s} phone={phone} />
         <InSight asked={asked.work}>

@@ -21022,6 +21022,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/assignments/{ref}/start/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start timed work
+         * @description Opens timed work and sets its clock going. A second press changes nothing. 409 when the work has no time limit (not_timed), or nothing can be handed in any more.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The work, open */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssignmentWork"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description It can't be started */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/assignments/{ref}/submit/": {
         parameters: {
             query?: never;
@@ -79970,8 +80025,23 @@ export interface components {
             paper: components["schemas"]["SetPaper"] | null;
             /** @description On creating published work: how many learners it reaches, each counted once */
             learners_reached?: number;
+            /** @description How long a learner has once they start. Until then the instructions and builder_config are kept from them and their parents */
+            time_limit_minutes: number | null;
             /** @description Staff only: the answer its teacher would give. Left out where there is none. A learner reads it with their released mark */
             model_answer?: string;
+        };
+        /** @description The time a teacher gave the work and where the learner is in it. Until they start, nothing of the task itself is sent. */
+        TimedWork: {
+            minutes: number;
+            /** Format: date-time */
+            started_at: string | null;
+            /**
+             * Format: date-time
+             * @description When what they have written is handed in as it is. Never after the due time of work that takes nothing late
+             */
+            ends_at: string | null;
+            /** @description By Maple's clock, whatever the device's says */
+            seconds_left: number | null;
         };
         AssignmentClasses: {
             results: components["schemas"]["AssignmentClass"][];
@@ -80050,6 +80120,8 @@ export interface components {
                 [key: string]: unknown;
             };
             title: string;
+            /** @description How long a learner has once they start; left out or null, there is no limit. Not for a past paper, which has its own */
+            time_limit_minutes?: number | null;
             /** @description The answer the teacher would give. Learners read it with their released mark once the work is due; left out or empty, there is none */
             model_answer?: string;
             instructions: string;
@@ -87560,6 +87632,8 @@ export interface components {
             thread_id: number | null;
         };
         AssignmentWork: {
+            /** @description Null for work with no time limit */
+            timed: components["schemas"]["TimedWork"] | null;
             /**
              * Format: int64
              * @description How long after it was due the work came in, 0 in time or while it is still to do

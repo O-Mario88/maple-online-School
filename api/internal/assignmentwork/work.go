@@ -106,6 +106,8 @@ type Work struct {
 	Thinking *Thinking `json:"thinking"`
 	// Version names the words as they are here; a save sends it back in If-Match.
 	Version string `json:"version"`
+	// Timed is the time the teacher gave the work; null for work with no limit.
+	Timed *Timed `json:"timed"`
 	// Returned is what the teacher asked to be changed, while the learner has the work back; null otherwise.
 	Returned *Returned `json:"returned"`
 	// Paper is the past paper the work is, which is sat on its own page; null for other work.
@@ -140,6 +142,14 @@ func (h *Handler) read(ctx context.Context, learnerID int64, ref string) (Work, 
 	b, err := load(ctx, h.pool, id, false)
 	if err != nil {
 		return Work{}, err
+	}
+	if b.work.Timed.over(time.Now()) && b.work.Status != statusGraded {
+		if err := h.closeOver(ctx, id); err != nil {
+			return Work{}, err
+		}
+		if b, err = load(ctx, h.pool, id, false); err != nil {
+			return Work{}, err
+		}
 	}
 	rows, err := h.pool.Query(ctx, `SELECT title, meta, icon_asset, action_label, href, '' FROM learner_assignment_resources WHERE brief_id = $1 ORDER BY sort_order, id`, id)
 	if err != nil {
@@ -186,6 +196,9 @@ func (h *Handler) read(ctx context.Context, learnerID int64, ref string) (Work, 
 	b.work.Checklist = b.checklist(nil, c.voice() != nil)
 	if b.work.Version, err = b.version(); err != nil {
 		return Work{}, err
+	}
+	if b.shut() {
+		return b.work.hidden(), nil
 	}
 	return b.work, nil
 }

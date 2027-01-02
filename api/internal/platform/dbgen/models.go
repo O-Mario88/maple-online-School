@@ -540,26 +540,27 @@ type AssessmentRubricLine struct {
 }
 
 type AssessmentsAssessment struct {
-	ID              int64
-	Type            string
-	Source          string
-	MaxScore        pgtype.Numeric
-	CreatedAt       pgtype.Timestamptz
-	TargetGroupID   pgtype.Int8
-	TermID          pgtype.Int8
-	TopicID         pgtype.Int8
-	WindowID        pgtype.Int8
-	CreatedByID     pgtype.Int8
-	Instructions    string
-	IsPublished     bool
-	Title           string
-	DueAt           pgtype.Timestamptz
-	BuilderConfig   []byte
-	WithdrawnAt     pgtype.Timestamptz
-	PracticePaperID pgtype.Int8
-	OpensAt         pgtype.Timestamptz
-	PaperTimed      bool
-	ModelAnswer     string
+	ID               int64
+	Type             string
+	Source           string
+	MaxScore         pgtype.Numeric
+	CreatedAt        pgtype.Timestamptz
+	TargetGroupID    pgtype.Int8
+	TermID           pgtype.Int8
+	TopicID          pgtype.Int8
+	WindowID         pgtype.Int8
+	CreatedByID      pgtype.Int8
+	Instructions     string
+	IsPublished      bool
+	Title            string
+	DueAt            pgtype.Timestamptz
+	BuilderConfig    []byte
+	WithdrawnAt      pgtype.Timestamptz
+	PracticePaperID  pgtype.Int8
+	OpensAt          pgtype.Timestamptz
+	PaperTimed       bool
+	ModelAnswer      string
+	TimeLimitMinutes pgtype.Int2
 }
 
 type AssessmentsAssessmentwindow struct {
@@ -9357,6 +9358,14 @@ type WorkReturn struct {
 	ReturnedByID pgtype.Int8
 	ReturnedAt   pgtype.Timestamptz
 	CameBackAt   pgtype.Timestamptz
+}
+
+type WorkSitting struct {
+	AssessmentID int64
+	StudentID    int64
+	StartedAt    pgtype.Timestamptz
+	EndsAt       pgtype.Timestamptz
+	ClosedAt     pgtype.Timestamptz
 }
 
 type YearEndAdjustment struct {

@@ -68,6 +68,7 @@ function pageFrom(w: Sample, thinking: Thinking | null): WorkPage {
     weight: w.weight,
     status: 'draft',
     returned: null,
+    timed: null,
     editable: true,
     closed: false,
     receipt_code: '',
@@ -101,6 +102,7 @@ export function useSampleWork(sample: Sample, thinking: Thinking | null = null):
         setWork((w) => ({ ...w, saved_at: new Date().toISOString() }));
         return '';
       },
+      start: async () => undefined,
       readAgain: async () => pageFrom(sample, thinking),
       submit: async () => setWork((w) => ({ ...w, status: 'submitted', editable: w.attempts_used + 1 < w.attempts_max, attempts_used: w.attempts_used + 1, submitted_at: new Date().toISOString() })),
       upload: async (kind: UploadKind, file, seconds) =>
