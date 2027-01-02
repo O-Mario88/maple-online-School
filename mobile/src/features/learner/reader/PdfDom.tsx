@@ -8,6 +8,7 @@
 import type { DOMProps } from 'expo/dom';
 
 import { unwrapText } from '@/lib/dom-text';
+import { useDomTitle } from '@/lib/dom-title';
 
 import type { PdfPagesProps } from './pdf-pages-props';
 import { PdfScroll } from './PdfScroll';
@@ -20,5 +21,6 @@ export type PdfDomProps = {
 } & { dom?: DOMProps };
 
 export default function PdfDom({ dom: _dom, ...props }: PdfDomProps) {
+  useDomTitle('Pages');
   return <PdfScroll {...props} search={unwrapText(props.search)} />;
 }

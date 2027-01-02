@@ -5,6 +5,7 @@ import type { DOMProps } from 'expo/dom';
 import type { CSSProperties } from 'react';
 
 import { unwrapText } from '@/lib/dom-text';
+import { useDomTitle } from '@/lib/dom-title';
 
 import type { SolutionPageProps } from './editor-props';
 import { SolutionPage } from './SolutionPage';
@@ -23,6 +24,7 @@ const WEB_VIEW = { height: '100vh' };
 const GROWS = { '--mw-panel': '290px' } as CSSProperties;
 
 export default function SolutionDom({ dom: _dom, onChange, onFull, onCaret, ...page }: SolutionDomProps) {
+  useDomTitle('Typed work');
   return (
     <div style={page.fills ? WEB_VIEW : GROWS}>
       <SolutionPage
