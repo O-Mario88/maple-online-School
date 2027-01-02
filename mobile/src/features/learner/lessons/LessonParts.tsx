@@ -189,7 +189,7 @@ const s = StyleSheet.create({
   search: { height: 42, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: Maple.border, backgroundColor: L.white },
   searchInput: { flex: 1, minWidth: 0, height: 40, paddingVertical: 0, fontSize: 14, color: L.ink },
   clear: { fontSize: 14, fontWeight: '600', color: L.blue },
-  pickerText: { flex: 1, fontSize: 14, color: L.ink },
+  pickerText: { flexGrow: 1, flexShrink: 1, fontSize: 14, color: L.ink },
   pickerC: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: L.white },
   pickerTextC: { fontSize: 13, color: L.ink },
   pickerValue: { fontWeight: '600' },
