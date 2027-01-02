@@ -2,21 +2,19 @@ package livesessions
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
-	"regexp"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/lessoncompletion"
+	"github.com/O-Mario88/maple-online-School/api/internal/recordingfile"
 )
 
 const (
@@ -26,11 +24,9 @@ const (
 	teamsRecordingWait = 48 * time.Hour
 	// maxRecordingBytes caps one stored recording (a few hours of meeting video).
 	maxRecordingBytes = 8 << 30
-	recordingsPath    = prefix + "recordings/"
+	// watchingAtMost is how long one request for a film may take to be sent, on a slow connection.
+	watchingAtMost = 2 * time.Hour
 )
-
-// recordingFile is a stored recording's name: 128 random bits, so its link can't be guessed.
-var recordingFile = regexp.MustCompile(`^[0-9a-f]{32}\.mp4$`)
 
 // WithRecordings keeps Teams classes' recordings in dir and saves them as the lessons' recorded lessons.
 func WithRecordings(dir string) Option { return func(h *Handler) { h.recordings = dir } }
@@ -85,35 +81,15 @@ func (h *Handler) fetchRecordings(ctx context.Context, c TeamsClass) ([]SavedRec
 
 // storeRecording downloads one recording to a new file and returns its name.
 func (h *Handler) storeRecording(ctx context.Context, meetingID, recordingID string) (string, error) {
-	if err := os.MkdirAll(h.recordings, 0o750); err != nil {
-		return "", fmt.Errorf("recordings folder: %w", err)
-	}
-	token := make([]byte, 16)
-	if _, err := rand.Read(token); err != nil {
-		return "", fmt.Errorf("recording name: %w", err)
-	}
-	name := hex.EncodeToString(token) + ".mp4"
-	part, err := os.CreateTemp(h.recordings, "incoming-*")
-	if err != nil {
-		return "", fmt.Errorf("recording file: %w", err)
-	}
-	defer os.Remove(part.Name()) // gone once renamed; removes what's left after a failure
-	_, err = h.teams.DownloadRecording(ctx, meetingID, recordingID, part, maxRecordingBytes)
-	if closeErr := part.Close(); err == nil {
-		err = closeErr
-	}
-	if err != nil {
-		return "", err
-	}
-	if err := os.Rename(part.Name(), filepath.Join(h.recordings, name)); err != nil {
-		return "", fmt.Errorf("keep recording: %w", err)
-	}
-	return name, nil
+	return recordingfile.Write(h.recordings, func(f *os.File) error {
+		_, err := h.teams.DownloadRecording(ctx, meetingID, recordingID, f, maxRecordingBytes)
+		return err
+	})
 }
 
 func removeRecordings(dir string, saved []SavedRecording) {
 	for _, s := range saved {
-		_ = os.Remove(filepath.Join(dir, s.File))
+		recordingfile.Remove(dir, s.File)
 	}
 }
 
@@ -121,7 +97,7 @@ func removeRecordings(dir string, saved []SavedRecording) {
 // Teams or Zoom recording link: anyone who has it can watch.
 func (h *Handler) playRecording(w http.ResponseWriter, r *http.Request) {
 	name := chi.URLParam(r, "file")
-	if h.recordings == "" || !recordingFile.MatchString(name) {
+	if h.recordings == "" || !recordingfile.IsName(name) {
 		notFound(w)
 		return
 	}
@@ -140,6 +116,8 @@ func (h *Handler) playRecording(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "stat recording", err)
 		return
 	}
+	// A class is longer than the server gives an ordinary answer. Where that can't be changed the player asks again.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(watchingAtMost))
 	w.Header().Set("Content-Type", "video/mp4")
 	w.Header().Set("Cache-Control", "private, max-age=3600")
 	http.ServeContent(w, r, name, info.ModTime(), f)
@@ -175,7 +153,7 @@ func (s *PostgresStore) SaveTeamsRecordings(ctx context.Context, c TeamsClass, s
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		for _, rec := range saved {
 			if _, err := tx.Exec(ctx, `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id, measured)
-				VALUES ($1, $2, now(), $3, true)`, recordingsPath+rec.File, rec.Seconds, c.Lesson); err != nil {
+				VALUES ($1, $2, now(), $3, true)`, recordingfile.Path+rec.File, rec.Seconds, c.Lesson); err != nil {
 				return fmt.Errorf("save recorded lesson: %w", err)
 			}
 		}

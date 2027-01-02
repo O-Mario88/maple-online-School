@@ -35019,7 +35019,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Add a recording link (http or https; duration in seconds) */
+        /** Put one of the teacher's saved recordings with another of their lessons */
         post: {
             parameters: {
                 query?: never;
@@ -35032,8 +35032,11 @@ export interface paths {
                     "application/json": {
                         /** Format: int64 */
                         lesson: number;
-                        url: string;
-                        duration: number;
+                        /**
+                         * Format: int64
+                         * @description A recording from the saved list
+                         */
+                        recording: number;
                     };
                 };
             };
@@ -35047,6 +35050,113 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lessons/lesson-recording/saved/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The recordings kept on Maple from the classes of the lesson's teacher in the same school, newest class first */
+        get: {
+            parameters: {
+                query: {
+                    lesson: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The recordings this lesson can take, without those it has */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            recordings: components["schemas"]["SavedRecording"][];
+                            /** @description Whether a video can be uploaded */
+                            uploads: boolean;
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lessons/lesson-recording/upload/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep a class's video on Maple and put it with the lesson
+         * @description An MP4 or MOV video (H.264) of at most 4 GB. Maple reads its length from the video; 30 minutes or more completes the live lesson.
+         */
+        post: {
+            parameters: {
+                query: {
+                    lesson: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The recording */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description Larger than 4 GB (`too_large`) */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a video Maple can read (`not_a_film`), or one many devices can't play (`codec`) */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         delete?: never;
@@ -81133,6 +81243,17 @@ export interface components {
             created_at: string;
             /** Format: int64 */
             lesson: number;
+        };
+        SavedRecording: {
+            /** Format: int64 */
+            id: number;
+            /** @description The lesson the recording was made in */
+            title: string;
+            class: string;
+            subject: string;
+            /** Format: date-time */
+            held_at: string;
+            seconds: number;
         };
         LessonRecordingList: {
             count: number;

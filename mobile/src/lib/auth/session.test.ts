@@ -184,4 +184,19 @@ describe('SessionManager', () => {
     expect(store.value).toBeNull();
     expect(session.hasSession()).toBe(false);
   });
+
+  it('gives a token that will last for a film, renewing one that is about to end', async () => {
+    const tokenFor = (seconds: number) => `h.${btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + seconds }))}.s`;
+    const [ending, lasting] = [tokenFor(20), tokenFor(900)];
+    const renewals: string[] = [];
+    const { session } = setup((req) => {
+      if (!path(req).includes('/refresh/')) return json(200, { access: ending, refresh: 'r1' });
+      renewals.push(path(req));
+      return json(200, { access: lasting, refresh: 'r2' });
+    });
+    await session.signIn('a@test', 'x');
+    expect(await session.token()).toBe(lasting);
+    expect(await session.token()).toBe(lasting);
+    expect(renewals).toHaveLength(1);
+  });
 });

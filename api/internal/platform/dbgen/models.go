@@ -4124,6 +4124,7 @@ type LessonsLessonrecording struct {
 	UploadedByID pgtype.Int8
 	Board        string
 	Measured     bool
+	Sha256       string
 }
 
 type LessonsRecordingChapter struct {

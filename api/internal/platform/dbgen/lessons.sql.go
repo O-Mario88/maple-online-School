@@ -128,41 +128,6 @@ func (q *Queries) CreateLessonNote(ctx context.Context, arg CreateLessonNotePara
 	return i, err
 }
 
-const createLessonRecording = `-- name: CreateLessonRecording :one
-INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id)
-VALUES ($1, $2, now(), $3)
-RETURNING id, url, duration, created_at, lesson_id, poster_key
-`
-
-type CreateLessonRecordingParams struct {
-	Url      string
-	Duration int32
-	LessonID int64
-}
-
-type CreateLessonRecordingRow struct {
-	ID        int64
-	Url       string
-	Duration  int32
-	CreatedAt pgtype.Timestamptz
-	LessonID  int64
-	PosterKey string
-}
-
-func (q *Queries) CreateLessonRecording(ctx context.Context, arg CreateLessonRecordingParams) (CreateLessonRecordingRow, error) {
-	row := q.db.QueryRow(ctx, createLessonRecording, arg.Url, arg.Duration, arg.LessonID)
-	var i CreateLessonRecordingRow
-	err := row.Scan(
-		&i.ID,
-		&i.Url,
-		&i.Duration,
-		&i.CreatedAt,
-		&i.LessonID,
-		&i.PosterKey,
-	)
-	return i, err
-}
-
 const deleteLesson = `-- name: DeleteLesson :exec
 DELETE FROM lessons_lesson WHERE id = $1
 `

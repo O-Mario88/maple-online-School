@@ -50,7 +50,6 @@ export function LiveAttendance() {
     return {
       lesson: session.lesson,
       review,
-      addRecording: (link, seconds) => act.addRecording(session.lesson, link, seconds),
       save: (rows) => act.save(session.id, rows.map(registerChange)),
       download: async () => {
         const res = await act.report(session.id);

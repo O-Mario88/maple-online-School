@@ -12726,13 +12726,46 @@ paths:
               schema: { $ref: "#/components/schemas/LessonRecordingList" }
         "404": { $ref: "#/components/responses/NotFound" }
     post:
-      summary: Add a recording link (http or https; duration in seconds)
+      summary: Put one of the teacher's saved recordings with another of their lessons
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [lesson, url, duration], properties: { lesson: { type: integer, format: int64 }, url: { type: string }, duration: { type: integer } } }
-      responses: { "201": { description: The recording }, "400": { $ref: "#/components/responses/BadRequest" }, "403": { $ref: "#/components/responses/Forbidden" } }
+            schema: { type: object, required: [lesson, recording], properties: { lesson: { type: integer, format: int64 }, recording: { type: integer, format: int64, description: A recording from the saved list } } }
+      responses: { "201": { description: The recording }, "400": { $ref: "#/components/responses/BadRequest" }, "403": { $ref: "#/components/responses/Forbidden" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /api/v1/lessons/lesson-recording/saved/:
+    get:
+      summary: The recordings kept on Maple from the classes of the lesson's teacher in the same school, newest class first
+      parameters: [{ name: lesson, in: query, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200":
+          description: The recordings this lesson can take, without those it has
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [recordings, uploads]
+                properties:
+                  recordings: { type: array, items: { $ref: "#/components/schemas/SavedRecording" } }
+                  uploads: { type: boolean, description: Whether a video can be uploaded }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/lessons/lesson-recording/upload/:
+    post:
+      summary: Keep a class's video on Maple and put it with the lesson
+      description: An MP4 or MOV video (H.264) of at most 4 GB. Maple reads its length from the video; 30 minutes or more completes the live lesson.
+      parameters: [{ name: lesson, in: query, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
+      responses:
+        "201": { description: The recording }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413": { description: "Larger than 4 GB (`too_large`)" }
+        "415": { description: "Not a video Maple can read (`not_a_film`), or one many devices can't play (`codec`)" }
   /api/v1/lessons/lesson-recording/{id}/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     delete:
@@ -35648,6 +35681,16 @@ components:
         duration: { type: integer, description: Length in seconds }
         created_at: { type: string, format: date-time }
         lesson: { type: integer, format: int64 }
+    SavedRecording:
+      type: object
+      required: [id, title, class, subject, held_at, seconds]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string, description: The lesson the recording was made in }
+        class: { type: string }
+        subject: { type: string }
+        held_at: { type: string, format: date-time }
+        seconds: { type: integer }
     LessonRecordingList:
       type: object
       required: [count, results]

@@ -112,6 +112,19 @@ export class SessionManager {
     return this.fetchFn(withBearer(retry, this.access));
   }
 
+  /**
+   * The access token for a film, which is sent without fetch so that its progress shows. It is renewed first when it
+   * is about to end: a film is not sent twice.
+   */
+  async token(): Promise<string> {
+    if (!this.access || endsSoon(this.access)) {
+      const renewal = await this.refresh();
+      if (renewal === 'unreached') throw new Error(NO_CONNECTION);
+    }
+    if (!this.access) throw new Error('Sign in again, then try once more.');
+    return this.access;
+  }
+
   private refresh(): Promise<Renewal> {
     this.refreshing ??= this.doRefresh()
       .then((renewal) => (this.last = renewal))
@@ -170,6 +183,18 @@ export class SessionManager {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
+  }
+}
+
+const SOON_MS = 60_000;
+
+/** Whether a token ends within a minute, by what is written in it. One that can't be read is renewed. */
+function endsSoon(token: string): boolean {
+  try {
+    const { exp } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: number };
+    return !exp || exp * 1000 - Date.now() < SOON_MS;
+  } catch {
+    return true;
   }
 }
 

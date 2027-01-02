@@ -67,6 +67,12 @@ Until these exist, everything below that talks to Microsoft stays off and the ap
   `/api/v1/live-sessions/recordings/{random}.mp4` with seeking. Its unguessable name is its key, the same way a Teams
   or Zoom recording link works. Needs the app permission `OnlineMeetingRecording.Read.All`. Tested against a stand-in
   Microsoft server.
+- **A teacher chooses a saved recording, or uploads one.** Built 2 Jan 2027, in place of typing a web address (Edwin).
+  The attendance page's box lists the films kept on Maple from the teacher's own classes in that school. A teacher can
+  also send a video from their device: MP4 or MOV in H.264, at most 4 GB, in one go (one that breaks off is sent
+  again). It is kept in `MEDIA_DIR/live-recordings` with the ones from Teams, and its length is read from the film
+  (`internal/recordingfile`). A film sent for a class counts towards completing its lesson. Another class's film chosen
+  from the list plays there, but doesn't say that class was held. Recordings added earlier by their address still play.
 - **The recording completes the lesson.** Built 21 Dec 2026, Edwin's rule: once a lesson's recordings run 30 minutes
   or more it is completed, by itself; under 30 minutes, or with none, it isn't. Nobody marks a lesson completed, and
   once its time has come its teacher can't move, shorten or cancel it (a school leader who doesn't teach the class

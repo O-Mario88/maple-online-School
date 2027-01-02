@@ -180,12 +180,13 @@ func run() error {
 	invites := staffInvites{signup.Inviter{Links: signup.Signer{Key: cfg.JWTSigningKey}, Mail: mailer(cfg.SMTP), AppURL: cfg.AppURL}}
 	schools := institutions.NewHandler(institutions.NewPostgresStore(pool), signedIn, invites)
 	catalog := curriculum.NewHandler(curriculum.NewPostgresStore(pool), signedIn)
-	plans := lessons.NewHandler(lessons.NewPostgresStore(pool), signedIn)
+	films := filepath.Join(cfg.MediaDir, "live-recordings")
+	plans := lessons.NewHandler(lessons.NewPostgresStore(pool), signedIn).WithRecordings(films)
 	allowance := access.NewLiveAllowance(pool)
 	signer := media.NewSigner(cfg.JWTSigningKey, time.Hour)
 	live := livesessions.NewHandler(livesessions.NewPostgresStore(pool), allowance, signedIn,
 		livesessions.WithTeams(msteams.New(cfg.Teams, nil)),
-		livesessions.WithRecordings(filepath.Join(cfg.MediaDir, "live-recordings")),
+		livesessions.WithRecordings(films),
 		livesessions.WithPhotos(media.NewPhotoLinks(pool, signer)))
 	pay := payments(cfg.Finance)
 	// Maple's own invoices take payments from their links through the same providers; their webhooks

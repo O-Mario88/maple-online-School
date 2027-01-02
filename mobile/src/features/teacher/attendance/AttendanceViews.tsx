@@ -36,8 +36,6 @@ export interface RegisterLive {
   play: (startsAt: number) => void;
   /** What the class left besides its register; read() asks for it, again() after it failed. */
   review: { data?: ReviewView; failed: boolean; read: () => void; again: () => void };
-  /** Puts a recording with the class by its web address; answers why not, or nothing when it did. */
-  addRecording: (url: string, seconds: number) => Promise<string | undefined>;
   /** The lesson the class taught, whose recording can hold questions. */
   lesson?: number;
 }
@@ -581,7 +579,7 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
               </View>
             </View>
 
-            <Text style={s.chaptersSubTitle}>Auto-Generated Chapters</Text>
+            {r.chapters.length ? <Text style={s.chaptersSubTitle}>Auto-Generated Chapters</Text> : null}
 
             <View style={s.chaptersList}>
               {r.chapters.map((ch) => (
@@ -606,7 +604,8 @@ export function AttendanceDesk({ r, phone = false, live }: { r: RegisterView; me
               </>
             ) : null}
             {recorded && live?.lesson ? <VideoQuestions lesson={live.lesson} /> : null}
-            {live ? <AddRecording visible={adding} onClose={() => setAdding(false)} add={live.addRecording} /> : null}
+            {recorded && live ? <SmallButton label="Choose another recording" onPress={() => setAdding(true)} /> : null}
+            {live?.lesson ? <AddRecording lesson={live.lesson} visible={adding} onClose={() => setAdding(false)} /> : null}
           </Panel>
 
           {/* Bottom Card: Audited Manual Override */}

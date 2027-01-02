@@ -17,6 +17,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/msteams"
+	"github.com/O-Mario88/maple-online-School/api/internal/recordingfile"
 )
 
 const (
@@ -133,7 +134,7 @@ func NewHandler(store Store, allowance Allowance, requireUser func(http.Handler)
 // get 405.
 func (h *Handler) Mount(r chi.Router) {
 	// A stored recording's link is its own key, so players without Maple's sign-in can stream it.
-	r.Get(recordingsPath+"{file}", h.playRecording)
+	r.Get(recordingfile.Path+"{file}", h.playRecording)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(sessionsPrefix, h.listSessions)

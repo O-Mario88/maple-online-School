@@ -9,7 +9,7 @@ import { api } from '@/lib/api/client';
 
 import type { RegisterChange } from './attendance-data';
 
-const KEY = ['teacher', 'attendance'] as const;
+export const KEY = ['teacher', 'attendance'] as const;
 const LOAD_FAILED = 'Could not load the register.';
 const SEND_FAILED = 'That didn’t go through. Please try again.';
 
@@ -40,8 +40,6 @@ export function useClassReview(session: number | undefined, enabled: boolean) {
 }
 
 export interface RegisterActions {
-  /** Puts a recording with the lesson by its web address; answers why not, or nothing when it did. */
-  addRecording: (lesson: number, url: string, seconds: number) => Promise<string | undefined>;
   /** Saves the changes; answers the API's refusal in its own words, or nothing when they were kept. */
   save: (session: number, changes: RegisterChange[]) => Promise<string | undefined>;
   report: (session: number) => Promise<{ error?: string; data?: ArrayBuffer }>;
@@ -55,16 +53,6 @@ export function useRegisterActions(): RegisterActions {
         try {
           const { data, error } = await api.PUT('/api/v1/teacher/attendance/{session}/', { params: { path: { session } }, body: { changes } });
           if (error || !data) return problem(error);
-          await client.invalidateQueries({ queryKey: KEY });
-          return undefined;
-        } catch {
-          return SEND_FAILED;
-        }
-      },
-      addRecording: async (lesson, url, seconds) => {
-        try {
-          const { error } = await api.POST('/api/v1/lessons/lesson-recording/', { body: { lesson, url, duration: seconds } });
-          if (error) return problem(error);
           await client.invalidateQueries({ queryKey: KEY });
           return undefined;
         } catch {
