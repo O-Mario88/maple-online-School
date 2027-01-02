@@ -26,8 +26,8 @@ interface Props {
   readonly purpose: Purpose;
   readonly subject: string;
   /** The learners the result picks out for what it is on, and everyone who was given the work. */
-  readonly picked: readonly Learner[];
-  readonly everyone: readonly Learner[];
+  readonly picked: readonly Pick<Learner, 'id' | 'name' | 'percent'>[];
+  readonly everyone: readonly Pick<Learner, 'id' | 'name' | 'percent'>[];
   readonly classes: readonly ClassChoice[];
   readonly targets: readonly Target[];
   readonly target: Target | null;

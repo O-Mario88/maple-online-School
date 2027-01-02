@@ -10457,6 +10457,44 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/outcomes/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { in: query, name: classes, required: false, description: "The classes to read, by number and split by commas; every one of the teacher's here when left out.", schema: { type: string } }
+    get:
+      summary: How the teacher's classes stand on each topic now, by their marked work
+      description: >-
+        A learner with fewer than two pieces marked on a topic isn't counted, and work not done yet is never a nought.
+        Fewer than five counted have no average and say nothing of the class.
+      parameters:
+        - { in: query, name: term, required: false, description: "Only topics the classes' work in this term was on.", schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The topics, in the curriculum's order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [topics]
+                properties:
+                  topics: { type: array, items: { $ref: "#/components/schemas/TopicStanding" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/outcomes/{topic}/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { in: query, name: classes, required: false, description: "The classes to read, by number and split by commas; every one of the teacher's here when left out.", schema: { type: string } }
+      - { in: path, name: topic, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: One topic by its learning outcomes and the learners, with the marked work behind each
+      responses:
+        "200":
+          description: The topic
+          content: { application/json: { schema: { $ref: "#/components/schemas/TopicDetail" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/results/:
     parameters:
       - { $ref: "#/components/parameters/TeacherWorkspace" }
@@ -40024,6 +40062,58 @@ components:
         marked_at: { type: [string, "null"], format: date-time }
         learners: { type: integer, description: How many were given it }
         summary: { $ref: "#/components/schemas/ClassResultSummary" }
+    TopicStanding:
+      type: object
+      required: [id, name, strand, level, subject, learners, tried, assessed, average, band]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        strand: { type: string }
+        level: { type: string }
+        subject: { type: string }
+        learners: { type: integer }
+        tried: { type: integer, description: "Learners with anything marked on it, a level on one of its outcomes included" }
+        assessed: { type: integer, description: Learners with two pieces or more marked on it }
+        average: { type: integer, nullable: true, description: Null while fewer than five are assessed }
+        band: { $ref: "#/components/schemas/ResultBand" }
+    TopicDetail:
+      allOf:
+        - $ref: "#/components/schemas/TopicStanding"
+        - type: object
+          required: [outcomes, results]
+          properties:
+            outcomes: { type: array, items: { $ref: "#/components/schemas/OutcomeStanding" } }
+            results: { type: array, items: { $ref: "#/components/schemas/TopicLearner" } }
+    OutcomeStanding:
+      type: object
+      required: [id, name, shown, nearly, practice, learners]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        shown: { type: integer }
+        nearly: { type: integer }
+        practice: { type: integer }
+        learners:
+          type: array
+          description: What the newest marked work on it said of each learner, those who need practice first. The rest are not assessed on it.
+          items:
+            type: object
+            required: [id, name, level, work, at]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              level: { type: string, enum: [demonstrating, developing, further_practice] }
+              work: { type: string, description: "The work's title; empty for another teacher's project" }
+              at: { type: string, format: date-time }
+    TopicLearner:
+      type: object
+      required: [id, name, percent, so_far, band]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        percent: { type: integer, nullable: true, description: Null where nothing of theirs is marked }
+        so_far: { type: boolean, description: Too little is marked to judge them by }
+        band: { $ref: "#/components/schemas/ResultBand" }
     ClassResults:
       type: object
       required: [classes, terms, assessments]

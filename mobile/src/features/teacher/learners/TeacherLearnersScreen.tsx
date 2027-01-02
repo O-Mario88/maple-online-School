@@ -65,6 +65,7 @@ import {
 } from './learners-data';
 import { LearnerGaps } from './LearnerGaps';
 import { LiveAssessmentsTab, SampleAssessmentsTab, type SampleResults } from './results/AssessmentsTab';
+import { LiveOutcomesTab, type SampleOutcomes, SampleOutcomesTab } from './results/OutcomesTab';
 import { STUDENTS_TABS, type StudentsAt, useStudentsTabs } from './students-tabs';
 import {
   commonGaps,
@@ -112,6 +113,11 @@ function statusBadgeTone(status: MasteryStudent['status']): 'good' | 'warning' |
   return 'neutral';
 }
 
+const TAB_SAYS = {
+  assessments: 'Every test, assignment, paper, activity, project and exercise your classes did',
+  outcomes: 'How your classes stand on each topic, its outcomes and the learners behind them',
+} as const;
+
 export function LiveTeacherLearnersScreen() {
   const at = useStudentsTabs();
   const [cohortId, setCohortId] = useState<number | undefined>(undefined);
@@ -148,6 +154,7 @@ export function LiveTeacherLearnersScreen() {
       vm={vm}
       at={at}
       assessments={<LiveAssessmentsTab {...at.results} />}
+      outcomes={<LiveOutcomesTab {...at.topics} />}
       busy={createCohort.isPending || createInterventions.isPending || upsertScore.isPending}
       onSkillTree={(st) => router.push(viewedProgressHref(st.id, st.name))}
       reviews={{ top: <MyReviews at="top" />, foot: <MyReviews at="foot" /> }}
@@ -169,7 +176,7 @@ export function LiveTeacherLearnersScreen() {
   );
 }
 
-export function SampleTeacherLearnersScreen({ m, results }: { m: MasteryHeatmap; results?: SampleResults }) {
+export function SampleTeacherLearnersScreen({ m, results }: { m: MasteryHeatmap; results?: SampleResults & SampleOutcomes }) {
   const at = useStudentsTabs();
   const base = useMemo(() => fromMock(m), [m]);
   const [activeCohortId, setActiveCohortId] = useState<number>(base.activeCohort?.id ?? 1);
@@ -194,6 +201,7 @@ export function SampleTeacherLearnersScreen({ m, results }: { m: MasteryHeatmap;
       vm={vm}
       at={at}
       assessments={results ? <SampleAssessmentsTab {...at.results} sample={results} /> : null}
+      outcomes={results ? <SampleOutcomesTab {...at.topics} sample={results} /> : null}
       busy={false}
       onSelectCohort={setActiveCohortId}
       onCreateCohort={async (input) => {
@@ -240,6 +248,7 @@ interface BoardProps {
   at: StudentsAt;
   /** What the Assessments tab holds. */
   assessments: ReactNode;
+  outcomes: ReactNode;
   busy: boolean;
   /** Opens the learner's Skill Tree and progress, read-only; the real app only. */
   onSkillTree?: (student: { id: number; name: string }) => void;
@@ -271,6 +280,7 @@ function TeacherLearnersBoard({
   vm,
   at,
   assessments,
+  outcomes,
   busy,
   onSelectCohort,
   onCreateCohort,
@@ -623,8 +633,8 @@ function TeacherLearnersBoard({
             Class Mastery Heatmap
           </Text>
           <Type role="meta">
-            {at.tab === 'assessments'
-              ? 'Every test, assignment, paper, activity, project and exercise your classes did'
+            {at.tab !== 'overview'
+              ? TAB_SAYS[at.tab]
               : vm.activeCohort
                 ? `${vm.activeCohort.title} · ${vm.activeCohort.term} · ${vm.kpis.total} students`
                 : 'Track curriculum competencies and send 1-click learner interventions'}
@@ -654,7 +664,7 @@ function TeacherLearnersBoard({
 
       <SectionTabs name="Students pages" tabs={STUDENTS_TABS} open={at.tab} onOpen={(t) => at.onTab(t.key)} />
 
-      {at.tab === 'assessments' ? assessments : (
+      {at.tab === 'assessments' ? assessments : at.tab === 'outcomes' ? outcomes : (
         <>
           {reviews?.top}
 

@@ -30,6 +30,9 @@ const (
 	pathOne     = pathResults + "{key}/"
 	pathStudy   = "/api/v1/teacher/study-options/"
 	pathCheck   = pathOne + "questions/{part}/check/"
+	// The classes by topic, and one topic by its outcomes.
+	pathOutcomes = "/api/v1/teacher/outcomes/"
+	pathTopic    = pathOutcomes + "{topic}/"
 
 	maxClasses = 40
 )
@@ -66,6 +69,7 @@ type Assessment struct {
 	// Learners is how many were given it. Summary counts only those who were marked.
 	Learners int     `json:"learners"`
 	Summary  Summary `json:"summary"`
+	topicIDs []int64
 }
 
 // List is GET pathResults.
@@ -100,6 +104,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathOne, h.one)
 		r.Put(pathCheck, h.check)
 		r.Get(pathStudy, h.study)
+		r.Get(pathOutcomes, h.outcomes)
+		r.Get(pathTopic, h.topic)
 	})
 }
 

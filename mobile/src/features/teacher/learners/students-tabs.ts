@@ -6,6 +6,7 @@ import { type Filters, NO_FILTERS } from './results/results-data';
 export const STUDENTS_TABS = [
   { key: 'overview', label: 'Overview' },
   { key: 'assessments', label: 'Assessments' },
+  { key: 'outcomes', label: 'Outcomes' },
 ] as const;
 
 export type StudentsTab = (typeof STUDENTS_TABS)[number]['key'];
@@ -19,10 +20,21 @@ export interface ResultsAt {
   readonly onBack: () => void;
 }
 
+/** What the Outcomes tab shows: the same filters, and the topic that is open, 0 for none chosen. */
+export interface TopicsAt {
+  readonly open: number;
+  readonly filters: Filters;
+  readonly onFilters: (f: Filters) => void;
+  /** `alone` where the topic takes the list's place, as on a phone. */
+  readonly onOpen: (topic: number, alone: boolean) => void;
+  readonly onBack: () => void;
+}
+
 export interface StudentsAt {
   readonly tab: StudentsTab;
   readonly onTab: (tab: StudentsTab) => void;
   readonly results: ResultsAt;
+  readonly topics: TopicsAt;
 }
 
 type Params = Readonly<Record<string, string | string[] | undefined>>;
@@ -35,19 +47,26 @@ export const filtersIn = (params: Params): Filters => ({ ...NO_FILTERS, ...Objec
 /** A filter that is off leaves the address. */
 const asParams = (f: Filters) => Object.fromEntries(FILTERS.map((k) => [k, f[k] || undefined]));
 
-export function workHref(key: string, f: Filters): Href {
-  const query = [['tab', 'assessments'], ...FILTERS.map((k) => [k, f[k]]), ['work', key], ['listed', '1']];
+function pageHref(tab: StudentsTab, f: Filters, name: 'work' | 'on', value: string): Href {
+  const query = [['tab', tab], ...FILTERS.map((k) => [k, f[k]]), [name, value], ['listed', '1']];
   return `/teach/learners?${query
     .filter(([, v]) => v !== '')
     .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
     .join('&')}` as Href;
 }
 
-const SHUT = { work: undefined, listed: undefined };
+export const workHref = (key: string, f: Filters): Href => pageHref('assessments', f, 'work', key);
+export const topicHref = (topic: number, f: Filters): Href => pageHref('outcomes', f, 'on', String(topic));
+
+const SHUT = { work: undefined, on: undefined, listed: undefined };
 
 export function useStudentsTabs(): StudentsAt {
   const params = useLocalSearchParams();
   const filters = filtersIn(params);
+  const onBack = () => {
+    if (one(params.listed) && router.canGoBack()) router.back();
+    else router.setParams(SHUT);
+  };
   return {
     tab: STUDENTS_TABS.find((t) => t.key === one(params.tab))?.key ?? 'overview',
     onTab: (tab) => router.setParams({ tab, ...SHUT }),
@@ -58,10 +77,14 @@ export function useStudentsTabs(): StudentsAt {
       onFilters: (f) => router.setParams({ ...asParams(f), ...(f.group === filters.group ? SHUT : {}) }),
       // A screen of its own, so the phone's Back returns to the list as it was filtered.
       onOpen: (key) => router.push(workHref(key, filters)),
-      onBack: () => {
-        if (one(params.listed) && router.canGoBack()) router.back();
-        else router.setParams(SHUT);
-      },
+      onBack,
+    },
+    topics: {
+      open: Number(one(params.on)) || 0,
+      filters,
+      onFilters: (f) => router.setParams({ ...asParams(f), ...SHUT }),
+      onOpen: (topic, alone) => (alone ? router.push(topicHref(topic, filters)) : router.setParams({ on: String(topic) })),
+      onBack,
     },
   };
 }

@@ -69,11 +69,13 @@ export const termChoices = (terms: Results['terms']): Choice[] => [
 
 const sorted = (values: readonly string[]): string[] => [...values].sort((a, b) => a.localeCompare(b));
 
-export function moreChoices(works: readonly Work[]): { kinds: Choice[]; topics: Choice[]; bands: Choice[] } {
+export const bandChoices: readonly Choice[] = [{ key: '', label: 'Every result' }, ...(Object.keys(BAND_LOOK) as Band[]).map((b) => ({ key: b, label: BAND_LOOK[b].says }))];
+
+export function moreChoices(works: readonly Work[]): { kinds: Choice[]; topics: Choice[]; bands: readonly Choice[] } {
   return {
     kinds: [{ key: '', label: 'Every kind of work' }, ...unique(works.map((w) => w.kind)).map((k) => ({ key: k, label: KIND[k as Work['kind']] }))],
     topics: [{ key: '', label: 'Every topic' }, ...sorted(unique(works.flatMap((w) => w.topics))).map((t) => ({ key: t, label: t }))],
-    bands: [{ key: '', label: 'Every result' }, ...(Object.keys(BAND_LOOK) as Band[]).map((b) => ({ key: b, label: BAND_LOOK[b].says }))],
+    bands: bandChoices,
   };
 }
 
@@ -87,8 +89,6 @@ export function chosenClasses(classes: readonly ResultClass[], f: Filters): numb
 
 export const worksShown = (works: readonly Work[], f: Filters): Work[] =>
   works.filter((w) => (f.kind === '' || w.kind === f.kind) && (f.topic === '' || w.topics.includes(f.topic)) && (f.band === '' || w.summary.band === f.band));
-
-export const moreCount = (f: Filters): number => [f.kind, f.topic, f.band].filter(Boolean).length;
 
 /** "Marked 12 Feb 2027 · 48 of 50 learners marked. The 2 not marked are left out, never counted as zero." */
 export function markedLine(w: Work): string {

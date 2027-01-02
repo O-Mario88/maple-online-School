@@ -46,6 +46,8 @@ interface AddEventProps {
   initialWeekly: boolean;
   /** The design's own sample title; a real form opens empty. */
   initialTitle?: string;
+  /** The class it opens for, when it is one of the teacher's. */
+  initialClass?: number;
   onClose: () => void;
   onSubmit: (event: NewCalendarEvent) => Promise<void>;
   learners: readonly TutoringLearner[];
@@ -54,14 +56,14 @@ interface AddEventProps {
 /** The choice of a class: one of the teacher's, the teacher's calendar only, or none yet. */
 type ForWhom = number | 'mine' | null;
 
-export function AddEventSheet({ visible, data, initialDay, initialWeekly, initialTitle = '', onClose, onSubmit, learners }: AddEventProps) {
+export function AddEventSheet({ visible, data, initialDay, initialWeekly, initialTitle = '', initialClass, onClose, onSubmit, learners }: AddEventProps) {
   const dayNames = useMemo(() => data.days.map((d) => `${d.short} ${d.label}`), [data.days]);
   const [now] = useState(() => new Date());
   const [first] = useState(() => firstFreeStart(data.events, dayNames, initialDay, data.earliestSlot));
   const [title, setTitle] = useState(initialTitle);
   const [subtitle, setSubtitle] = useState('');
   const [category, setCategory] = useState<CalendarCategory>('school');
-  const [forWhom, setForWhom] = useState<ForWhom>(initialWeekly ? 'mine' : null);
+  const [forWhom, setForWhom] = useState<ForWhom>(initialWeekly ? 'mine' : (data.classes.find((c) => c.id === initialClass)?.id ?? null));
   const [dayIndex, setDayIndex] = useState(first.day);
   const [startHour, setStartHour] = useState<number>(first.start);
   const [durationMinutes, setDurationMinutes] = useState<number>(60);

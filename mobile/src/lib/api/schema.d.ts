@@ -28268,6 +28268,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/outcomes/": {
+        parameters: {
+            query?: {
+                /** @description The classes to read, by number and split by commas; every one of the teacher's here when left out. */
+                classes?: string;
+            };
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the teacher's classes stand on each topic now, by their marked work
+         * @description A learner with fewer than two pieces marked on a topic isn't counted, and work not done yet is never a nought. Fewer than five counted have no average and say nothing of the class.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The classes to read, by number and split by commas; every one of the teacher's here when left out. */
+                    classes?: string;
+                    /** @description Only topics the classes' work in this term was on. */
+                    term?: number;
+                };
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The topics, in the curriculum's order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            topics: components["schemas"]["TopicStanding"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/outcomes/{topic}/": {
+        parameters: {
+            query?: {
+                /** @description The classes to read, by number and split by commas; every one of the teacher's here when left out. */
+                classes?: string;
+            };
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path: {
+                topic: number;
+            };
+            cookie?: never;
+        };
+        /** One topic by its learning outcomes and the learners, with the marked work behind each */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The classes to read, by number and split by commas; every one of the teacher's here when left out. */
+                    classes?: string;
+                };
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    topic: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The topic */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TopicDetail"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/results/": {
         parameters: {
             query?: {
@@ -86240,6 +86353,56 @@ export interface components {
             /** @description How many were given it */
             learners: number;
             summary: components["schemas"]["ClassResultSummary"];
+        };
+        TopicStanding: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            strand: string;
+            level: string;
+            subject: string;
+            learners: number;
+            /** @description Learners with anything marked on it, a level on one of its outcomes included */
+            tried: number;
+            /** @description Learners with two pieces or more marked on it */
+            assessed: number;
+            /** @description Null while fewer than five are assessed */
+            average: number | null;
+            band: components["schemas"]["ResultBand"];
+        };
+        TopicDetail: components["schemas"]["TopicStanding"] & {
+            outcomes: components["schemas"]["OutcomeStanding"][];
+            results: components["schemas"]["TopicLearner"][];
+        };
+        OutcomeStanding: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            shown: number;
+            nearly: number;
+            practice: number;
+            /** @description What the newest marked work on it said of each learner, those who need practice first. The rest are not assessed on it. */
+            learners: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** @enum {string} */
+                level: "demonstrating" | "developing" | "further_practice";
+                /** @description The work's title; empty for another teacher's project */
+                work: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+        };
+        TopicLearner: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description Null where nothing of theirs is marked */
+            percent: number | null;
+            /** @description Too little is marked to judge them by */
+            so_far: boolean;
+            band: components["schemas"]["ResultBand"];
         };
         ClassResults: {
             classes: {

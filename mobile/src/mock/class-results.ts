@@ -1,5 +1,7 @@
 /** Sample data for the Assessments tab on Students: a class of fifty's results, as drawn for Edwin on 2 January 2027. */
 import type { SampleResults } from '@/features/teacher/learners/results/AssessmentsTab';
+import type { SampleOutcomes } from '@/features/teacher/learners/results/OutcomesTab';
+import type { Outcome, TopicDetail } from '@/features/teacher/learners/results/outcomes-data';
 import type { Learner, Question, Work, WorkResult } from '@/features/teacher/learners/results/results-data';
 import { bandOf } from '@/lib/bands';
 
@@ -93,9 +95,47 @@ const WORKS = [
   ]),
 ];
 
+let topicId = 200;
+
+/** A topic the class averaged `average` on, and its outcomes by how many show it, nearly do and need practice. */
+function topic(name: string, strand: string, assessed: number, average: number, title: string, outcomes: readonly (readonly [string, number, number, number])[]): TopicDetail {
+  topicId += 1;
+  const percents = spread(average).slice();
+  const known = PEOPLE.length - assessed;
+  // The learners left unassessed are taken from the middle, so the average stays.
+  const shownAt = (i: number) => i < 22 - known || i >= 22;
+  const results = [...PEOPLE.map(([who], i) => ({ id: i + 1, name: who, percent: shownAt(i) ? percents[i] : null })), ...NOT_MARKED.map((who, i) => ({ id: PEOPLE.length + i + 1, name: who, percent: assessed > PEOPLE.length ? average : null }))].map((l) => ({
+    ...l, so_far: false, band: bandOf(l.percent),
+  }));
+  const standing = (words: string, shown: number, nearly: number, practice: number, n: number): Outcome => ({
+    id: topicId * 10 + n, name: words, shown, nearly, practice,
+    learners: PEOPLE.slice(0, shown + nearly + practice).map(([who], i) => ({
+      id: i + 1, name: who, level: i < practice ? 'further_practice' : i < practice + nearly ? 'developing' : 'demonstrating', work: title, at: '2027-02-12T12:00:00Z',
+    })),
+  });
+  const enough = assessed >= 5;
+  return {
+    id: topicId, name, strand, level: 'Senior 3', subject: SUBJECT, learners: results.length, tried: assessed, assessed, average: enough ? average : null,
+    band: !enough ? 'unknown' : average < 50 ? 'reteach' : bandOf(average), outcomes: outcomes.map(([words, a, b, c], n) => standing(words, a, b, c, n)), results,
+  };
+}
+
+const TEST = 'End-of-topic test: Quadratic equations';
+const TOPICS = [
+  topic('Linear equations', 'Algebra', 46, 84, 'Practice: Linear equations', [['Solve an equation with brackets', 41, 4, 1], ['Solve an equation with fractions', 36, 8, 2]]),
+  topic('Quadratic equations', 'Algebra', 48, 47, TEST, [
+    ['Factorise a quadratic expression', 39, 7, 2], ['Write a quadratic in completed-square form', 15, 14, 19], ['Solve an equation with the formula', 12, 13, 23], ['Choose the best method for an equation', 0, 0, 0],
+  ]),
+  topic('Probability', 'Statistics and probability', 45, 58, 'Maple practice: Probability and statistics', [['Find the chance of two events', 20, 15, 10]]),
+  topic('Geometry', 'Geometry and measures', 50, 76, 'Activity of Integration: Planning a school garden', [['Find the area of a compound shape', 35, 10, 3], ['Explain a choice with figures', 30, 13, 5]]),
+  topic('Statistics', 'Statistics and probability', 41, 38, 'Maple practice: Probability and statistics', [['Read a cumulative frequency graph', 9, 10, 22], ['Find a median from a table', 21, 12, 8]]),
+  topic('Matrices', 'Algebra', 3, 60, 'Practice: Matrices', [['Multiply two matrices', 1, 1, 1]]),
+];
+
 const TERM = { id: 1, name: 'Term 1', year: '2027', starts: '2027-01-18', ends: '2027-04-16', active: true };
 
-export const classResults: SampleResults = {
+export const classResults: SampleResults & SampleOutcomes = {
+  topics: TOPICS,
   results: {
     classes: [
       { id: 1, title: 'Senior 3 East', level: 'Senior 3', subject: SUBJECT, learners: 26 },

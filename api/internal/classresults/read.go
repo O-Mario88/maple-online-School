@@ -137,16 +137,17 @@ func (h *Handler) assessments(ctx context.Context, in scopeOf, during *Term) ([]
 		           WHEN 'activity' THEN CASE v.kind WHEN 'integration' THEN 'activity' ELSE v.kind END
 		           ELSE 'exercise' END,
 		       COALESCE(a.title, v.title, x.title), (SELECT s.name FROM curriculum_subject s WHERE s.id = w.subject),
-		       ARRAY(SELECT t.name FROM curriculum_topic t
-		             WHERE t.id IN (a.topic_id, x.topic_id)
-		                OR t.id IN (SELECT q.topic_id FROM practice_questions q WHERE q.paper_id = a.practice_paper_id)
-		                OR t.id IN (SELECT k.topic_id FROM learning_activity_topics k WHERE k.activity_id = v.id)
-		             ORDER BY t."order", t.id)::text[],
+		       n.names, n.ids,
 		       w.set_at, w.marked_at, w.learners, w.percents
 		FROM works_of w
 		LEFT JOIN assessments_assessment a ON w.source = 'work' AND a.id = w.id
 		LEFT JOIN learning_activities v ON w.source = 'activity' AND v.id = w.id
 		LEFT JOIN exercises x ON w.source = 'exercise' AND x.id = w.id
+		CROSS JOIN LATERAL (
+		    SELECT COALESCE(array_agg(t.name ORDER BY t."order", t.id), '{}')::text[] AS names, COALESCE(array_agg(t.id), '{}')::bigint[] AS ids FROM curriculum_topic t
+		    WHERE t.id IN (a.topic_id, x.topic_id)
+		       OR t.id IN (SELECT q.topic_id FROM practice_questions q WHERE q.paper_id = a.practice_paper_id)
+		       OR t.id IN (SELECT k.topic_id FROM learning_activity_topics k WHERE k.activity_id = v.id)) n
 		WHERE $4::date IS NULL OR (w.set_at AT TIME ZONE 'Africa/Kampala')::date BETWEEN $4::date AND $5::date
 		ORDER BY COALESCE(w.marked_at, w.set_at) DESC, w.key`, in.classes, in.teacher, in.key, starts, ends)
 	if err != nil {
@@ -155,7 +156,7 @@ func (h *Handler) assessments(ctx context.Context, in scopeOf, during *Term) ([]
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Assessment, error) {
 		var a Assessment
 		var percents []float64
-		if err := row.Scan(&a.Key, &a.Kind, &a.Title, &a.Subject, &a.Topics, &a.SetAt, &a.MarkedAt, &a.Learners, &percents); err != nil {
+		if err := row.Scan(&a.Key, &a.Kind, &a.Title, &a.Subject, &a.Topics, &a.topicIDs, &a.SetAt, &a.MarkedAt, &a.Learners, &percents); err != nil {
 			return a, err
 		}
 		a.Summary = summarise(percents)

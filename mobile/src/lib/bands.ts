@@ -33,5 +33,5 @@ export const BAND_LOOK: Readonly<Record<Band, BandLook>> = {
   carry_on: { says: 'Carry on', marks: '70–79%', ink: Maple.blue, soft: Maple.blueSoft, bar: Maple.blue },
   practice: { says: 'More practice', marks: '50–69%', ink: Maple.warningText, soft: Maple.warningSoft, bar: Maple.warning },
   reteach: { says: 'Teach it again', marks: 'Below 50%', ink: Maple.errorText, soft: Maple.errorSoft, bar: Maple.errorText },
-  unknown: { says: 'Too few to say', marks: 'Too little marked', ink: Maple.muted, soft: Maple.subtle, bar: Maple.border },
+  unknown: { says: 'Too few to say', marks: 'Too little marked', ink: Maple.secondary, soft: Maple.blueSoft, bar: Maple.border },
 };

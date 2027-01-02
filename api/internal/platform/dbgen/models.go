@@ -942,6 +942,15 @@ type ClassPhoto struct {
 	NotShown  []int64
 }
 
+type ClassQuestionCheck struct {
+	ClassID   int64
+	Work      string
+	Part      string
+	CheckedBy pgtype.Int8
+	CheckedAt pgtype.Timestamptz
+	Fine      bool
+}
+
 type ClassSpaceLearner struct {
 	SpaceID   int64
 	StudentID int64
@@ -3696,6 +3705,8 @@ type LearnerSkillMastery struct {
 	LatestEvidenceAt       pgtype.Timestamptz
 	CalculatedAt           pgtype.Timestamptz
 	ScoreSoFar             pgtype.Numeric
+	MarkedAverage          pgtype.Numeric
+	MarkedPieces           int32
 }
 
 type LearnerSquadMessage struct {

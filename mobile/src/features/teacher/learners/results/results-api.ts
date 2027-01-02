@@ -1,4 +1,4 @@
-/** The Assessments tab's reads and writes: GET teacher/results/, GET teacher/study-options/, POST teacher/study-recommendations/. */
+/** The results tabs' reads and writes: GET teacher/results/, GET teacher/outcomes/, GET teacher/study-options/, POST teacher/study-recommendations/. */
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 
@@ -7,6 +7,7 @@ import type { components } from '@/lib/api/schema';
 import { useFreshInFront } from '@/lib/api/fresh-in-front';
 import { newIdempotencyKey } from '@/lib/api/use-submit';
 
+import type { Topic, TopicDetail } from './outcomes-data';
 import type { Results, StudyOption, StudyOptions, Target, Purpose, WorkResult } from './results-data';
 
 const KEY = ['teacher', 'results'] as const;
@@ -39,6 +40,28 @@ export function useClassResult(key: string, classes: readonly number[]) {
       queryKey: [...KEY, 'one', key, classes.join(',')],
       queryFn: async (): Promise<WorkResult> => take(await api.GET('/api/v1/teacher/results/{key}/', { params: { path: { key }, query: among(classes) } }), NOT_LOADED),
       enabled: key !== '',
+    }),
+  );
+}
+
+/** How the classes stand on each topic; a term keeps the topics its work was on. */
+export function useTopics(classes: readonly number[], term: string, asked: boolean) {
+  return useFreshInFront(
+    useQuery({
+      queryKey: [...KEY, 'topics', classes.join(','), term],
+      queryFn: async (): Promise<readonly Topic[]> => take(await api.GET('/api/v1/teacher/outcomes/', { params: { query: { ...among(classes), ...(term ? { term: Number(term) } : {}) } } }), 'Could not load your classes’ topics.').topics,
+      enabled: asked,
+      placeholderData: keepPreviousData,
+    }),
+  );
+}
+
+export function useTopic(topic: number, classes: readonly number[], asked: boolean) {
+  return useFreshInFront(
+    useQuery({
+      queryKey: [...KEY, 'topic', topic, classes.join(',')],
+      queryFn: async (): Promise<TopicDetail> => take(await api.GET('/api/v1/teacher/outcomes/{topic}/', { params: { path: { topic }, query: among(classes) } }), 'Could not load the topic.'),
+      enabled: asked && topic > 0,
     }),
   );
 }

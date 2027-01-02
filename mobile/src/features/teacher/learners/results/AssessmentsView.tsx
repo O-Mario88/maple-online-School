@@ -5,28 +5,23 @@
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Button, Card, EmptyState, ErrorText, Loading, PageColumns, Tap, useShell } from '@/components/ui';
+import { Button, Card, EmptyState, PageColumns, Tap, useShell } from '@/components/ui';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { viewedProgressHref } from '@/features/learner/progress/ViewedProgressScreen';
-import { Drawer, SelectBox } from '@/features/teacher/marking/marking-parts';
+import { Drawer } from '@/features/teacher/marking/marking-parts';
 import { dayMonthYear } from '@/lib/format/dates';
 import { toast } from '@/lib/toast';
 
-import { BandPill, BoxFace, FilterBox, filterSlot, ScoreBar, Tile } from './parts';
-import { type Choice, doubtWords, type Filters, groupChoices, kindWords, type Learner, learnersBy, markedLine, moreChoices, moreCount, needSupport, NO_FILTERS, percentWords, type Purpose, type Question, questionWords, readyForMore, type Results, subjectChoices, termChoices, type Work, type WorkResult, worksShown } from './results-data';
+import { FilterRow } from './FilterRow';
+import { BandPill, Head, type Reading, ScoreBar, TABLE_ROW, Tile, Waiting } from './parts';
+import { doubtWords, type Filters, kindWords, type Learner, learnersBy, markedLine, moreChoices, needSupport, NO_FILTERS, percentWords, type Purpose, type Question, questionWords, readyForMore, type Results, type Work, type WorkResult, worksShown } from './results-data';
 
 /** The rows a list begins with. */
 const ROWS = 12;
 const RAIL_ROWS = 3;
 const CLASS_LEAST = 5;
-
-export interface Reading<T> {
-  readonly data: T | null;
-  readonly error: string | null;
-  readonly onRetry: () => void;
-}
 
 interface ViewProps {
   readonly list: Reading<Results>;
@@ -39,30 +34,6 @@ interface ViewProps {
   readonly result: Reading<WorkResult>;
   readonly onCheck: (question: string, fine: boolean) => Promise<void>;
   readonly onSet: (purpose: Purpose) => void;
-}
-
-function FilterRow({ results, filters: f, onFilters }: { results: Results; filters: Filters; onFilters: (f: Filters) => void }) {
-  const [more, setMore] = useState(false);
-  const { kinds, topics, bands } = moreChoices(results.assessments);
-  const held = moreCount(f);
-  const pick = (part: Partial<Filters>) => onFilters({ ...f, ...part });
-  const box = (label: string, choices: readonly Choice[], key: 'kind' | 'topic' | 'band') => <SelectBox label={label} showLabel value={f[key]} options={choices} onChange={(v) => pick({ [key]: v })} />;
-  return (
-    <View style={st.filters}>
-      <FilterBox label="Class" choices={groupChoices(results.classes)} chosen={f.group} onPick={(group) => pick({ group })} />
-      <FilterBox label="Subject" choices={subjectChoices(results.classes)} chosen={f.subject} onPick={(subject) => pick({ subject })} />
-      <FilterBox label="Term" choices={termChoices(results.terms)} chosen={f.term} onPick={(term) => pick({ term })} />
-      <Pressable style={filterSlot} onPress={() => setMore(true)} accessibilityRole="button" accessibilityLabel={held ? `More filters, ${held} on` : 'More filters'}>
-        <BoxFace words={held ? `More filters (${held})` : 'More filters'} />
-      </Pressable>
-      <Drawer visible={more} title="More filters" onClose={() => setMore(false)} footer={<Button label="Show the results" block onPress={() => setMore(false)} />}>
-        {box('Kind of work', kinds, 'kind')}
-        {box('Topic', topics, 'topic')}
-        {box('What Maple suggests', bands, 'band')}
-        {held ? <Button label="Clear these filters" variant="secondary" block onPress={() => pick({ kind: '', topic: '', band: '' })} /> : null}
-      </Drawer>
-    </View>
-  );
 }
 
 function WorkRow({ w, wide, first, onOpen }: { w: Work; wide: boolean; first: boolean; onOpen: () => void }) {
@@ -83,18 +54,6 @@ function WorkRow({ w, wide, first, onOpen }: { w: Work; wide: boolean; first: bo
         {wide ? null : <Text style={st.under}>{marked}</Text>}
       </View>
     </Tap>
-  );
-}
-
-function Head({ cells, table = false }: { cells: readonly { words: string; style: object }[]; table?: boolean }) {
-  return (
-    <View style={[st.row, st.head]} role={table ? 'row' : undefined}>
-      {cells.map((c) => (
-        <Text key={c.words} role={table ? 'columnheader' : undefined} style={[st.headText, c.style]}>
-          {c.words}
-        </Text>
-      ))}
-    </View>
   );
 }
 
@@ -336,29 +295,22 @@ function OneWork({ d, onBack, onCheck, onSet }: { d: WorkResult; onBack: () => v
   );
 }
 
-function Waiting({ reading, label, onBack }: { reading: Reading<unknown>; label: string; onBack?: () => void }) {
-  return (
-    <Card>
-      {reading.error ? (
-        <>
-          <ErrorText message={reading.error} />
-          <View style={st.warnButtons}>
-            <Button label="Try again" variant="secondary" onPress={reading.onRetry} />
-            {onBack ? <Button label="All assessments" variant="secondary" onPress={onBack} /> : null}
-          </View>
-        </>
-      ) : (
-        <Loading label={label} />
-      )}
-    </Card>
-  );
-}
-
 export function AssessmentsView({ list, filters, onFilters, open, onOpen, onBack, result, onCheck, onSet }: ViewProps) {
   if (!list.data) return <Waiting reading={list} label="Loading your classes’ results" />;
+  const more = moreChoices(list.data.assessments);
   return (
     <>
-      <FilterRow results={list.data} filters={filters} onFilters={onFilters} />
+      <FilterRow
+        classes={list.data.classes}
+        terms={list.data.terms}
+        filters={filters}
+        onFilters={onFilters}
+        more={[
+          { key: 'kind', label: 'Kind of work', choices: more.kinds },
+          { key: 'topic', label: 'Topic', choices: more.topics },
+          { key: 'band', label: 'What Maple suggests', choices: more.bands },
+        ]}
+      />
       {open === '' ? (
         <View>
           <WorkList results={list.data} filters={filters} onFilters={onFilters} onOpen={onOpen} />
@@ -373,14 +325,11 @@ export function AssessmentsView({ list, filters, onFilters, open, onOpen, onBack
 }
 
 const st = StyleSheet.create({
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Space.md, minHeight: 62, paddingHorizontal: Space.sm, paddingVertical: Space.xs },
+  row: TABLE_ROW,
   block: { gap: Space.xs, paddingVertical: Space.sm },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm },
   grow: { flex: 1, minWidth: 0 },
   last: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Space.sm },
-  head: { minHeight: 40, borderRadius: Radii.control, backgroundColor: Maple.blueSelected },
-  headText: { ...TypeScale.meta, fontWeight: '700', color: Maple.navy },
   ruled: { borderTopWidth: 1, borderTopColor: Maple.border },
   hover: { backgroundColor: Maple.blueSoft },
   doubted: { backgroundColor: `${Maple.warningSoft}80` },

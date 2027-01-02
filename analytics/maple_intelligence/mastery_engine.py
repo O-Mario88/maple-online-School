@@ -88,6 +88,10 @@ class SkillMasteryResult:
     # What the marked work was given, on average, while none of it counts towards a score yet: too little is published,
     # or none of it is at the standard. It is for display alone: no average, gap, history or report is worked out from it.
     score_so_far: float | None = None
+    # What all the marked work was given, on average, and how many pieces that is. A teacher's page judges by it: the score
+    # above is how much of the evidence asked for is at the standard, so work not done yet keeps it low.
+    marked_average: float | None = None
+    marked_pieces: int = 0
     # Marked work fell short of its standard, and no teacher has seen the learner show what it was on since.
     missed_work: bool = False
 
@@ -398,16 +402,19 @@ def calculate_skill_mastery(
         )
         if not missing_platform_content:
             weighted_score = worked_out
+    marked_papers = [
+        topic if topic is not None else overall
+        for p in req_pp_items
+        if p.completed and p.validly_marked
+        for _, overall, topic in [_past_paper_qualifies(p, pol)]
+    ]
+    marked_kinds = (
+        (asg_marked_scores + opt_asg_scores, pol.assignment_weight), (ex_scores, pol.exercise_weight), (marked_papers, pol.past_paper_weight)
+    )
+    marked_average = _average_mark(*marked_kinds)
+    marked_pieces = sum(len(scores) for scores, weight in marked_kinds if weight > 0)
     if not weighted_score:
-        marked_papers = [
-            topic if topic is not None else overall
-            for p in req_pp_items
-            if p.completed and p.validly_marked
-            for _, overall, topic in [_past_paper_qualifies(p, pol)]
-        ]
-        score_so_far = _average_mark(
-            (asg_marked_scores + opt_asg_scores, pol.assignment_weight), (ex_scores, pol.exercise_weight), (marked_papers, pol.past_paper_weight)
-        )
+        score_so_far = marked_average
 
     # --- 7. Qualification Gates & Status (Part G §22–24) ---
     qual_reasons: list[str] = []
@@ -558,6 +565,8 @@ def calculate_skill_mastery(
         outcomes_assessed=len(outcomes),
         outcomes_demonstrated=outcomes_demonstrated,
         score_so_far=score_so_far,
+        marked_average=marked_average,
+        marked_pieces=marked_pieces,
         missed_work=missed_work,
     )
 
