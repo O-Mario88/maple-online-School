@@ -1,20 +1,36 @@
+import { bandOf } from '@/lib/bands';
+import { masteryHeatmap } from '@/mock/teacher-learners';
+
 import {
   buildMatrixCsv,
   filterStudents,
   fromApi,
+  fromMock,
   initialsOf,
   lowestCompetencies,
   scoreTier,
 } from './learners-data';
 
 describe('teacher learners data helpers', () => {
-  it('maps scores to the five heatmap mastery tiers plus none', () => {
+  it('colours a score by the bands every page reads a result by', () => {
     expect(scoreTier(null)).toBe('none');
     expect(scoreTier(92)).toBe('darkGreen');
     expect(scoreTier(74)).toBe('lightGreen');
     expect(scoreTier(65)).toBe('yellow');
-    expect(scoreTier(56)).toBe('orange');
+    expect(scoreTier(56)).toBe('yellow');
     expect(scoreTier(48)).toBe('red');
+  });
+
+  it('labels every sample learner as the server would', () => {
+    const { students, competencies, overallAvg } = fromMock(masteryHeatmap);
+    const mean = (values: readonly (number | null)[]) => Math.round(values.reduce<number>((sum, v) => sum + (v ?? 0), 0) / values.length);
+    for (const st of students) {
+      const low = Math.min(...st.scores.map((v) => v ?? 100));
+      const again = bandOf(st.overall) === 'reteach' || bandOf(low) === 'reteach';
+      expect([st.name, st.overall, st.status]).toEqual([st.name, mean(st.scores), again ? 'at_risk' : bandOf(st.overall) === 'practice' ? 'needs_support' : 'on_track']);
+    }
+    expect(competencies.map((c) => c.avg)).toEqual(competencies.map((_, i) => mean(students.map((st) => st.scores[i]))));
+    expect(overallAvg).toBe(mean(students.map((st) => st.overall)));
   });
 
   it('extracts initials cleanly', () => {

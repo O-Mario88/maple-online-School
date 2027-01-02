@@ -11,6 +11,9 @@ from typing import Any, Sequence
 from .contracts import to_dict
 from .engagement import AttendanceSummary, ReadingSummary, StudySquadSummary, VideoSummary
 
+# The mark from which Maple suggests harder work, the same on every page (the Go API's internal/bands).
+READY_FROM = 80.0
+
 
 # --- PART I: Learning Effort vs Academic Mastery (§31–33) ---
 
@@ -60,7 +63,7 @@ def classify_effort_vs_mastery(
         )
 
     high_effort = active_study_minutes >= 180.0 or videos_completed >= 3 or exercises_completed >= 3
-    strong_mastery = mastery_pct >= 75.0
+    strong_mastery = mastery_pct >= READY_FROM
 
     if videos_completed >= 3 and exercises_completed > exercises_fully_passed:
         patterns.append("Repeated video viewing without full independent exercise mastery — try alternative worked examples or teacher coaching.")

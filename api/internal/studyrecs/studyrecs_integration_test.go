@@ -338,3 +338,25 @@ func TestAPreviewNamesOnlyLearnersTheTeacherTeaches(t *testing.T) {
 		}
 	}
 }
+
+// A teacher who sets study nobody can receive is told why, learner by learner, as they are when some can.
+func TestStudyNobodyCanReceiveSaysWhyForEach(t *testing.T) {
+	s := newWorld(t)
+	if code, out := s.publish(t, s.teacher, "why-1", s.rec([]int64{s.learner}, nil)); code != http.StatusCreated {
+		t.Fatalf("first set: %d %v", code, out)
+	}
+	code, out := s.publish(t, s.teacher, "why-2", s.rec([]int64{s.learner, s.stranger}, nil))
+	excluded, _ := out["excluded"].([]any)
+	if code != http.StatusBadRequest || out["code"] != "no_learners" || len(excluded) != 2 {
+		t.Fatalf("both are explained: %d %v", code, out)
+	}
+	for _, e := range excluded {
+		x := e.(map[string]any)
+		if num(x["learner"]) == s.stranger && x["name"] != "" {
+			t.Errorf("a learner they don't teach is not named: %v", x)
+		}
+		if x["reason"] == "" || x["reason"] == nil {
+			t.Errorf("no reason given: %v", x)
+		}
+	}
+}

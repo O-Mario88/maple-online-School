@@ -6029,7 +6029,9 @@ paths:
                   version: { type: integer }
                   recipients: { type: integer }
                   excluded: { type: array, items: { $ref: "#/components/schemas/StudyRecipient" } }
-        "400": { $ref: "#/components/responses/BadRequest" }
+        "400":
+          description: The request is wrong, or nobody chosen can receive it (code no_learners), with why for each
+          content: { application/json: { schema: { $ref: "#/components/schemas/StudyRefusal" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/teacher/study-recommendations/{rec}/:
@@ -10432,6 +10434,78 @@ paths:
           schema: { type: integer, format: int64 }
       responses:
         "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/study-options/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { in: query, name: classes, required: false, description: "The classes to read, by number and split by commas; every one of the teacher's here when left out.", schema: { type: string } }
+    get:
+      summary: What a teacher can set on a topic for their learners, with Maple's picks marked
+      description: Without a topic it answers the classes' topics and squads only. Setting it is POST teacher/study-recommendations/.
+      parameters:
+        - { in: query, name: topic, required: false, schema: { type: integer, format: int64 } }
+        - { in: query, name: outcome, required: false, schema: { type: integer, format: int64 } }
+        - { in: query, name: purpose, required: false, schema: { type: string, enum: [support, challenge] } }
+      responses:
+        "200":
+          description: The topics, squads and study
+          content: { application/json: { schema: { $ref: "#/components/schemas/StudyOptions" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/results/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { in: query, name: classes, required: false, description: "The classes to read, by number and split by commas; every one of the teacher's here when left out.", schema: { type: string } }
+    get:
+      summary: How the teacher's classes did on each test, assignment, paper, activity, project and exercise
+      description: >-
+        Work somebody in the classes handed in, the newest marked first. A learner who was not marked is left out of
+        every figure, never counted as nought. Fewer than five marked say nothing of the class.
+      parameters:
+        - { in: query, name: term, required: false, description: "Only work set in this term.", schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The classes, their school's terms and the work
+          content: { application/json: { schema: { $ref: "#/components/schemas/ClassResults" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/results/{key}/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { in: path, name: key, required: true, description: "The work by its key, such as work-194, activity-231 or exercise-12.", schema: { type: string } }
+      - { in: query, name: classes, required: false, description: "The classes to read, by number and split by commas; every one of the teacher's here when left out.", schema: { type: string } }
+    get:
+      summary: One piece of work, question by question and learner by learner
+      responses:
+        "200":
+          description: The work's results
+          content: { application/json: { schema: { $ref: "#/components/schemas/ClassResult" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/results/{key}/questions/{part}/check/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { in: path, name: key, required: true, description: "The work by its key, such as work-194, activity-231 or exercise-12.", schema: { type: string } }
+      - { in: path, name: part, required: true, description: "The question, by its key.", schema: { type: string } }
+      - { in: query, name: classes, required: false, description: "The classes to read, by number and split by commas; every one of the teacher's here when left out.", schema: { type: string } }
+    put:
+      summary: Say that a question much of the class missed is fine, or take that back
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [fine], properties: { fine: { type: boolean } } } } }
+      responses:
+        "200":
+          description: The work's results, with the question looked at
+          content: { application/json: { schema: { $ref: "#/components/schemas/ClassResult" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -28904,6 +28978,7 @@ components:
         review_on: { type: string, description: YYYY-MM-DD }
         fallback: { type: string }
         parent_prompt: { type: string }
+        tell_parents: { type: boolean, description: Whether the learners' parents are told it was set; they are when this is left out }
         teacher_note: { type: string, description: The learner reads it }
     StudyRecipient:
       type: object
@@ -28915,6 +28990,13 @@ components:
         reason: { type: string, description: Why they can't receive it }
         before: { type: string, description: The level their latest marked work gave on the outcome }
         answers: { type: string, description: The title of that work }
+    StudyRefusal:
+      type: object
+      required: [detail]
+      properties:
+        detail: { type: string }
+        code: { type: string }
+        excluded: { type: array, items: { $ref: "#/components/schemas/StudyRecipient" }, description: Sent with no_learners }
     StudyRecommendationPreview:
       type: object
       required: [resource_title, check_title, eligible, excluded]
@@ -39891,6 +39973,135 @@ components:
         student_ids: { type: array, items: { type: integer, format: int64 } }
         student_names: { type: array, items: { type: string } }
         updated_at: { type: string, format: date-time }
+    StudyOption:
+      type: object
+      required: [kind, ref, content_item, title, what, minutes, questions, on_outcome, set_for, suggested]
+      properties:
+        kind: { type: string, enum: [exercise, video, recording, library_item, activity] }
+        ref: { type: string }
+        content_item: { type: string }
+        title: { type: string }
+        what: { type: string, description: "Its kind in words, such as Video lesson" }
+        minutes: { type: integer }
+        questions: { type: integer }
+        on_outcome: { type: boolean, description: "On the very outcome, rather than its topic" }
+        set_for: { type: integer, description: How many of the classes' learners have it in their plan already }
+        suggested: { type: boolean }
+    StudyOptions:
+      type: object
+      required: [topics, options, squads]
+      properties:
+        topics: { type: array, items: { type: object, required: [id, name], properties: { id: { type: integer, format: int64 }, name: { type: string } } } }
+        options: { type: array, items: { $ref: "#/components/schemas/StudyOption" } }
+        squads: { type: array, items: { type: object, required: [id, name, learners], properties: { id: { type: integer, format: int64 }, name: { type: string }, learners: { type: integer } } } }
+    ResultBand:
+      type: string
+      description: What a result asks for next. Maple's own marks, never NCDC's or UNEB's. Unknown is too little to say, never nought.
+      enum: [ready, carry_on, practice, reteach, unknown]
+    ClassResultSummary:
+      type: object
+      required: [marked, average, highest, lowest, band, support, ready, outcomes, reteach]
+      properties:
+        marked: { type: integer }
+        average: { type: [integer, "null"] }
+        highest: { type: [integer, "null"] }
+        lowest: { type: [integer, "null"] }
+        band: { $ref: "#/components/schemas/ResultBand" }
+        support: { type: integer, description: Learners below half }
+        ready: { type: integer, description: Learners ready for harder work }
+        outcomes: { type: integer }
+        reteach: { type: integer, description: How many of the outcomes to teach again }
+    ClassAssessment:
+      type: object
+      required: [key, kind, title, subject, topics, set_at, marked_at, learners, summary]
+      properties:
+        key: { type: string }
+        kind: { type: string, enum: [assignment, test, past_paper, activity, practical, project, exercise] }
+        title: { type: string }
+        subject: { type: string }
+        topics: { type: array, items: { type: string } }
+        set_at: { type: string, format: date-time }
+        marked_at: { type: [string, "null"], format: date-time }
+        learners: { type: integer, description: How many were given it }
+        summary: { $ref: "#/components/schemas/ClassResultSummary" }
+    ClassResults:
+      type: object
+      required: [classes, terms, assessments]
+      properties:
+        classes:
+          type: array
+          items:
+            type: object
+            required: [id, title, level, subject, learners]
+            properties:
+              id: { type: integer, format: int64 }
+              title: { type: string }
+              level: { type: string }
+              subject: { type: string }
+              learners: { type: integer }
+        terms:
+          type: array
+          items:
+            type: object
+            required: [id, name, year, starts, ends, active]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              year: { type: string }
+              starts: { type: string, format: date }
+              ends: { type: string, format: date }
+              active: { type: boolean }
+        assessments: { type: array, items: { $ref: "#/components/schemas/ClassAssessment" } }
+    ClassQuestionResult:
+      type: object
+      required: [key, number, name, detail, topic, outcome, topic_id, outcome_id, tried, percent, band, doubt, checked]
+      properties:
+        key: { type: string }
+        number: { type: integer }
+        name: { type: string, description: The question's words or the criterion's name }
+        detail: { type: string, description: "Its answer or marking guide, or what the criterion asks for" }
+        topic: { type: string }
+        outcome: { type: string }
+        topic_id: { type: [integer, "null"], format: int64, description: Where study for it is looked for }
+        outcome_id: { type: [integer, "null"], format: int64 }
+        tried: { type: integer }
+        percent: { type: [integer, "null"] }
+        band: { $ref: "#/components/schemas/ResultBand" }
+        doubt:
+          description: Set while the question itself may be the trouble and no teacher has said it is fine
+          oneOf:
+            - type: object
+              required: [best, best_missed]
+              properties:
+                best: { type: integer, description: How many learners did best overall }
+                best_missed: { type: integer, description: How many of them missed it too }
+            - { type: "null" }
+        checked: { type: boolean }
+    ClassLearnerResult:
+      type: object
+      required: [id, name, percent, band, parts]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        percent: { type: [integer, "null"] }
+        band: { $ref: "#/components/schemas/ResultBand" }
+        parts: { type: object, description: The percentage on each question that was marked, additionalProperties: { type: integer } }
+    ClassResult:
+      type: object
+      required: [key, kind, title, subject, topics, set_at, marked_at, learners, summary, rubric, questions, results]
+      properties:
+        key: { type: string }
+        kind: { type: string, enum: [assignment, test, past_paper, activity, practical, project, exercise] }
+        title: { type: string }
+        subject: { type: string }
+        topics: { type: array, items: { type: string } }
+        set_at: { type: string, format: date-time }
+        marked_at: { type: [string, "null"], format: date-time }
+        learners: { type: integer, description: How many were given it }
+        summary: { $ref: "#/components/schemas/ClassResultSummary" }
+        rubric: { type: boolean, description: Whether the lines are a rubric's criteria rather than questions }
+        questions: { type: array, items: { $ref: "#/components/schemas/ClassQuestionResult" } }
+        results: { type: array, items: { $ref: "#/components/schemas/ClassLearnerResult" } }
     TeacherLearnersPage:
       type: object
       required: [cohorts, active_cohort, kpis, overall_avg, competencies, students, interventions, groups, classes, term]

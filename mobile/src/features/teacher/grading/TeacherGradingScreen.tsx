@@ -33,6 +33,7 @@ import { ActivityMarking } from '@/features/teacher/activities/ActivityMarking';
 import { useWaitingActivityWork } from '@/features/teacher/activities/activities-api';
 import { ProjectMarking } from '@/features/teacher/activities/ProjectMarking';
 import { useWaitingTeams } from '@/features/teacher/activities/projects-api';
+import { CARRY_ON_FROM } from '@/lib/bands';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { toast } from '@/lib/toast';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
@@ -980,7 +981,7 @@ export function TeacherSpeedGraderBoard({
                                     styles.barFill,
                                     {
                                       width: `${pct}%`,
-                                      backgroundColor: pct >= 70 ? Maple.successText : Maple.warning,
+                                      backgroundColor: pct >= CARRY_ON_FROM ? Maple.successText : Maple.warning,
                                     },
                                   ]}
                                 />

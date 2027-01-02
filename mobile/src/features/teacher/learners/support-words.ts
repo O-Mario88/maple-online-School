@@ -1,8 +1,10 @@
 /** What the heatmap's support actions say and who they are for: pure, so every line shown is tested. */
+import { CARRY_ON_FROM } from '@/lib/bands';
+
 import type { CompetencyItem, MasteryStudent, MasteryViewModel } from './learners-data';
 
 /** A percentage below this is a weakness in the topic. */
-const WEAK_BELOW = 70;
+const WEAK_BELOW = CARRY_ON_FROM;
 
 export interface Pack {
   readonly topicId: number;
@@ -82,10 +84,10 @@ export function namesOf(students: readonly { name: string }[]): string {
   return students.length > 4 ? `${students.slice(0, 3).map((s) => first(s.name)).join(', ')} and ${students.length - 3} more` : students.map((s) => s.name).join(', ');
 }
 
-/** How a topic stands in the class: who is below 60%, or, before enough is marked to say, who has shown a gap. */
+/** How a topic stands in the class: who is below 70%, or, before enough is marked to say, who has shown a gap. */
 export function topicStanding(vm: MasteryViewModel, topic: CompetencyItem, below: number): string {
-  if (below > 0) return `${count(below, 'learner', 'learners')} below 60%`;
+  if (below > 0) return `${count(below, 'learner', 'learners')} below 70%`;
   const gaps = commonGaps(vm).find((g) => g.topic.id === topic.id)?.learners ?? 0;
   if (gaps > 0) return `${count(gaps, 'learner has', 'learners have')} shown a gap`;
-  return topic.avg === null ? 'Too little marked to say' : 'No learners below 60%';
+  return topic.avg === null ? 'Too little marked to say' : 'No learners below 70%';
 }

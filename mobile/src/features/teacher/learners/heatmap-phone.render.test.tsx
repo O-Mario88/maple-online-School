@@ -21,7 +21,7 @@ jest.mock('@/components/shell/bring-into-view', () => {
     },
   };
 });
-jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useIsFocused: () => true, usePathname: () => '/teach/learners' }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useLocalSearchParams: () => ({}), useIsFocused: () => true, usePathname: () => '/teach/learners' }));
 beforeEach(() => void mockFollow.mockClear());
 
 const LONG = 'Rectangular Cartesian Coordinates in 2 Dimensions';

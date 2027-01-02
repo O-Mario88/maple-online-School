@@ -90,6 +90,18 @@ func recID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	return id, true
 }
 
+const (
+	nobodyCode  = "no_learners"
+	nobodyWords = "None of the chosen learners can receive it."
+)
+
+// nobody answers study that no chosen learner can receive, and why each of them can't.
+type nobody struct {
+	Detail   string      `json:"detail"`
+	Code     string      `json:"code"`
+	Excluded []recipient `json:"excluded"`
+}
+
 // fail writes the answer for a store error.
 func fail(w http.ResponseWriter, err error) {
 	var bad inputError
@@ -101,7 +113,7 @@ func fail(w http.ResponseWriter, err error) {
 	case errors.Is(err, errStale):
 		httpx.WriteError(w, http.StatusConflict, "stale", "It was changed since you opened it. Reload and try again.")
 	case errors.Is(err, errNobody):
-		httpx.WriteError(w, http.StatusBadRequest, "no_learners", "None of the chosen learners can receive it.")
+		httpx.WriteError(w, http.StatusBadRequest, nobodyCode, nobodyWords)
 	default:
 		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
 	}
@@ -144,6 +156,10 @@ func (h *Handler) publish(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out, err := h.store.Publish(r.Context(), u.ID, u.FullName, key, in)
+	if errors.Is(err, errNobody) {
+		httpx.WriteJSON(w, http.StatusBadRequest, nobody{Detail: nobodyWords, Code: nobodyCode, Excluded: nonNil(out.Excluded)})
+		return
+	}
 	if err != nil {
 		fail(w, err)
 		return

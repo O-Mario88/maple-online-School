@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/bands"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/messages"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
@@ -117,12 +118,12 @@ LEFT JOIN LATERAL (
       AND NOT EXISTS (SELECT 1 FROM study_recommendation_recipients rr JOIN study_recommendations r ON r.id = rr.recommendation_id
                       WHERE rr.learner_id = w.learner AND r.resource_ref = 'exercise:' || e.id AND r.status = 'active' AND rr.state <> 'removed')
     ORDER BY array_position(ARRAY['foundation', 'standard', 'advanced'], e.difficulty), e.id LIMIT 1) x ON true
-WHERE $4::bigint <> 0 OR w.named OR w.missed OR w.percent < 70
+WHERE $4::bigint <> 0 OR w.named OR w.missed OR w.percent < $7
 ORDER BY w.learner, (v.id IS NULL AND x.id IS NULL), w.percent NULLS LAST, w.place, w.topic`
 
 // Offers is what a pack would give each of the learners. A learner with no gap, or outside the class, isn't in it.
 func Offers(ctx context.Context, db dbgen.DBTX, p Pack, learners []int64) (map[int64]Offer, error) {
-	rows, err := db.Query(ctx, gapsFirst, p.Class, p.Teacher.ID, learners, p.Topic, p.Video, p.Questions)
+	rows, err := db.Query(ctx, gapsFirst, p.Class, p.Teacher.ID, learners, p.Topic, p.Video, p.Questions, bands.CarryOnFrom)
 	if err != nil {
 		return nil, fmt.Errorf("what there is for the learners' gaps: %w", err)
 	}

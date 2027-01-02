@@ -5,6 +5,7 @@
  */
 import type { BadgeTone } from '@/components/ui';
 import type { components } from '@/lib/api/schema';
+import { PRACTICE_FROM, READY_FROM } from '@/lib/bands';
 
 export type ExerciseSummary = components['schemas']['ExerciseSummary'];
 export type ExercisePractice = components['schemas']['ExercisePractice'];
@@ -146,7 +147,7 @@ export function exerciseLine(e: ExerciseSummary): string {
 /** The learner's best score as a badge, coloured by what it says about the outcome; none before they try. */
 export function exerciseBadge(e: ExerciseSummary): { label: string; tone: BadgeTone } | null {
   if (e.attempts === 0 || e.best === null) return null;
-  const tone: BadgeTone = e.best >= 80 ? 'good' : e.best >= 50 ? 'info' : 'warning';
+  const tone: BadgeTone = e.best >= READY_FROM ? 'good' : e.best >= PRACTICE_FROM ? 'info' : 'warning';
   return { label: `Best ${e.best}%`, tone };
 }
 

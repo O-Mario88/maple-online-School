@@ -37,6 +37,16 @@ func TestAParentIsToldWhatWasSetAndHowToHelp(t *testing.T) {
 	}
 }
 
+func TestAParentIsNotToldWhenTheTeacherSaysNotTo(t *testing.T) {
+	s := newWorld(t)
+	if code, _ := s.publish(t, s.teacher, "untold", s.rec([]int64{s.learner}, map[string]any{"tell_parents": false})); code != http.StatusCreated {
+		t.Fatalf("setting it: %d", code)
+	}
+	if n := s.w.Notes(s.parent, "assignment"); n != 0 {
+		t.Errorf("the parent is told %d times", n)
+	}
+}
+
 func TestTheTeacherHearsOnceThatAFamilyHelped(t *testing.T) {
 	s := newWorld(t)
 	_, pub := s.publish(t, s.teacher, "helped", s.rec([]int64{s.learner}, nil))

@@ -90,6 +90,8 @@ type Input struct {
 	ReviewOn      string   `json:"review_on"`
 	Fallback      string   `json:"fallback"`
 	ParentPrompt  string   `json:"parent_prompt"`
+	// TellParents is whether the learners' parents are told it was set. They are unless the teacher says not to.
+	TellParents *bool `json:"tell_parents"`
 	// TeacherNote is the teacher's words to the learner, who reads them in their plan.
 	TeacherNote string `json:"teacher_note"`
 }
@@ -433,7 +435,7 @@ func deliver(ctx context.Context, tx pgx.Tx, teacher int64, teacherName string, 
 			return err
 		}
 	}
-	if how.family {
+	if how.family && (in.TellParents == nil || *in.TellParents) {
 		return tellFamilies(ctx, q, teacherName, title, in, to)
 	}
 	return nil

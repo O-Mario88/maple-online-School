@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/bands"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 )
 
@@ -22,8 +23,8 @@ import (
 const (
 	// strongSubjectPct and supportSubjectPct are the average topic mastery at which the weekly report names a subject
 	// as going well or as needing practice.
-	strongSubjectPct  = 75.0
-	supportSubjectPct = 50.0
+	strongSubjectPct  = bands.ReadyFrom
+	supportSubjectPct = bands.PracticeFrom
 	parentPrivacy     = "This summary reflects Maple activity only and excludes private reading notes, peer conversations, and restricted assessment answers."
 )
 

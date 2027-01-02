@@ -8,6 +8,8 @@ package ops
 import (
 	"math"
 	"sort"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/bands"
 )
 
 const (
@@ -20,7 +22,7 @@ const (
 	// median) counts in full.
 	trendSpan = 20.0
 	// A mark below this is a failed topic test; this many in a row counts in full.
-	passMark  = 50.0
+	passMark  = bands.PracticeFrom
 	streakCap = 3
 	// A late arrival or a late submission counts half.
 	lateWeight = 0.5

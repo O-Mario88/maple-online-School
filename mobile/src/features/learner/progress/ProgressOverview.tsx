@@ -22,6 +22,7 @@ import {
   topicHref,
   workHref,
 } from '@/lib/curriculum/progress';
+import { CARRY_ON_FROM } from '@/lib/bands';
 import { dayMonthYear, dueLabel } from '@/lib/format/dates';
 import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/queries';
 import { studentWork } from '@/lib/learning/work';
@@ -299,7 +300,7 @@ function MarksAndReports() {
               icon="book"
               title={s.subject}
               detail={s.grade ? `Grade ${s.grade}` : 'Current term'}
-              badge={<Badge label={`${Math.round(s.score)}%`} tone={s.score >= 70 ? 'good' : 'info'} />}
+              badge={<Badge label={`${Math.round(s.score)}%`} tone={s.score >= CARRY_ON_FROM ? 'good' : 'info'} />}
             />
           ))}
         </Card>

@@ -16313,7 +16313,15 @@ export interface paths {
                         };
                     };
                 };
-                400: components["responses"]["BadRequest"];
+                /** @description The request is wrong, or nobody chosen can receive it (code no_learners), with why for each */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StudyRefusal"];
+                    };
+                };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
             };
@@ -28197,6 +28205,247 @@ export interface paths {
                 404: components["responses"]["NotFound"];
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/study-options/": {
+        parameters: {
+            query?: {
+                /** @description The classes to read, by number and split by commas; every one of the teacher's here when left out. */
+                classes?: string;
+            };
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a teacher can set on a topic for their learners, with Maple's picks marked
+         * @description Without a topic it answers the classes' topics and squads only. Setting it is POST teacher/study-recommendations/.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The classes to read, by number and split by commas; every one of the teacher's here when left out. */
+                    classes?: string;
+                    topic?: number;
+                    outcome?: number;
+                    purpose?: "support" | "challenge";
+                };
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The topics, squads and study */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StudyOptions"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/results/": {
+        parameters: {
+            query?: {
+                /** @description The classes to read, by number and split by commas; every one of the teacher's here when left out. */
+                classes?: string;
+            };
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the teacher's classes did on each test, assignment, paper, activity, project and exercise
+         * @description Work somebody in the classes handed in, the newest marked first. A learner who was not marked is left out of every figure, never counted as nought. Fewer than five marked say nothing of the class.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The classes to read, by number and split by commas; every one of the teacher's here when left out. */
+                    classes?: string;
+                    /** @description Only work set in this term. */
+                    term?: number;
+                };
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The classes, their school's terms and the work */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassResults"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/results/{key}/": {
+        parameters: {
+            query?: {
+                /** @description The classes to read, by number and split by commas; every one of the teacher's here when left out. */
+                classes?: string;
+            };
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path: {
+                /** @description The work by its key, such as work-194, activity-231 or exercise-12. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        /** One piece of work, question by question and learner by learner */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The classes to read, by number and split by commas; every one of the teacher's here when left out. */
+                    classes?: string;
+                };
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    /** @description The work by its key, such as work-194, activity-231 or exercise-12. */
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The work's results */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/results/{key}/questions/{part}/check/": {
+        parameters: {
+            query?: {
+                /** @description The classes to read, by number and split by commas; every one of the teacher's here when left out. */
+                classes?: string;
+            };
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path: {
+                /** @description The work by its key, such as work-194, activity-231 or exercise-12. */
+                key: string;
+                /** @description The question, by its key. */
+                part: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Say that a question much of the class missed is fine, or take that back */
+        put: {
+            parameters: {
+                query?: {
+                    /** @description The classes to read, by number and split by commas; every one of the teacher's here when left out. */
+                    classes?: string;
+                };
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    /** @description The work by its key, such as work-194, activity-231 or exercise-12. */
+                    key: string;
+                    /** @description The question, by its key. */
+                    part: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        fine: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The work's results, with the question looked at */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -74387,6 +74636,8 @@ export interface components {
             review_on?: string;
             fallback?: string;
             parent_prompt?: string;
+            /** @description Whether the learners' parents are told it was set; they are when this is left out */
+            tell_parents?: boolean;
             /** @description The learner reads it */
             teacher_note?: string;
         };
@@ -74402,6 +74653,12 @@ export interface components {
             before?: string;
             /** @description The title of that work */
             answers?: string;
+        };
+        StudyRefusal: {
+            detail: string;
+            code?: string;
+            /** @description Sent with no_learners */
+            excluded?: components["schemas"]["StudyRecipient"][];
         };
         StudyRecommendationPreview: {
             resource_title: string;
@@ -85919,6 +86176,150 @@ export interface components {
             student_names: string[];
             /** Format: date-time */
             updated_at: string;
+        };
+        StudyOption: {
+            /** @enum {string} */
+            kind: "exercise" | "video" | "recording" | "library_item" | "activity";
+            ref: string;
+            content_item: string;
+            title: string;
+            /** @description Its kind in words, such as Video lesson */
+            what: string;
+            minutes: number;
+            questions: number;
+            /** @description On the very outcome, rather than its topic */
+            on_outcome: boolean;
+            /** @description How many of the classes' learners have it in their plan already */
+            set_for: number;
+            suggested: boolean;
+        };
+        StudyOptions: {
+            topics: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            }[];
+            options: components["schemas"]["StudyOption"][];
+            squads: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                learners: number;
+            }[];
+        };
+        /**
+         * @description What a result asks for next. Maple's own marks, never NCDC's or UNEB's. Unknown is too little to say, never nought.
+         * @enum {string}
+         */
+        ResultBand: "ready" | "carry_on" | "practice" | "reteach" | "unknown";
+        ClassResultSummary: {
+            marked: number;
+            average: number | null;
+            highest: number | null;
+            lowest: number | null;
+            band: components["schemas"]["ResultBand"];
+            /** @description Learners below half */
+            support: number;
+            /** @description Learners ready for harder work */
+            ready: number;
+            outcomes: number;
+            /** @description How many of the outcomes to teach again */
+            reteach: number;
+        };
+        ClassAssessment: {
+            key: string;
+            /** @enum {string} */
+            kind: "assignment" | "test" | "past_paper" | "activity" | "practical" | "project" | "exercise";
+            title: string;
+            subject: string;
+            topics: string[];
+            /** Format: date-time */
+            set_at: string;
+            /** Format: date-time */
+            marked_at: string | null;
+            /** @description How many were given it */
+            learners: number;
+            summary: components["schemas"]["ClassResultSummary"];
+        };
+        ClassResults: {
+            classes: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                level: string;
+                subject: string;
+                learners: number;
+            }[];
+            terms: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                year: string;
+                /** Format: date */
+                starts: string;
+                /** Format: date */
+                ends: string;
+                active: boolean;
+            }[];
+            assessments: components["schemas"]["ClassAssessment"][];
+        };
+        ClassQuestionResult: {
+            key: string;
+            number: number;
+            /** @description The question's words or the criterion's name */
+            name: string;
+            /** @description Its answer or marking guide, or what the criterion asks for */
+            detail: string;
+            topic: string;
+            outcome: string;
+            /**
+             * Format: int64
+             * @description Where study for it is looked for
+             */
+            topic_id: number | null;
+            /** Format: int64 */
+            outcome_id: number | null;
+            tried: number;
+            percent: number | null;
+            band: components["schemas"]["ResultBand"];
+            /** @description Set while the question itself may be the trouble and no teacher has said it is fine */
+            doubt: {
+                /** @description How many learners did best overall */
+                best: number;
+                /** @description How many of them missed it too */
+                best_missed: number;
+            } | null;
+            checked: boolean;
+        };
+        ClassLearnerResult: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            percent: number | null;
+            band: components["schemas"]["ResultBand"];
+            /** @description The percentage on each question that was marked */
+            parts: {
+                [key: string]: number;
+            };
+        };
+        ClassResult: {
+            key: string;
+            /** @enum {string} */
+            kind: "assignment" | "test" | "past_paper" | "activity" | "practical" | "project" | "exercise";
+            title: string;
+            subject: string;
+            topics: string[];
+            /** Format: date-time */
+            set_at: string;
+            /** Format: date-time */
+            marked_at: string | null;
+            /** @description How many were given it */
+            learners: number;
+            summary: components["schemas"]["ClassResultSummary"];
+            /** @description Whether the lines are a rubric's criteria rather than questions */
+            rubric: boolean;
+            questions: components["schemas"]["ClassQuestionResult"][];
+            results: components["schemas"]["ClassLearnerResult"][];
         };
         TeacherLearnersPage: {
             cohorts: components["schemas"]["TeacherCohortSummary"][];

@@ -62,6 +62,12 @@ func criteriaOf(scores map[string]float64, notes map[string]string, maxScore flo
 	return name, out
 }
 
+// CriteriaOf is the criteria the scores were given under, each with what it was marked out of.
+func CriteriaOf(scores map[string]float64, maxScore float64, own []workrubric.Line) []Criterion {
+	_, out := criteriaOf(scores, nil, maxScore, own)
+	return out
+}
+
 // questionsOf is a past paper's result line by line.
 func questionsOf(lines []setpapers.Line, scores map[string]float64) []Criterion {
 	out := make([]Criterion, len(lines))

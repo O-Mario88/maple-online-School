@@ -4,11 +4,12 @@
  */
 import { API_URL } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
+import { bandOf, type Band } from '@/lib/bands';
 import type { MasteryHeatmap } from '@/mock/teacher-learners';
 
 import type { Pack } from './support-words';
 
-export type HeatTier = 'darkGreen' | 'lightGreen' | 'yellow' | 'orange' | 'red' | 'none';
+export type HeatTier = 'darkGreen' | 'lightGreen' | 'yellow' | 'red' | 'none';
 export type LearnerStatus = 'on_track' | 'needs_support' | 'at_risk' | 'no_data';
 export type StatusFilter = 'all' | LearnerStatus;
 export type CohortColorKey = 'blue' | 'green' | 'amber' | 'red';
@@ -107,14 +108,10 @@ export interface MasteryViewModel {
   readonly term: string;
 }
 
-export function scoreTier(score: number | null): HeatTier {
-  if (score === null) return 'none';
-  if (score >= 85) return 'darkGreen';
-  if (score >= 70) return 'lightGreen';
-  if (score >= 60) return 'yellow';
-  if (score >= 55) return 'orange';
-  return 'red';
-}
+const TIER_OF: Readonly<Record<Band, HeatTier>> = { ready: 'darkGreen', carry_on: 'lightGreen', practice: 'yellow', reteach: 'red', unknown: 'none' };
+
+/** The heatmap's colour for a score, by the bands every page reads a result by. */
+export const scoreTier = (score: number | null): HeatTier => TIER_OF[bandOf(score)];
 
 export function statusLabel(status: LearnerStatus): string {
   switch (status) {
