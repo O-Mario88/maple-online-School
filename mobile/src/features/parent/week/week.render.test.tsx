@@ -84,6 +84,16 @@ describe('a parent’s week', () => {
     expect(screen.queryByText('Show all 10')).toBeNull();
   });
 
+  it('never breaks a mark in two beside a long title', async () => {
+    const marked = [{ title: 'UCE Mathematics 2026, Practice paper 1', score: 19, max_score: 30 }];
+    await render(
+      <ShellContext.Provider value={{ inShell: true, wide: false }}>
+        <WeekPage view={weekView({ ...WEEK, marked }, NOW)} onOpenWeek={jest.fn()} />
+      </ShellContext.Provider>,
+    );
+    expect(screen.getByText('19/30')).toHaveStyle({ flexShrink: 0 });
+  });
+
   it('offers no more when all the marked work is shown, and says so when there is none', async () => {
     const page = (marked: ApiWeek['marked']) => (
       <ShellContext.Provider value={{ inShell: true, wide: false }}>

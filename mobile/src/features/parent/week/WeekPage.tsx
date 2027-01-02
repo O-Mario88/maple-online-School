@@ -8,13 +8,14 @@ import { countOf } from '@/lib/plural';
 
 import type { WeekLine, WeekView } from './week-data';
 
-function Lines({ rows }: { rows: readonly WeekLine[] }) {
+/** `whole`: the values are short, such as marks, and never break across lines. */
+function Lines({ rows, whole = false }: { rows: readonly WeekLine[]; whole?: boolean }) {
   return (
     <View>
       {rows.map((r, i) => (
         <View key={`${r.label}-${i}`} style={[styles.line, i > 0 && styles.ruled]}>
           <Text style={styles.label}>{r.label}</Text>
-          <Text style={styles.value}>{r.value}</Text>
+          <Text style={[styles.value, whole && styles.whole]}>{r.value}</Text>
         </View>
       ))}
     </View>
@@ -34,7 +35,7 @@ function Marked({ rows }: { rows: readonly WeekLine[] }) {
         <Text role="heading" aria-level={3} style={styles.markedTitle}>Marked this week</Text>
         <Text style={styles.count}>{countOf(rows.length, 'piece of work', 'pieces of work')}</Text>
       </View>
-      <Lines rows={more ? rows.slice(0, SHOWN_FIRST) : rows} />
+      <Lines whole rows={more ? rows.slice(0, SHOWN_FIRST) : rows} />
       {more ? (
         <Pressable accessibilityRole="button" style={({ hovered }) => [styles.ruled, styles.showAll, hovered && styles.hover]} onPress={() => setAll(true)}>
           <Text style={styles.open}>{`Show all ${rows.length}`}</Text>
@@ -99,6 +100,7 @@ const styles = StyleSheet.create({
   ruled: { borderTopWidth: 1, borderColor: Maple.border },
   hover: { backgroundColor: Maple.blueSoft },
   label: { flexShrink: 1, fontSize: 15, lineHeight: 21, color: Maple.body },
+  whole: { flexShrink: 0 },
   value: { flexShrink: 1, fontSize: 15, lineHeight: 21, fontWeight: '700', color: Maple.navy, textAlign: 'right' },
   open: { fontSize: 15, fontWeight: '700', color: Maple.blue },
   marked: { paddingTop: 12 },
