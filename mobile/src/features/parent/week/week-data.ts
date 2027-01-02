@@ -13,6 +13,8 @@ export interface WeekView {
   readonly title: string;
   readonly subtitle: string;
   readonly learning: readonly WeekLine[];
+  /** Each piece of work marked this week and its mark, newest first. */
+  readonly marked: readonly WeekLine[];
   /** Null for an earlier week, which has nothing ahead of it. */
   readonly comingUp: readonly WeekLine[] | null;
   /** The other weeks the page opens, newest first. */
@@ -50,9 +52,9 @@ export function weekView(api: ApiWeek, now: Date = new Date()): WeekView {
     learning: [
       { label: 'Lessons attended', value: tally(api.lessons, 'No live classes') },
       { label: 'Work handed in', value: tally(api.work, 'Nothing was due') },
-      { label: 'Marked this week', value: api.marked.map((m) => `${m.score}/${m.max_score} in ${m.title}`).join('\n') || 'Nothing marked' },
       { label: 'New skills', value: api.new_skills.join(', ') || 'None yet' },
     ],
+    marked: api.marked.map((m) => ({ label: m.title, value: `${m.score}/${m.max_score}` })),
     comingUp: api.current
       ? api.coming_up.map((c) => ({
           label: c.kind === 'meeting' && c.asked ? `${c.title} (not answered yet)` : c.title,

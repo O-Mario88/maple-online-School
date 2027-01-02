@@ -168,9 +168,9 @@ export const parent = {
     learning: [
       { label: 'Lessons attended', value: '4 of 5' },
       { label: 'Work handed in', value: '3 of 4' },
-      { label: 'Marked this week', value: '18/20 in Algebra Test' },
       { label: 'New skills', value: 'Fractions' },
     ],
+    marked: [{ label: 'Algebra Test', value: '18/20' }],
     comingUp: [
       { label: 'Algebra Worksheet', value: 'Due Fri' },
       { label: 'Parent–Teacher Meeting', value: 'Tue, 3:00 PM' },

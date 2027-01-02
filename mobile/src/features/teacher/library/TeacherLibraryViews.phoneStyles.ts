@@ -13,7 +13,7 @@ export const phoneS = phoneSheet(s, {
   rightCol: fill(s.rightCol),
   headerRow: restyle(stacked(s.headerRow), ['justifyContent'], { alignItems: 'flex-start' }),
   headerBtns: wrapped(s.headerBtns),
-  // Categories, sub-folders and files two to a row.
+  // Categories, sub-folders and files two to a row (files in PhoneFileCard).
   categoriesRow: wrapped(s.categoriesRow),
   categoryTile: half(s.categoryTile),
   explorerSplit: stacked(s.explorerSplit),
@@ -24,7 +24,6 @@ export const phoneS = phoneSheet(s, {
   searchBox: restyle(s.searchBox, ['flex'], { flexGrow: 1, flexBasis: '100%' }),
   fourColRow: wrapped(s.fourColRow),
   subFolderCard: half(s.subFolderCard),
-  fileCard: half(s.fileCard),
   collectionsHeader: restyle(stacked(s.collectionsHeader), ['justifyContent'], { alignItems: 'flex-start' }),
   collectionsRow: stacked(s.collectionsRow),
   collectionCard: fill(s.collectionCard),

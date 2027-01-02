@@ -85707,6 +85707,7 @@ export interface components {
             /** Format: date-time */
             at: string;
             duration_seconds: number | null;
+            /** @description The file's thumbnail; a picture file without one has a signed link to itself */
             thumb_url: string | null;
             favorite: boolean;
         };

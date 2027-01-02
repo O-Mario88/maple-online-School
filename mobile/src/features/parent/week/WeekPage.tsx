@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card, Screen, useShell } from '@/components/ui';
 import { Maple } from '@/constants/maple';
+import { countOf } from '@/lib/plural';
 
 import type { WeekLine, WeekView } from './week-data';
 
@@ -15,6 +17,29 @@ function Lines({ rows }: { rows: readonly WeekLine[] }) {
           <Text style={styles.value}>{r.value}</Text>
         </View>
       ))}
+    </View>
+  );
+}
+
+const SHOWN_FIRST = 5;
+
+/** The week's marked work, one piece to a row: the newest few, then all of it. */
+function Marked({ rows }: { rows: readonly WeekLine[] }) {
+  const [all, setAll] = useState(false);
+  if (rows.length === 0) return <View style={styles.ruled}><Lines rows={[{ label: 'Marked this week', value: 'Nothing marked' }]} /></View>;
+  const more = !all && rows.length > SHOWN_FIRST;
+  return (
+    <View style={[styles.ruled, styles.marked]}>
+      <View style={styles.markedHead}>
+        <Text role="heading" aria-level={3} style={styles.markedTitle}>Marked this week</Text>
+        <Text style={styles.count}>{countOf(rows.length, 'piece of work', 'pieces of work')}</Text>
+      </View>
+      <Lines rows={more ? rows.slice(0, SHOWN_FIRST) : rows} />
+      {more ? (
+        <Pressable accessibilityRole="button" style={({ hovered }) => [styles.ruled, styles.showAll, hovered && styles.hover]} onPress={() => setAll(true)}>
+          <Text style={styles.open}>{`Show all ${rows.length}`}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -33,7 +58,11 @@ export function WeekPage({ view, onOpenWeek }: { view: WeekView; onOpenWeek: (fr
       <View style={wide ? styles.columns : styles.stack}>
         <View style={wide ? styles.column : null}>
           <Card title="Learning">
-            <Lines rows={view.learning} />
+            <View>
+              <Lines rows={view.learning} />
+              {/* Keyed by the week, so another week starts at its newest five again. */}
+              <Marked key={view.subtitle} rows={view.marked} />
+            </View>
             {view.comingUp ? null : actions}
           </Card>
         </View>
@@ -72,5 +101,10 @@ const styles = StyleSheet.create({
   label: { flexShrink: 1, fontSize: 15, lineHeight: 21, color: Maple.body },
   value: { flexShrink: 1, fontSize: 15, lineHeight: 21, fontWeight: '700', color: Maple.navy, textAlign: 'right' },
   open: { fontSize: 15, fontWeight: '700', color: Maple.blue },
+  marked: { paddingTop: 12 },
+  markedHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 32 },
+  markedTitle: { flexShrink: 1, fontSize: 16, lineHeight: 22, fontWeight: '700', color: Maple.navy },
+  count: { fontSize: 14, lineHeight: 20, color: Maple.muted },
+  showAll: { alignItems: 'center', justifyContent: 'center', minHeight: 48 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 8 },
 });

@@ -37,7 +37,11 @@ describe('a parent’s week', () => {
   it('reads the child’s own figures and says plainly when there are none', () => {
     const v = weekView(WEEK, NOW);
     expect(v.subtitle).toBe('Liam Okello · Mon, 28 Dec 2026 to Sun, 3 Jan 2027');
-    expect(v.learning.map((l) => l.value)).toEqual(['1 of 3', 'Nothing was due', '16/20 in Percentages\n7.5/10 in Fractions', 'Percentage profit']);
+    expect(v.learning.map((l) => l.value)).toEqual(['1 of 3', 'Nothing was due', 'Percentage profit']);
+    expect(v.marked).toEqual([
+      { label: 'Percentages', value: '16/20' },
+      { label: 'Fractions', value: '7.5/10' },
+    ]);
     expect(v.comingUp).toEqual([
       { label: 'Working out a percentage profit', value: 'Due today' },
       { label: 'Parent–Teacher Meeting (not answered yet)', value: 'Tue, 3:00 PM' },
@@ -62,6 +66,35 @@ describe('a parent’s week', () => {
     await fireEvent.press(screen.getByText('See Academics'));
     await fireEvent.press(screen.getByText('Message a Teacher'));
     expect(mockPush.mock.calls.map((c) => c[0])).toEqual(['/family/academics', '/messages']);
+  });
+
+  it('gives each piece of marked work its own row: the newest five, then all of them', async () => {
+    const marked = Array.from({ length: 10 }, (_, i) => ({ title: `Work ${i + 1}`, score: i, max_score: 20 }));
+    await render(
+      <ShellContext.Provider value={{ inShell: true, wide: false }}>
+        <WeekPage view={weekView({ ...WEEK, marked }, NOW)} onOpenWeek={jest.fn()} />
+      </ShellContext.Provider>,
+    );
+    expect(screen.getByText('10 pieces of work')).toBeTruthy();
+    expect(screen.getByText('Work 5')).toBeTruthy();
+    expect(screen.getByText('4/20')).toBeTruthy();
+    expect(screen.queryByText('Work 6')).toBeNull();
+    await fireEvent.press(screen.getByText('Show all 10'));
+    expect(screen.getByText('Work 10')).toBeTruthy();
+    expect(screen.queryByText('Show all 10')).toBeNull();
+  });
+
+  it('offers no more when all the marked work is shown, and says so when there is none', async () => {
+    const page = (marked: ApiWeek['marked']) => (
+      <ShellContext.Provider value={{ inShell: true, wide: false }}>
+        <WeekPage view={weekView({ ...WEEK, marked }, NOW)} onOpenWeek={jest.fn()} />
+      </ShellContext.Provider>
+    );
+    await render(page([{ title: 'Percentages', score: 16, max_score: 20 }]));
+    expect(screen.getByText('1 piece of work')).toBeTruthy();
+    expect(screen.queryByText(/Show all/)).toBeNull();
+    await screen.rerender(page([]));
+    expect(screen.getByText('Nothing marked')).toBeTruthy();
   });
 
   it('has nothing ahead of an earlier week, and leads back to this one', () => {

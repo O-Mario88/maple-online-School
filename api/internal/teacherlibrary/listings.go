@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -50,7 +51,27 @@ func (h *Handler) filesOrdered(ctx context.Context, where, order string, args ..
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, scanFile)
+	files, err := pgx.CollectRows(rows, scanFile)
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now()
+	for i, f := range files {
+		if f.Thumb == nil && ownPicture(f) {
+			// A signed link, as opening the file gives: uploaded thumbnails are public, a teacher's own picture is not.
+			link := library.SignedFileURL(h.files.Links, f.ID, now)
+			files[i].Thumb = &link
+		}
+	}
+	return files, nil
+}
+
+// maxOwnPicture is the largest picture file shown on its own card; a larger one would be slow on mobile data.
+const maxOwnPicture = 2 << 20
+
+// ownPicture reports whether a file is a picture to show on its own card.
+func ownPicture(f file) bool {
+	return strings.HasPrefix(f.Mime, "image/") && f.SizeBytes <= maxOwnPicture
 }
 
 func scanFile(row pgx.CollectableRow) (file, error) {

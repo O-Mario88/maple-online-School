@@ -16,6 +16,7 @@ import { type ChosenThumbnail, validateThumbnail } from '@/lib/library/thumbnail
 import { toast } from '@/lib/toast';
 import { DetailsTab, ShareTab, StackFace, VersionsTab } from './InspectorTabs';
 import type { LibraryFileCard, TeacherLibrary } from './library-data';
+import { PHONE_FILE_HALF, PhoneFileCard } from './PhoneFileCard';
 import { TEACHER_LIBRARY_REF_WIDTH, s, s as deskS } from './TeacherLibraryViews.styles';
 import { phoneS } from './TeacherLibraryViews.phoneStyles';
 import { Maple, Space } from '@/constants/maple';
@@ -371,7 +372,9 @@ export function TeacherLibraryDesk({
 
               {/* Rows 2 & 3: 8 File Cards */}
               <View style={s.filesGridWrap}>
-                {filteredFiles.map((file) => (
+                {filteredFiles.map((file) => phone ? (
+                  <PhoneFileCard key={file.id} file={file} onPress={() => choose(file)} />
+                ) : (
                   <Pressable accessibilityRole="button"
                     key={file.id}
                     style={s.fileCard}
@@ -393,6 +396,7 @@ export function TeacherLibraryDesk({
                     </View>
                   </Pressable>
                 ))}
+                {phone && filteredFiles.length % 2 ? <View style={PHONE_FILE_HALF} /> : null}
               </View>
             </Panel>
           </View>

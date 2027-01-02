@@ -5,7 +5,7 @@ import { teacherLibrary } from '@/mock/teacher-library';
 
 import type { TeacherLibrary } from './library-data';
 import { NewVersion } from './NewVersion';
-import { TeacherLibraryDesk, type TeacherLibraryLive } from './TeacherLibraryViews';
+import { TeacherLibraryDesk, TeacherLibraryPhone, type TeacherLibraryLive } from './TeacherLibraryViews';
 
 const versions = [{ version: 1, name: 'good.pdf', line: '30 Dec 2026 · used in 1 assignment', changed: '', badge: 'In use' }];
 const used = { assignments: 1, activities: 0, classes: 0 };
@@ -75,6 +75,33 @@ describe('adding a new version', () => {
     await fireEvent.press(screen.getByLabelText('Add version 2'));
     expect(await screen.findByText('This is the file you already have.')).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
+    await screen.unmount();
+  });
+});
+
+describe('the file cards on a phone', () => {
+  const phone = (lib: TeacherLibrary) => (
+    <ShellContext.Provider value={{ inShell: true, wide: false }}>
+      <TeacherLibraryPhone lib={lib} me={{} as never} live={{} as TeacherLibraryLive} />
+    </ShellContext.Provider>
+  );
+  const sample = teacherLibrary as unknown as TeacherLibrary;
+
+  it('say what a file is once, and put its size and date on one line', async () => {
+    await render(phone({ ...sample, files: sample.files.slice(0, 1), popularResources: [] }));
+    expect(screen.getByText('O-Level Maths Past Paper 2023.pdf')).toBeTruthy();
+    expect(screen.getByText('2.4 MB · 12 Oct 2026')).toBeTruthy();
+    expect(screen.queryByText('PDF • 2.4 MB')).toBeNull();
+    await screen.unmount();
+  });
+
+  it('show a picture file its own picture, and its mark when the picture cannot be had', async () => {
+    const picture = sample.files.find((f) => f.kind === 'png')!;
+    const own = { uri: 'http://api.test/api/v1/library/files/p1/?token=t' };
+    await render(phone({ ...sample, files: [{ ...picture, videoThumb: own }], popularResources: [] }));
+    expect(screen.queryByText('IMG')).toBeNull();
+    await screen.rerender(phone({ ...sample, files: [picture], popularResources: [] }));
+    expect(screen.getByText('IMG')).toBeTruthy();
     await screen.unmount();
   });
 });

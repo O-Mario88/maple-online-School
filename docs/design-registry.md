@@ -606,3 +606,8 @@ The design's controls the live page does not show (first 12), desktop.
 - **Class promotion (`/teach/learners`, `/admin/academics`, `/learn/progress`, `/family/academics`)**: approved by Edwin
   on 1 January 2027 from three drawings, with a 60% average, and built on 1 and 2 January. Each part is a card or a small
   box added to an approved page; the pages around them are as they were. What each does is in `docs/class-promotion.md`.
+- **A teacher's library on a phone (`/teach/library`)**: Edwin questioned the file cards on 1 January 2027 and approved
+  the redrawn ones on 2 January. A file says what it is once, a picture file shows its own picture, the name has the
+  card's full width, and size and date share a line. Phones only: the laptop page keeps its approved cards.
+- **This week at school (`/family/academics/week`)**: approved with it. Each piece of marked work has its own row, the
+  newest five first and "Show all" for the rest, at every width. "New skills" moved above the marked work.

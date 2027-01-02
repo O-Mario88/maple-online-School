@@ -6,6 +6,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/png"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -237,6 +239,46 @@ func TestATeacherFilesWorksheetsInFoldersAndFindsThemAgain(t *testing.T) {
 	}
 	if len(list(rm.page(t, rm.teacher, fmt.Sprintf("?folder=%d", mathsID)), "files")) != 1 {
 		t.Errorf("a restored file is back in its folder")
+	}
+}
+
+// A picture file is shown as itself on its card, through the signed link that opens it, never a public address.
+func TestAPictureFileShowsItsOwnPicture(t *testing.T) {
+	rm := newRoom(t)
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 8, 6))); err != nil {
+		t.Fatal(err)
+	}
+	for name, data := range map[string][]byte{"market.png": buf.Bytes(), "Algebra.docx": docx(t)} {
+		if code, res := rm.upload(rm.teacher, map[string]string{"title": "File " + name}, name, data); code != http.StatusCreated {
+			t.Fatalf("upload %s: %d %v", name, code, res)
+		}
+	}
+	files := list(rm.page(t, rm.teacher, "?section=mine"), "files")
+	if len(files) != 2 {
+		t.Fatalf("files: %v", files)
+	}
+	for _, f := range files {
+		link, _ := f["thumb_url"].(string)
+		if f["file_name"] != "market.png" {
+			if link != "" {
+				t.Errorf("a document has no picture of its own: %q", link)
+			}
+			continue
+		}
+		if link == "" {
+			t.Fatal("the picture file shows nothing")
+		}
+		rec := httptest.NewRecorder()
+		rm.w.Router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, link, nil))
+		if rec.Code != http.StatusOK || !bytes.Equal(rec.Body.Bytes(), buf.Bytes()) {
+			t.Errorf("its own picture: %d, %d bytes", rec.Code, rec.Body.Len())
+		}
+		rec = httptest.NewRecorder()
+		rm.w.Router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, strings.SplitN(link, "?", 2)[0], nil))
+		if rec.Code == http.StatusOK {
+			t.Error("the picture opened without its signature")
+		}
 	}
 }
 
