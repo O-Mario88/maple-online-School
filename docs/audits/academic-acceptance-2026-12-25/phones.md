@@ -128,3 +128,17 @@ Each change was looked up in the database afterwards.
 | A pop-up left open stayed on top of whatever page a link or a notice opened next. With Create Assignment open, seven pages were hidden behind it | iPhone; the same pop-ups serve both phones and the web | a pop-up goes with its page, and is back when the page is |
 
 **What is still so:** a recording made in a browser that can only record WebM (Firefox) is silent on an iPhone, which now says it could not be played. The saved sign-in is renewed with a key that works once: if the answer is lost on the way back, the person signs in again.
+
+### Faults found on the phones on 2 January 2027
+
+| What was wrong | Where | Now |
+| --- | --- | --- |
+| On the teacher's Students page the search box took the tabs' row: Competency Analysis, Interventions and Parent Updates were out of sight with nothing to show they were there | Android; a browser wraps the row, so it was hidden only in the apps | the tabs have a row of their own, and the figures' labels are whole |
+| Starting a support group its learners were already in said "Added" and kept a second record of each | Android; the server's, so the same on all three | it says they are already in it and writes nothing down |
+| In a live class the phone's clock and battery were dark on the navy bar | Android; the same code serves the iPhone app | they are white there, and dark again on the next page |
+| A learner without a photo had dark corners round their tile in a live class | Android | the picture fills the tile |
+| The teacher's calendar opened with today cut off at the edge of its row of days | Android | the chosen day is brought into view |
+| When two learners changed the same project step at once, the message stood under another step and stayed after the work was handed in | Android; the same on all three | it stands in that step, and goes once the step is handed in |
+| A screen reader read a file name, "SolutionDom.tsx", for a learner's typed work | Android; the same part serves the iPhone app | it says "Typed work", and "Pages" for a book |
+| Every file in the teacher's library wore a "W", for Word, in its details | all three | the badge is the file's own kind |
+| In a parent's week a mark broke over two lines: "19/3", "0" | iPhone | a mark stays on one line |
