@@ -17,9 +17,8 @@ import { toast } from '@/lib/toast';
 
 import type { LessonActivity, LessonCheck, LessonExercise, LessonFact, LessonInCourse, LessonMark, LessonMoment, LessonNext, LessonStep } from './lesson-data';
 
-/** The progress ring: full in the side column, small in the phone's summary. */
-const RING = { size: 92, stroke: 9, label: 19 } as const;
-const RING_SMALL = { size: 64, stroke: 6, label: 15 } as const;
+/** The progress ring, on its card and in the phone's summary. */
+const RING = { size: 60, stroke: 6, label: 14 } as const;
 const THUMB_WIDTH = 120;
 
 /** A white panel with a soft border, the design's card. */
@@ -65,8 +64,23 @@ export function About({ summary, objectives }: { summary: string | null; objecti
   );
 }
 
-/** Lesson Details: subject, topic, level, duration and last updated, where known. */
-export function Facts({ facts }: { facts: readonly LessonFact[] }) {
+/** Lesson Details: subject, topic, level, duration and last updated, where known. Alone, they stand side by side on a card of their own. */
+export function Facts({ facts, alone = false }: { facts: readonly LessonFact[]; alone?: boolean }) {
+  if (alone) {
+    return (
+      <Panel>
+        <PanelTitle icon="info" title="Lesson Details" />
+        <View style={styles.factsRow}>
+          {facts.map((f) => (
+            <View key={f.label} style={styles.factAlone}>
+              <Type role="meta">{f.label}</Type>
+              <Type role="label">{f.value}</Type>
+            </View>
+          ))}
+        </View>
+      </Panel>
+    );
+  }
   return (
     <View style={styles.facts}>
       <View style={styles.panelTitle}>
@@ -150,11 +164,10 @@ export function Exercises({ items }: { items: readonly LessonExercise[] }) {
 export function Progress({ items, compact = false }: { items: readonly LessonActivity[]; compact?: boolean }) {
   const done = items.filter((a) => a.done).length;
   const share = items.length > 0 ? done / items.length : 0;
-  const ring = compact ? RING_SMALL : RING;
   return (
     <Panel tint={compact}>
       <View style={styles.progressHead}>
-        <ProgressRing value={share} size={ring.size} stroke={ring.stroke} labelSize={ring.label} />
+        <ProgressRing value={share} size={RING.size} stroke={RING.stroke} labelSize={RING.label} />
         <View style={styles.flex}>
           <Type role="sectionTitle">Your Progress</Type>
           <Type role="bodySecondary">{`${done} of ${items.length} activities completed`}</Type>
@@ -269,7 +282,7 @@ export function QuickCheck({ check, title = 'Quick Check', mark }: { check: Less
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  panel: { backgroundColor: Maple.surface, borderRadius: Radii.panel, borderWidth: 1, borderColor: Maple.border, padding: Space.xl, gap: Space.md },
+  panel: { backgroundColor: Maple.surface, borderRadius: Radii.panel, borderWidth: 1, borderColor: Maple.border, padding: Space.lg, gap: Space.md },
   panelTint: { backgroundColor: Maple.subtle },
   panelHover: { borderColor: Maple.blueLine },
   panelTitle: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
@@ -278,13 +291,15 @@ const styles = StyleSheet.create({
   objective: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm },
   bullet: { width: Space.xs, height: Space.xs, borderRadius: Radii.pill, backgroundColor: Maple.blue, marginTop: Space.xs },
   facts: { backgroundColor: Maple.subtle, borderRadius: Radii.card, padding: Space.lg, gap: Space.sm },
+  factsRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Space.xl, rowGap: Space.sm },
+  factAlone: { flexGrow: 1, flexShrink: 0, minWidth: 120 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingVertical: Space.xxs },
   moment: { flexDirection: 'row', alignItems: 'center', gap: Space.md, paddingVertical: Space.sm, paddingHorizontal: Space.xs, borderRadius: Radii.control },
   momentHover: { backgroundColor: Maple.blueSoft },
   exercise: { flexDirection: 'row', alignItems: 'center', gap: Space.md, padding: Space.md, borderRadius: Radii.card, backgroundColor: Maple.subtle },
   progressHead: { flexDirection: 'row', alignItems: 'center', gap: Space.lg },
-  activity: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
-  tick: { width: Space.xl, height: Space.xl, borderRadius: Radii.pill, alignItems: 'center', justifyContent: 'center' },
+  activity: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
+  tick: { width: Space.lg, height: Space.lg, borderRadius: Radii.pill, alignItems: 'center', justifyContent: 'center' },
   tickDone: { backgroundColor: Maple.success },
   tickTodo: { borderWidth: 1.5, borderColor: Maple.borderStrong },
   place: { gap: Space.xxs },

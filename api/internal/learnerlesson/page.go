@@ -113,10 +113,11 @@ func (h *Handler) media(ctx context.Context, learner int64, row *lessonRow, p *P
 	return err
 }
 
+// live is the lesson's class to join: not one its teacher has ended, nor one long over that nobody ended.
 func (h *Handler) live(ctx context.Context, p *Page) error {
 	var live Live
 	err := h.pool.QueryRow(ctx, `SELECT id, scheduled_start FROM live_sessions_livesession
-		WHERE lesson_id = $1 AND status = 'scheduled' AND scheduled_start IS NOT NULL
+		WHERE lesson_id = $1 AND status = 'scheduled' AND ended_at IS NULL AND scheduled_start > now() - interval '5 hours'
 		ORDER BY scheduled_start, id LIMIT 1`, p.ID).Scan(&live.Session, &live.Start)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil

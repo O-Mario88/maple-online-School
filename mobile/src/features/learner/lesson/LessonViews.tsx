@@ -1,7 +1,9 @@
 /**
  * The lesson page's design: back link and breadcrumb, the title with its subject icon, what kind of lesson
  * it is, its length, level and topic, Save and Share, the video, the Lesson Details / Chapters / Transcript
- * / Notes tabs, and beside them (below on phones) Your Progress, Continue Learning and the Quick Check.
+ * / Notes tabs, and beside them (below on phones) what the class was asked, Your Progress, Continue Learning and the
+ * Quick Check. Made compact at Edwin's ask (2 Jan 2027): only a video takes a video's room, so a live class to join is
+ * one line, and what the class was asked stands beside the video instead of far below it.
  * Every part shows only when the page has it: a real build plays the lesson's recording in the page (keeping
  * the learner's place) or joins its live class, and a sample build plays a simulated video.
  */
@@ -11,7 +13,7 @@ import { Linking, Platform, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Button, Tabs, Tap, Type, useShell } from '@/components/ui';
-import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { ControlHeight, IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { PlayerControls, usePlayback } from '@/features/learner/exam/Walkthrough';
 import { lengthSeconds } from '@/features/shared/VideoSheet';
 import type { IconName } from '@/lib/icons';
@@ -29,7 +31,10 @@ import { WatchPrompts } from './WatchPrompts';
 type LessonTab = 'details' | 'chapters' | 'transcript' | 'notes';
 
 const SIDE_WIDTH = 360;
-const TILE = 64;
+/** The side column when it holds the class's questions, which need room for their answers. */
+const SIDE_WIDTH_ASKED = 470;
+const ONWARD_MIN = 340;
+const TILE = 48;
 const PLAY_DISC = 72;
 const FAULT_WIDTH = 420;
 const GOLD_RULE = { width: 120, height: 4 } as const;
@@ -99,14 +104,7 @@ function MetaRow({ page }: { page: LessonPage }) {
     <View style={styles.metaRow}>
       {kind ? <Meta icon="play">{kind}</Meta> : null}
       {page.length ? <Meta icon="clock">{`${page.length} min`}</Meta> : null}
-      {page.level ? (
-        <View style={styles.meta}>
-          <Icon name="chart" size={IconSize.standard} color={Maple.blue} />
-          <View style={styles.level}>
-            <Type role="label">{page.level}</Type>
-          </View>
-        </View>
-      ) : null}
+      {page.level ? <Meta icon="chart">{page.level}</Meta> : null}
       {page.topic ? <Meta icon="layers">{`Part of: ${page.topic}`}</Meta> : null}
     </View>
   );
@@ -144,17 +142,17 @@ function LessonHead({ page, wide }: { page: LessonPage; wide: boolean }) {
       {wide ? null : <Crumbs page={page} withTitle={false} />}
       <View style={styles.titleRow}>
         <View style={styles.tile}>
-          <Icon name={page.icon} size={IconSize.feature} color={Maple.navy} />
+          <Icon name={page.icon} size={IconSize.section} color={Maple.navy} />
         </View>
         <View style={styles.flex}>
-          <Type role={wide ? 'displayTitle' : 'displayTitlePhone'} pageTitle>
+          <Type role="pageTitle" pageTitle>
             {page.title}
           </Type>
-          {page.summary ? <Type role="bodySecondary">{page.summary}</Type> : null}
+          <MetaRow page={page} />
         </View>
         {wide ? <Actions page={page} /> : null}
       </View>
-      <MetaRow page={page} />
+      {page.summary ? <Type role="bodySecondary">{page.summary}</Type> : null}
       {wide ? null : <Actions page={page} />}
     </View>
   );
@@ -162,46 +160,72 @@ function LessonHead({ page, wide }: { page: LessonPage; wide: boolean }) {
 
 interface Face {
   icon: IconName;
-  /** Shown under the title; the card is then read by its title and caption. */
-  caption?: string;
-  /** The name of a card with no caption. */
-  label?: string;
+  label: string;
+  onPress: () => void;
+}
+
+interface Strip {
+  icon: IconName;
+  /** What it does; with no press, what the lesson waits for. */
+  words: string;
+  note?: string;
   onPress?: () => void;
 }
 
-/** What the video does in a real build without a recording: join the live class, or nothing yet. */
-function realFace(play: Exclude<LessonPlay, { kind: 'sample' | 'recording' }>, join: (id: number) => void): Face {
-  if (play.kind === 'live') {
-    const when = lessonWhen(play.start);
-    return { icon: 'live', caption: `Join the live class · ${when}`, onPress: () => join(play.sessionId) };
+/** What stands in the video's place in a real build without a recording: join the live class, or nothing yet. */
+function stripOf(play: Exclude<LessonPlay, { kind: 'sample' | 'recording' }>, join: (id: number) => void): Strip {
+  if (play.kind === 'live') return { icon: 'live', words: 'Join the live class', note: lessonWhen(play.start), onPress: () => join(play.sessionId) };
+  if (play.kind === 'link') return { icon: 'playFill', words: 'Watch the video on YouTube', onPress: () => void Linking.openURL(play.url).catch(() => toast("Couldn't open the video.")) };
+  return { icon: 'video', words: play.caption ?? 'No recording yet · it appears here once your teacher adds it' };
+}
+
+/** One line in the video's place: nothing plays here, so it takes no video's room. */
+function PlayStrip({ strip, disabled }: { strip: Strip; disabled: boolean }) {
+  const words = (
+    <View style={styles.flex}>
+      <Type role={strip.onPress ? 'cardTitle' : 'body'} tone={strip.onPress ? 'onDark' : 'default'}>
+        {strip.words}
+      </Type>
+      {strip.note ? (
+        <Type role="meta" tone={strip.onPress ? 'onDark' : 'default'}>
+          {strip.note}
+        </Type>
+      ) : null}
+    </View>
+  );
+  if (!strip.onPress) {
+    return (
+      <View style={[styles.strip, styles.stripQuiet]}>
+        <Icon name={strip.icon} size={IconSize.section} color={Maple.secondary} />
+        {words}
+      </View>
+    );
   }
-  if (play.kind === 'link') {
-    return { icon: 'playFill', caption: 'Watch the video on YouTube', onPress: () => void Linking.openURL(play.url).catch(() => toast("Couldn't open the video.")) };
-  }
-  return { icon: 'playFill', caption: play.caption ?? 'No recording yet · it appears here once your teacher adds it' };
+  return (
+    <Tap onPress={strip.onPress} disabled={disabled} style={styles.strip} hoverStyle={styles.stripHover}>
+      <View style={styles.stripDisc}>
+        <Icon name={strip.icon} size={IconSize.section} color={Maple.navy} />
+      </View>
+      {words}
+      <Icon name="chevronRight" size={IconSize.section} color={Maple.white} />
+    </Tap>
+  );
 }
 
 /**
  * The video's title card: the lesson's title and a gold rule on the left, the play button in the middle (on phones, beside the title).
- * It is read by the title and caption it shows (WCAG 2.5.3), or by its label when it has no caption.
  */
-function Poster({ title, face, wide, disabled = false }: { title: string; face: Face; wide: boolean; disabled?: boolean }) {
-  const live = Boolean(face.onPress);
+function Poster({ title, face, wide }: { title: string; face: Face; wide: boolean }) {
   return (
-    <Tap onPress={face.onPress ?? (() => undefined)} label={face.label} disabled={disabled || !live} style={styles.poster}>
+    <Tap onPress={face.onPress} label={face.label} style={styles.poster}>
       <View style={styles.posterText}>
-        <Type role={wide ? 'displayTitle' : 'displayCard'} tone="onDark" lines={3}>
+        <Type role={wide ? 'pageTitle' : 'displayCard'} tone="onDark" lines={3}>
           {title}
         </Type>
         <View style={styles.goldRule} />
-        {face.caption ? (
-          <Type role="meta" tone="onDark" lines={2}>
-            {face.caption}
-          </Type>
-        ) : null}
       </View>
-      <View style={[styles.disc, !live && styles.discQuiet]}>
-        <Icon name={face.icon} size={IconSize.feature} color={live ? Maple.navy : Maple.onBlueMuted} />
+      <View style={styles.disc}>
+        <Icon name={face.icon} size={IconSize.feature} color={Maple.navy} />
       </View>
       {wide ? <View style={styles.posterSpace} /> : null}
     </Tap>
@@ -302,11 +326,7 @@ function LessonVideo({ page, at, wide }: { page: LessonPage; at: Jump | null; wi
   const { play } = page;
   if (play.kind === 'sample') return <SampleVideo title={page.title} seconds={play.seconds} at={at} wide={wide} />;
   if (play.kind === 'recording') return <RecordingLesson page={page} play={play} at={at} wide={wide} />;
-  return (
-    <View style={styles.player}>
-      <Poster title={page.title} face={realFace(play, (id) => void room.open(id))} wide={wide} disabled={room.busy} />
-    </View>
-  );
+  return <PlayStrip strip={stripOf(play, (id) => void room.open(id))} disabled={room.busy} />;
 }
 
 function tabsFor(page: LessonPage) {
@@ -322,12 +342,13 @@ function tabsFor(page: LessonPage) {
 function Details({ page, wide }: { page: LessonPage; wide: boolean }) {
   const hasAbout = Boolean(page.summary) || page.objectives.length > 0;
   const about = <About summary={page.summary} objectives={page.objectives} />;
+  if (!hasAbout) return <Facts facts={page.facts} alone />;
   if (wide) {
     return (
       <Panel>
         <View style={styles.detailsRow}>
           {about}
-          <View style={hasAbout ? styles.factsSide : styles.flex}>
+          <View style={styles.factsSide}>
             <Facts facts={page.facts} />
           </View>
         </View>
@@ -336,7 +357,7 @@ function Details({ page, wide }: { page: LessonPage; wide: boolean }) {
   }
   return (
     <>
-      {hasAbout ? <Panel>{about}</Panel> : null}
+      <Panel>{about}</Panel>
       <Facts facts={page.facts} />
     </>
   );
@@ -355,12 +376,14 @@ export function LessonBody({ page, asked }: { page: LessonPage; asked?: ClassPan
     if (next === 'notes') page.actions?.readNotes();
   };
 
+  // Beside a video on a wide screen, a question just asked is seen while it plays; a live class's comes straight under its line.
+  const plays = page.play.kind === 'recording' || page.play.kind === 'sample';
+  const nowBeside = wide && plays;
   const main = (
     <>
-      <LessonHead page={page} wide={wide} />
-      {asked?.now}
+      {nowBeside ? null : asked?.now}
       <LessonVideo page={page} at={jump} wide={wide} />
-      {asked?.before}
+      {wide ? null : asked?.before}
       {page.exercises && page.exercises.length > 0 ? <Exercises items={page.exercises} /> : null}
       {tabs.length > 1 ? <Tabs items={tabs} active={shown} onChange={onTab} scroll={!wide} label="Lesson sections" /> : null}
       {!wide && shown === 'details' && page.progress.length > 0 ? <Progress items={page.progress} compact /> : null}
@@ -370,11 +393,18 @@ export function LessonBody({ page, asked }: { page: LessonPage; asked?: ClassPan
       {shown === 'notes' ? <Notes notes={page.notes} /> : null}
     </>
   );
+  const onward = [
+    wide && page.progress.length > 0 ? <Progress key="progress" items={page.progress} /> : null,
+    page.course && page.course.of > 1 ? <InCourse key="course" course={page.course} /> : null,
+    page.next ? <Continue key="next" next={page.next} /> : null,
+  ].filter(Boolean);
+  // The class's questions fill the side column, so where the learner goes on from here stands under the video instead.
+  const sideAsked = wide && Boolean(asked?.before || (nowBeside && asked?.now));
   const side = (
     <>
-      {wide && page.progress.length > 0 ? <Progress items={page.progress} /> : null}
-      {page.course && page.course.of > 1 ? <InCourse course={page.course} /> : null}
-      {page.next ? <Continue next={page.next} /> : null}
+      {nowBeside ? asked?.now : null}
+      {wide ? asked?.before : null}
+      {sideAsked ? null : onward}
       {page.check ? <QuickCheck check={page.check} mark={page.actions?.mark} /> : null}
       {page.checks?.map((q) => (
         <QuickCheck key={q.id} title="Exercise" check={q} mark={page.actions ? (choice) => page.actions!.mark(choice, q.id) : undefined} />
@@ -384,15 +414,30 @@ export function LessonBody({ page, asked }: { page: LessonPage; asked?: ClassPan
   if (!wide) {
     return (
       <View style={styles.column}>
+        <LessonHead page={page} wide={wide} />
         {main}
         {side}
       </View>
     );
   }
   return (
-    <View style={styles.columns}>
-      <View style={styles.main}>{main}</View>
-      <View style={styles.side}>{side}</View>
+    <View style={styles.column}>
+      <LessonHead page={page} wide={wide} />
+      <View style={styles.columns}>
+        <View style={styles.main}>
+          {main}
+          {sideAsked && onward.length > 0 ? (
+            <View style={styles.onward}>
+              {onward.map((card) => (
+                <View key={card?.key} style={styles.onwardCard}>
+                  {card}
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
+        <View style={[styles.side, sideAsked && styles.sideAsked]}>{side}</View>
+      </View>
     </View>
   );
 }
@@ -400,20 +445,22 @@ export function LessonBody({ page, asked }: { page: LessonPage; asked?: ClassPan
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   column: { gap: Space.lg },
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.xxl, width: '100%' },
-  main: { flex: 1, minWidth: 0, gap: Space.xl },
-  side: { width: SIDE_WIDTH, gap: Space.xl },
-  head: { gap: Space.md },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.lg, width: '100%' },
+  main: { flex: 1, minWidth: 0, gap: Space.lg },
+  side: { width: SIDE_WIDTH, gap: Space.lg },
+  sideAsked: { width: SIDE_WIDTH_ASKED },
+  onward: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: Space.lg },
+  onwardCard: { flexGrow: 1, flexShrink: 1, flexBasis: ONWARD_MIN, minWidth: ONWARD_MIN },
+  head: { gap: Space.sm },
   topLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.xl },
   back: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, paddingVertical: Space.xxs, paddingHorizontal: Space.xxs, borderRadius: Radii.control },
   backHover: { backgroundColor: Maple.blueSoft },
   crumbs: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.xs },
   crumb: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
-  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.lg },
-  tile: { width: TILE, height: TILE, borderRadius: Radii.panel, backgroundColor: Maple.blueSelected, alignItems: 'center', justifyContent: 'center' },
-  metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: Space.xl, rowGap: Space.sm },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.md },
+  tile: { width: TILE, height: TILE, borderRadius: Radii.tile, backgroundColor: Maple.blueSelected, alignItems: 'center', justifyContent: 'center' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: Space.lg, rowGap: Space.xs, marginTop: Space.xxs },
   meta: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
-  level: { backgroundColor: Maple.blueSoft, borderRadius: Radii.pill, paddingHorizontal: Space.sm, paddingVertical: Space.xxs },
   actions: { flexDirection: 'row', gap: Space.sm, flexWrap: 'wrap' },
   player: { borderRadius: Radii.panel, backgroundColor: Maple.navyDeep, overflow: 'hidden' },
   poster: { aspectRatio: 16 / 9, flexDirection: 'row', alignItems: 'center', paddingHorizontal: Space.xl, gap: Space.md },
@@ -421,7 +468,10 @@ const styles = StyleSheet.create({
   posterSpace: { flex: 1 },
   goldRule: { width: GOLD_RULE.width, height: GOLD_RULE.height, borderRadius: Radii.pill, backgroundColor: Maple.gold },
   disc: { width: PLAY_DISC, height: PLAY_DISC, borderRadius: Radii.pill, backgroundColor: Maple.surface, alignItems: 'center', justifyContent: 'center' },
-  discQuiet: { backgroundColor: Maple.onBlueTint },
+  strip: { flexDirection: 'row', alignItems: 'center', gap: Space.md, padding: Space.md, borderRadius: Radii.card, backgroundColor: Maple.navy },
+  stripHover: { backgroundColor: Maple.blue },
+  stripQuiet: { backgroundColor: Maple.surface, borderWidth: 1, borderColor: Maple.border },
+  stripDisc: { width: ControlHeight.touch, height: ControlHeight.touch, alignItems: 'center', justifyContent: 'center', borderRadius: Radii.pill, backgroundColor: Maple.surface },
   fault: { alignItems: 'center', justifyContent: 'center', gap: Space.sm, padding: Space.xl },
   faultWide: { aspectRatio: 16 / 9 },
   faultText: { ...TypeScale.bodySecondary, maxWidth: FAULT_WIDTH, textAlign: 'center', color: Maple.onBlueMuted },

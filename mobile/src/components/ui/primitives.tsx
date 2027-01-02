@@ -237,9 +237,11 @@ interface PressState {
 interface FieldProps extends TextInputProps {
   label: string;
   hint?: string;
+  /** A box for a sentence or two rather than a page. */
+  short?: boolean;
 }
 
-export function Field({ label, hint, multiline, onFocus, onBlur, ...input }: FieldProps) {
+export function Field({ label, hint, multiline, short, onFocus, onBlur, ...input }: FieldProps) {
   const { styles } = useStyles(makeStyles);
   const [focused, setFocused] = useState(false);
   return (
@@ -259,7 +261,7 @@ export function Field({ label, hint, multiline, onFocus, onBlur, ...input }: Fie
           setFocused(false);
           onBlur?.(e);
         }}
-        style={[styles.input, multiline && styles.inputMultiline, focused && styles.inputFocus, input.editable === false && styles.inputDisabled]}
+        style={[styles.input, multiline && styles.inputMultiline, multiline && short && styles.inputShort, focused && styles.inputFocus, input.editable === false && styles.inputDisabled]}
         textAlignVertical={multiline ? 'top' : 'center'}
       />
       {hint ? <Text style={styles.hint}>{hint}</Text> : null}
@@ -386,6 +388,7 @@ function makeStyles(t: Theme) {
     inputFocus: { borderColor: Maple.blue, ...Platform.select({ web: { boxShadow: `0 0 0 3px ${Maple.blueSelected}` } as object, default: {} }) },
     inputDisabled: { backgroundColor: Maple.disabledSurface, color: Maple.secondary },
     inputMultiline: { minHeight: 140 },
+    inputShort: { minHeight: 76 },
     error: { ...Type.small, color: t.danger },
     loading: { paddingVertical: Spacing.four, alignItems: 'center' },
   });
