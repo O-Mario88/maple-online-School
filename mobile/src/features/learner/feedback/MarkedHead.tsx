@@ -11,7 +11,7 @@ import { Crumbs } from '@/features/learner/work/Crumbs';
 import { card } from '@/features/learner/work/work-style';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import type { IconName } from '@/lib/icons';
-import { bandRanges } from '@/lib/work/bands';
+import { bandFor, bandRanges, type WorkBand } from '@/lib/work/bands';
 
 import { dayText, type MarkedPageData, type MarkedTab } from './marked';
 import { Badge, usePageTitle } from '@/components/ui';
@@ -30,12 +30,21 @@ const RADIUS = (RING - RING_LINE) / 2;
 const AROUND = 2 * Math.PI * RADIUS;
 const WHOLE = 100;
 
-function Ring({ percent }: { percent: number }) {
+/** How each kind of level is drawn. Only a good mark has the tick: a low one shows what to aim at. */
+const LOOK: Readonly<Record<WorkBand['tone'], { line: string; text: string; soft: string; icon: IconName }>> = {
+  good: { line: Maple.success, text: Maple.successText, soft: Maple.successSoft, icon: 'tick' },
+  warning: { line: Maple.warning, text: Maple.warningText, soft: Maple.warningSoft, icon: 'target' },
+  danger: { line: Maple.error, text: Maple.errorText, soft: Maple.errorSoft, icon: 'target' },
+};
+
+const lookOf = (work: MarkedPageData) => LOOK[bandFor(work.bands, work.score, work.max_score)?.tone ?? 'good'];
+
+function Ring({ percent, line }: { percent: number; line: string }) {
   return (
     <View style={styles.ring} accessible accessibilityRole="image" accessibilityLabel={`${percent} percent`}>
       <Svg width={RING} height={RING} style={StyleSheet.absoluteFill}>
         <Circle cx={RING / 2} cy={RING / 2} r={RADIUS} fill="none" stroke={Maple.blueSelected} strokeWidth={RING_LINE} />
-        <Circle cx={RING / 2} cy={RING / 2} r={RADIUS} fill="none" stroke={Maple.success} strokeWidth={RING_LINE} strokeLinecap="round" strokeDasharray={`${(AROUND * percent) / WHOLE} ${AROUND}`} transform={`rotate(-90 ${RING / 2} ${RING / 2})`} />
+        <Circle cx={RING / 2} cy={RING / 2} r={RADIUS} fill="none" stroke={line} strokeWidth={RING_LINE} strokeLinecap="round" strokeDasharray={`${(AROUND * percent) / WHOLE} ${AROUND}`} transform={`rotate(-90 ${RING / 2} ${RING / 2})`} />
       </Svg>
       <Text style={styles.ringText}>{`${percent}%`}</Text>
     </View>
@@ -53,13 +62,14 @@ function When({ text }: { text: string }) {
 
 function LevelChip({ work }: { work: MarkedPageData }) {
   const [open, setOpen] = useState(false);
+  const look = lookOf(work);
   if (!work.level) return null;
   return (
     <>
-      <Pressable style={styles.level} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`${work.framework}: ${work.level}. What the levels mean`}>
-        <Icon name="award" size={18} color={Maple.successText} />
-        <Text style={styles.levelText}>{`${work.framework}: ${work.level}`}</Text>
-        <Icon name="info" size={18} color={Maple.successText} />
+      <Pressable style={[styles.level, { backgroundColor: look.soft }]} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`${work.framework}: ${work.level}. What the levels mean`}>
+        <Icon name="award" size={18} color={look.text} />
+        <Text style={[styles.levelText, { color: look.text }]}>{`${work.framework}: ${work.level}`}</Text>
+        <Icon name="info" size={18} color={look.text} />
       </Pressable>
       <Sheet visible={open} title="What the levels mean" onClose={() => setOpen(false)}>
         <Text style={card.text}>The level follows your mark on this assignment.</Text>
@@ -75,10 +85,11 @@ function LevelChip({ work }: { work: MarkedPageData }) {
 }
 
 function ScoreCard({ work, wide, phone }: { work: MarkedPageData; wide: boolean; phone: boolean }) {
+  const look = lookOf(work);
   return (
     <View style={[styles.score, wide && styles.scoreWide]}>
       <View style={[styles.marks, wide && styles.marksWide]}>
-        <Ring percent={work.percent} />
+        <Ring percent={work.percent} line={look.line} />
         <View style={styles.rule} />
         <View>
           <Text style={styles.points}>{`${work.score}/${work.max_score}`}</Text>
@@ -89,8 +100,8 @@ function ScoreCard({ work, wide, phone }: { work: MarkedPageData; wide: boolean;
       {phone ? <LevelChip work={work} /> : null}
       {wide ? <View style={styles.rule} /> : null}
       <View style={[styles.verdict, wide && styles.verdictWide]}>
-        <View style={styles.verdictTick}>
-          <Icon name="tick" size={18} color={Maple.white} />
+        <View testID="verdict-mark" style={[styles.verdictTick, { backgroundColor: look.line }]}>
+          <Icon name={look.icon} size={18} color={Maple.white} />
         </View>
         <View style={card.grow}>
           <Text style={styles.verdictTitle}>{work.verdict}</Text>
@@ -161,12 +172,12 @@ const styles = StyleSheet.create({
   ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
   ringText: { ...TypeScale.cardTitle, fontWeight: '700', color: Maple.navy },
   points: { ...TypeScale.heroTitlePhone, color: Maple.navy },
-  level: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: Space.xs, minHeight: 34, marginLeft: 'auto', marginRight: 'auto', paddingHorizontal: Space.sm, borderRadius: Radii.controlLarge, backgroundColor: Maple.successSoft },
-  levelText: { ...TypeScale.label, fontWeight: '700', color: Maple.successText },
+  level: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: Space.xs, minHeight: 34, marginLeft: 'auto', marginRight: 'auto', paddingHorizontal: Space.sm, borderRadius: Radii.controlLarge },
+  levelText: { ...TypeScale.label, fontWeight: '700' },
   levelRow: { flexDirection: 'row', justifyContent: 'space-between', gap: Space.sm, paddingVertical: Space.sm },
   verdict: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.md },
   verdictWide: { flex: 1180, minWidth: 0, paddingLeft: Space.md },
-  verdictTick: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: Radii.pill, backgroundColor: Maple.success },
+  verdictTick: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: Radii.pill },
   verdictTitle: { ...TypeScale.sectionTitle, color: Maple.navy },
   verdictText: { ...TypeScale.bodySecondary, color: Maple.body },
   tabs: { flexGrow: 0, borderRadius: Radii.control, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },

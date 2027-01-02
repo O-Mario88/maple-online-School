@@ -52,6 +52,9 @@ func TestASummaryIsReadFromTheRubricWhenTheTeacherWroteNone(t *testing.T) {
 		"all marks earned": {[]Criterion{c("a", "Relevance", 5, 5), c("b", "Accuracy", 5, 5)}, "You earned every mark under each criterion."},
 		"even":             {[]Criterion{c("a", "Relevance", 3, 5), c("b", "Accuracy", 3, 5)}, ""},
 		"none":             {nil, ""},
+		"only one":         {[]Criterion{c("a", "The skill itself", 9, 20)}, ""},
+		// Two marks lost of ten on method, and every mark but one on the small criterion.
+		"best, and still the most to gain": {[]Criterion{c("a", "Method", 16, 20), c("b", "Labels", 1, 3)}, "The most marks to gain are in method."},
 		"several best": {[]Criterion{{Label: "Relevance", Key: "relevance", Score: 4, Max: 5}, {Label: "Accuracy", Key: "accuracy", Score: 3, Max: 5}, {Label: "Coherence", Key: "coherence", Score: 4, Max: 5}},
 			"The most marks to gain are in accuracy."},
 		"several to gain": {[]Criterion{{Label: "Relevance", Key: "relevance", Score: 5, Max: 5}, {Label: "Accuracy", Key: "accuracy", Score: 3, Max: 5}, {Label: "Coherence", Key: "coherence", Score: 3, Max: 5}},

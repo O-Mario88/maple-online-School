@@ -5,6 +5,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { Maple } from '@/constants/maple';
 import { assignmentThinking } from '@/mock/assignment-thinking';
 import { assignmentFeedback as f } from '@/mock/assignment-feedback';
 
@@ -67,6 +68,14 @@ const show = async (over: Partial<MarkedPageData> = {}, actions = actionsWith())
 const tab = (name: string) => fireEvent.press(screen.getByRole('tab', { name }));
 
 beforeEach(() => jest.clearAllMocks());
+
+it('draws a low mark in its level’s own colour, with no tick beside what is to be worked on', async () => {
+  await show({ score: 9, max_score: 20, percent: 45, level: 'Developing', verdict: "Let's work on this", summary: '' });
+  expect(screen.getByText('CBC: Developing')).toHaveStyle({ color: Maple.errorText });
+  expect(screen.getByTestId('verdict-mark')).toHaveStyle({ backgroundColor: Maple.error });
+  await show();
+  expect(screen.getByText('CBC: Exceeding')).toHaveStyle({ color: Maple.successText });
+});
 
 it('shows the mark, the level, each criterion and the teacher', async () => {
   await show();
