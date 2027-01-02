@@ -230,6 +230,7 @@ export interface ApiLearnerSquadsResponse {
     notices?: Notices;
     can_leave?: boolean;
     rejoin_by?: string;
+    from_class?: { title: string; at: string; question: string; lesson_id: number | null } | null;
   }[];
   /** The squads of the classes the learner is in, their own among them: each one's size, never who is in it. */
   discover?: { id: string; name: string; level: string; subject: string; icon: string; members: number; max: number; mine: boolean; asking: Asking }[];

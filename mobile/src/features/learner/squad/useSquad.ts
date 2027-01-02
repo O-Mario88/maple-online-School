@@ -16,11 +16,18 @@ export type Notice = 'chat' | 'sessions' | 'goal';
 export type Notices = Readonly<Record<Notice, boolean>>;
 /** A task; group work the teacher gave has a page of its own, where it is handed in. */
 export type Task = SampleSquad['tasks'][number] & { readonly link?: string };
+/** The live class a squad was made from; `lesson_id` once its recording can be watched. */
+export interface FromClass {
+  readonly title: string;
+  readonly at: string;
+  readonly question: string;
+  readonly lesson_id: number | null;
+}
 /**
  * A squad. The API also names the mates who are off the leaderboard, how many the squad holds, whether it takes files, what each looks after,
  * the workspace of its class's subject and which notices the learner wants.
  */
-export type Squad = Omit<SampleSquad, 'sessions' | 'streak' | 'tasks'> & {
+export type Squad = Omit<SampleSquad, 'sessions' | 'streak' | 'tasks' | 'from_class'> & {
   sessions: readonly Session[];
   streak: { days: number; week: readonly DayMark[] };
   tasks: readonly Task[];
@@ -34,6 +41,7 @@ export type Squad = Omit<SampleSquad, 'sessions' | 'streak' | 'tasks'> & {
   /** The learner chose to be in it, so may leave; and the last day they could come back by themselves, or ''. */
   can_leave?: boolean;
   rejoin_by?: string;
+  from_class?: FromClass | null;
 };
 /** A day of the week: kept by the squad, today still open, gone without, or still to come. */
 export type DayMark = SampleSquad['streak']['week'][number] | 'missed';

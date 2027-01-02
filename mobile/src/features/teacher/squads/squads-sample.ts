@@ -25,6 +25,7 @@ export function sampleView(sample: Sample): SquadsView {
     subjects: sample.subjects,
     subject: sample.subjects[0],
     squads: sample.squads,
+    offers: sample.offers,
     upcoming: sample.upcoming,
     sessions: sample.sessions,
     now: new Date(sample.now),
@@ -88,12 +89,14 @@ export function useSampleSquads(sample: Sample, startSquad: string | null = null
       readonly topic: string;
       readonly learners: readonly string[];
       readonly from?: NewSquad;
+      /** Made from a live class: its teacher moderates it and its chat is open. */
+      readonly open?: boolean;
     }
     const add = (made: readonly Made[]) =>
       setState((now) =>
         made.reduce<State>((at, m) => {
           const members = roster(m.learners);
-          const squad: Squad = { id: `squad-${Object.keys(at.rooms).length + 1}`, name: m.name, topic: m.topic, mark: 'book', members, chat: 'closed', setup: { classActive: true, learnersVerified: true, moderator: '', rulesSet: true, reporting: true, serverModeration: true, permissions: true } };
+          const squad: Squad = { id: `squad-${Object.keys(at.rooms).length + 1}`, name: m.name, topic: m.topic, mark: 'book', members, chat: m.open ? 'open' : 'closed', setup: { classActive: true, learnersVerified: true, moderator: m.open ? teacher.name : '', rulesSet: true, reporting: true, serverModeration: true, permissions: true } };
           return { ...at, view: { ...at.view, squads: [...at.view.squads, squad], log: event(at.view, 'squad_created', squad.id) }, rooms: { ...at.rooms, [squad.id]: newRoom(sample, squad, members, m.from) } };
         }, now),
       );
@@ -152,6 +155,12 @@ export function useSampleSquads(sample: Sample, startSquad: string | null = null
       create: async (squad) => add([{ name: squad.name, topic: squad.topic, learners: squad.learners, from: squad }]),
       suggest: async (method, topic, size) => proposeGroups(sample.roster, method, topic, size),
       makeGroups: async (groups) => add(groups.map((g) => ({ name: g.name.trim(), topic: g.topic, learners: g.learners }))),
+      openFromClass: async (session, _topic, groups) => {
+        const offer = sample.offers.find((o) => o.session === session);
+        if (!offer) return;
+        setView((v) => ({ ...v, offers: v.offers.filter((o) => o.session !== session) }));
+        add(groups.map((learners, i) => ({ name: groups.length === 1 ? offer.title : `${offer.title}, squad ${i + 1}`, topic: offer.topic, learners, open: true })));
+      },
       pickClass: (className) => setView((v) => ({ ...v, className })),
       pickSubject: (subject) => setView((v) => ({ ...v, subject })),
       moderate: async (id) => setView((v) => ({ ...v, squads: v.squads.map((s) => (s.id === id ? { ...s, setup: { ...s.setup, moderator: teacher.name } } : s)) })),

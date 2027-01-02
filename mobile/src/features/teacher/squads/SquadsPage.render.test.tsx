@@ -42,6 +42,24 @@ describe('the Study Squads page', () => {
     expect(screen.getByRole('tab', { name: 'Moderation 3' })).toBeTruthy();
   });
 
+  it('opens the squads of a live class once the teacher has looked at them', async () => {
+    await draw();
+    expect(screen.getByText(/^Today, 10:00 AM · 15 learners came · 2 squads ready$/)).toBeTruthy();
+    await press('Review and open the squads of Percentages in the market');
+    for (const words of ['Main discussion', 'The chat starts with', '“Why do we divide by the cost price?”', 'Squad 1 · 8 learners', 'Squad 2 · 7 learners']) expect(screen.getByText(words)).toBeTruthy();
+
+    const [first] = mock.teacher.studySquads.offers[0].groups[0];
+    await press('Change Squad 1');
+    await press(`Squad for ${first.name}: Squad 1`);
+    await fireEvent.press(screen.getByRole('radio', { name: 'In no squad' }));
+    expect(screen.getByText('Squad 1 · 7 learners')).toBeTruthy();
+    expect(screen.getByText('In no squad · 1')).toBeTruthy();
+
+    await press('Open 2 squads');
+    expect(await screen.findByText('Percentages in the market, squad 2')).toBeTruthy();
+    expect(screen.queryByText('From your live class')).toBeNull();
+  });
+
   it('draws a learner with no photo by the first letter of their name', async () => {
     await render(<FaceStack faces={[null, null]} names={['Denis O.', 'Fred L.']} size={28} />);
 

@@ -228,6 +228,7 @@ func (a *activityPageSeed) teacherSquads() error {
 		func() error { return a.squadMessages(days, cases) },
 		func() error { return a.squadRequests(days) },
 		func() error { return a.squadLibrary(days) },
+		func() error { return a.classOffers(days) },
 		func() error { return a.squadProjects(days) },
 		func() error { return a.squadChecks(days) },
 		a.pauseSquads,
@@ -667,6 +668,19 @@ func (a *activityPageSeed) checkTeacherSquads() error {
 		if err := a.checkSquadRoom(q, reads, expect); err != nil {
 			return err
 		}
+	}
+	offered, err := reads("from-class/")
+	if err != nil {
+		return err
+	}
+	ready := map[string]map[string]any{}
+	for _, one := range anyList(offered["classes"]) {
+		o, _ := one.(map[string]any)
+		ready[fmt.Sprint(o["title"])] = o
+	}
+	for _, o := range a.squads.Offers {
+		expect("who came to "+o.Title, ready[o.Title]["came"], len(o.came()))
+		expect("the squads of "+o.Title, len(anyList(ready[o.Title]["groups"])), len(o.Groups))
 	}
 	waiting, err := reads("cases/")
 	if err != nil {

@@ -6,6 +6,7 @@
 import type { Picture } from '@/components/picture';
 import { designClock, MONTH_SHORT } from '@/lib/format/dates';
 
+import type { ClassOffer } from './from-class';
 import type { RoomActions, SquadRoom } from './squad-room';
 import type { GroupMethod, NewSquad, ProposedGroup, Roster } from './squad-forms';
 import type { NewSession, PlannedSession, SessionSummary, SessionTimes } from './squad-sessions';
@@ -378,6 +379,8 @@ export interface SquadsView {
   readonly subjects: readonly string[];
   readonly subject: string;
   readonly squads: readonly Squad[];
+  /** The class's live classes whose learners are ready in squads, newest first. */
+  readonly offers: readonly ClassOffer[];
   /** The next discussion; `call` is whether there is a call to start, which one in the squad's chat has not. */
   readonly upcoming: { readonly title: string; readonly squad: string; readonly when: string; readonly call: boolean } | null;
   /** Sessions still to be held, or held and waiting for a summary. */
@@ -397,6 +400,8 @@ export interface SquadsActions {
   readonly suggest: (method: GroupMethod, topic: string, size: number) => Promise<readonly ProposedGroup[]>;
   /** `size` is the most learners each squad may hold. */
   readonly makeGroups: (groups: readonly ProposedGroup[], size: number) => Promise<void>;
+  /** Opens the squads of a live class. `topic` is '' where its lesson has one. */
+  readonly openFromClass: (session: string, topic: string, groups: readonly (readonly string[])[]) => Promise<void>;
   readonly pickClass: (name: string) => void;
   readonly pickSubject: (name: string) => void;
   /** Make the signed-in teacher the squad's moderator. */

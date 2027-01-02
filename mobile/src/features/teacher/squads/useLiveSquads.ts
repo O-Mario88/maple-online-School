@@ -11,8 +11,8 @@ import { csv } from '@/lib/files/csv';
 import { saveCsv } from '@/lib/files/save-csv';
 
 import type { RoleTo } from './squads-api';
-import { roomQuery, rosterQuery, SQUADS_KEY, squadWrites, useSquadCases, useSquadList, useSquadLog, useSquadRoom, useSquadRoster, useSquadSessions, useSquadTasks } from './squads-api';
-import { type ApiRoster, type Choice, choiceFor, groupsBody, newSquadBody, nextOf, roomOf, sessionBody, settingsBody, suggestBody, squadsViewOf, timesBody } from './squads-live';
+import { roomQuery, rosterQuery, SQUADS_KEY, squadWrites, useClassOffers, useSquadCases, useSquadList, useSquadLog, useSquadRoom, useSquadRoster, useSquadSessions, useSquadTasks } from './squads-api';
+import { type ApiRoster, type Choice, choiceFor, fromClassBody, groupsBody, newSquadBody, nextOf, roomOf, sessionBody, settingsBody, suggestBody, squadsViewOf, timesBody } from './squads-live';
 import { MUTE_DAYS, ROLES, type RoomActions } from './squad-room';
 import { logRows, type SquadsActions, type SquadsView } from './squads-page';
 
@@ -40,6 +40,7 @@ export function useLiveSquads(startSquad: number | null = null, plan: number | n
   const tasks = useSquadTasks();
   const log = useSquadLog();
   const sessions = useSquadSessions();
+  const offers = useClassOffers();
   const [picked, setPicked] = useState<{ readonly name: string; readonly subject: string } | null>(null);
   const [open, setOpen] = useState<number | null>(startSquad);
 
@@ -116,6 +117,7 @@ export function useLiveSquads(startSquad: number | null = null, plan: number | n
         return groups.map((g) => ({ name: g.name, topic, why: g.why, learners: g.learner_ids.map(String) }));
       },
       makeGroups: async (groups, size) => stored(squadWrites.makeGroups(groupsBody(groups, size, ofClass()))),
+      openFromClass: async (session, topic, groups) => stored(squadWrites.openFromClass(Number(session), fromClassBody(topic, groups, ofClass()))),
       pickClass: (name) => pick(choiceFor(choices, name, choice?.subject ?? '')),
       pickSubject: (subject) => pick(choiceFor(choices, choice?.name ?? '', subject)),
       moderate: async (squad) => stored(squadWrites.moderate(Number(squad))),
@@ -155,12 +157,12 @@ export function useLiveSquads(startSquad: number | null = null, plan: number | n
   }, [client, choices, choice, open, rosterNow, squads]);
 
   const view = useMemo(() => {
-    if (!list.data || !cases.data || !tasks.data || !log.data || !sessions.data) return null;
+    if (!list.data || !cases.data || !tasks.data || !log.data || !sessions.data || !offers.data) return null;
     const opened = open !== null && room.data?.detail.id === open ? roomOf(room.data.detail, room.data.study, room.data.progress, room.data.invited, room.data.asking, API_URL) : null;
-    return squadsViewOf({ choices, choice, squads, cases: cases.data, tasks: tasks.data, events: log.data, sessions: sessions.data, roster: rosterNow, room: opened, base: API_URL, now: new Date() });
-  }, [list.data, cases.data, tasks.data, log.data, sessions.data, choices, choice, squads, rosterNow, open, room.data]);
+    return squadsViewOf({ choices, choice, squads, cases: cases.data, tasks: tasks.data, events: log.data, sessions: sessions.data, offers: offers.data, roster: rosterNow, room: opened, base: API_URL, now: new Date() });
+  }, [list.data, cases.data, tasks.data, log.data, sessions.data, offers.data, choices, choice, squads, rosterNow, open, room.data]);
 
-  const reads = [list, cases, tasks, log, sessions, ...(choice?.own ? [roster] : [])];
+  const reads = [list, cases, tasks, log, sessions, offers, ...(choice?.own ? [roster] : [])];
   // A page that has been read keeps standing when a later read fails; the next one brings it up to date.
   const failed = reads.find((r) => r.error && !r.data);
   if (failed) return { state: 'failed', message: failed.error?.message ?? 'Could not load your study squads.', retry: () => reads.forEach((r) => void r.refetch()) };

@@ -60,6 +60,8 @@ type Draft struct {
 	File      *File
 	// Session is the study session it belongs to. An answer to a session's message belongs to the same one.
 	Session *int64
+	// Quiet is a message its squad is told of in another way, such as the first ones of a new squad.
+	Quiet bool
 }
 
 // File is a photograph or PDF of the writer's working.
@@ -163,7 +165,7 @@ func Write(ctx context.Context, tx pgx.Tx, d Draft) (Written, error) {
 		return Written{}, fmt.Errorf("count the squad message: %w", err)
 	}
 	// What a teacher writes about a study session has a notice of its own.
-	if d.Staff && d.Session != nil {
+	if d.Quiet || (d.Staff && d.Session != nil) {
 		return out, nil
 	}
 	return out, tellRoom(ctx, tx, d.Squad, d.Sender)

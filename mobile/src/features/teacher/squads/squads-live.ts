@@ -8,6 +8,7 @@ import type { components } from '@/lib/api/schema';
 import { designClock, designWhen, schoolDay } from '@/lib/format/dates';
 import { timeAgo } from '@/lib/inbox/inbox';
 
+import type { ClassOffer } from './from-class';
 import type { GroupMethod, NewSquad, ProposedGroup, Roster } from './squad-forms';
 import type { ProgressRow, Resource, RoomMessage, RoomSettings, SquadRoom } from './squad-room';
 import { type ApiSession, momentIso, type NewSession, sessionsOf, type SessionTimes, shortTitle } from './squad-sessions';
@@ -21,6 +22,7 @@ export type ApiInvitation = Schemas['ClassSquadInvitation'];
 export type ApiRoster = Schemas['ClassSquadRoster'];
 export type ApiCase = Schemas['ClassSquadCase'];
 export type ApiTask = Schemas['ClassSquadTask'];
+export type ApiOffer = Schemas['ClassSquadOffer'];
 export type ApiEvent = Schemas['ClassSquadEvent'];
 export type ApiStudy = Schemas['ClassSquadStudy'];
 export type ApiProgress = Schemas['ClassSquadProgress'];
@@ -292,6 +294,19 @@ export function choiceFor(choices: readonly Choice[], name: string, subject: str
   return ofClass.find((c) => c.subject === subject) ?? ofClass[0] ?? null;
 }
 
+const offersOf = (offers: readonly ApiOffer[], now: Date): readonly ClassOffer[] =>
+  offers.map((o) => ({
+    session: String(o.session_id),
+    title: o.title,
+    when: designWhen(o.started_at, now),
+    hasTopic: o.topic_id !== null,
+    questions: o.questions,
+    groups: o.groups.map((g) => g.map((l) => ({ id: String(l.id), name: l.name }))),
+  }));
+
+/** The squads of a live class as the teacher shared them out, with the topic they chose where its lesson has none. */
+export const fromClassBody = (topic: string, groups: readonly (readonly string[])[], roster: ApiRoster) => ({ ...(topic ? { topic_id: topicId(roster, topic) } : {}), groups: groups.map((g) => g.map(Number)) });
+
 interface LiveParts {
   readonly choices: readonly Choice[];
   readonly choice: Choice | null;
@@ -300,6 +315,7 @@ interface LiveParts {
   readonly tasks: readonly ApiTask[];
   readonly events: readonly ApiEvent[];
   readonly sessions: readonly ApiSession[];
+  readonly offers: readonly ApiOffer[];
   readonly roster: ApiRoster | null;
   readonly room: SquadRoom | null;
   readonly base: string;
@@ -340,6 +356,7 @@ export function squadsViewOf(p: LiveParts): SquadsView {
     subject: p.choice?.subject ?? '',
     squads: drawn,
     sessions: sessionsOf(p.sessions, drawn),
+    offers: offersOf(p.offers.filter((o) => o.class_id === at), p.now),
     upcoming: upcomingOf(squads, p.now),
     cases: casesOf(p.cases.filter((c) => c.class_id === at), p.base, p.now),
     tasks: tasksOf(p.tasks.filter((t) => squads.some((q) => q.id === t.squad_id)), p.base),

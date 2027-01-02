@@ -171,7 +171,32 @@ func (h *Handler) squadExtras(ctx context.Context, squad, learner int64) (map[st
 	if class != nil {
 		subject = fmt.Sprintf("class-%d", *class)
 	}
-	return map[string]any{"max": most, "files": files, "subject_key": subject, "notices": tell, "can_leave": mayLeave, "rejoin_by": back}, nil
+	from, err := h.squadsClass(ctx, squad)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"max": most, "files": files, "subject_key": subject, "notices": tell, "can_leave": mayLeave, "rejoin_by": back, "from_class": from}, nil
+}
+
+// squadsClass is the live class the squad was made from, whose lesson is its main discussion: nil for a squad made another
+// way. Its lesson is there to open once a recording of it is posted.
+func (h *Handler) squadsClass(ctx context.Context, squad int64) (map[string]any, error) {
+	var title, question string
+	var at time.Time
+	var lesson *int64
+	err := h.pool.QueryRow(ctx, `
+		SELECT l.title, COALESCE(x.scheduled_start, x.ended_at, l.scheduled_at),
+		       COALESCE((SELECT q.question FROM live_class_questions q WHERE q.session_id = x.id AND q.opened_at IS NOT NULL ORDER BY q.opened_at, q.id LIMIT 1), ''),
+		       (SELECT l.id WHERE l.access_mode <> 'draft' AND EXISTS (SELECT 1 FROM lessons_lessonrecording r WHERE r.lesson_id = l.id))
+		  FROM study_squads s JOIN live_sessions_livesession x ON x.id = s.session_id JOIN lessons_lesson l ON l.id = x.lesson_id
+		 WHERE s.id = $1`, squad).Scan(&title, &at, &question, &lesson)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read the class a squad came from: %w", err)
+	}
+	return map[string]any{"title": title, "at": at, "question": question, "lesson_id": lesson}, nil
 }
 
 // squadProjects are the group projects given to the squad in which the learner has a part, as rows of its tasks. The

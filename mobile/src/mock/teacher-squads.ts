@@ -217,7 +217,22 @@ const ROSTER = {
 /** The learners of the squads, each with their id in the class list. */
 const MEMBERS = (Object.keys(PEOPLE) as (keyof typeof PEOPLE)[]).map((key) => ({ key, id: markingWorkspace.learners.find((l) => l.name === FULL[key])?.id ?? key, ...PEOPLE[key] }));
 
+/** The morning's class, whose learners are ready in squads as the Go API shares them: by name, in as few squads of 12 as hold them. */
+const CAME = ROSTER.learners.slice(0, 15).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+const OFFERS = [
+  {
+    session: 'percentages-in-the-market',
+    title: 'Percentages in the market',
+    topic: 'Business Arithmetic',
+    when: 'Today, 10:00 AM',
+    hasTopic: true,
+    questions: ['Why do we divide by the cost price?', 'What is 15% of UGX 40,000?'],
+    groups: [CAME.slice(0, 8), CAME.slice(8)],
+  },
+];
+
 export const studySquads = {
+  offers: OFFERS,
   roster: ROSTER,
   /** The day the sample is drawn on: the mockups' "Today, 24 Dec". */
   today: '2026-12-24',

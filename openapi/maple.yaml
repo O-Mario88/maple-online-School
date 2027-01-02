@@ -21391,7 +21391,7 @@ paths:
   /api/v1/learner/squads/:
     get:
       summary: "The learner's study squads, their messages and tasks"
-      description: "A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. sessions are the study sessions still to come or to be answered, past_sessions the last ones that are over. Writing in a squad and ticking its tasks ask the same. A squad made by a teacher has its week worked out: goal, streak and activity come from the exercises and past papers its learners did in the class's subject, each question counted once. scores then holds each learner's count of different questions they got right, which the page ranks; time online, messages and marks are never counted. offBoard names the members who are left off it, by their own switch or their guardian's say, and their counts are not sent. tasks also names the group projects the learner has a part in, with the link to their page. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it. can_leave says whether the learner chose to be in the squad and so may leave it, and rejoin_by is the last day they could then come back by themselves, empty when they would have to ask their teacher."
+      description: "A squad that belongs to a class is listed only while the learner has an active place in that class, and its members are the learners who have one; people names everyone who wrote in it. sessions are the study sessions still to come or to be answered, past_sessions the last ones that are over. Writing in a squad and ticking its tasks ask the same. A squad made by a teacher has its week worked out: goal, streak and activity come from the exercises and past papers its learners did in the class's subject, each question counted once. scores then holds each learner's count of different questions they got right, which the page ranks; time online, messages and marks are never counted. offBoard names the members who are left off it, by their own switch or their guardian's say, and their counts are not sent. tasks also names the group projects the learner has a part in, with the link to their page. discover lists the squads of the classes the learner has a place in today, their own among them, and of no other class: each one's name, level, subject and size, never who is in it. can_leave says whether the learner chose to be in the squad and so may leave it, and rejoin_by is the last day they could then come back by themselves, empty when they would have to ask their teacher. from_class is the live class the squad was made from, whose lesson is its main discussion, with the first question put to that class and the lesson to open once its recording is posted; null for a squad made another way."
       responses:
         "200":
           description: OK
@@ -21744,6 +21744,28 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { description: "No such class among those the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "409": { description: "The class already has a squad of that name. (conflict)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/class-squads/from-class/:
+    get:
+      summary: "The teacher's live classes whose learners are ready in study squads"
+      description: "Each of the caller's live classes that ended in the last seven days, that at least two of its learners came to and whose squads are not open yet, newest first. Those who came are shared, in the order of their names, into as few squads of up to twelve as hold them. Nothing is made and nobody is told until the teacher opens them."
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [classes], properties: { classes: { type: array, items: { $ref: "#/components/schemas/ClassSquadOffer" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/class-squads/from-class/{session}/:
+    parameters:
+      - { name: session, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      summary: "The teacher opens the squads of a live class"
+      description: "Every group becomes a squad named after the lesson, or none does. The teacher moderates each, its chat is open and starts with the questions they put to the class, and its learners are told once. topic_id may be left out where the lesson has a topic."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [groups], properties: { topic_id: { type: integer, format: int64 }, groups: { type: array, minItems: 1, maxItems: 30, items: { type: array, minItems: 2, maxItems: 12, items: { type: integer, format: int64 } } } } } } }
+      responses:
+        "201": { description: The squads made, content: { application/json: { schema: { type: object, required: [squad_ids], properties: { squad_ids: { type: array, items: { type: integer, format: int64 } } } } } } }
+        "400": { description: "A group is wrong; the detail says how. (invalid)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "No such live class among those the caller teaches. (not_found)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "Its squads are open already, or it ended more than a week ago (conflict); squad chat is not switched on (setup_incomplete)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/class-squads/roster/:
     get:
       summary: "What a teacher makes a study squad of a class from"
@@ -23073,6 +23095,8 @@ components:
         chat: { $ref: "#/components/schemas/ClassSquadChat" }
         setup: { $ref: "#/components/schemas/ClassSquadSetup" }
         people: { type: array, items: { $ref: "#/components/schemas/ClassSquadFace" } }
+    ClassSquadOffer:
+      { type: object, required: [session_id, class_id, title, started_at, topic_id, came, questions, groups], properties: { session_id: { type: integer, format: int64 }, class_id: { type: integer, format: int64 }, title: { type: string }, started_at: { type: string, format: date-time }, topic_id: { type: integer, format: int64, nullable: true }, came: { type: integer }, questions: { type: array, items: { type: string } }, groups: { type: array, items: { type: array, items: { type: object, required: [id, name], properties: { id: { type: integer, format: int64 }, name: { type: string } } } } } } }
     ClassSquadRoster:
       type: object
       required: [class_id, learners, topics, co_moderators, rules]

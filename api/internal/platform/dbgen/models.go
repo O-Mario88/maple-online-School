@@ -8135,6 +8135,7 @@ type StudySquad struct {
 	Chat           string
 	EndedAt        pgtype.Timestamptz
 	EndedBy        pgtype.Int8
+	SessionID      pgtype.Int8
 }
 
 type StudySquadCase struct {

@@ -9,6 +9,7 @@ import { useContentWidth, useShell } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
 
 import { CardHead, GoalCard, Hero, Leaderboard, Members, Resources, Sessions, Settings, StreakCard, Tabs, Tasks } from './SquadCards';
+import { MainDiscussion } from './MainDiscussion';
 import { LeaveSquad } from './LeaveSquad';
 import { SquadChat } from './SquadChat';
 import { SquadDiscover } from './SquadDiscover';
@@ -55,6 +56,7 @@ function DeskContent({ room, s, ask }: { room: Room; s: SquadState; ask?: AskToJ
                 <StreakCard room={room} s={s} />
               </View>
             </View>
+            <MainDiscussion from={s.squad.from_class} phone={false} />
             <ChatCard room={room} s={s} />
           </View>
           <View style={styles.colC}>
@@ -100,6 +102,7 @@ function PhoneContent({ room, s, ask }: { room: Room; s: SquadState; ask?: AskTo
     default:
       return (
         <>
+          <MainDiscussion from={s.squad.from_class} phone />
           <GoalCard room={room} s={s} phone />
           <StreakCard room={room} s={s} />
           <Leaderboard room={room} s={s} limit={4} />

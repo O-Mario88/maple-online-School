@@ -145,6 +145,7 @@ type teacherSquadsSample struct {
 	} `json:"roster"`
 	Members []squadMember        `json:"members"`
 	Squads  []squadDrawn         `json:"squads"`
+	Offers  []classOffer         `json:"offers"`
 	Cases   []squadCase          `json:"cases"`
 	Tasks   []squadTask          `json:"tasks"`
 	Log     []squadEvent         `json:"log"`
