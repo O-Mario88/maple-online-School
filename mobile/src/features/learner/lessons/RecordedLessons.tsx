@@ -143,5 +143,5 @@ export function RecordedLessons(props: RecordedLessonsProps) {
 const s = StyleSheet.create({
   note: { alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingVertical: 40, borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   noteText: { fontSize: 14, lineHeight: 21, textAlign: 'center', color: Maple.body },
-  gone: { paddingVertical: 4, fontSize: 11.5, fontWeight: '600', color: Maple.secondary },
+  gone: { paddingVertical: 4, fontSize: 12, fontWeight: '600', color: Maple.secondary },
 });

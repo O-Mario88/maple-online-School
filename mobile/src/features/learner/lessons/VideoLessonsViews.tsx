@@ -324,7 +324,7 @@ function card(v: V, l: VideoLessonItem) {
     title: l.title,
     facts: [[...where, `Lesson ${l.n}`].join(' • ')],
     thumb: (height: number) => <ChalkThumb l={l} height={height} />,
-    stats: <LessonStats l={l} size={11.5} />,
+    stats: <LessonStats l={l} size={12} />,
     chip: <StatusChip l={l} locked={locked} small />,
     menu: <Menu v={v} l={l} />,
     onOpen: () => v.open(l),

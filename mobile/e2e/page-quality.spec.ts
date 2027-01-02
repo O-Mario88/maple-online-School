@@ -106,7 +106,8 @@ for (const url of PAGES) {
     test('draws no more text under 12px, and cuts off no more labels on a phone, than its limit', async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await open(page, url);
-      const tiny = (await tinyText(page, MIN_TEXT_PX)).length;
+      const tinyNames = await tinyText(page, MIN_TEXT_PX);
+      const tiny = tinyNames.length;
       await page.setViewportSize({ width: 320, height: 800 });
       await open(page, url);
       const cutNames = await cutLabels(page);
@@ -114,8 +115,8 @@ for (const url of PAGES) {
       recorded[url] = { tinyText: tiny, cutAt320: cut, ...(cut ? { cutLabels: cutNames } : {}) };
       const limit = LIMITS[url] ?? { tinyText: 0, cutAt320: 0 };
       if (!process.env.QUALITY_RECORD) {
-        expect(tiny, `text under ${MIN_TEXT_PX}px at 1440px (limit ${limit.tinyText})`).toBeLessThanOrEqual(limit.tinyText);
-        expect(cut, `labels cut off at 320px (limit ${limit.cutAt320})`).toBeLessThanOrEqual(limit.cutAt320);
+        expect(tiny, `text under ${MIN_TEXT_PX}px at 1440px (limit ${limit.tinyText}): ${[...new Set(tinyNames)].join(' | ')}`).toBeLessThanOrEqual(limit.tinyText);
+        expect(cut, `labels cut off at 320px (limit ${limit.cutAt320}): ${cutNames.join(' | ')}`).toBeLessThanOrEqual(limit.cutAt320);
       }
     });
 
