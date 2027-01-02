@@ -82,6 +82,12 @@ function NextSteps({ p }: { p: PlanState }) {
           </View>
         );
       })}
+      {p.plan.notAssessed.map((t) => (
+        <View key={`${t.subject}:${t.topic}`} style={s.unknown}>
+          <Text style={s.title}>{t.topic}</Text>
+          <Text style={k.small}>{`${t.subject}. ${NOT_ASSESSED}. That is not a low mark: your teacher hasn’t set work on it.`}</Text>
+        </View>
+      ))}
     </Card>
   );
 }
@@ -234,6 +240,7 @@ const s = StyleSheet.create({
   next: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, paddingVertical: 10 },
   nextText: { flex: 1, minWidth: 180 },
   tag: { flexDirection: 'row', marginBottom: 4 },
+  unknown: { gap: 2, marginTop: 10, padding: 14, borderRadius: 12, backgroundColor: Maple.subtle },
   divider: { borderTopWidth: 1, borderTopColor: Maple.border },
   num: {
     width: 26,

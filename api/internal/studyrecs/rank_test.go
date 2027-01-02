@@ -77,3 +77,11 @@ func TestWhatMapleSuggestsFollowsWhatATeacherSetInTheOrderOfNeed(t *testing.T) {
 		t.Errorf("the greater need fits better: %v, then %v", first, second)
 	}
 }
+
+func TestWhyKeepsOneStopAfterAnOutcomeThatEndsWithOne(t *testing.T) {
+	it := planItem{Teachers: []teacherRef{{Name: "Tessa Nakimuli"}}, Required: true, Skill: "Work out a profit.", Answers: "Market day", Criterion: "Your next marked work shows it."}
+	want := "Tessa Nakimuli set this for Work out a profit, after your work in \u201cMarket day\u201d. Done when: Your next marked work shows it."
+	if got := why(it); got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+}

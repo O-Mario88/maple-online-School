@@ -85,6 +85,7 @@ export function planFromApi(api: Api, ctx: PlanContext): Plan {
     sessions: mine.sessions as Session[],
     // What to do next comes only from the learner's own list (withStudy).
     tips: [],
+    notAssessed: [],
     picks: plan.picks,
     addable: plan.addable,
   };
@@ -141,7 +142,7 @@ export function withStudy(plan: Plan, study: Study | undefined): Plan {
   const missing = items
     .filter((it) => it.required && !kept.some((f) => f.id === it.id))
     .map((it) => ({ id: it.id, text: `${it.subject} · ${studyTitle(it)}`.slice(0, FOCUS_TEXT_MAX), done: false, href: (it.resource.link || '/learn/plan') as Href }));
-  return { ...plan, tips: items.map(studyTip), focus: [...missing, ...refreshed].slice(0, FOCUS_MAX) };
+  return { ...plan, tips: items.map(studyTip), notAssessed: study.not_assessed, focus: [...missing, ...refreshed].slice(0, FOCUS_MAX) };
 }
 
 /** What the learner has in their plan, as usePlan keeps it. */

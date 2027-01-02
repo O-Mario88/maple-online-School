@@ -147,7 +147,7 @@ const study = (over: Partial<Study> = {}): Study => ({
   conflicts: [],
   ranking: 'python-rules',
   rule_version: 'study-rank-pilot-2026-12',
-  weekly_minutes: 150,
+  weekly_minutes: 150, not_assessed: [],
   ...over,
 });
 
@@ -205,5 +205,10 @@ describe('teachers’ study tasks in the plan', () => {
   it('leaves the plan as it was when there is no study', () => {
     const plan = planFromApi(api(), ctx);
     expect(withStudy(plan, undefined)).toBe(plan);
+  });
+
+  it('names the topics nobody has assessed', () => {
+    const topic = { subject: 'Mathematics', topic: 'Matrices' };
+    expect(withStudy(planFromApi(api(), ctx), study({ not_assessed: [topic] })).notAssessed).toEqual([topic]);
   });
 });

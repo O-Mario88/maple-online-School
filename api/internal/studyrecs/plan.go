@@ -232,7 +232,7 @@ func setVerb(it planItem) string {
 
 // why says, in a line, why the item is in the plan.
 func why(it planItem) string {
-	line := fmt.Sprintf("%s %s this for %s", names(it.Teachers), setVerb(it), it.Skill)
+	line := fmt.Sprintf("%s %s this for %s", names(it.Teachers), setVerb(it), strings.TrimRight(it.Skill, ". "))
 	if it.Answers != "" {
 		line += ", after your work in " + quoted(it.Answers)
 	}
@@ -361,6 +361,10 @@ func (s *Store) Plan(ctx context.Context, ranker *Ranker, learner int64, suggest
 	if err := s.place(ctx, learner, rows); err != nil {
 		return nil, err
 	}
+	unknown, err := s.notAssessed(ctx, learner)
+	if err != nil {
+		return nil, err
+	}
 	items := append(merge(rows), suggestions(suggested)...)
 	byID := map[string]planItem{}
 	for _, it := range items {
@@ -385,6 +389,6 @@ func (s *Store) Plan(ctx context.Context, ranker *Ranker, learner int64, suggest
 	return map[string]any{
 		"next_action": next, "alternatives": pick(ord.Alternatives), "week": pick(ord.Week),
 		"deferred": pick(ord.Deferred), "conflicts": nonNil(ord.Conflicts), "ranking": how,
-		"rule_version": ord.RuleVersion, "weekly_minutes": weeklyMinutes,
+		"rule_version": ord.RuleVersion, "weekly_minutes": weeklyMinutes, "not_assessed": unknown,
 	}, nil
 }

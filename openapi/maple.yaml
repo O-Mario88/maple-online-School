@@ -29260,7 +29260,7 @@ components:
               note: { type: string }
     StudyPlan:
       type: object
-      required: [next_action, alternatives, week, deferred, conflicts, ranking, rule_version, weekly_minutes]
+      required: [next_action, alternatives, week, deferred, conflicts, ranking, rule_version, weekly_minutes, not_assessed]
       properties:
         next_action:
           nullable: true
@@ -29272,6 +29272,16 @@ components:
         ranking: { type: string, enum: [python-rules, rules-fallback] }
         rule_version: { type: string }
         weekly_minutes: { type: integer }
+        not_assessed:
+          type: array
+          maxItems: 3
+          description: Topics taught in the learner's classes that no work has been set on, the latest first. Nothing is known of them, which is never a low mark.
+          items:
+            type: object
+            required: [subject, topic]
+            properties:
+              subject: { type: string }
+              topic: { type: string }
     StudyEventStored:
       type: object
       required: [stored]

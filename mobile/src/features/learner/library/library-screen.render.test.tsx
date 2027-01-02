@@ -374,7 +374,7 @@ describe('the Library recommendations', () => {
 
   it('says who set a task, why, what to do and how the learner will know, and Start opens it there', async () => {
     mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
-    mockStudy = { next_action: task, alternatives: [], week: [task], deferred: [], conflicts: [], ranking: 'rules-fallback', rule_version: 'x', weekly_minutes: 20 };
+    mockStudy = { next_action: task, alternatives: [], week: [task], deferred: [], conflicts: [], ranking: 'rules-fallback', rule_version: 'x', weekly_minutes: 20, not_assessed: [] };
     mockWeak = [{ topic: 'Weather', subject: 'Geography', items: [{ id: 'g9', title: 'Weather Around Us', type: 'textbook' }] }];
     mockPush.mockClear();
     await draw();
@@ -396,7 +396,7 @@ describe('the Library recommendations', () => {
 
   it('saves a recommended book for later', async () => {
     mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
-    mockStudy = { next_action: task, alternatives: [], week: [], deferred: [], conflicts: [], ranking: 'rules-fallback', rule_version: 'x', weekly_minutes: 20 };
+    mockStudy = { next_action: task, alternatives: [], week: [], deferred: [], conflicts: [], ranking: 'rules-fallback', rule_version: 'x', weekly_minutes: 20, not_assessed: [] };
     mockSave.mockClear();
     await draw();
     await fireEvent.press(screen.getByRole('button', { name: 'Save Our Environment for later' }));

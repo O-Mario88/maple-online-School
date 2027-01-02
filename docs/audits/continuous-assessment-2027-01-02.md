@@ -137,6 +137,10 @@ A tab row is a visible change, so it is drawn first.
 6. The parent's "I have seen this" and the improvement afterwards. Built. A parent answers once for everything set together. Neither
    "seen" nor "we did this" changes the learner's work, and the teacher's Support list shows which was said. An improvement
    stays 28 days, and its two percentages show only when the later one is higher.
+   My Plan also names up to three topics a class was taught that no work has been set on, as "Not assessed yet. That is not
+   a low mark" (`internal/studyrecs/unassessed.go`). A topic counts as taught once a lesson on it was held or its teacher
+   reflected on a week of their scheme of work on it. Lessons planned in the app carry no topic, so today the scheme is
+   what says it.
 7. Linking exercises and library items to outcomes, with a person confirming each.
 8. The brief's 19 acceptance tests, on the web, iPhone and Android.
 

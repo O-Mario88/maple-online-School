@@ -75130,6 +75130,11 @@ export interface components {
             ranking: "python-rules" | "rules-fallback";
             rule_version: string;
             weekly_minutes: number;
+            /** @description Topics taught in the learner's classes that no work has been set on, the latest first. Nothing is known of them, which is never a low mark. */
+            not_assessed: {
+                subject: string;
+                topic: string;
+            }[];
         };
         StudyEventStored: {
             /** @description False when the event id was already stored */

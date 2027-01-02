@@ -77,6 +77,8 @@ export const learnerPlan = {
     { day: 'Sat', start: '09:00', end: '10:00', subject: 'Biology', topic: 'Revision bootcamp', kind: 'study' },
     { day: 'Sat', start: '10:15', end: '11:05', subject: 'English', topic: 'Comprehension practice', kind: 'study' },
   ] as Session[],
+  /** Topics taught that no work has been set on, so nothing is known of them. */
+  notAssessed: [{ subject: 'Mathematics', topic: 'Matrices' }] as readonly { subject: string; topic: string }[],
   /** What to do next, from the learner's progress. */
   tips: [
     {
